@@ -67,6 +67,23 @@ describe("progress", () => {
     s = recordMatch(s, loss(), "2026-12-01").state;
     s = recordMatch(s, loss(), "2026-12-20").state;
     expect(s.days).toEqual(["2026-12-01", "2026-12-20"]);
+    expect(s.dayCount).toBe(2);
+  });
+
+  it("keeps counting days past the stored history", () => {
+    let s = normalizeProgress({ days: Array.from({ length: 400 }, (_, i) => `d${i}`) });
+    expect(s.dayCount).toBe(400);
+    s = recordMatch(s, loss(), DAY).state;
+    s = normalizeProgress(JSON.parse(JSON.stringify(s)));
+    expect(s.dayCount).toBe(401);
+    expect(s.days.length).toBe(400);
+  });
+
+  it("does not let yesterday's Daily Duel use up today's try", () => {
+    const s = openDay(createProgress(), "2026-12-10");
+    const r = recordMatch(s, win({ daily: true, dailyDay: "2026-12-09" }), "2026-12-10");
+    expect(r.summary.dailyCounted).toBe(false);
+    expect(r.state.daily.played).toBe(false);
   });
 
   it("picks three different goals per day, the same on every phone", () => {

@@ -245,6 +245,7 @@ export class TowerScene {
       botScore: p2.score,
       rounds: this.stats.rounds,
       daily: Boolean(this.daily),
+      dailyDay: this.daily?.day,
       pickupKos: this.stats.pickupKos,
       lockers: this.stats.lockers,
       cleanRounds: this.stats.cleanRounds,

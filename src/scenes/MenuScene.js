@@ -126,7 +126,7 @@ export class MenuScene extends ScreenBase {
 
     // Top band: days played, the name, sound.
     label(ctx, "BLIND DUEL", box.title.x, box.title.y, { size: 24, display: true, align: "center" });
-    const days = p.days.length;
+    const days = p.dayCount;
     if (days > 0) {
       label(ctx, `DAY ${days}`, box.days.x, box.days.y - 7, { size: 12, color: COLORS.accent });
       label(ctx, p.bestStreak > 1 ? `BEST STREAK ${p.bestStreak}` : `${p.wins} WINS`, box.days.x, box.days.y + 10, { size: 11, color: COLORS.muted });

@@ -129,7 +129,8 @@ export function createProgress() {
     bestStreak: 0,
     botRank: 0,
     lossRun: 0,
-    days: [], // day keys the game was played, never cleared
+    days: [], // recent day keys the game was played (the last 400)
+    dayCount: 0, // days played, ever; never resets
     unlocked: [],
     equipped: { hero: "pudd", hat: "default", palette: "default", map: "tower" },
     goals: { day: null, ids: [], counts: {}, done: [] },
@@ -146,6 +147,7 @@ export function normalizeProgress(raw) {
     ...base,
     ...raw,
     days: Array.isArray(raw.days) ? raw.days.slice(-400) : [],
+    dayCount: Math.max(Number(raw.dayCount) || 0, Array.isArray(raw.days) ? raw.days.length : 0),
     unlocked: Array.isArray(raw.unlocked) ? raw.unlocked : [],
     seen: Array.isArray(raw.seen) ? raw.seen : [],
     equipped: { ...base.equipped, ...(raw.equipped ?? {}) },
@@ -204,7 +206,10 @@ export function openDay(state, key) {
 }
 
 function markDayPlayed(state, key) {
-  if (!state.days.includes(key)) state.days.push(key);
+  if (state.days.includes(key)) return;
+  state.days.push(key);
+  if (state.days.length > 400) state.days.shift();
+  state.dayCount += 1;
 }
 
 function advanceGoals(state, stats) {
@@ -224,7 +229,8 @@ function advanceGoals(state, stats) {
 
 // ---------- the match result ----------
 // result: { won, playerScore, botScore, rounds: [true, false, ...] (true = player won the round),
-//           daily: bool, pickupKos, lockers, cleanRounds, flares }
+//           daily: bool, dailyDay: the date the Daily Duel was started, pickupKos, lockers, cleanRounds, flares }
+// A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
 // Returns a new state and a summary for the result screen.
 export function recordMatch(prev, result, key = dayKey()) {
   const state = normalizeProgress(JSON.parse(JSON.stringify(prev)));
@@ -259,7 +265,7 @@ export function recordMatch(prev, result, key = dayKey()) {
   }
 
   let dailyCounted = false;
-  if (result.daily && !state.daily.played) {
+  if (result.daily && (result.dailyDay ?? key) === key && !state.daily.played) {
     dailyCounted = true;
     state.daily = {
       day: key,
