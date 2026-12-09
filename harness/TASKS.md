@@ -301,7 +301,7 @@ What Phase 5 still wanted lives here: bot (T-44), replay (T-45), phone run (T-43
 - check: `npm test`, `npm run build`, browser run at 891x411 from the menu to the result screen. Evidence: `harness/evidence/T-40/report.md`.
 
 ## T-41 Menu and result screen show only what works
-- status: todo
+- status: superseded by T-53 and T-54 (2026-12-09)
 - depends: T-40
 - owns: `src/scenes/MenuScene.js`, `src/config/versusMatchMode.js`, `src/scenes/GameOverScene.js`, their tests
 - proves: A-39
@@ -322,14 +322,14 @@ What Phase 5 still wanted lives here: bot (T-44), replay (T-45), phone run (T-43
 - check: debug APK on a real phone over adb: FPS overlay average during 10 minutes of play, every touch control works (stick, JUMP, SHOOT, pause, ladder, locker), no crash. Needs a phone on adb; an agent cannot hold the phone, so the play part needs a person.
 
 ## T-44 Bot levels
-- status: todo
+- status: superseded by T-51 (2026-12-09)
 - depends: T-40
 - owns: `src/tower/towerBot.js` (move the bot out of `towerWorld.js`), `src/tower/towerWorld.js`
 - proves: A-42
 - check: three levels (easy, normal, hard) that differ in reaction time and hearing; the level rises after a player win and falls after a loss; a scripted run of 5 matches per level with no stall over 10 s.
 
 ## T-45 Reveal replay
-- status: todo
+- status: superseded by T-52 (2026-12-09)
 - depends: T-40
 - owns: `src/tower/towerReplay.js`, `src/scenes/TowerScene.js`
 - proves: A-43
@@ -343,15 +343,76 @@ What Phase 5 still wanted lives here: bot (T-44), replay (T-45), phone run (T-43
 - check: own sounds for footstep, landing, pickup, flare, trap, locker and lights on; the bot's sounds are quieter with distance; `npm test`.
 
 ## T-47 Wins that count
-- status: todo
+- status: superseded by T-49 and T-53 (2026-12-09)
 - depends: T-41
 - owns: `src/config/progress.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`
 - proves: A-45
 - check: wins and the best win streak are saved on the device; a hero or a hat unlocks at set win counts; nothing is sold; `npm test`.
 
 ## T-48 Store readiness
-- status: todo
+- status: superseded by T-56 (2026-12-09)
 - depends: T-42, T-43
 - owns: `android/` (name, icon, version), `docs/STORE.md`, `docs/PRIVACY.md`
 - proves: A-46
 - check: release build passes; store text, screenshots and a privacy note (no data leaves the device) are ready; signing and the Play account are steps for a person, listed in `docs/STORE.md`.
+
+# Phase 7: the come-back loop and launch (planned 2026-12-09)
+
+Brief: `harness/design/come-back-loop.md`. Checks A-47 to A-54 in `PRD.md`. Each UI task saves renders at
+844x390 and 891x411 in its evidence folder; every task runs `npm test` and `npm run build`.
+
+## T-49 Progress save and rules
+- status: done (2026-12-09)
+- depends: none
+- owns: `src/config/progress.js`, `tests/progress.test.js`
+- proves: A-47
+- check: `npm test` covers stars per result, road unlocks, rank up and down, days played, daily goals, daily seed.
+
+## T-50 Three maps
+- status: done (2026-12-09)
+- depends: none
+- owns: `src/tower/towerMaps.js`, `src/tower/towerData.js`, `src/tower/towerWorld.js` (map input), `tests/towerMaps.test.js`
+- proves: A-48
+- check: `npm test` (reachability, mirror, spawns on floors, pickups on floors), browser screenshot of each map.
+
+## T-51 Bot ranks
+- status: done (2026-12-09)
+- depends: T-50
+- owns: `src/tower/towerWorld.js` (bot), `src/tower/botRanks.js`, `harness/evidence/T-51/`
+- proves: A-49
+- check: headless sim log: 6 ranks x 3 maps, no stall over 10 s, harder ranks win more against a scripted runner.
+
+## T-52 Reveal replay
+- status: done (2026-12-09)
+- depends: T-50
+- owns: `src/tower/towerReplay.js`, `src/tower/towerWorld.js` (record and play), `src/scenes/TowerScene.js`
+- proves: A-50
+- check: screenshots of a replay with both fighters visible; SKIP ends it.
+
+## T-53 Home and Locker
+- status: done (2026-12-09)
+- depends: T-49
+- owns: `src/scenes/MenuScene.js` (rewrite), `src/scenes/LockerScene.js`, `src/scenes/versus/versusHeroLayer.js` (looks), `src/main.js`, `tests/menuLayout.test.js`
+- proves: A-51
+- check: screenshots of Home (first launch, mid progress, daily done) and Locker at both widths.
+
+## T-54 Result screen with rewards
+- status: done (2026-12-09)
+- depends: T-49, T-53
+- owns: `src/scenes/GameOverScene.js` (rewrite), `tests/resultLayout.test.js`
+- proves: A-52
+- check: screenshots of win, loss, unlock, daily result.
+
+## T-55 Daily Duel, goals and share
+- status: done (2026-12-09)
+- depends: T-49, T-50
+- owns: `src/config/daily.js`, `src/platform/share.js`, `src/scenes/TowerScene.js` (twists), `package.json`
+- proves: A-53
+- check: `npm test` (same date same duel, one counted try, goals by date), share falls back to clipboard on the web.
+
+## T-56 Launch readiness
+- status: doing (Android build waits for CI and the owner PC)
+- depends: T-53, T-54
+- owns: `android/` (name, version, API 36), `capacitor.config.json`, `index.html` (title), `docs/STORE.md`, `docs/PRIVACY.md`
+- proves: A-54
+- check: `npm run build`; Android build on the owner PC (`./gradlew bundleRelease` needs the owner's key); store text and screenshots in `docs/STORE.md`.

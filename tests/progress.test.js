@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import {
+  BOT_RANKS, GOALS, ROAD, STARS, createProgress, dailyFor, dailyNumber, dayKey, equip, goalsFor, isUnlocked,
+  normalizeProgress, openDay, recordMatch, roadProgress, shareText,
+} from "../src/config/progress.js";
+
+const DAY = "2026-12-09";
+const win = (extra = {}) => ({ won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], ...extra });
+const loss = (extra = {}) => ({ won: false, playerScore: 1, botScore: 3, rounds: [false, true, false, false], ...extra });
+
+describe("progress", () => {
+  it("starts with two free heroes and the tower", () => {
+    const s = createProgress();
+    expect(isUnlocked(s, "hero", "pudd")).toBe(true);
+    expect(isUnlocked(s, "hero", "chonk")).toBe(true);
+    expect(isUnlocked(s, "hero", "ninja")).toBe(false);
+    expect(isUnlocked(s, "map", "tower")).toBe(true);
+    expect(isUnlocked(s, "map", "spire")).toBe(false);
+  });
+
+  it("gives stars for every match, more for a win and a flawless win", () => {
+    const s0 = openDay(createProgress(), DAY);
+    s0.goals.ids = []; // no goals, to count match stars only
+    const a = recordMatch(s0, loss(), DAY).summary.earned;
+    const b = recordMatch(s0, win(), DAY).summary.earned;
+    const c = recordMatch(s0, win({ botScore: 0, rounds: [true, true, true] }), DAY).summary.earned;
+    expect(a).toBe(STARS.loss);
+    expect(b).toBe(STARS.win);
+    expect(c).toBe(STARS.win + STARS.flawless);
+  });
+
+  it("moves the bot rank up on a win and down after two losses in a row", () => {
+    let s = createProgress();
+    s = recordMatch(s, win(), DAY).state;
+    s = recordMatch(s, win(), DAY).state;
+    expect(s.botRank).toBe(2);
+    s = recordMatch(s, loss(), DAY).state;
+    expect(s.botRank).toBe(2);
+    s = recordMatch(s, loss(), DAY).state;
+    expect(s.botRank).toBe(1);
+    for (let i = 0; i < 20; i += 1) s = recordMatch(s, win(), DAY).state;
+    expect(s.botRank).toBe(BOT_RANKS.length - 1);
+    expect(s.bestStreak).toBe(20);
+  });
+
+  it("unlocks road steps in order and never twice", () => {
+    let s = createProgress();
+    const seen = [];
+    for (let i = 0; i < 120; i += 1) {
+      const r = recordMatch(s, win(), DAY);
+      s = r.state;
+      seen.push(...r.summary.unlocked.map((u) => `${u.kind}:${u.id}`));
+    }
+    expect(seen).toEqual(ROAD.map((u) => `${u.kind}:${u.id}`));
+    expect(isUnlocked(s, "hero", "vector")).toBe(true);
+  });
+
+  it("reports road progress to the next step", () => {
+    expect(roadProgress(0)).toMatchObject({ from: 0, to: ROAD[0].stars, fraction: 0 });
+    expect(roadProgress(ROAD[0].stars).next).toBe(ROAD[1]);
+    expect(roadProgress(10_000).done).toBe(true);
+  });
+
+  it("counts days played without ever resetting them", () => {
+    let s = createProgress();
+    s = recordMatch(s, loss(), "2026-12-01").state;
+    s = recordMatch(s, loss(), "2026-12-01").state;
+    s = recordMatch(s, loss(), "2026-12-20").state;
+    expect(s.days).toEqual(["2026-12-01", "2026-12-20"]);
+  });
+
+  it("picks three different goals per day, the same on every phone", () => {
+    const g = goalsFor(DAY);
+    expect(new Set(g).size).toBe(3);
+    expect(goalsFor(DAY)).toEqual(g);
+    g.forEach((id) => expect(GOALS[id]).toBeDefined());
+  });
+
+  it("completes a goal once and pays its stars", () => {
+    let s = openDay(createProgress(), DAY);
+    s.goals.ids = ["play3", "win2", "locker"];
+    s = recordMatch(s, loss({ lockers: 1 }), DAY).state;
+    expect(s.goals.done).toEqual(["locker"]);
+    s = recordMatch(s, win(), DAY).state;
+    const r = recordMatch(s, win(), DAY);
+    expect(r.summary.goalsDone.sort()).toEqual(["play3", "win2"]);
+    expect(r.summary.earned).toBe(STARS.win + 2 * STARS.goal);
+    expect(recordMatch(r.state, win(), DAY).summary.goalsDone).toEqual([]);
+  });
+
+  it("gives a new set of goals the next day without any loss", () => {
+    let s = openDay(createProgress(), DAY);
+    s = recordMatch(s, win(), DAY).state;
+    const stars = s.stars;
+    s = openDay(s, "2026-12-10");
+    expect(s.goals.day).toBe("2026-12-10");
+    expect(s.stars).toBe(stars);
+  });
+
+  it("makes the same Daily Duel for a date and counts only the first try", () => {
+    expect(dailyFor(DAY)).toEqual(dailyFor(DAY));
+    expect(dailyNumber("2026-12-01")).toBe(1);
+    expect(dailyNumber(DAY)).toBe(9);
+    let s = openDay(createProgress(), DAY);
+    const first = recordMatch(s, win({ daily: true }), DAY);
+    expect(first.summary.dailyCounted).toBe(true);
+    const second = recordMatch(first.state, loss({ daily: true }), DAY);
+    expect(second.summary.dailyCounted).toBe(false);
+    expect(second.state.daily.won).toBe(true);
+    // A daily never moves the bot rank.
+    expect(second.state.botRank).toBe(0);
+  });
+
+  it("writes a share card with no personal data", () => {
+    const s = recordMatch(openDay(createProgress(), DAY), win({ daily: true }), DAY).state;
+    const text = shareText(s);
+    expect(text).toContain("Daily #9");
+    expect(text).toContain("WON 3-1");
+    expect(text.split("\n")[2]).toBe("🟥🟦🟥🟥");
+  });
+
+  it("equips only unlocked items", () => {
+    const s = createProgress();
+    expect(equip(s, "hero", "ninja").equipped.hero).toBe("pudd");
+    expect(equip(s, "hero", "chonk").equipped.hero).toBe("chonk");
+  });
+
+  it("repairs a broken save", () => {
+    expect(normalizeProgress("junk").stars).toBe(0);
+    expect(normalizeProgress({ stars: 5, equipped: { hero: "chonk" } }).equipped.map).toBe("tower");
+  });
+
+  it("formats local day keys", () => {
+    expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  });
+});
