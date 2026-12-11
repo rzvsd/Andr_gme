@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind Duel: Home and Settings mockups (T-90, direction v0.1)</title>
+<style>
+/*FONTS*/
+html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Mockups for harness/DESIGN-DIRECTION.md v0.1. Everything is drawn in the 891x411 design box and scaled like
+// designBoxTransform() in src/theme/tokens.js. Values below mirror tokens.js plus the tokens the direction adds.
+// URL: ?screen=home1|home2|settings|reset|privacy&state=first|mid|daily|all
+const COLORS = {
+  bg: "#05060a", surface: "rgba(255,255,255,0.03)", surface2: "rgba(255,255,255,0.06)", surface3: "rgba(255,255,255,0.10)",
+  hairline: "rgba(255,255,255,0.08)", line: "rgba(255,255,255,0.12)", lineStrong: "rgba(255,255,255,0.22)",
+  text: "#e8ecf4", muted: "#8e97a8", dim: "#5d6577", structure: "#8fa3bf",
+  accent: "#5ef0b8", accentInk: "#06110d", accentGlow: "rgba(94,240,184,0.45)", accentSoft: "rgba(94,240,184,0.12)",
+  accentBase: "rgba(6,17,13,0.30)", scrim: "rgba(5,6,10,0.82)", dialog: "#0d0f15",
+};
+const TYPE = { d0: 56, d1: 32, d2: 24, t1: 16, t2: 12, floorReal: 12, track: 0.1 };
+const FONTS = { display: '"Chakra Petch", sans-serif', text: 'Inter, sans-serif' };
+const GRID = { left: 48, right: 843, bandTop: 20, bandBottom: 76, top: 96, bottom: 384, gutter: 24, row: 12 };
+const BOX = { w: 891, h: 411 };
+
+const q = new URLSearchParams(location.search);
+const screen = q.get("screen") || "home2";
+const stateName = q.get("state") || "mid";
+
+const STATES = {
+  first: { stars: 0, day: 0, rank: "ROOKIE", tutorialDone: false, maps: { tower: true, depot: false, spire: false }, map: "tower",
+    next: { name: "BEANIE", at: 4, from: 0 }, goals: [["PLAY 3 DUELS", 0, 3], ["FIRE A FLARE", 0, 1], ["WIN 2 DUELS", 0, 2]],
+    daily: "locked", newItem: false },
+  mid: { stars: 34, day: 12, rank: "HUNTER", tutorialDone: true, maps: { tower: true, depot: true, spire: false }, map: "depot",
+    next: { name: "CORAL", at: 40, from: 30 }, goals: [["PLAY 3 DUELS", 3, 3], ["HIDE IN A LOCKER", 0, 1], ["WIN 5 ROUNDS", 2, 5]],
+    daily: "open", newItem: true },
+  daily: { stars: 41, day: 13, rank: "STALKER", tutorialDone: true, maps: { tower: true, depot: true, spire: false }, map: "tower",
+    next: { name: "SPIRE", at: 52, from: 40 }, goals: [["PLAY THE DAILY DUEL", 1, 1], ["WIN 2 DUELS", 1, 2], ["FIRE A FLARE", 0, 1]],
+    daily: "done", newItem: false, toast: "COPIED" },
+  all: { stars: 251, day: 64, rank: "LEGEND", tutorialDone: true, maps: { tower: true, depot: true, spire: true }, map: "spire",
+    next: null, goals: [["WIN A ROUND UNHIT", 1, 1], ["PLAY 3 DUELS", 3, 3], ["WIN 2 DUELS", 2, 2]],
+    daily: "open", newItem: false },
+};
+const S = STATES[stateName] || STATES.mid;
+const DAILY = { number: 11, map: "SPIRE", twist: "NO LAMPS" };
+
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+let scale = 1;
+
+function setup() {
+  const dpr = window.devicePixelRatio || 1;
+  const W = window.innerWidth, H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  scale = Math.min(W / BOX.w, H / BOX.h);
+  const ox = (W - BOX.w * scale) / 2, oy = (H - BOX.h * scale) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+}
+
+// Real-px type floor: a label never renders under TYPE.floorReal CSS px after the box scale.
+const sizeFor = (px) => Math.max(px, TYPE.floorReal / scale);
+
+function label(text, x, y, o = {}) {
+  const { size = TYPE.t2, family = "text", weight = 600, color = COLORS.text, align = "left", caps = true, track } = o;
+  const px = sizeFor(size);
+  ctx.font = `${weight} ${px}px ${FONTS[family]}`;
+  const t = caps ? (track ?? TYPE.track) * px : 0;
+  ctx.letterSpacing = `${t}px`;
+  ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = align;
+  // Centred or right-aligned caps: correct the trailing letter space.
+  const dx = align === "center" ? t / 2 : align === "right" ? t : 0;
+  ctx.fillText(text, x + dx, y);
+  const w = ctx.measureText(text).width;
+  ctx.letterSpacing = "0px";
+  return w;
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function box(x, y, w, h, { fill = COLORS.surface, stroke = COLORS.line, r = 12, lw = 1 } = {}) {
+  rr(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function hline(x1, x2, y, c = COLORS.hairline) { ctx.fillStyle = c; ctx.fillRect(x1, y - 0.5, x2 - x1, 1); }
+function star(cx, cy, r, color = COLORS.accent) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); }
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function lock(cx, cy, color = COLORS.muted) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(cx, cy - 3, 3.6, Math.PI, 0); ctx.stroke(); ctx.fillRect(cx - 5, cy - 3, 10, 8);
+}
+function check(cx, cy, r, done) {
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  if (done) {
+    ctx.fillStyle = COLORS.accent; ctx.fill();
+    ctx.strokeStyle = COLORS.accentInk; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx - r * 0.1, cy + r * 0.38); ctx.lineTo(cx + r * 0.5, cy - r * 0.38); ctx.stroke();
+  } else { ctx.strokeStyle = COLORS.lineStrong; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+function gear(cx, cy, r, color = COLORS.text) {
+  ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = color;
+  for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.fillRect(-2.2, -r, 4.4, 5); ctx.restore(); }
+  ctx.beginPath(); ctx.arc(0, 0, r - 3, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = "destination-out"; ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function backArrow(cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(cx + 6, cy); ctx.lineTo(cx - 6, cy); ctx.moveTo(cx - 1, cy - 5); ctx.lineTo(cx - 6, cy); ctx.lineTo(cx - 1, cy + 5); ctx.stroke();
+}
+function arrowRight(cx, cy, color = COLORS.muted) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(cx - 3, cy - 5); ctx.lineTo(cx + 2, cy); ctx.lineTo(cx - 3, cy + 5); ctx.stroke();
+}
+function shareGlyph(cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+  const p = [[cx + 5, cy - 6], [cx - 5, cy], [cx + 5, cy + 6]];
+  ctx.beginPath(); ctx.moveTo(...p[0]); ctx.lineTo(...p[1]); ctx.lineTo(...p[2]); ctx.stroke();
+  for (const [x, y] of p) { ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+}
+function bar(x, y, w, h, f) {
+  box(x, y, w, h, { fill: COLORS.surface2, stroke: null, r: h / 2 });
+  if (f > 0) box(x, y, Math.max(h, w * Math.min(1, f)), h, { fill: COLORS.accent, stroke: null, r: h / 2 });
+}
+
+// ---------- kit parts ----------
+function primary(x, y, w, h, text, sub, big) {
+  ctx.save(); ctx.shadowColor = COLORS.accentGlow; ctx.shadowBlur = 28;
+  box(x, y, w, h, { fill: COLORS.accent, stroke: null, r: 12 }); ctx.restore();
+  // 4 px darker base (one press language with Pause RESUME)
+  ctx.save(); rr(x, y, w, h, 12); ctx.clip(); ctx.fillStyle = COLORS.accentBase; ctx.fillRect(x, y + h - 4, w, 4); ctx.restore();
+  const cy = y + (h - 4) / 2;
+  if (sub) {
+    label(text, x + w / 2, cy - (big ? 11 : 8), { size: big ? TYPE.d1 : TYPE.d2, family: "display", weight: 700, color: COLORS.accentInk, align: "center", track: 0.16 });
+    label(sub, x + w / 2, cy + (big ? 19 : 15), { size: TYPE.t2, weight: 700, color: COLORS.accentInk, align: "center" });
+  } else label(text, x + w / 2, cy + 1, { size: big ? TYPE.d1 : TYPE.d2, family: "display", weight: 700, color: COLORS.accentInk, align: "center", track: big ? 0.16 : 0.08 });
+}
+function secondary(x, y, w, h, text, { outline = false, disabled = false, align = "center" } = {}) {
+  box(x, y, w, h, { fill: outline ? null : COLORS.surface2, stroke: COLORS.lineStrong });
+  label(text, align === "center" ? x + w / 2 : x + 20, y + h / 2 + 1, { size: TYPE.t1, weight: 700, color: disabled ? COLORS.dim : COLORS.text, align });
+}
+function iconPill(x, y, w, h, glyph, text) {
+  // touch rect = (x, y, w, h); visual = 44 tall, centred
+  const vy = y + (h - 44) / 2;
+  box(x, vy, w, 44, { fill: null, stroke: COLORS.lineStrong, r: 22 });
+  glyph(x + 24, vy + 22);
+  label(text, x + 42, vy + 23, { size: TYPE.t2, weight: 700, color: COLORS.text });
+}
+function chip(x, y, w, h, name, { selected, locked, stars }) {
+  if (selected) box(x, y, w, h, { fill: COLORS.accentSoft, stroke: COLORS.accent, lw: 2 });
+  else box(x, y, w, h, { fill: COLORS.surface, stroke: COLORS.line });
+  const cx = x + w / 2;
+  if (locked) {
+    label(name, cx, y + 19, { size: TYPE.t2, weight: 700, color: COLORS.muted, align: "center" });
+    lock(cx - 15, y + 39, COLORS.muted);
+    label(String(stars), cx + 3, y + 38, { size: TYPE.t2, weight: 700, color: COLORS.muted, align: "center", caps: false });
+    star(cx + 19, y + 38, 5, COLORS.muted);
+  } else label(name, cx, y + h / 2 + 1, { size: TYPE.t2, weight: 700, color: selected ? COLORS.text : COLORS.muted, align: "center" });
+}
+function toggle(x, y, on, words = ["OFF", "ON"]) {
+  // track 104 x 36, two halves of 52; the active half carries a pill, its word and its stroke
+  box(x, y, 104, 36, { fill: COLORS.surface2, stroke: null, r: 18 });
+  const ax = on ? x + 52 : x;
+  box(ax + 3, y + 3, 46, 30, on ? { fill: COLORS.accentSoft, stroke: COLORS.accent, r: 15, lw: 1.5 } : { fill: COLORS.surface3, stroke: COLORS.lineStrong, r: 15, lw: 1.5 });
+  label(words[0], x + 26, y + 19, { size: TYPE.t2, weight: 700, color: on ? COLORS.muted : COLORS.text, align: "center" });
+  label(words[1], x + 78, y + 19, { size: TYPE.t2, weight: 700, color: on ? COLORS.text : COLORS.muted, align: "center" });
+}
+function row(x, y, w, h, text, trailing) {
+  box(x, y, w, h, { fill: COLORS.surface, stroke: COLORS.line });
+  label(text, x + 20, y + h / 2 + 1, { size: TYPE.t1, weight: 600, color: COLORS.text });
+  trailing?.(x + w - 20, y + h / 2);
+}
+
+// ---------- fighter (stand-in for the Three.js rig) ----------
+function spotlight(x, feetY, h) {
+  const top = 0;
+  const g = ctx.createLinearGradient(0, top, 0, feetY);
+  g.addColorStop(0, "rgba(232,236,244,0.02)"); g.addColorStop(1, "rgba(232,236,244,0.10)");
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(x - 26, top); ctx.lineTo(x + 26, top); ctx.lineTo(x + h * 0.6, feetY); ctx.lineTo(x - h * 0.6, feetY); ctx.closePath(); ctx.fill();
+  const e = ctx.createRadialGradient(x, feetY, 4, x, feetY, h * 0.6);
+  e.addColorStop(0, "rgba(94,240,184,0.20)"); e.addColorStop(1, "rgba(94,240,184,0)");
+  ctx.save(); ctx.translate(x, feetY); ctx.scale(1, 0.12); ctx.translate(-x, -feetY);
+  ctx.fillStyle = e; ctx.beginPath(); ctx.arc(x, feetY, h * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function fighter(x, feetY, rig, { dim = 1 } = {}) {
+  const u = rig / 226;
+  ctx.save(); ctx.globalAlpha = dim;
+  const P = (dx, dy) => [x + dx * u, feetY + dy * u];
+  // legs
+  ctx.fillStyle = "#6cd4bc";
+  for (const s of [-1, 1]) { const [lx, ly] = P(s * 22 - 9, -40); rr(lx, ly, 18 * u, 40 * u, 8 * u); ctx.fill(); }
+  // arms: beads
+  const beads = (side, pts) => { for (const [dx, dy] of pts) { const [bx, by] = P(side * dx, dy); ctx.beginPath(); ctx.arc(bx, by, 8.5 * u, 0, Math.PI * 2); ctx.fillStyle = "#7fe0c8"; ctx.fill(); } };
+  beads(-1, [[62, -118], [72, -102], [78, -86], [80, -70], [76, -55]]);
+  beads(1, [[62, -118], [74, -108], [86, -100], [100, -96], [114, -96]]);
+  // gun in the right hand
+  ctx.fillStyle = "#2a3038"; { const [gx, gy] = P(112, -104); rr(gx, gy, 26 * u, 12 * u, 3 * u); ctx.fill(); }
+  // body capsule
+  { const [bx, by] = P(-60, -190); const g = ctx.createLinearGradient(0, by, 0, by + 156 * u);
+    g.addColorStop(0, "#c9fbef"); g.addColorStop(1, "#7fe0c8");
+    ctx.save(); ctx.shadowColor = "rgba(94,240,184,0.35)"; ctx.shadowBlur = 24;
+    rr(bx, by, 120 * u, 156 * u, 52 * u); ctx.fillStyle = g; ctx.fill(); ctx.restore(); }
+  // face
+  ctx.fillStyle = "#14191f";
+  for (const s of [-1, 1]) { const [ex, ey] = P(s * 20, -140); ctx.beginPath(); ctx.arc(ex, ey, 5.5 * u, 0, Math.PI * 2); ctx.fill(); }
+  { const [mx, my] = P(-8, -122); ctx.fillRect(mx, my, 16 * u, 2.5 * u); }
+  // bucket hat
+  { const [hx, hy] = P(-46, -226); ctx.fillStyle = "#f2a073";
+    ctx.beginPath(); ctx.moveTo(hx + 14 * u, hy); ctx.lineTo(hx + 78 * u, hy); ctx.lineTo(hx + 92 * u, hy + 30 * u); ctx.lineTo(hx, hy + 30 * u); ctx.closePath(); ctx.fill();
+    const [bx, by] = P(-74, -198); ctx.fillStyle = "#e07f4f"; rr(bx, by, 148 * u, 9 * u, 4 * u); ctx.fill(); }
+  ctx.restore();
+}
+
+// ---------- shared Home parts ----------
+function gearButton() { iconPill(715, 20, 128, 56, (cx, cy) => gear(cx, cy, 10), "SETTINGS"); }
+function plate(x, y, w) {
+  box(x, y, w, 56, { fill: COLORS.surface2, stroke: COLORS.lineStrong });
+  label("PUDD", x + 20, y + 29, { size: TYPE.t1, family: "display", weight: 700, color: COLORS.text });
+  label("LOCKER", x + w - 20, y + 29, { size: TYPE.t2, weight: 700, color: COLORS.muted, align: "right" });
+  if (S.newItem) { ctx.beginPath(); ctx.arc(x + w - 8, y + 8, 4.5, 0, Math.PI * 2); ctx.fillStyle = COLORS.accent; ctx.fill(); }
+}
+function chipsRow(x, y, w) {
+  const gap = 12, cw = (w - 2 * gap) / 3;
+  const maps = [["TOWER", "tower", 0], ["DEPOT", "depot", 15], ["SPIRE", "spire", 52]];
+  maps.forEach(([name, id, stars], i) => chip(x + i * (cw + gap), y, cw, 56, name, { selected: S.map === id, locked: !S.maps[id], stars }));
+}
+function playButton(x, y, w, h, big) { primary(x, y, w, h, "PLAY", `VS ${S.rank}`, big); }
+function dailyTile(x, y, w, h) {
+  if (S.daily === "locked") {
+    box(x, y, w, h, { fill: null, stroke: COLORS.line });
+    lock(x + 26, y + 30, COLORS.muted);
+    label("DAILY DUEL", x + 40, y + 30, { size: TYPE.t2, weight: 700, color: COLORS.muted });
+    label("AFTER 1 DUEL", x + 20, y + h - 28, { size: TYPE.t2, weight: 600, color: COLORS.muted });
+    return;
+  }
+  box(x, y, w, h, { fill: COLORS.surface2, stroke: COLORS.lineStrong });
+  if (S.daily === "done") {
+    shareGlyph(x + 28, y + 30);
+    label("SHARE", x + 44, y + 31, { size: TYPE.t1, weight: 700, color: COLORS.text });
+    label(`DAILY #${DAILY.number}`, x + 20, y + h - 38, { size: TYPE.t2, weight: 600, color: COLORS.muted });
+    check(x + 26, y + h - 18, 6, true);
+    label("WON 3-1", x + 38, y + h - 18, { size: TYPE.t2, weight: 700, color: COLORS.text });
+    return;
+  }
+  label("DAILY DUEL", x + 20, y + 30, { size: TYPE.t1, weight: 700, color: COLORS.text });
+  label(`#${DAILY.number} · ${DAILY.map}`, x + 20, y + h - 38, { size: TYPE.t2, weight: 600, color: COLORS.muted });
+  label(DAILY.twist, x + 20, y + h - 18, { size: TYPE.t2, weight: 600, color: COLORS.muted });
+}
+function goalRows(x, y, w, pitch) {
+  S.goals.forEach(([text, n, of], i) => {
+    const cy = y + i * pitch;
+    check(x + 8, cy, 8, n >= of);
+    label(text, x + 26, cy + 1, { size: TYPE.t2, weight: 600, color: n >= of ? COLORS.muted : COLORS.text });
+    label(`${Math.min(n, of)}/${of}`, x + w, cy + 1, { size: TYPE.t2, weight: 700, color: n >= of ? COLORS.text : COLORS.muted, align: "right", caps: false });
+  });
+}
+function toast(cx, y, text) {
+  ctx.font = `700 ${sizeFor(TYPE.t2)}px ${FONTS.text}`; ctx.letterSpacing = `${TYPE.track * sizeFor(TYPE.t2)}px`;
+  const w = ctx.measureText(text).width + 48; ctx.letterSpacing = "0px";
+  box(cx - w / 2, y, w, 40, { fill: COLORS.dialog, stroke: COLORS.lineStrong, r: 20 });
+  label(text, cx, y + 21, { size: TYPE.t2, weight: 700, align: "center" });
+}
+
+// ---------- Home option 1: Centre stage ----------
+function home1() {
+  // top band
+  if (S.day > 0) label(`DAY ${S.day}`, GRID.left, 48, { size: TYPE.t2, weight: 700, color: COLORS.muted });
+  if (!S.toast) label("BLIND DUEL", 445.5, 48, { size: TYPE.d2, family: "display", weight: 700, align: "center", track: 0.16 });
+  else toast(445.5, 28, S.toast);
+  gearButton();
+  // left column 48..288: fighter stage
+  spotlight(168, 316, 226); fighter(168, 316, 226);
+  plate(88, 328, 160);
+  // centre column 312..579
+  playButton(312, 96, 267, 120, true);
+  chipsRow(312, 228, 267);
+  dailyTile(312, 296, 267, 88);
+  // right column 603..843: road block and goals block, unboxed
+  const rx = 603, rw = 240;
+  hline(rx, rx + rw, 96);
+  label("STAR ROAD", rx, 116, { size: TYPE.t2, weight: 700, color: COLORS.muted });
+  label(String(S.stars), rx + rw, 117, { size: TYPE.t1, family: "display", weight: 700, align: "right", caps: false });
+  ctx.font = `700 ${sizeFor(TYPE.t1)}px ${FONTS.display}`; const sw = ctx.measureText(String(S.stars)).width;
+  star(rx + rw - sw - 12, 116, 7);
+  if (S.next) {
+    bar(rx, 140, rw, 8, (S.stars - S.next.from) / (S.next.at - S.next.from));
+    label("NEXT", rx, 176, { size: TYPE.t2, weight: 700, color: COLORS.muted });
+    label(S.next.name, rx, 198, { size: TYPE.t1, family: "display", weight: 700 });
+    label(`${S.next.at - S.stars} TO GO`, rx + rw, 198, { size: TYPE.t2, weight: 700, color: COLORS.muted, align: "right" });
+  } else {
+    bar(rx, 140, rw, 8, 1);
+    label("ROAD COMPLETE", rx, 186, { size: TYPE.t1, family: "display", weight: 700 });
+  }
+  hline(rx, rx + rw, 228);
+  label("TODAY", rx, 248, { size: TYPE.t2, weight: 700, color: COLORS.muted });
+  goalRows(rx, 284, rw, 36);
+}
+
+// ---------- Home option 2: Corner PLAY ----------
+function home2() {
+  // top band
+  label("BLIND DUEL", GRID.left, S.day > 0 ? 38 : 48, { size: TYPE.t1, family: "display", weight: 700, track: 0.16 });
+  if (S.day > 0) label(`DAY ${S.day}`, GRID.left, 62, { size: TYPE.t2, weight: 700, color: COLORS.muted });
+  if (S.toast) toast(445.5, 28, S.toast);
+  gearButton();
+  // left: fighter stage 48..392 (one tap target with the plate)
+  spotlight(220, 316, 226); fighter(220, 316, 226);
+  plate(140, 328, 160);
+  // right: 416..843; col A 416..588, col B 600..843
+  const rx = 416, rw = 427;
+  label("TODAY", rx, 106, { size: TYPE.t2, weight: 700, color: COLORS.muted });
+  hline(rx, rx + rw, 124);
+  goalRows(rx, 148, rw, 28);
+  // road line, col A row 2
+  const ax = 416, aw = 172;
+  star(ax + 7, 240, 7);
+  label(String(S.stars), ax + 20, 241, { size: TYPE.t1, family: "display", weight: 700, caps: false });
+  if (S.next) {
+    const w = label(`AT ${S.next.at}`, ax + aw, 241, { size: TYPE.t2, weight: 700, color: COLORS.muted, align: "right" });
+    label(S.next.name, ax + aw - w - 8, 241, { size: TYPE.t2, weight: 700, color: COLORS.text, align: "right" });
+    bar(ax, 264, aw, 8, (S.stars - S.next.from) / (S.next.at - S.next.from));
+  } else {
+    label("ROAD DONE", ax + aw, 241, { size: TYPE.t2, weight: 700, color: COLORS.muted, align: "right" });
+    bar(ax, 264, aw, 8, 1);
+  }
+  chipsRow(600, 224, 243);
+  dailyTile(416, 296, 172, 88);
+  playButton(600, 296, 243, 88, true);
+}
+
+// ---------- Settings ----------
+const SET = { sfx: true, music: true, vibration: true, left: false, reduce: false };
+function settings() {
+  // top band
+  const bx = 48, by = 20;
+  box(bx, by + 6, 128, 44, { fill: COLORS.surface2, stroke: COLORS.lineStrong, r: 22 });
+  backArrow(bx + 26, by + 28);
+  label("BACK", bx + 44, by + 29, { size: TYPE.t2, weight: 700 });
+  label("SETTINGS", 445.5, 48, { size: TYPE.d2, family: "display", weight: 700, align: "center", track: 0.16 });
+  // two columns of rows, 385 wide, 56 tall, 12 apart
+  const c1 = 48, c2 = 458, w = 385, ys = [96, 164, 232];
+  const t = (on, words) => (rx, cy) => toggle(rx - 104, cy - 18, on, words);
+  row(c1, ys[0], w, 56, "SOUND EFFECTS", t(SET.sfx));
+  row(c1, ys[1], w, 56, "MUSIC", t(SET.music));
+  row(c1, ys[2], w, 56, "VIBRATION", t(SET.vibration));
+  row(c2, ys[0], w, 56, "LEFT-HANDED", t(SET.left));
+  row(c2, ys[1], w, 56, "REDUCE FLASHING", t(SET.reduce));
+  row(c2, ys[2], w, 56, "PRIVACY", (rx, cy) => arrowRight(rx - 6, cy));
+  // last: reset, outline only, 32 px under the rows
+  box(c2, 320, w, 56, { fill: null, stroke: COLORS.lineStrong });
+  label("RESET PROGRESS", c2 + 20, 349, { size: TYPE.t1, weight: 600, color: COLORS.text });
+  label("VERSION 1.0.0", c1, 349, { size: TYPE.t2, weight: 600, color: COLORS.muted });
+}
+function dialog(x, y, w, h) {
+  ctx.fillStyle = COLORS.scrim; ctx.fillRect(-200, -200, BOX.w + 400, BOX.h + 400);
+  box(x, y, w, h, { fill: COLORS.dialog, stroke: COLORS.lineStrong, r: 14 });
+}
+function resetConfirm() {
+  settings();
+  const x = 208, y = 76, w = 475, h = 260;
+  dialog(x, y, w, h);
+  label("START OVER?", x + 32, y + 44, { size: TYPE.d2, family: "display", weight: 700, track: 0.12 });
+  label("You lose 34 stars, 5 unlocks and 12 days played.", x + 32, y + 92, { size: TYPE.t1, weight: 500, color: COLORS.text, caps: false });
+  label("Settings stay. This cannot be undone.", x + 32, y + 118, { size: TYPE.t1, weight: 500, color: COLORS.muted, caps: false });
+  secondary(x + 32, y + 168, 128, 56, "RESET", { outline: true });
+  primary(x + 176, y + 164, 267, 64, "KEEP PROGRESS");
+}
+function privacy() {
+  settings();
+  const x = 208, y = 60, w = 475, h = 292;
+  dialog(x, y, w, h);
+  label("PRIVACY", x + 32, y + 44, { size: TYPE.d2, family: "display", weight: 700, track: 0.12 });
+  ["No ads, and nothing to buy.", "No account. The game collects nothing.", "Your progress is saved on this phone only.", "Share sends only the result text you see."]
+    .forEach((s, i) => label(s, x + 32, y + 88 + i * 28, { size: TYPE.t1, weight: 500, color: COLORS.text, caps: false }));
+  primary(x + w - 32 - 200, y + h - 32 - 64, 200, 64, "CLOSE");
+}
+
+function draw() {
+  setup();
+  ({ home1, home2, settings, reset: resetConfirm, privacy })[screen]();
+  window.__done = true;
+}
+document.fonts.ready.then(() => Promise.all([
+  document.fonts.load('700 24px "Chakra Petch"'), document.fonts.load("600 16px Inter"),
+  document.fonts.load("700 16px Inter"), document.fonts.load("500 16px Inter")]))
+  .then(draw, draw);
+window.addEventListener("resize", () => window.__done && draw());
+</script>
+</body>
+</html>
