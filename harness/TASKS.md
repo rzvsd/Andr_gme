@@ -423,7 +423,7 @@ Checks A-55 to A-59 and A-90 to A-92 in `PRD.md` (A-60+ and T-60+ are reserved b
 The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of T-91).
 
 ## T-57 Audit of Home, Locker, Result and the UI kit
-- status: doing
+- status: done (2026-12-11; file is local only, `harness/research/` is in `.git/info/exclude`)
 - depends: none
 - owns: `harness/research/audit-home-screens.md`, `harness/evidence/T-57/`
 - risk: normal
@@ -431,7 +431,7 @@ The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of 
 - check: the file exists with: tokens in use and where they are bypassed (file:line), every button, panel and label style, layout of each screen in the 891x411 box, touch rule breaks, what moves, missing states, missing options, what a player of 10 to 16 wants here, a ranked fix list, the tests that must keep passing.
 
 ## T-58 Reference sweep
-- status: doing
+- status: done (2026-12-11; file is local only, `harness/research/` is in `.git/info/exclude`)
 - depends: none
 - owns: `harness/research/browse-reference-sites.md`, `harness/evidence/T-58/`
 - risk: normal
@@ -439,7 +439,7 @@ The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of 
 - check: the file covers at least 10 sites or apps opened in a real browser (4 or more are mobile game home or settings screens), each with look, best ideas, measured values where they could be sampled and a port verdict for a Canvas 2D landscape phone game; a ranked top 10 to 15; a "Not doing, and why" list.
 
 ## T-59 Category and platform notes
-- status: todo
+- status: doing
 - depends: none
 - owns: `harness/research/mobile-game-home-apps.md`, `harness/research/android-canvas-playbook.md`, `harness/evidence/T-59/`
 - risk: normal
