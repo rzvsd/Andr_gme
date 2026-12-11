@@ -1,7 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+
 export default defineConfig({
+  // The About dialog shows this. Android versionName follows package.json too (launch thread, H-6).
+  define: { __APP_VERSION__: JSON.stringify(version) },
   server: {
     host: true,
     port: 5173,

@@ -4,10 +4,12 @@ import { MenuScene } from "./scenes/MenuScene.js";
 import { TowerScene } from "./scenes/TowerScene.js";
 import { GameOverScene } from "./scenes/GameOverScene.js";
 import { LockerScene } from "./scenes/LockerScene.js";
+import { SettingsScene } from "./scenes/SettingsScene.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
 import { bindAndroidBack } from "./platform/back.js";
+import * as haptics from "./platform/haptics.js";
 
 function boot() {
   const canvas = document.getElementById("game-canvas");
@@ -31,6 +33,7 @@ function boot() {
     volume: settings.musicVolume,
   });
   musicManager.subscribe();
+  haptics.subscribe(game.eventBus);
 
   game.audioManager = audioManager;
   game.musicManager = musicManager;
@@ -42,6 +45,7 @@ function boot() {
   game.registerScene("versus", new TowerScene());
   game.registerScene("game_over", new GameOverScene());
   game.registerScene("locker", new LockerScene());
+  game.registerScene("settings", new SettingsScene());
   bindAndroidBack(game);
   // Bounded wait for the bundled fonts so the first frame is not drawn in a fallback face.
   loadGameFonts(800).then(() => {
