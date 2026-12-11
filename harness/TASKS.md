@@ -475,7 +475,7 @@ A research task is `done` when the verifier finds its file with the listed conte
 ## T-66 Direction doc for the chosen cast
 - status: todo
 - depends: T-65
-- owns: `harness/DESIGN-DIRECTION.md`
+- owns: `harness/DESIGN-DIRECTION-CHARACTERS.md`
 - proves: A-62
 - risk: medium
 - check: the doc has the headings of the swarm design step that fit a character cast (principles, tokens per fighter, motion system, per-fighter plan, review rubric, decisions log, critique log) and the build plan as WP tasks in this file.

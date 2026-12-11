@@ -187,13 +187,13 @@ idle) and how it feels (response of the controls, weight, sounds, tells in the d
 The owner chooses between several character directions before anything is built into the match.
 Quality bar: the best thing the game has now, the hero lab rig (`hero-lab.html`, Pudd with its jelly arms, hat
 spring and deadpan win). Every new fighter must be at least that alive.
-Ids A-60 and up and T-60 and up belong to this phase (a gap is left for the threads that run at the same time).
+Ids A-60 to A-79 and T-60 to T-79 belong to this phase (the menu swarm has 55 to 59 and 90 up, the maps swarm 80 to 89).
 
 | ID | Check | Proof | Status |
 |---|---|---|---|
 | A-60 | Research is written: audit of the present fighters, a sweep of at least 10 reference games or sites, what makes a character wanted by players of 10 to 16, movement-feel numbers, what the phone can draw | files in `harness/research/` | open (T-60..T-64) |
 | A-61 | Options page: at least 3 character directions, each with at least 3 fighters, shown moving (idle, run, jump, land, shoot, hit, knockout, win) at match size (about 48 px) and large, in the dark arena and with lights on; the owner picks one | options page + the owner's pick in `Decisions` | open (T-65) |
-| A-62 | `harness/DESIGN-DIRECTION.md` (characters) is final after three critics; every rule can be checked by a reviewer | the doc with its critique log | open (T-66) |
+| A-62 | `harness/DESIGN-DIRECTION-CHARACTERS.md` (characters) is final after three critics; every rule can be checked by a reviewer | the doc with its critique log | open (T-66) |
 | A-63 | The chosen cast is in the game: each fighter passes the black-fill silhouette test against every other at 48 px, has its own motion numbers, tells, sounds, knockout and win moment; the Locker shows and equips them | renders + tests | open (WPs after T-66) |
 | A-64 | Movement feel follows the numbers of the direction doc (acceleration, jump arc, coyote time, jump buffer, landing, turn) and is the same on 60 Hz and 120 Hz | unit tests + headless sim | open (WPs after T-66) |
 | A-65 | Two fighters in a match keep 55 fps or more on the owner's phone; `npm test` and `npm run build` pass | phone run + command output | open (WPs after T-66) |
