@@ -1,485 +1,564 @@
 # Design direction: Home and Settings (Blind Duel)
 
-Version 0.1, draft. Task T-90 (Phase 8-D, round 1). Critic panel: T-91.
+Version 1.0, final. Task T-90 drafted v0.1 (Phase 8-D, round 1); T-91 applied the critic panel (section 10).
 Inputs: `DESIGN.md`, `~/.claude/design.md`, `harness/design/come-back-loop.md`, `harness/PRD.md` Phase 8,
 `harness/research/` (audit-home-screens, browse-reference-sites, mobile-game-home-apps, android-canvas-playbook),
-before picture `harness/evidence/T-57/home-before-844x390.jpg`, Phase 2 mockups (quality bar).
-Mockups: `harness/evidence/T-90/` (PNG at 844x390, 891x411 and 800x360, rendered at 2x; source `mockups.html`).
+before picture `harness/evidence/T-57/home-before-844x390.jpg`, Phase 2 mockups (quality bar), critics
+`harness/evidence/T-91/critic-{player,design,platform}.md`.
+Mockups: `harness/evidence/T-90/` (PNG at 844x390, 891x411 and 800x360, rendered at 2x; source `mockups.src.html`,
+built by `render-mockups.mjs`). Option 2 and Settings PNGs are v1.0. Option 1 PNGs are the v0.1 renders (reference only).
+Grid overlays: `harness/evidence/T-91/grid-*.png`. Accent measure: `harness/evidence/T-91/accent-share.{py,txt}`.
 
 Units. "Design px" = px in the 891x411 box. "Real px" = CSS px on the screen after `designBoxTransform()`.
-Box scale: 1.000 at 891x411, 0.947 at 844x390, 0.876 at 800x360. The three check sizes are these three.
+Box scale: 1.000 at 891x411, 0.947 at 844x390, 0.876 at 800x360. These are the three check sizes.
+800x360 is the smallest supported viewport (2.2).
 
 ---
 
 ## 1. North star and principles
 
-A player of 10 to 16 opens the game and sees, in one look, **who they are** (their fighter, big, under a
-spotlight), **what to do** (PLAY, the only lit button, under the right thumb) and **why to come back** (today's
-goals, the Daily Duel, the next thing on the Star Road). Home is a stage, not a dashboard: black, one light, one
-mint button, quiet grey text that only states facts. Settings is a calm control room a parent can read in ten
-seconds: every option one tap, every state written as a word, nothing that leaves the game. Both screens must
-look like the dark tower match and the Phase 2 mockups: the same blackout, the same mint, the same type.
+A player of 10 to 16 opens the game and sees, in one look, **what to do** (PLAY, the only lit button, under the
+right thumb), **who they are** (their fighter, big, under a spotlight) and **why to come back** (the Star Road
+count and next unlock, today's goals with their reward, the Daily Duel). The order is fixed: PLAY first, fighter
+second, everything else quiet. Home is a stage, not a dashboard: black, one light, one mint button, grey text
+that only states facts. Settings is a calm control room a parent can read in ten seconds: every option one tap,
+every state written as a word, nothing that leaves the game. Both screens must look like the dark tower match
+and the Phase 2 mockups: the same blackout, the same mint, the same type.
 
-Principles. Each has a check a reviewer can run on a render or in code.
+Principles. Each has a check a reviewer can run on a render or in code. "Kit log" = the DEV-only
+`window.__kitLog` list of `{ text, realPx, kind, rect, owner }` the kit writes each frame (WP-1b).
 
-1. **One loud thing.** Each screen has at most 1 filled accent control (Home: PLAY; Settings: none; dialogs:
-   their safe button). Check: count filled `COLORS.accent` rects per render.
+1. **One loud thing.** At most 1 filled `COLORS.accent` control per screen (Home: PLAY; Settings: none; each
+   dialog: its safe button). Check: kit log, count entries with `kind: "primary"`.
 2. **PLAY wins by size and light.** On Home, PLAY's area is at least 1.3 times the area of every other drawn box
-   (filled or outlined), and it is the only box with a glow. Check: layout test on `buildMenuLayout()`.
-3. **Accent is a budget.** Accent-hue pixels are at most 8% of a Home render, and PLAY holds at least 60% of
-   them. Full-strength accent appears only on: PLAY, the current selection (map chip, ON half of a toggle), done
-   marks (goal check), the road bar and the star glyph. Check: accent-share script on the renders.
-4. **Real-pixel type floor.** No text renders under 12 real px at 800x360, 844x390 and 891x411. Check: the
-   kit's `label()` logs the real size; render sweep at the three sizes.
-5. **Four sizes, two families.** A screen uses only `d1 32, d2 24, t1 16, t2 12` (plus `d0 56` on Result),
-   Chakra Petch for display (titles, PLAY, names, the star count), Inter for everything else. Size 11 and 13 are
-   gone. Check: design lint (no number literal passed as a size outside `tokens.js`).
-6. **Touch in real px.** Every touch rect is at least 56x56 design px (49 real px at 800x360), touch rects are
-   at least 10 design px apart (8.8 real px), and no touch rect starts within 48 design px of the left or right
-   box edge. Check: layout tests for Home and Settings.
-7. **One grid.** Home and Settings use one set of lines: left 48, right 843, band top 20, band bottom 76,
-   content top 96, content bottom 384, gutter 24, row gap 12. Every box edge sits on a grid line or on a
-   12 px step from one. Check: overlay render of the grid lines.
-8. **Facts, not help.** A text string on Home or Settings is allowed only if it is a name, a value, a count, a
-   condition (lock), a label of a control, or one of the two dialog bodies in 5.2 and 5.3. No instruction,
-   tagline or meta line. Home draws at most 25 text strings in any state. Check: copy review of the string list
-   per state.
-9. **Never colour alone.** Every state shown by colour has a second sign: selected = 2 px stroke and text
-   colour; locked = lock glyph and number; done = check glyph; toggle = the word ON or OFF in the active half.
-   Check: greyscale render review.
+   (filled or outlined; the stage is a touch rect, not a drawn box), and PLAY is the only thing with an accent-hue
+   glow. Check: layout test on `buildMenuLayout()`; the accent check (3).
+3. **Accent is a budget, measured outside the stage.** Mint pixels (hue 144 to 180 degrees, saturation > 0.25,
+   value > 0.35, glow included) outside the stage rect are at most **7%** of all pixels of a Home render, and the
+   PLAY rect grown by 16 design px holds at least **85%** of them. Measured on the v1.0 mockups: mid progress
+   844x390 **6.19%** (PLAY 93%); 891x411 6.15%; 800x360 5.95%; first launch 5.90%; daily done 6.07%; all unlocked
+   6.57% (PLAY 88%). Full-strength accent appears only on: PLAY, the selected chip stroke, the ON pill stroke, a
+   done check, the road bar fill, the road star glyph and the new-item dot. The stage has no accent-hue glow:
+   the floor glow is `COLORS.floorGlow` (grey). Check: `accent-share.py` (ported into the WP-1c rig) on the four
+   Home states at the three sizes.
+4. **Text floor in real px.** At 800x360, 844x390 and 891x411 every text renders at its token value in real px
+   (t2 = 12, t1 = 16, d2 = 24, d1 = 32), within 0.5 px, so no text is under 12 real px. Check: kit log `realPx`
+   for every entry, at the three sizes (method in 2.2).
+5. **Four sizes, two families, one weight per role.** Sizes `d1 32, d2 24, t1 16, t2 12` (plus `d0 56` on
+   Result). Chakra Petch 700 for display (titles, PLAY, the fighter name, the star count). Inter 600 for every caps
+   label. Inter 500 for dialog body (sentence case). No other weight. Tracking: `TYPE.trackDisplay 0.12` em on
+   display, `TYPE.trackCaps 0.10` em on caps, 0 on body. Check: design lint (no size, weight or tracking literal in
+   the three scenes) and kit log.
+6. **Touch in design px.** Every Home and Settings touch rect is at least `HIT.touch` 56x56, touch rects are at
+   least `HIT.touchGap` 10 apart, and every touch rect lies inside x 48..840 (`GRID.left`..`GRID.right`).
+   `SPACE.noTapX` 40 stays the hard floor that existing tests pin; 48 is the layout rule. Check: layout tests on the
+   exact touch rects the kit hit-tests (no implicit padding, E-23).
+7. **One grid that can fail.** 12 columns from 48 to 840: column n starts at `colX(n) = 48 + 68n` and ends at
+   `colX(n) + 44`; a span of k columns is `68k - 24` wide. Every box and touch rect on Home and Settings starts on
+   a column start and ends on a column end, with three named exceptions: (a) a row of n equal controls (map chips)
+   starts on a column start, ends on a column end and has inner gaps of exactly `HIT.touchGap`; (b) a child inside
+   another box (plate in the stage, toggle in a row, glyphs) is placed by the parent's padding; (c) dialog content
+   sits on the dialog's inner box (panel inset 32). Vertically every box edge is a multiple of 4, boxes sit inside
+   the band (20..76) or the content area (96..384), and stacked boxes are exactly `GRID.row` 12 apart (one named
+   exception: the 40 px gap above the Settings bottom line). Check: layout test asserts these for every rect of
+   `buildMenuLayout()` and `buildSettingsLayout()`; overlay renders `harness/evidence/T-91/grid-*.png`.
+8. **Facts, not help.** A string is one kit `label()` call. On Home and Settings a string is allowed only if it
+   is a name, a value, a count, a condition (lock), a control label, or one of the four dialog bodies (reset 5.3,
+   privacy 5.2, about 5.2, Daily result 5.1). No instruction, tagline or meta line. Home draws at most 25 strings
+   in any state (v1.0: first launch 24, mid 25, daily done 25, all unlocked 24). Check: kit log string count per
+   state; copy review.
+9. **Never colour alone.** Every state shown by colour has a second sign: selected = 2 px stroke plus `text`
+   label; locked = lock glyph plus "AT n"; done = check glyph; toggle = the active word in a pill. Check:
+   greyscale render review.
 10. **One tap to a duel.** From a cold start, one tap on PLAY starts a match (first launch: the tutorial match).
-    Nothing opens by itself on Home. Check: browser run from a clean storage.
-11. **Back always does something.** Dialog: closes with the safe answer. Settings: Home. Home: the app goes to
-    the background. Match: pause. Check: back-key run on every screen (section 5.4).
+    Nothing opens by itself on Home. Check: browser run from clean storage.
+11. **Back always does something.** Dialog: closes with the safe answer. Settings: Home. Home: app to the
+    background (web: nothing). Match: pause. Check: back run on every screen, desktop Escape and Android (5.4).
 12. **Motion from tokens, short and rare.** Every duration and easing comes from `MOTION` / `EASE`. Nothing on a
-    control lasts over 250 ms; nothing loops on Home or Settings except the fighter's idle. Check: grep for
-    number literals next to `dt` or `ms` in scenes.
-13. **Press is visible.** Every tappable shows its pressed state for at least 90 ms before the screen changes.
-    Check: frame capture of a PLAY tap.
+    control lasts over 250 ms. Nothing loops on Home or Settings except the fighter's idle. The Home entrance
+    plays only on a cold start and after a match. Check: design lint flags any number literal passed to the kit's
+    motion helpers or used as a duration in the three scenes.
+13. **Press is visible.** Every tappable shows its pressed state for at least `MOTION.pressMs` 90 ms before the
+    action fires. Check: frame capture of a PLAY tap.
 14. **Settings apply at once and survive a restart.** No Save button. Check: toggle, reload, read the value.
-15. **Nothing leaves the game from these screens.** No link, no browser, no store page. Privacy is shown in the
-    game. Check: grep for `open(`, `href`, `Browser` in the two scenes.
+15. **Nothing leaves the game from these screens.** No link, no browser, no store page. The share sheet opens
+    only from the SHARE button inside the Daily result card. Check: grep for `open(`, `href`, `Browser` in the
+    scenes.
+16. **One word, one meaning.** LOCKER is the map object only. The wardrobe screen and the plate say STYLE (the
+    code name `LockerScene` stays). There is no player name anywhere. Check: copy lint over the string list.
 
 ---
 
 ## 2. Design system (tokens)
 
-All values live in `src/theme/tokens.js`. "Keep" = exists today. "Add" = new name. "Change" = new value.
+All values live in `src/theme/tokens.js`. **Additive only:** existing names keep their values, because pinned
+tests and the match read them (`HIT.gap`, `HIT.secondary`, `TYPE.min`, `RADII.panel`, `HIT.compact`). New rules
+use new names. "Keep" = exists today. "Add" = new name. New rgba strings use the spaced form
+`rgba(255, 255, 255, 0.10)` (the token test's regex).
 
 ### 2.1 Colour roles
 | Role | Token | Value | Status | Use |
 |---|---|---|---|---|
-| Field | `COLORS.bg` | `#05060a` | keep | Every screen background. `Game.js` clear colour must match (today `#0b1020`, audit 1) |
-| Surface 1 | `COLORS.surface` | `rgba(255,255,255,0.03)` | keep | Rows, chips at rest |
-| Surface 2 | `COLORS.surface2` | `rgba(255,255,255,0.06)` | keep | Secondary buttons, toggle track, plate |
-| Surface 3 | `COLORS.surface3` | `rgba(255,255,255,0.10)` | add | Pressed highlight, OFF pill in a toggle |
-| Dialog | `COLORS.dialog` | `#0d0f15` | add | Dialog panel and toast (opaque, over the scrim) |
-| Scrim | `COLORS.scrim` | `rgba(5,6,10,0.82)` | add | Behind a dialog |
-| Hairline | `COLORS.hairline` | `rgba(255,255,255,0.08)` | add | Unboxed block rules on Home |
-| Line | `COLORS.line` | `rgba(255,255,255,0.12)` | keep | Row and chip strokes |
-| Line strong | `COLORS.lineStrong` | `rgba(255,255,255,0.22)` | keep | Secondary button, outline button, dialog stroke |
-| Ink 1 | `COLORS.text` | `#e8ecf4` | keep | Names, values, labels of controls |
-| Ink 2 | `COLORS.muted` | `#8e97a8` | keep | Headers, counts, sub lines |
-| Ink 3 | `COLORS.dim` | `#5d6577` | keep | **Disabled only.** Never for text that carries state (contrast 3.5:1) |
-| Accent | `COLORS.accent` | `#5ef0b8` | keep | See principle 3 |
+| Field | `COLORS.bg` | `#05060a` | keep | Every screen. `CANVAS_BACKGROUND_COLOR` in `src/config/constants.js:1` must equal it (WP-INT) |
+| Surface 1 | `COLORS.surface` | `rgba(255, 255, 255, 0.03)` | keep | Settings rows |
+| Surface 2 | `COLORS.surface2` | `rgba(255, 255, 255, 0.06)` | keep | Every other resting tappable (chips, Daily, plate, pills, secondary buttons), toggle track, bar track |
+| Surface 3 | `COLORS.surface3` | `rgba(255, 255, 255, 0.10)` | add | Pressed highlight, OFF pill |
+| Dialog | `COLORS.dialog` | `#0d0f15` | add | Dialog panel |
+| Scrim | `COLORS.scrim` | `rgba(5, 6, 10, 0.82)` | add | Behind a dialog |
+| Floor glow | `COLORS.floorGlow` | `rgba(255, 255, 255, 0.06)` | add | Stage floor glow (never accent) |
+| Line | `COLORS.line` | `rgba(255, 255, 255, 0.12)` | keep | Row and chip strokes, unboxed block rule |
+| Line strong | `COLORS.lineStrong` | `rgba(255, 255, 255, 0.22)` | keep | Secondary, outline, pill and dialog strokes |
+| Ink 1 | `COLORS.text` | `#e8ecf4` | keep | Names, values, control labels, open goals |
+| Ink 2 | `COLORS.muted` | `#8e97a8` | keep | Secondary only: headers, meta, done rows, locked labels |
+| Ink 3 | `COLORS.dim` | `#5d6577` | keep | **Disabled only** (3.5:1) |
+| Structure | `COLORS.structure` | `#8fa3bf` | keep | **Match and Locker only.** Not on Home or Settings |
+| Accent | `COLORS.accent` | `#5ef0b8` | keep | Principle 3 list only |
 | Accent ink | `COLORS.accentInk` | `#06110d` | keep | Text on accent |
-| Accent soft | `COLORS.accentSoft` | `rgba(94,240,184,0.12)` | add | Selected chip fill, ON pill fill (replaces `withAlpha(accent, 0.12)` in Menu:154) |
-| Accent glow | `COLORS.accentGlow` | `rgba(94,240,184,0.45)` | keep | Primary glow sprite only |
-| Accent base | `COLORS.accentBase` | `rgba(6,17,13,0.30)` | add | 4 px base under a primary (one press language with Pause, which uses the same value as `RESUME_BASE_SHADE`) |
-| Team | `COLORS.p1`, `COLORS.p2` | `#ff5e57`, `#4ea3ff` | keep | Match and Result only. **Not on Home** (the hero name turns `text`, audit 8.9) |
+| Accent soft | `COLORS.accentSoft` | `rgba(94, 240, 184, 0.12)` | add | Selected chip fill, ON pill fill |
+| Accent glow | `COLORS.accentGlow` | `rgba(94, 240, 184, 0.45)` | keep | PLAY / primary glow sprite only |
+| Accent base | `COLORS.accentBase` | `rgba(6, 17, 13, 0.30)` | add | 4 px base under a primary |
+| Team | `COLORS.p1`, `COLORS.p2` | `#ff5e57`, `#4ea3ff` | keep | Match and Result only. Not on Home |
 
-Contrast on `bg` (computed, WCAG): text 17:1, muted 6.9:1, dim 3.5:1, accent 14:1; accentInk on accent 13:1;
-muted on surface2 6.3:1. Small text uses text or muted only (both pass 4.5:1).
+No `hairline` token (v0.1 had one): unboxed blocks use `line`.
+Contrast on `bg` (WCAG): text 17:1, muted 6.9:1, dim 3.5:1, accent 14:1; accentInk on accent 13:1; muted on
+surface2 6.3:1. Small text uses text or muted only.
 
 ### 2.2 Type
-| Token | Size (design px) | Family, weight | Role |
+| Token | Value | Status | Role |
 |---|---|---|---|
-| `TYPE.d0` | 56 | Chakra Petch 700 | Result title only (keep) |
-| `TYPE.d1` | 32 | Chakra Petch 700, tracking 0.16 em | PLAY on Home |
-| `TYPE.d2` | 24 | Chakra Petch 700, tracking 0.12 to 0.16 em | Screen titles (SETTINGS), dialog titles, standard primary label |
-| `TYPE.t1` | 16 | Inter 600/700, or Chakra Petch 700 for names and the star count | Row labels, secondary labels, hero name, dialog body (Inter 500, sentence case) |
-| `TYPE.t2` | 12 | Inter 600/700, caps, tracking 0.1 em | Headers, counts, chip labels, sub lines, version |
-| `TYPE.min` | 12 | | change (11 → 12): smallest design size |
-| `TYPE.floorReal` | 12 | | add: smallest real size after the box scale |
+| `TYPE.d0` | 56 | keep | Result title only |
+| `TYPE.d1` | 32 | keep | PLAY on Home |
+| `TYPE.d2` | 24 | keep | Screen and dialog titles, primary labels in dialogs, the fighter name on the plate |
+| `TYPE.t1` | 16 | keep | Row and secondary labels, Daily title, star count (display), dialog body (Inter 500) |
+| `TYPE.t2` | 12 | keep | Headers, counts, chip labels, meta lines, pill labels |
+| `TYPE.min` | 11 | keep | Match clamp inside `font()`. Not used by the kit |
+| `TYPE.trackCaps` | 0.1 | keep | Caps labels (em) |
+| `TYPE.trackDisplay` | 0.12 | add | Display labels (em) |
+| `TYPE.floorReal` | 12 | add | Smallest real px of any kit text at the three check sizes |
+| `TYPE.kMax` | 1.142 | add | 1 / 0.876: largest type factor (800x360) |
+| `TYPE.bodyLine` | 26 | add | Line pitch of every dialog body |
 
-**The floor after scale (how).** The kit computes the drawn size as
-`drawPx = max(designPx, TYPE.floorReal / box.scale)` and draws in design space. So `t2` is 12 design px at
-891x411, 12.7 at 844x390 and 13.7 at 800x360: always 12 real px. Every `t2` label needs 15% spare width in its
-box (13.7 / 12 = 1.14). Sizes snap to 0.5 real px. This is option F1 + F2 of the playbook (section 5); F3 (draw
-text in screen space) and F4 (higher backing resolution on menus) are allowed later and do not change the rule.
-`font()` (tokens:105) keeps its signature; the kit adds `fontPx(designPx, scale)`.
+**How the floor works (one place, `fontPx()`).** The whole ladder scales by one factor, so the ratios hold:
+`k = min(TYPE.kMax, max(1, 1 / box.scale))`, drawn size in design px = `token * k`. So at 891x411, 844x390 and
+800x360 each token renders at its own value in real px (t2 12, t1 16). Above 891x411 the type grows with the box.
+Below 800x360 `k` stays at `kMax`, the kit first removes tracking, then lets the text shrink with the box and logs
+a DEV warning. `fontPx(token, scale)` rounds in real px to 0.5 px; it is the only rounding. `font()` keeps its
+signature and its whole-px rounding for match code (E-02). The kit draws text in screen space (playbook F3): it sets
+the transform to `dpr`, maps the position through the box transform, and rounds size and position to whole
+backing px. F4 (higher menu backing resolution) is out of this phase.
+
+**Width rule.** At 800x360 every label stays inside its box minus the box padding (16; 12 in chips). Check: kit
+log `rect` against `owner` rect on the 800x360 renders; one 700x330 smoke render checks for overlap only.
 
 ### 2.3 Spacing and grid
 | Token | Value | Status |
 |---|---|---|
 | `SPACE.s1..s7` | 4, 8, 12, 16, 24, 32, 48 | keep |
-| `GRID.left` / `GRID.right` | 48 / 843 | add (side rule, below) |
-| `GRID.bandTop` / `GRID.bandBottom` | 20 / 76 | add (top band: one 56 px touch row) |
-| `GRID.top` / `GRID.bottom` | 96 / 384 | add (content area; 384 is 5 px above the 22 px gesture inset) |
-| `GRID.gutter` | 24 | add (between columns) |
+| `SPACE.insetX`, `noTapX`, `insetTop`, `insetBottom` | 28, 40, 14, 22 | keep (tests pin them; `noTapX` is the hard floor) |
+| `GRID.left` / `GRID.right` | 48 / 840 | add (content edges; right margin 51) |
+| `GRID.col` / `GRID.gutter` | 44 / 24 | add (12 columns) |
+| `GRID.bandTop` / `GRID.bandBottom` | 20 / 76 | add (top band = one 56 touch row) |
+| `GRID.top` / `GRID.bottom` | 96 / 384 | add (content area; bottom margin = gesture inset 22 + 5) |
 | `GRID.row` | 12 | add (between stacked boxes) |
-| `SPACE.insetX`, `noTapX`, `insetTop`, `insetBottom` | 28, 40, 14, 22 | keep (tests pin them) |
+| `colX(n)`, `span(k)` | `48 + 68n`, `68k - 24` | add (exported functions) |
 
-**Side rule.** In real px: `side = max(40, safe inset + 8)`. The design box already keeps 28 px side insets
-(coordinator, 2026-12-11), and the layout keeps every touch rect and every text at `GRID.left` 48 or more from
-the box edge: 48 x 0.876 = 42 real px at 800x360, plus the letterbox. So the rule holds without a runtime clamp
-on known phones. If a phone reports a cut-out inset over 34 real px, the kit clamps the touch rects (playbook
-section 1 sketch); decoration may run under the cut-out.
+Useful spans: 2 col 112, 3 col 180, 4 col 248, 5 col 316, 6 col 384, 7 col 452, 8 col 520.
+**Side rule.** In real px `side = max(40, safe inset + 8)`. The box keeps 28 px side insets; every touch rect and
+text is at 48 design px or more from the box edge (42 real px at 800x360, plus letterbox). If a phone reports a
+cut-out inset over 34 real px, the kit clamps the touch rects (playbook section 1).
 
 ### 2.4 Radii and hit sizes
 | Token | Value | Status | Use |
 |---|---|---|---|
-| `RADII.panel` | 14 | keep | Dialog |
-| `RADII.control` | 12 | keep | Buttons, chips, rows |
-| `RADII.pill` | 22 | add | Icon pill (44 tall), toast uses 20 = height / 2 |
-| `HIT.min` | 48 | keep | Smallest visual control height |
-| `HIT.touch` | 56 | add | Smallest touch rect side (design px) |
-| `HIT.gap` | 10 | change (8 → 10) | Gap between touch rects (8.8 real px at 800x360). Test needs ≥ 8: passes |
-| `HIT.secondary` | 56 | change (48 → 56) | Secondary button, chip, row |
-| `HIT.primary` | 64 | keep | Standard primary (dialog, Result, Pause) |
-| `HIT.hero` | 88 | add | Home PLAY, minimum height |
-| `HIT.icon` | 44 | add | Visual height of an icon pill inside a 56 touch rect |
+| `RADII.control` | 12 | keep | Every new box: buttons, chips, rows, plate, Daily, dialog panel |
+| (pill) | h / 2 | rule | Icon pills, toggle track and pill: the kit computes h / 2. No token |
+| `RADII.panel` | 14 | keep | Match HUD and old `panel()` only. Not used by new parts |
+| `HIT.min` | 48 | keep | Smallest visual control height (also the icon pill's visual height) |
+| `HIT.gap` | 8 | keep | Old kit, Locker, Pause (pinned) |
+| `HIT.primary` | 64 | keep | Standard primary (dialogs, Result) |
+| `HIT.secondary` | 48 | keep | Old kit, Pause QUIT (pinned) |
+| `HIT.compact` | 40 | keep | Pause toggles only (pinned) |
+| `HIT.touch` | 56 | add | Smallest touch rect side on Home and Settings |
+| `HIT.touchGap` | 10 | add | Gap between touch rects on Home and Settings |
+| `HIT.row` | 56 | add | Settings row, chip, secondary button, dialog outline is 64 (matches the primary) |
+| `HIT.hero` | 88 | add | Home PLAY minimum height |
 
 ### 2.5 Motion tokens
-Durations from the sweep's shared vocabulary (browse-reference-sites, "Shared easing and timing").
 | Token | Value | Status | Use |
 |---|---|---|---|
 | `MOTION.pressMs` | 90 | keep | Minimum visible press before the action fires |
-| `MOTION.releaseMs` | 180 | keep | Press scale and highlight fade back |
+| `MOTION.releaseMs` | 180 | keep | Press fades back |
 | `MOTION.pressScale` | 0.96 | keep | |
-| `MOTION.fadeMs` | 150 | keep | Scene change through black (total), toast in and out, dialog out |
-| `MOTION.selectMs` | 200 | add | Toggle pill slide, chip selection |
-| `MOTION.baseMs` | 250 | add | Dialog in, block entrance |
-| `MOTION.revealMs` | 300 | keep | Fighter reveal on Home enter and on Locker change |
+| `MOTION.fadeMs` | 150 | keep | Fast: scene fade-in, dialog out, toggle pill, chip select, scrim |
+| `MOTION.revealMs` | 300 | keep | Fighter `dim` ramp on Home (cold start, after a match) |
+| `MOTION.baseMs` | 250 | add | Dialog in, Home entrance |
 | `MOTION.slowMs` | 400 | add | Road bar step after a match |
-| `MOTION.staggerMs` / `staggerMax` | 30 / 6 | add | Home blocks on enter |
-| `MOTION.textDelayMs` | 100 | add | Text after its box |
-| `MOTION.toastMs` | 2000 | add | Toast hold |
-| `MOTION.risePx` | 8 | add | Entrance rise |
-| `EASE.outQuad` | `t => 1 - (1 - t) ** 2` | add | Default: press, release, fades |
-| `EASE.outQuart` | `t => 1 - (1 - t) ** 4` | add | Entrances |
-| `EASE.inOutCubic` | `t < .5 ? 4t³ : 1 - (-2t + 2)³ / 2` | add | Movement A to B: toggle pill, bar fill |
-| `EASE.backOut` | `1 + 2.70158(t-1)³ + 1.70158(t-1)²` | add | Reward landing only (star count tick, goal check). Never on PLAY |
+| `MOTION.holdMs` | 2000 | add | COPIED held in place of SHARE |
+| `MOTION.risePx` | 8 | add | Entrance and dialog rise |
+| `EASE.outQuad` | `t => 1 - (1 - t) ** 2` | add | Press, release, fades |
+| `EASE.outQuart` | `t => 1 - (1 - t) ** 4` | add | Entrances, dialog in, star count |
+| `EASE.inOutCubic` | `t < .5 ? 4t³ : 1 - (-2t + 2)³ / 2` | add | A to B: toggle pill, bar step |
+
+Removed from v0.1: `selectMs`, `staggerMs`, `staggerMax`, `textDelayMs`, `toastMs`, `EASE.backOut`.
 
 ---
 
 ## 3. Component library
 
-All parts live in `src/ui/uiKit.js` (one kit). Scenes draw no button, chip, toggle or toast by hand.
-States: **rest**, **pressed** (scale 0.96 at once, highlight `surface3` at 0 ms, both back over 180 ms
-outQuad), **focused** (keyboard only, desktop tests: 2 px `text` ring 3 px outside the box), **disabled**
-(`dim` label, no stroke change, no press, not in the hit list), **locked** (lock glyph plus condition; tap
-plays a 200 ms 3 px shake and the click sound, no action).
+All new parts live in `src/ui/uiKit.js` **under new names**: `primary()`, `secondary()`, `outline()`,
+`iconPill()`, `backButton()`, `chip()`, `toggle()`, `row()`, `progressBar()`, `block()`, `dialog()`,
+`fighterStage()`, and the real-px `kitLabel()`. The old `button()`, `roundIcon()`, `panel()`, `bar()` and
+`label()` keep their signatures and looks until the Locker adopts the new parts (H-1); a later task removes them.
+The design lint allow-list holds the Locker until then. Scenes draw no button, chip, toggle or dialog by hand.
 
-| # | Part | Anatomy | Sizes | States | Replaces |
-|---|---|---|---|---|---|
-| 1 | **Primary button** | `accent` fill, radius 12, 4 px `accentBase` base, cached glow sprite (blur 28), label `d1` (hero) or `d2` (standard) Chakra Petch 700 in `accentInk`, optional sub line `t2` Inter 700 `accentInk` | hero ≥ 88 tall (Home PLAY), standard 64 | rest, pressed (base shrinks to 2 px, glow +20%), focused. Never disabled or locked | uiKit `button(kind "primary")` (B1) and Pause `drawPrimary` (B4): one look, one glow cache |
-| 2 | **Secondary button** | `surface2` fill, 1 px `lineStrong`, radius 12, label `t1` Inter 700 `text`; optional sub `t2` muted; optional leading glyph 16 | 56 tall, width from the grid | all five | uiKit `button(kind "secondary")` (B2), the `highlight` variant B2h (removed: accent stroke means selection only), Pause B5 |
-| 3 | **Outline button** | as 2 without fill | 56 | rest, pressed, focused, disabled | used for RESET PROGRESS and dialog RESET |
-| 4 | **Icon pill** | touch 56 tall; visual 44 tall pill, radius 22, 1 px `lineStrong`, no fill; glyph 20 at x+24; label `t2` Inter 700 `text` | width 128 | rest, pressed, focused | `roundIcon()` (B3) and the HUD mute B7 later. The global rule "no control without a visible label" holds: the gear carries SETTINGS, back carries BACK |
-| 5 | **Chip** | radius 12; rest: `surface` + 1 px `line`, label `t2` 700 `muted`; selected: `accentSoft` + 2 px `accent`, label `text`; locked: label muted on top, lock glyph + number + star below | 56 tall | rest, pressed, selected, locked | hand-drawn map chips (Menu:150-166) and Locker tiles later (characters thread) |
-| 6 | **Toggle (ON/OFF)** | track 104x36, radius 18, `surface2`; two halves of 52 with the words OFF (left) and ON (right) in `t2` 700; the active half carries a 46x30 pill: ON = `accentSoft` + 1.5 px `accent`, OFF = `surface3` + 1.5 px `lineStrong`; active word `text`, other word `muted` | inside a row | rest, pressed (row), disabled; pill slides 200 ms inOutCubic | Pause toggle chips B6 (Pause may adopt it later, see 5.5) |
-| 7 | **Segmented control** | the toggle generalised to 2 to 3 halves with words | inside a row | as 6 | not used on these screens (left-handed is ON/OFF by owner choice); defined so Pause and later settings reuse it |
-| 8 | **Slider** | not built | | | Decision: on/off only (sweep "Volume": kids games skip sliders; costly on canvas) |
-| 9 | **Row** | whole row is the touch target; `surface` fill, 1 px `line`, radius 12; label `t1` Inter 600 caps at x+20; trailing control right-aligned at x+w-20 (toggle, or a 2 px arrow glyph for a row that opens a dialog) | 56 tall, width from the grid | rest, pressed, disabled | new |
-| 10 | **Progress bar** | track `surface2`, fill `accent`, radius h/2, no glow | 8 tall | static; animated step on return from a match (400 ms inOutCubic) | uiKit `bar()` (10 tall, live shadow) |
-| 11 | **Unboxed block** | `t2` muted header, 1 px `hairline` rule, content rows; no panel | width from the grid | static | `panel()` for the road and goals on Home (the boxes that out-weighed PLAY, audit 3.1) |
-| 12 | **Confirm dialog** | `scrim` full screen; panel `dialog` fill, 1 px `lineStrong`, radius 14, padding 32; title `d2`; body `t1` Inter 500 sentence case, at most 2 lines of at most 52 characters; buttons in one row, safe action = primary on the right, other action = outline on the left | 475 wide, height from content | open (fade 150 + rise 8 px 250 ms outQuart), close (fade 150); back and a tap on the scrim choose the safe action | new |
-| 13 | **Toast** | pill 40 tall, radius 20, `dialog` fill, 1 px `lineStrong`, one `t2` 700 label, padding 24 | width from text, max 320 | in 150 ms, hold 2000, out 150; one at a time; never covers a control | the two hand toasts (Menu:182-186, Result:111-114) |
-| 14 | **Back button** | icon pill (4) with a back arrow and BACK | 128x56 at (48, 20) | as 4 | Locker BACK (characters thread, handoff) |
-| 15 | **Fighter stage** | spotlight cone + floor glow (2D, cached) + Three.js rig + plate (secondary-style box: name `t1` Chakra Petch, LOCKER `t2` muted right, new-item dot 4.5 r accent); the whole stage is one touch rect | rig 226 (55% of 411) | rest, pressed (plate), new-item dot | `spotlight()` + `renderHeroes()` + LOCKER button + the separate fighter tap area (audit 8.18) |
-| 16 | **Label** | `label()` with the real-px floor (2.2), centred and right caps corrected for the trailing letter space (as Pause does) | | | uiKit `label()` |
+Every new control carries two rects: `touch` (hit-tested, exactly what layout tests check, no implicit padding)
+and `visual` (drawn). `toDesign` stays the single pointer transform.
+States: **rest**; **pressed** (scale 0.96 and `surface3` highlight in the pointer-down frame; back over 180 ms
+outQuad); **focused** (keyboard only: 2 px `text` ring 3 px outside); **disabled** (`dim` label, no press, not in
+the hit list); **locked** (lock glyph plus "AT n"; a tap plays a 3 px shake over 150 ms and the click sound, no
+action). Press logic: pointer-down sets `pressed`; `handlePointerMove` clears it when the pointer leaves the touch
+rect; pointer-up on the same control stores `pending = { id, fireAtMs, onPress }` with
+`fireAtMs = downMs + MOTION.pressMs`; the kit fires it when `performance.now() >= fireAtMs`; `exitBase` clears it;
+a new press replaces it. `ui_click` plays on pointer-up. Animation progress is computed in `render` from
+`performance.now()` (120 Hz safe); gradients and the glow sprite are built in `onResize`, never per frame.
 
-Glyphs (drawn in the kit, 1.6 to 2 px strokes, `text` or `muted`): star, lock, check (in a circle), gear,
-back arrow, right arrow, share, speaker (match HUD only).
+| # | Part | Anatomy | Sizes | Replaces |
+|---|---|---|---|---|
+| 1 | **Primary** | `accent` fill, radius 12, 4 px `accentBase` base, cached glow sprite (blur 28), label Chakra 700 `accentInk` (d1 hero, d2 standard), optional t2 sub line `accentInk` | hero 248x88 min (Home), standard 64 tall | old `button("primary")`. Never disabled or locked |
+| 2 | **Secondary** | `surface2`, 1 px `lineStrong`, radius 12, centred label t1 Inter 600 `text` | 56 tall | old `button("secondary")`, `highlight` variant dropped (accent stroke = selection only) |
+| 3 | **Outline** | as 2 without fill. **Only for destructive actions that need a second step** | 56 (page), 64 (dialog) | RESET PROGRESS, dialog RESET |
+| 4 | **Icon pill** | touch 56 tall; visual 48 tall (`HIT.min`), radius 24, `surface2` fill, 1 px `lineStrong`; glyph 20 and t2 label centred as a group | width from the grid (2 or 3 col) | `roundIcon()`. SETTINGS on Home, BACK on Settings. No control without a visible label |
+| 5 | **Chip** | radius 12; rest `surface2` + 1 px `line`, label t2 `muted`; selected `accentSoft` + 2 px `accent`, label `text`; locked: name `muted` on top, lock glyph + "AT n" + star glyph below, all `muted`, same fill as rest | 56 tall | hand-drawn map chips (Menu:150-166) |
+| 6 | **Toggle** | track 104x36, radius 18, `surface2`; halves of 52 with OFF (left) and ON (right) in t2; the active half carries a 46x30 pill: ON = `accentSoft` + 2 px `accent`, OFF = `surface3` with no stroke; active word `text`, other `muted` | inside a row | new (Pause keeps its own chips this phase) |
+| 7 | **Slider** | not built (on/off only) | | |
+| 8 | **Row** | whole row is the touch target; `surface`, 1 px `line`, radius 12; label t1 Inter 600 caps at x+16; trailing control right-aligned at x+w-16 (toggle, or a 2 px right arrow for a row that acts) | 56 tall, 6 col | new |
+| 9 | **Progress bar** | track `surface2`, fill `accent`, radius h/2, no glow, no shadow | 4 tall on Home | old `bar()` (live shadow) |
+| 10 | **Unboxed block** | header line (t2 `muted` left, value right), then its rule (1 px `line`, or a progress bar), then rows. No panel | width from the grid | `panel()` behind road and goals |
+| 11 | **Dialog** | `scrim` full screen; panel 8 col (184..704), `dialog` fill, 1 px `lineStrong`, radius 12, padding 32, inside 76..384 and centred there; title d2 at panel y+48; body t1 Inter 500 sentence case at y+96 or y+100, pitch `TYPE.bodyLine`, at most 4 lines of at most 44 characters; buttons 64 tall, gap 12, in one row on the bottom padding: safe action = primary on the right, other action on the left (outline if destructive, else secondary) | 520 wide | new |
+| 12 | **Back button** | icon pill (4) with back arrow and BACK | (48, 20, 112, 56) | Locker BACK later (H-1) |
+| 13 | **Fighter stage** | spotlight cone from y 76 (never behind the wordmark) + grey floor glow (cached) + Three.js rig + plate (`surface2`, 1 px `lineStrong`; name d2 Chakra at x+16, STYLE t2 `muted` right at x+w-16, new-item dot r 4.5 accent at the top right); the whole stage is one touch rect; no accent glow; nothing 2D is drawn over the stage rect except the plate | rig 226 | `spotlight()`, `renderHeroes()`, LOCKER button, separate fighter tap |
+| 14 | **Label** | `kitLabel()`: real-px size (2.2), screen-space draw, centred and right caps corrected for the trailing letter space; pushes to the kit log in DEV | | old `label()` (kept for the Locker) |
+
+**No toast.** v0.1's toast part is removed. After a clipboard share, the SHARE button's label becomes a check
+glyph plus COPIED for `MOTION.holdMs`, then goes back. Result does the same (WP-INT).
+Glyphs (kit, 1.6 to 2 px strokes, `text` or `muted`): star, lock, check (in a circle), gear, back arrow, right
+arrow, share, hands (LEFT-HANDED diagram, 40x24: stick ring on one side, two button dots on the other; it mirrors
+with the toggle), speaker (match HUD only).
 
 ---
 
 ## 4. Motion system
 
-| Moment | What moves | Tokens | Reduced motion |
+| Moment | What moves | Tokens | Reduced motion (REDUCE FLASHING on) |
 |---|---|---|---|
-| Press (every tappable) | Scale to 0.96 and `surface3` highlight on pointer-down in the same frame. The action fires on pointer-up, but not before 90 ms after pointer-down. Back to rest over 180 ms outQuad. A finger that slides off cancels the press | pressMs, pressScale, releaseMs | Highlight only, no scale |
-| Scene change | Through black, 150 ms total: 60 ms out (outQuad), switch at black, 90 ms in | fadeMs | Same (opacity only) |
-| Home enter | Fighter reveal 300 ms (the match flicker); blocks rise 8 px and fade in 250 ms outQuart, 30 ms apart, at most 6; text 100 ms after its box; PLAY arrives with the first block, never last | revealMs, staggerMs, baseMs, textDelayMs, risePx | Fighter fades in 300 ms; blocks appear at once with a 150 ms fade |
-| Home after a match (the one hero motion) | Road bar steps from the old to the new value, 400 ms inOutCubic; the star count ticks and lands with backOut; a goal that was done gets its check with backOut 250 ms | slowMs, baseMs | Bar steps (no overshoot), count shows the new value at once |
-| Toggle | Pill slides 200 ms inOutCubic; words change colour at the midpoint; the click sound plays at once; VIBRATION ON buzzes once | selectMs | Pill moves at once (cross-fade 150) |
-| Chip select | Stroke and fill change 200 ms outQuad | selectMs | Same (colour only) |
-| Locked tap | 3 px horizontal shake, 200 ms, 2 cycles | selectMs | Stroke brightens to `lineStrong` for 200 ms, no shake |
-| Dialog | Scrim fades 150; panel fades and rises 8 px 250 outQuart; closes with a 150 fade | baseMs, fadeMs, risePx | Fades only |
-| Toast | Fade in 150, hold 2000, fade out 150 | fadeMs, toastMs | Same |
+| Press (every tappable) | Scale 0.96 and `surface3` in the pointer-down frame; fires on pointer-up, not before 90 ms after pointer-down; back over 180 ms outQuad; slide-off cancels | pressMs, pressScale, releaseMs | Highlight only, no scale |
+| Scene change | `switchScene` stays synchronous. `Game` draws a black overlay after `scene.render` that fades from 1 to 0 over 150 ms outQuad, and sets `#hero-canvas` `style.opacity` to the same value. No "out" half: the 90 ms press hold is the beat before the switch | fadeMs | Cut, no overlay |
+| Home enter (cold start, or `transition.from` is `versus` or `game_over`) | Fighter: `dim` ramp 0 to 1 over 300 ms from `MenuScene` (existing `versusHeroLayer` entry field; no flicker). Blocks: fade in and rise 8 px together over 250 ms outQuart; PLAY with them | revealMs, baseMs, risePx | Fighter dim ramp stays (it is a fade); blocks fade 150 ms, no rise |
+| Home enter from Settings or STYLE | Scene fade only. No reveal, no entrance | fadeMs | Cut |
+| Home after a match | Road bar steps old to new over 400 ms inOutCubic; the star count counts up over 400 ms outQuart; a goal that became done gets its check with a 150 ms fade | slowMs, fadeMs | Bar and count show the new value at once; check appears at once |
+| Toggle | Pill slides 150 ms inOutCubic; words swap colour at the midpoint; click sound at once; VIBRATION ON buzzes once | fadeMs | Pill moves at once |
+| Chip select | Stroke and fill change 150 ms outQuad | fadeMs | Same (colour only) |
+| Locked tap | 3 px horizontal shake, 150 ms, 2 cycles | fadeMs | Stroke turns `lineStrong` for 150 ms, no shake |
+| Dialog | Scrim fades 150; panel fades and rises 8 px over 250 outQuart; closes with a 150 fade | baseMs, fadeMs, risePx | Fades only |
+| COPIED | SHARE label swaps to check + COPIED for 2000 ms, then back | holdMs | Same |
+| Music on Home | On the first music start of a session, the music gain ramps from 0 over 1000 ms (constant in `MusicManager.js`; audio, not UI motion) | | Same |
 
-**Never animates:** the background, the spotlight cone, hairlines, headers, the version, the settings rows,
-text content (except the star count after a match), anything in a loop except the fighter's idle (breathing,
-blinks). No pulse or shimmer on PLAY. No entrance on Settings (it is a tool; rows are there at once).
+**Never animates:** the background, the spotlight cone, rules, headers, the settings rows, text content (except
+the star count after a match), anything in a loop except the fighter's idle. No pulse or shimmer on PLAY. No
+entrance on Settings.
 
-**Reduced motion** (`settings.reduceFlashing`): ON means no translation, no scale, no loop other than the
-fighter idle, no flicker (fades instead), no full-screen white frame, and nothing changes brightness more than
-3 times in 1 second. Information is never removed: the bar still steps and the count still updates.
-Default: on the first run the value is taken from `matchMedia("(prefers-reduced-motion: reduce)")` and saved;
-after that the player's choice wins.
+**Reduced motion** (`settings.reduceFlashing`): ON means no translation, no scale, no loop other than the fighter
+idle, no flicker, no full-screen white frame, nothing changes brightness more than 3 times in 1 second. Information
+is never removed. Default: follows the system (`prefers-reduced-motion`) until the player taps the toggle (4.1).
+In the match it applies when the maps and characters threads land H-2 (accepted by the maps thread).
 
-**Haptics map (H1)** through `@capacitor/haptics` (coordinator: added in this run's build), one module
-`src/platform/haptics.js`, always guarded by `settings.vibration`:
-| Event | Effect | Owner |
+**Haptics** (`src/platform/haptics.js`). The module loads `@capacitor/haptics` with `await import()` inside a
+`try`, like `back.js:17`. Without the plugin or on the web every call is a no-op, so tests and the browser are not
+affected. Each call reads `getSettings().vibration` at call time. `subscribe(eventBus)` is wired in `main.js` like
+`AudioManager.subscribe()`. No change in `src/tower`.
+| Event | Effect | Source |
 |---|---|---|
-| VIBRATION switched ON | `impact Light`, once | this run (Settings) |
-| Hit taken in a match | `impact Medium` | maps thread (handoff H-3) |
-| Knockout | `impact Heavy` | maps thread (handoff H-3) |
-| Match won | `notification Success` | this run (Result) or characters thread if it owns Result changes |
-| Plain taps, PLAY, chips, toggles other than VIBRATION | none | |
+| VIBRATION switched ON | `impact Light`, once | Settings row |
+| Player hit (`versus:player_hit`, payload team = the player's) | `impact Medium` | existing bus event (`TowerScene.js:149`) |
+| Knockout (`versus:kill`, either fighter) | `impact Heavy` | existing bus event (`TowerScene.js:156`) |
+| Match won | `notification Success` | `GameOverScene.onEnter` when the player won |
+| Plain taps, PLAY, chips, other toggles | none | |
+The WP checks the payload shape once in a test with a fake bus.
+
+### 4.1 Settings keys and migration
+`DEFAULT_SETTINGS` grows from 5 to 8 keys: `soundEnabled true`, `musicEnabled true`, `musicVolume 0.7`,
+`sfxVolume 0.8`, `controlScheme "touch"` (dead key, kept), `vibration true`, `leftHanded false`,
+`reduceFlashing null`.
+- **Migration.** Old saves have 5 keys. `normalizeSettings` fills `vibration` and `leftHanded` from the defaults.
+  `reduceFlashing` is stored as `true`, `false` or `null` (= follow the system); a missing or non-boolean value
+  normalises to `null`. Nothing is written on load.
+- **Reading.** `loadSettings({ systemReduce } = {})` and the new `getSettings()` return the effective object:
+  `reduceFlashing = stored ?? systemReduce ?? globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false`.
+  `getSettings()` returns the module's current copy (frozen) without parsing storage; haptics and the kit call it
+  per use.
+- **Writing.** `saveSettings(partial)` persists the stored object, so a tap on SOUND keeps `reduceFlashing: null`
+  and does not freeze the system value. Only a tap on REDUCE FLASHING writes a boolean.
+- **Side effects** in the Settings scene after `saveSettings`: `game.audioManager.setEnabled`,
+  `game.musicManager.setEnabled`, `haptics.impactLight()` for VIBRATION ON.
+- **Tests.** The two `toEqual` objects in `tests/settings.test.js` grow to the 8 keys; tests pass
+  `systemReduce: false`; one case each for `systemReduce: true`, a saved `false` that beats a system `true`, and an
+  old 5-key save.
 
 ---
 
 ## 5. Per-screen plan
 
-### 5.1 HOME: two options for the owner
+### 5.1 HOME
 
-Shared by both options:
-- Gear button = icon pill "SETTINGS" at (715, 20, 128, 56). It replaces the speaker; mute moves into Settings
-  (the match HUD keeps its own mute).
-- The fighter stage is one touch rect that opens the Locker; the plate under the fighter names the hero and
-  says LOCKER. Hero name in `text`, not team red.
-- Road and goals are **unboxed** blocks (hairline + text). The only boxes are controls.
-- PLAY sub line = the bot rank (`VS HUNTER`); "FIRST TO 3" is dropped (a rule, not state).
-- First launch: Daily is **locked** (outline tile, lock glyph, DAILY DUEL, AFTER 1 DUEL) until `tutorialDone`.
-  Reason: a Daily played first skips the tutorial for ever (audit 5). Locked, not hidden, so the grid does not
-  change between states.
-- Locked map chip: lock + star count; a tap shakes it. The toast "DEPOT OPENS AT 15 STARS" is removed.
-- Toast slot is fixed per option and covers nothing. Only one toast exists on Home: COPIED (after SHARE falls
-  back to the clipboard).
+All three critics and the default chose **Option 2 "Corner PLAY"**. The owner has seen both (A-57 records the
+go). Option 1 stays as the described alternative.
 
-#### Option 1 "Centre stage" (today's arrangement, repaired)
-Mockups: `home-option1-mid-{844x390,891x411,800x360}.png`, `home-option1-first-844x390.png`.
-Three columns on one grid: 48..288 | 312..579 | 603..843 (gutters 24, margins 48, symmetric).
+#### Option 1 "Centre stage" (alternative, not planned in detail)
+Today's arrangement repaired: stage left, PLAY 267x120 at the top of the centre column with chips and Daily under
+it, road and goals unboxed in the right column. Mockups (v0.1 renders): `home-option1-mid-{844x390,891x411,800x360}.png`,
+`home-option1-first-844x390.png`. Why it is not the plan: PLAY's centre is 513 design px from the bottom right
+corner (needs a grip change), it draws 29 strings (cap 25), and its accent share was 13.3%. If the owner picks
+it, it must be re-laid on the 12-column grid (stage 4 col, centre 4 col, right 4 col) and re-checked against
+section 1 before WP-3a starts.
 
-| Element | x | y | w | h | Tappable | Notes |
+#### Option 2 "Corner PLAY" (the plan)
+Mockups v1.0: `home-option2-{first,mid,daily,all}-{844x390,891x411,800x360}.png`. Grid overlay:
+`harness/evidence/T-91/grid-home-option2-mid-844x390.png`.
+Left: the stage (cols 0-4). Right (cols 5-11): the road line, the TODAY block, the map chips, then Daily (cols
+5-7) and PLAY (cols 8-11) on the bottom line.
+
+| Element | x | y | w | h | Touch | Notes |
 |---|---|---|---|---|---|---|
-| DAY n (t2 muted, left) | 48 | 48 (centre) | - | - | no | hidden while `dayCount` is 0 |
-| Wordmark BLIND DUEL (d2, centre) | 445.5 | 48 (centre) | - | - | no | hidden while the toast shows (toast slot) |
-| Toast slot | 445.5 centre | 28 | ≤ 320 | 40 | no | |
-| Settings | 715 | 20 | 128 | 56 | yes | |
-| Locker stage (touch) | 48 | 96 | 240 | 288 | yes | fighter x 168, feet 316, rig 226 |
-| Plate (inside the stage) | 88 | 328 | 160 | 56 | (stage) | |
-| PLAY | 312 | 96 | 267 | 120 | yes | 32 040 px² |
-| Map chips | 312 / 405 / 498 | 228 | 81 | 56 | yes | gaps 12 |
-| Daily | 312 | 296 | 267 | 88 | yes | 23 496 px² (PLAY = 1.36x) |
-| Road block | 603 | 96 | 240 | 120 | no | hairline y 96, header and count y 116, bar y 140 (8), NEXT y 176, item y 198, "n TO GO" right y 198 |
-| Goals block | 603 | 228 | 240 | 156 | no | hairline y 228, TODAY y 248, rows y 284 / 320 / 356 |
+| Wordmark BLIND DUEL (t1 display) | 48 | 38 (centre) | - | - | no | always at y 38 (no jump) |
+| DAY n (t2 muted) | 48 | 62 (centre) | - | - | no | row empty while `dayCount` is 0 |
+| SETTINGS icon pill | 660 | 20 | 180 | 56 | yes | cols 9-11; visual 48 tall at y 24..72; gear + SETTINGS |
+| Stage (touch) | 48 | 96 | 316 | 288 | yes | cols 0-4; opens STYLE; fighter x 206, feet 316, rig 226 |
+| Plate (drawn, inside the stage) | 116 | 328 | 180 | 56 | (stage) | cols 1-3; PUDD d2, STYLE t2 muted, new-item dot |
+| Road header line | 388..840 | 104 (centre) | - | - | no | star glyph (395, 104) r 7 accent; count t1 display at x 408; right-aligned at 840: `{KIND} {NAME}` (text) + `AT {n}` (muted), 8 apart |
+| Road bar (the block's rule) | 388 | 116 | 452 | 4 | no | fill = progress from the previous step to the next |
+| TODAY header line | 388..840 | 140 (centre) | - | - | no | TODAY (muted) left; `+2` (muted) + star glyph (muted) right at 840: the reward per goal (`STARS.goal`) |
+| Goal rows | 388..840 | 164 / 186 / 208 (centres) | - | - | no | check r 7 at x 395; label at x 410; count right at 840. Open: label and count `text`. Done: accent check, label and count `muted` |
+| Map chips | 388 / 542 / 696 | 228 | 144 | 56 | yes | equal split of cols 5-11, gaps 10 |
+| Daily tile | 388 | 296 | 180 | 88 | yes | cols 5-7; `surface2` in every state |
+| PLAY | 592 | 296 | 248 | 88 | yes | cols 8-11; 21 824 px²; centre (716, 340) is 189 design px from the bottom right corner |
 
-Touch check: smallest touch 56; gaps: chips 12, chips to PLAY 12, chips to Daily 12, stage to centre column 24;
-all x in 48..843, y in 20..384. Passes principles 2 and 6.
-Fails research rule P3 (thumb zone): PLAY's centre (445.5, 156) is 513 design px from the bottom right corner.
-Text strings, mid state: 29 (over the cap of 25: Option 1 must drop the STAR ROAD and NEXT headers if chosen).
+Area check (principle 2): PLAY 21 824 vs Daily 15 840 (1.38x), plate 10 080 and SETTINGS 10 080 (2.17x), chip
+8 064 (2.7x). Touch check: smallest 56; gaps: chips 10, chips to Daily and PLAY 12, Daily to PLAY 24, stage to
+right block 24, band to content 20; all x in 48..840; all y in 20..384. Grid: every rect is on column lines or
+exception (a)/(b) of principle 7. Strings: first launch 24, mid 25, daily done 25, all unlocked 24.
 
-What moved compared with today, and why:
-| Change | Why (audit) |
-|---|---|
-| One symmetric grid; columns 240 / 267 / 240, gutters 24 | 3.1 items 1-7: three top lines, uneven gutters 72 / 29, composition 19 px off centre |
-| PLAY 251x76 → 267x120; aligned with the road block (top 96) | 3.1: each right panel was bigger than PLAY |
-| Road and goals panels → unboxed blocks | 3.1 weight table: right column 18% of the screen |
-| Map row width = PLAY width (no 2.5 px overhang, no half pixels) | 3.1 item 1 |
-| 46 px toast hole removed; Daily sits 12 under the chips | 3.1 item 5 |
-| Fighter rig 150 → 226; one stage target; name white | 8.17, 8.18, 8.9 |
-| Speaker → SETTINGS pill | 7: Settings entry, sound moves inside |
-
-#### Option 2 "Corner PLAY" (recommended)
-Mockups: `home-option2-mid-{844x390,891x411,800x360}.png`, `home-option2-first-{...}.png` (first launch),
-`home-option2-daily-844x390.png` (daily done, toast), `home-option2-all-844x390.png` (all unlocked).
-Left: the stage. Right: two columns, A 416..588 and B 600..843. PLAY with its map chips sits bottom right.
-
-| Element | x | y | w | h | Tappable | Notes |
-|---|---|---|---|---|---|---|
-| Wordmark BLIND DUEL (t1 display, tracked) | 48 | 38 (centre; 48 while `dayCount` is 0) | - | - | no | |
-| DAY n (t2 muted) | 48 | 62 (centre) | - | - | no | hidden while `dayCount` is 0 |
-| Toast slot | 445.5 centre | 28 | ≤ 320 | 40 | no | top band, between wordmark and gear |
-| Settings | 715 | 20 | 128 | 56 | yes | |
-| Locker stage (touch) | 48 | 96 | 344 | 288 | yes | fighter x 220, feet 316, rig 226 |
-| Plate (inside the stage) | 140 | 328 | 160 | 56 | (stage) | |
-| TODAY block | 416 | 96 | 427 | 120 | no | header y 106, hairline y 124, rows y 148 / 176 / 204: check r 8 at x 424, label x 442, count right at 843 |
-| Road line (col A) | 416 | 224 | 172 | 56 | no | star (423, 240), count x 436; "NAME AT n" right at 588; bar (416, 264, 172, 8) |
-| Map chips (col B) | 600 / 685 / 770 | 224 | 73 | 56 | yes | gaps 12 |
-| Daily (col A) | 416 | 296 | 172 | 88 | yes | 15 136 px² |
-| PLAY (col B) | 600 | 296 | 243 | 88 | yes | 21 384 px² (1.41x Daily); centre (721.5, 340) is 184 design px from the bottom right corner |
-
-Touch check: smallest touch 56; gaps: chips 12, chips to PLAY 16, Daily to PLAY 12, stage to right column 24;
-all x in 48..843, y in 20..384. Text strings: first launch 23, mid 25, daily done 25, all unlocked 22.
+Copy on Home. Road item kinds: HAT, COLOUR, MAP, HERO (the Locker's own tab words). The PLAY sub line is
+`{RANK} · FIRST TO 3` while `matches < 3` (first launch: `ROOKIE · FIRST TO 3`), then `VS {RANK}`. A goal label
+is at most 5 words and uses words from the match HUD and the tutorial; `WIN A ROUND UNHIT` becomes
+`WIN A ROUND, NO HITS` (`GOALS.clean.label`, WP-3b). A twist name is 1 to 2 words and names the thing that
+changes (open question 8.2 for renames).
 
 What moved compared with today, and why:
 | Change | Why |
 |---|---|
-| PLAY from centre-top to bottom right, under the right thumb, chips directly above it | Thumb zone; 4 of 4 landscape lobbies in the sweep (Brawl Stars, Fall Guys, KartRider, CoD) |
-| Fighter is the biggest thing: stage 344 wide, rig 150 → 226 (55% of the height) | "Me" on the screen (research P1, audit 9) |
-| Goals move top right as an unboxed TODAY block; road shrinks to one line (count, next item, bar) | Research P4, P5: one number and one bar for progress; the full road is a later surface |
-| Daily sits beside PLAY as the second, quieter action | The brief's "PLAY group with the Daily" |
-| Title shrinks to a t1 wordmark top left | Frees the top band; identity stays |
-| Speaker → SETTINGS pill | Same as option 1 |
+| PLAY bottom right, under the right thumb | Thumb zone; 4 of 4 landscape lobbies in the sweep |
+| PLAY first, fighter second; no mint glow on the stage | The main action is the most visible thing (D-01) |
+| Stage 5 col, rig 150 → 226, plate name in d2 | "Me" on the screen, Phase 2 look (D-18) |
+| Road = one full-width header line with its bar; TODAY block under it with `+2 ★` | Room for the item kind and name; reward back (P-01, P-07, D-04) |
+| Map chips get the whole middle row, 144 wide | Locked chips fit "AT 52 ★" at 800x360 with room (D-04) |
+| Lock reads "AT 52 ★", never "52 ★" | A lock with a number reads like a price (P-02) |
+| Speaker → SETTINGS pill | Settings entry; mute lives in Settings and the match HUD |
 
-#### States (both options; mockups show option 2)
+#### States
 | State | PLAY sub | Chips | Daily tile | Road | Goals | Other |
 |---|---|---|---|---|---|---|
-| First launch (`tutorialDone` false, 0 stars) | VS ROOKIE | TOWER selected; DEPOT lock 15; SPIRE lock 52 | **locked**: outline, lock, DAILY DUEL, AFTER 1 DUEL; tap shakes | ★ 0, BEANIE AT 4, empty bar | 3 rows at 0 | no DAY, no dot |
-| Mid progress | VS {rank} | unlocked maps plain, selected one in accent | open: DAILY DUEL, #n · MAP, TWIST | ★ n, NEXT AT m, bar | rows with counts, done rows checked and muted | DAY n; plate dot when an unlock is unseen |
-| Daily done | VS {rank} | as mid | share glyph, SHARE, DAILY #n, check + WON 3-1 (or LOST 1-3); tap shares | as mid | daily goal checked | COPIED toast after a clipboard share |
-| All unlocked | VS {rank} | all three plain or selected | as mid | ★ n, ROAD DONE (option 2) / ROAD COMPLETE (option 1), full bar | as mid | "EVERY STAR STILL COUNTS" is removed (not true, audit 5) |
-| Over midnight | Home re-reads the day on focus and on each Daily tap; a tap on a stale Daily first refreshes the tile (audit 5) | | | | | |
-| No WebGL | The stage draws a 2D disc in the hero colour with the plate (audit 5, AGENTS.md fallback rule) | | | | | |
+| First launch (`matches` 0, `tutorialDone` false) | ROOKIE · FIRST TO 3 | TOWER selected; DEPOT locked AT 15; SPIRE locked AT 52 | **locked**: DAILY DUEL (t1 muted), lock + AFTER 1 DUEL; tap shakes | ★ 0, HAT BEANIE AT 4, empty bar | basic pool only (PLAY 3 DUELS, WIN 2 DUELS, WIN 5 ROUNDS) while `tutorialDone` is false | no DAY, no dot |
+| Mid progress | VS {rank} | unlocked maps plain, selected one in accent | DAILY DUEL, #n · MAP, twist name | ★ n, {KIND} {NAME} AT m, bar | open rows `text`, done rows checked and muted | DAY n; plate dot when an unlock is unseen |
+| Daily done | VS {rank} | as mid | check + WON 3-1 (or LOST 1-3), DAILY #n, NEW TOMORROW; tap opens the Daily result card | as mid | daily goal checked | |
+| All unlocked | VS {rank} | all three open | as mid | ★ n, ROAD DONE (muted) + BEST STREAK n (`bestStreak`), full bar | as mid | |
+| Over midnight | `MenuScene` adds a `visibilitychange` listener in `onEnter` (removed in `onExit`); on visible it runs `openDay` again and rebuilds the controls. A tap on a stale Daily first refreshes the tile | | | | | |
+| No WebGL | The stage draws a 2D disc in the hero colour with the plate (AGENTS.md fallback rule) | | | | | |
 
-#### Recommendation: Option 2
-It is the only option that meets the thumb-zone pattern, makes the fighter the heaviest thing, and stays under
-the 25-string cap without cutting content. Option 1 keeps today's muscle memory but needs PLAY at 120 px tall to
-beat the side columns, and still needs a grip change to reach PLAY. The owner picks on the mockups (A-57).
+The Daily lock condition is `progress.matches === 0` (not `tutorialDone`), so REPLAY TUTORIAL (5.2) never locks
+the Daily again.
+**Daily result card** (dialog 11): title `DAILY #11`; body `Won 3-1 on Spire.` / `Twist: no lamps.`; buttons
+SHARE (secondary, left) and CLOSE (primary, right). SHARE uses the existing share path; a clipboard fallback
+shows COPIED in place. Back and a scrim tap close it.
 
 ### 5.2 SETTINGS
-Mockups: `settings-{844x390,891x411,800x360}.png`, `settings-reset-confirm-{...}.png`,
-`settings-privacy-844x390.png`. One page, no scroll, no tabs, no Save. Reached by the SETTINGS pill on Home.
+Mockups v1.0: `settings-{844x390,891x411,800x360}.png` (rest, LEFT-HANDED hidden), `settings-lefthanded-844x390.png`
+(after T-108), `settings-privacy-*.png`, `settings-reset-confirm-*.png`. Grid overlay:
+`harness/evidence/T-91/grid-settings-844x390.png`. One page, no scroll, no tabs, no Save.
 
-| Element | x | y | w | h | Control | Key / action | New code |
-|---|---|---|---|---|---|---|---|
-| BACK | 48 | 20 | 128 | 56 | back button | to Home | Settings scene |
-| Title SETTINGS (d2, centre) | 445.5 | 48 | - | - | - | - | |
-| SOUND EFFECTS | 48 | 96 | 385 | 56 | row + toggle | `soundEnabled` (exists) → `audioManager.setEnabled` | none beyond the scene |
-| MUSIC | 48 | 164 | 385 | 56 | row + toggle | `musicEnabled` (exists) → `musicManager.setEnabled` | none beyond the scene |
-| VIBRATION | 48 | 232 | 385 | 56 | row + toggle | `vibration` (new, default true) | `src/config/settings.js`, `src/platform/haptics.js`, `@capacitor/haptics` (build adds it) |
-| LEFT-HANDED | 458 | 96 | 385 | 56 | row + toggle | `leftHanded` (new, default false): mirrors stick and SHOOT/JUMP in the match | `settings.js`; match control positions (`src/scenes/TowerScene.js:24-26, 317`, see 5.5) |
-| REDUCE FLASHING | 458 | 164 | 385 | 56 | row + toggle | `reduceFlashing` (new; first run from the system setting) | `settings.js`; readers in the match effects (handoff H-2) and the kit motion |
-| PRIVACY | 458 | 232 | 385 | 56 | row + arrow | opens the privacy dialog | Settings scene |
-| RESET PROGRESS | 458 | 320 | 385 | 56 | outline row | opens the reset dialog (5.3) | `resetProgress()` in `src/config/progress.js` |
-| VERSION 1.0.0 (t2 muted) | 48 | 348 (centre) | - | - | - | from the build (`versionName`, injected at build time) | Vite `define` |
+| Element | x | y | w | h | Control | Key / action |
+|---|---|---|---|---|---|---|
+| BACK | 48 | 20 | 112 | 56 | back button | Home |
+| Title SETTINGS (d2, left) | 184 | 48 (centre) | - | - | - | same band structure as Home: control, then name |
+| SOUND EFFECTS | 48 | 96 | 384 | 56 | row + toggle | `soundEnabled` → `audioManager.setEnabled` |
+| MUSIC | 48 | 164 | 384 | 56 | row + toggle | `musicEnabled` → `musicManager.setEnabled` |
+| VIBRATION | 48 | 232 | 384 | 56 | row + toggle | `vibration`; ON buzzes once |
+| REDUCE FLASHING | 456 | 96 | 384 | 56 | row + toggle | `reduceFlashing` (4.1) |
+| REPLAY TUTORIAL | 456 | 164 | 384 | 56 | row + arrow | `replayTutorial()` then `switchScene("versus")` |
+| LEFT-HANDED | 456 | 232 | 384 | 56 | row + hands glyph + toggle | `leftHanded`. **Hidden until the maps thread lands T-108** (decision 9) |
+| RESET PROGRESS | 48 | 328 | 384 | 56 | outline, centred label | opens the reset dialog (5.3); disabled while `isFreshProgress()` |
+| PRIVACY | 456 | 328 | 180 | 56 | secondary | privacy dialog |
+| ABOUT | 660 | 328 | 180 | 56 | secondary | about dialog (version, credits, licences) |
 
-Order: frequent to rare, sound first, legal and destructive last; RESET is last, 32 px under the rows above it
-(research 6.2: at least 24), outline only, never accent or red.
-Touch check: rows 56 tall, 12 apart vertically, columns 25 apart; x 48..843; y 20..376. Width check at 800x360:
-the longest label REDUCE FLASHING (t1 at 16 real px = 18.3 design px, about 190 design px) + toggle 104 + 52
-padding = 346 ≤ 385.
+Order: frequent to rare; destructive and legal on the bottom line, 40 under the rows. RESET PROGRESS sits bottom
+left, far from where PLAY sits on Home (bottom right); the bottom right holds two harmless dialogs. Touch check:
+rows 56 tall, 12 apart, columns 24 apart; x 48..840; y 20..384. Width check at 800x360 (k = 1.142): REDUCE
+FLASHING about 198 design px in a label slot of 384 - 16 - 16 - 104 - 16 = 232 (fits).
+Until T-108 the right column's third slot is empty. That is honest: a row that saves a value with no effect would
+be a dead control, and a note "applies after the next update" would be help text.
 
-**Settings keys.** `tests/settings.test.js` pins the five keys exactly (`toEqual`, lines 43-49, 66-72). The
-three new keys (`vibration`, `leftHanded`, `reduceFlashing`) extend `normalizeSettings` and change those two
-expectations (an edit to an existing test, not a new file). `controlScheme` stays (dead key, audit 7; removal
-is not in scope). Volumes stay at their saved values; no volume UI.
+**REPLAY TUTORIAL** needs no match change: `replayTutorial()` in `progress.js` sets `tutorialDone = false`;
+`TowerScene` already starts the tutorial when `tutorialDone` is false (`TowerScene.js:70`), and `recordMatch` sets
+it back (`progress.js:297`). The result counts as a normal duel.
 
-**Privacy dialog (in game, no link).** Title PRIVACY; four sentences, each one line, each true today:
-"No ads, and nothing to buy." / "No account. The game collects nothing." / "Your progress is saved on this phone
-only." (true since `allowBackup=false`, coordinator 2026-12-11) / "Share sends only the result text you see."
-One primary CLOSE. The launch thread must keep `docs/PRIVACY.md` saying the same (handoff H-5).
-
-**How this fits "no help text".** The privacy sentences and the reset body are the content of a screen the
-player opened on purpose to read them; they are facts about the game, not instructions on how to use the UI.
-The rule in principle 8 names these two bodies as the only sentences allowed. Nothing on Settings explains a
-control: each row label is the setting's name, each state is a word.
+**Privacy dialog.** Title PRIVACY; four lines, each true today: "No ads, and nothing to buy." / "No account. The
+game collects nothing." / "Your progress is saved on this phone only." (true since `allowBackup=false`) / "Share
+sends only the result text you see." One primary CLOSE (3 col). Panel y 76, h 308. H-5 keeps `docs/PRIVACY.md` the
+same.
+**About dialog.** Same frame. Title ABOUT; lines: "Blind Duel {__APP_VERSION__}." / "Made by {credit}." (owner
+supplies the credit line; until then the line is left out) / "Fonts: Chakra Petch, Inter (OFL 1.1)." / "3D: Three.js
+(MIT License)." One primary CLOSE. The full licence texts ship in the bundle (H-5). No link out.
+**How this fits "no help text".** The dialog bodies are content the player opened on purpose; they state facts
+about the game. Nothing on Settings explains a control.
 
 ### 5.3 Reset confirm
 | Element | x | y | w | h |
 |---|---|---|---|---|
 | Scrim | full screen | | | |
-| Panel | 208 | 76 | 475 | 260 |
-| Title START OVER? (d2) | 240 | 120 (centre) | - | - |
-| Body line 1 (t1, Inter 500, text) | 240 | 168 | - | - |
-| Body line 2 (t1, Inter 500, muted) | 240 | 194 | - | - |
-| RESET (outline) | 240 | 244 | 128 | 56 |
-| KEEP PROGRESS (primary, standard) | 384 | 240 | 267 | 64 |
+| Panel | 184 | 96 | 520 | 264 |
+| Title START OVER? (d2) | 216 | 144 (centre) | - | - |
+| Body line 1 (t1 Inter 500, text) | 216 | 196 (centre) | - | - |
+| Body line 2 (t1 Inter 500, muted) | 216 | 222 (centre) | - | - |
+| RESET (outline, t1) | 216 | 264 | 128 | 64 |
+| KEEP PROGRESS (primary, d2) | 356 | 264 | 316 | 64 |
 
-Body: "You lose {stars} stars, {unlocks} unlocks and {days} days played." / "Settings stay. This cannot be undone."
-(numbers from the save; at least 2 numbers, research rule 30). Two steps on two positions: the RESET PROGRESS
-row (bottom right) then RESET in the dialog (left); the safe button sits on the right, nearer the first tap.
-Back, Escape and a tap on the scrim choose KEEP PROGRESS. RESET PROGRESS is disabled while the save equals a
-fresh save (nothing to lose). After RESET: clear `progress_v1`, `selected_character`, `selected_character_p2`,
-`versus_match_mode` (playbook 7); keep `settings`; go to Home in the first-launch state with no toast.
+Body: "You lose {stars} stars, {unlocks} unlocks and {days} days." / "Settings stay. This cannot be undone." (numbers
+from the save). Two actions in two places: the RESET PROGRESS button (bottom left) then RESET in the dialog (left);
+the safe primary is on the right. Back, Escape and a scrim tap choose KEEP PROGRESS.
+**Reset rules (WP-3b, `src/config/progress.js`).**
+- `isFreshProgress(p)` = `p.stars === 0 && p.matches === 0 && p.unlocked.length === 0 && !p.tutorialDone`.
+  RESET PROGRESS is disabled while it is true.
+- `resetProgress()` calls `remove()` from `src/utils/storage.js` for exactly four keys:
+  `PROGRESS_STORAGE_KEY` (`progress_v1`), `PLAYER_CHARACTER_STORAGE_KEY`, `PLAYER2_CHARACTER_STORAGE_KEY` (imported
+  from `playerRoster.js:3-4`, read-only use) and `VERSUS_MATCH_MODE_STORAGE_KEY` (`versusMatchMode.js:3`). It never
+  calls `localStorage.clear()` and never touches `settings`. `dayCount` resets with the save (fix the "never resets"
+  comment at `progress.js:133`).
+- Then `switchScene("menu")`: Home shows the first-launch state. Every scene reloads progress in `onEnter`
+  (keep this as a rule).
+- Test (`tests/progress.test.js`): seed the four keys and `settings`; call `resetProgress()`; the four keys are
+  gone and `settings` is byte-equal.
 
 ### 5.4 Back behaviour
-The launch thread's handler is merged: `src/platform/back.js` (`@capacitor/app` backButton, phone-verified):
-`versus` → pause, `menu` → minimize the app, any other scene → `switchScene("menu")`. So Settings → Home and
-Locker → Home already work on Android. No Android change is needed.
+`src/platform/back.js` gets one router, `handleBack(game)`: if `game.currentScene?.onBack?.(game) === true` the
+scene handled it; otherwise it runs `backAction(game.currentSceneName)`, **unchanged** (so
+`tests/progress.test.js:155-161` needs no edit): `pause` toggles pause, `minimize` calls `App.minimizeApp()` on
+native and does nothing on the web, `menu` switches to Home. Two callers: the `@capacitor/app` `backButton`
+listener and a `window` `keydown` Escape listener. The Escape listener skips `versus` and `game_over`, which own
+their Escape (`TowerScene.js:48`, `GameOverScene.js:50`; `versusPause.test.js:201-338` pins the match one), so
+nothing fires twice. `onBack` joins the scene contract in `docs/ARCHITECTURE.md` (optional method).
+Android: the `onBackPressed` override in `MainActivity.java` is already removed on this branch (commit 2bb0256),
+so Android 15 and older reach the `@capacitor/app` callback. H-7 asks the launch thread to confirm it on an
+Android 15-or-older device or emulator.
 
 | Screen | On-screen | Android back / Escape |
 |---|---|---|
-| Home | none | app goes to the background, no confirm (back.js "minimize") |
-| Settings | BACK → Home | Home (back.js default) |
-| Settings, dialog open | KEEP / CLOSE | **closes the dialog with the safe answer** (needs the hook below) |
-| Locker | BACK → Home | Home (back.js default) |
-| Match | pause button | pause; second back resumes (back.js "pause") |
+| Home | none | app to the background, no confirm (web: nothing) |
+| Settings | BACK → Home | Home |
+| Settings, dialog open | KEEP PROGRESS / CLOSE | `onBack` closes the dialog with the safe answer |
+| Home, Daily result card open | CLOSE | `onBack` closes the card |
+| STYLE (Locker) | BACK → Home | Home |
+| Match | pause button | pause; second back resumes |
 | Result | MENU | Home |
 
-Web-side hook (this run, WP-INT): `backAction()` first asks the scene: if `game.currentScene.onBack?.(game)`
-returns true, the scene handled it (Settings closes its dialog); otherwise the table above applies. The same
-call serves Escape on desktop, so the browser and the phone behave the same.
-
-### 5.5 Cross-screen checklist (Locker, Result, Pause)
-| Screen | Change only to match | File owner | Route |
+### 5.5 Cross-screen checklist
+| Screen | Change only to match | Owner | Route |
 |---|---|---|---|
-| Locker | BACK becomes the kit back button at (48, 20, 128, 56); DONE removed or made a 64 standard primary; tiles become kit chips (56 tall, accentSoft selected); fighter at the same x/feet/rig as Home option 2 (x 220, feet 316, rig 226) so it does not jump on open; right edges on 843; name in `text` | characters thread (`src/scenes/LockerScene.js`) | handoff H-1 |
-| Result | Primary uses the kit primary (64); MENU uses the kit secondary (56); toast uses the kit toast; road panel uses the same road parts as Home; no size 11 or 13; star rows show all rows or a total | this run (`src/scenes/GameOverScene.js` is not claimed by another thread) | WP-INT |
-| Pause | SFX and MUSIC chips may adopt the kit toggle; RESUME and QUIT keep their geometry (pinned by `tests/versusPause.test.js`) | this run (`src/ui/VersusPauseOverlay.js`) | WP-INT, optional |
-| Match controls | LEFT-HANDED mirrors `STICK` and `BTN_SHOOT` / `BTN_JUMP` and the stick zone | `src/scenes/TowerScene.js` is not in another thread's list; coordinator to confirm | WP-SET or handoff |
-| Match effects | REDUCE FLASHING: reveal flicker → fade, no white frame, no shake; haptics on hit and knockout | maps thread (`src/tower/*`), characters thread (`versusHeroLayer.js` rim flicker) | handoffs H-2, H-3 |
+| STYLE (Locker) | kit back button and chips, title STYLE, fighter at x 206, feet 316, rig 226 (same as Home), right edges on 840, name in `text`, 10 px gaps once on `HIT.touchGap` | characters thread | H-1 |
+| Result | kit primary and secondary; COPIED in place of the toast; "WEAR IT IN THE LOCKER" → "WEAR IT IN STYLE"; no size 11 or 13; haptics `win()` | this run | WP-INT |
+| Pause | **not touched this phase** (its toggles are pinned 150x40) | - | - |
+| Match controls | LEFT-HANDED mirrors STICK, BTN_SHOOT, BTN_JUMP and the `p.x < 330` stick zone through `buildControlLayout(leftHanded)` read once in `onEnter` (mirror x as `891 - x`; pause and skip stay) | maps thread (claimed `TowerScene.js`) | H-8, task T-108 |
+| Match effects | REDUCE FLASHING: no flicker, white frame or shake | maps thread (accepted), characters thread | H-2 |
 
 ### 5.6 Handoff requests (files this run does not own)
-| Id | To | File | Change | Reason |
+| Id | To | Files | Ask | Status |
 |---|---|---|---|---|
-| H-1 | characters thread | `src/scenes/LockerScene.js` | kit back button, kit chips, same fighter position as Home, DONE 64 or gone | 5.5 |
-| H-2 | maps thread, characters thread | `src/tower/*` effects; `src/scenes/versus/versusHeroLayer.js` | read `settings.reduceFlashing`: flicker → 300 ms fade, no full-screen white, no shake, ≤ 3 brightness changes per second | principle 12, motion 4 |
-| H-3 | maps thread | `src/tower/*` hit and knockout events | call `haptics.hit()` / `haptics.ko()` from `src/platform/haptics.js` | haptics map |
-| H-4 | characters thread | `src/theme/playerRoster.js` | expose the storage keys of the selected fighter so `resetProgress()` clears them through one function | 5.3 |
-| H-5 | launch thread | `docs/PRIVACY.md`, `docs/STORE.md` | keep the four in-game sentences and the store text in step; declare the Share feature in Data safety | 5.2 |
+| H-1 | characters thread | `src/scenes/LockerScene.js` | 5.5 STYLE row | to send |
+| H-2 | maps thread, characters thread | `src/tower/*` effects, `src/scenes/versus/versusHeroLayer.js` | read `getSettings().reduceFlashing`: no flicker, no full-screen white, no shake, ≤ 3 brightness changes per second | maps thread accepted; characters thread to send |
+| H-5 | launch thread | `docs/PRIVACY.md`, `docs/STORE.md`, licence texts in the bundle | same four privacy sentences; declare Share in Data safety; ship the OFL and MIT texts | to send |
+| H-6 | launch thread | `android/` (cap sync output), store listing | `npx cap sync android` for `@capacitor/haptics`; confirm the merged `VIBRATE` permission in Data safety; `versionName` = `package.json` version | to send after WP-0 |
+| H-7 | launch thread | `android/app/src/main/java/com/andr/gme/MainActivity.java` | override already removed (2bb0256); confirm back on Android 15 or older | to send |
+| H-8 | maps thread | `src/scenes/TowerScene.js` | `buildControlLayout(leftHanded)` (5.5), task T-108 | sent, firm |
+Dropped: H-3 (bus events exist, haptics subscribe), H-4 (storage keys already exported).
 
 ---
 
 ## 6. Phased build plan
 
-WP tasks are in `harness/TASKS.md` (added by the orchestrator at the end of T-91). Proposed WPs, with disjoint
-`owns`:
+WP tasks go into `harness/TASKS.md` (orchestrator, end of T-91). Rule: each path has one owner at a time. A WP
+reads other files but does not edit them. A path that passes from WP-0 to a later WP changes owner only after WP-0
+is merged. New test files: none; all test changes are edits to existing files.
 
-| WP | Phase | Owns | Delivers | Depends |
+| WP | Owns (exact paths) | Depends (output read) | Delivers | Checks |
 |---|---|---|---|---|
-| WP-1a Tokens | 8-1 | `src/theme/tokens.js`, `tests/tokens.test.js` | 2.1 to 2.5: new colours, `GRID`, `HIT.touch/hero/icon`, `HIT.gap 10`, `TYPE.min 12`, `TYPE.floorReal`, `fontPx()`, `MOTION` additions, `EASE` | - |
-| WP-1b Kit | 8-1 | `src/ui/uiKit.js` | components 1 to 16 with states, press hold 90 ms, press cancel on slide-off, glow sprite cache, toast, dialog, real-px `label()` | WP-1a |
-| WP-1c Render rig and lint | 8-1 | `scripts/render-screens.mjs`, `scripts/design-lint.mjs`, `scripts/design-lint.allow.json`, `dev/screens.html` | PNGs of Home (4 states) and Settings (rest, reset dialog, privacy dialog) at 844x390, 891x411 and 800x360 through the dev page with fixture saves; design lint (raw colours, raw sizes and radii, font strings, size literals under 12) with a self-test; accent-share count; copy lint (no "!", no em dash, no "Are you sure") | - (uses Playwright from a scratch folder, or adds it as a devDependency with the owner's yes) |
-| WP-3a Home | 8-3 | `src/scenes/MenuScene.js`, `tests/menuLayout.test.js` (home cases) | the chosen option, all states, settings entry, Daily lock, fallback disc | WP-1b, A-57 |
-| WP-3b Settings | 8-3 | `src/scenes/SettingsScene.js` (new), `src/config/settings.js`, `tests/settings.test.js`, `src/platform/haptics.js` (new), `src/config/progress.js` (`resetProgress()`), `tests/progress.test.js` (reset case) | 5.2, 5.3; layout builder `buildSettingsLayout()` tested in `tests/menuLayout.test.js` cases added by WP-INT | WP-1b |
-| WP-INT | 8-3 | `src/main.js`, `src/core/Game.js`, `src/platform/back.js`, `src/scenes/GameOverScene.js`, `src/ui/VersusPauseOverlay.js`, `src/scenes/TowerScene.js` (hand swap only, if the coordinator confirms), `tests/menuLayout.test.js` (settings cases), `DESIGN.md` (stale lines 46-47, 50) | register the scene, fade through black, `onBack` hook, Result and Pause matching edits, version define, reduced-motion read, the phase panel | WP-3a, WP-3b |
+| **WP-0 Seams** (day-0 serial commit by the orchestrator, merged before any parallel WP) | `src/theme/tokens.js`, `tests/tokens.test.js`, `src/config/settings.js`, `tests/settings.test.js`, `src/platform/back.js`, `src/platform/haptics.js` (new), `src/scenes/SettingsScene.js` (new stub: ScreenBase, BACK, title), `src/main.js`, `package.json`, `package-lock.json`, `vite.config.js` | - | Additive tokens 2.1 to 2.5 with `colX`/`span`/`fontPx`; 8 settings keys, `getSettings()`, `systemReduce` (4.1); `handleBack` + Escape router, `backAction()` unchanged (5.4); haptics module with dynamic import and `subscribe(bus)`; `@capacitor/haptics` in `package.json` only; Settings scene registered; `"version": "1.0.0"` and `define: { __APP_VERSION__ }` | `npm test` (all existing tests pass unchanged except the two edited `toEqual` objects in `settings.test.js` and new cases there and in `tokens.test.js`); `npm run build`; desktop: Escape on the Settings stub → Home, Escape in a match pauses once |
+| **WP-1b Kit** | `src/ui/uiKit.js` | WP-0 tokens, `getSettings()` | Section 3 parts under new names, old API frozen; press hold, slide-off cancel, `pending` cleared on exit; F3 screen-space text with real-px size; cached gradients and glow sprite; explicit touch and visual rects; DEV kit log | `npm test`, build; rig: Locker and Result renders before and after identical pixel for pixel; kit sheet at the three sizes |
+| **WP-1c Rig and lint** | `scripts/render-screens.mjs`, `scripts/design-lint.mjs`, `scripts/design-lint.allow.json`, `dev/screens.html` | WP-0 (Settings scene registered) | Playwright run from a scratch folder (no `package.json` change), date frozen with `page.clock.install()`, fixture saves seeded into `localStorage` before the first `switchScene`; renders of Home (4 states) and Settings (rest, reset, privacy, about) at 844x390, 891x411, 800x360 plus a 700x330 smoke; checks from the kit log: type floor (principle 4), string count (8), filled-accent count (1), width rule (2.2); accent share (3) and grid (7); design lint: raw colours, raw sizes, weights, radii, font strings, duration literals in the three scenes; copy lint: no "!", no em dash, no "Are you sure", label word counts, LOCKER only for the map object | lint self-test passes; "before" PNGs of today's Home at the three sizes |
+| **WP-3a Home** | `src/scenes/MenuScene.js`, `tests/menuLayout.test.js` (whole file) | WP-1b kit API; WP-1c rig; A-57 option | Option 2, all states (5.1), SETTINGS entry, Daily lock by `matches`, Daily result card, reveal only from cold start / match, midnight listener, fallback disc | layout test: every rect of 5.1 within 0.5 px, principle 2, 6 and 7 on `HIT.touch` / `HIT.touchGap` / `colX`; `npm test`, build; lint 0 on MenuScene; 4 states x 3 sizes; kit log: ≤ 25 strings, all text at token real px; accent share ≤ 7% outside the stage, PLAY ≥ 85% |
+| **WP-3b Settings** | `src/scenes/SettingsScene.js` (from WP-0), `src/config/progress.js`, `tests/progress.test.js`, `tests/settings.test.js` (after WP-0, layout cases) | WP-1b kit; WP-0 keys and haptics; WP-1c rig | `buildSettingsLayout()` (5.2); dialogs (privacy, about, reset); `onBack` closes a dialog with the safe answer; `isFreshProgress`, `resetProgress`, `replayTutorial`; first-launch goal pool; `GOALS.clean.label`; LEFT-HANDED row behind a flag `SHOW_LEFT_HANDED = false` in `SettingsScene.js` | `npm test`, build, lint 0; renders rest / reset / privacy / about at 3 sizes; browser: each toggle → reload → value kept; reset → Home first-launch state, `settings` unchanged; REPLAY TUTORIAL → tutorial match |
+| **WP-INT** | `src/core/Game.js`, `src/config/constants.js`, `src/scenes/GameOverScene.js`, `src/audio/MusicManager.js`, `tests/gameCore.test.js` (fade case), `DESIGN.md`, `docs/ARCHITECTURE.md` | WP-3a and WP-3b merged | Fade overlay + `#hero-canvas` opacity, `switchScene` stays synchronous; clear colour = `COLORS.bg`; Result on kit parts, COPIED in place, STYLE wording, haptics win; music fade-in; `onBack` in the scene contract; DESIGN.md rules updated (48/56/10 layout rule, 12 real px floor); the phase panel | `npm test`, build; back run: desktop Escape on every screen and one Android device; `?fps=1` on the phone: Home at rest average ≥ 110 fps, no Long Task over 8 ms during a PLAY press |
 
-New test files: none. All test changes are edits to existing files (owner rule).
+Order: WP-0 → (WP-1b ∥ WP-1c) → (WP-3a ∥ WP-3b) → WP-INT. Not in any WP: `src/scenes/TowerScene.js` (maps
+thread), `src/ui/VersusPauseOverlay.js` and `tests/versusPause.test.js` (Pause not touched), `android/`.
+After T-108 lands, a one-line follow-up (orchestrator) sets `SHOW_LEFT_HANDED = true` and renders
+`settings-lefthanded` again.
+
+Handoffs: H-1, H-2, H-5, H-6, H-7, H-8 as in 5.6.
 
 ---
 
 ## 7. Review rubric
 
-Score 0 to 3 per item. Pass: no 0, every ★ item at 3, average at least 2.3.
+**Gates (pass or fail; every gate must pass):**
+| # | Gate | Check |
+|---|---|---|
+| H0 | Hierarchy: on a render blurred with an 8 px Gaussian, PLAY is the highest-contrast region; accent share ≤ 7% outside the stage, PLAY ≥ 85% of it | rig, accent script |
+| T1 | No raw colour, size, weight, radius, duration or font string in `MenuScene.js`, `SettingsScene.js`, `GameOverScene.js` | design lint = 0 |
+| T2 | Type: only the tokens of principle 5; display face only for titles, PLAY, the fighter name, the star count | lint + kit log |
+| T3 | Colour: accent only on the principle 3 list; no team red on Home; `dim` only on disabled; no `structure` on Home or Settings | grep + render |
+| T4 | Grid: every rect obeys principle 7; tables 5.1 / 5.2 / 5.3 match the code within 0.5 px | layout tests, overlay render |
+| A1 | Touch: principle 6 at all three sizes | layout tests |
+| A2 | Contrast: text tokens ≥ 4.5:1 on their surface | contrast script |
+| A3 | Type floor: principle 4 at the three sizes | kit log |
+| A4 | Small widths: width rule (2.2) at 800x360; numbers never cut; 700x330 smoke has no overlap | renders |
+| M3 | Reduced motion: with REDUCE FLASHING on, no scale, rise, shake or flicker on Home and Settings; the Home fighter reveal is a fade; nothing lost | renders with the flag |
+| R1 | No regressions: one tap to a match; STYLE, Result, Pause, Daily, Share, map pick work; back per 5.4 | browser run + back run |
+| U1 | `npm test` and `npm run build` pass; edited tests cover the new layout and keys | command output |
+| C1 | Copy: caps labels 1 to 3 words (goal labels ≤ 5, PLAY sub line excepted); no "!", no em dash, no "Are you sure"; only the four dialog bodies are sentences; principle 16 | copy lint |
+| G1 | First launch: Daily cannot start before the first duel; PLAY starts the tutorial | browser run, clean save |
+| G2 | Settings truth: each toggle changes the game within 100 ms and survives a reload; privacy lines true | browser run |
+| G3 | Reset safety: two actions in two places; back and scrim keep; only the four keys go; `settings` stays; Home is first launch | browser run + test |
 
-| # | Item | A 3 looks like | Check |
-|---|---|---|---|
-| T1 ★ | Tokens | No raw colour, size, radius, duration or font string in `MenuScene.js`, `SettingsScene.js`, `GameOverScene.js` | design lint = 0 |
-| T2 | Type | Only d1 / d2 / t1 / t2 (d0 on Result); display face only for titles, PLAY, names, star count; ≤ 4 sizes per screen | lint + render |
-| T3 | Colour | Principle 3 budget holds; no team red on Home; `dim` only on disabled | accent-share script, grep |
-| T4 | Layout | Every edge on the grid (2.3); rect tables in 5.1 / 5.2 match the code within 0.5 px | grid overlay render; layout test |
-| V1 | Coherence | Home and Settings next to the match and the Phase 2 menu read as one game | PNG pairs |
-| V2 | Reuse | No button, chip, toggle, row, toast or dialog drawn outside the kit | grep for `roundRect` and `fillText` in scenes |
-| V3 | Restraint | ≤ 1 filled control per screen; ≤ 25 strings on Home; no panel behind road or goals; no chevrons except the PRIVACY arrow | render review, string count |
-| M1 | Motion presence | Press on every tappable; Home enter and after-match bar step exist; fade through black on every scene change | frame captures |
-| M2 | Motion quality | Values from `MOTION` / `EASE` only; backOut only on the star count and goal check | grep |
-| M3 ★ | Reduced motion | With REDUCE FLASHING on: no scale, no rise, no shake, no flicker; nothing lost | renders with the flag |
-| H1 | Haptics | Only the map in section 4; none on plain taps; off when VIBRATION is off | code review |
-| A1 ★ | Touch | Touch rects ≥ 56 design px, ≥ 10 apart, x in 48..843, at all three sizes | layout tests |
-| A2 ★ | Contrast | Text tokens ≥ 4.5:1 on their surface (table 2.1); `dim` never carries state | contrast script |
-| A4 ★ | Small widths | No clipping or overlap at 800x360 with the 12 real px floor; numbers never cut | 800x360 renders |
-| R1 ★ | No regressions | One tap to a match; Locker, Result, Pause, Daily, Share, map pick still work; back per 5.4 | browser run + back-key run |
-| U1 ★ | Tests | `npm test` and `npm run build` pass; edited tests cover the new layout and keys | command output |
-| C1 | Copy | Caps labels of 1 to 3 words; no "!", no em dash, no "Are you sure"; only the two dialog bodies are sentences | copy lint |
-| G1 | First launch safe | Daily cannot start before `tutorialDone`; PLAY starts the tutorial | browser run from a clean save |
-| G2 | Settings truth | Each toggle changes the game within 100 ms and survives a reload; privacy sentences are true | browser run |
-| G3 | Reset safety | Two actions on two positions; back and scrim keep; settings survive; Home returns to first launch | browser run |
+**Scored items (0 to 3; pass = each ≥ 2 and average ≥ 2.5):**
+| # | Item | 1 | 2 | 3 |
+|---|---|---|---|---|
+| V1 | Coherence | bg, mint, faces or radii differ from the match | same tokens, but the screen reads as a different product next to `a-menu-default.jpg` / `a-match-idle.jpg` | side-by-side PNGs: sampled bg, mint, faces and radii equal, and the screens read as one game |
+| V3 | Restraint | a panel behind road or goals, or > 1 filled control | rules hold, but one element pulls the eye before PLAY | rules hold and the blur test shows PLAY, then the fighter, then the rest |
+| M1 | Motion presence | press missing anywhere | press everywhere, scene fade, but no after-match bar step | press, fade, entrance (cold / match only), after-match step all present |
+| M2 | Motion quality | literals in scenes | tokens only, but an easing used outside its row in section 4 | tokens only and every easing as in section 4 |
 
 ---
 
 ## 8. Open questions
 
-Critical only. Each goes to `harness/PRD.md` Open questions with its default (orchestrator).
-1. **Home option.** Default: Option 2 "Corner PLAY". The owner picks on the mockups (A-57).
-2. **Who owns `src/scenes/TowerScene.js`** for the LEFT-HANDED swap (3 constants and the stick zone)? Default:
-   this run (WP-INT), unless the maps thread claims it; then handoff.
-3. **REDUCE FLASHING in the match** depends on the maps and characters threads (H-2). Default: the Settings row
-   ships and the kit honours it on Home and Settings; the match effects follow when H-2 lands. If H-2 is refused,
-   the row stays (it already removes flicker in menus) and the gap is logged in BUGS.md.
+Each goes to `harness/PRD.md` Open questions with its default (orchestrator).
+1. **Home option.** Default: Option 2 "Corner PLAY" (three critics agree). The owner confirms on the mockups (A-57).
+2. **Twist names.** The rule is "1 to 2 words, names the thing that changes". The player critic did not
+   understand NO LAMPS. Default: keep the names in this phase (they are game copy in `DAILY_TWISTS`, not Home
+   layout); the owner may rename any of FLARE NIGHT, WHISPER ONLY, BOOMER BRAWL, SHORT FUSE, NO LAMPS.
+3. **After the road ends.** Default: the road line shows ROAD DONE + BEST STREAK n (existing stat). New road
+   content is a later phase.
+4. **ABOUT credit line.** Default: the line is left out until the owner gives the credit text.
+5. **REDUCE FLASHING in the match** depends on H-2. The maps thread accepted it; the characters thread part is
+   pending. Default: the row ships; menus honour it at once; a gap is logged in BUGS.md if H-2 is refused.
 
 ---
 
@@ -487,34 +566,107 @@ Critical only. Each goes to `harness/PRD.md` Open questions with its default (or
 
 | Topic | Decision | Source |
 |---|---|---|
-| Accent | Mint `#5ef0b8` stays the one accent | DESIGN.md, Phase 2 owner pick |
-| Smallest type | 12 real px after scale (`floorReal`), sizes 11 and 13 removed | audit 3.4; playbook 5 F1 + F2 |
-| Touch size | 56 design px touch (49 real at 800x360), gaps 10 | research rule 17; audit 3.4 |
-| Third check size | 800x360 joins 891x411 and 844x390 | playbook 5; research 9 |
-| Settings entry | SETTINGS icon pill top right replaces the speaker; mute lives in Settings and the match HUD | sweep, Settings patterns |
-| Settings shape | One page, two columns of rows, no scroll, no tabs, no Save | sweep 1a, 1g, 3 |
-| On/off control | Toggle with the words OFF and ON, active half outlined | sweep 4, 12 (never colour alone) |
-| Volume | No sliders; on/off only | sweep "Volume" |
-| Left-handed | ON/OFF toggle, not a segmented LEFT/RIGHT | owner's option list 2026-12-11 |
-| Reduced flashing | ON/OFF, first value from `prefers-reduced-motion` | playbook 4 |
-| Replay tutorial, language, control size | Not in this phase | not asked; no string table |
-| Privacy | Four sentences in a dialog, no link out | owner; Families policy reading (research 7) |
-| Backup | `allowBackup=false` done, so "saved on this phone only" is true | coordinator 2026-12-11 |
-| Reset | Last row, outline, dialog with numbers, safe primary on the right, RESET outline on the left | research 6.2 |
-| Daily on first launch | Locked until the first duel is done | audit 5 |
-| Road and goals on Home | Unboxed blocks; one line of road in option 2 | audit 3.1; research P4 |
+| Accent | Mint `#5ef0b8` stays the one accent; budget measured outside the stage: ≤ 7%, PLAY ≥ 85% (v1.0 mid 6.19%) | DESIGN.md; D-01 |
+| Order | PLAY first, fighter second; no mint glow on the stage | D-01 |
+| Tokens | Additive only; no value of an existing token changes | E-01, E-02 |
+| Grid | 12 columns 48..840, columns 44, gutters 24; three named exceptions | D-02, D-03 |
+| Smallest type | Each token at its own value in real px at the three sizes (ladder factor `k`, cap `kMax`); `TYPE.min` 11 stays for the match | D-05, E-02, E-11 |
+| Weights | Inter 600 caps, Inter 500 body, Chakra Petch 700 display; fixed tracking tokens | D-06 |
+| Touch size | 56 design px touch, gaps 10 (new names), 48 from the box edge; `noTapX` 40 stays the floor | E-01, D-21 |
+| Third check size | 800x360 joins 891x411 and 844x390; it is the smallest supported viewport | playbook 5; E-11 |
+| Settings entry | SETTINGS icon pill (3 col) top right replaces the speaker; mute lives in Settings and the match HUD | sweep; P-17 |
+| Settings shape | One page, two 6-col columns, bottom line for rare and destructive items, no scroll, no Save | sweep; P-03; D-22 |
+| On/off control | Words OFF and ON; only the ON pill is outlined | D-14 |
+| Volume | No sliders | sweep |
+| LEFT-HANDED | Row **hidden** until the maps thread lands T-108 (`SHOW_LEFT_HANDED` flag in `SettingsScene.js`), then shown with the hands glyph. Chosen over "applies from the next update" because that needs help text, and a visible toggle with no effect is a dead control | coordinator 2026-12-11; P-15; DESIGN.md "no dead buttons" |
+| Replay tutorial | In Settings, via `replayTutorial()`; no match change | P-04 |
+| About | ABOUT button with version, credits and licence names, in game | P-14 |
+| Privacy | Four sentences in a dialog, no link out | owner; research 7 |
+| Reset | Bottom left, outline, dialog with numbers, safe primary on the right; clears exactly four keys, keeps `settings` | P-03; E-15 |
+| Daily on first launch | Locked until the first duel (`matches > 0`) | audit 5 |
+| Daily done | Tap opens an in-game result card; SHARE is inside it; NEW TOMORROW on the tile | P-09, P-10 |
+| Toast | Removed; COPIED shows in place of SHARE | D-09 |
+| Road and goals on Home | Unboxed; road = one header line with its bar; TODAY with `+2 ★` | D-04; P-01 |
+| Lock wording | "AT n ★" on chips and Daily, the same phrasing as the road | P-02 |
+| Wardrobe word | STYLE; LOCKER is the map object | P-06 |
+| Player name | None: nothing typed, nothing personal in the share text | P-13 |
 | Hero name colour | `text`, not team red | audit 8.9 |
-| Back | Via `src/platform/back.js`; scene `onBack()` hook for dialogs; Home minimizes with no confirm | coordinator 2026-12-11; playbook 2 |
-| Haptics | `@capacitor/haptics`, one module, map in section 4 | coordinator 2026-12-11 |
-| Side insets | Box keeps 28 px; layout keeps touch at 48 design px | coordinator 2026-12-11; playbook 1 |
-| Primary base | 4 px `accentBase` under every primary, glow from a cached sprite | Pause B4, audit 2 |
-| Copy | CAPS labels; no "!", no em dash; dialog bodies sentence case | owner brief; research 6.1 |
+| Back | `handleBack` router with scene `onBack`; `backAction()` unchanged; Escape on desktop; `onBackPressed` override removed (2bb0256) | E-05 |
+| Haptics | `@capacitor/haptics` via dynamic import with a no-op fallback; bus subscribe; cap sync by the launch thread | E-04, E-17 |
+| Scene fade | One 150 ms fade-in overlay plus hero canvas opacity; `switchScene` synchronous | E-08 |
+| Pause | Not touched this phase | E-22 (D-17 rejected) |
+| Copy | CAPS labels; no "!", no em dash; dialog bodies sentence case; goal labels ≤ 5 words; twist names 1 to 2 words | owner brief; P-05, P-12 |
 
 ---
 
 ## 10. Critique log
 
-Filled by T-91.
+65 points: 52 adopted, 12 partly, 1 rejected. Summary: `harness/evidence/T-91/summary.md`.
 
-| # | Critic | Point | Verdict (adopted / partly / rejected) | Change or reason |
+| # | Critic | Point (short) | Verdict | Change or reason |
 |---|---|---|---|---|
+| P-01 | player | Goals show no reward | Adopted | `+2 ★` right on the TODAY header line (5.1); cap 25 still holds (mid 25) |
+| P-02 | player | Lock + 52 ★ reads like a price | Adopted | Chips and Daily say "AT 52 ★" / "AFTER 1 DUEL" (3 #5, 5.1) |
+| P-03 | player | RESET sits where PLAY sits on Home | Adopted | RESET PROGRESS bottom left; bottom right holds PRIVACY and ABOUT (harmless dialogs, not a match start) |
+| P-04 | player | No REPLAY TUTORIAL | Adopted | Row at (456, 164); `replayTutorial()` uses the existing `tutorialDone` path, no match change |
+| P-05 | player | NO LAMPS means nothing | Partly | Copy rule added (1 to 2 words, names the change). Renames are game copy: open question 8.2 with the list |
+| P-06 | player | LOCKER means two things | Adopted | Wardrobe = STYLE (plate, Locker title via H-1, Result line); principle 16 |
+| P-07 | player | CORAL does not say what it is | Adopted | Road shows `{KIND} {NAME} AT n` with the Locker's tab words |
+| P-08 | player | ROAD DONE leaves nothing to chase | Partly | Road line shows BEST STREAK n (existing stat); new content is open question 8.3 |
+| P-09 | player | No sign of tomorrow's Daily | Adopted | Done tile shows NEW TOMORROW |
+| P-10 | player | Done tile shares on the first tap | Adopted | Tap opens an in-game result card; SHARE inside, CLOSE safe |
+| P-11 | player | First-launch goals ask for unknown things | Adopted | Basic goal pool (PLAY 3 DUELS, WIN 2 DUELS, WIN 5 ROUNDS) while `tutorialDone` is false (WP-3b) |
+| P-12 | player | UNHIT is not a kid's word | Adopted | `WIN A ROUND, NO HITS`; copy rule: goal words from HUD and tutorial |
+| P-13 | player | Name: me or the fighter? | Adopted | Decision: no player name; plate = fighter name + STYLE |
+| P-14 | player | No CREDITS / ABOUT | Partly | ABOUT adopted (version, credits, licences in game) as a bottom-right button, not a band pill: the band keeps BACK + title only (D-10) |
+| P-15 | player | LEFT-HANDED does not show what it changes | Partly | Label kept, 40x24 hands glyph that mirrors added; row hidden until T-108 (coordinator) |
+| P-16 | player | REDUCE FLASHING must also fade the Home reveal | Adopted | Home reveal is a `dim` ramp (fade) in every mode; M3 gate checks it |
+| P-17 | player | Mute two taps away | Adopted | Kept in Settings; music ramps in over 1000 ms on the first start (WP-INT owns `MusicManager.js`) |
+| P-18 | player | Road text crowds the TOWER chip | Adopted | Road is a full-width header line now; width rule checked at 800x360 |
+| P-19 | player | FIRST TO 3 dropped | Adopted | `{RANK} · FIRST TO 3` while `matches < 3`, then `VS {RANK}` |
+| D-01 | design | Option 2 fails its own accent budget | Partly | Order PLAY first; no stage glow, grey floor glow; budget outside the stage adopted. Limit 7% not 6%: PLAY grew to 248 wide (D-03), measured 6.19%; PLAY share 85% adopted (measured 93%) |
+| D-02 | design | Grid rule cannot fail | Adopted | 12 columns 48..840, `colX`/`span`, three named exceptions, layout test (principle 7) |
+| D-03 | design | Four different column gaps | Adopted | Stage 5 col, right 7 col, Daily 3 col, PLAY 4 col; vertical gaps 12; Settings 6 + 6 |
+| D-04 | design | Road and chips share a row that does not line up | Partly | Chips get the full middle row (3 x 144, gaps 10). Road not on the TODAY line: that line carries the reward, and a bar under TODAY would read as goal progress. Road gets its own header line with its bar as the rule |
+| D-05 | design | Floor squashes the ladder; rounding conflict | Partly | Whole ladder scales by `k` (ratios hold); rounding only in `fontPx()` in real px. `font()` keeps its rounding for the match (E-02) |
+| D-06 | design | Weights and tracking left open | Partly | One weight per role, `trackDisplay`/`trackCaps` adopted. Done goals go muted as D-07 says, not stay `text` |
+| D-07 | design | Done state sends opposite signals | Adopted | Done = check + whole row muted; open = label and count `text` |
+| D-08 | design | Outline means three things | Adopted | Lock = glyph + muted label on the rest fill (chips and Daily); outline = destructive only |
+| D-09 | design | Toast looks like a button | Adopted | Toast part removed; COPIED shows in place of SHARE |
+| D-10 | design | Top band changes structure | Adopted | Settings band: BACK at 48, title d2 left at 184; right empty |
+| D-11 | design | Icon pill has two looks; 44 < 48 | Adopted | One pill: `surface2` fill, visual 48 (`HIT.min`), radius h/2 |
+| D-12 | design | Six radii, three tokens | Partly | New parts: 12 or h/2 only. `RADII.panel` 14 stays (match HUD reads it) but no new part uses it |
+| D-13 | design | Too many near greys | Partly | `hairline` dropped; resting tappables `surface2`; `structure` marked match only. `HIT.compact` kept (Pause pins it) |
+| D-14 | design | OFF pill looks active | Adopted | OFF pill `surface3`, no stroke; ON 2 px; stroke widths 1 and 2 only |
+| D-15 | design | Dialog button heights mixed | Adopted | Both 64, gap 12, primary d2 and outline t1, `TYPE.bodyLine` 26 for all bodies |
+| D-16 | design | Ten durations, entrance every time | Adopted | Durations 90/180/150/250/300/400 + hold; 3 easings; entrance only on cold start and after a match |
+| D-17 | design | Pause and Settings show two toggle looks | Rejected | Pause toggles are pinned 150x40 by `versusPause.test.js:122-136`; adoption can only fail the test (E-22). Pause stays out of this phase; a later phase can move both |
+| D-18 | design | PLAY smaller than Phase 2; small name | Partly | Name in d2 on the plate adopted. PLAY 248x88 (not 100): the middle row still holds the chips |
+| D-19 | design | Small details: jump, cone, margins, block anatomy | Adopted | Wordmark always y 38; cone from y 76; bottom margin = inset + 5 written down; one block anatomy (header, rule, rows) |
+| D-20 | design | Rubric cannot fail hierarchy | Adopted | H0 gate; binary items are gates; 4 scored items with written anchors |
+| D-21 | design | Principles 8, 12, 6 not testable | Adopted | String = one `label()` call; motion lint on kit helpers; 48 layout rule vs 40 floor |
+| D-22 | design | Settings bottom unfinished; RESET looks broken | Adopted | Bottom line 328..384: RESET centred outline (6 col), PRIVACY, ABOUT; VERSION moves into ABOUT |
+| E-01 | platform | Token value changes break pinned tests | Adopted | Additive names `HIT.touch/touchGap/row/hero`; no value changes |
+| E-02 | platform | `TYPE.min` 12 changes the match HUD | Adopted | `TYPE.min` stays 11; floor only in the kit |
+| E-03 | platform | Owns not disjoint; cycle | Adopted | WP-0 seams; `menuLayout.test.js` whole to WP-3a; settings layout cases in `settings.test.js`; `backAction` unchanged |
+| E-04 | platform | Haptics changes package and android | Adopted | WP-0 adds the dependency; dynamic import, no-op fallback; H-6 for cap sync and VIBRATE |
+| E-05 | platform | `onBackPressed` override blocks back on Android ≤ 15 | Adopted | `handleBack` + Escape router (skips `versus`, `game_over`); override already removed (2bb0256); H-7 verifies |
+| E-06 | platform | First-run reduced motion is not detectable | Adopted | Stored `null` = follow system; `systemReduce` injected; never written on load (4.1) |
+| E-07 | platform | No live settings value | Adopted | `getSettings()`; side effects listed |
+| E-08 | platform | Fade through black breaks sync switch and misses the hero canvas | Adopted | Fade-in overlay + `#hero-canvas` opacity; `switchScene` synchronous |
+| E-09 | platform | Press hold and slide-off need kit state | Adopted | `pending` with `fireAtMs`, cleared on exit, move cancels, time from `performance.now()` |
+| E-10 | platform | Soft text at dpr 3.5 | Adopted | F3 screen-space text in WP-1b; F4 out |
+| E-11 | platform | Spare width only down to 800x360 | Adopted | 800x360 is the smallest supported viewport; `kMax`; tracking first; 700x330 smoke |
+| E-12 | platform | Judder at 120 Hz, per-frame gradients, live shadows | Adopted | Progress in `render` from `performance.now()`; cached gradients and glow; bar has no shadow; fps check |
+| E-13 | platform | Reveal flicker is another thread's code; overlay above 2D | Adopted | `dim` ramp from MenuScene; nothing 2D over the stage; reveal only from cold / match |
+| E-14 | platform | LEFT-HANDED touches more than the cited lines | Partly | `buildControlLayout(leftHanded)` spec adopted, but the maps thread claimed `TowerScene.js`: it is H-8 / T-108, not WP-INT |
+| E-15 | platform | Fresh-save check never true; `dayCount` comment | Adopted | `isFreshProgress`, `resetProgress` with four exact keys, comment fix, test |
+| E-16 | platform | H-4 not needed | Adopted | H-4 dropped; keys imported read-only |
+| E-17 | platform | H-3 not needed | Adopted | `haptics.subscribe(bus)` on existing events; H-3 dropped |
+| E-18 | platform | One kit restyles the Locker | Adopted | New parts under new names; old API frozen until H-1; pixel-identical Locker check |
+| E-19 | platform | Checks need data the code does not produce | Adopted | Kit log, frozen clock, fixture saves, scratch Playwright, lint on motion helpers |
+| E-20 | platform | `versionName` source | Adopted | `package.json` version + `__APP_VERSION__` in WP-0; H-6 keeps `versionName` equal |
+| E-21 | platform | Clear colour lives in constants.js | Adopted | `src/config/constants.js` in WP-INT |
+| E-22 | platform | Pause adoption can only fail | Adopted | Pause out of this phase |
+| E-23 | platform | Hit padding overlaps | Adopted | Explicit `touch` and `visual` rects, no implicit padding |
+| E-24 | platform | Midnight listener owned by no WP | Adopted | `visibilitychange` in MenuScene `onEnter`/`onExit` (WP-3a) |

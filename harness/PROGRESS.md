@@ -22,7 +22,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Phase 5 (2026-11-09):** the owner chose direction B "Tower" from three mockups (https://claude.ai/artifact/MJuoNrYKtBaSBGaLF4astH): side view, several floors, follow camera, mini map with sound marks. Planned without an interview at the owner's request; planner defaults are marked in the PRD. Checks A-27..A-37, tasks T-29..T-39. The look stays as built; every new part gets a mockup first.
 - **Mode:** swarm
 - **Swarm state:** running
-- **Phase:** 8-R research (T-57, T-58 running; T-59 next), then 8-D direction (T-90, T-91)
+- **Phase:** 8-1 foundation: T-92 (WP-0 seams, day-0 serial commit) next, then T-93 kit and T-94 rig in parallel, then T-95 Home and T-96 Settings, then T-97 integration and panel. R and D done (T-57..T-59, T-90, T-91; direction v1.0).
 - **Integration branch:** `claude/project-thread-47l1qi` (worktree `.claude/worktrees/clever-fermi-e36c12`)
 - **Base commit:** b1386fd
 - **Run id:** none
@@ -31,4 +31,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
-- **Next action:** finish T-57 and T-58 (research agents), run T-59, then write the direction draft with mockups (T-90).
+- **Next action:** build T-92 (WP-0 seams) on `wp/T-92`, verifier round, merge; then start T-93 and T-94. Owner pick of the Home layout (A-57) is pending, default option 2; it gates T-95 only.

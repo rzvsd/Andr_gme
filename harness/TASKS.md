@@ -449,7 +449,7 @@ The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of 
 # Phase 8-D: direction
 
 ## T-90 Design direction draft with mockups
-- status: doing
+- status: done (2026-12-11)
 - depends: T-57 (audit-home-screens.md), T-58 (browse-reference-sites.md), T-59 (both notes)
 - owns: `harness/DESIGN-DIRECTION.md`, `harness/evidence/T-90/`
 - risk: wide (every build agent follows this file)
@@ -457,19 +457,68 @@ The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of 
 - check: the file has the ten headings of the direction template, rules with numbers, a per-screen plan for Home and Settings, and mockups at 844x390 and 891x411 saved in the evidence folder.
 
 ## T-91 Critic panel and final direction
-- status: todo
+- status: done (2026-12-11)
 - depends: T-90 (DESIGN-DIRECTION.md draft)
 - owns: `harness/DESIGN-DIRECTION.md` (critique log, final version), `harness/evidence/T-91/`
 - risk: wide (every build agent follows this file)
 - proves: A-56
 - check: three critic files (player, design director, platform engineer) in the evidence folder; every point is in the critique log as adopted, partly or rejected with a reason; the version is bumped; the WP tasks of the build phases are in this file.
 
-# Phase 8-1: foundation (render rig, lint, kit parts)
+# Phase 8-1 and 8-3: foundation and screens (WPs from the final direction)
 
-WP tasks are added at the end of T-91.
+Plan source: `harness/DESIGN-DIRECTION.md` v1.0 section 6. Order: T-92 -> (T-93 || T-94) -> (T-95 || T-96) -> T-97.
+WP and phase branches are local (`wp/T-xx`), merged into `claude/project-thread-47l1qi` with `git merge --no-ff` after a
+clean review. Not owned by any WP: `src/scenes/TowerScene.js` (maps thread), `src/scenes/LockerScene.js`,
+`src/hero/`, `src/scenes/versus/versusHeroLayer.js`, `src/theme/playerRoster.js` (characters thread), `src/tower/*`,
+`android/`, `src/ui/VersusPauseOverlay.js`, `tests/versusPause.test.js`. No new test files (owner rule); edits to
+existing test files only.
 
-# Phase 8-3: screens (Home, Settings, matching edits)
+## T-92 WP-0 Seams (day-0 serial commit)
+- status: todo
+- depends: T-91 (DESIGN-DIRECTION.md v1.0 sections 2, 4.1, 5.4)
+- owns: `src/theme/tokens.js`, `tests/tokens.test.js`, `src/config/settings.js`, `tests/settings.test.js`, `src/platform/back.js`, `src/platform/haptics.js` (new), `src/scenes/SettingsScene.js` (new stub), `src/main.js`, `package.json`, `package-lock.json`, `vite.config.js`
+- risk: wide (tokens, settings and back are read by every screen)
+- proves: A-59 (part)
+- check: additive tokens only (no existing value changes); 8 settings keys with `getSettings()`; `handleBack` + Escape router with `backAction()` unchanged; haptics module with a dynamic import and no-op fallback; `@capacitor/haptics` in package.json; Settings stub registered; `__APP_VERSION__`. `npm test` (existing tests unchanged except the two `toEqual` objects in `settings.test.js`), `npm run build`; desktop: Escape on the Settings stub returns Home, Escape in a match pauses once.
 
-WP tasks are added at the end of T-91.
+## T-93 WP-1b Kit
+- status: todo
+- depends: T-92 (new tokens and `getSettings()`)
+- owns: `src/ui/uiKit.js`
+- risk: wide (every screen draws with the kit)
+- proves: A-58, A-59 (part)
+- check: section 3 parts under new names, old API frozen; press hold, slide-off cancel; screen-space text at real px; cached glow; DEV kit log. `npm test`, build; Locker and Result renders before and after identical; kit sheet at 844x390, 891x411, 800x360.
+
+## T-94 WP-1c Render rig and lint
+- status: todo
+- depends: T-92 (Settings scene registered)
+- owns: `scripts/render-screens.mjs`, `scripts/design-lint.mjs`, `scripts/design-lint.allow.json`, `dev/screens.html`
+- risk: normal
+- proves: A-58, A-59 (proof tooling)
+- check: Playwright from a scratch folder (no package.json change), frozen clock, seeded saves; renders Home (4 states) and Settings (rest, reset, privacy, about) at 3 sizes + 700x330 smoke; checks for type floor, string count, filled-accent count, accent share and grid; design and copy lint with a passing self-test; "before" PNGs of today's Home.
+
+## T-95 WP-3a Home
+- status: todo
+- depends: T-93 (kit API), T-94 (rig), A-57 (owner's layout pick; default option 2)
+- owns: `src/scenes/MenuScene.js`, `tests/menuLayout.test.js`
+- risk: normal
+- proves: A-58
+- check: layout test matches every rect of direction 5.1 within 0.5 px and the touch, gap and grid rules; `npm test`, build; lint 0 on MenuScene; 4 states x 3 sizes; at most 25 strings; accent share at most 7% outside the stage with PLAY at least 85% of it.
+
+## T-96 WP-3b Settings
+- status: todo
+- depends: T-93 (kit), T-92 (settings keys, haptics), T-94 (rig)
+- owns: `src/scenes/SettingsScene.js` (after T-92), `src/config/progress.js`, `tests/progress.test.js`, `tests/settings.test.js` (after T-92, layout cases)
+- risk: normal
+- proves: A-59
+- check: `buildSettingsLayout()` per direction 5.2; privacy, about and reset dialogs; back closes a dialog with the safe answer; `resetProgress` keeps settings; REPLAY TUTORIAL starts the tutorial match; LEFT-HANDED row hidden (`SHOW_LEFT_HANDED = false`) until the maps thread lands T-108. `npm test`, build, lint 0; renders at 3 sizes; browser: each toggle survives a reload.
+
+## T-97 WP-INT Integration and phase panel
+- status: todo
+- depends: T-95 (Home), T-96 (Settings)
+- owns: `src/core/Game.js`, `src/config/constants.js`, `src/scenes/GameOverScene.js`, `src/audio/MusicManager.js`, `tests/gameCore.test.js`, `DESIGN.md`, `docs/ARCHITECTURE.md`
+- risk: wide (scene switching)
+- proves: A-90, A-91
+- check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more.
 
 # Phase 8 cutover: PR into `main_2` on the owner's yes

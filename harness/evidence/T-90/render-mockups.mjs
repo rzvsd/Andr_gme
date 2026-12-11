@@ -21,20 +21,23 @@ const htmlPath = join(out, "mockups.html");
 writeFileSync(htmlPath, src.replace("/*FONTS*/", css));
 
 const sizes = [[844, 390], [891, 411], [800, 360]];
+// v1.0 (T-91): option 2 and Settings only. Option 1 PNGs stay as the v0.1 renders.
 const shots = [
-  ["home1", "mid", sizes], ["home2", "mid", sizes], ["home2", "first", sizes],
-  ["home2", "daily", [[844, 390]]], ["home2", "all", [[844, 390]]], ["home1", "first", [[844, 390]]],
-  ["settings", "mid", sizes], ["reset", "mid", sizes], ["privacy", "mid", [[844, 390]]],
+  ["home2", "mid", sizes], ["home2", "first", sizes], ["home2", "daily", sizes], ["home2", "all", sizes],
+  ["settings", "mid", sizes], ["reset", "mid", sizes], ["privacy", "mid", sizes],
+  ["settings", "mid", [[844, 390]], "&left=1", "settings-lefthanded"],
+  ["home2", "mid", [[844, 390]], "&grid=1", "../T-91/grid-home-option2-mid"],
+  ["settings", "mid", [[844, 390]], "&grid=1&left=1", "../T-91/grid-settings"],
 ];
 const names = { home1: "home-option1", home2: "home-option2", settings: "settings", reset: "settings-reset-confirm", privacy: "settings-privacy" };
 const browser = await chromium.launch();
-for (const [screen, state, list] of shots) {
+for (const [screen, state, list, extra = "", name] of shots) {
   for (const [w, h] of list) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
-    await page.goto(`${pathToFileURL(htmlPath).href}?screen=${screen}&state=${state}`);
+    await page.goto(`${pathToFileURL(htmlPath).href}?screen=${screen}&state=${state}${extra}`);
     await page.waitForFunction(() => window.__done === true);
     const st = screen.startsWith("home") ? `-${state}` : "";
-    const file = join(out, `${names[screen]}${st}-${w}x${h}.png`);
+    const file = join(out, `${name ?? names[screen] + st}-${w}x${h}.png`);
     await page.screenshot({ path: file });
     console.log(file);
     await page.close();
