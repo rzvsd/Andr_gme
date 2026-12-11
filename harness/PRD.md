@@ -173,7 +173,43 @@ This phase replaces A-42, A-43 and A-45 of Phase 6 (the same goals, larger).
 | A-53 | Daily Duel is the same for everyone on a date and counts once; goals reset daily without loss | tests | pass (T-55) |
 | A-54 | Android targets API 36; name, version, store text, privacy note ready | `docs/STORE.md` | open (T-56) |
 
+## Phase 8 (2026-12-11): Home and Settings, swarm run
+
+Owner command 2026-12-11 (`/harness:swarm`): "landing page of the game. how everything is placed set options etc".
+Reading: the Home screen (the first screen after launch) and a Settings screen, which does not exist yet. This
+**extends** the launch goal; nothing of Phase 7 is replaced.
+
+**Goal:** a player of 10 to 16 opens the game and knows in one look who they are (fighter), what to do (PLAY) and
+why to come back (Daily Duel, road, goals). Every option a player expects is one tap away in Settings. The screen
+must feel made by a studio: calm, ordered, one loud thing.
+**Quality bar:** the match itself (dark tower, spotlight, mint accent) and the Phase 2 mockups in
+`harness/evidence/T-13/mockups/a-*.jpg`.
+**Out of scope:** match rules, the tower, bot, progress rules, online play, anything sold, accounts.
+
+| Decision (2026-12-11) | Why |
+|---|---|
+| Mode switch normal → swarm for this goal; goal change = extend. Default taken, told to the owner in the thread | The owner typed `/harness:swarm`; replacing would archive launch work |
+| T-22 and T-56 (`doing`) stay with the thread "Make Blind Duel launch ready"; the swarm does not touch their files (`android/`, `docs/STORE.md`, `docs/PRIVACY.md`, `capacitor.config.json`) | Two live threads; one owner per file |
+| Integration branch `claude/project-thread-47l1qi`, base commit b1386fd (tip of PR 4). Only this branch is pushed (origin, public repo `rzvsd/Andr_gme`). Phase and WP branches stay local and merge with `git merge --no-ff` after a clean review | The thread may push one branch only; `main` and `main_2` untouched |
+| Phases in use: R, D, 1 (Foundation: render rig, lint, kit parts), 3 (Screens: Home, Settings, matching edits), Cutover = PR into `main_2` on the owner's yes. Phases 2, 4a and 4b are not used | One screen group; motion parts are small and go with the kit |
+| At most 2 agents at once on this PC | Learning 2026-10-31 |
+| `AGENTS.md` has no `### Modes` part. Not changed now; every swarm agent is told "In swarm mode, `steps/swarm.md` replaces the one-task loop in `AGENTS.md`" | Ask the owner at a check-in, not a blocker |
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-55 | Research exists: audit of the current Home, Locker, Result and UI kit with file:line; a sweep of at least 10 reference sites or apps with measured values; category and Android platform notes | files in `harness/research/` | open (T-57, T-58, T-59) |
+| A-56 | `harness/DESIGN-DIRECTION.md` is final: testable rules, tokens, per-screen plan for Home and Settings with mockups at 844x390 and 891x411, critique log from three critics | the file + mockups in `harness/evidence/T-60/` | open (T-60, T-61) |
+| A-57 | The owner saw the Home and Settings mockups and said go | owner's words recorded in Decisions | open |
+| A-58 | Home is built as the direction says: every element at its planned place, touch rules hold (48 px, 8 px gaps, 40 px side margin), one tap from cold start to a match, all states render (first launch, mid progress, daily done, all unlocked) at both widths | renders + `tests/menuLayout.test.js` | open |
+| A-59 | Settings is one tap from Home; every option works and is saved on the phone; back (button and Android back) returns to Home; no dead control | renders + tests + browser run | open |
+| A-60 | The phase panel passes in one round: build and tests, behaviour 4.5 of 5 or more, rubric (no 0, starred items 3, average 2.3 or more), product | panel files in the WP-INT evidence folder | open |
+| A-61 | `npm test` and `npm run build` pass on the integration branch; Locker, Result and the match still work | command output + browser run | open |
+| A-62 | The owner saw the built screens on the phone and approved the PR into `main_2` | owner's words recorded in Decisions | open |
+
 ## Open questions
+- Phase 8 (default taken): which options Settings holds. Default: sound, music, vibration, left-handed controls, reset progress (with confirm), privacy note, version. The research may change the list; the owner can overrule on the mockups.
+- Phase 8 (default taken): what bothers the owner most on the current Home was asked on 2026-12-11; with no answer the research decides.
+- Phase 8: put the `### Modes` part into `AGENTS.md` (older project)? Default: no change until the owner says yes.
 - Phase 5: if T-29 fails (fighter too small or the camera hides too much), the owner picks between a smaller tower that fits one screen and direction A (top view).
 - Phase 5: the research says a small arena reads better whole than through a camera and a mini map. T-29 and T-39 are the checks for this.
 - Phase 4: the owner needs a Cloudflare account (free) before T-26; agents cannot create accounts.

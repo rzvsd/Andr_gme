@@ -416,3 +416,60 @@ Brief: `harness/design/come-back-loop.md`. Checks A-47 to A-54 in `PRD.md`. Each
 - owns: `android/` (name, version, API 36), `capacitor.config.json`, `index.html` (title), `docs/STORE.md`, `docs/PRIVACY.md`
 - proves: A-54
 - check: `npm run build`; Android build on the owner PC (`./gradlew bundleRelease` needs the owner's key); store text and screenshots in `docs/STORE.md`.
+
+# Phase 8-R: Home and Settings, research (swarm, planned 2026-12-11)
+
+Checks A-55 to A-62 in `PRD.md`. Research agents change no code. Output goes to `harness/research/`.
+The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of T-61).
+
+## T-57 Audit of Home, Locker, Result and the UI kit
+- status: doing
+- depends: none
+- owns: `harness/research/audit-home-screens.md`, `harness/evidence/T-57/`
+- risk: normal
+- proves: A-55
+- check: the file exists with: tokens in use and where they are bypassed (file:line), every button, panel and label style, layout of each screen in the 891x411 box, touch rule breaks, what moves, missing states, missing options, what a player of 10 to 16 wants here, a ranked fix list, the tests that must keep passing.
+
+## T-58 Reference sweep
+- status: doing
+- depends: none
+- owns: `harness/research/browse-reference-sites.md`, `harness/evidence/T-58/`
+- risk: normal
+- proves: A-55
+- check: the file covers at least 10 sites or apps opened in a real browser (4 or more are mobile game home or settings screens), each with look, best ideas, measured values where they could be sampled and a port verdict for a Canvas 2D landscape phone game; a ranked top 10 to 15; a "Not doing, and why" list.
+
+## T-59 Category and platform notes
+- status: todo
+- depends: none
+- owns: `harness/research/mobile-game-home-apps.md`, `harness/research/android-canvas-playbook.md`, `harness/evidence/T-59/`
+- risk: normal
+- proves: A-55
+- check: both files exist with sources: what leading mobile games put on the home screen and in settings and in what order, rules for players of 10 to 16 and for Google Play Families; Android WebView limits that shape the screens (safe areas and cut-outs, back button, haptics through Capacitor, reduced motion, font and canvas sharpness), each idea tagged `[now]` or `[needs plugin]`.
+
+# Phase 8-D: direction
+
+## T-60 Design direction draft with mockups
+- status: todo
+- depends: T-57 (audit-home-screens.md), T-58 (browse-reference-sites.md), T-59 (both notes)
+- owns: `harness/DESIGN-DIRECTION.md`, `harness/evidence/T-60/`
+- risk: wide (every build agent follows this file)
+- proves: A-56
+- check: the file has the ten headings of the direction template, rules with numbers, a per-screen plan for Home and Settings, and mockups at 844x390 and 891x411 saved in the evidence folder.
+
+## T-61 Critic panel and final direction
+- status: todo
+- depends: T-60 (DESIGN-DIRECTION.md draft)
+- owns: `harness/DESIGN-DIRECTION.md` (critique log, final version), `harness/evidence/T-61/`
+- risk: wide (every build agent follows this file)
+- proves: A-56
+- check: three critic files (player, design director, platform engineer) in the evidence folder; every point is in the critique log as adopted, partly or rejected with a reason; the version is bumped; the WP tasks of the build phases are in this file.
+
+# Phase 8-1: foundation (render rig, lint, kit parts)
+
+WP tasks are added at the end of T-61.
+
+# Phase 8-3: screens (Home, Settings, matching edits)
+
+WP tasks are added at the end of T-61.
+
+# Phase 8 cutover: PR into `main_2` on the owner's yes
