@@ -24,3 +24,12 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
+- **Mode:** swarm (Phase C characters, 2026-12-11; the launch work of T-22, T-43 and T-56 runs in other threads in normal mode)
+- **Phase:** C-R research (T-60..T-64), then C-D direction (T-65, T-66)
+- **Swarm state:** running
+- **Integration branch:** `claude/project-thread-axop0g` (worktree `.claude/worktrees/pensive-leakey-cbb6ce`)
+- **Base commit:** b1386fd
+- **Run id:** none
+- **Greenfield:** no
+- **Phase C checklist:** research ○ · directions and critics ○ · options page and owner pick ○ · direction doc ○ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
+- **Next action (Phase C):** run the five research agents (T-60..T-64), then draft the character directions (T-65).

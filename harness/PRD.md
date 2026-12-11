@@ -64,6 +64,10 @@ Each check must be provable. "How to prove" names a command, a screenshot, or a 
 | 2026-11-02 | Online server: Cloudflare Workers with Durable Objects (one object per match room, one for the quick-match queue), on the owner's own Cloudflare account. The owner creates the account and logs in; agents write, test and deploy the code. The free plan covers the start (about 100,000 billed requests a day, 20 incoming WebSocket messages per request). | Owner asked the agent to choose ("dai tu"); global edge network, no server machine to run, WebSockets built in. |
 | 2026-11-02 | Online netcode: each phone moves its own fighter and sends its state and shots about 20 times a second; the phone that is hit decides the hit; the other fighter is drawn about 100 ms in the past and smoothed. Fighters never touch in layout C, so no shared physics is needed. | Simple, fair to the dodger, works at intercontinental delay. |
 | 2026-11-03 | Delete old, unused code and files (T-28): the retired single-player wave mode (12 modules), 2 unused HUD modules, the 3 tests of that code, the unused sprites folder, and the `design-hero-character` worktree (all its work is already in the main folder; its branch stays as a backup). This replaces "code stays" for the wave mode. | Owner: "delete what is old - no longer used, like tests, worktrees, etc" and "i need the space" |
+| 2026-12-11 | Mode switch normal to swarm for Phase C (characters). The goal is extended, not replaced. T-22 and T-56 stay with the launch thread; this run does not touch them. | Owner typed `/harness:swarm`; three threads run at the same time, so "extend" is the only reading |
+| 2026-12-11 | Phase C integration branch: `claude/project-thread-axop0g`, base commit b1386fd (main_2 plus Phase 7). WP and phase branches stay local and merge with `git merge --no-ff` after a clean review; only the integration branch is pushed. Cutover is a PR into `main_2` and needs the owner's yes. | The session may push only this branch; `main` and `main_2` stay untouched |
+| 2026-12-11 | Phase C order in phase D: draft directions, three critics, options page, owner pick, then the final doc | The owner asked for several options to choose from |
+| 2026-12-11 | Raw research notes (`harness/research/`) stay out of git; the direction doc is committed | The repo is public; same rule as `reports/` and `research_notes/` |
 
 ## Phase 2 (proposed 2026-10-30): 5-star look
 Goal: a player who installs the game rates the menu and the match as polished, not as a prototype.
@@ -173,9 +177,34 @@ This phase replaces A-42, A-43 and A-45 of Phase 6 (the same goals, larger).
 | A-53 | Daily Duel is the same for everyone on a date and counts once; goals reset daily without loss | tests | pass (T-55) |
 | A-54 | Android targets API 36; name, version, store text, privacy note ready | `docs/STORE.md` | open (T-56) |
 
+## Phase C (2026-12-11): characters (swarm)
+
+Owner command 2026-12-11: `/harness:swarm` "characters how they look move feel - multiple characters options to
+design, looks etc". This extends the goal; nothing of the earlier phases is replaced.
+Goal: a player (a teenager on a phone) meets a small cast of fighters and wants one of them. Each fighter is
+different in three ways: how it looks (silhouette, face, colours, outfit), how it moves (run, jump, land, turn,
+idle) and how it feels (response of the controls, weight, sounds, tells in the dark, win and knockout moments).
+The owner chooses between several character directions before anything is built into the match.
+Quality bar: the best thing the game has now, the hero lab rig (`hero-lab.html`, Pudd with its jelly arms, hat
+spring and deadpan win). Every new fighter must be at least that alive.
+Ids A-60 and up and T-60 and up belong to this phase (a gap is left for the threads that run at the same time).
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-60 | Research is written: audit of the present fighters, a sweep of at least 10 reference games or sites, what makes a character wanted by players of 10 to 16, movement-feel numbers, what the phone can draw | files in `harness/research/` | open (T-60..T-64) |
+| A-61 | Options page: at least 3 character directions, each with at least 3 fighters, shown moving (idle, run, jump, land, shoot, hit, knockout, win) at match size (about 48 px) and large, in the dark arena and with lights on; the owner picks one | options page + the owner's pick in `Decisions` | open (T-65) |
+| A-62 | `harness/DESIGN-DIRECTION.md` (characters) is final after three critics; every rule can be checked by a reviewer | the doc with its critique log | open (T-66) |
+| A-63 | The chosen cast is in the game: each fighter passes the black-fill silhouette test against every other at 48 px, has its own motion numbers, tells, sounds, knockout and win moment; the Locker shows and equips them | renders + tests | open (WPs after T-66) |
+| A-64 | Movement feel follows the numbers of the direction doc (acceleration, jump arc, coyote time, jump buffer, landing, turn) and is the same on 60 Hz and 120 Hz | unit tests + headless sim | open (WPs after T-66) |
+| A-65 | Two fighters in a match keep 55 fps or more on the owner's phone; `npm test` and `npm run build` pass | phone run + command output | open (WPs after T-66) |
+
 ## Open questions
 - Phase 5: if T-29 fails (fighter too small or the camera hides too much), the owner picks between a smaller tower that fits one screen and direction A (top view).
 - Phase 5: the research says a small arena reads better whole than through a camera and a mini map. T-29 and T-39 are the checks for this.
 - Phase 4: the owner needs a Cloudflare account (free) before T-26; agents cannot create accounts.
 - Resolved: owner phone is a Samsung Galaxy S24 Ultra (SM-S928B), Android 17, 1440x3120 at dpr 3.5, 120 Hz (seen over adb 2026-10-30 23:00).
 - Phase 2: accent colour, team colours and display font are defaults in the mockups until the owner confirms them.
+- Phase C default: `AGENTS.md` has no `### Modes` part yet. We proceed with the default: `AGENTS.md` is not edited (other threads work in it); every swarm agent is told that `steps/swarm.md` replaces the one-task loop.
+- Phase C default: fighters stay cosmetic. No fighter gets different speed, health or damage; "feel" is animation, response, sound and tells. The owner can overrule after the options page.
+- Phase C default: the cast is 4 to 6 fighters at launch; hats and palettes of the Locker stay and fit every new body.
+- Phase C default: nothing sold and no real brands or look-alikes of known game characters.
