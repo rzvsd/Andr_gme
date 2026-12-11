@@ -474,7 +474,7 @@ clean review. Not owned by any WP: `src/scenes/TowerScene.js` (maps thread), `sr
 existing test files only.
 
 ## T-92 WP-0 Seams (day-0 serial commit)
-- status: todo
+- status: doing
 - depends: T-91 (DESIGN-DIRECTION.md v1.0 sections 2, 4.1, 5.4)
 - owns: `src/theme/tokens.js`, `tests/tokens.test.js`, `src/config/settings.js`, `tests/settings.test.js`, `src/platform/back.js`, `src/platform/haptics.js` (new), `src/scenes/SettingsScene.js` (new stub), `src/main.js`, `package.json`, `package-lock.json`, `vite.config.js`
 - risk: wide (tokens, settings and back are read by every screen)

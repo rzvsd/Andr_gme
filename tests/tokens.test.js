@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   COLORS,
+  EASE,
+  GRID,
   HIT,
+  MOTION,
+  RADII,
   SPACE,
   TEAM_COLORS,
   TYPE,
+  colX,
+  designBoxTransform,
   displayFont,
   font,
+  fontPx,
+  span,
   textFont,
   trackingPx,
   typeScale,
@@ -58,5 +66,74 @@ describe("design tokens", () => {
   it("converts hex to rgba and leaves other strings alone", () => {
     expect(withAlpha("#5ef0b8", 0.5)).toBe("rgba(94, 240, 184, 0.5)");
     expect(withAlpha("rgba(1, 2, 3, 0.4)", 0.9)).toBe("rgba(1, 2, 3, 0.4)");
+  });
+
+  it("keeps the values that the match and pinned tests read (Phase 8 tokens are additive)", () => {
+    expect(COLORS).toMatchObject({
+      bg: "#05060a",
+      surface: "rgba(255, 255, 255, 0.03)",
+      surface2: "rgba(255, 255, 255, 0.06)",
+      line: "rgba(255, 255, 255, 0.12)",
+      lineStrong: "rgba(255, 255, 255, 0.22)",
+      text: "#e8ecf4",
+      muted: "#8e97a8",
+      dim: "#5d6577",
+      accent: "#5ef0b8",
+      accentGlow: "rgba(94, 240, 184, 0.45)",
+    });
+    expect(TYPE).toMatchObject({ d0: 56, d1: 32, d2: 24, t1: 16, t2: 12, min: 11, trackCaps: 0.1 });
+    expect(HIT).toMatchObject({ min: 48, gap: 8, primary: 64, secondary: 48, compact: 40 });
+    expect(RADII).toEqual({ panel: 14, control: 12 });
+    expect(MOTION).toMatchObject({ pressMs: 90, releaseMs: 180, revealMs: 300, fadeMs: 150, pressScale: 0.96 });
+  });
+
+  it("adds the Phase 8 colour, hit and motion tokens", () => {
+    expect(COLORS).toMatchObject({
+      surface3: "rgba(255, 255, 255, 0.10)",
+      dialog: "#0d0f15",
+      scrim: "rgba(5, 6, 10, 0.82)",
+      floorGlow: "rgba(255, 255, 255, 0.06)",
+      accentSoft: "rgba(94, 240, 184, 0.12)",
+      accentBase: "rgba(6, 17, 13, 0.30)",
+    });
+    expect(HIT).toMatchObject({ touch: 56, touchGap: 10, row: 56, hero: 88 });
+    expect(MOTION).toMatchObject({ baseMs: 250, slowMs: 400, holdMs: 2000, risePx: 8 });
+    expect(TYPE).toMatchObject({ trackDisplay: 0.12, floorReal: 12, kMax: 1.142, bodyLine: 26 });
+  });
+
+  it("lays out 12 columns from 48 to 840", () => {
+    expect(GRID).toMatchObject({ left: 48, right: 840, col: 44, gutter: 24, bandTop: 20, bandBottom: 76, top: 96, bottom: 384, row: 12 });
+    expect(colX(0)).toBe(GRID.left);
+    expect(colX(2)).toBe(184);
+    expect(colX(11) + GRID.col).toBe(GRID.right);
+    expect([2, 3, 4, 6, 8].map(span)).toEqual([112, 180, 248, 384, 520]);
+    expect(colX(0) + span(12)).toBe(GRID.right);
+  });
+
+  it("renders every type token at its own value in real px at the three check sizes", () => {
+    for (const [w, h] of [[891, 411], [844, 390], [800, 360]]) {
+      const { scale } = designBoxTransform(w, h);
+      for (const token of [TYPE.d1, TYPE.d2, TYPE.t1, TYPE.t2]) {
+        expect(Math.abs(fontPx(token, scale) - token), `${token} at ${w}x${h}`).toBeLessThanOrEqual(0.5);
+      }
+      expect(fontPx(TYPE.t2, scale)).toBeGreaterThanOrEqual(TYPE.floorReal);
+    }
+    // Above the design box the type grows with it; below 800x360 k stays at kMax and the text shrinks.
+    expect(fontPx(TYPE.t1, 2)).toBe(32);
+    expect(fontPx(TYPE.t1, 0.5)).toBe(Math.round(TYPE.t1 * TYPE.kMax * 0.5 * 2) / 2);
+    expect(fontPx(TYPE.t1, 0.9473) % 0.5).toBe(0);
+  });
+
+  it("eases from 0 to 1 and clamps outside that range", () => {
+    for (const ease of Object.values(EASE)) {
+      expect(ease(0)).toBe(0);
+      expect(ease(1)).toBe(1);
+      expect(ease(-1)).toBe(0);
+      expect(ease(2)).toBe(1);
+    }
+    expect(EASE.outQuad(0.5)).toBe(0.75);
+    expect(EASE.outQuart(0.5)).toBe(0.9375);
+    expect(EASE.inOutCubic(0.5)).toBe(0.5);
+    expect(EASE.inOutCubic(0.25)).toBe(0.0625);
   });
 });
