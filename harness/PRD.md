@@ -187,7 +187,7 @@ idle) and how it feels (response of the controls, weight, sounds, tells in the d
 The owner chooses between several character directions before anything is built into the match.
 Quality bar: the best thing the game has now, the hero lab rig (`hero-lab.html`, Pudd with its jelly arms, hat
 spring and deadpan win). Every new fighter must be at least that alive.
-Ids A-60 to A-69 and T-60 to T-69 belong to this phase, then 100 and up (the menu swarm has 55 to 59 and 90 up, the maps swarm 70 to 89).
+Ids A-60 to A-69 and T-60 to T-69 belong to this phase, then 200 and up (the menu swarm has 55 to 59 and 90 up, the maps swarm 70 to 89 and 100 up).
 
 | ID | Check | Proof | Status |
 |---|---|---|---|
