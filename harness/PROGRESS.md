@@ -5,8 +5,8 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-11
 - **Mode:** swarm
-- **Swarm state:** running
-- **Phase:** R (research): T-100 audit and T-101 reference sweep run
+- **Swarm state:** paused (usage limit, 2026-12-11)
+- **Phase:** D (direction): research done (`harness/research/maps-audit-tower.md`, `maps-reference-sweep.md`); T-102 not started
 - **Integration branch:** `claude/project-thread-rmr32w` (the only pushed branch; phase and WP branches are local)
 - **Base commit:** b1386fd
 - **Run id:** none
@@ -31,4 +31,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
-- **Next action:** read the results of T-100 and T-101, then write `harness/DESIGN-DIRECTION-MAPS.md` (T-102).
+- **Next action:** write `harness/DESIGN-DIRECTION-MAPS.md` (T-102) from the two research files, run three critics, then add the WP tasks.
