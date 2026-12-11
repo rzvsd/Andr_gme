@@ -17,6 +17,8 @@ const UNIT_PX = 21;
 const RUN = 7, WALK = 2.6, ACCEL = 45, GRAVITY = 30, JUMP = 12.5, CLIMB = 5;
 const BODY_H = 1.9, BODY_HALF = 0.55, CRATE_PAD = 0.45;
 const KO_SECONDS = 1.7;
+// World units the camera may show above the ceiling: keeps a fighter on the top floor below the HUD band.
+const HUD_HEADROOM = 3.6;
 const TEAM = [COLORS.p1, COLORS.p2];
 
 export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false });
@@ -528,7 +530,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const maxX = Math.max(0, TOWER.half + 1 - view.w / 2);
     return [
       THREE.MathUtils.clamp(p1.x, -maxX, maxX),
-      THREE.MathUtils.clamp(p1.y + view.h * 0.16, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + 0.8 - view.h / 2)),
+      THREE.MathUtils.clamp(p1.y + view.h * 0.16, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2)),
     ];
   }
 
@@ -712,7 +714,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const maxX = Math.max(0, TOWER.half + 1 - view.w / 2);
     return [
       THREE.MathUtils.clamp(x, -maxX, maxX),
-      THREE.MathUtils.clamp(y, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + 0.8 - view.h / 2)),
+      THREE.MathUtils.clamp(y, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2)),
     ];
   }
   function endReplay() {

@@ -9,6 +9,8 @@ import { COLORS, withAlpha } from "../theme/tokens.js";
 
 const FIGHTER = { x: 150, feetY: 292, rig: 150 };
 const FILL_SECONDS = 1.1;
+// A finger still hammering SHOOT when the match ends must not press a button here.
+const INPUT_GUARD_SECONDS = 0.8;
 
 export function buildResultLayout(daily) {
   return {
@@ -43,6 +45,7 @@ export class GameOverScene extends ScreenBase {
           { id: "menu", rect: box.secondary, onPress: (g) => g?.switchScene?.("menu") },
         ];
     this.onKeyDown = (event) => {
+      if (this.t < INPUT_GUARD_SECONDS) return;
       if (event.code === "Enter" || event.code === "Space") this.controls[0].onPress(this.game);
       else if (event.code === "Escape") this.game?.switchScene?.("menu");
     };
@@ -52,6 +55,11 @@ export class GameOverScene extends ScreenBase {
   onExit() {
     window.removeEventListener("keydown", this.onKeyDown);
     this.exitBase();
+  }
+
+  handlePointerDown(pointer) {
+    if (this.t < INPUT_GUARD_SECONDS) return true;
+    return super.handlePointerDown(pointer);
   }
 
   rematch(game) {
