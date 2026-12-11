@@ -198,13 +198,13 @@ must feel made by a studio: calm, ordered, one loud thing.
 | ID | Check | Proof | Status |
 |---|---|---|---|
 | A-55 | Research exists: audit of the current Home, Locker, Result and UI kit with file:line; a sweep of at least 10 reference sites or apps with measured values; category and Android platform notes | files in `harness/research/` | open (T-57, T-58, T-59) |
-| A-56 | `harness/DESIGN-DIRECTION.md` is final: testable rules, tokens, per-screen plan for Home and Settings with mockups at 844x390 and 891x411, critique log from three critics | the file + mockups in `harness/evidence/T-60/` | open (T-60, T-61) |
+| A-56 | `harness/DESIGN-DIRECTION.md` is final: testable rules, tokens, per-screen plan for Home and Settings with mockups at 844x390 and 891x411, critique log from three critics | the file + mockups in `harness/evidence/T-90/` | open (T-90, T-91) |
 | A-57 | The owner saw the Home and Settings mockups and said go | owner's words recorded in Decisions | open |
 | A-58 | Home is built as the direction says: every element at its planned place, touch rules hold (48 px, 8 px gaps, 40 px side margin), one tap from cold start to a match, all states render (first launch, mid progress, daily done, all unlocked) at both widths | renders + `tests/menuLayout.test.js` | open |
 | A-59 | Settings is one tap from Home; every option works and is saved on the phone; back (button and Android back) returns to Home; no dead control | renders + tests + browser run | open |
-| A-60 | The phase panel passes in one round: build and tests, behaviour 4.5 of 5 or more, rubric (no 0, starred items 3, average 2.3 or more), product | panel files in the WP-INT evidence folder | open |
-| A-61 | `npm test` and `npm run build` pass on the integration branch; Locker, Result and the match still work | command output + browser run | open |
-| A-62 | The owner saw the built screens on the phone and approved the PR into `main_2` | owner's words recorded in Decisions | open |
+| A-90 | The phase panel passes in one round: build and tests, behaviour 4.5 of 5 or more, rubric (no 0, starred items 3, average 2.3 or more), product | panel files in the WP-INT evidence folder | open |
+| A-91 | `npm test` and `npm run build` pass on the integration branch; Locker, Result and the match still work | command output + browser run | open |
+| A-92 | The owner saw the built screens on the phone and approved the PR into `main_2` | owner's words recorded in Decisions | open |
 
 ## Open questions
 - Phase 8 (default taken): which options Settings holds. Default: sound, music, vibration, left-handed controls, reset progress (with confirm), privacy note, version. The research may change the list; the owner can overrule on the mockups.

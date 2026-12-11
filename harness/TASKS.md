@@ -419,8 +419,8 @@ Brief: `harness/design/come-back-loop.md`. Checks A-47 to A-54 in `PRD.md`. Each
 
 # Phase 8-R: Home and Settings, research (swarm, planned 2026-12-11)
 
-Checks A-55 to A-62 in `PRD.md`. Research agents change no code. Output goes to `harness/research/`.
-The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of T-61).
+Checks A-55 to A-59 and A-90 to A-92 in `PRD.md` (A-60+ and T-60+ are reserved by the characters swarm thread, Phase C; this run uses T-57..T-59 and T-90+). Research agents change no code. Output goes to `harness/research/`.
+The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of T-91).
 
 ## T-57 Audit of Home, Locker, Result and the UI kit
 - status: doing
@@ -448,28 +448,28 @@ The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of 
 
 # Phase 8-D: direction
 
-## T-60 Design direction draft with mockups
+## T-90 Design direction draft with mockups
 - status: todo
 - depends: T-57 (audit-home-screens.md), T-58 (browse-reference-sites.md), T-59 (both notes)
-- owns: `harness/DESIGN-DIRECTION.md`, `harness/evidence/T-60/`
+- owns: `harness/DESIGN-DIRECTION.md`, `harness/evidence/T-90/`
 - risk: wide (every build agent follows this file)
 - proves: A-56
 - check: the file has the ten headings of the direction template, rules with numbers, a per-screen plan for Home and Settings, and mockups at 844x390 and 891x411 saved in the evidence folder.
 
-## T-61 Critic panel and final direction
+## T-91 Critic panel and final direction
 - status: todo
-- depends: T-60 (DESIGN-DIRECTION.md draft)
-- owns: `harness/DESIGN-DIRECTION.md` (critique log, final version), `harness/evidence/T-61/`
+- depends: T-90 (DESIGN-DIRECTION.md draft)
+- owns: `harness/DESIGN-DIRECTION.md` (critique log, final version), `harness/evidence/T-91/`
 - risk: wide (every build agent follows this file)
 - proves: A-56
 - check: three critic files (player, design director, platform engineer) in the evidence folder; every point is in the critique log as adopted, partly or rejected with a reason; the version is bumped; the WP tasks of the build phases are in this file.
 
 # Phase 8-1: foundation (render rig, lint, kit parts)
 
-WP tasks are added at the end of T-61.
+WP tasks are added at the end of T-91.
 
 # Phase 8-3: screens (Home, Settings, matching edits)
 
-WP tasks are added at the end of T-61.
+WP tasks are added at the end of T-91.
 
 # Phase 8 cutover: PR into `main_2` on the owner's yes
