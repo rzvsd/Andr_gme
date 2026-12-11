@@ -474,7 +474,7 @@ clean review. Not owned by any WP: `src/scenes/TowerScene.js` (maps thread), `sr
 existing test files only.
 
 ## T-92 WP-0 Seams (day-0 serial commit)
-- status: doing
+- status: done (2026-12-11, merged f639c90)
 - depends: T-91 (DESIGN-DIRECTION.md v1.0 sections 2, 4.1, 5.4)
 - owns: `src/theme/tokens.js`, `tests/tokens.test.js`, `src/config/settings.js`, `tests/settings.test.js`, `src/platform/back.js`, `src/platform/haptics.js` (new), `src/scenes/SettingsScene.js` (new stub), `src/main.js`, `package.json`, `package-lock.json`, `vite.config.js`
 - risk: wide (tokens, settings and back are read by every screen)
@@ -482,7 +482,7 @@ existing test files only.
 - check: additive tokens only (no existing value changes); 8 settings keys with `getSettings()`; `handleBack` + Escape router with `backAction()` unchanged; haptics module with a dynamic import and no-op fallback; `@capacitor/haptics` in package.json; Settings stub registered; `__APP_VERSION__`. `npm test` (existing tests unchanged except the two `toEqual` objects in `settings.test.js`), `npm run build`; desktop: Escape on the Settings stub returns Home, Escape in a match pauses once.
 
 ## T-93 WP-1b Kit
-- status: todo
+- status: doing
 - depends: T-92 (new tokens and `getSettings()`)
 - owns: `src/ui/uiKit.js`
 - risk: wide (every screen draws with the kit)
@@ -490,7 +490,7 @@ existing test files only.
 - check: section 3 parts under new names, old API frozen; press hold, slide-off cancel; screen-space text at real px; cached glow; DEV kit log. `npm test`, build; Locker and Result renders before and after identical; kit sheet at 844x390, 891x411, 800x360.
 
 ## T-94 WP-1c Render rig and lint
-- status: todo
+- status: doing
 - depends: T-92 (Settings scene registered)
 - owns: `scripts/render-screens.mjs`, `scripts/design-lint.mjs`, `scripts/design-lint.allow.json`, `dev/screens.html`
 - risk: normal
