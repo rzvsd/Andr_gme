@@ -189,6 +189,7 @@ Direction doc: `harness/DESIGN-DIRECTION-MAPS.md` (written in phase D). Research
 | Integration branch `claude/project-thread-rmr32w`, base commit b1386fd (main_2 plus Phase 7). Only this branch is pushed. Phase and WP branches stay local and merge with `git merge --no-ff` after a clean review | This thread may push one branch only; `main` and `main_2` stay untouched until the owner says so |
 | Remote `origin` = github.com/rzvsd/Andr_gme (public). No secrets or personal data in commits or evidence | Existing remote; the thread branch was assigned to this work |
 | Default: ceiling lamps are dark in play until a shot hits them; then they burn for a few seconds | "only shooting brings lights". The owner can overrule |
+| WPs share this one checkout with disjoint `owns` (no WP worktrees on the owner's PC; the thread rule asks for the owner's word before new worktrees). Each WP still gets an independent review before its commit | Thread rule on worktrees; files never overlap |
 | Default: easter eggs are our own jokes. No names, characters or logos of other games, films or brands | Owner rule: nothing that needs legal work |
 
 | ID | Check | Proof | Status |

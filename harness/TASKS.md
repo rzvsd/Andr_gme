@@ -440,10 +440,63 @@ Swarm mode: `harness/PRD.md` Phase 8. Ids start at T-100. WP tasks of the build 
 ## Phase D: direction
 
 ## T-102 Direction doc with critic panel
-- status: todo
+- status: done (2026-12-11, v1.0, 57 critic points logged)
 - depends: T-100 (maps-audit-tower.md), T-101 (maps-reference-sweep.md)
 - owns: `harness/DESIGN-DIRECTION-MAPS.md`
 - proves: none (sets the WP tasks for A-100..A-106)
 - check: the file exists with the three world sheets (background, weapon, surprise, eggs), the dark rules as testable rules, the build plan, the rubric, the decisions log and the critique log of three critics.
 
-## Phase 1: build (WP tasks added at the end of phase D)
+## Phase 1: build
+
+All WPs work in this one checkout (`claude/project-thread-rmr32w`), with disjoint `owns`; no per-WP worktrees on the
+owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) and its section numbers. Every WP runs
+`npm test` and `npm run build`. No new test files: extend `tests/towerMaps.test.js` and `tests/progress.test.js`.
+
+## T-103 Wave 0: hooks, light pool, sleeping lamps, dark rule, data rows
+- status: todo
+- depends: T-102 (DD sections 2, 3, 5)
+- owns: `src/tower/towerWorld.js`, `src/tower/towerReplay.js`, `src/tower/towerData.js`, `src/tower/towerMaps.js`, `src/tower/lightPool.js` (new), `src/tower/lamps.js` (new), stubs of `src/tower/mapThemes.js`, `src/tower/mapArms.js`, `src/tower/mapEvents.js`, `src/tower/eggs.js` (new, interface only, no behaviour), `src/scenes/TowerScene.js`, `src/config/progress.js`, `tests/towerMaps.test.js`, `tests/progress.test.js`
+- proves: part of A-101, A-105, A-106
+- deliverables: the `ctx` object and every hook of DD 5 in tW, in the DD 5 order (bullet loop with x0/y0 and "stop"/"keep", `filterSound` in `sound()`, `update(dt, active)`, `resetRound` resets, replay `extra`, `pool.releaseAll()` at replay start); light pool of 4 with priorities and handles (DD 3), used by flash, flare in flight, burning flare, lamps; lamps sleep in play and wake by `lampZoneHit` (DD 2), reveal only while burning, LIT pip data for the HUD, bulb ring 0.12, `lampsOff` = burn 2 s; dark-rule material changes of DD 2 (opacities, lit toon vents, edges, pads, snare dot, hemi 0 in play); all materials and hidden meshes made at build, `renderer.compile` once; shared geometry and material for sparks and bullets; range counted with hypot plus y exits; `crateBoxes` with `id`, `kind`, `meshes`; data: the three map weapon rows in tD (full rows of DD 4), the pickup pairs replaced in tM, the firework crate `{ x: 0, level: 0, stack: 1, kind: "firework" }` in DEPOT; pg: `eggs: []`, `seenTips: []`, guards in `normalizeProgress`, pure `foundEgg(state, id)` and `seenTip(state, id)`; tS: wires the world events `egg`, `surprise`, `tip` (save at once, small lines of DD 4, LIT pip, world `hud()` data) and passes progress data to the world. Stubs: `getTheme` returns today's colours and an empty `build`; `ARMS` empty; `createMapEvents` and `createEggs` return no-op objects with the DD 5 shape.
+- check: `npm test` with new cases in the two test files: every pickup weapon exists in WEAPONS with finite speed, range, spread; firework crate on a floor and off ladders; `lampZoneHit` (level shot, vertical bolt, fast WHISPER over 0.6 per step, wrong floor); light pool keeps the scene light count after many claims and priority rules hold; `normalizeProgress` with missing, garbage and good `eggs`; `foundEgg` twice gives the same state; `recordMatch` keeps `eggs`. `npm run build`. Browser: dev page `harness/evidence/T-103/probe.js` medians ≤ 1.25 x `baseline.json`; log of the scene point-light count in intro, play and replay (equal); one dark and one lit screenshot per map at 844x390 in `harness/evidence/T-103/`.
+- reviewers must check: no behaviour beyond DD; nothing in the stubs; the four new module files import nothing from towerWorld.js.
+
+## T-104 Three backgrounds and trims
+- status: todo
+- depends: T-103 (the `getTheme` stub and `ctx`)
+- owns: `src/tower/mapThemes.js`
+- proves: A-100
+- deliverables: DD 4 per map: wall colour, edge colour, trim band, floor colour per level, background set and repeating motif as merged lit meshes in the z band, within the budget; moving parts (pendulum swing in lit phases, SPIRE clock hands state readable by eggs through a small exported API on the theme: `theme.props` with named meshes for mug, chair, forklift, pallet top, cuckoo door, clock hands, valve, rope, bell) built hidden or static as DD says; value rule.
+- check: `npm test`, `npm run build`; lit screenshot per map at 844x390 side by side; greyscale lit screenshot per map; dark screenshot per map (background black); mesh and triangle counts per map logged (budget DD 4).
+
+## T-105 Three map weapons
+- status: todo
+- depends: T-103 (ARMS hooks, tD rows, tM pickups)
+- owns: `src/tower/mapArms.js`, `tests/towerMaps.test.js`
+- proves: A-102
+- deliverables: BOUNCER, PUNCH, PLUMB per DD 4: models (lime), fire, step ("keep" rules, bounce push-out, pierce per crate id, vertical bolts with 0.75 column and floor sparks), bot hints (`aim`, `vertical`, min rank); pure helper functions for bounce, pierce and vertical hit that the tests call.
+- check: `npm test` with cases: bounce flips vx and pushes out of the crate; owner never hit; pierce passes one crate and stops at the next; vertical bolt hits within 0.75 and not at 1; bolt range 12.5 along its path. `npm run build`. Browser screenshot of each weapon fired.
+
+## T-106 Three surprises
+- status: todo
+- depends: T-103 (mapEvents hooks, firework crate data, `filterSound`, `hud()`)
+- owns: `src/tower/mapEvents.js`
+- proves: A-103
+- deliverables: SPRINKLERS, FIREWORK CRATE, THE BELL per DD 4 with wind-up, effect, cooldown, HUD data (line with who started it, wet level, bell timer), replay state; pure state functions (trigger box tests, timers, `filterSound`) exported for tests; never calls `hit`.
+- check: `npm test` (the cases are added by T-108 to `tests/towerMaps.test.js` from this WP's exported functions; this WP writes them as a handoff list in its evidence), `npm run build`, scripted browser run per map that starts each surprise with a shot.
+
+## T-107 Six secrets
+- status: todo
+- depends: T-103 (eggs hooks, pg `foundEgg`), T-104 only for the prop meshes (it falls back to its own small meshes when `theme.props` lacks one)
+- owns: `src/tower/eggs.js`, `tests/progress.test.js`
+- proves: A-104
+- deliverables: the six secrets of DD 4 with their triggers (player bullets only), effects, sounds by event name, `onEvent("egg", { id, total: 2 })` once per match; round and match counters; pure trigger functions exported.
+- check: `npm test` (progress cases for eggs; trigger cases handed to T-108 like T-106), `npm run build`, browser screenshot of each secret found.
+
+## T-108 Integration, sounds, tips, measures, panel
+- status: todo
+- depends: T-104, T-105, T-106, T-107
+- owns: `src/tower/towerWorld.js`, `src/scenes/TowerScene.js`, `src/audio/`, `tests/towerMaps.test.js` (after T-105), `harness/evidence/T-108/`
+- proves: A-101, A-105, A-106 (and the final run of A-100, A-102..A-104)
+- deliverables: final wiring, the DD 4 sound list, first-match tips and first-pickup lines, surprise and secret test cases from the T-106 and T-107 handoffs, the A-101 pixel script and run (today's build fails, new build passes), probe run (A-105), browser run of all three maps, panel review.
+- check: `npm test`, `npm run build`, A-101 log per map, probe log per map, screenshots lit and dark per map, scripted bot log per map (bot fires the map weapon).
