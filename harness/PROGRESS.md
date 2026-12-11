@@ -3,7 +3,14 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-09
+- **Updated:** 2026-12-11
+- **Mode:** swarm
+- **Swarm state:** running
+- **Phase:** R (research): T-100 audit and T-101 reference sweep run
+- **Integration branch:** `claude/project-thread-rmr32w` (the only pushed branch; phase and WP branches are local)
+- **Base commit:** b1386fd
+- **Run id:** none
+- **Phase 8 (2026-12-11, swarm, owner: maps 1, 2 and 3 with own backgrounds, arms, surprises, easter eggs; the fight stays dark):** plan in `harness/PRD.md` Phase 8, tasks from T-100.
 - **Current task:** T-56 launch readiness (doing): the Android build on API 36 waits for CI and the owner PC.
 - **Phase 7 (2026-12-09, owner: "u decide", make it launch ready):** brief `harness/design/come-back-loop.md`. Built T-49..T-55: progress save, Star Road, bot ranks ROOKIE..LEGEND, maps TOWER/DEPOT/SPIRE, replay after each knockout, new Home, Locker and Result, Daily Duel with share card, 3 daily goals, first to 3. Tests 161 pass, build passes. Store kit: `docs/STORE.md`, `docs/PRIVACY.md`, `docs/store/`. Branch `claude/project-thread-puxozh` (from main_2), PR into main_2.
 - **Done today:** T-20 shot limit (3 shots, refill 3 s after the last shot, 3 hits kill, bot included): tests 25 files / 151 pass, build passes, real-scene sim and browser check in `harness/evidence/T-20/`. BUG-037 solved.
@@ -20,7 +27,8 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **T-28 cleanup (2026-11-03):** removed the retired single-player mode (12 modules), 2 unused HUD modules, 3 tests, the unused sprites folder and the merged hero-lab worktree; tests 22 files / 158 pass, build passes, every remaining module is used. Report: `harness/evidence/T-28/report.md`.
 - **Owner 2026-11-09:** this game is the one project to take to Google Play. The game feels "too simple" to hook a player; ideas E-01..E-07 are in `harness/ENHANCEMENTS.md` (from the 2026-11-09 research; ideas, not tasks yet; nothing that needs legal work).
 - **Phase 5 (2026-11-09):** the owner chose direction B "Tower" from three mockups (https://claude.ai/artifact/MJuoNrYKtBaSBGaLF4astH): side view, several floors, follow camera, mini map with sound marks. Planned without an interview at the owner's request; planner defaults are marked in the PRD. Checks A-27..A-37, tasks T-29..T-39. The look stays as built; every new part gets a mockup first.
-- **Next action:** owner PC: `npm ci && npm run build && npx cap sync android && cd android && ./gradlew assembleDebug`, install, play 10 minutes (T-43). Then T-42 (remove the old match code, now also `versusMatchMode.js` and the old menu helpers) and signing per `docs/STORE.md`.
+- **Other thread (launch readiness):** owner PC: `npm ci && npm run build && npx cap sync android && cd android && ./gradlew assembleDebug`, install, play 10 minutes (T-43). Then T-42 (remove the old match code, now also `versusMatchMode.js` and the old menu helpers) and signing per `docs/STORE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
+- **Next action:** read the results of T-100 and T-101, then write `harness/DESIGN-DIRECTION-MAPS.md` (T-102).

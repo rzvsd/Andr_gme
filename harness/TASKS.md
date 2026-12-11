@@ -416,3 +416,34 @@ Brief: `harness/design/come-back-loop.md`. Checks A-47 to A-54 in `PRD.md`. Each
 - owns: `android/` (name, version, API 36), `capacitor.config.json`, `index.html` (title), `docs/STORE.md`, `docs/PRIVACY.md`
 - proves: A-54
 - check: `npm run build`; Android build on the owner PC (`./gradlew bundleRelease` needs the owner's key); store text and screenshots in `docs/STORE.md`.
+
+# Phase 8 (2026-12-11): three worlds (swarm)
+
+Swarm mode: `harness/PRD.md` Phase 8. Ids start at T-100. WP tasks of the build phase are added when phase D ends.
+
+## Phase R: research
+
+## T-100 Audit of the tower match (light, drawing, maps, hooks)
+- status: doing
+- depends: none
+- owns: `harness/research/audit-tower.md`
+- proves: none (input to T-102)
+- check: the file exists with: the light model (every light, what shows in the dark), the cost of lights and meshes per map, where a map theme, a weapon, a surprise and an egg can hook in, the tests that must keep passing, files the other open branches change.
+
+## T-101 Reference sweep (at least 10 sources) and category research
+- status: doing
+- depends: none
+- owns: `harness/research/browse-reference-sites.md`
+- proves: none (input to T-102)
+- check: the file exists with at least 10 browsed sources, a port verdict per source, a ranked top 10 to 15 of ideas for dark maps, map weapons, surprises and eggs, and a "not doing, and why" list.
+
+## Phase D: direction
+
+## T-102 Direction doc with critic panel
+- status: todo
+- depends: T-100 (audit-tower.md), T-101 (browse-reference-sites.md)
+- owns: `harness/DESIGN-DIRECTION-MAPS.md`
+- proves: none (sets the WP tasks for A-100..A-106)
+- check: the file exists with the three world sheets (background, weapon, surprise, eggs), the dark rules as testable rules, the build plan, the rubric, the decisions log and the critique log of three critics.
+
+## Phase 1: build (WP tasks added at the end of phase D)
