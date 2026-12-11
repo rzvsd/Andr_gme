@@ -151,3 +151,13 @@ describe("progress", () => {
     expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
   });
 });
+
+import { backAction } from "../src/platform/back.js";
+describe("android back", () => {
+  it("pauses a match, leaves sub screens for Home, and minimizes on Home", () => {
+    expect(backAction("versus")).toBe("pause");
+    expect(backAction("locker")).toBe("menu");
+    expect(backAction("game_over")).toBe("menu");
+    expect(backAction("menu")).toBe("minimize");
+  });
+});
