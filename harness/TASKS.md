@@ -423,7 +423,7 @@ Checks A-60 to A-65 in `PRD.md`. Research tasks change no code and write one fil
 A research task is `done` when the verifier finds its file with the listed content.
 
 ## T-60 Audit of the present fighters
-- status: todo
+- status: done (2026-12-11)
 - depends: none
 - owns: `harness/research/audit-characters.md`
 - proves: A-60
@@ -431,7 +431,7 @@ A research task is `done` when the verifier finds its file with the listed conte
 - check: the file lists, with file:line: the five fighters and their data, the rig and its parts, every motion and its numbers, tells, sounds, cosmetics and Locker, how the tower match draws and moves a fighter (speed, jump, gravity, input to motion delay), cost per fighter (draw calls, triangles), what looks or feels weak and why, the tests that must keep passing.
 
 ## T-61 Reference sweep (at least 10 games or sites)
-- status: todo
+- status: done (2026-12-11)
 - depends: none
 - owns: `harness/research/browse-reference-sites.md`
 - proves: A-60
@@ -439,7 +439,7 @@ A research task is `done` when the verifier finds its file with the listed conte
 - check: at least 10 references seen in a real browser, at least 4 of them phone action games with small characters; per reference: look, best ideas, port verdict for this rig; a ranked top 10 to 15 and a "not doing, and why" list; sources cited.
 
 ## T-62 What makes a fighter wanted (players of 10 to 16)
-- status: todo
+- status: done (2026-12-11)
 - depends: none
 - owns: `harness/research/character-appeal.md`
 - proves: A-60
@@ -447,7 +447,7 @@ A research task is `done` when the verifier finds its file with the listed conte
 - check: shape language, silhouette at 48 px, faces, colour on black, personality through motion, cast variety, cosmetics that players value; ends in a list of rules a reviewer can test; sources cited, unverified claims marked.
 
 ## T-63 Movement feel in numbers
-- status: todo
+- status: done (2026-12-11)
 - depends: none
 - owns: `harness/research/movement-feel.md`
 - proves: A-60
@@ -455,7 +455,7 @@ A research task is `done` when the verifier finds its file with the listed conte
 - check: numbers from known platform and arena games and from talks or articles (acceleration, top speed, jump height and time, gravity up and down, coyote time, jump buffer, squash and stretch, anticipation and recoil, hit stop, screen shake), next to the present numbers of this game, with a proposal per number; sources cited.
 
 ## T-64 What the phone can draw
-- status: todo
+- status: done (2026-12-11)
 - depends: none
 - owns: `harness/research/webview-character-playbook.md`
 - proves: A-60
@@ -465,7 +465,7 @@ A research task is `done` when the verifier finds its file with the listed conte
 # Phase C-D: characters, direction (swarm)
 
 ## T-65 Character directions and the owner's pick
-- status: todo
+- status: doing
 - depends: T-60, T-61, T-62, T-63, T-64
 - owns: `harness/design/character-directions.md`, `character-options.html`, `src/hero/options/`
 - proves: A-61

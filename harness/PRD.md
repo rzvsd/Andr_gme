@@ -191,7 +191,7 @@ Ids A-60 to A-69 and T-60 to T-69 belong to this phase, then 200 and up (the men
 
 | ID | Check | Proof | Status |
 |---|---|---|---|
-| A-60 | Research is written: audit of the present fighters, a sweep of at least 10 reference games or sites, what makes a character wanted by players of 10 to 16, movement-feel numbers, what the phone can draw | files in `harness/research/` | open (T-60..T-64) |
+| A-60 | Research is written: audit of the present fighters, a sweep of at least 10 reference games or sites, what makes a character wanted by players of 10 to 16, movement-feel numbers, what the phone can draw | files in `harness/research/` | pass (T-60..T-64, evidence in `harness/evidence/T-60/` to `T-64/`) |
 | A-61 | Options page: at least 3 character directions, each with at least 3 fighters, shown moving (idle, run, jump, land, shoot, hit, knockout, win) at match size (about 48 px) and large, in the dark arena and with lights on; the owner picks one | options page + the owner's pick in `Decisions` | open (T-65) |
 | A-62 | `harness/DESIGN-DIRECTION-CHARACTERS.md` (characters) is final after three critics; every rule can be checked by a reviewer | the doc with its critique log | open (T-66) |
 | A-63 | The chosen cast is in the game: each fighter passes the black-fill silhouette test against every other at 48 px, has its own motion numbers, tells, sounds, knockout and win moment; the Locker shows and equips them | renders + tests | open (WPs after T-66) |
