@@ -439,7 +439,7 @@ The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of 
 - check: the file covers at least 10 sites or apps opened in a real browser (4 or more are mobile game home or settings screens), each with look, best ideas, measured values where they could be sampled and a port verdict for a Canvas 2D landscape phone game; a ranked top 10 to 15; a "Not doing, and why" list.
 
 ## T-59 Category and platform notes
-- status: doing
+- status: done (2026-12-11; files local only, see the T-58 note)
 - depends: none
 - owns: `harness/research/mobile-game-home-apps.md`, `harness/research/android-canvas-playbook.md`, `harness/evidence/T-59/`
 - risk: normal
@@ -449,7 +449,7 @@ The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of 
 # Phase 8-D: direction
 
 ## T-90 Design direction draft with mockups
-- status: todo
+- status: doing
 - depends: T-57 (audit-home-screens.md), T-58 (browse-reference-sites.md), T-59 (both notes)
 - owns: `harness/DESIGN-DIRECTION.md`, `harness/evidence/T-90/`
 - risk: wide (every build agent follows this file)
