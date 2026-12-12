@@ -1,16 +1,20 @@
 import { createTowerWorld } from "../tower/towerWorld.js";
-import { FLOORS, LADDERS, TOWER, WEAPONS } from "../tower/towerData.js";
+import { WEAPONS } from "../tower/towerData.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
-import { getPlayerCharacterByKey, loadSelectedPlayerCharacterKey, pickRandomPlayerCharacterKey } from "../theme/playerRoster.js";
+import { pickRandomPlayerCharacterKey } from "../theme/playerRoster.js";
+import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, loadProgress, recordMatch, saveProgress } from "../config/progress.js";
+import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
-// The match: one player against the bot in the tower. A round ends with a knockout; the first to
+// The match: one player against the bot on one map. A round ends with a knockout; the first to
 // KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the round intro,
-// after a knockout, and when a round runs longer than LIGHTS_ON_AFTER seconds.
+// after a knockout (with a replay of the last seconds), and when a round runs longer than LIGHTS_ON_AFTER seconds.
+// Payload: { daily: bool, map, botRank } from the Home screen. The result goes into progress.js.
 
-const KILLS_TO_WIN = 5;
+const KILLS_TO_WIN = 3;
+const REPLAY_SPEED = 0.7;
 const INTRO_SECONDS = 1.6;
 const LIGHTS_ON_AFTER = 60;
 const BOT_MODE = "human-vs-bot";
@@ -21,6 +25,7 @@ const STICK = { x: 106, y: 334, r: 44 };
 const BTN_SHOOT = { x: 806, y: 322, r: 34 };
 const BTN_JUMP = { x: 730, y: 356, r: 24 };
 const BTN_PAUSE = { x: 204, y: 24, r: 14 };
+const BTN_SKIP = { x: 806, y: 60, w: 76, h: 40 };
 const MAP = { x: 357.5, y: 8, w: 176, h: 78 };
 const CENTER_X = DESIGN_BOX.width / 2;
 
@@ -56,10 +61,20 @@ export class TowerScene {
     this.game = game;
     this.width = Math.max(1, Number(game?.viewWidth) || 1);
     this.height = Math.max(1, Number(game?.viewHeight) || 1);
-    this.playerKey = getPlayerCharacterByKey(
-      payload.playerCharacterKey ?? game?.sceneData?.playerCharacterKey ?? loadSelectedPlayerCharacterKey()
-    ).key;
-    this.botKey = pickRandomPlayerCharacterKey(this.playerKey);
+    const progress = loadProgress();
+    const today = dayKey();
+    this.daily = payload.daily ? dailyFor(today) : null;
+    this.twist = this.daily ? DAILY_TWISTS[this.daily.twist] : null;
+    this.mapId = this.daily ? this.daily.map : payload.map ?? progress.equipped.map;
+    this.botRank = this.daily ? this.daily.rank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
+    this.tutorial = !progress.tutorialDone && !this.daily;
+    if (this.tutorial) this.botRank = 0;
+    this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
+    const { hero, hat, palette } = progress.equipped;
+    this.playerKey = hero;
+    this.playerLook = heroLookId(hero, hat, palette);
+    this.botKey = this.daily ? this.daily.botHero : pickRandomPlayerCharacterKey(this.playerKey);
+    this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
     game.sceneData = {
       ...game.sceneData,
       playerCharacterKey: this.playerKey,
@@ -77,7 +92,12 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    this.world = createTowerWorld([getHeroDef(this.playerKey), getHeroDef(this.botKey)], (kind, data) => this.onWorldEvent(kind, data));
+    this.world = createTowerWorld([getHeroDef(this.playerLook), getHeroDef(this.botKey)], (kind, data) => this.onWorldEvent(kind, data), {
+      map: this.mapId,
+      botRank: this.botRank,
+      pickup: this.twist?.pickup,
+      lampsOff: this.twist?.lampsOff,
+    });
     this.world.resize(this.width, this.height, game?.dpr ?? 1);
     this.paused = false;
     this.pauseOverlay.hide();
@@ -117,17 +137,28 @@ export class TowerScene {
     this.roundT = 0;
     this.roundEnded = false;
     this.lastWinner = -1;
+    this.playerHitThisRound = false;
   }
 
   onWorldEvent(kind, data) {
     const bus = this.game?.eventBus;
-    if (kind === "shot") bus?.emit("bullet_fired", data);
-    else if (kind === "hit") bus?.emit("versus:player_hit", data);
+    if (kind === "shot") {
+      bus?.emit("bullet_fired", data);
+      if (data.team === 0 && data.weapon === "flare") this.stats.flares += 1;
+    } else if (kind === "hit") {
+      bus?.emit("versus:player_hit", data);
+      if (data.team === 0) this.playerHitThisRound = true;
+    } else if (kind === "locker") {
+      if (data.team === 0) this.stats.lockers += 1;
+    }
     else if (kind === "jump" && data.team === 0) bus?.emit("jump", data);
     else if (kind === "ko") {
       bus?.emit("versus:kill", data);
       this.phase = "ko";
       this.lastWinner = data.winner;
+      this.stats.rounds.push(data.winner === 0);
+      if (data.winner === 0 && data.weapon && data.weapon !== "base") this.stats.pickupKos += 1;
+      if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
     } else if (kind === "round_end") this.roundEnded = true;
   }
@@ -144,6 +175,10 @@ export class TowerScene {
       return;
     }
     this.elapsed += dt;
+    if (this.phase === "replay") {
+      if (!this.world.replayStep(dt * REPLAY_SPEED)) this.endReplay(game);
+      return;
+    }
     if (this.phase === "intro") {
       this.phaseT -= dt;
       if (this.phaseT <= 0) {
@@ -152,17 +187,24 @@ export class TowerScene {
       }
     } else if (this.phase === "play") {
       this.roundT += dt;
-      if (this.roundT >= LIGHTS_ON_AFTER && !this.world.isLit()) this.world.setLit(true);
+      if (this.roundT >= this.lightsOnAfter && !this.world.isLit()) this.world.setLit(true);
     }
     this.world.step(dt, this.readInput(), this.phase !== "intro");
     if (this.roundEnded) {
-      const { p1, p2 } = this.world;
-      if (Math.max(p1.score, p2.score) >= KILLS_TO_WIN) {
-        this.finish(game);
-      } else {
-        this.round += 1;
-        this.startRound();
-      }
+      this.roundEnded = false;
+      this.phase = "replay";
+      this.world.startReplay(1.1, Math.max(0, this.lastWinner));
+    }
+  }
+
+  endReplay(game) {
+    this.world.endReplay();
+    const { p1, p2 } = this.world;
+    if (Math.max(p1.score, p2.score) >= KILLS_TO_WIN) {
+      this.finish(game);
+    } else {
+      this.round += 1;
+      this.startRound();
     }
   }
 
@@ -197,7 +239,24 @@ export class TowerScene {
       wave: KILLS_TO_WIN,
       highScore: 0,
     };
-    const result = { mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats };
+    const { state, summary } = recordMatch(loadProgress(), {
+      won: winnerIndex === 0,
+      playerScore: p1.score,
+      botScore: p2.score,
+      rounds: this.stats.rounds,
+      daily: Boolean(this.daily),
+      dailyDay: this.daily?.day,
+      pickupKos: this.stats.pickupKos,
+      lockers: this.stats.lockers,
+      cleanRounds: this.stats.cleanRounds,
+      flares: this.stats.flares,
+    });
+    saveProgress(state);
+    const result = {
+      mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
+      progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
+      playerLook: this.playerLook, botKey: this.botKey,
+    };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     game.switchScene("game_over", { ...result, versus });
   }
@@ -247,6 +306,10 @@ export class TowerScene {
       return true;
     }
     const p = this.toDesign(pointer);
+    if (this.phase === "replay") {
+      if (Math.abs(p.x - BTN_SKIP.x) <= BTN_SKIP.w / 2 + 8 && Math.abs(p.y - BTN_SKIP.y) <= BTN_SKIP.h / 2 + 8) this.endReplay(this.game);
+      return true;
+    }
     let role = null;
     if (inCircle(p, BTN_SHOOT)) role = "shoot";
     else if (inCircle(p, BTN_JUMP)) role = "jump";
@@ -408,8 +471,9 @@ export class TowerScene {
     ctx.strokeStyle = COLORS.lineStrong;
     ctx.lineWidth = 1;
     ctx.stroke();
-    const mx = (x) => MAP.x + 10 + ((x + TOWER.half) / (TOWER.half * 2)) * (MAP.w - 20);
-    const my = (y) => MAP.y + MAP.h - 9 - (y / TOWER.top) * (MAP.h - 18);
+    const { half, top, floors: FLOORS, ladders: LADDERS } = world.map;
+    const mx = (x) => MAP.x + 10 + ((x + half) / (half * 2)) * (MAP.w - 20);
+    const my = (y) => MAP.y + MAP.h - 9 - (y / top) * (MAP.h - 18);
     ctx.strokeStyle = withAlpha(COLORS.structure, 0.75);
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -442,7 +506,7 @@ export class TowerScene {
 
     // Round clock: the time until the lights come on.
     if (this.phase === "play") {
-      const left = Math.max(0, Math.ceil(LIGHTS_ON_AFTER - this.roundT));
+      const left = Math.max(0, Math.ceil(this.lightsOnAfter - this.roundT));
       if (lit) label("LIGHTS ON", CENTER_X, 100, textFont(12, 600), COLORS.accent, "center", trackingPx(12));
       else label(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, CENTER_X, 100, textFont(12, 600), COLORS.muted, "center");
     }
@@ -458,10 +522,28 @@ export class TowerScene {
     if (this.phase === "intro") {
       label(`ROUND ${this.round + 1}`, CENTER_X, 160, displayFont(36), COLORS.text, "center", trackingPx(36));
       if (this.round === 0) {
-        label(`FIRST TO ${KILLS_TO_WIN}`, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
-        ["LADDER: STICK UP OR DOWN", "LOCKER: STICK DOWN TO HIDE", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
-          label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
+        const head = this.daily
+          ? `DAILY #${this.daily.number} · ${this.twist.label}`
+          : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
+        label(head, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
+        // The first match ever teaches the controls; later matches show no hints.
+        if (this.tutorial) {
+          ["FIND THE BOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
+            label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
+        }
       }
+    } else if (this.phase === "replay") {
+      label("REPLAY", CENTER_X, 128, displayFont(24), COLORS.text, "center", trackingPx(24));
+      const won = this.lastWinner === 0;
+      label(won ? "YOU SCORE" : "BOT SCORES", CENTER_X, 154, textFont(12, 600), TEAM[won ? 0 : 1], "center", trackingPx(12));
+      ctx.beginPath();
+      ctx.roundRect(BTN_SKIP.x - BTN_SKIP.w / 2, BTN_SKIP.y - BTN_SKIP.h / 2, BTN_SKIP.w, BTN_SKIP.h, 12);
+      ctx.fillStyle = withAlpha(COLORS.bg, 0.7);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.lineStrong;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      label("SKIP", BTN_SKIP.x, BTN_SKIP.y + 1, textFont(12, 600), COLORS.text, "center", trackingPx(12));
     } else if (this.phase === "ko") {
       const won = this.lastWinner === 0;
       label(won ? "YOU SCORE" : "BOT SCORES", CENTER_X, 160, displayFont(36), TEAM[won ? 0 : 1], "center", trackingPx(36));

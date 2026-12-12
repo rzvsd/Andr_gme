@@ -3,9 +3,11 @@ import { loadSettings } from "./config/settings.js";
 import { MenuScene } from "./scenes/MenuScene.js";
 import { TowerScene } from "./scenes/TowerScene.js";
 import { GameOverScene } from "./scenes/GameOverScene.js";
+import { LockerScene } from "./scenes/LockerScene.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
+import { bindAndroidBack } from "./platform/back.js";
 
 function boot() {
   const canvas = document.getElementById("game-canvas");
@@ -39,6 +41,8 @@ function boot() {
   game.registerScene("menu", new MenuScene());
   game.registerScene("versus", new TowerScene());
   game.registerScene("game_over", new GameOverScene());
+  game.registerScene("locker", new LockerScene());
+  bindAndroidBack(game);
   // Bounded wait for the bundled fonts so the first frame is not drawn in a fallback face.
   loadGameFonts(800).then(() => {
     game.switchScene("menu", { restart: true });

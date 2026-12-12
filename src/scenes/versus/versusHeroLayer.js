@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { PUDD, ROSTER } from "../../hero/characterDef.js";
 import { buildCharacter } from "../../hero/buildCharacter.js";
 import { AliveLayer } from "../../hero/aliveLayer.js";
+import { composeDef } from "../../hero/cosmetics.js";
 import { TellSystem } from "../../hero/tells.js";
 
 // Draws the hero-lab rigs (Pudd, Chonk, Ninja, Vector) on a transparent WebGL canvas that
@@ -16,8 +17,19 @@ export const HERO_RIG_HEIGHT_UNITS = 1.5;
 // alive layer for about 4 and 8 rig units per second.
 export const GAME_TO_RIG_VELOCITY = 1 / 80;
 
+// A hero id may carry a look: "pudd~tophat~coral" (hero, hat, palette; "default" keeps the hero's own).
+export function heroLookId(hero, hat = "default", palette = "default") {
+  return hat === "default" && palette === "default" ? hero : `${hero}~${hat}~${palette}`;
+}
+
 export function getHeroDef(heroId) {
-  return ROSTER.find((def) => def.id === heroId) ?? PUDD;
+  const [id, hat, palette] = String(heroId ?? "").split("~");
+  const base = ROSTER.find((def) => def.id === id) ?? PUDD;
+  if (!hat && !palette) return base;
+  return composeDef(base, {
+    hat: hat && hat !== "default" ? hat : undefined,
+    palette: palette && palette !== "default" ? palette : undefined,
+  });
 }
 
 // Pure: which alive-layer events a state change implies. Game y grows downward, so a jump
@@ -153,7 +165,7 @@ export class HeroLayer {
     const spot = new THREE.SpotLight("#ffffff", 0, 12, Math.PI / 7, 0.6, 1.2);
     const actor = {
       slot,
-      heroId: def.id,
+      heroId,
       def,
       rig,
       alive: new AliveLayer(rig),

@@ -154,6 +154,25 @@ new generation of kids playing"). From this date Claude makes the product decisi
 | A-45 | Wins are saved and unlock heroes or hats; nothing is sold | tests | open (T-47) |
 | A-46 | Release build, store text, screenshots and privacy note are ready | `docs/STORE.md` | open (T-48) |
 
+## Phase 7 (2026-12-09): the come-back loop and launch
+
+Owner command 2026-12-09: make the game ready to launch and give players a reason to come back; "u decide" on
+modes, maps, rewards and when to play what. Brief and research: `harness/design/come-back-loop.md`.
+Decisions are in the brief. Short form: vs bot offline, first to 3, 3 maps, Star Road, bot ranks, Daily Duel with
+share card, 3 daily goals, replay after each knockout, nothing sold, nothing that punishes absence.
+This phase replaces A-42, A-43 and A-45 of Phase 6 (the same goals, larger).
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-47 | Progress is saved on the phone: stars, road unlocks, bot rank, days played, best streak; pure functions tested | `tests/progress.test.js` | pass (T-49) |
+| A-48 | Three maps, every floor reachable, mirror-fair spawns | `tests/towerMaps.test.js` + screenshots | pass (T-50) |
+| A-49 | Six bot ranks that differ in reaction, aim and hearing; no stall over 10 s | scripted run log | pass (T-51) |
+| A-50 | Replay of the last seconds with the lights on after each knockout; SKIP works | screenshots | pass (T-52) |
+| A-51 | Home shows fighter, PLAY, DAILY DUEL, map chips, road and goals; Locker equips unlocked items only | screenshots 844x390 and 891x411 + tests | pass (T-53) |
+| A-52 | Result shows stars, road fill, unlocks, rank change; Daily result can be shared | screenshots + tests | pass (T-54) |
+| A-53 | Daily Duel is the same for everyone on a date and counts once; goals reset daily without loss | tests | pass (T-55) |
+| A-54 | Android targets API 36; name, version, store text, privacy note ready | `docs/STORE.md` | open (T-56) |
+
 ## Open questions
 - Phase 5: if T-29 fails (fighter too small or the camera hides too much), the owner picks between a smaller tower that fits one screen and direction A (top view).
 - Phase 5: the research says a small arena reads better whole than through a camera and a mini map. T-29 and T-39 are the checks for this.
