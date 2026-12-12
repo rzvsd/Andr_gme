@@ -1,12 +1,42 @@
 // Small drawing and touch kit shared by the Home, Locker and Result screens. Everything is drawn in the
 // 891 x 411 design box (DESIGN.md) with the tokens in src/theme/tokens.js; tap rects use the same box.
+//
+// Two generations live here (harness/DESIGN-DIRECTION.md section 3):
+// - Old API, frozen until the Locker moves over (H-1): label(), panel(), bar(), button(), roundIcon(),
+//   withPress(), beginBox(). Old controls are { id, rect, onPress }: padded hit, fire on pointer-up.
+// - New parts (ScreenBase methods): primary, secondary, outline, iconPill, backButton, chip, toggle, row,
+//   progressBar, block, tile, dialog (openDialog / closeDialog / dialogBack), fighterStage, kitLabel, kitLine.
+//   New controls are { id, touch, visual?, onPress, disabled?, locked? }: hit-tested on `touch` exactly; drawn on
+//   `visual` (default `touch`). Press: pointer-down shows it, sliding off cancels, pointer-up plays ui_click and
+//   fires onPress no sooner than MOTION.pressMs after pointer-down (from tickPress). Draw with beginScreen().
+//   An action that throws is logged and fails alone (the game loop goes on).
+//   Keyboard focus: the kit draws the focused ring and has no key listener of its own. A scene calls moveFocus(+1
+//   or -1) on Tab or the arrows and pressFocused() on Enter or Space; both use the live hit list (dialog first).
+// Kit log (DEV only): window.__kitLog is rebuilt every frame, one entry per kitLabel():
+//   { text, realPx, kind, rect, owner }. realPx = drawn CSS px; rect and owner in design px; kind is the part
+//   ("primary" once per primary control, "sub" for its sub line, "label" for free labels).
 
-import { COLORS, DESIGN_BOX, HIT, MOTION, RADII, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import {
+  COLORS, DESIGN_BOX, EASE, FONTS, GRID, HIT, MOTION, RADII, TYPE, colX, designBoxTransform, displayFont, fontPx, span,
+  textFont, trackingPx, withAlpha,
+} from "../theme/tokens.js";
+import { getSettings } from "../config/settings.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLayer } from "../scenes/versus/versusHeroLayer.js";
 
 export const rect = (x, y, width, height) => ({ x, y, width, height });
 export const inRect = (p, r, pad = 0) => p.x >= r.x - pad && p.x <= r.x + r.width + pad && p.y >= r.y - pad && p.y <= r.y + r.height + pad;
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const DEV = import.meta.env.DEV; // replaced at build time: the kit log and warnings do not ship
+// Read at the moment of use, never cached: the player can change it in Settings.
+const calm = () => Boolean(getSettings().reduceFlashing);
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const ROLE = Object.freeze({
+  display: { family: FONTS.display, weight: 700, track: TYPE.trackDisplay },
+  caps: { family: FONTS.text, weight: 600, track: TYPE.trackCaps },
+  body: { family: FONTS.text, weight: 500, track: 0 },
+});
+const GLOW_BLUR = 28; // design px
+export const BACK_RECT = Object.freeze(rect(GRID.left, GRID.bandTop, span(2), HIT.touch));
 
 export function label(ctx, text, x, y, { size = 12, display = false, weight = 600, color = COLORS.text, align = "left", caps = true } = {}) {
   ctx.font = display ? displayFont(size, weight === 600 ? 700 : weight) : textFont(size, weight);
@@ -74,18 +104,36 @@ export class ScreenBase {
     this.pressed = new Map(); // pointer id -> control id
     this.pressT = new Map(); // control id -> 0..1
     this.game = null;
+    // New parts.
+    this.kitPressed = new Map(); // pointer id -> control id (touch controls)
+    this.pressAt = new Map(); // control id -> { downMs, upMs } (upMs null while held)
+    this.pending = null; // { id, fireAtMs, onPress }
+    this.shakes = new Map(); // control id -> locked-tap start ms
+    this.anims = new Map(); // key -> { value, atMs } (toggle pill, chip select)
+    this.copied = new Map(); // control id -> ms until COPIED shows
+    this.cache = new Map(); // glow sprites and gradients, cleared on resize
+    this.dlg = null;
+    this.focusId = null; // keyboard focus ring
+    this.dpr = 1;
+    this.kitLog = [];
   }
 
   onResize(width, height) {
     this.width = Math.max(1, Number(width) || 1);
     this.height = Math.max(1, Number(height) || 1);
     this.transform = designBoxTransform(this.width, this.height);
+    this.cache.clear();
+  }
+
+  get cacheSize() {
+    return this.cache.size;
   }
 
   enterBase(game) {
     this.game = game;
     this.pressed.clear();
     this.pressT.clear();
+    this.resetKitState();
     this.onResize(game?.viewWidth, game?.viewHeight);
     heroLayer.setLightPreset("menu");
   }
@@ -94,7 +142,19 @@ export class ScreenBase {
     heroLayer.clear();
     heroLayer.setLightPreset("match");
     this.pressed.clear();
+    this.resetKitState();
     this.game = null;
+  }
+
+  resetKitState() {
+    this.kitPressed.clear();
+    this.pressAt.clear();
+    this.pending = null;
+    this.shakes.clear();
+    this.anims.clear();
+    this.copied.clear();
+    this.dlg = null;
+    this.focusId = null;
   }
 
   tickPress(dt) {
@@ -103,6 +163,18 @@ export class ScreenBase {
       const held = [...this.pressed.values()].includes(id);
       this.pressT.set(id, held ? 1 : Math.max(0, t - ms / MOTION.releaseMs));
     }
+    if (this.pending && nowMs() >= this.pending.fireAtMs) this.firePending();
+  }
+
+  firePending(game) {
+    const p = this.pending;
+    this.pending = null;
+    // A failed action fails alone. From tickPress (scene.update) a throw would stop the game loop.
+    try {
+      p.onPress?.(game ?? this.game);
+    } catch (e) {
+      console.error(`[uiKit] action "${p.id}" failed`, e);
+    }
   }
 
   toDesign(pointer) {
@@ -110,25 +182,117 @@ export class ScreenBase {
     return { x: (pointer.x - offsetX) / scale, y: (pointer.y - offsetY) / scale };
   }
 
+  // The dialog while it owns input: open, or in its close fade. Null once the fade is over (also when no frame
+  // drew it to the end).
+  activeDialog() {
+    const d = this.dlg;
+    if (d && d.closingAtMs != null && nowMs() - d.closingAtMs >= MOTION.fadeMs) this.dlg = null;
+    return this.dlg;
+  }
+
+  // Open dialog: only its buttons, its panel (blocks) and the scrim are hit. Closing dialog: one full-screen
+  // blocker, so a tap through the fading scrim reaches nothing. No dialog: the screen controls.
+  hitList() {
+    const d = this.activeDialog();
+    if (!d) return this.controls;
+    return d.closingAtMs == null ? d.controls : [d.blocker];
+  }
+
   controlAt(p) {
-    // Small targets get padding up to the 48 px minimum.
-    return this.controls.find((c) => !c.disabled && inRect(p, c.rect, Math.max(0, (HIT.min - Math.min(c.rect.width, c.rect.height)) / 2)));
+    // New controls hit on `touch` exactly. Old small targets get padding up to the 48 px minimum.
+    const c = this.hitList().find((c) => !c.disabled && (c.touch ? inRect(p, c.touch) : inRect(p, c.rect, Math.max(0, (HIT.min - Math.min(c.rect.width, c.rect.height)) / 2))));
+    return c?.blocker ? undefined : c;
+  }
+
+  findControl(id) {
+    return this.hitList().find((c) => c.id === id);
+  }
+
+  // Release on a touch control (pointer-up on it, or pressFocused): click sound, then the locked shake, or an
+  // action that fires no sooner than MOTION.pressMs after the press began. A new press replaces a waiting one.
+  activate(c, game) {
+    const now = nowMs();
+    (game ?? this.game)?.eventBus?.emit("ui_click", { source: c.id });
+    let st = this.pressAt.get(c.id);
+    if (!st) {
+      st = { downMs: now, upMs: null };
+      this.pressAt.set(c.id, st);
+    }
+    if (c.locked) {
+      this.shakes.set(c.id, now);
+      st.upMs = now;
+      return;
+    }
+    // The press stays visible until the action fires.
+    const fireAtMs = st.downMs + MOTION.pressMs;
+    st.upMs = Math.max(now, fireAtMs);
+    this.pending = { id: c.id, fireAtMs, onPress: c.onPress };
+    if (now >= fireAtMs) this.firePending(game);
+  }
+
+  // Keyboard focus (section 3 "focused"): enabled touch controls in hit-list order; inside a dialog only its
+  // buttons. Returns the focused id (null when nothing can take focus).
+  moveFocus(step = 1) {
+    const list = this.focusable();
+    const n = list.length;
+    if (!n) return (this.focusId = null);
+    const i = list.findIndex((c) => c.id === this.focusId);
+    const next = i < 0 ? (step > 0 ? 0 : n - 1) : (((i + step) % n) + n) % n;
+    return (this.focusId = list[next].id);
+  }
+
+  // Enter or Space on the focused control: the same press, sound and hold as a tap. True when it acted.
+  pressFocused(game) {
+    const c = this.focusable().find((x) => x.id === this.focusId);
+    if (!c) return false;
+    this.pressAt.set(c.id, { downMs: nowMs(), upMs: null });
+    this.activate(c, game);
+    return true;
+  }
+
+  focusable() {
+    return this.hitList().filter((c) => c.touch && c.onPress && !c.disabled && !c.blocker && c.id !== "dialog:scrim");
+  }
+
+  releasePress(id, ms) {
+    const st = this.pressAt.get(id);
+    if (st && st.upMs == null) st.upMs = ms;
   }
 
   handlePointerDown(pointer) {
     const c = this.controlAt(this.toDesign(pointer));
-    if (c) {
+    if (c?.touch) {
+      this.kitPressed.set(pointer.id, c.id);
+      this.pressAt.set(c.id, { downMs: nowMs(), upMs: null });
+    } else if (c) {
       this.pressed.set(pointer.id, c.id);
       this.pressT.set(c.id, 1);
     }
     return true;
   }
 
-  handlePointerMove() {
+  // Sliding off a touch control cancels its press.
+  handlePointerMove(pointer) {
+    const id = this.kitPressed.get(pointer?.id);
+    if (id) {
+      const c = this.findControl(id);
+      if (!c || !inRect(this.toDesign(pointer), c.touch)) {
+        this.kitPressed.delete(pointer.id);
+        this.releasePress(id, nowMs());
+      }
+    }
     return true;
   }
 
   handlePointerUp(pointer, game) {
+    const kid = this.kitPressed.get(pointer.id);
+    if (kid) {
+      this.kitPressed.delete(pointer.id);
+      const c = this.controlAt(this.toDesign(pointer));
+      if (!c || c.id !== kid) this.releasePress(kid, nowMs());
+      else this.activate(c, game);
+      return true;
+    }
     const id = this.pressed.get(pointer.id);
     this.pressed.delete(pointer.id);
     if (!id) return true;
@@ -142,11 +306,39 @@ export class ScreenBase {
 
   handlePointerCancel(pointer) {
     this.pressed.delete(pointer.id);
+    const kid = this.kitPressed.get(pointer.id);
+    if (kid) {
+      this.kitPressed.delete(pointer.id);
+      this.releasePress(kid, nowMs());
+    }
     return true;
   }
 
   // Draw helpers ------------------------------------------------------------
+  // Per frame: the backing scale (dpr) the canvas is drawn at, and a fresh kit log.
+  startFrame(ctx) {
+    const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+    this.dpr = (m && Math.hypot(m.a, m.b)) || Number(this.game?.dpr) || 1;
+    if (DEV) {
+      this.kitLog = [];
+      globalThis.__kitLog = this.kitLog;
+    }
+  }
+
+  // New screens: the black field and the design box, without the old structure-tinted glow (Home and Settings
+  // carry no `structure` colour). Pair with endBox().
+  beginScreen(ctx) {
+    this.startFrame(ctx);
+    const { scale, offsetX, offsetY } = this.transform;
+    ctx.save();
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+  }
+
   beginBox(ctx) {
+    this.startFrame(ctx);
     const { scale, offsetX, offsetY } = this.transform;
     ctx.save();
     ctx.fillStyle = COLORS.bg;
@@ -261,6 +453,677 @@ export class ScreenBase {
     ctx.beginPath();
     ctx.ellipse(x, feetY, h * 0.55, 9, 0, 0, Math.PI * 2);
     ctx.fillStyle = withAlpha(color, strength * 1.4);
+    ctx.fill();
+  }
+
+  // ===== New parts (DESIGN-DIRECTION.md section 3) ===========================================================
+
+  // Text in screen space at its real px size (2.2): the size comes from fontPx(), the position is mapped through
+  // the current transform (box and press scale) and rounded to whole backing px. Returns the width in design px.
+  kitLabel(ctx, text, x, y, { size = TYPE.t2, role = "caps", color = COLORS.text, align = "left", kind = "label", owner = null } = {}) {
+    // Missing data (null or undefined) draws nothing, never the words "undefined" or "null".
+    const str = text == null ? "" : String(text);
+    if (!str) return 0;
+    const m = ctx.getTransform();
+    const st = this.textStyle(ctx, size, role, Math.hypot(m.a, m.b));
+    const bx = m.a * x + m.c * y + m.e;
+    const by = m.b * x + m.d * y + m.f;
+    // Letter spacing trails the last letter: move centred and right text so the letters sit on the anchor.
+    const corr = align === "center" ? st.track / 2 : align === "right" ? st.track : 0;
+    const sx = Math.round(bx + corr * this.dpr) / this.dpr;
+    const sy = Math.round(by) / this.dpr;
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.font = st.font;
+    ctx.letterSpacing = `${st.track}px`;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = color;
+    ctx.fillText(str, sx, sy);
+    const advance = ctx.measureText(str).width;
+    ctx.restore();
+    const unit = this.transform.scale * st.press;
+    const width = (advance - st.track) / unit;
+    if (DEV) {
+      const left = align === "center" ? sx - advance / 2 : align === "right" ? sx - advance : sx;
+      const { offsetX, offsetY, scale } = this.transform;
+      this.kitLog.push({
+        text: str,
+        realPx: st.px,
+        kind,
+        rect: rect((left - offsetX) / scale, (sy - st.px / 2 - offsetY) / scale, (advance - st.track) / scale, st.px / scale),
+        owner: owner ? rect(owner.x, owner.y, owner.width, owner.height) : null,
+      });
+    }
+    return width;
+  }
+
+  // Width in design px of a kitLabel() with the same options, without drawing it.
+  measureLabel(ctx, text, { size = TYPE.t2, role = "caps" } = {}) {
+    if (text == null || text === "") return 0;
+    const m = ctx.getTransform();
+    const st = this.textStyle(ctx, size, role, Math.hypot(m.a, m.b));
+    ctx.save();
+    ctx.font = st.font;
+    ctx.letterSpacing = `${st.track}px`;
+    const advance = ctx.measureText(String(text)).width;
+    ctx.restore();
+    return (advance - st.track) / (this.transform.scale * st.press);
+  }
+
+  textStyle(ctx, size, role, unit) {
+    const r = ROLE[role] ?? ROLE.caps;
+    const box = this.transform.scale;
+    const press = unit / (this.dpr * box) || 1; // 1 at rest, pressScale while pressed
+    const px = Math.max(1, Math.round(fontPx(size, box) * press * this.dpr)) / this.dpr;
+    // Below 800x360 the floor cannot hold: drop tracking first, let the text shrink, warn once (DEV).
+    const small = box * TYPE.kMax < 1 - 1e-6;
+    if (DEV && small && !this.warnedSmall) {
+      this.warnedSmall = true;
+      console.warn(`[uiKit] viewport ${this.width}x${this.height} is under 800x360: kit text drops below its real px size`);
+    }
+    const track = small ? 0 : Math.round(px * r.track * this.dpr) / this.dpr;
+    return { font: `${r.weight} ${px}px ${r.family}`, px, track, press };
+  }
+
+  // A row of text and glyph segments on one line: [{ text, size, role, color } | { glyph: "star" | "check" | "lock",
+  // color, r }]. Texts are 8 apart, a glyph sits 6 from its neighbour. align "right" ends the row at x, "center"
+  // centres it on x.
+  kitLine(ctx, segments, x, y, { align = "left", color = COLORS.text, owner = null, kind = "label" } = {}) {
+    const parts = segments.map((s) => {
+      if (s.glyph) {
+        const r = s.r ?? (s.glyph === "lock" ? 5 : 7);
+        return { ...s, r, w: r * 2 };
+      }
+      return { ...s, w: this.measureLabel(ctx, s.text, s) };
+    });
+    let total = 0;
+    parts.forEach((p, i) => {
+      if (i > 0) p.gapBefore = p.gap ?? (p.glyph || parts[i - 1].glyph ? 6 : 8);
+      total += (p.gapBefore ?? 0) + p.w;
+    });
+    let cx = align === "right" ? x - total : align === "center" ? x - total / 2 : x;
+    for (const p of parts) {
+      cx += p.gapBefore ?? 0;
+      const c = p.color ?? color;
+      if (p.glyph === "star") star(ctx, cx + p.r, y, p.r, c);
+      else if (p.glyph === "lock") lockGlyph(ctx, cx + p.r, y, c);
+      else if (p.glyph === "check") checkGlyph(ctx, cx + p.r, y, p.r, c, p.done ?? true);
+      else this.kitLabel(ctx, p.text, cx, y, { size: p.size, role: p.role, color: c, kind, owner });
+      cx += p.w;
+    }
+    return total;
+  }
+
+  // Press frame for every new control: scale and surface3 highlight while pressed (highlight only when REDUCE
+  // FLASHING is on), the locked-tap shake, the keyboard focus ring. paint(visualRect, state).
+  kitPress(ctx, c, paint) {
+    const now = nowMs();
+    const v = c.visual ?? c.touch;
+    const quiet = calm();
+    const t = c.disabled ? 0 : this.pressAmount(c.id, now);
+    const shakeAt = this.shakes.get(c.id);
+    const shakeT = shakeAt == null ? 1 : (now - shakeAt) / MOTION.fadeMs;
+    if (shakeAt != null && shakeT >= 1) this.shakes.delete(c.id);
+    const shaking = shakeT < 1;
+    const dx = shaking && !quiet ? 3 * Math.sin(shakeT * Math.PI * 4) : 0;
+    const s = quiet ? 1 : 1 - (1 - MOTION.pressScale) * t;
+    const cx = v.x + v.width / 2;
+    const cy = v.y + v.height / 2;
+    ctx.save();
+    ctx.translate(cx + dx, cy);
+    ctx.scale(s, s);
+    ctx.translate(-cx, -cy);
+    paint(v, { pressed: t, lockFlash: shaking && quiet });
+    if (this.focusId === c.id) {
+      ctx.beginPath();
+      ctx.roundRect(v.x - 3, v.y - 3, v.width + 6, v.height + 6, (c.radius ?? RADII.control) + 3);
+      ctx.strokeStyle = COLORS.text;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  pressAmount(id, now) {
+    const st = this.pressAt.get(id);
+    if (!st) return 0;
+    if (st.upMs == null || now < st.upMs) return 1;
+    const t = (now - st.upMs) / MOTION.releaseMs;
+    if (t >= 1) {
+      this.pressAt.delete(id);
+      return 0;
+    }
+    return 1 - EASE.outQuad(t);
+  }
+
+  // 0..1 progress of a change of `value` under `key` (first sight = done). calmCut: instant when REDUCE FLASHING
+  // is on (a movement, such as the toggle pill). Colour fades (chip select) keep their time.
+  changeProgress(key, value, ms, ease, { calmCut = false } = {}) {
+    const now = nowMs();
+    const a = this.anims.get(key);
+    if (!a) {
+      this.anims.set(key, { value, atMs: Number.NEGATIVE_INFINITY });
+      return 1;
+    }
+    if (a.value !== value) {
+      a.value = value;
+      a.atMs = now;
+    }
+    if (calmCut && calm()) return 1;
+    const t = (now - a.atMs) / ms;
+    return t >= 1 ? 1 : ease(clamp01(t));
+  }
+
+  highlight(ctx, r, t, radius = RADII.control) {
+    if (t <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= t;
+    panel(ctx, r, { fill: COLORS.surface3, stroke: null, radius });
+    ctx.restore();
+  }
+
+  // Shows a check and COPIED in place of the control's label for MOTION.holdMs.
+  markCopied(id) {
+    this.copied.set(id, nowMs() + MOTION.holdMs);
+  }
+
+  copiedLabel(ctx, c, cx, cy, opts) {
+    const until = this.copied.get(c.id);
+    if (until == null) return false;
+    if (nowMs() >= until) {
+      this.copied.delete(c.id);
+      return false;
+    }
+    const w = this.measureLabel(ctx, "COPIED", opts) + 20;
+    checkGlyph(ctx, cx - w / 2 + 7, cy, 7, opts.color, true);
+    this.kitLabel(ctx, "COPIED", cx - w / 2 + 20, cy, { ...opts, align: "left", owner: c.visual ?? c.touch });
+    return true;
+  }
+
+  // Glow under a primary, blurred once per size and resize, then drawn as an image.
+  glowSprite(w, h) {
+    const unit = this.dpr * this.transform.scale;
+    const key = `glow:${w}x${h}@${unit}`;
+    let g = this.cache.get(key);
+    if (g) return g;
+    const pad = GLOW_BLUR * 1.5;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.ceil((w + pad * 2) * unit));
+    canvas.height = Math.max(1, Math.ceil((h + pad * 2) * unit));
+    const sctx = canvas.getContext("2d");
+    sctx.scale(canvas.width / (w + pad * 2), canvas.height / (h + pad * 2));
+    sctx.shadowColor = COLORS.accentGlow;
+    sctx.shadowBlur = GLOW_BLUR * unit;
+    panel(sctx, rect(pad, pad, w, h), { fill: COLORS.accentGlow, stroke: null, radius: RADII.control });
+    g = { canvas, pad };
+    this.cache.set(key, g);
+    return g;
+  }
+
+  cached(key, build) {
+    let v = this.cache.get(key);
+    if (!v) {
+      v = build();
+      this.cache.set(key, v);
+    }
+    return v;
+  }
+
+  // 1 Primary: the one filled accent control. hero: d1 label (Home PLAY), else d2 (dialogs, Result).
+  primary(ctx, c, text, { sub = "", hero = false } = {}) {
+    this.kitPress(ctx, c, (r, st) => {
+      const glow = this.glowSprite(r.width, r.height);
+      ctx.drawImage(glow.canvas, r.x - glow.pad, r.y - glow.pad, r.width + glow.pad * 2, r.height + glow.pad * 2);
+      panel(ctx, r, { fill: COLORS.accent, stroke: null, radius: RADII.control });
+      // 4 px accentBase base: a darker band inside the bottom of the rounded rect (as the approved mockup).
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
+      ctx.clip();
+      ctx.fillStyle = COLORS.accentBase;
+      ctx.fillRect(r.x, r.y + r.height - 4, r.width, 4);
+      ctx.restore();
+      this.highlight(ctx, r, st.pressed);
+      const cx = r.x + r.width / 2;
+      const cy = r.y + r.height / 2;
+      const main = { size: hero ? TYPE.d1 : TYPE.d2, role: "display", color: COLORS.accentInk };
+      if (this.copiedLabel(ctx, c, cx, cy, { ...main, kind: "primary" })) return;
+      this.kitLabel(ctx, text, cx, sub ? cy - (hero ? 10 : 8) : cy, { ...main, align: "center", kind: "primary", owner: r });
+      if (sub) this.kitLabel(ctx, sub, cx, cy + (hero ? 20 : 14), { color: COLORS.accentInk, align: "center", kind: "sub", owner: r });
+    });
+  }
+
+  // 2 Secondary: surface2, 1 px lineStrong, t1 caps label. 3 Outline: the same without fill, destructive only.
+  secondary(ctx, c, text, { sub = "" } = {}) {
+    this.plainButton(ctx, c, text, sub, COLORS.surface2, "secondary");
+  }
+
+  outline(ctx, c, text) {
+    this.plainButton(ctx, c, text, "", null, "outline");
+  }
+
+  plainButton(ctx, c, text, sub, fill, kind) {
+    this.kitPress(ctx, c, (r, st) => {
+      if (fill) panel(ctx, r, { fill, stroke: COLORS.lineStrong, radius: RADII.control });
+      else {
+        ctx.beginPath();
+        ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
+        ctx.strokeStyle = COLORS.lineStrong;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+      this.highlight(ctx, r, st.pressed);
+      const cx = r.x + r.width / 2;
+      const cy = r.y + r.height / 2;
+      const opts = { size: TYPE.t1, color: c.disabled ? COLORS.dim : COLORS.text };
+      if (this.copiedLabel(ctx, c, cx, cy, { ...opts, kind })) return;
+      this.kitLabel(ctx, text, cx, sub ? cy - 8 : cy, { ...opts, align: "center", kind, owner: r });
+      if (sub) this.kitLabel(ctx, sub, cx, cy + 12, { color: COLORS.muted, align: "center", kind: "sub", owner: r });
+    });
+  }
+
+  // 4 Icon pill: touch 56 tall, visual 48 tall (HIT.min) centred in it, glyph 20 and a t2 label as one group.
+  iconPill(ctx, c, text, glyph = "gear") {
+    const t = c.touch;
+    const visual = c.visual ?? rect(t.x, t.y + (t.height - HIT.min) / 2, t.width, HIT.min);
+    this.kitPress(ctx, { ...c, visual, radius: visual.height / 2 }, (r, st) => {
+      panel(ctx, r, { fill: COLORS.surface2, stroke: COLORS.lineStrong, radius: r.height / 2 });
+      this.highlight(ctx, r, st.pressed, r.height / 2);
+      const color = c.disabled ? COLORS.dim : COLORS.text;
+      const w = 20 + 8 + this.measureLabel(ctx, text);
+      const x0 = r.x + (r.width - w) / 2;
+      const cy = r.y + r.height / 2;
+      if (typeof glyph === "function") glyph(ctx, x0 + 10, cy, color);
+      else if (glyph === "back") backArrowGlyph(ctx, x0 + 10, cy, color);
+      else gearGlyph(ctx, x0 + 10, cy, color);
+      this.kitLabel(ctx, text, x0 + 28, cy, { color, kind: "pill", owner: r });
+    });
+  }
+
+  // 12 Back button: icon pill with the back arrow, at BACK_RECT on every screen that has one.
+  backButton(ctx, c, text = "BACK") {
+    this.iconPill(ctx, c, text, "back");
+  }
+
+  // 5 Chip: rest surface2 + line, label t2 muted; selected accentSoft + 2 px accent, label text (150 ms outQuad);
+  // locked (c.locked): name on top, lock + "AT n" + star below, all muted, rest fill.
+  chip(ctx, c, text, { selected = false, lockAt = null } = {}) {
+    const p = this.changeProgress(`chip:${c.id}`, Boolean(selected), MOTION.fadeMs, EASE.outQuad);
+    const on = selected ? p : 1 - p;
+    this.kitPress(ctx, c, (r, st) => {
+      panel(ctx, r, { fill: COLORS.surface2, stroke: st.lockFlash ? COLORS.lineStrong : COLORS.line, radius: RADII.control });
+      if (on > 0) {
+        ctx.save();
+        ctx.globalAlpha *= on;
+        panel(ctx, r, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
+        ctx.restore();
+      }
+      this.highlight(ctx, r, st.pressed);
+      const cx = r.x + r.width / 2;
+      if (c.locked) {
+        this.kitLabel(ctx, text, cx, r.y + 19, { color: COLORS.muted, align: "center", kind: "chip", owner: r });
+        const segs = [{ glyph: "lock" }, { text: `AT ${lockAt ?? "?"}` }, { glyph: "star", r: 5 }];
+        this.kitLine(ctx, segs, cx, r.y + 38, { align: "center", color: COLORS.muted, owner: r, kind: "chip" });
+        return;
+      }
+      const color = c.disabled ? COLORS.dim : on >= 0.5 ? COLORS.text : COLORS.muted;
+      this.kitLabel(ctx, text, cx, r.y + r.height / 2, { color, align: "center", kind: "chip", owner: r });
+    });
+  }
+
+  // 6 Toggle: track 104x36 at (x, y); OFF left, ON right; the active half carries the pill (150 ms inOutCubic, at
+  // once with REDUCE FLASHING). Disabled: the pill is surface3 on either half, so no accent.
+  toggle(ctx, x, y, on, { id = `toggle@${x},${y}`, disabled = false } = {}) {
+    const p = this.changeProgress(`toggle:${id}`, Boolean(on), MOTION.fadeMs, EASE.inOutCubic, { calmCut: true });
+    const pos = on ? p : 1 - p; // 0 = OFF half, 1 = ON half
+    const lit = pos >= 0.5;
+    const track = rect(x, y, 104, 36);
+    panel(ctx, track, { fill: COLORS.surface2, stroke: null, radius: track.height / 2 });
+    const pill = rect(x + 3 + 52 * pos, y + 3, 46, 30);
+    if (lit && !disabled) panel(ctx, pill, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: pill.height / 2, width: 2 });
+    else panel(ctx, pill, { fill: COLORS.surface3, stroke: null, radius: pill.height / 2 });
+    const word = (active) => (disabled ? COLORS.dim : active ? COLORS.text : COLORS.muted);
+    this.kitLabel(ctx, "OFF", x + 26, y + 18, { color: word(!lit), align: "center", kind: "toggle", owner: track });
+    this.kitLabel(ctx, "ON", x + 78, y + 18, { color: word(lit), align: "center", kind: "toggle", owner: track });
+  }
+
+  // 8 Row: the whole row is the touch target; label t1 caps at x+16; trailing toggle (on: boolean) or a right
+  // arrow (arrow: true) right-aligned at x+w-16; hands: the LEFT-HANDED diagram before the toggle.
+  row(ctx, c, text, { on = null, arrow = false, hands = false } = {}) {
+    this.kitPress(ctx, c, (r, st) => {
+      panel(ctx, r, { fill: COLORS.surface, stroke: COLORS.line, radius: RADII.control });
+      this.highlight(ctx, r, st.pressed);
+      const cy = r.y + r.height / 2;
+      const color = c.disabled ? COLORS.dim : COLORS.text;
+      this.kitLabel(ctx, text, r.x + 16, cy, { size: TYPE.t1, color, kind: "row", owner: r });
+      const right = r.x + r.width - 16;
+      if (typeof on === "boolean") {
+        this.toggle(ctx, right - 104, cy - 18, on, { id: c.id, disabled: c.disabled });
+        if (hands) handsGlyph(ctx, right - 104 - 16 - 20, cy, on, c.disabled ? COLORS.dim : COLORS.muted);
+      } else if (arrow) {
+        rightArrowGlyph(ctx, right - 4, cy, color);
+      }
+    });
+  }
+
+  // 9 Progress bar: surface2 track, accent fill, radius h/2, no glow.
+  progressBar(ctx, r, fraction) {
+    const f = clamp01(Number(fraction) || 0);
+    panel(ctx, r, { fill: COLORS.surface2, stroke: null, radius: r.height / 2 });
+    if (f <= 0) return;
+    panel(ctx, rect(r.x, r.y, Math.max(r.height, r.width * f), r.height), { fill: COLORS.accent, stroke: null, radius: r.height / 2 });
+  }
+
+  // 10 Unboxed block: a header line centred at y (left muted, right text; strings or kitLine segments), then its
+  // rule 12 below: a 4 px progress bar when `fraction` is a number, else a 1 px line. No panel.
+  block(ctx, { x, y, width }, { left = [], right = [], fraction = null, rule = true } = {}) {
+    const owner = rect(x, y - 12, width, 24);
+    const segs = (v) => (typeof v === "string" ? [{ text: v }] : v);
+    if (left.length) this.kitLine(ctx, segs(left), x, y, { color: COLORS.muted, owner, kind: "block" });
+    if (right.length) this.kitLine(ctx, segs(right), x + width, y, { align: "right", color: COLORS.text, owner, kind: "block" });
+    if (typeof fraction === "number") this.progressBar(ctx, rect(x, y + 12, width, 4), fraction);
+    else if (rule) {
+      ctx.fillStyle = COLORS.line;
+      ctx.fillRect(x, y + 12, width, 1);
+    }
+  }
+
+  // A secondary-look tappable with custom content (Home Daily tile). paint(visualRect, state).
+  tile(ctx, c, paint) {
+    this.kitPress(ctx, c, (r, st) => {
+      // Locked tap with REDUCE FLASHING: section 4 says the stroke turns lineStrong, but the tile already rests on
+      // lineStrong, so that would show nothing. The flash steps one level up to `text` (deliberate deviation).
+      panel(ctx, r, { fill: COLORS.surface2, stroke: st.lockFlash ? COLORS.text : COLORS.lineStrong, radius: RADII.control });
+      this.highlight(ctx, r, st.pressed);
+      paint(r, st);
+    });
+  }
+
+  // 13 Fighter stage: spotlight cone from the band (y 76) to the feet, grey floor glow, the plate (name d2, STYLE
+  // t2 muted, new-item dot). The whole stage is c.touch; the plate shows the press. The rig itself is drawn by
+  // renderHeroes() after endBox(); without WebGL a disc in heroColor stands in.
+  fighterStage(ctx, c, { name, plate, fighter, heroColor = COLORS.muted, dot = false, styleText = "STYLE" }) {
+    const { x, feetY, rig } = fighter;
+    const top = GRID.bandBottom;
+    const cone = this.cached(`cone:${x},${feetY},${rig}`, () => {
+      const g = ctx.createLinearGradient(0, top, 0, feetY);
+      g.addColorStop(0, "transparent");
+      g.addColorStop(1, COLORS.floorGlow);
+      return g;
+    });
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(x - 22, top);
+    ctx.lineTo(x + 22, top);
+    ctx.lineTo(x + rig * 0.5, feetY);
+    ctx.lineTo(x - rig * 0.5, feetY);
+    ctx.closePath();
+    ctx.fill();
+    const floor = this.cached(`floor:${x},${feetY},${rig}`, () => {
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, COLORS.floorGlow);
+      g.addColorStop(1, "transparent");
+      return g;
+    });
+    ctx.save();
+    ctx.translate(x, feetY);
+    ctx.scale(rig * 0.6, 14);
+    ctx.fillStyle = floor;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (!heroLayer.isAvailable()) {
+      ctx.beginPath();
+      ctx.arc(x, feetY - rig * 0.4, rig * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = heroColor;
+      ctx.fill();
+    }
+    this.kitPress(ctx, { ...c, visual: plate }, (r, st) => {
+      panel(ctx, r, { fill: COLORS.surface2, stroke: COLORS.lineStrong, radius: RADII.control });
+      this.highlight(ctx, r, st.pressed);
+      const cy = r.y + r.height / 2;
+      this.kitLabel(ctx, name, r.x + 16, cy, { size: TYPE.d2, role: "display", kind: "plate", owner: r });
+      this.kitLabel(ctx, styleText, r.x + r.width - 16, cy, { color: COLORS.muted, align: "right", kind: "plate", owner: r });
+      if (dot) {
+        ctx.beginPath();
+        ctx.arc(r.x + r.width - 10, r.y + 10, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = COLORS.accent;
+        ctx.fill();
+      }
+    });
+  }
+
+  // 11 Dialog. spec: { title, lines: [{ text, color }], buttons: [{ id, text, kind: "primary" | "outline" |
+  // "secondary", width, onPress, keepOpen }], safeId, height, bodyTop, instant }. A button closes the dialog
+  // unless keepOpen; back (dialogBack) and a scrim tap choose the safe button. The dialog owns input from open
+  // until its close fade ends (hitList); its actions run only while it is open and is still this.dlg.
+  openDialog(spec) {
+    const layout = dialogLayout(spec);
+    if (DEV && (spec.lines?.length > 4 || spec.lines?.some((l) => String(l.text).length > 44))) {
+      console.warn("[uiKit] dialog body over 4 lines or 44 characters a line");
+    }
+    const big = rect(-DESIGN_BOX.width * 10, -DESIGN_BOX.height * 10, DESIGN_BOX.width * 21, DESIGN_BOX.height * 21);
+    const d = { spec, layout, openedAtMs: spec.instant ? Number.NEGATIVE_INFINITY : nowMs(), closingAtMs: null };
+    const live = () => this.dlg === d && d.closingAtMs == null;
+    d.safe = () => {
+      if (!live()) return;
+      const b = layout.buttons.find((x) => x.id === spec.safeId) ?? layout.buttons[layout.buttons.length - 1];
+      if (!b?.keepOpen) this.closeDialog();
+      b?.onPress?.(this.game);
+    };
+    d.buttons = layout.buttons.map((b) => ({
+      ...b,
+      onPress: (g) => {
+        if (!live()) return;
+        if (!b.keepOpen) this.closeDialog();
+        b.onPress?.(g);
+      },
+    }));
+    d.controls = [...d.buttons, { id: "dialog:panel", touch: layout.panel, blocker: true }, { id: "dialog:scrim", touch: big, onPress: d.safe }];
+    d.blocker = { id: "dialog:closing", touch: big, blocker: true };
+    this.pending = null; // a screen action still waiting must not run under the dialog
+    this.dlg = d;
+  }
+
+  // Always the 150 ms fade, with or without REDUCE FLASHING (dialog() adds no rise to a close). A dialog action
+  // still waiting is dropped, so back or the scrim can never run it after the safe answer.
+  closeDialog() {
+    const d = this.dlg;
+    if (!d || d.closingAtMs != null) return;
+    d.closingAtMs = nowMs();
+    if (this.pending && d.controls.some((c) => c.id === this.pending.id)) this.pending = null;
+  }
+
+  get dialogOpen() {
+    return Boolean(this.dlg && this.dlg.closingAtMs == null);
+  }
+
+  // For a scene's onBack(): closes an open dialog with the safe answer. True when it did.
+  dialogBack() {
+    if (!this.dialogOpen) return false;
+    this.dlg.safe();
+    return true;
+  }
+
+  // Draws the open (or closing) dialog over the screen. Call last, inside the box.
+  dialog(ctx) {
+    const d = this.dlg;
+    if (!d) return;
+    const now = nowMs();
+    let scrimA;
+    let a;
+    let rise = 0;
+    if (d.closingAtMs != null) {
+      const t = (now - d.closingAtMs) / MOTION.fadeMs;
+      if (t >= 1) {
+        this.dlg = null;
+        return;
+      }
+      scrimA = 1 - EASE.outQuad(t);
+      a = scrimA;
+    } else {
+      scrimA = EASE.outQuad((now - d.openedAtMs) / MOTION.fadeMs);
+      a = EASE.outQuart((now - d.openedAtMs) / MOTION.baseMs);
+      rise = calm() ? 0 : MOTION.risePx * (1 - a);
+    }
+    const { scale, offsetX, offsetY } = this.transform;
+    ctx.save();
+    ctx.globalAlpha = scrimA;
+    ctx.fillStyle = COLORS.scrim;
+    ctx.fillRect(-offsetX / scale, -offsetY / scale, this.width / scale, this.height / scale);
+    ctx.globalAlpha = a;
+    ctx.translate(0, rise);
+    const { panel: p, title, body } = d.layout;
+    panel(ctx, p, { fill: COLORS.dialog, stroke: COLORS.lineStrong, radius: RADII.control });
+    this.kitLabel(ctx, d.spec.title ?? "", title.x, title.y, { size: TYPE.d2, role: "display", kind: "title", owner: p });
+    (d.spec.lines ?? []).forEach((l, i) => {
+      this.kitLabel(ctx, l.text, body[i].x, body[i].y, { size: TYPE.t1, role: "body", color: l.color ?? COLORS.text, kind: "body", owner: p });
+    });
+    for (const b of d.buttons) {
+      if (b.kind === "primary") this.primary(ctx, b, b.text);
+      else if (b.kind === "outline") this.outline(ctx, b, b.text);
+      else this.secondary(ctx, b, b.text);
+    }
+    ctx.restore();
+  }
+}
+
+// Dialog geometry (section 3 #11, 5.2, 5.3): panel 8 col (184..704), centred in 76..384 on the 4 px grid, padding
+// 32; title at y+48; body from y+bodyTop with TYPE.bodyLine pitch; buttons 64 tall on the bottom padding, gap 12.
+// One button: right-aligned, 3 col unless width. Two: the left one `width` (default 128), the safe primary the rest.
+export function dialogLayout({ height = 264, bodyTop = 100, lines = [], buttons = [] } = {}) {
+  const x = colX(2);
+  const w = span(8);
+  const y = Math.floor(((GRID.bandBottom + GRID.bottom) / 2 - height / 2) / 4) * 4;
+  const ix = x + 32;
+  const iw = w - 64;
+  const by = y + height - 32 - HIT.primary;
+  const placed = buttons.length === 1
+    ? [{ ...buttons[0], touch: rect(ix + iw - (buttons[0].width ?? span(3)), by, buttons[0].width ?? span(3), HIT.primary) }]
+    : buttons.slice(0, 2).map((b, i) => {
+        const lw = buttons[0].width ?? 128;
+        return { ...b, touch: i === 0 ? rect(ix, by, lw, HIT.primary) : rect(ix + lw + GRID.row, by, iw - lw - GRID.row, HIT.primary) };
+      });
+  return {
+    panel: rect(x, y, w, height),
+    title: { x: ix, y: y + 48 },
+    body: lines.map((_, i) => ({ x: ix, y: y + bodyTop + i * TYPE.bodyLine })),
+    buttons: placed,
+  };
+}
+
+// Glyphs (1.6 to 2 px strokes) --------------------------------------------------------------------------------
+
+// Check in a circle: done = ring and tick in `color`; open = an empty lineStrong ring. Stroked on purpose: section 3
+// asks for 1.6 to 2 px stroked glyphs, and a filled accent disc would add accent area to Home (accent share).
+export function checkGlyph(ctx, cx, cy, r = 7, color = COLORS.accent, done = true) {
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 0.8, 0, Math.PI * 2);
+  ctx.strokeStyle = done ? color : COLORS.lineStrong;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  if (!done) return;
+  ctx.beginPath();
+  ctx.moveTo(cx - r * 0.45, cy);
+  ctx.lineTo(cx - r * 0.1, cy + r * 0.38);
+  ctx.lineTo(cx + r * 0.48, cy - r * 0.36);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "miter";
+}
+
+export function gearGlyph(ctx, cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 2; // teeth at the 2 px glyph maximum (section 3)
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i * Math.PI) / 4;
+    ctx.moveTo(cx + Math.cos(a) * 6.5, cy + Math.sin(a) * 6.5);
+    ctx.lineTo(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9);
+  }
+  ctx.stroke();
+}
+
+export function backArrowGlyph(ctx, cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx + 8, cy);
+  ctx.lineTo(cx - 7, cy);
+  ctx.moveTo(cx - 1, cy - 6);
+  ctx.lineTo(cx - 7, cy);
+  ctx.lineTo(cx - 1, cy + 6);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "miter";
+}
+
+export function rightArrowGlyph(ctx, cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx - 3, cy - 6);
+  ctx.lineTo(cx + 3, cy);
+  ctx.lineTo(cx - 3, cy + 6);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "miter";
+}
+
+export function shareGlyph(ctx, cx, cy, color = COLORS.text) {
+  const pts = [
+    [cx + 6, cy - 6],
+    [cx - 6, cy],
+    [cx + 6, cy + 6],
+  ];
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(...pts[0]);
+  ctx.lineTo(...pts[1]);
+  ctx.lineTo(...pts[2]);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  for (const [x, y] of pts) {
+    ctx.beginPath();
+    ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// LEFT-HANDED diagram, 40x24 around (cx, cy): stick ring on one side, two button dots on the other. Left-handed
+// puts the stick on the right.
+export function handsGlyph(ctx, cx, cy, leftHanded = false, color = COLORS.muted) {
+  const s = leftHanded ? -1 : 1;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(cx - 11 * s, cy, 8, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  for (const [dx, dy] of [
+    [9, 4],
+    [16, -4],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(cx + dx * s, cy + dy, 3, 0, Math.PI * 2);
     ctx.fill();
   }
 }

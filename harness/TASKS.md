@@ -482,7 +482,7 @@ existing test files only.
 - check: additive tokens only (no existing value changes); 8 settings keys with `getSettings()`; `handleBack` + Escape router with `backAction()` unchanged; haptics module with a dynamic import and no-op fallback; `@capacitor/haptics` in package.json; Settings stub registered; `__APP_VERSION__`. `npm test` (existing tests unchanged except the two `toEqual` objects in `settings.test.js`), `npm run build`; desktop: Escape on the Settings stub returns Home, Escape in a match pauses once.
 
 ## T-93 WP-1b Kit
-- status: doing
+- status: done (round 2 clean; evidence/T-93/report.md)
 - depends: T-92 (new tokens and `getSettings()`)
 - owns: `src/ui/uiKit.js`
 - risk: wide (every screen draws with the kit)
@@ -490,7 +490,7 @@ existing test files only.
 - check: section 3 parts under new names, old API frozen; press hold, slide-off cancel; screen-space text at real px; cached glow; DEV kit log. `npm test`, build; Locker and Result renders before and after identical; kit sheet at 844x390, 891x411, 800x360.
 
 ## T-94 WP-1c Render rig and lint
-- status: doing
+- status: done (round-5 cap on 2 non-code blockers, closed by orchestrator; dialog renders moved to T-96; evidence/T-94/report.md Try 6)
 - depends: T-92 (Settings scene registered)
 - owns: `scripts/render-screens.mjs`, `scripts/design-lint.mjs`, `scripts/design-lint.allow.json`, `dev/screens.html`
 - risk: normal
@@ -511,7 +511,7 @@ existing test files only.
 - owns: `src/scenes/SettingsScene.js` (after T-92), `src/config/progress.js`, `tests/progress.test.js`, `tests/settings.test.js` (after T-92, layout cases)
 - risk: normal
 - proves: A-59
-- check: `buildSettingsLayout()` per direction 5.2; privacy, about and reset dialogs; back closes a dialog with the safe answer; `resetProgress` keeps settings; REPLAY TUTORIAL starts the tutorial match; LEFT-HANDED row hidden (`SHOW_LEFT_HANDED = false`) until the maps thread lands T-108. `npm test`, build, lint 0; renders at 3 sizes; browser: each toggle survives a reload.
+- check: `buildSettingsLayout()` per direction 5.2; privacy, about and reset dialogs; back closes a dialog with the safe answer; `resetProgress` keeps settings; REPLAY TUTORIAL starts the tutorial match; LEFT-HANDED row hidden (`SHOW_LEFT_HANDED = false`) until the maps thread lands T-108. `npm test`, build, lint 0; renders at 3 sizes, including the reset, privacy and about dialog states of the rig (moved from T-94); browser: each toggle survives a reload.
 
 ## T-97 WP-INT Integration and phase panel
 - status: todo
@@ -519,6 +519,6 @@ existing test files only.
 - owns: `src/core/Game.js`, `src/config/constants.js`, `src/scenes/GameOverScene.js`, `src/audio/MusicManager.js`, `tests/gameCore.test.js`, `DESIGN.md`, `docs/ARCHITECTURE.md`
 - risk: wide (scene switching)
 - proves: A-90, A-91
-- check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more.
+- check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more. From T-93/T-94 handoffs: npm scripts `lint:design`, `lint:design:self-test`, `render:self-test`; cut-out inset clamp (direction 2.3) needs a platform inset source.
 
 # Phase 8 cutover: PR into `main_2` on the owner's yes
