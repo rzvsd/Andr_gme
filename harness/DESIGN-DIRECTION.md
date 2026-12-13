@@ -236,7 +236,7 @@ a new press replaces it. `ui_click` plays on pointer-up. Animation progress is c
 | 10 | **Unboxed block** | header line (t2 `muted` left, value right), then its rule (1 px `line`, or a progress bar), then rows. No panel | width from the grid | `panel()` behind road and goals |
 | 11 | **Dialog** | `scrim` full screen; panel 8 col (184..704), `dialog` fill, 1 px `lineStrong`, radius 12, padding 32, inside 76..384 and centred there; title d2 at panel y+48; body t1 Inter 500 sentence case at y+96 or y+100, pitch `TYPE.bodyLine`, at most 4 lines of at most 44 characters; buttons 64 tall, gap 12, in one row on the bottom padding: safe action = primary on the right, other action on the left (outline if destructive, else secondary) | 520 wide | new |
 | 12 | **Back button** | icon pill (4) with back arrow and BACK | (48, 20, 112, 56) | Locker BACK later (H-1) |
-| 13 | **Fighter stage** | spotlight cone from y 76 (never behind the wordmark) + grey floor glow (cached) + Three.js rig + plate (`surface2`, 1 px `lineStrong`; name d2 Chakra at x+16, STYLE t2 `muted` right at x+w-16, new-item dot r 4.5 accent at the top right); the whole stage is one touch rect; no accent glow; nothing 2D is drawn over the stage rect except the plate | rig 226 | `spotlight()`, `renderHeroes()`, LOCKER button, separate fighter tap |
+| 13 | **Fighter stage** | spotlight cone from y 76 (never behind the wordmark) + grey floor glow (cached) + Three.js rig + plate (`surface2`, 1 px `lineStrong`; name d2 Chakra at x+16, STYLE t2 `muted` right at x+w-16, new-item dot r 4.5 accent at the top right); the whole stage is one touch rect; no accent glow; nothing 2D is drawn over the stage rect except the plate | rig 172 (v1.1, see 9) | `spotlight()`, `renderHeroes()`, LOCKER button, separate fighter tap |
 | 14 | **Label** | `kitLabel()`: real-px size (2.2), screen-space draw, centred and right caps corrected for the trailing letter space; pushes to the kit log in DEV | | old `label()` (kept for the Locker) |
 
 **No toast.** v0.1's toast part is removed. After a clipboard share, the SHARE button's label becomes a check
@@ -332,7 +332,7 @@ Left: the stage (cols 0-4). Right (cols 5-11): the road line, the TODAY block, t
 | Wordmark BLIND DUEL (t1 display) | 48 | 38 (centre) | - | - | no | always at y 38 (no jump) |
 | DAY n (t2 muted) | 48 | 62 (centre) | - | - | no | row empty while `dayCount` is 0 |
 | SETTINGS icon pill | 660 | 20 | 180 | 56 | yes | cols 9-11; visual 48 tall at y 24..72; gear + SETTINGS |
-| Stage (touch) | 48 | 96 | 316 | 288 | yes | cols 0-4; opens STYLE; fighter x 206, feet 316, rig 226 |
+| Stage (touch) | 48 | 96 | 316 | 288 | yes | cols 0-4; opens STYLE; fighter x 206, feet 316, rig 172 (v1.1) |
 | Plate (drawn, inside the stage) | 116 | 328 | 180 | 56 | (stage) | cols 1-3; PUDD d2, STYLE t2 muted, new-item dot |
 | Road header line | 388..840 | 104 (centre) | - | - | no | star glyph (395, 104) r 7 accent; count t1 display at x 408; right-aligned at 840: `{KIND} {NAME}` (text) + `AT {n}` (muted), 8 apart |
 | Road bar (the block's rule) | 388 | 116 | 452 | 4 | no | fill = progress from the previous step to the next |
@@ -472,7 +472,7 @@ Android 15-or-older device or emulator.
 ### 5.5 Cross-screen checklist
 | Screen | Change only to match | Owner | Route |
 |---|---|---|---|
-| STYLE (Locker) | kit back button and chips, title STYLE, fighter at x 206, feet 316, rig 226 (same as Home), right edges on 840, name in `text`, 10 px gaps once on `HIT.touchGap` | characters thread | H-1 |
+| STYLE (Locker) | kit back button and chips, title STYLE, fighter at x 206, feet 316, rig 172 (same as Home, v1.1), right edges on 840, name in `text`, 10 px gaps once on `HIT.touchGap` | characters thread | H-1 |
 | Result | kit primary and secondary; COPIED in place of the toast; "WEAR IT IN THE LOCKER" → "WEAR IT IN STYLE"; no size 11 or 13; haptics `win()` | this run | WP-INT |
 | Pause | **not touched this phase** (its toggles are pinned 150x40) | - | - |
 | Match controls | LEFT-HANDED mirrors STICK, BTN_SHOOT, BTN_JUMP and the `p.x < 330` stick zone through `buildControlLayout(leftHanded)` read once in `onEnter` (mirror x as `891 - x`; pause and skip stay) | maps thread (claimed `TowerScene.js`) | H-8, task T-108 |
@@ -596,6 +596,8 @@ Each goes to `harness/PRD.md` Open questions with its default (orchestrator).
 | Scene fade | One 150 ms fade-in overlay plus hero canvas opacity; `switchScene` synchronous | E-08 |
 | Pause | Not touched this phase | E-22 (D-17 rejected) |
 | Copy | CAPS labels; no "!", no em dash; dialog bodies sentence case; goal labels ≤ 5 words; twist names 1 to 2 words | owner brief; P-05, P-12 |
+| Home rig (v1.1, 2026-12-13) | 172, not 226. `HERO_RIG_HEIGHT_UNITS` 1.5 is not the whole figure: the tallest look (Ninja + top hat) is 2.06 units, so 226 put hats into the top band next to the wordmark. 172 keeps every look between y 76 and the feet at 316 | T-95 review round 1 major |
+| Plate STYLE word (v1.1) | STYLE is left out when name + 12 + STYLE is wider than 148 (180 minus 2 x 16). The name stands alone; the plate still opens STYLE and keeps its new-item dot. Overlap would be worse | T-95 handoff |
 
 ---
 

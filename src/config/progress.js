@@ -3,7 +3,9 @@
 // The rules are pure functions over a plain state object, so they are tested without a browser.
 // Design: harness/design/come-back-loop.md. Nothing here is sold, and nothing punishes a missed day.
 
-import { load, save } from "../utils/storage.js";
+import { load, remove, save } from "../utils/storage.js";
+import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
+import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 
 export const PROGRESS_STORAGE_KEY = "progress_v1";
 
@@ -46,11 +48,13 @@ export const GOALS = Object.freeze({
   rounds5: { label: "WIN 5 ROUNDS", target: 5, stat: "roundsWon" },
   pickupKo: { label: "SCORE WITH A PICKUP", target: 1, stat: "pickupKos" },
   locker: { label: "HIDE IN A LOCKER", target: 1, stat: "lockers" },
-  clean: { label: "WIN A ROUND UNHIT", target: 1, stat: "cleanRounds" },
+  clean: { label: "WIN A ROUND, NO HITS", target: 1, stat: "cleanRounds" },
   flare: { label: "FIRE A FLARE", target: 1, stat: "flares" },
   daily: { label: "PLAY THE DAILY DUEL", target: 1, stat: "daily" },
 });
 const GOAL_IDS = Object.keys(GOALS);
+// Before the first duel (tutorialDone false) the day gets only these: words the player already knows.
+export const BASIC_GOALS = Object.freeze(["play3", "win2", "rounds5"]);
 
 export const DAILY_TWISTS = Object.freeze({
   flares: { label: "FLARE NIGHT", pickup: "flare" },
@@ -110,7 +114,8 @@ export function dailyFor(key) {
   });
 }
 
-export function goalsFor(key) {
+export function goalsFor(key, { basic = false } = {}) {
+  if (basic) return [...BASIC_GOALS];
   const rand = seededRandom(hashString(`goals:${key}`));
   const pool = [...GOAL_IDS];
   const ids = [];
@@ -130,7 +135,7 @@ export function createProgress() {
     botRank: 0,
     lossRun: 0,
     days: [], // recent day keys the game was played (the last 400)
-    dayCount: 0, // days played, ever; never resets
+    dayCount: 0, // days played, ever; only resetProgress() clears it
     unlocked: [],
     equipped: { hero: "pudd", hat: "default", palette: "default", map: "tower" },
     goals: { day: null, ids: [], counts: {}, done: [] },
@@ -163,6 +168,28 @@ export function loadProgress() {
 export function saveProgress(state) {
   save(PROGRESS_STORAGE_KEY, state);
   return state;
+}
+
+// A save with nothing to lose: RESET PROGRESS is disabled while this is true (DESIGN-DIRECTION.md 5.3).
+export function isFreshProgress(p) {
+  return p.stars === 0 && p.matches === 0 && p.unlocked.length === 0 && !p.tutorialDone;
+}
+
+// Start over: removes exactly the four keys of a player's game. Never localStorage.clear(), never `settings`.
+export const RESET_STORAGE_KEYS = Object.freeze([
+  PROGRESS_STORAGE_KEY,
+  PLAYER_CHARACTER_STORAGE_KEY,
+  PLAYER2_CHARACTER_STORAGE_KEY,
+  VERSUS_MATCH_MODE_STORAGE_KEY,
+]);
+
+export function resetProgress() {
+  for (const key of RESET_STORAGE_KEYS) remove(key);
+}
+
+// REPLAY TUTORIAL: the next match is the tutorial (TowerScene reads tutorialDone); recordMatch sets it back.
+export function replayTutorial() {
+  return saveProgress({ ...loadProgress(), tutorialDone: false });
 }
 
 // ---------- unlocks ----------
@@ -200,7 +227,7 @@ function applyUnlocks(state) {
 // ---------- days and goals ----------
 // Opens the day: counts a day played and sets today's goals. Yesterday's unfinished goals simply go away.
 export function openDay(state, key) {
-  if (state.goals.day !== key) state.goals = { day: key, ids: goalsFor(key), counts: {}, done: [] };
+  if (state.goals.day !== key) state.goals = { day: key, ids: goalsFor(key, { basic: !state.tutorialDone }), counts: {}, done: [] };
   if (state.daily.day !== key) state.daily = { day: key, played: false, won: false, score: null, rounds: [] };
   return state;
 }

@@ -1,14 +1,107 @@
-import { ScreenBase, label, rect } from "../ui/uiKit.js";
-import { GRID, HIT, TYPE, colX, span } from "../theme/tokens.js";
+import { BACK_RECT, ScreenBase, rect } from "../ui/uiKit.js";
+import { COLORS, GRID, HIT, TYPE, colX, span } from "../theme/tokens.js";
+import { getSettings, saveSettings } from "../config/settings.js";
+import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
+import * as haptics from "../platform/haptics.js";
 
-// Settings: stub from WP-0 (T-92) so the scene, Back and Escape can be wired before the screen is built.
-// WP-3b (T-96) replaces it with the rows and dialogs of harness/DESIGN-DIRECTION.md 5.2.
+// Settings (harness/DESIGN-DIRECTION.md 5.2, 5.3): one page, two 6-column columns of rows, the rare and
+// destructive items on the bottom line. Every tap applies and saves at once; there is no Save button.
+// Dialogs (reset, privacy, about) come from the kit; Back closes an open dialog with its safe answer.
+
+// LEFT-HANDED stays hidden until the maps thread lands T-108 (buildControlLayout(leftHanded) in the match):
+// a visible toggle with no effect would be a dead control.
+export const SHOW_LEFT_HANDED = false;
+
+const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
+
+// Design-px rects of direction 5.2. Rows are 56 tall, 12 apart; the bottom line sits on GRID.bottom.
+export function buildSettingsLayout({ showLeftHanded = SHOW_LEFT_HANDED } = {}) {
+  const w = span(6);
+  const rowY = (i) => GRID.top + i * (HIT.row + GRID.row);
+  const lineY = GRID.bottom - HIT.row;
+  const rows = [
+    { id: "sound", text: "SOUND EFFECTS", key: "soundEnabled", touch: rect(colX(0), rowY(0), w, HIT.row) },
+    { id: "music", text: "MUSIC", key: "musicEnabled", touch: rect(colX(0), rowY(1), w, HIT.row) },
+    { id: "vibration", text: "VIBRATION", key: "vibration", touch: rect(colX(0), rowY(2), w, HIT.row) },
+    { id: "reduce", text: "REDUCE FLASHING", key: "reduceFlashing", touch: rect(colX(6), rowY(0), w, HIT.row) },
+    { id: "tutorial", text: "REPLAY TUTORIAL", arrow: true, touch: rect(colX(6), rowY(1), w, HIT.row) },
+  ];
+  if (showLeftHanded) rows.push({ id: "left", text: "LEFT-HANDED", key: "leftHanded", hands: true, touch: rect(colX(6), rowY(2), w, HIT.row) });
+  return {
+    back: BACK_RECT,
+    title: { x: colX(2), y: (GRID.bandTop + GRID.bandBottom) / 2 },
+    rows,
+    reset: rect(colX(0), lineY, w, HIT.row),
+    privacy: rect(colX(6), lineY, span(3), HIT.row),
+    about: rect(colX(9), lineY, span(3), HIT.row),
+  };
+}
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// Dialog specs for the kit (uiKit openDialog). Panel heights and body tops from direction 5.2 and 5.3.
+export function resetDialogSpec(progress, onReset) {
+  const stars = plural(progress.stars, "star", "stars");
+  const unlocks = plural(progress.unlocked.length, "unlock", "unlocks");
+  const days = plural(progress.dayCount, "day", "days");
+  return {
+    title: "START OVER?",
+    height: 264,
+    bodyTop: 100,
+    lines: [{ text: `You lose ${stars}, ${unlocks} and ${days}.` }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
+    buttons: [
+      { id: "reset:confirm", text: "RESET", kind: "outline", onPress: onReset },
+      { id: "reset:keep", text: "KEEP PROGRESS", kind: "primary" },
+    ],
+    safeId: "reset:keep",
+  };
+}
+
+export function privacyDialogSpec() {
+  return {
+    title: "PRIVACY",
+    height: 308,
+    bodyTop: 96,
+    lines: [
+      { text: "No ads, and nothing to buy." },
+      { text: "No account. The game collects nothing." },
+      { text: "Your progress is saved on this phone only." },
+      { text: "Share sends only the result text you see." },
+    ],
+    buttons: [{ id: "privacy:close", text: "CLOSE", kind: "primary" }],
+    safeId: "privacy:close",
+  };
+}
+
+// The credit line ("Made by ...") is left out until the owner gives its text (direction 8.4).
+export function aboutDialogSpec(version = APP_VERSION) {
+  return {
+    title: "ABOUT",
+    height: 308,
+    bodyTop: 96,
+    lines: [
+      { text: version ? `Blind Duel ${version}.` : "Blind Duel." },
+      { text: "Fonts: Chakra Petch, Inter (OFL 1.1)." },
+      { text: "3D: Three.js (MIT License)." },
+    ],
+    buttons: [{ id: "about:close", text: "CLOSE", kind: "primary" }],
+    safeId: "about:close",
+  };
+}
 
 export class SettingsScene extends ScreenBase {
   onEnter(game) {
     this.enterBase(game);
+    // Every scene reloads progress on enter (direction 5.3).
+    this.progress = loadProgress();
+    const L = buildSettingsLayout();
+    this.layout = L;
     this.controls = [
-      { id: "back", rect: rect(GRID.left, GRID.bandTop, span(2), HIT.touch), onPress: (g) => g?.switchScene?.("menu") },
+      { id: "back", touch: L.back, onPress: (g) => g?.switchScene?.("menu") },
+      ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
+      { id: "reset", touch: L.reset, disabled: isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
+      { id: "privacy", touch: L.privacy, onPress: () => this.openDialog(privacyDialogSpec()) },
+      { id: "about", touch: L.about, onPress: () => this.openDialog(aboutDialogSpec()) },
     ];
   }
 
@@ -16,14 +109,50 @@ export class SettingsScene extends ScreenBase {
     this.exitBase();
   }
 
+  // Android back and Escape: an open dialog closes with its safe answer; otherwise the router goes Home.
+  onBack() {
+    return this.dialogBack();
+  }
+
+  // Applies at once: saved, then the side effect. reduceFlashing flips the effective value and so stores a
+  // boolean; every other tap keeps it as stored (null follows the system).
+  // Named flip, not toggle: the kit's row() draws with this.toggle().
+  flip(key, game) {
+    const on = !getSettings()[key];
+    saveSettings({ [key]: on });
+    if (key === "soundEnabled") game?.audioManager?.setEnabled(on);
+    else if (key === "musicEnabled") game?.musicManager?.setEnabled(on);
+    else if (key === "vibration" && on) haptics.impactLight();
+  }
+
+  startTutorial(game) {
+    replayTutorial();
+    game?.switchScene?.("versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
+  }
+
+  startOver(game) {
+    resetProgress();
+    game?.switchScene?.("menu");
+  }
+
   update(dt) {
     this.tickPress(dt);
   }
 
   render(ctx) {
-    this.beginBox(ctx);
-    this.button(ctx, this.controls[0], "BACK");
-    label(ctx, "SETTINGS", colX(2), (GRID.bandTop + GRID.bandBottom) / 2, { size: TYPE.d2, display: true });
+    this.beginScreen(ctx);
+    const L = this.layout;
+    const settings = getSettings();
+    const [back, ...rest] = this.controls;
+    this.backButton(ctx, back);
+    this.kitLabel(ctx, "SETTINGS", L.title.x, L.title.y, { size: TYPE.d2, role: "display" });
+    for (const c of rest) {
+      if (c.id === "reset") this.outline(ctx, c, "RESET PROGRESS");
+      else if (c.id === "privacy") this.secondary(ctx, c, "PRIVACY");
+      else if (c.id === "about") this.secondary(ctx, c, "ABOUT");
+      else this.row(ctx, c, c.text, c.arrow ? { arrow: true } : { on: Boolean(settings[c.key]), hands: c.hands });
+    }
+    this.dialog(ctx);
     this.endBox(ctx);
   }
 }
