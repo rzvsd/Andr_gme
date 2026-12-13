@@ -171,6 +171,9 @@ dispose path in the menu hero layer, no per-shot point lights (a fixed flash poo
 roster lists in the Locker and Home read from `ROSTER`. Several of these files belong to other threads; they
 get handoff requests.
 
+From the Home and Settings swarm: when `getSettings().reduceFlashing` (`src/config/settings.js`) is on, fighter
+effects use no flicker, no white flash frames and no screen shake (a colour tint and a still pose instead).
+
 ## 7. Critique log (round 1)
 
 | Id | Point (short) | Verdict | How |
