@@ -69,6 +69,7 @@ export class MenuScene extends ScreenBase {
     // Tab and the arrows move the kit focus; Enter and Space press the focused control (a dialog's own buttons
     // while it is up), else start a match when no dialog owns input (open or in its close fade).
     this.onKeyDown = (event) => {
+      if (event.repeat) return;
       if (event.code === "Tab" || event.code.startsWith("Arrow")) {
         const back = (event.code === "Tab" && event.shiftKey) || event.code === "ArrowLeft" || event.code === "ArrowUp";
         this.moveFocus(back ? -1 : 1);

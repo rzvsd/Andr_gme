@@ -90,6 +90,23 @@ export function aboutDialogSpec(version = APP_VERSION) {
 }
 
 export class SettingsScene extends ScreenBase {
+  constructor() {
+    super();
+    // Keyboard, as on Home: Tab and the arrows move the kit focus (a dialog's own buttons while it is up), Enter and
+    // Space press the focused control. Escape goes through the back router (onBack).
+    this.onKeyDown = (event) => {
+      if (event.repeat) return; // a held key presses once
+      if (event.code === "Tab" || event.code.startsWith("Arrow")) {
+        const back = (event.code === "Tab" && event.shiftKey) || event.code === "ArrowLeft" || event.code === "ArrowUp";
+        this.moveFocus(back ? -1 : 1);
+        event.preventDefault?.();
+      } else if (event.code === "Enter" || event.code === "Space") {
+        this.pressFocused(this.game);
+        event.preventDefault?.();
+      }
+    };
+  }
+
   onEnter(game) {
     this.enterBase(game);
     // Every scene reloads progress on enter (direction 5.3).
@@ -103,9 +120,11 @@ export class SettingsScene extends ScreenBase {
       { id: "privacy", touch: L.privacy, onPress: () => this.openDialog(privacyDialogSpec()) },
       { id: "about", touch: L.about, onPress: () => this.openDialog(aboutDialogSpec()) },
     ];
+    globalThis.window?.addEventListener("keydown", this.onKeyDown); // no window in the node tests
   }
 
   onExit() {
+    globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.exitBase();
   }
 
