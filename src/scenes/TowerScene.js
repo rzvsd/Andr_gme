@@ -4,7 +4,7 @@ import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
 import { pickRandomPlayerCharacterKey } from "../theme/playerRoster.js";
-import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, loadProgress, recordMatch, saveProgress } from "../config/progress.js";
+import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
@@ -28,6 +28,19 @@ const BTN_PAUSE = { x: 204, y: 24, r: 14 };
 const BTN_SKIP = { x: 806, y: 60, w: 76, h: 40 };
 const MAP = { x: 357.5, y: 8, w: 176, h: 78 };
 const CENTER_X = DESIGN_BOX.width / 2;
+
+// Map secrets (DD 4): the save id prefix of each map and the line shown on a first find.
+const EGG_PREFIX = { tower: "tower", warehouse: "depot", spire: "spire" };
+const SECRET_LINES = {
+  "tower.mug": "MUG OF THE NIGHT",
+  "tower.chair": "CHAIR TOOK A RIDE",
+  "depot.forklift": "HONK RECEIVED",
+  "depot.chicken": "FOUND A RUBBER CHICKEN",
+  "spire.cuckoo": "CUCKOO SAYS HI",
+  "spire.clock": "THE CLOCK GAVE UP",
+};
+const SECRET_SECONDS = 1.5;
+const TIP_SECONDS = 2;
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
 
@@ -75,6 +88,9 @@ export class TowerScene {
     this.playerLook = heroLookId(hero, hat, palette);
     this.botKey = this.daily ? this.daily.botHero : pickRandomPlayerCharacterKey(this.playerKey);
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
+    // Small HUD lines under the round clock: a secret found, a tip. { text, t } with t in seconds left.
+    this.secretLine = null;
+    this.tipLine = null;
     game.sceneData = {
       ...game.sceneData,
       playerCharacterKey: this.playerKey,
@@ -97,6 +113,7 @@ export class TowerScene {
       botRank: this.botRank,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
+      progress: { eggs: progress.eggs, seenTips: progress.seenTips },
     });
     this.world.resize(this.width, this.height, game?.dpr ?? 1);
     this.paused = false;
@@ -161,6 +178,28 @@ export class TowerScene {
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
     } else if (kind === "round_end") this.roundEnded = true;
+    else if (kind === "egg") this.onEgg(data);
+    else if (kind === "tip") this.onTip(data);
+    else if (kind === "surprise") bus?.emit("tower:surprise", data); // its HUD line comes from world.hud()
+  }
+
+  // A secret is saved at once. Only a first find shows the line; n counts the secrets of this map saved so far.
+  onEgg({ id, total = 2 }) {
+    this.game?.eventBus?.emit("tower:egg", { id });
+    const saved = loadProgress();
+    if (saved.eggs.includes(id)) return;
+    const state = saveProgress(foundEgg(saved, id));
+    const prefix = `${EGG_PREFIX[this.mapId] ?? this.mapId}.`;
+    const n = state.eggs.filter((e) => e.startsWith(prefix)).length;
+    this.secretLine = { text: `SECRET ${n}/${total} · ${SECRET_LINES[id] ?? ""}`.trim(), t: SECRET_SECONDS };
+  }
+
+  // A tip shows once per player, ever: { id, line, seconds }.
+  onTip({ id, line, seconds = TIP_SECONDS }) {
+    const saved = loadProgress();
+    if (!line || saved.seenTips.includes(id)) return;
+    saveProgress(seenTip(saved, id));
+    this.tipLine = { text: line, t: seconds };
   }
 
   update(dt, game) {
@@ -175,6 +214,12 @@ export class TowerScene {
       return;
     }
     this.elapsed += dt;
+    // The lines run out only while they are drawn (play and ko), so an intro tip or a knockout secret still shows.
+    if (this.phase === "play" || this.phase === "ko") {
+      for (const key of ["secretLine", "tipLine"]) {
+        if (this[key] && (this[key].t -= dt) <= 0) this[key] = null;
+      }
+    }
     if (this.phase === "replay") {
       if (!this.world.replayStep(dt * REPLAY_SPEED)) this.endReplay(game);
       return;
@@ -459,6 +504,15 @@ export class TowerScene {
       const [sx, sy] = world.toScreen(p.x, p.y + 2.2);
       label(WEAPONS[p.weapon].name, sx, sy, textFont(11 * scale, 600), COLORS.muted, "center", trackingPx(11) * scale);
     }
+    // LIT pip: a fighter under a burning lamp (own fighter included) knows why it was found.
+    if (this.phase === "play" && !lit) {
+      for (const f of [p1, p2]) {
+        if (!f.lit || !f.rig.root.visible) continue;
+        const [sx, sy] = world.toScreen(f.x, f.y + 3.2); // above a pickup name (p.y + 2.2)
+        pill(sx - 17 * scale, sy - 9 * scale, 34 * scale, 18 * scale, withAlpha(COLORS.bg, 0.7), COLORS.lineStrong);
+        label("LIT", sx, sy + 0.5 * scale, textFont(11 * scale, 600), COLORS.text, "center", trackingPx(11) * scale);
+      }
+    }
 
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
@@ -474,6 +528,12 @@ export class TowerScene {
     const { half, top, floors: FLOORS, ladders: LADDERS } = world.map;
     const mx = (x) => MAP.x + 10 + ((x + half) / (half * 2)) * (MAP.w - 20);
     const my = (y) => MAP.y + MAP.h - 9 - (y / top) * (MAP.h - 18);
+    const fx = world.hud();
+    if (Number.isFinite(fx.wetLevel)) {
+      const wy = my(fx.wetLevel * world.map.floorGap);
+      ctx.fillStyle = withAlpha(COLORS.structure, 0.3);
+      ctx.fillRect(MAP.x + 10, wy - 4, MAP.w - 20, 5);
+    }
     ctx.strokeStyle = withAlpha(COLORS.structure, 0.75);
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -499,6 +559,19 @@ export class TowerScene {
       ctx.arc(mx(e.x), my(e.y) - 2, 2.5 + e.t * 3, 0, Math.PI * 2);
       ctx.stroke();
     }
+    // The bell drowns every sound: a mark with a ring that runs out with it (bellT seconds of 3).
+    if (fx.bellT > 0) {
+      const [bx, by] = [mx(0), my(top) + 6];
+      ctx.fillStyle = COLORS.text;
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.text;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, fx.bellT / 3));
+      ctx.stroke();
+    }
     ctx.fillStyle = COLORS.p1;
     ctx.beginPath();
     ctx.arc(mx(p1.x), my(p1.y) - 2.5, 3, 0, Math.PI * 2);
@@ -509,6 +582,13 @@ export class TowerScene {
       const left = Math.max(0, Math.ceil(this.lightsOnAfter - this.roundT));
       if (lit) label("LIGHTS ON", CENTER_X, 100, textFont(12, 600), COLORS.accent, "center", trackingPx(12));
       else label(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, CENTER_X, 100, textFont(12, 600), COLORS.muted, "center");
+    }
+    // Small lines under the clock in play and ko: who started a surprise, a secret found, a tip, a wet floor underfoot.
+    if (this.phase === "play" || this.phase === "ko") {
+      const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
+      [fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null]
+        .filter(Boolean)
+        .forEach((text, i) => label(text, CENTER_X, 118 + i * 16, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
     }
 
     scorePill(p1, 28, "YOU");

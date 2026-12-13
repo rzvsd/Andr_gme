@@ -27,7 +27,7 @@ const MAP_DEFS = {
     lamps: [{ x: -14, level: 1 }, { x: -30, level: 2 }, { x: -25, level: 3 }, { x: 0, level: 4 }, { x: -33, level: 0 }],
     pickups: [
       { x: -9, level: 1, weapon: "wide" }, { x: -30, level: 3, weapon: "quiet" }, { x: 0, level: 4, weapon: "flare" },
-      { x: -33, level: 0, weapon: "trap" }, { x: -18, level: 2, weapon: "quiet" }, { x: -20, level: 5, weapon: "wide" },
+      { x: -33, level: 0, weapon: "trap" }, { x: -18, level: 2, weapon: "quiet" }, { x: -20, level: 5, weapon: "bouncer" },
     ],
     spawns: [{ x: -30, level: 1 }, { x: -20, level: 5 }, { x: -30, level: 3 }, { x: -24, level: 0 }],
   },
@@ -52,11 +52,13 @@ const MAP_DEFS = {
       { x: -36, level: 0, stack: 1 }, { x: -22, level: 0, stack: 2 }, { x: -9, level: 0, stack: 1 },
       { x: -20, level: 1, stack: 1 }, { x: -31, level: 2, stack: 1 }, { x: -3, level: 2, stack: 1 },
       { x: -38, level: 3, stack: 1 },
+      // The firework crate (surprise, mapEvents.js): a real crate on the centre line.
+      { x: 0, level: 0, stack: 1, kind: "firework" },
     ],
     lamps: [{ x: -30, level: 0 }, { x: 0, level: 0 }, { x: -18, level: 1 }, { x: -24, level: 2 }, { x: -12, level: 3 }],
     pickups: [
       { x: -27, level: 0, weapon: "wide" }, { x: -14, level: 1, weapon: "quiet" }, { x: 0, level: 2, weapon: "flare" },
-      { x: -41, level: 3, weapon: "trap" }, { x: -37, level: 1, weapon: "wide" },
+      { x: -41, level: 3, weapon: "trap" }, { x: -37, level: 1, weapon: "punch" },
     ],
     spawns: [{ x: -38, level: 1 }, { x: -30, level: 3 }, { x: -15, level: 0 }, { x: -10, level: 2 }],
   },
@@ -89,7 +91,7 @@ const MAP_DEFS = {
     ],
     pickups: [
       { x: -14, level: 0, weapon: "wide" }, { x: -11, level: 2, weapon: "quiet" }, { x: 0, level: 3, weapon: "flare" },
-      { x: -17, level: 5, weapon: "trap" }, { x: -16, level: 6, weapon: "wide" }, { x: -13, level: 7, weapon: "quiet" },
+      { x: -17, level: 5, weapon: "trap" }, { x: -16, level: 6, weapon: "plumb" }, { x: -13, level: 7, weapon: "quiet" },
     ],
     spawns: [{ x: -18, level: 1 }, { x: -12, level: 4 }, { x: -16, level: 7 }, { x: -20, level: 3 }],
   },

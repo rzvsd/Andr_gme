@@ -453,7 +453,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 `npm test` and `npm run build`. No new test files: extend `tests/towerMaps.test.js` and `tests/progress.test.js`.
 
 ## T-103 Wave 0: hooks, light pool, sleeping lamps, dark rule, data rows
-- status: todo
+- status: done (2026-12-11, clean in review round 2; tests 178 pass, build passes; point lights 5 in intro, play and replay; probe within 1.25 x)
 - depends: T-102 (DD sections 2, 3, 5)
 - owns: `src/tower/towerWorld.js`, `src/tower/towerReplay.js`, `src/tower/towerData.js`, `src/tower/towerMaps.js`, `src/tower/lightPool.js` (new), `src/tower/lamps.js` (new), stubs of `src/tower/mapThemes.js`, `src/tower/mapArms.js`, `src/tower/mapEvents.js`, `src/tower/eggs.js` (new, interface only, no behaviour), `src/scenes/TowerScene.js`, `src/config/progress.js`, `tests/towerMaps.test.js`, `tests/progress.test.js`
 - proves: part of A-101, A-105, A-106
@@ -467,6 +467,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - owns: `src/tower/mapThemes.js`
 - proves: A-100
 - deliverables: DD 4 per map: wall colour, edge colour, trim band, floor colour per level, background set and repeating motif as merged lit meshes in the z band, within the budget; moving parts (pendulum swing in lit phases, SPIRE clock hands state readable by eggs through a small exported API on the theme: `theme.props` with named meshes for mug, chair, forklift, pallet top, cuckoo door, clock hands, valve, rope, bell) built hidden or static as DD says; value rule.
+- handoff from T-103: `theme.build(ctx)` runs before `ctx.lamps` exists; do not read lamps at build time.
 - check: `npm test`, `npm run build`; lit screenshot per map at 844x390 side by side; greyscale lit screenshot per map; dark screenshot per map (background black); mesh and triangle counts per map logged (budget DD 4).
 
 ## T-105 Three map weapons
@@ -475,6 +476,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - owns: `src/tower/mapArms.js`, `tests/towerMaps.test.js`
 - proves: A-102
 - deliverables: BOUNCER, PUNCH, PLUMB per DD 4: models (lime), fire, step ("keep" rules, bounce push-out, pierce per crate id, vertical bolts with 0.75 column and floor sparks), bot hints (`aim`, `vertical`, min rank); pure helper functions for bounce, pierce and vertical hit that the tests call.
+- handoff from T-103: until this WP lands the map weapons fire plain bullets and PLUMB (2 pellets, spread 0) takes 2 HP per shot. PLUMB must never use the default bullet spawn; the two bolts go up and down.
 - check: `npm test` with cases: bounce flips vx and pushes out of the crate; owner never hit; pierce passes one crate and stops at the next; vertical bolt hits within 0.75 and not at 1; bolt range 12.5 along its path. `npm run build`. Browser screenshot of each weapon fired.
 
 ## T-106 Three surprises
@@ -483,6 +485,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - owns: `src/tower/mapEvents.js`
 - proves: A-103
 - deliverables: SPRINKLERS, FIREWORK CRATE, THE BELL per DD 4 with wind-up, effect, cooldown, HUD data (line with who started it, wet level, bell timer), replay state; pure state functions (trigger box tests, timers, `filterSound`) exported for tests; never calls `hit`.
+- handoff from T-103: the firework crate (0, level 0) sits in the lamp box of the DEPOT lamp at (0, level 0), so a shot into it also wakes that lamp (accepted). `hud().wetLevel` is a level index or null; `bellT` is seconds left of 3.
 - check: `npm test` (the cases are added by T-108 to `tests/towerMaps.test.js` from this WP's exported functions; this WP writes them as a handoff list in its evidence), `npm run build`, scripted browser run per map that starts each surprise with a shot.
 
 ## T-107 Six secrets
@@ -498,5 +501,5 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - depends: T-104, T-105, T-106, T-107
 - owns: `src/tower/towerWorld.js`, `src/scenes/TowerScene.js`, `src/audio/`, `tests/towerMaps.test.js` (after T-105), `harness/evidence/T-108/`
 - proves: A-101, A-105, A-106 (and the final run of A-100, A-102..A-104)
-- deliverables: final wiring, the DD 4 sound list, first-match tips and first-pickup lines, surprise and secret test cases from the T-106 and T-107 handoffs, the A-101 pixel script and run (today's build fails, new build passes), probe run (A-105), browser run of all three maps, panel review.
+- deliverables: final wiring; from the T-103 review: tip and secret line timers (draw the round-1 tip in the intro, clear lines at round start), the menu handoff for the twist label SHORT LAMPS; handoffs from the Home/Settings thread: H-8 left-handed controls (`loadSettings().leftHanded ?? false`, or `getSettings().leftHanded` once it exists: mirror STICK, BTN_SHOOT, BTN_JUMP centres x -> 891 - x and the stick zone `p.x < 330` -> `p.x > 561`; pills stay) and H-2 `reduceFlashing` (when on: no lamp or firework flicker, no firework sweep flashes, no screen shake); the DD 4 sound list, first-match tips and first-pickup lines, surprise and secret test cases from the T-106 and T-107 handoffs, the A-101 pixel script and run (today's build fails, new build passes), probe run (A-105), browser run of all three maps, panel review.
 - check: `npm test`, `npm run build`, A-101 log per map, probe log per map, screenshots lit and dark per map, scripted bot log per map (bot fires the map weapon).

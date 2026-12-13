@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOT_RANKS, GOALS, ROAD, STARS, createProgress, dailyFor, dailyNumber, dayKey, equip, goalsFor, isUnlocked,
-  normalizeProgress, openDay, recordMatch, roadProgress, shareText,
+  BOT_RANKS, GOALS, ROAD, STARS, createProgress, dailyFor, dailyNumber, dayKey, equip, foundEgg, goalsFor, isUnlocked,
+  normalizeProgress, openDay, recordMatch, roadProgress, seenTip, shareText,
 } from "../src/config/progress.js";
 
 const DAY = "2026-12-09";
@@ -149,5 +149,40 @@ describe("progress", () => {
 
   it("formats local day keys", () => {
     expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  });
+});
+
+describe("secrets and tips in progress", () => {
+  it("adds empty lists to an old save and repairs garbage", () => {
+    expect(normalizeProgress({ stars: 3 }).eggs).toEqual([]);
+    expect(normalizeProgress({ stars: 3 }).seenTips).toEqual([]);
+    expect(normalizeProgress({ eggs: "tower.mug", seenTips: { a: 1 } })).toMatchObject({ eggs: [], seenTips: [] });
+    expect(normalizeProgress({ eggs: [1, null, "tower.mug", "tower.mug", {}] }).eggs).toEqual(["tower.mug"]);
+    expect(normalizeProgress({ eggs: ["tower.mug", "spire.clock"] }).eggs).toEqual(["tower.mug", "spire.clock"]);
+  });
+
+  it("saves a secret once: the second find gives the same state", () => {
+    const s0 = createProgress();
+    const s1 = foundEgg(s0, "depot.chicken");
+    expect(s0.eggs).toEqual([]);
+    expect(s1.eggs).toEqual(["depot.chicken"]);
+    const s2 = foundEgg(s1, "depot.chicken");
+    expect(s2).toBe(s1);
+    expect(s2).toEqual(s1);
+  });
+
+  it("saves a tip once", () => {
+    const s1 = seenTip(createProgress(), "tip.tower");
+    expect(s1.seenTips).toEqual(["tip.tower"]);
+    expect(seenTip(s1, "tip.tower")).toBe(s1);
+  });
+
+  it("keeps secrets and tips through a match result", () => {
+    let s = foundEgg(createProgress(), "tower.mug");
+    s = seenTip(s, "tip.tower");
+    const r = recordMatch(s, win(), DAY);
+    expect(r.state.eggs).toEqual(["tower.mug"]);
+    expect(r.state.seenTips).toEqual(["tip.tower"]);
+    expect(r.summary.earned).toBeGreaterThan(0);
   });
 });
