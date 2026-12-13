@@ -498,7 +498,7 @@ existing test files only.
 - check: Playwright from a scratch folder (no package.json change), frozen clock, seeded saves; renders Home (4 states) and Settings (rest, reset, privacy, about) at 3 sizes + 700x330 smoke; checks for type floor, string count, filled-accent count, accent share and grid; design and copy lint with a passing self-test; "before" PNGs of today's Home.
 
 ## T-95 WP-3a Home
-- status: todo
+- status: done (round 2 clean; option 2; rig 172 per direction v1.1)
 - depends: T-93 (kit API), T-94 (rig), A-57 (owner's layout pick; default option 2)
 - owns: `src/scenes/MenuScene.js`, `tests/menuLayout.test.js`
 - risk: normal
@@ -506,7 +506,7 @@ existing test files only.
 - check: layout test matches every rect of direction 5.1 within 0.5 px and the touch, gap and grid rules; `npm test`, build; lint 0 on MenuScene; 4 states x 3 sizes; at most 25 strings; accent share at most 7% outside the stage with PLAY at least 85% of it.
 
 ## T-96 WP-3b Settings
-- status: todo
+- status: done (round 1 clean)
 - depends: T-93 (kit), T-92 (settings keys, haptics), T-94 (rig)
 - owns: `src/scenes/SettingsScene.js` (after T-92), `src/config/progress.js`, `tests/progress.test.js`, `tests/settings.test.js` (after T-92, layout cases)
 - risk: normal
@@ -519,6 +519,6 @@ existing test files only.
 - owns: `src/core/Game.js`, `src/config/constants.js`, `src/scenes/GameOverScene.js`, `src/audio/MusicManager.js`, `tests/gameCore.test.js`, `DESIGN.md`, `docs/ARCHITECTURE.md`
 - risk: wide (scene switching)
 - proves: A-90, A-91
-- check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more. From T-93/T-94 handoffs: npm scripts `lint:design`, `lint:design:self-test`, `render:self-test`; cut-out inset clamp (direction 2.3) needs a platform inset source.
+- check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more. From T-93/T-94 handoffs: npm scripts `lint:design`, `lint:design:self-test`, `render:self-test`; keyboard focus (moveFocus/pressFocused) on Settings like Home; cut-out inset clamp (direction 2.3) needs a platform inset source.
 
 # Phase 8 cutover: PR into `main_2` on the owner's yes

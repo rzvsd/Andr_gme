@@ -167,3 +167,204 @@ describe("settings hardening", () => {
     vi.doUnmock("@capacitor/haptics");
   });
 });
+
+// Settings screen (harness/DESIGN-DIRECTION.md 5.2, 5.3): the layout table, the dialogs and what each control does.
+describe("settings screen", () => {
+  const R = (x, y, width, height) => ({ x, y, width, height });
+  const near = (a, b) => Math.abs(a - b) <= 0.5;
+  const sameRect = (a, b) => near(a.x, b.x) && near(a.y, b.y) && near(a.width, b.width) && near(a.height, b.height);
+  const PROGRESS_KEY = "bullet-dodge-arena:progress_v1";
+
+  function fakeGame() {
+    return {
+      viewWidth: 844,
+      viewHeight: 390,
+      switchScene: vi.fn(),
+      audioManager: { setEnabled: vi.fn() },
+      musicManager: { setEnabled: vi.fn() },
+      eventBus: { emit: vi.fn() },
+    };
+  }
+
+  async function enterSettings(progress) {
+    if (progress) localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    const { loadSettings } = await import("../src/config/settings.js");
+    loadSettings({ systemReduce: false });
+    const { SettingsScene } = await import("../src/scenes/SettingsScene.js");
+    const scene = new SettingsScene();
+    const game = fakeGame();
+    scene.onEnter(game);
+    // Screen controls, or the open dialog's buttons and scrim (the kit's hit list).
+    const control = (id) => scene.hitList().find((c) => c.id === id) ?? scene.controls.find((c) => c.id === id);
+    return { scene, game, control };
+  }
+
+  beforeEach(() => {
+    vi.resetModules();
+    globalThis.localStorage = createStorageMock();
+  });
+
+  it("lays out every rect of direction 5.2 within 0.5 px, LEFT-HANDED hidden", async () => {
+    const { buildSettingsLayout, SHOW_LEFT_HANDED } = await import("../src/scenes/SettingsScene.js");
+    const L = buildSettingsLayout();
+    expect(SHOW_LEFT_HANDED).toBe(false);
+    const want = {
+      back: R(48, 20, 112, 56),
+      sound: R(48, 96, 384, 56),
+      music: R(48, 164, 384, 56),
+      vibration: R(48, 232, 384, 56),
+      reduce: R(456, 96, 384, 56),
+      tutorial: R(456, 164, 384, 56),
+      reset: R(48, 328, 384, 56),
+      privacy: R(456, 328, 180, 56),
+      about: R(660, 328, 180, 56),
+    };
+    const got = { back: L.back, reset: L.reset, privacy: L.privacy, about: L.about };
+    for (const r of L.rows) got[r.id] = r.touch;
+    expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
+    for (const [id, r] of Object.entries(want)) expect(sameRect(got[id], r), `${id} ${JSON.stringify(got[id])}`).toBe(true);
+    expect(near(L.title.x, 184) && near(L.title.y, 48)).toBe(true);
+    expect(L.rows.map((r) => r.text)).toEqual(["SOUND EFFECTS", "MUSIC", "VIBRATION", "REDUCE FLASHING", "REPLAY TUTORIAL"]);
+
+    const left = buildSettingsLayout({ showLeftHanded: true }).rows.find((r) => r.id === "left");
+    expect(left).toMatchObject({ text: "LEFT-HANDED", key: "leftHanded", hands: true });
+    expect(sameRect(left.touch, R(456, 232, 384, 56))).toBe(true);
+  });
+
+  it("keeps the touch, gap and grid rules (principles 6 and 7)", async () => {
+    const { buildSettingsLayout } = await import("../src/scenes/SettingsScene.js");
+    const { GRID, HIT, colX } = await import("../src/theme/tokens.js");
+    const L = buildSettingsLayout({ showLeftHanded: true });
+    const rects = [L.back, ...L.rows.map((r) => r.touch), L.reset, L.privacy, L.about];
+    const starts = Array.from({ length: 12 }, (_, n) => colX(n));
+    for (const r of rects) {
+      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(HIT.touch);
+      expect(r.x).toBeGreaterThanOrEqual(GRID.left);
+      expect(r.x + r.width).toBeLessThanOrEqual(GRID.right);
+      expect(starts).toContain(r.x);
+      expect(starts.map((s) => s + GRID.col)).toContain(r.x + r.width);
+      expect(r.y % 4).toBe(0);
+      expect((r.y + r.height) % 4).toBe(0);
+      const inBand = r.y >= GRID.bandTop && r.y + r.height <= GRID.bandBottom;
+      const inContent = r.y >= GRID.top && r.y + r.height <= GRID.bottom;
+      expect(inBand || inContent).toBe(true);
+    }
+    for (let i = 0; i < rects.length; i += 1) {
+      for (let j = i + 1; j < rects.length; j += 1) {
+        const a = rects[i];
+        const b = rects[j];
+        const gap = Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
+        expect(gap).toBeGreaterThanOrEqual(HIT.touchGap);
+      }
+    }
+    // Stacked rows exactly GRID.row apart; the bottom line 40 under the rows (the one named exception).
+    for (const x of [colX(0), colX(6)]) {
+      const col = L.rows.map((r) => r.touch).filter((r) => r.x === x).sort((a, b) => a.y - b.y);
+      col.slice(1).forEach((r, i) => expect(r.y - (col[i].y + col[i].height)).toBe(GRID.row));
+      expect(L.reset.y - (col[col.length - 1].y + col[col.length - 1].height)).toBe(40);
+    }
+    expect(L.reset.y + L.reset.height).toBe(GRID.bottom);
+  });
+
+  it("places the reset, privacy and about dialogs as direction 5.2 and 5.3", async () => {
+    const { dialogLayout } = await import("../src/ui/uiKit.js");
+    const { resetDialogSpec, privacyDialogSpec, aboutDialogSpec } = await import("../src/scenes/SettingsScene.js");
+    const spec = resetDialogSpec({ stars: 34, unlocked: ["a", "b", "c", "d", "e"], dayCount: 12 });
+    const reset = dialogLayout(spec);
+    expect(spec.title).toBe("START OVER?");
+    expect(spec.lines.map((l) => l.text)).toEqual(["You lose 34 stars, 5 unlocks and 12 days.", "Settings stay. This cannot be undone."]);
+    expect(sameRect(reset.panel, R(184, 96, 520, 264))).toBe(true);
+    expect(reset.title).toEqual({ x: 216, y: 144 });
+    expect(reset.body).toEqual([{ x: 216, y: 196 }, { x: 216, y: 222 }]);
+    const [resetBtn, keepBtn] = reset.buttons;
+    expect([resetBtn.text, resetBtn.kind, keepBtn.text, keepBtn.kind]).toEqual(["RESET", "outline", "KEEP PROGRESS", "primary"]);
+    expect(sameRect(resetBtn.touch, R(216, 264, 128, 64)) && sameRect(keepBtn.touch, R(356, 264, 316, 64))).toBe(true);
+    expect(spec.safeId).toBe(keepBtn.id);
+    expect(resetDialogSpec({ stars: 1, unlocked: ["a"], dayCount: 1 }).lines[0].text).toBe("You lose 1 star, 1 unlock and 1 day.");
+
+    for (const [s, title] of [[privacyDialogSpec(), "PRIVACY"], [aboutDialogSpec("1.0.0"), "ABOUT"]]) {
+      const d = dialogLayout(s);
+      expect(s.title).toBe(title);
+      expect(sameRect(d.panel, R(184, 76, 520, 308))).toBe(true);
+      expect(d.buttons.map((b) => [b.text, b.kind])).toEqual([["CLOSE", "primary"]]);
+      expect(sameRect(d.buttons[0].touch, R(492, 288, 180, 64))).toBe(true);
+      expect(s.lines.length).toBeLessThanOrEqual(4);
+      for (const l of s.lines) expect(l.text.length).toBeLessThanOrEqual(44);
+    }
+    expect(privacyDialogSpec().lines.map((l) => l.text)).toEqual([
+      "No ads, and nothing to buy.",
+      "No account. The game collects nothing.",
+      "Your progress is saved on this phone only.",
+      "Share sends only the result text you see.",
+    ]);
+    expect(aboutDialogSpec("1.0.0").lines[0].text).toBe("Blind Duel 1.0.0.");
+  });
+
+  it("applies and saves each toggle at once, with its side effect", async () => {
+    const { scene, game, control } = await enterSettings();
+    const { getSettings } = await import("../src/config/settings.js");
+    const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY));
+
+    control("sound").onPress(game);
+    expect(game.audioManager.setEnabled).toHaveBeenLastCalledWith(false);
+    control("music").onPress(game);
+    expect(game.musicManager.setEnabled).toHaveBeenLastCalledWith(false);
+    control("vibration").onPress(game);
+    expect(stored()).toMatchObject({ soundEnabled: false, musicEnabled: false, vibration: false, reduceFlashing: null });
+    control("reduce").onPress(game);
+    expect(stored().reduceFlashing).toBe(true);
+    expect(getSettings()).toMatchObject({ soundEnabled: false, musicEnabled: false, vibration: false, reduceFlashing: true });
+    control("sound").onPress(game);
+    expect(game.audioManager.setEnabled).toHaveBeenLastCalledWith(true);
+    expect(scene.controls.find((c) => c.id === "left")).toBeUndefined();
+
+    // A reload reads the same values (principle 14).
+    vi.resetModules();
+    const { loadSettings } = await import("../src/config/settings.js");
+    expect(loadSettings({ systemReduce: false })).toMatchObject({ soundEnabled: true, musicEnabled: false, vibration: false, reduceFlashing: true });
+  });
+
+  it("disables RESET PROGRESS on a fresh save", async () => {
+    const { control } = await enterSettings();
+    expect(control("reset").disabled).toBe(true);
+    const played = await enterSettings({ stars: 3, matches: 1, tutorialDone: true, unlocked: [] });
+    expect(played.control("reset").disabled).toBe(false);
+  });
+
+  it("closes each dialog on back with the safe answer, and resets only on RESET", async () => {
+    const save = { stars: 27, matches: 14, tutorialDone: true, unlocked: ["hat:beanie"], dayCount: 6 };
+    const { scene, game, control } = await enterSettings(save);
+    localStorage.setItem("bullet-dodge-arena:settings", JSON.stringify({ musicEnabled: false }));
+    const before = localStorage.getItem(PROGRESS_KEY);
+
+    expect(scene.onBack(game)).toBe(false); // no dialog: the router goes Home
+    for (const id of ["privacy", "about", "reset"]) {
+      control(id).onPress(game);
+      expect(scene.dialogOpen).toBe(true);
+      expect(scene.onBack(game)).toBe(true);
+      expect(scene.dialogOpen).toBe(false);
+      scene.resetKitState(); // skip the 150 ms close fade, which takes no taps
+    }
+    expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
+    expect(game.switchScene).not.toHaveBeenCalled();
+
+    // A scrim tap also keeps the progress.
+    control("reset").onPress(game);
+    control("dialog:scrim").onPress(game);
+    expect(localStorage.getItem(PROGRESS_KEY)).toBe(before);
+
+    scene.resetKitState();
+    control("reset").onPress(game);
+    control("reset:confirm").onPress(game);
+    expect(localStorage.getItem(PROGRESS_KEY)).toBeNull();
+    expect(localStorage.getItem("bullet-dodge-arena:settings")).toBe(JSON.stringify({ musicEnabled: false }));
+    expect(game.switchScene).toHaveBeenCalledWith("menu");
+  });
+
+  it("REPLAY TUTORIAL clears tutorialDone and starts a match", async () => {
+    const { game, control } = await enterSettings({ stars: 27, matches: 14, tutorialDone: true });
+    control("tutorial").onPress(game);
+    expect(JSON.parse(localStorage.getItem(PROGRESS_KEY))).toMatchObject({ stars: 27, matches: 14, tutorialDone: false });
+    expect(game.switchScene).toHaveBeenCalledWith("versus");
+  });
+});

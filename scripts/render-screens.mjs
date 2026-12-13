@@ -169,7 +169,7 @@ export function checkWidth(log, controls) {
     checked += 1;
     if (owner.edge) edge += 1;
     let limit = right(owner.rect) - owner.pad;
-    const track = e.kind === "toggle" || owner.edge ? null : tracks.find((t) => contains(owner.rect, t) && !sameRect(owner.rect, t));
+    const track = e.kind !== "row" || owner.edge ? null : tracks.find((t) => contains(owner.rect, t) && !sameRect(owner.rect, t));
     if (track) limit = Math.min(limit, track.x - PAD);
     if (e.rect.x < owner.rect.x + owner.pad - TOL || right(e.rect) > limit + TOL) {
       bad.push(`"${e.text}" ${fmt(e.rect)} in ${owner.edge ? "content edges " : ""}${fmt(owner.rect)} pad ${owner.pad}${track ? `, ends by ${limit} (toggle)` : ""}`);
@@ -497,7 +497,7 @@ export function selfTest() {
   check("overlap: crossing fails", !checkOverlap([t("A", 12, { rect: R(0, 0, 10, 10) }), t("B", 12, { rect: R(5, 5, 10, 10) })]).ok);
   check("copy: 4-word caps label fails", !checkCopy([t("TAP HERE TO PLAY", 12)], [], false).ok);
   const playR = R(592, 296, 248, 88);
-  check("copy: goal label and PLAY sub line pass", checkCopy([t("WIN A ROUND UNHIT", 12), t("PLAY", 32, { kind: "primary", owner: playR }), t("ROOKIE · FIRST TO 3 WINS", 12, { kind: "sub", owner: playR })], [], false).ok);
+  check("copy: goal label and PLAY sub line pass", checkCopy([t("WIN A ROUND, NO HITS", 12), t("PLAY", 32, { kind: "primary", owner: playR }), t("ROOKIE · FIRST TO 3 WINS", 12, { kind: "sub", owner: playR })], [], false).ok);
   check("copy: a secondary sub line of 4 words fails", !checkCopy([t("DAILY", 16, { kind: "secondary", owner: R(388, 296, 180, 88) }), t("PLAYED TODAY, BACK TOMORROW", 12, { kind: "sub", owner: R(388, 296, 180, 88) }), t("PLAY", 32, { kind: "primary", owner: playR })], [], false).ok);
 
   // Accent: a 891x411 view at 1x, mint #5ef0b8 painted into rects.
