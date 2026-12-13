@@ -6,10 +6,10 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Updated:** 2026-12-11
 - **Mode:** swarm
 - **Swarm state:** running
-- **Phase:** 1 (build): direction v1.0 done (`harness/DESIGN-DIRECTION-MAPS.md`); T-103 wave 0 next; frame baseline in `harness/evidence/T-103/baseline.json`
+- **Phase:** 1 (build): direction v1.0 done (`harness/DESIGN-DIRECTION-MAPS.md`); T-103 wave 0 done (13cb97c); wave 1 T-104..T-107 running; frame baseline in `harness/evidence/T-103/baseline.json`
 - **Integration branch:** `claude/project-thread-rmr32w` (the only pushed branch; phase and WP branches are local)
 - **Base commit:** b1386fd
-- **Run id:** none
+- **Run id:** wf_e6000b9c-a31 (wave 1; wave 0 was wf_14e186b7-5b0)
 - **Phase 8 (2026-12-11, swarm, owner: maps 1, 2 and 3 with own backgrounds, arms, surprises, easter eggs; the fight stays dark):** plan in `harness/PRD.md` Phase 8, tasks from T-100.
 - **Current task:** T-56 launch readiness (doing): the Android build on API 36 waits for CI and the owner PC.
 - **Phase 7 (2026-12-09, owner: "u decide", make it launch ready):** brief `harness/design/come-back-loop.md`. Built T-49..T-55: progress save, Star Road, bot ranks ROOKIE..LEGEND, maps TOWER/DEPOT/SPIRE, replay after each knockout, new Home, Locker and Result, Daily Duel with share card, 3 daily goals, first to 3. Tests 161 pass, build passes. Store kit: `docs/STORE.md`, `docs/PRIVACY.md`, `docs/store/`. Branch `claude/project-thread-puxozh` (from main_2), PR into main_2.
@@ -31,4 +31,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
-- **Next action:** run T-103 (wave 0) with the swarm workflow, then T-104..T-107 in parallel, then T-108.
+- **Next action:** read the wave 1 result (run wf_e6000b9c-a31), commit the clean WPs, then T-108 integration and the panel.
