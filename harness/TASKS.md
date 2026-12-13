@@ -514,9 +514,9 @@ existing test files only.
 - check: `buildSettingsLayout()` per direction 5.2; privacy, about and reset dialogs; back closes a dialog with the safe answer; `resetProgress` keeps settings; REPLAY TUTORIAL starts the tutorial match; LEFT-HANDED row hidden (`SHOW_LEFT_HANDED = false`) until the maps thread lands T-108. `npm test`, build, lint 0; renders at 3 sizes, including the reset, privacy and about dialog states of the rig (moved from T-94); browser: each toggle survives a reload.
 
 ## T-97 WP-INT Integration and phase panel
-- status: todo
+- status: done for the build (round-5 cap on 3 non-code blockers, closed by orchestrator, evidence/T-97/report.md Try 6); phase panel next; phone fps unproven, inset clamp open
 - depends: T-95 (Home), T-96 (Settings)
-- owns: `src/core/Game.js`, `src/config/constants.js`, `src/scenes/GameOverScene.js`, `src/audio/MusicManager.js`, `tests/gameCore.test.js`, `DESIGN.md`, `docs/ARCHITECTURE.md`
+- owns: `src/core/Game.js`, `src/config/constants.js`, `src/scenes/GameOverScene.js`, `src/audio/MusicManager.js`, `tests/gameCore.test.js`, `DESIGN.md`, `docs/ARCHITECTURE.md`, `package.json` (scripts only, from T-94), `src/scenes/SettingsScene.js` (keyboard focus only, after T-96)
 - risk: wide (scene switching)
 - proves: A-90, A-91
 - check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more. From T-93/T-94 handoffs: npm scripts `lint:design`, `lint:design:self-test`, `render:self-test`; keyboard focus (moveFocus/pressFocused) on Settings like Home; cut-out inset clamp (direction 2.3) needs a platform inset source.

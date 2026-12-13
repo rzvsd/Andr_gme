@@ -5,6 +5,15 @@ import {
   CANVAS_BACKGROUND_COLOR,
   FIXED_UPS,
 } from "../config/constants.js";
+import { getSettings } from "../config/settings.js";
+import { COLORS, EASE, MOTION } from "../theme/tokens.js";
+
+// The fighter canvas (versusHeroLayer.js HERO_CANVAS_ID; not imported here, it pulls in Three.js).
+const HERO_CANVAS_ID = "hero-canvas";
+const clockMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+// fadeStartMs after a switch, before the new scene's first frame: the fade clock starts on that frame, so a slow
+// first frame (a match loading) does not use up the fade.
+const FADE_PENDING = -1;
 
 export class Game {
   constructor(canvas) {
@@ -42,6 +51,11 @@ export class Game {
     this.currentSceneName = null;
     this.currentScene = null;
     this.sceneData = {};
+    // Scene fade (DESIGN-DIRECTION.md 4): start time of the running fade-in, FADE_PENDING until the new scene's
+    // first frame, else null; the last opacity written
+    // to the fighter canvas ("" = its CSS default, fully shown).
+    this.fadeStartMs = null;
+    this.heroOpacity = "";
     this.debugOverlayVisible = false;
     // Dev FPS overlay (A-08): on with ?fps=1 or a triple tap in the top-left corner.
     this.fpsOverlayVisible = false;
@@ -86,6 +100,8 @@ export class Game {
 
     this.currentSceneName = name;
     this.currentScene = nextScene;
+    // The switch itself stays synchronous; only the first frames of the new scene fade in (renderSceneFade).
+    this.fadeStartMs = FADE_PENDING;
 
     if (nextScene && typeof nextScene.onEnter === "function") {
       const maybePromise = nextScene.onEnter(this, transition);
@@ -271,6 +287,7 @@ export class Game {
     if (this.currentScene && typeof this.currentScene.render === "function") {
       this.currentScene.render(this.ctx, interpolationAlpha, this);
     }
+    this.renderSceneFade();
 
     if (this.debugOverlayVisible) {
       this.renderDebugOverlay();
@@ -278,6 +295,44 @@ export class Game {
     if (this.fpsOverlayVisible) {
       this.renderFpsOverlay();
     }
+  }
+
+  // Alpha of the black overlay this frame: 1 to 0 over MOTION.fadeMs (outQuad) from the new scene's first frame,
+  // else 0.
+  // REDUCE FLASHING on is a cut; it is read here, at the moment of use, so a change in Settings counts at once.
+  sceneFadeAlpha(now = clockMs()) {
+    if (this.fadeStartMs == null) return 0;
+    if (this.fadeStartMs === FADE_PENDING) this.fadeStartMs = now;
+    const t = (now - this.fadeStartMs) / MOTION.fadeMs;
+    if (t >= 1 || getSettings().reduceFlashing) {
+      this.fadeStartMs = null;
+      return 0;
+    }
+    return 1 - EASE.outQuad(t);
+  }
+
+  // Drawn after the scene, under the dev overlays. The fighter canvas sits over this canvas, so it fades in with
+  // the same curve through its CSS opacity (1 - overlay alpha).
+  renderSceneFade() {
+    const alpha = this.sceneFadeAlpha();
+    this.setHeroOpacity(1 - alpha);
+    if (alpha <= 0) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, this.viewWidth, this.viewHeight);
+    ctx.restore();
+  }
+
+  // Writes the style only when the value changes, so a frame at rest touches no DOM.
+  setHeroOpacity(opacity) {
+    const value = opacity >= 1 ? "" : String(Math.max(0, Math.round(opacity * 1000) / 1000));
+    if (value === this.heroOpacity) return;
+    this.heroOpacity = value;
+    const canvas = typeof document !== "undefined" ? document.getElementById?.(HERO_CANVAS_ID) : null;
+    if (canvas?.style) canvas.style.opacity = value;
   }
 
   trackFps(nowMs) {

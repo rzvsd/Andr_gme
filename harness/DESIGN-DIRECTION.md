@@ -260,6 +260,7 @@ with the toggle), speaker (match HUD only).
 | Chip select | Stroke and fill change 150 ms outQuad | fadeMs | Same (colour only) |
 | Locked tap | 3 px horizontal shake, 150 ms, 2 cycles | fadeMs | Stroke turns `lineStrong` for 150 ms, no shake |
 | Dialog | Scrim fades 150; panel fades and rises 8 px over 250 outQuart; closes with a 150 fade | baseMs, fadeMs, risePx | Fades only |
+| Result enter (v1.1) | Old Result timing kept: breakdown rows fade in `fadeMs` apart (`baseMs` each, outQuad), the rank line as the next step; road bar fills after `slowMs` over `slowMs` (inOutCubic); unlock card at `slowMs` x 2. Input guard 0.8 s (`RESULT_INPUT_GUARD_SECONDS`, not motion) | fadeMs, baseMs, slowMs | Everything shows at once |
 | COPIED | SHARE label swaps to check + COPIED for 2000 ms, then back | holdMs | Same |
 | Music on Home | On the first music start of a session, the music gain ramps from 0 over 1000 ms (constant in `MusicManager.js`; audio, not UI motion) | | Same |
 

@@ -1,20 +1,32 @@
 import { BOT_RANKS, dailyFor, dayKey, loadProgress, roadProgress, shareText } from "../config/progress.js";
-import { ScreenBase, bar, label, panel, rect, star } from "../ui/uiKit.js";
+import { getSettings } from "../config/settings.js";
+import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
+import { ScreenBase, panel, rect, star } from "../ui/uiKit.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
-import { COLORS, withAlpha } from "../theme/tokens.js";
+import * as haptics from "../platform/haptics.js";
+import { COLORS, EASE, MOTION, RADII, TYPE } from "../theme/tokens.js";
 
 // Result: who won, the stars this match earned, the Star Road filling up, anything new it unlocked, and how the
 // bot rank moved. REMATCH is the main action; after the Daily Duel it is SHARE.
+// Kit parts (DESIGN-DIRECTION.md 5.5): the primary and secondary buttons, kit labels at real px (no size 11 or 13),
+// COPIED in place of SHARE, the kit progress bar. The rest keeps the old Result look: team colours, the d0 title,
+// the spotlight, the two panels, and its timing: rows MOTION.fadeMs apart, the road fill after MOTION.slowMs (the old
+// 0.15 s and 0.4 s). Gone on purpose: the raw-blur glows on the win title and the unlock card (the lint bans a raw
+// blur; the kit keeps glow for the primary only).
 
 const FIGHTER = { x: 150, feetY: 292, rig: 150 };
-const FILL_SECONDS = 1.1;
-// A finger still hammering SHOOT when the match ends must not press a button here.
-const INPUT_GUARD_SECONDS = 0.8;
+const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+// Panel text rows, from the panel top (design px).
+const ROWS = Object.freeze({ head: 20, first: 48, pitch: 24, rank: 140, nextKind: 76, nextName: 98, toGo: 124, done: 80 });
+const UNLOCK = Object.freeze({ inset: 12, top: 62, height: 82, pad: 14, kind: 20, name: 46, hint: 68 });
 
 export function buildResultLayout(daily) {
   return {
-    title: { x: 300, y: 70 },
+    // The d0 title sits 10 higher than before and the score line 7, so at 800x360 (type at real px) the score
+    // line has clear space to the title and to the STARS panel.
+    title: { x: 300, y: 60 },
+    score: { x: 302, y: 101 },
     stars: rect(300, 120, 300, 156),
     road: rect(616, 120, 235, 156),
     primary: rect(300, 300, 300, 64),
@@ -24,6 +36,27 @@ export function buildResultLayout(daily) {
 }
 
 export class GameOverScene extends ScreenBase {
+  constructor() {
+    super();
+    // Tab and the arrows move the kit focus; Enter and Space press the focused control (the main action when
+    // nothing has focus); Escape goes to Home.
+    this.onKeyDown = (event) => {
+      // A key still held from the match repeats; only a fresh press counts.
+      if (event.repeat || this.t < RESULT_INPUT_GUARD_SECONDS) return;
+      if (event.code === "Tab" || event.code.startsWith("Arrow")) {
+        const back = (event.code === "Tab" && event.shiftKey) || event.code === "ArrowLeft" || event.code === "ArrowUp";
+        this.moveFocus(back ? -1 : 1);
+        event.preventDefault?.();
+      } else if (event.code === "Enter" || event.code === "Space") {
+        this.focusId ??= this.controls[0].id;
+        this.pressFocused(this.game);
+        event.preventDefault?.();
+      } else if (event.code === "Escape") {
+        this.game?.switchScene?.("menu");
+      }
+    };
+  }
+
   onEnter(game, transition) {
     this.enterBase(game);
     const payload = transition?.payload ?? transition ?? {};
@@ -31,34 +64,32 @@ export class GameOverScene extends ScreenBase {
     this.summary = payload.progress ?? null;
     this.progress = loadProgress();
     this.daily = Boolean(payload.daily);
-    this.t = 0;
-    this.toast = null;
+    this.won = Boolean(this.summary?.won ?? payload.versus?.winnerIndex === 0);
+    this.t = 0; // dt clock, for the input guard
+    this.visit = {}; // a share that resolves after the player left this Result must not mark the next one
+    this.enterAtMs = nowMs(); // animation clock, read in render
     this.box = buildResultLayout(this.daily);
     const box = this.box;
+    const menu = { id: "menu", touch: box.secondary, onPress: (g) => g?.switchScene?.("menu") };
     this.controls = this.daily
-      ? [
-          { id: "share", rect: box.primary, kind: "primary", onPress: () => this.share() },
-          { id: "menu", rect: box.secondary, onPress: (g) => g?.switchScene?.("menu") },
-        ]
-      : [
-          { id: "rematch", rect: box.primary, kind: "primary", onPress: (g) => this.rematch(g) },
-          { id: "menu", rect: box.secondary, onPress: (g) => g?.switchScene?.("menu") },
-        ];
-    this.onKeyDown = (event) => {
-      if (this.t < INPUT_GUARD_SECONDS) return;
-      if (event.code === "Enter" || event.code === "Space") this.controls[0].onPress(this.game);
-      else if (event.code === "Escape") this.game?.switchScene?.("menu");
-    };
-    window.addEventListener("keydown", this.onKeyDown);
+      ? [{ id: "share", kind: "primary", touch: box.primary, onPress: () => this.share() }, menu]
+      : [{ id: "rematch", kind: "primary", touch: box.primary, onPress: (g) => this.rematch(g) }, menu];
+    if (this.won) haptics.win();
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
   onExit() {
-    window.removeEventListener("keydown", this.onKeyDown);
+    globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.exitBase();
   }
 
+  // Android Back waits out the same input guard as Escape and taps.
+  onBack() {
+    return this.t < RESULT_INPUT_GUARD_SECONDS;
+  }
+
   handlePointerDown(pointer) {
-    if (this.t < INPUT_GUARD_SECONDS) return true;
+    if (this.t < RESULT_INPUT_GUARD_SECONDS) return true;
     return super.handlePointerDown(pointer);
   }
 
@@ -68,24 +99,26 @@ export class GameOverScene extends ScreenBase {
   }
 
   async share() {
+    const visit = this.visit;
     const p = loadProgress();
     const result = await shareCard(shareText(p, dailyFor(p.daily.day ?? dayKey())));
-    if (result === "copied") this.toast = { text: "COPIED. PASTE IT TO A FRIEND", t: 2.5 };
+    if (result === "copied" && visit === this.visit && this.game) this.markCopied("share");
   }
 
   update(dt) {
     this.tickPress(dt);
     this.t += Math.max(0, Number(dt) || 0);
-    if (this.toast) {
-      this.toast.t -= dt;
-      if (this.toast.t <= 0) this.toast = null;
-    }
+  }
+
+  // Milliseconds since the scene opened, from performance.now() so animations step at the display rate.
+  get ms() {
+    return nowMs() - this.enterAtMs;
   }
 
   render(ctx, _alpha, game) {
     const s = this.summary;
     const box = this.box;
-    const won = Boolean(s?.won ?? this.result?.versus?.winnerIndex === 0);
+    const won = this.won;
     const stats = this.result?.stats ?? {};
     const c = (id) => this.controls.find((x) => x.id === id);
     this.beginBox(ctx);
@@ -94,32 +127,21 @@ export class GameOverScene extends ScreenBase {
     this.spotlight(ctx, FIGHTER.x, FIGHTER.feetY, FIGHTER.rig, won ? COLORS.p1 : COLORS.dim, won ? 0.18 : 0.08);
 
     // Title and score.
-    ctx.save();
-    if (won) {
-      ctx.shadowColor = COLORS.p1Glow;
-      ctx.shadowBlur = 24;
-    }
-    label(ctx, won ? "YOU WIN" : "BOT WINS", box.title.x, box.title.y, { size: 56, display: true, color: won ? COLORS.p1 : COLORS.p2 });
-    ctx.restore();
+    this.kitLabel(ctx, won ? "YOU WIN" : "BOT WINS", box.title.x, box.title.y, { size: TYPE.d0, role: "display", color: won ? COLORS.p1 : COLORS.p2 });
     const map = this.result?.map ? itemName("map", this.result.map) : "";
     const rank = Number.isFinite(this.result?.botRank) ? BOT_RANKS[this.result.botRank] : "BOT";
     const head = this.daily ? `DAILY #${dailyFor(dayKey()).number} · ${map}` : `${map} · VS ${rank}`;
-    label(ctx, `${stats.p1Kills ?? 0} - ${stats.p2Kills ?? 0}`, box.title.x + 2, box.title.y + 38, { size: 24, display: true });
-    label(ctx, head, box.title.x + 86, box.title.y + 39, { size: 12, color: COLORS.muted });
+    const scoreW = this.kitLabel(ctx, `${stats.p1Kills ?? 0} \u2013 ${stats.p2Kills ?? 0}`, box.score.x, box.score.y, { size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, head, box.score.x + scoreW + 16, box.score.y, { color: COLORS.muted });
 
     if (s) {
       this.drawStars(ctx, box.stars, s);
       this.drawRoad(ctx, box.road, s);
     }
 
-    if (this.daily) this.button(ctx, c("share"), "SHARE", "YOUR DAILY CARD", "primary");
-    else this.button(ctx, c("rematch"), "REMATCH", s && s.rankTo !== s.rankFrom ? `NEXT: VS ${BOT_RANKS[s.rankTo]}` : `VS ${BOT_RANKS[this.progress.botRank]}`, "primary");
-    this.button(ctx, c("menu"), "MENU");
-
-    if (this.toast) {
-      panel(ctx, rect(300, 262, 300, 30), { fill: withAlpha(COLORS.bg, 0.95), stroke: COLORS.lineStrong, radius: 15 });
-      label(ctx, this.toast.text, 450, 277.5, { size: 11, align: "center" });
-    }
+    if (this.daily) this.primary(ctx, c("share"), "SHARE", { sub: "YOUR DAILY CARD" });
+    else this.primary(ctx, c("rematch"), "REMATCH", { sub: s && s.rankTo !== s.rankFrom ? `NEXT: VS ${BOT_RANKS[s.rankTo]}` : `VS ${BOT_RANKS[this.progress.botRank]}` });
+    this.secondary(ctx, c("menu"), "MENU");
     this.endBox(ctx);
 
     const look = this.result?.playerLook ?? this.progress.equipped.hero;
@@ -128,59 +150,72 @@ export class GameOverScene extends ScreenBase {
     ]);
   }
 
+  // Breakdown rows fade in one after another (MOTION.fadeMs apart, MOTION.baseMs each), then the rank line as the
+  // next step; all at once with REDUCE FLASHING.
   drawStars(ctx, r, s) {
+    const quiet = Boolean(getSettings().reduceFlashing);
+    const fade = (step) => (quiet ? 1 : EASE.outQuad((this.ms - MOTION.fadeMs * step) / MOTION.baseMs));
     panel(ctx, r);
-    label(ctx, "STARS", r.x + 16, r.y + 20, { size: 12, color: COLORS.muted });
-    const shown = s.breakdown.slice(0, 4);
-    shown.forEach((b, i) => {
-      const appear = Math.min(1, Math.max(0, (this.t - 0.15 * i) / 0.25));
-      ctx.globalAlpha = appear;
-      const y = r.y + 48 + i * 24;
-      label(ctx, b.label, r.x + 16, y, { size: 11 });
-      label(ctx, `+${b.stars}`, r.x + r.width - 30, y, { size: 12, color: COLORS.accent, align: "right" });
+    this.kitLabel(ctx, "STARS", r.x + 16, r.y + ROWS.head, { color: COLORS.muted, owner: r });
+    const rows = s.breakdown.slice(0, 4);
+    rows.forEach((b, i) => {
+      ctx.save();
+      ctx.globalAlpha = fade(i);
+      const y = r.y + ROWS.first + i * ROWS.pitch;
+      this.kitLabel(ctx, b.label, r.x + 16, y, { owner: r });
+      this.kitLabel(ctx, `+${b.stars}`, r.x + r.width - 30, y, { color: COLORS.accent, align: "right", owner: r });
       star(ctx, r.x + r.width - 20, y, 5);
-      ctx.globalAlpha = 1;
+      ctx.restore();
     });
     if (s.rankTo !== s.rankFrom) {
       const up = s.rankTo > s.rankFrom;
-      label(ctx, up ? `BOT RANK UP: ${BOT_RANKS[s.rankTo]}` : `BOT RANK DOWN: ${BOT_RANKS[s.rankTo]}`, r.x + 16, r.y + r.height - 16, {
-        size: 11,
+      ctx.save();
+      ctx.globalAlpha = fade(rows.length);
+      this.kitLabel(ctx, `BOT RANK ${up ? "UP" : "DOWN"}: ${BOT_RANKS[s.rankTo]}`, r.x + 16, r.y + ROWS.rank, {
         color: up ? COLORS.p2 : COLORS.muted,
+        owner: r,
       });
+      ctx.restore();
     }
   }
 
+  // The road fills after the rows start: the bar steps over MOTION.slowMs (inOutCubic), the count counts up
+  // (outQuart), as on Home after a match (DESIGN-DIRECTION.md 4). REDUCE FLASHING: the new value at once.
   drawRoad(ctx, r, s) {
+    const quiet = Boolean(getSettings().reduceFlashing);
     panel(ctx, r);
-    const k = Math.min(1, Math.max(0, (this.t - 0.4) / FILL_SECONDS));
-    const ease = 1 - (1 - k) ** 3;
-    const stars = Math.round(s.starsFrom + (s.starsTo - s.starsFrom) * ease);
-    label(ctx, "STAR ROAD", r.x + 16, r.y + 20, { size: 12, color: COLORS.muted });
-    star(ctx, r.x + r.width - 50, r.y + 20, 7);
-    label(ctx, String(stars), r.x + r.width - 16, r.y + 21, { size: 16, display: true, align: "right" });
+    const k = quiet ? 1 : Math.min(1, Math.max(0, (this.ms - MOTION.slowMs) / MOTION.slowMs));
+    const stars = Math.round(s.starsFrom + (s.starsTo - s.starsFrom) * EASE.outQuart(k));
+    const barStars = s.starsFrom + (s.starsTo - s.starsFrom) * EASE.inOutCubic(k);
+    this.kitLabel(ctx, "STAR ROAD", r.x + 16, r.y + ROWS.head, { color: COLORS.muted, owner: r });
+    const count = [{ glyph: "star", r: 7, color: COLORS.accent }, { text: String(stars), size: TYPE.t1, role: "display" }];
+    this.kitLine(ctx, count, r.x + r.width - 16, r.y + ROWS.head, { align: "right", owner: r });
     const road = roadProgress(stars);
-    bar(ctx, rect(r.x + 16, r.y + 40, r.width - 32, 10), road.fraction);
+    this.progressBar(ctx, rect(r.x + 16, r.y + 40, r.width - 32, 10), roadProgress(barStars).fraction);
 
     const fresh = k >= 1 ? s.unlocked : [];
     if (fresh.length) {
-      // The unlock reveal: a light comes on over the new item.
-      const glowT = Math.min(1, (this.t - 0.4 - FILL_SECONDS) / 0.3);
-      const card = rect(r.x + 12, r.y + 62, r.width - 24, 82);
+      // The unlock reveal: the new item's card lights up (MOTION.revealMs; at once with REDUCE FLASHING).
+      const doneAtMs = MOTION.slowMs * 2;
+      const lit = quiet ? 1 : EASE.outQuad((this.ms - doneAtMs) / MOTION.revealMs);
+      const card = rect(r.x + UNLOCK.inset, r.y + UNLOCK.top, r.width - UNLOCK.inset * 2, UNLOCK.height);
+      // The accent stays on NEW <KIND>; an accent stroke means selection (direction 3), so the card takes lineStrong.
       ctx.save();
-      ctx.shadowColor = COLORS.accentGlow;
-      ctx.shadowBlur = 24 * glowT;
-      panel(ctx, card, { fill: withAlpha(COLORS.accent, 0.1 * glowT), stroke: withAlpha(COLORS.accent, glowT), radius: 12, width: 2 });
-      ctx.restore();
+      ctx.globalAlpha = lit;
+      panel(ctx, card, { fill: COLORS.accentSoft, stroke: COLORS.lineStrong, radius: RADII.control, width: 2 });
       const u = fresh[fresh.length - 1];
-      label(ctx, `NEW ${KIND_NAMES[u.kind]}`, card.x + 14, card.y + 20, { size: 11, color: COLORS.accent });
-      label(ctx, itemName(u.kind, u.id), card.x + 14, card.y + 46, { size: 24, display: true });
-      label(ctx, u.kind === "map" ? "PICK IT ON HOME" : "WEAR IT IN THE LOCKER", card.x + 14, card.y + 68, { size: 11, color: COLORS.muted });
+      const x = card.x + UNLOCK.pad;
+      this.kitLabel(ctx, `NEW ${KIND_NAMES[u.kind]}`, x, card.y + UNLOCK.kind, { color: COLORS.accent, owner: card });
+      this.kitLabel(ctx, itemName(u.kind, u.id), x, card.y + UNLOCK.name, { size: TYPE.d2, role: "display", owner: card });
+      this.kitLabel(ctx, u.kind === "map" ? "PICK IT ON HOME" : "WEAR IT IN STYLE", x, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
+      ctx.restore();
     } else if (road.next) {
-      label(ctx, `NEXT: ${KIND_NAMES[road.next.kind]}`, r.x + 16, r.y + 76, { size: 11, color: COLORS.muted });
-      label(ctx, itemName(road.next.kind, road.next.id), r.x + 16, r.y + 98, { size: 16, display: true });
-      label(ctx, `${road.next.stars - stars} ${road.next.stars - stars === 1 ? "STAR" : "STARS"} TO GO`, r.x + 16, r.y + 124, { size: 11, color: COLORS.accent });
+      const left = road.next.stars - stars;
+      this.kitLabel(ctx, `NEXT: ${KIND_NAMES[road.next.kind]}`, r.x + 16, r.y + ROWS.nextKind, { color: COLORS.muted, owner: r });
+      this.kitLabel(ctx, itemName(road.next.kind, road.next.id), r.x + 16, r.y + ROWS.nextName, { size: TYPE.t1, role: "display", owner: r });
+      this.kitLabel(ctx, `${left} ${left === 1 ? "STAR" : "STARS"} TO GO`, r.x + 16, r.y + ROWS.toGo, { color: COLORS.accent, owner: r });
     } else {
-      label(ctx, "ROAD COMPLETE", r.x + 16, r.y + 80, { size: 13 });
+      this.kitLabel(ctx, "ROAD COMPLETE", r.x + 16, r.y + ROWS.done, { size: TYPE.t1, owner: r });
     }
   }
 }

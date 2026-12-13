@@ -24,6 +24,11 @@ const TRACKS = Object.freeze({
   bgm_gameover: { create: (ctx, dest) => createLoopC(ctx, dest, { heartbeat: false }), gain: 1 },
 });
 
+// The first music start of a session ramps in from silence (DESIGN-DIRECTION.md 4, "Music on Home"): the master
+// gain is made with that start and ramps from 0 to the volume. Later starts (scene changes, music switched back
+// on) reuse it at full volume.
+const FIRST_START_FADE_MS = 1000;
+
 const TRACK_ALIASES = Object.freeze({
   menu_bgm: "bgm_menu",
   battle_bgm: "bgm_battle",
@@ -202,7 +207,11 @@ export class MusicManager {
   setVolume(volume) {
     this.volume = clampVolume(volume);
     if (this.masterGain) {
-      this.masterGain.gain.value = this.volume;
+      // Drop the first-start ramp if it still runs, or it pulls the gain back to the old volume.
+      const gain = this.masterGain.gain;
+      const now = this.context?.currentTime ?? 0;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(this.volume, now);
     }
     return this.volume;
   }
@@ -275,7 +284,8 @@ export class MusicManager {
     }
     this.context = ctx;
     this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = this.volume;
+    this.masterGain.gain.setValueAtTime(0, ctx.currentTime);
+    this.masterGain.gain.linearRampToValueAtTime(this.volume, ctx.currentTime + FIRST_START_FADE_MS / 1000);
     this.masterGain.connect(ctx.destination);
     resumeAudioContext(ctx);
     return ctx;
