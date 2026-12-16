@@ -3,7 +3,7 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-09
+- **Updated:** 2026-12-16
 - **Current task:** T-56 launch readiness (doing): the Android build on API 36 waits for CI and the owner PC.
 - **Phase 7 (2026-12-09, owner: "u decide", make it launch ready):** brief `harness/design/come-back-loop.md`. Built T-49..T-55: progress save, Star Road, bot ranks ROOKIE..LEGEND, maps TOWER/DEPOT/SPIRE, replay after each knockout, new Home, Locker and Result, Daily Duel with share card, 3 daily goals, first to 3. Tests 161 pass, build passes. Store kit: `docs/STORE.md`, `docs/PRIVACY.md`, `docs/store/`. Branch `claude/project-thread-puxozh` (from main_2), PR into main_2.
 - **Done today:** T-20 shot limit (3 shots, refill 3 s after the last shot, 3 hits kill, bot included): tests 25 files / 151 pass, build passes, real-scene sim and browser check in `harness/evidence/T-20/`. BUG-037 solved.
@@ -25,11 +25,11 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
 - **Mode:** swarm (Phase C characters, 2026-12-11; the launch work of T-22, T-43 and T-56 runs in other threads in normal mode)
-- **Phase:** C-D direction (T-65 doing: draft `harness/design/character-directions.md`, critics, options page)
+- **Phase:** C-D direction (T-65 doing: options page built, reviewed and published 2026-12-13 at https://claude.ai/artifact/8JVzZWrAGM5QUEyd9Y5HzW; waits for the owner's pick)
 - **Swarm state:** running
 - **Integration branch:** `claude/project-thread-axop0g` (worktree `.claude/worktrees/pensive-leakey-cbb6ce`)
 - **Base commit:** b1386fd
 - **Run id:** none
 - **Greenfield:** no
-- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✱ · options page and owner pick ○ · direction doc ○ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** critics on the directions draft and the options page build (T-65), then the owner's pick.
+- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✱ (asked 2026-12-16, Claude recommends Lantern Folk) · direction doc ○ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
+- **Next action (Phase C):** write the owner's pick in `Decisions`, merge `main_2` (PR 4, PR 5) into this branch, then T-66 direction doc.
