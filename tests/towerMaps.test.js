@@ -1,0 +1,573 @@
+import { describe, expect, it } from "vitest";
+import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
+import { ARMS, COLUMN, bounce, boltEnd, pierce, verticalHit } from "../src/tower/mapArms.js";
+import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState, replayOf, startSurprise, surpriseZones, zoneHit } from "../src/tower/mapEvents.js";
+import { CLOCK_RINGS, HONK_HITS, bellRung, chairTarget, forkliftHit, isPlayerShot, secretZones, zoneTouched } from "../src/tower/eggs.js";
+
+// Jump: speed 12.5 up, gravity 30, run 7 -> about 5.8 units of air run on one level.
+const JUMP_GAP = 5.5;
+
+const segAt = (map, x, y) => map.floors.find((f) => Math.abs(f.y - y) < 0.01 && x >= f.x0 - 0.01 && x <= f.x1 + 0.01);
+
+function graph(map) {
+  const edges = new Map(map.floors.map((f) => [f, new Set()]));
+  for (const l of map.ladders) {
+    const a = segAt(map, l.x, l.y0);
+    const b = segAt(map, l.x, l.y1);
+    if (a && b) {
+      edges.get(a).add(b);
+      edges.get(b).add(a);
+    }
+  }
+  for (const f of map.floors) {
+    for (const x of [f.x0 - 0.8, f.x1 + 0.8]) {
+      if (Math.abs(x) >= map.half) continue;
+      const below = map.floors.filter((g) => g.y < f.y && x >= g.x0 && x <= g.x1).sort((a, b) => b.y - a.y)[0];
+      if (below) edges.get(f).add(below);
+    }
+    for (const g of map.floors) {
+      if (g !== f && g.y === f.y && (Math.abs(g.x0 - f.x1) <= JUMP_GAP || Math.abs(f.x0 - g.x1) <= JUMP_GAP)) edges.get(f).add(g);
+    }
+  }
+  return edges;
+}
+
+function reach(edges, start) {
+  const seen = new Set([start]);
+  const todo = [start];
+  while (todo.length) for (const n of edges.get(todo.pop())) if (!seen.has(n)) (seen.add(n), todo.push(n));
+  return seen;
+}
+
+describe.each(MAP_IDS)("map %s", (id) => {
+  const map = getMap(id);
+
+  it("reaches every floor from every floor", () => {
+    const edges = graph(map);
+    for (const f of map.floors) expect(reach(edges, f).size).toBe(map.floors.length);
+  });
+
+  it("puts every ladder end, spawn, pickup, locker, crate and lamp on a floor", () => {
+    for (const l of map.ladders) {
+      expect(segAt(map, l.x, l.y0), `ladder foot ${l.x},${l.y0}`).toBeTruthy();
+      expect(segAt(map, l.x, l.y1), `ladder top ${l.x},${l.y1}`).toBeTruthy();
+    }
+    for (const pair of map.spawns) for (const s of pair) expect(segAt(map, s.x, s.y), `spawn ${s.x},${s.y}`).toBeTruthy();
+    for (const kind of ["pickups", "lockers", "crates", "lamps"]) {
+      for (const p of map[kind]) expect(segAt(map, p.x, p.y), `${kind} ${p.x},${p.y}`).toBeTruthy();
+    }
+  });
+
+  it("is a mirror image, so both sides are fair", () => {
+    const key = (f) => `${f.y}:${f.x0}:${f.x1}`;
+    const keys = new Set(map.floors.map(key));
+    for (const f of map.floors) expect(keys.has(key({ y: f.y, x0: -f.x1, x1: -f.x0 }))).toBe(true);
+    for (const [a, b] of map.spawns) expect(b.x).toBe(-a.x);
+  });
+
+  it("keeps everything inside the walls and under the ceiling", () => {
+    for (const f of map.floors) expect(Math.max(Math.abs(f.x0), Math.abs(f.x1))).toBeLessThanOrEqual(map.half);
+    for (const l of map.lamps) expect(l.y + map.floorGap).toBeLessThanOrEqual(map.top + 0.01);
+  });
+
+  it("keeps crates off ladders so climbers are never stuck", () => {
+    for (const c of map.crates) {
+      for (const l of map.ladders) {
+        if (Math.abs(l.y0 - c.y) < 0.01) expect(Math.abs(l.x - c.x), `crate ${c.x} ladder ${l.x}`).toBeGreaterThan(1.2);
+      }
+    }
+  });
+});
+
+import { createRecorder, frameAt } from "../src/tower/towerReplay.js";
+
+describe("replay recorder", () => {
+  it("keeps only the last seconds and finds frames by time", () => {
+    const rec = createRecorder(1);
+    for (let i = 0; i < 300; i += 1) rec.push({ dt: 1 / 60, fighters: [[i]], shots: [] });
+    const frames = rec.frames();
+    expect(rec.duration()).toBeLessThanOrEqual(1.0001);
+    expect(frames.length).toBeGreaterThan(55);
+    expect(frames.at(-1).fighters[0][0]).toBe(299);
+    expect(frameAt(frames, 0)).toBe(0);
+    expect(frameAt(frames, 10)).toBe(frames.length - 1);
+  });
+});
+
+import * as THREE from "three";
+import { WEAPONS } from "../src/tower/towerData.js";
+import { lampZoneHit } from "../src/tower/lamps.js";
+import { PRIORITY, chooseSlot, createLightPool } from "../src/tower/lightPool.js";
+
+describe("map weapons and pickups", () => {
+  it("gives every pickup weapon a full row (the SNARE is placed, not fired)", () => {
+    for (const id of MAP_IDS) {
+      for (const p of getMap(id).pickups) {
+        const w = WEAPONS[p.weapon];
+        expect(w, `${id} pickup ${p.weapon}`).toBeDefined();
+        expect(w.uses).toBeGreaterThan(0);
+        if (p.weapon === "trap") continue;
+        for (const key of ["speed", "range", "spread", "pellets", "revealMs"]) expect(Number.isFinite(w[key]), `${p.weapon}.${key}`).toBe(true);
+        expect(w.pellets).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  it("puts each map weapon on its own map as a mirrored pair", () => {
+    for (const [id, weapon] of [["tower", "bouncer"], ["warehouse", "punch"], ["spire", "plumb"]]) {
+      const xs = getMap(id).pickups.filter((p) => p.weapon === weapon).map((p) => p.x).sort((a, b) => a - b);
+      expect(xs.length, `${id} ${weapon}`).toBe(2);
+      expect(xs[0]).toBe(-xs[1]);
+      expect(getMap(id).pickups.some((p) => p.weapon === "wide" && Math.abs(p.x) === Math.abs(xs[0]))).toBe(false);
+    }
+  });
+
+  it("places one firework crate on the DEPOT centre line, on a floor and off ladders", () => {
+    const map = getMap("warehouse");
+    const fireworks = map.crates.filter((c) => c.kind === "firework");
+    expect(fireworks).toEqual([{ x: 0, y: 0, level: 0, stack: 1, kind: "firework" }]);
+    const [c] = fireworks;
+    expect(segAt(map, c.x, c.y)).toBeTruthy();
+    for (const l of map.ladders) if (Math.abs(l.y0 - c.y) < 0.01) expect(Math.abs(l.x - c.x)).toBeGreaterThan(1.2);
+    for (const other of ["tower", "spire"]) expect(getMap(other).crates.some((k) => k.kind)).toBe(false);
+  });
+});
+
+describe("lamp zone", () => {
+  const lamp = { x: 10, y: 4.5 };
+  const gap = 4.5;
+
+  it("wakes on a level shot through the box", () => {
+    expect(lampZoneHit(lamp, 8, 5.6, 8.4, 5.6, gap)).toBe(false);
+    expect(lampZoneHit(lamp, 9.2, 5.6, 9.6, 5.6, gap)).toBe(true);
+  });
+
+  it("wakes on a vertical bolt from the floor below and not one beside it", () => {
+    expect(lampZoneHit(lamp, 10.3, 3.8, 10.3, 4.3, gap)).toBe(false);
+    expect(lampZoneHit(lamp, 10.3, 4.2, 10.3, 4.7, gap)).toBe(true);
+    expect(lampZoneHit(lamp, 10.7, 3, 10.7, 6, gap)).toBe(false);
+  });
+
+  it("does not let a fast WHISPER step over the box", () => {
+    // 36 units/s is 0.6 per step at 60 fps and more on a slow frame: both ends of the step lie outside the box.
+    expect(lampZoneHit(lamp, 9.3, 5.6, 10.9, 5.6, gap)).toBe(true);
+    expect(lampZoneHit(lamp, 8.5, 5.6, 11.5, 5.6, gap)).toBe(true);
+  });
+
+  it("ignores a shot on the wrong floor", () => {
+    expect(lampZoneHit(lamp, 8, 5.6 + gap, 12, 5.6 + gap, gap)).toBe(false);
+    expect(lampZoneHit(lamp, 8, 5.6 - gap, 12, 5.6 - gap, gap)).toBe(false);
+    expect(lampZoneHit(lamp, 8, 7.5, 12, 7.5, gap)).toBe(false);
+  });
+});
+
+describe("light pool", () => {
+  const pointLights = (scene) => scene.children.filter((c) => c.isPointLight).length;
+
+  it("keeps the scene light count after many claims and releases", () => {
+    const scene = new THREE.Scene();
+    const pool = createLightPool(THREE, scene, 4);
+    expect(pointLights(scene)).toBe(4);
+    const handles = [];
+    for (let i = 0; i < 200; i += 1) {
+      handles.push(pool.claim({ x: i, y: 0, intensity: 5, life: (i % 7) * 0.05, priority: 1 + (i % 4) }));
+      if (i % 3 === 0) handles[i >> 1]?.release();
+      pool.update(1 / 60);
+      expect(pointLights(scene)).toBe(4);
+      expect(pool.used()).toBeLessThanOrEqual(4);
+    }
+    pool.releaseAll();
+    expect(pool.used()).toBe(0);
+    expect(scene.children.every((c) => c.parent === scene && c.visible)).toBe(true);
+    expect(scene.children.every((c) => c.intensity === 0)).toBe(true);
+  });
+
+  it("takes a free light first, then a lower priority, then the same priority with the least time left", () => {
+    expect(chooseSlot([{ priority: 4, life: 1 }, null], 1)).toBe(1);
+    expect(chooseSlot([{ priority: 3, life: 1 }, { priority: 1, life: 9 }, { priority: 2, life: 0.1 }], 3)).toBe(1);
+    expect(chooseSlot([{ priority: 3, life: 2 }, { priority: 3, life: 0.5 }], 3)).toBe(1);
+    expect(chooseSlot([{ priority: 4, life: 2 }, { priority: 3, life: 0.5 }], 2)).toBe(-1);
+  });
+
+  it("never lets a flash take a lamp or flare light, and a stolen handle goes dead", () => {
+    const scene = new THREE.Scene();
+    const pool = createLightPool(THREE, scene, 2);
+    const lamp = pool.claim({ priority: PRIORITY.lamp, life: 4 });
+    const flare = pool.claim({ priority: PRIORITY.flare, life: 4 });
+    expect(pool.claim({ priority: PRIORITY.flash, life: 0.1 })).toBe(null);
+    const second = pool.claim({ priority: PRIORITY.flare, life: 4 });
+    expect(second).not.toBe(null);
+    expect(lamp.alive).toBe(false);
+    expect(flare.alive).toBe(true);
+    lamp.release(); // a dead handle does nothing
+    expect(pool.used()).toBe(2);
+  });
+
+  it("fades a light in the last part of its life and frees it at the end", () => {
+    const scene = new THREE.Scene();
+    const pool = createLightPool(THREE, scene, 1);
+    const h = pool.claim({ intensity: 10, life: 2, fade: 1, priority: PRIORITY.lamp });
+    const light = scene.children[0];
+    pool.update(0.5);
+    expect(light.intensity).toBeCloseTo(10);
+    pool.update(1);
+    expect(light.intensity).toBeCloseTo(5);
+    pool.update(0.6);
+    expect(light.intensity).toBe(0);
+    expect(h.alive).toBe(false);
+  });
+});
+
+describe("map weapon rules", () => {
+  const crate = (id, x, y = 0, stack = 1) => ({ id, kind: "crate", x0: x - 0.55, x1: x + 0.55, y0: y, y1: y + stack * 1.1, meshes: [] });
+  const fighter = (team, x, y = 0, weapon = "base") => ({ team, x, y, weapon, facing: 1 });
+  // A small copy of ctx and of the towerWorld.js bullet loop (DD 5 order: move, ARMS.step, the lamp, surprise and
+  // secret hooks unless the rule is "stop", fighter hit, default tests).
+  function makeCtx(mapId, crates = []) {
+    const log = { sparks: [], events: [], sounds: [], bullets: [], frames: 0, hooks: 0 };
+    const ctx = {
+      map: getMap(mapId), crates, log, now: 0,
+      clock: () => ctx.now,
+      spark: (x, y) => log.sparks.push({ x, y }),
+      onEvent: (kind, data) => log.events.push({ kind, ...data }),
+      sound: (x, y, kind) => log.sounds.push({ x, y, kind }),
+      spawnBullet: (f, vx, vy, x, y) => {
+        const b = { owner: f, weapon: f.weapon, x, y, vx, vy, range: WEAPONS[f.weapon].range, gone: 0,
+          mesh: { scale: { set() {} }, position: { x } } };
+        log.bullets.push(b);
+        return b;
+      },
+    };
+    return ctx;
+  }
+  function fly(ctx, b, fighters, dt = 1 / 60) {
+    for (let i = 0; i < 2000; i += 1) {
+      const x0 = b.x, y0 = b.y;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.gone += Math.hypot(b.vx, b.vy) * dt;
+      ctx.log.frames += 1;
+      const arm = ARMS[b.weapon];
+      const rule = arm.step?.(ctx, b, dt, x0, y0);
+      if (rule !== "stop") ctx.log.hooks += 1;
+      if (rule === "stop") return { end: "stop", b };
+      const target = fighters.find((g) => g !== b.owner && (arm.hits ? arm.hits(b, g) : Math.abs(b.x - g.x) < 0.55 && b.y > g.y && b.y < g.y + 1.9));
+      if (target) return { end: "hit", target, b };
+      if (rule === "keep") continue;
+      const blocked = ctx.crates.some((c) => b.x > c.x0 && b.x < c.x1 && b.y > c.y0 && b.y < c.y1);
+      if (blocked) return { end: "crate", b };
+      if (b.gone > b.range || Math.abs(b.x) > ctx.map.half || b.y < -1 || b.y > ctx.map.top + 1) return { end: "range", b };
+    }
+    throw new Error("bullet never ended");
+  }
+
+  it("gives each map weapon a model, its own fire and the DD bot hints", () => {
+    expect(Object.keys(ARMS).sort()).toEqual(["bouncer", "plumb", "punch"]);
+    for (const arm of Object.values(ARMS)) {
+      expect(typeof arm.model).toBe("function");
+      expect(typeof arm.fire).toBe("function");
+      expect(typeof arm.step).toBe("function");
+    }
+    expect(ARMS.bouncer.bot).toEqual({ mode: "aim", maxRange: 34, minRank: 0 });
+    expect(ARMS.punch.bot).toEqual({ mode: "aim", maxRange: 20, minRank: 0 });
+    expect(ARMS.plumb.bot).toEqual({ mode: "vertical", maxRange: 12.5, minRank: 2 });
+  });
+
+  it("bounces a BOUNCER shot once: vx flips and it is pushed out of the crate", () => {
+    const c = crate(0, 10);
+    const b = { x: 9.6, y: 0.8, vx: 24, vy: 0, bounces: 1 };
+    expect(bounce(b, 9.2, 22, [c])).toEqual({ x: c.x0, y: 0.8 });
+    expect(b.x).toBe(c.x0);
+    expect(b.vx).toBe(-24);
+    // Pushed out: the default crate test (strict) no longer sees it inside.
+    expect(b.x > c.x0 && b.x < c.x1).toBe(false);
+    // Only one bounce: the next crate or wall stops it the default way.
+    b.x = 9.6;
+    b.vx = 24;
+    expect(bounce(b, 9.2, 22, [c])).toBe(null);
+  });
+
+  it("bounces a BOUNCER shot off the outer wall to the wall line", () => {
+    const b = { x: 22.3, y: 5.3, vx: 24, vy: 0, bounces: 1 };
+    bounce(b, 21.9, 22, []);
+    expect(b.x).toBe(22);
+    expect(b.vx).toBe(-24);
+    const left = { x: -22.2, y: 5.3, vx: -24, vy: 0, bounces: 1 };
+    bounce(left, -21.8, 22, []);
+    expect(left.x).toBe(-22);
+    expect(left.vx).toBe(24);
+  });
+
+  it("never hits the owner with a BOUNCER shot that comes back, then hits the rival behind", () => {
+    const ctx = makeCtx("tower", [crate(0, 10, 0, 2)]);
+    const owner = fighter(0, 7, 0, "bouncer");
+    const rival = fighter(1, 3);
+    expect(ARMS.bouncer.fire(ctx, owner, WEAPONS.bouncer, { x: 7.6, y: 1.2 })).toBe(true);
+    const [b] = ctx.log.bullets;
+    const out = fly(ctx, b, [owner, rival]);
+    expect(out.end).toBe("hit");
+    expect(out.target).toBe(rival);
+    expect(ctx.log.events.filter((e) => e.kind === "bounce")).toHaveLength(1);
+    expect(ctx.log.sparks).toHaveLength(1);
+    // The owner's box test is false even when the shot sits in the middle of the owner.
+    expect(ARMS.bouncer.hits({ ...b, x: owner.x, y: 1 }, owner)).toBe(false);
+    expect(ARMS.bouncer.hits({ ...b, x: rival.x, y: 1 }, rival)).toBe(true);
+  });
+
+  it("lets a PUNCH shot pass one crate stack, counted per crate, and stop at the next", () => {
+    const a = crate(0, 10, 0, 2);
+    const next = crate(1, 14);
+    const ctx = makeCtx("warehouse", [a, next]);
+    const f = fighter(0, 7, 0, "punch");
+    ARMS.punch.fire(ctx, f, WEAPONS.punch, { x: 7.6, y: 0.8 });
+    const [b] = ctx.log.bullets;
+    const out = fly(ctx, b, [f]);
+    // The default crate test ends it inside the next stack, so the lamp and surprise hooks ran on every frame,
+    // the last one too (a bullet in the DEPOT firework crate starts it).
+    expect(out.end).toBe("crate");
+    expect(ctx.log.hooks).toBe(ctx.log.frames);
+    expect(b.x).toBeGreaterThan(next.x0);
+    expect(b.x).toBeLessThan(next.x1);
+    expect([...b.pierced]).toEqual([0]);
+    expect(ctx.log.events.filter((e) => e.kind === "pierce")).toEqual([expect.objectContaining({ crate: 0 })]);
+    expect(ctx.log.sounds).toHaveLength(1);
+  });
+
+  it("keeps a PUNCH shot going for every frame inside the pierced crate", () => {
+    const a = crate(3, 10);
+    const b = { x: 9.6, y: 0.5, vx: 18, vy: 0, pierce: 1, pierced: new Set() };
+    expect(pierce(b, 9.3, [a]).rule).toBe("keep");
+    for (const x of [9.9, 10.2, 10.5]) {
+      const x0 = b.x;
+      b.x = x;
+      expect(pierce(b, x0, [a])).toEqual({ rule: "keep", crates: [] });
+    }
+    b.x = 11;
+    expect(pierce(b, 10.7, [a]).rule).toBe(undefined);
+  });
+
+  it("ends a PUNCH crate shake at the round reset: base x and the old callback come back", () => {
+    let calls = 0;
+    const old = () => { calls += 1; };
+    const mesh = { position: { x: 10 }, userData: {}, onBeforeRender: old };
+    const a = { ...crate(5, 10), meshes: [mesh] };
+    const ctx = makeCtx("warehouse", [a]);
+    ctx.now = 20;
+    ARMS.punch.fire(ctx, fighter(0, 7, 0, "punch"), WEAPONS.punch, { x: 9.6, y: 0.5 });
+    const [b] = ctx.log.bullets;
+    const x0 = b.x;
+    b.x = 9.9;
+    ARMS.punch.step(ctx, b, 1 / 60, x0);
+    ctx.now = 20.05;
+    mesh.onBeforeRender();
+    expect(Math.abs(mesh.position.x - 10)).toBeLessThanOrEqual(0.06);
+    // The KO and the replay, then resetRound puts the clock back to 0.
+    ctx.now = 0;
+    mesh.onBeforeRender();
+    expect(mesh.position.x).toBe(10);
+    expect(mesh.onBeforeRender).toBe(old);
+    expect(mesh.userData.shake).toBe(undefined);
+    expect(calls).toBe(2);
+  });
+
+  it("hits with a PLUMB bolt within 0.75 of its x and not at 1", () => {
+    const owner = fighter(0, 0);
+    const b = { owner, x: 0, y: 6, vx: 0, vy: 26 };
+    const at = (x) => fighter(1, x, 4.5);
+    expect(COLUMN).toBe(0.75);
+    expect(verticalHit(b, at(0.7), 5.5)).toBe(true);
+    expect(verticalHit(b, at(-0.75), 5.5)).toBe(true);
+    expect(verticalHit(b, at(1), 5.5)).toBe(false);
+    expect(verticalHit(b, at(-1), 5.5)).toBe(false);
+    expect(verticalHit(b, owner, 5.5)).toBe(false);
+    // A fast step that jumps over the whole body still hits: the test uses the path from y0.
+    expect(verticalHit({ ...b, y: 7 }, at(0.2), 4)).toBe(true);
+    expect(verticalHit({ ...b, y: 9 }, at(0.2), 7)).toBe(false);
+  });
+
+  it("fires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates", () => {
+    const ctx = makeCtx("spire", [crate(0, -16, 9)]);
+    const f = fighter(0, -16.6, 13.5, "plumb");
+    expect(ARMS.plumb.fire(ctx, f, WEAPONS.plumb, { x: -16, y: 14.7 })).toBe(true);
+    const bolts = ctx.log.bullets;
+    expect(bolts.map((b) => [b.vx, b.vy])).toEqual([[0, 26], [0, -26]]);
+    for (const b of bolts) {
+      const out = fly(ctx, b, [f]);
+      expect(out.end).toBe("range");
+      expect(b.gone).toBeGreaterThan(12.5);
+      expect(b.gone).toBeLessThanOrEqual(12.5 + 26 / 60 + 1e-9);
+      expect(Math.abs(b.y - 14.7)).toBeCloseTo(b.gone, 6);
+    }
+    const floorYs = new Set(ctx.map.floors.map((fl) => fl.y));
+    expect(ctx.log.sparks.length).toBeGreaterThan(0);
+    for (const s of ctx.log.sparks) expect(floorYs.has(s.y)).toBe(true);
+  });
+
+  it("ends a PLUMB bolt below the floor and above the top", () => {
+    const top = getMap("spire").top;
+    expect(boltEnd({ gone: 3, range: 12.5, y: -1.1 }, top)).toBe(true);
+    expect(boltEnd({ gone: 3, range: 12.5, y: top + 1.1 }, top)).toBe(true);
+    expect(boltEnd({ gone: 3, range: 12.5, y: 4 }, top)).toBe(false);
+    expect(boltEnd({ gone: 12.6, range: 12.5, y: 4 }, top)).toBe(true);
+  });
+
+  it("hits a fighter on the floor below with the down bolt, not the owner", () => {
+    const ctx = makeCtx("spire");
+    const f = fighter(0, -16.6, 27, "plumb");
+    const below = fighter(1, -15.5, 22.5);
+    ARMS.plumb.fire(ctx, f, WEAPONS.plumb, { x: -16, y: 28.2 });
+    const [up, down] = ctx.log.bullets;
+    expect(fly(ctx, down, [f, below])).toMatchObject({ end: "hit", target: below });
+    expect(fly(ctx, up, [f, below]).end).not.toBe("hit");
+  });
+
+  it("hits a fighter at point-blank range once per PLUMB shot, not with both bolts", () => {
+    const ctx = makeCtx("spire");
+    const f = fighter(0, -16.6, 27, "plumb");
+    const near = fighter(1, -15.4, 27);
+    ARMS.plumb.fire(ctx, f, WEAPONS.plumb, { x: -16, y: 28.2 });
+    const [up, down] = ctx.log.bullets;
+    expect(fly(ctx, up, [f, near])).toMatchObject({ end: "hit", target: near });
+    expect(fly(ctx, down, [f, near]).end).not.toBe("hit");
+  });
+});
+
+describe("map surprises", () => {
+  const on = (id) => advanceSurprise(startSurprise(readyState(), 0, SURPRISES[id]), WIND_UP + 0.01, SURPRISES[id]);
+
+  it("every map has a trigger on the centre line (mirror-fair)", () => {
+    for (const id of MAP_IDS) {
+      const zones = surpriseZones(getMap(id));
+      expect(zones.length).toBeGreaterThan(0);
+      for (const z of zones) expect(z.x0).toBeCloseTo(-z.x1, 6);
+    }
+  });
+
+  it("trigger boxes sit where the direction doc puts them", () => {
+    const tower = getMap("tower");
+    const tz = surpriseZones(tower);
+    const y = 2 * tower.floorGap + 1;
+    expect(zoneHit(tz, -2, y, 2, y)).toBe(true);
+    expect(zoneHit(tz, -2, y + tower.floorGap, 2, y + tower.floorGap)).toBe(false);
+    const depot = surpriseZones(getMap("warehouse"));
+    expect(depot).toHaveLength(1);
+    expect(depot[0].y0).toBe(0);
+    expect(depot[0].y1).toBeCloseTo(1.1, 6);
+    const spire = getMap("spire");
+    const sz = surpriseZones(spire);
+    expect(sz).toHaveLength(2);
+    expect(sz[0].y0).toBe(spire.floorGap);
+    expect(sz[1].y0).toBe((spire.levels - 1) * spire.floorGap);
+  });
+
+  it("wind-up, effect, cooldown, ready; no restart while busy", () => {
+    const def = SURPRISES.spire;
+    const wind = startSurprise(readyState(), 0, def);
+    expect(wind).toMatchObject({ phase: "wind", t: WIND_UP, team: 0 });
+    expect(startSurprise(wind, 1, def)).toBe(wind);
+    const lit = advanceSurprise(wind, WIND_UP + 0.01, def);
+    expect(lit.phase).toBe("on");
+    const cool = advanceSurprise(lit, def.on, def);
+    expect(cool.phase).toBe("cool");
+    const ready = advanceSurprise(cool, def.cool, def);
+    expect(ready.phase).toBe("ready");
+    expect(replayOf(ready)).toBeNull();
+    expect(replayOf(lit)).toMatchObject({ phase: "on" });
+  });
+
+  it("the HUD line says who started it, short and plain", () => {
+    for (const id of MAP_IDS) {
+      for (const team of [0, 1]) {
+        const { line } = hudFor(id, startSurprise(readyState(), team, SURPRISES[id]));
+        expect(line.startsWith(team === 0 ? "YOU " : "RIVAL ")).toBe(true);
+        expect(line).toBe(line.toUpperCase());
+        expect(line.length).toBeLessThanOrEqual(22);
+        expect(line).not.toMatch(/[!\u2014]/);
+      }
+    }
+  });
+
+  it("wet floor makes steps loud only on its level; the bell drops every other sound", () => {
+    const gap = getMap("tower").floorGap;
+    const wet = filterSoundFor("tower", on("tower"), { kind: "step", y: 2 * gap, loud: false }, gap);
+    expect(wet.loud).toBe(true);
+    const dry = { kind: "step", y: 3 * gap, loud: false };
+    expect(filterSoundFor("tower", on("tower"), dry, gap)).toBe(dry);
+    expect(filterSoundFor("spire", on("spire"), { kind: "shot" }, gap)).toBeNull();
+    const bell = { kind: "bell" };
+    expect(filterSoundFor("spire", on("spire"), bell, gap)).toBe(bell);
+    const shot = { kind: "shot" };
+    expect(filterSoundFor("spire", startSurprise(readyState(), 0, SURPRISES.spire), shot, gap)).toBe(shot);
+  });
+
+  it("HUD data per map while on", () => {
+    expect(hudFor("spire", { phase: "on", t: 2, team: 0, lineT: 0 }).bellT).toBe(2);
+    expect(hudFor("tower", on("tower")).wetLevel).toBe(2);
+    expect(hudFor("warehouse", on("warehouse"))).toMatchObject({ wetLevel: null, bellT: 0 });
+  });
+});
+
+describe("map secrets", () => {
+  it("secret boxes come in mirror pairs; the cuckoo sits on the centre line", () => {
+    for (const id of ["tower", "warehouse"]) {
+      const zones = secretZones(getMap(id));
+      expect(zones).toHaveLength(4);
+      for (const z of zones.filter((q) => q.side === -1)) {
+        const twin = zones.find((q) => q.egg === z.egg && q.side === 1);
+        expect(twin.x0).toBeCloseTo(-z.x1, 6);
+        expect(twin.y0).toBe(z.y0);
+      }
+    }
+    const [cuckoo] = secretZones(getMap("spire"));
+    expect(cuckoo).toMatchObject({ egg: "spire.cuckoo", side: 0 });
+    expect(cuckoo.x0).toBe(-cuckoo.x1);
+  });
+
+  it("a shot finds a box only on its own level, and a rolled chair moves its box", () => {
+    const spire = getMap("spire");
+    const [cuckoo] = secretZones(spire);
+    const y6 = 6 * spire.floorGap + 1;
+    expect(zoneTouched(cuckoo, -4, y6, 4, y6)).toBe(true);
+    expect(zoneTouched(cuckoo, -4, y6 - spire.floorGap, 4, y6 - spire.floorGap)).toBe(false);
+    const chair = secretZones(getMap("tower")).find((z) => z.egg === "tower.chair" && z.side === 1);
+    expect(zoneTouched(chair, 29, 0.5, 31, 0.5)).toBe(true);
+    expect(zoneTouched(chair, 29, 0.5, 31, 0.5, 3)).toBe(false);
+  });
+
+  it("the forklift honks on the third hit and counts again", () => {
+    let c = 0;
+    for (let i = 1; i < HONK_HITS; i += 1) {
+      const r = forkliftHit(c);
+      expect(r.honk).toBe(false);
+      c = r.count;
+    }
+    expect(forkliftHit(c)).toEqual({ count: 0, honk: true });
+  });
+
+  it("the clock gives up on the second ring only", () => {
+    let rings = 0;
+    const gave = [];
+    for (let i = 0; i < CLOCK_RINGS + 2; i += 1) {
+      const r = bellRung(rings);
+      rings = r.rings;
+      gave.push(r.givesUp);
+    }
+    expect(gave.filter(Boolean)).toHaveLength(1);
+    expect(gave[CLOCK_RINGS - 1]).toBe(true);
+  });
+
+  it("a hit chair rolls along the bullet and stays inside the walls", () => {
+    const half = getMap("tower").half;
+    expect(chairTarget(30, 1, half)).toBeLessThanOrEqual(half - 1);
+    expect(chairTarget(10, 1, half)).toBe(13);
+    expect(chairTarget(10, -1, half)).toBe(7);
+    expect(chairTarget(-half + 1.5, -1, half)).toBe(-half + 1);
+  });
+
+  it("only the player's bullets count", () => {
+    const player = {}, bot = {};
+    expect(isPlayerShot({ owner: player }, player)).toBe(true);
+    expect(isPlayerShot({ owner: bot }, player)).toBe(false);
+    expect(isPlayerShot(null, player)).toBe(false);
+  });
+});

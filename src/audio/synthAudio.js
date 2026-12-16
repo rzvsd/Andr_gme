@@ -323,6 +323,76 @@ export function playSfxBack(ctx, dest) {
   tone(ctx, dest, { t: t + 0.06, dur: 0.12, type: "sine", from: 660, to: 600, gain: 0.14 });
 }
 
+// Map sounds (Phase 8, DD 4): one short voice per map event, each under 300 ms except the bell (about 1 s, capped).
+export function playSfxLamp(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.015, gain: 0.18, from: 4000 });
+  tone(ctx, dest, { t: t + 0.01, dur: 0.22, type: "triangle", from: 120, to: 120, gain: 0.08, attack: 0.04 });
+}
+export function playSfxBounce(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.18, type: "sine", from: 1800, to: 1500, gain: 0.14 });
+  tone(ctx, dest, { t, dur: 0.12, type: "triangle", from: 3600, to: 3000, gain: 0.04 });
+}
+export function playSfxPierce(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.12, type: "sine", from: 160, to: 60, gain: 0.35 });
+  noise(ctx, dest, { t, dur: 0.08, gain: 0.25, type: "lowpass", from: 1200, to: 300 });
+}
+export function playSfxPlumb(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.14, type: "sawtooth", from: 300, to: 2400, gain: 0.07 });
+  tone(ctx, dest, { t, dur: 0.14, type: "sawtooth", from: 2400, to: 300, gain: 0.05 });
+}
+export function playSfxSprinkler(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.28, gain: 0.2, type: "highpass", from: 5000, to: 3000 });
+}
+export function playSfxFizz(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.25, gain: 0.16, type: "bandpass", from: 3000, to: 6000, q: 3 });
+}
+export function playSfxPop(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.09, gain: 0.35, type: "lowpass", from: 3000, to: 400 });
+  tone(ctx, dest, { t, dur: 0.08, type: "sine", from: 220, to: 70, gain: 0.25 });
+}
+export function playSfxBell(ctx, dest) {
+  const t = ctx.currentTime;
+  // A few inharmonic partials, long decay, kept quiet (volume capped).
+  [[220, 0.12], [440, 0.06], [528, 0.05], [660, 0.03], [880, 0.02]].forEach(([f, g]) =>
+    tone(ctx, dest, { t, dur: 1.0, type: "sine", from: f, to: f * 0.998, gain: g, attack: 0.003 }));
+}
+export function playSfxHonk(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.26, type: "square", from: 330, to: 320, gain: 0.08, attack: 0.01, curve: "lin" });
+  tone(ctx, dest, { t, dur: 0.26, type: "square", from: 415, to: 405, gain: 0.06, attack: 0.01, curve: "lin" });
+}
+export function playSfxSqueak(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.12, type: "triangle", from: 1300, to: 2200, gain: 0.12, attack: 0.01 });
+  tone(ctx, dest, { t: t + 0.12, dur: 0.1, type: "triangle", from: 2200, to: 1500, gain: 0.08 });
+}
+export function playSfxCuckoo(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.12, type: "sine", from: 784, to: 784, gain: 0.14, attack: 0.01 });
+  tone(ctx, dest, { t: t + 0.14, dur: 0.14, type: "sine", from: 622, to: 622, gain: 0.14, attack: 0.01 });
+}
+export function playSfxMug(ctx, dest) {
+  const t = ctx.currentTime;
+  for (let k = 0; k < 3; k += 1) tone(ctx, dest, { t: t + k * 0.07, dur: 0.06, type: "sine", from: 2600, to: 2400, gain: 0.06 });
+}
+export function playSfxChair(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.28, gain: 0.18, type: "bandpass", from: 500, to: 300, q: 2 });
+  tone(ctx, dest, { t, dur: 0.28, type: "triangle", from: 90, to: 70, gain: 0.08 });
+}
+export function playSfxClock(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.28, type: "triangle", from: 500, to: 140, gain: 0.1 });
+  noise(ctx, dest, { t, dur: 0.02, gain: 0.15, from: 3000 });
+}
+
 export const SFX = Object.freeze({
   shoot: playSfxShoot,
   hit: playSfxHit,
@@ -332,4 +402,18 @@ export const SFX = Object.freeze({
   click: playSfxClick,
   confirm: playSfxConfirm,
   back: playSfxBack,
+  lamp: playSfxLamp,
+  bounce: playSfxBounce,
+  pierce: playSfxPierce,
+  plumb: playSfxPlumb,
+  sprinkler: playSfxSprinkler,
+  fizz: playSfxFizz,
+  pop: playSfxPop,
+  bell: playSfxBell,
+  honk: playSfxHonk,
+  squeak: playSfxSqueak,
+  cuckoo: playSfxCuckoo,
+  mug: playSfxMug,
+  chair: playSfxChair,
+  clock: playSfxClock,
 });

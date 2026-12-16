@@ -1,16 +1,20 @@
 import { createTowerWorld } from "../tower/towerWorld.js";
-import { FLOORS, LADDERS, TOWER, WEAPONS } from "../tower/towerData.js";
+import { WEAPONS } from "../tower/towerData.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
-import { getPlayerCharacterByKey, loadSelectedPlayerCharacterKey, pickRandomPlayerCharacterKey } from "../theme/playerRoster.js";
+import { pickRandomPlayerCharacterKey } from "../theme/playerRoster.js";
+import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
+import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
-// The match: one player against the bot in the tower. A round ends with a knockout; the first to
+// The match: one player against the bot on one map. A round ends with a knockout; the first to
 // KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the round intro,
-// after a knockout, and when a round runs longer than LIGHTS_ON_AFTER seconds.
+// after a knockout (with a replay of the last seconds), and when a round runs longer than LIGHTS_ON_AFTER seconds.
+// Payload: { daily: bool, map, botRank } from the Home screen. The result goes into progress.js.
 
-const KILLS_TO_WIN = 5;
+const KILLS_TO_WIN = 3;
+const REPLAY_SPEED = 0.7;
 const INTRO_SECONDS = 1.6;
 const LIGHTS_ON_AFTER = 60;
 const BOT_MODE = "human-vs-bot";
@@ -21,8 +25,28 @@ const STICK = { x: 106, y: 334, r: 44 };
 const BTN_SHOOT = { x: 806, y: 322, r: 34 };
 const BTN_JUMP = { x: 730, y: 356, r: 24 };
 const BTN_PAUSE = { x: 204, y: 24, r: 14 };
+const BTN_SKIP = { x: 806, y: 60, w: 76, h: 40 };
 const MAP = { x: 357.5, y: 8, w: 176, h: 78 };
 const CENTER_X = DESIGN_BOX.width / 2;
+
+// Map secrets (DD 4): the save id prefix of each map and the line shown on a first find.
+const EGG_PREFIX = { tower: "tower", warehouse: "depot", spire: "spire" };
+const SECRET_LINES = {
+  "tower.mug": "MUG OF THE NIGHT",
+  "tower.chair": "CHAIR TOOK A RIDE",
+  "depot.forklift": "HONK RECEIVED",
+  "depot.chicken": "FOUND A RUBBER CHICKEN",
+  "spire.cuckoo": "CUCKOO SAYS HI",
+  "spire.clock": "THE CLOCK GAVE UP",
+};
+const SECRET_SECONDS = 1.5;
+const TIP_SECONDS = 2;
+// First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
+const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
+const WEAPON_TIPS = { bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN" };
+// Left-handed controls (H-8): the stick and the two buttons swap sides; the pills stay.
+const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
+const STICK_ZONE_X = 330;
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
 
@@ -37,6 +61,7 @@ export class TowerScene {
     this.paused = false;
     this.exitRequested = false;
     this.settings = loadSettings();
+    this.setControls(false);
     this.onKeyDown = (event) => {
       if (event.repeat) return;
       // Escape is also the Android Back key: one press pauses, the next resumes.
@@ -56,10 +81,23 @@ export class TowerScene {
     this.game = game;
     this.width = Math.max(1, Number(game?.viewWidth) || 1);
     this.height = Math.max(1, Number(game?.viewHeight) || 1);
-    this.playerKey = getPlayerCharacterByKey(
-      payload.playerCharacterKey ?? game?.sceneData?.playerCharacterKey ?? loadSelectedPlayerCharacterKey()
-    ).key;
-    this.botKey = pickRandomPlayerCharacterKey(this.playerKey);
+    const progress = loadProgress();
+    const today = dayKey();
+    this.daily = payload.daily ? dailyFor(today) : null;
+    this.twist = this.daily ? DAILY_TWISTS[this.daily.twist] : null;
+    this.mapId = this.daily ? this.daily.map : payload.map ?? progress.equipped.map;
+    this.botRank = this.daily ? this.daily.rank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
+    this.tutorial = !progress.tutorialDone && !this.daily;
+    if (this.tutorial) this.botRank = 0;
+    this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
+    const { hero, hat, palette } = progress.equipped;
+    this.playerKey = hero;
+    this.playerLook = heroLookId(hero, hat, palette);
+    this.botKey = this.daily ? this.daily.botHero : pickRandomPlayerCharacterKey(this.playerKey);
+    this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
+    // Small HUD lines under the round clock: a secret found, a tip. { text, t } with t in seconds left.
+    this.secretLine = null;
+    this.tipLine = null;
     game.sceneData = {
       ...game.sceneData,
       playerCharacterKey: this.playerKey,
@@ -68,6 +106,7 @@ export class TowerScene {
       matchMode: BOT_MODE,
     };
     this.settings = loadSettings();
+    this.setControls(this.settings.leftHanded ?? false);
     game?.audioManager?.setEnabled?.(this.settings.soundEnabled);
     game?.musicManager?.setEnabled?.(this.settings.musicEnabled);
 
@@ -77,7 +116,14 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    this.world = createTowerWorld([getHeroDef(this.playerKey), getHeroDef(this.botKey)], (kind, data) => this.onWorldEvent(kind, data));
+    this.world = createTowerWorld([getHeroDef(this.playerLook), getHeroDef(this.botKey)], (kind, data) => this.onWorldEvent(kind, data), {
+      map: this.mapId,
+      botRank: this.botRank,
+      pickup: this.twist?.pickup,
+      lampsOff: this.twist?.lampsOff,
+      progress: { eggs: progress.eggs, seenTips: progress.seenTips },
+      reduceFlashing: Boolean(this.settings.reduceFlashing),
+    });
     this.world.resize(this.width, this.height, game?.dpr ?? 1);
     this.paused = false;
     this.pauseOverlay.hide();
@@ -109,7 +155,18 @@ export class TowerScene {
     this.world?.resize(this.width, this.height, game?.dpr ?? 1);
   }
 
+  // Control places in the design box; left-handed mirrors them.
+  setControls(leftHanded) {
+    this.leftHanded = Boolean(leftHanded);
+    const side = this.leftHanded ? mirrorX : (c) => c;
+    this.ctl = { stick: side(STICK), shoot: side(BTN_SHOOT), jump: side(BTN_JUMP) };
+  }
+
   startRound() {
+    // Lines from the last round go; the first round of a player's first match on this map gets its tip.
+    this.secretLine = null;
+    this.tipLine = null;
+    if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
     this.world.resetRound(this.round);
     this.world.setLit(true);
     this.phase = "intro";
@@ -117,19 +174,63 @@ export class TowerScene {
     this.roundT = 0;
     this.roundEnded = false;
     this.lastWinner = -1;
+    this.playerHitThisRound = false;
   }
 
   onWorldEvent(kind, data) {
     const bus = this.game?.eventBus;
-    if (kind === "shot") bus?.emit("bullet_fired", data);
-    else if (kind === "hit") bus?.emit("versus:player_hit", data);
+    if (kind === "shot") {
+      bus?.emit("bullet_fired", data);
+      if (data.weapon === "plumb") bus?.emit("tower:sfx", { name: "plumb" });
+      if (data.team === 0 && data.weapon === "flare") this.stats.flares += 1;
+    } else if (kind === "hit") {
+      bus?.emit("versus:player_hit", data);
+      if (data.team === 0) this.playerHitThisRound = true;
+    } else if (kind === "locker") {
+      if (data.team === 0) this.stats.lockers += 1;
+    }
     else if (kind === "jump" && data.team === 0) bus?.emit("jump", data);
     else if (kind === "ko") {
       bus?.emit("versus:kill", data);
       this.phase = "ko";
       this.lastWinner = data.winner;
+      this.stats.rounds.push(data.winner === 0);
+      if (data.winner === 0 && data.weapon && data.weapon !== "base") this.stats.pickupKos += 1;
+      if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
     } else if (kind === "round_end") this.roundEnded = true;
+    else if (kind === "pickup" && data.team === 0 && WEAPON_TIPS[data.weapon]) {
+      this.onTip({ id: `weapon.${data.weapon}`, line: WEAPON_TIPS[data.weapon] });
+    }
+    else if (kind === "sfx") {
+      // Two sounds of one kind in the same frame (the twin firework pops) play once.
+      if (this.lastSfx?.name !== data.name || this.lastSfx.t !== this.elapsed) bus?.emit("tower:sfx", { name: data.name });
+      this.lastSfx = { name: data.name, t: this.elapsed };
+    }
+    else if (kind === "lamp" || kind === "bounce") bus?.emit("tower:sfx", { name: kind });
+    else if (kind === "egg") this.onEgg(data);
+    else if (kind === "tip") this.onTip(data);
+    else if (kind === "surprise") bus?.emit("tower:surprise", data); // its HUD line comes from world.hud()
+  }
+
+  // A secret is saved at once. Only a first find shows the line; n counts the secrets of this map saved so far.
+  onEgg({ id, total = 2 }) {
+    this.game?.eventBus?.emit("tower:egg", { id });
+    const saved = loadProgress();
+    if (saved.eggs.includes(id)) return;
+    const state = saveProgress(foundEgg(saved, id));
+    const prefix = `${EGG_PREFIX[this.mapId] ?? this.mapId}.`;
+    const n = state.eggs.filter((e) => e.startsWith(prefix)).length;
+    this.secretLine = { text: `SECRET ${n}/${total} · ${SECRET_LINES[id] ?? ""}`.trim(), t: SECRET_SECONDS };
+  }
+
+  // A tip shows once per player, ever: { id, line, seconds }.
+  onTip({ id, line, seconds = TIP_SECONDS }) {
+    const saved = loadProgress();
+    // A tip still on screen is not cut short: the new one waits (unsaved) for a later chance.
+    if (!line || saved.seenTips.includes(id) || this.tipLine) return;
+    saveProgress(seenTip(saved, id));
+    this.tipLine = { text: line, t: seconds };
   }
 
   update(dt, game) {
@@ -144,6 +245,16 @@ export class TowerScene {
       return;
     }
     this.elapsed += dt;
+    // The lines run out only while they are drawn (play and ko), so an intro tip or a knockout secret still shows.
+    if (this.phase === "play" || this.phase === "ko") {
+      for (const key of ["secretLine", "tipLine"]) {
+        if (this[key] && (this[key].t -= dt) <= 0) this[key] = null;
+      }
+    }
+    if (this.phase === "replay") {
+      if (!this.world.replayStep(dt * REPLAY_SPEED)) this.endReplay(game);
+      return;
+    }
     if (this.phase === "intro") {
       this.phaseT -= dt;
       if (this.phaseT <= 0) {
@@ -152,17 +263,24 @@ export class TowerScene {
       }
     } else if (this.phase === "play") {
       this.roundT += dt;
-      if (this.roundT >= LIGHTS_ON_AFTER && !this.world.isLit()) this.world.setLit(true);
+      if (this.roundT >= this.lightsOnAfter && !this.world.isLit()) this.world.setLit(true);
     }
     this.world.step(dt, this.readInput(), this.phase !== "intro");
     if (this.roundEnded) {
-      const { p1, p2 } = this.world;
-      if (Math.max(p1.score, p2.score) >= KILLS_TO_WIN) {
-        this.finish(game);
-      } else {
-        this.round += 1;
-        this.startRound();
-      }
+      this.roundEnded = false;
+      this.phase = "replay";
+      this.world.startReplay(1.1, Math.max(0, this.lastWinner));
+    }
+  }
+
+  endReplay(game) {
+    this.world.endReplay();
+    const { p1, p2 } = this.world;
+    if (Math.max(p1.score, p2.score) >= KILLS_TO_WIN) {
+      this.finish(game);
+    } else {
+      this.round += 1;
+      this.startRound();
     }
   }
 
@@ -197,7 +315,24 @@ export class TowerScene {
       wave: KILLS_TO_WIN,
       highScore: 0,
     };
-    const result = { mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats };
+    const { state, summary } = recordMatch(loadProgress(), {
+      won: winnerIndex === 0,
+      playerScore: p1.score,
+      botScore: p2.score,
+      rounds: this.stats.rounds,
+      daily: Boolean(this.daily),
+      dailyDay: this.daily?.day,
+      pickupKos: this.stats.pickupKos,
+      lockers: this.stats.lockers,
+      cleanRounds: this.stats.cleanRounds,
+      flares: this.stats.flares,
+    });
+    saveProgress(state);
+    const result = {
+      mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
+      progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
+      playerLook: this.playerLook, botKey: this.botKey,
+    };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     game.switchScene("game_over", { ...result, versus });
   }
@@ -234,8 +369,9 @@ export class TowerScene {
   }
 
   moveStick(p) {
-    const dx = (p.x - STICK.x) / STICK.r;
-    const dy = (p.y - STICK.y) / STICK.r;
+    const { stick } = this.ctl;
+    const dx = (p.x - stick.x) / stick.r;
+    const dy = (p.y - stick.y) / stick.r;
     const len = Math.max(1, Math.hypot(dx, dy));
     this.touch.stickX = dx / len;
     this.touch.stickY = dy / len;
@@ -247,11 +383,15 @@ export class TowerScene {
       return true;
     }
     const p = this.toDesign(pointer);
+    if (this.phase === "replay") {
+      if (Math.abs(p.x - BTN_SKIP.x) <= BTN_SKIP.w / 2 + 8 && Math.abs(p.y - BTN_SKIP.y) <= BTN_SKIP.h / 2 + 8) this.endReplay(this.game);
+      return true;
+    }
     let role = null;
-    if (inCircle(p, BTN_SHOOT)) role = "shoot";
-    else if (inCircle(p, BTN_JUMP)) role = "jump";
+    if (inCircle(p, this.ctl.shoot)) role = "shoot";
+    else if (inCircle(p, this.ctl.jump)) role = "jump";
     else if (inCircle(p, BTN_PAUSE, 10)) this.setPaused(true);
-    else if (p.x < 330) role = "stick";
+    else if (this.leftHanded ? p.x > DESIGN_BOX.width - STICK_ZONE_X : p.x < STICK_ZONE_X) role = "stick";
     if (!role) return true;
     this.pointers.set(pointer.id, role);
     if (role === "stick") this.moveStick(p);
@@ -396,6 +536,15 @@ export class TowerScene {
       const [sx, sy] = world.toScreen(p.x, p.y + 2.2);
       label(WEAPONS[p.weapon].name, sx, sy, textFont(11 * scale, 600), COLORS.muted, "center", trackingPx(11) * scale);
     }
+    // LIT pip: a fighter under a burning lamp (own fighter included) knows why it was found.
+    if (this.phase === "play" && !lit) {
+      for (const f of [p1, p2]) {
+        if (!f.lit || !f.rig.root.visible) continue;
+        const [sx, sy] = world.toScreen(f.x, f.y + 3.2); // above a pickup name (p.y + 2.2)
+        pill(sx - 17 * scale, sy - 9 * scale, 34 * scale, 18 * scale, withAlpha(COLORS.bg, 0.7), COLORS.lineStrong);
+        label("LIT", sx, sy + 0.5 * scale, textFont(11 * scale, 600), COLORS.text, "center", trackingPx(11) * scale);
+      }
+    }
 
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
@@ -408,8 +557,15 @@ export class TowerScene {
     ctx.strokeStyle = COLORS.lineStrong;
     ctx.lineWidth = 1;
     ctx.stroke();
-    const mx = (x) => MAP.x + 10 + ((x + TOWER.half) / (TOWER.half * 2)) * (MAP.w - 20);
-    const my = (y) => MAP.y + MAP.h - 9 - (y / TOWER.top) * (MAP.h - 18);
+    const { half, top, floors: FLOORS, ladders: LADDERS } = world.map;
+    const mx = (x) => MAP.x + 10 + ((x + half) / (half * 2)) * (MAP.w - 20);
+    const my = (y) => MAP.y + MAP.h - 9 - (y / top) * (MAP.h - 18);
+    const fx = world.hud();
+    if (Number.isFinite(fx.wetLevel)) {
+      const wy = my(fx.wetLevel * world.map.floorGap);
+      ctx.fillStyle = withAlpha(COLORS.structure, 0.3);
+      ctx.fillRect(MAP.x + 10, wy - 4, MAP.w - 20, 5);
+    }
     ctx.strokeStyle = withAlpha(COLORS.structure, 0.75);
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -435,6 +591,19 @@ export class TowerScene {
       ctx.arc(mx(e.x), my(e.y) - 2, 2.5 + e.t * 3, 0, Math.PI * 2);
       ctx.stroke();
     }
+    // The bell drowns every sound: a mark with a ring that runs out with it (bellT seconds of 3).
+    if (fx.bellT > 0) {
+      const [bx, by] = [mx(0), my(top) + 6];
+      ctx.fillStyle = COLORS.text;
+      ctx.beginPath();
+      ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.text;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, fx.bellT / 3));
+      ctx.stroke();
+    }
     ctx.fillStyle = COLORS.p1;
     ctx.beginPath();
     ctx.arc(mx(p1.x), my(p1.y) - 2.5, 3, 0, Math.PI * 2);
@@ -442,9 +611,16 @@ export class TowerScene {
 
     // Round clock: the time until the lights come on.
     if (this.phase === "play") {
-      const left = Math.max(0, Math.ceil(LIGHTS_ON_AFTER - this.roundT));
+      const left = Math.max(0, Math.ceil(this.lightsOnAfter - this.roundT));
       if (lit) label("LIGHTS ON", CENTER_X, 100, textFont(12, 600), COLORS.accent, "center", trackingPx(12));
       else label(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, CENTER_X, 100, textFont(12, 600), COLORS.muted, "center");
+    }
+    // Small lines under the clock in play and ko: who started a surprise, a secret found, a tip, a wet floor underfoot.
+    if (this.phase === "play" || this.phase === "ko") {
+      const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
+      [fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null]
+        .filter(Boolean)
+        .forEach((text, i) => label(text, CENTER_X, 118 + i * 16, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
     }
 
     scorePill(p1, 28, "YOU");
@@ -458,10 +634,29 @@ export class TowerScene {
     if (this.phase === "intro") {
       label(`ROUND ${this.round + 1}`, CENTER_X, 160, displayFont(36), COLORS.text, "center", trackingPx(36));
       if (this.round === 0) {
-        label(`FIRST TO ${KILLS_TO_WIN}`, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
-        ["LADDER: STICK UP OR DOWN", "LOCKER: STICK DOWN TO HIDE", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
-          label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
+        const head = this.daily
+          ? `DAILY #${this.daily.number} · ${this.twist.label}`
+          : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
+        label(head, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
+        // The first match ever teaches the controls; later matches show no hints.
+        if (this.tutorial) {
+          ["FIND THE BOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
+            label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
+        }
       }
+      if (this.tipLine) label(this.tipLine.text, CENTER_X, this.tutorial && this.round === 0 ? 288 : 214, textFont(11, 600), COLORS.text, "center", trackingPx(11));
+    } else if (this.phase === "replay") {
+      label("REPLAY", CENTER_X, 128, displayFont(24), COLORS.text, "center", trackingPx(24));
+      const won = this.lastWinner === 0;
+      label(won ? "YOU SCORE" : "BOT SCORES", CENTER_X, 154, textFont(12, 600), TEAM[won ? 0 : 1], "center", trackingPx(12));
+      ctx.beginPath();
+      ctx.roundRect(BTN_SKIP.x - BTN_SKIP.w / 2, BTN_SKIP.y - BTN_SKIP.h / 2, BTN_SKIP.w, BTN_SKIP.h, 12);
+      ctx.fillStyle = withAlpha(COLORS.bg, 0.7);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.lineStrong;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      label("SKIP", BTN_SKIP.x, BTN_SKIP.y + 1, textFont(12, 600), COLORS.text, "center", trackingPx(12));
     } else if (this.phase === "ko") {
       const won = this.lastWinner === 0;
       label(won ? "YOU SCORE" : "BOT SCORES", CENTER_X, 160, displayFont(36), TEAM[won ? 0 : 1], "center", trackingPx(36));
@@ -469,20 +664,21 @@ export class TowerScene {
 
     // Controls.
     const { touch } = this;
+    const { stick, shoot, jump } = this.ctl;
     ctx.beginPath();
-    ctx.arc(STICK.x, STICK.y, STICK.r, 0, Math.PI * 2);
+    ctx.arc(stick.x, stick.y, stick.r, 0, Math.PI * 2);
     ctx.fillStyle = withAlpha(COLORS.bg, 0.6);
     ctx.fill();
     ctx.strokeStyle = COLORS.lineStrong;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(STICK.x + touch.stickX * 26, STICK.y + touch.stickY * 26, 18, 0, Math.PI * 2);
+    ctx.arc(stick.x + touch.stickX * 26, stick.y + touch.stickY * 26, 18, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.surface2;
     ctx.fill();
     ctx.stroke();
-    circleButton(BTN_SHOOT, "SHOOT", touch.shoot);
-    circleButton(BTN_JUMP, "JUMP", touch.jump);
+    circleButton(shoot, "SHOOT", touch.shoot);
+    circleButton(jump, "JUMP", touch.jump);
     // Shots left on the SHOOT ring; a picked-up weapon shows its name and uses.
     const base = p1.weapon === "base";
     const left = base ? p1.shots : p1.uses;
@@ -492,10 +688,10 @@ export class TowerScene {
     for (let i = 0; i < left; i += 1) {
       const a0 = -Math.PI / 2 + (i / total) * Math.PI * 2 + 0.12;
       ctx.beginPath();
-      ctx.arc(BTN_SHOOT.x, BTN_SHOOT.y, BTN_SHOOT.r, a0, a0 + (Math.PI * 2) / total - 0.24);
+      ctx.arc(shoot.x, shoot.y, shoot.r, a0, a0 + (Math.PI * 2) / total - 0.24);
       ctx.stroke();
     }
-    label(WEAPONS[p1.weapon].name, BTN_SHOOT.x, BTN_SHOOT.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
+    label(WEAPONS[p1.weapon].name, shoot.x, shoot.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
     ctx.restore();
   }
 }
