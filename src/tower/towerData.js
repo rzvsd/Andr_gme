@@ -10,6 +10,10 @@ export const WEAPONS = Object.freeze({
   quiet: { name: "WHISPER", uses: 3, revealMs: 90, speed: 36, range: 44, pellets: 1, spread: 0, color: "#6fd3c7" },
   flare: { name: "FLARE", uses: 1, revealMs: 200, speed: 13, range: 60, pellets: 1, spread: 0, color: "#ffd24a", lightSeconds: 4, lightRadius: 9 },
   trap: { name: "SNARE", uses: 1, revealMs: 0, color: "#b08cff", revealSeconds: 1.5 },
+  // Map weapons (one per map, shared lime). Their models and special rules live in mapArms.js.
+  bouncer: { name: "BOUNCER", uses: 2, revealMs: 300, speed: 24, range: 34, pellets: 1, spread: 0, color: "#a6e05a", bounces: 1 },
+  punch: { name: "PUNCH", uses: 2, revealMs: 450, speed: 18, range: 20, pellets: 1, spread: 0, color: "#a6e05a", pierce: 1 },
+  plumb: { name: "PLUMB", uses: 2, revealMs: 350, speed: 26, range: 12.5, pellets: 2, spread: 0, color: "#a6e05a", vertical: true },
 });
 
 export const ARENA_COLORS = Object.freeze({

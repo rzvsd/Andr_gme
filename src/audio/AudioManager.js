@@ -93,6 +93,8 @@ export class AudioManager {
       ["versus:player_hit", () => this.play(this.eventSoundMap.versus_player_hit)],
       ["versus:dodge", () => this.play(this.eventSoundMap.versus_dodge)],
       ["versus:kill", () => this.play(this.eventSoundMap.versus_kill)],
+      // Map sounds of the tower match (Phase 8): the payload names the SFX.
+      ["tower:sfx", (payload) => this.play(payload?.name)],
       [
         "ui_click",
         (payload) => {

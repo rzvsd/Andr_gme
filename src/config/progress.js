@@ -57,7 +57,7 @@ export const DAILY_TWISTS = Object.freeze({
   whisper: { label: "WHISPER ONLY", pickup: "quiet" },
   boomer: { label: "BOOMER BRAWL", pickup: "wide" },
   fuse: { label: "SHORT FUSE", lightsOnAfter: 25 },
-  blackout: { label: "NO LAMPS", lampsOff: true },
+  blackout: { label: "SHORT LAMPS", lampsOff: true },
 });
 const TWIST_IDS = Object.keys(DAILY_TWISTS);
 const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
@@ -137,8 +137,13 @@ export function createProgress() {
     daily: { day: null, played: false, won: false, score: null, rounds: [] },
     tutorialDone: false,
     seen: [], // unlocked items the player has looked at in the Locker
+    eggs: [], // map secrets found, by id ("tower.mug"); no power, no stars
+    seenTips: [], // first-match tips and first-pickup lines already shown, by id
   };
 }
+
+// A list of unique string ids; anything else in a save is dropped.
+const idList = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === "string"))] : []);
 
 export function normalizeProgress(raw) {
   const base = createProgress();
@@ -150,6 +155,8 @@ export function normalizeProgress(raw) {
     dayCount: Math.max(Number(raw.dayCount) || 0, Array.isArray(raw.days) ? raw.days.length : 0),
     unlocked: Array.isArray(raw.unlocked) ? raw.unlocked : [],
     seen: Array.isArray(raw.seen) ? raw.seen : [],
+    eggs: idList(raw.eggs),
+    seenTips: idList(raw.seenTips),
     equipped: { ...base.equipped, ...(raw.equipped ?? {}) },
     goals: { ...base.goals, ...(raw.goals ?? {}) },
     daily: { ...base.daily, ...(raw.daily ?? {}) },
@@ -300,6 +307,18 @@ export function recordMatch(prev, result, key = dayKey()) {
     state,
     summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted },
   };
+}
+
+// ---------- secrets and tips ----------
+// Both return the same state when the id is already saved, else a new state with the id added.
+export function foundEgg(state, id) {
+  if (state.eggs.includes(id)) return state;
+  return { ...state, eggs: [...state.eggs, id] };
+}
+
+export function seenTip(state, id) {
+  if (state.seenTips.includes(id)) return state;
+  return { ...state, seenTips: [...state.seenTips, id] };
 }
 
 // ---------- equipping ----------

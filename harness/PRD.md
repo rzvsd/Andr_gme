@@ -173,7 +173,38 @@ This phase replaces A-42, A-43 and A-45 of Phase 6 (the same goals, larger).
 | A-53 | Daily Duel is the same for everyone on a date and counts once; goals reset daily without loss | tests | pass (T-55) |
 | A-54 | Android targets API 36; name, version, store text, privacy note ready | `docs/STORE.md` | open (T-56) |
 
+## Phase 8 (2026-12-11): three worlds (swarm)
+
+Owner command 2026-12-11: "/harness:swarm map 1, 2 and 3 (atm just 3). lets have different backgrounds, arms,
+surprises, easter eggs, all. do not forget we fight in dark - only shooting brings lights".
+Goal: TOWER, DEPOT and SPIRE become three different worlds. Each has its own background, its own weapon ("arm"),
+its own surprise and its own easter eggs. The dark stays the hero: a new thing may show only in the light of a
+shot, a flare, the round intro, the replay or overtime. This goal extends Phases 6 and 7; nothing is replaced.
+Ids for this phase are A-100+ and T-100+ (agreed with the other threads) (other threads work on `harness/` at the same time).
+Direction doc: `harness/DESIGN-DIRECTION-MAPS.md` (written in phase D). Research: `harness/research/`.
+
+| Decision (2026-12-11) | Why |
+|---|---|
+| Mode switch normal → swarm, goal extended; owner typed `/harness:swarm` | Owner command |
+| Integration branch `claude/project-thread-rmr32w`, base commit b1386fd (main_2 plus Phase 7). Only this branch is pushed. Phase and WP branches stay local and merge with `git merge --no-ff` after a clean review | This thread may push one branch only; `main` and `main_2` stay untouched until the owner says so |
+| Remote `origin` = github.com/rzvsd/Andr_gme (public). No secrets or personal data in commits or evidence | Existing remote; the thread branch was assigned to this work |
+| Default: ceiling lamps are dark in play until a shot hits them; then they burn for a few seconds | "only shooting brings lights". The owner can overrule |
+| WPs share this one checkout with disjoint `owns` (no WP worktrees on the owner's PC; the thread rule asks for the owner's word before new worktrees). Each WP still gets an independent review before its commit | Thread rule on worktrees; files never overlap |
+| Default: easter eggs are our own jokes. No names, characters or logos of other games, films or brands | Owner rule: nothing that needs legal work |
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-100 | Each map has its own background; with the lights on the three maps are told apart at a glance | screenshot per map, lights on, 844x390 | pass (T-104, T-108 `try-1-lit-side-by-side.png`) |
+| A-101 | Dark rule: in play, with no shot, flare or shot-lit object, the screen outside the player's own glow stays black on every map | scripted browser run with pixel measure per map | pass (T-108 `try-1-dark.log`: old build 1.3..3.2 % fails, new build 0 % passes) |
+| A-102 | Each map has one weapon found only there; the bot uses it; rules are tested | `npm test` + screenshots | pass (T-105 12 rule cases and shots; T-108 `try-1-bot.log`) |
+| A-103 | Each map has one surprise that changes a round, is the same for both sides, and never knocks out a fighter alone | `npm test` + scripted run | pass (T-106 36 browser checks; 6 surprise cases in `tests/towerMaps.test.js`) |
+| A-104 | Each map has at least two easter eggs; found eggs are saved on the phone; none uses a third-party name or figure | `npm test` + screenshots + list in the direction doc | pass (T-107 six secrets, 26 browser checks; 6 secret cases; ids saved in `eggs`) |
+| A-105 | Map rules still hold (every floor reachable, mirror-fair) and the frame time on each map is not more than 1.25x the Phase 7 value in the same browser | `tests/towerMaps.test.js` + frame-time log | pass (map rule tests; T-108 `try-1-probe.log` within 1.25 x on all three maps) |
+| A-106 | `npm test` and `npm run build` pass on the integration branch | logs | pass (T-108 `try-1-test.log` 205 tests, `try-1-build.log`) |
+
 ## Open questions
+- Phase 8 (default taken, we proceed): are the ceiling lamps allowed to burn in play? Default: no, a lamp lights only for a few seconds after a shot hits it.
+- Phase 8 (default taken, we proceed): rounds still light up at the intro, in the replay and after 60 s. These are not "the fight".
 - Phase 5: if T-29 fails (fighter too small or the camera hides too much), the owner picks between a smaller tower that fits one screen and direction A (top view).
 - Phase 5: the research says a small arena reads better whole than through a camera and a mini map. T-29 and T-39 are the checks for this.
 - Phase 4: the owner needs a Cloudflare account (free) before T-26; agents cannot create accounts.
