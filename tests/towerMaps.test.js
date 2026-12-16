@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
+import { ARMS, COLUMN, bounce, boltEnd, pierce, verticalHit } from "../src/tower/mapArms.js";
 
 // Jump: speed 12.5 up, gravity 30, run 7 -> about 5.8 units of air run on one level.
 const JUMP_GAP = 5.5;
@@ -212,5 +213,219 @@ describe("light pool", () => {
     pool.update(0.6);
     expect(light.intensity).toBe(0);
     expect(h.alive).toBe(false);
+  });
+});
+
+describe("map weapon rules", () => {
+  const crate = (id, x, y = 0, stack = 1) => ({ id, kind: "crate", x0: x - 0.55, x1: x + 0.55, y0: y, y1: y + stack * 1.1, meshes: [] });
+  const fighter = (team, x, y = 0, weapon = "base") => ({ team, x, y, weapon, facing: 1 });
+  // A small copy of ctx and of the towerWorld.js bullet loop (DD 5 order: move, ARMS.step, the lamp, surprise and
+  // secret hooks unless the rule is "stop", fighter hit, default tests).
+  function makeCtx(mapId, crates = []) {
+    const log = { sparks: [], events: [], sounds: [], bullets: [], frames: 0, hooks: 0 };
+    const ctx = {
+      map: getMap(mapId), crates, log, now: 0,
+      clock: () => ctx.now,
+      spark: (x, y) => log.sparks.push({ x, y }),
+      onEvent: (kind, data) => log.events.push({ kind, ...data }),
+      sound: (x, y, kind) => log.sounds.push({ x, y, kind }),
+      spawnBullet: (f, vx, vy, x, y) => {
+        const b = { owner: f, weapon: f.weapon, x, y, vx, vy, range: WEAPONS[f.weapon].range, gone: 0,
+          mesh: { scale: { set() {} }, position: { x } } };
+        log.bullets.push(b);
+        return b;
+      },
+    };
+    return ctx;
+  }
+  function fly(ctx, b, fighters, dt = 1 / 60) {
+    for (let i = 0; i < 2000; i += 1) {
+      const x0 = b.x, y0 = b.y;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.gone += Math.hypot(b.vx, b.vy) * dt;
+      ctx.log.frames += 1;
+      const arm = ARMS[b.weapon];
+      const rule = arm.step?.(ctx, b, dt, x0, y0);
+      if (rule !== "stop") ctx.log.hooks += 1;
+      if (rule === "stop") return { end: "stop", b };
+      const target = fighters.find((g) => g !== b.owner && (arm.hits ? arm.hits(b, g) : Math.abs(b.x - g.x) < 0.55 && b.y > g.y && b.y < g.y + 1.9));
+      if (target) return { end: "hit", target, b };
+      if (rule === "keep") continue;
+      const blocked = ctx.crates.some((c) => b.x > c.x0 && b.x < c.x1 && b.y > c.y0 && b.y < c.y1);
+      if (blocked) return { end: "crate", b };
+      if (b.gone > b.range || Math.abs(b.x) > ctx.map.half || b.y < -1 || b.y > ctx.map.top + 1) return { end: "range", b };
+    }
+    throw new Error("bullet never ended");
+  }
+
+  it("gives each map weapon a model, its own fire and the DD bot hints", () => {
+    expect(Object.keys(ARMS).sort()).toEqual(["bouncer", "plumb", "punch"]);
+    for (const arm of Object.values(ARMS)) {
+      expect(typeof arm.model).toBe("function");
+      expect(typeof arm.fire).toBe("function");
+      expect(typeof arm.step).toBe("function");
+    }
+    expect(ARMS.bouncer.bot).toEqual({ mode: "aim", maxRange: 34, minRank: 0 });
+    expect(ARMS.punch.bot).toEqual({ mode: "aim", maxRange: 20, minRank: 0 });
+    expect(ARMS.plumb.bot).toEqual({ mode: "vertical", maxRange: 12.5, minRank: 2 });
+  });
+
+  it("bounces a BOUNCER shot once: vx flips and it is pushed out of the crate", () => {
+    const c = crate(0, 10);
+    const b = { x: 9.6, y: 0.8, vx: 24, vy: 0, bounces: 1 };
+    expect(bounce(b, 9.2, 22, [c])).toEqual({ x: c.x0, y: 0.8 });
+    expect(b.x).toBe(c.x0);
+    expect(b.vx).toBe(-24);
+    // Pushed out: the default crate test (strict) no longer sees it inside.
+    expect(b.x > c.x0 && b.x < c.x1).toBe(false);
+    // Only one bounce: the next crate or wall stops it the default way.
+    b.x = 9.6;
+    b.vx = 24;
+    expect(bounce(b, 9.2, 22, [c])).toBe(null);
+  });
+
+  it("bounces a BOUNCER shot off the outer wall to the wall line", () => {
+    const b = { x: 22.3, y: 5.3, vx: 24, vy: 0, bounces: 1 };
+    bounce(b, 21.9, 22, []);
+    expect(b.x).toBe(22);
+    expect(b.vx).toBe(-24);
+    const left = { x: -22.2, y: 5.3, vx: -24, vy: 0, bounces: 1 };
+    bounce(left, -21.8, 22, []);
+    expect(left.x).toBe(-22);
+    expect(left.vx).toBe(24);
+  });
+
+  it("never hits the owner with a BOUNCER shot that comes back, then hits the rival behind", () => {
+    const ctx = makeCtx("tower", [crate(0, 10, 0, 2)]);
+    const owner = fighter(0, 7, 0, "bouncer");
+    const rival = fighter(1, 3);
+    expect(ARMS.bouncer.fire(ctx, owner, WEAPONS.bouncer, { x: 7.6, y: 1.2 })).toBe(true);
+    const [b] = ctx.log.bullets;
+    const out = fly(ctx, b, [owner, rival]);
+    expect(out.end).toBe("hit");
+    expect(out.target).toBe(rival);
+    expect(ctx.log.events.filter((e) => e.kind === "bounce")).toHaveLength(1);
+    expect(ctx.log.sparks).toHaveLength(1);
+    // The owner's box test is false even when the shot sits in the middle of the owner.
+    expect(ARMS.bouncer.hits({ ...b, x: owner.x, y: 1 }, owner)).toBe(false);
+    expect(ARMS.bouncer.hits({ ...b, x: rival.x, y: 1 }, rival)).toBe(true);
+  });
+
+  it("lets a PUNCH shot pass one crate stack, counted per crate, and stop at the next", () => {
+    const a = crate(0, 10, 0, 2);
+    const next = crate(1, 14);
+    const ctx = makeCtx("warehouse", [a, next]);
+    const f = fighter(0, 7, 0, "punch");
+    ARMS.punch.fire(ctx, f, WEAPONS.punch, { x: 7.6, y: 0.8 });
+    const [b] = ctx.log.bullets;
+    const out = fly(ctx, b, [f]);
+    // The default crate test ends it inside the next stack, so the lamp and surprise hooks ran on every frame,
+    // the last one too (a bullet in the DEPOT firework crate starts it).
+    expect(out.end).toBe("crate");
+    expect(ctx.log.hooks).toBe(ctx.log.frames);
+    expect(b.x).toBeGreaterThan(next.x0);
+    expect(b.x).toBeLessThan(next.x1);
+    expect([...b.pierced]).toEqual([0]);
+    expect(ctx.log.events.filter((e) => e.kind === "pierce")).toEqual([expect.objectContaining({ crate: 0 })]);
+    expect(ctx.log.sounds).toHaveLength(1);
+  });
+
+  it("keeps a PUNCH shot going for every frame inside the pierced crate", () => {
+    const a = crate(3, 10);
+    const b = { x: 9.6, y: 0.5, vx: 18, vy: 0, pierce: 1, pierced: new Set() };
+    expect(pierce(b, 9.3, [a]).rule).toBe("keep");
+    for (const x of [9.9, 10.2, 10.5]) {
+      const x0 = b.x;
+      b.x = x;
+      expect(pierce(b, x0, [a])).toEqual({ rule: "keep", crates: [] });
+    }
+    b.x = 11;
+    expect(pierce(b, 10.7, [a]).rule).toBe(undefined);
+  });
+
+  it("ends a PUNCH crate shake at the round reset: base x and the old callback come back", () => {
+    let calls = 0;
+    const old = () => { calls += 1; };
+    const mesh = { position: { x: 10 }, userData: {}, onBeforeRender: old };
+    const a = { ...crate(5, 10), meshes: [mesh] };
+    const ctx = makeCtx("warehouse", [a]);
+    ctx.now = 20;
+    ARMS.punch.fire(ctx, fighter(0, 7, 0, "punch"), WEAPONS.punch, { x: 9.6, y: 0.5 });
+    const [b] = ctx.log.bullets;
+    const x0 = b.x;
+    b.x = 9.9;
+    ARMS.punch.step(ctx, b, 1 / 60, x0);
+    ctx.now = 20.05;
+    mesh.onBeforeRender();
+    expect(Math.abs(mesh.position.x - 10)).toBeLessThanOrEqual(0.06);
+    // The KO and the replay, then resetRound puts the clock back to 0.
+    ctx.now = 0;
+    mesh.onBeforeRender();
+    expect(mesh.position.x).toBe(10);
+    expect(mesh.onBeforeRender).toBe(old);
+    expect(mesh.userData.shake).toBe(undefined);
+    expect(calls).toBe(2);
+  });
+
+  it("hits with a PLUMB bolt within 0.75 of its x and not at 1", () => {
+    const owner = fighter(0, 0);
+    const b = { owner, x: 0, y: 6, vx: 0, vy: 26 };
+    const at = (x) => fighter(1, x, 4.5);
+    expect(COLUMN).toBe(0.75);
+    expect(verticalHit(b, at(0.7), 5.5)).toBe(true);
+    expect(verticalHit(b, at(-0.75), 5.5)).toBe(true);
+    expect(verticalHit(b, at(1), 5.5)).toBe(false);
+    expect(verticalHit(b, at(-1), 5.5)).toBe(false);
+    expect(verticalHit(b, owner, 5.5)).toBe(false);
+    // A fast step that jumps over the whole body still hits: the test uses the path from y0.
+    expect(verticalHit({ ...b, y: 7 }, at(0.2), 4)).toBe(true);
+    expect(verticalHit({ ...b, y: 9 }, at(0.2), 7)).toBe(false);
+  });
+
+  it("fires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates", () => {
+    const ctx = makeCtx("spire", [crate(0, -16, 9)]);
+    const f = fighter(0, -16.6, 13.5, "plumb");
+    expect(ARMS.plumb.fire(ctx, f, WEAPONS.plumb, { x: -16, y: 14.7 })).toBe(true);
+    const bolts = ctx.log.bullets;
+    expect(bolts.map((b) => [b.vx, b.vy])).toEqual([[0, 26], [0, -26]]);
+    for (const b of bolts) {
+      const out = fly(ctx, b, [f]);
+      expect(out.end).toBe("range");
+      expect(b.gone).toBeGreaterThan(12.5);
+      expect(b.gone).toBeLessThanOrEqual(12.5 + 26 / 60 + 1e-9);
+      expect(Math.abs(b.y - 14.7)).toBeCloseTo(b.gone, 6);
+    }
+    const floorYs = new Set(ctx.map.floors.map((fl) => fl.y));
+    expect(ctx.log.sparks.length).toBeGreaterThan(0);
+    for (const s of ctx.log.sparks) expect(floorYs.has(s.y)).toBe(true);
+  });
+
+  it("ends a PLUMB bolt below the floor and above the top", () => {
+    const top = getMap("spire").top;
+    expect(boltEnd({ gone: 3, range: 12.5, y: -1.1 }, top)).toBe(true);
+    expect(boltEnd({ gone: 3, range: 12.5, y: top + 1.1 }, top)).toBe(true);
+    expect(boltEnd({ gone: 3, range: 12.5, y: 4 }, top)).toBe(false);
+    expect(boltEnd({ gone: 12.6, range: 12.5, y: 4 }, top)).toBe(true);
+  });
+
+  it("hits a fighter on the floor below with the down bolt, not the owner", () => {
+    const ctx = makeCtx("spire");
+    const f = fighter(0, -16.6, 27, "plumb");
+    const below = fighter(1, -15.5, 22.5);
+    ARMS.plumb.fire(ctx, f, WEAPONS.plumb, { x: -16, y: 28.2 });
+    const [up, down] = ctx.log.bullets;
+    expect(fly(ctx, down, [f, below])).toMatchObject({ end: "hit", target: below });
+    expect(fly(ctx, up, [f, below]).end).not.toBe("hit");
+  });
+
+  it("hits a fighter at point-blank range once per PLUMB shot, not with both bolts", () => {
+    const ctx = makeCtx("spire");
+    const f = fighter(0, -16.6, 27, "plumb");
+    const near = fighter(1, -15.4, 27);
+    ARMS.plumb.fire(ctx, f, WEAPONS.plumb, { x: -16, y: 28.2 });
+    const [up, down] = ctx.log.bullets;
+    expect(fly(ctx, up, [f, near])).toMatchObject({ end: "hit", target: near });
+    expect(fly(ctx, down, [f, near]).end).not.toBe("hit");
   });
 });

@@ -3,6 +3,7 @@ import {
   BOT_RANKS, GOALS, ROAD, STARS, createProgress, dailyFor, dailyNumber, dayKey, equip, foundEgg, goalsFor, isUnlocked,
   normalizeProgress, openDay, recordMatch, roadProgress, seenTip, shareText,
 } from "../src/config/progress.js";
+import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
 
 const DAY = "2026-12-09";
 const win = (extra = {}) => ({ won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], ...extra });
@@ -175,6 +176,45 @@ describe("secrets and tips in progress", () => {
     const s1 = seenTip(createProgress(), "tip.tower");
     expect(s1.seenTips).toEqual(["tip.tower"]);
     expect(seenTip(s1, "tip.tower")).toBe(s1);
+  });
+
+  it("has two secrets per map with the saved ids and short lines", () => {
+    expect(Object.keys(EGGS).sort()).toEqual(["spire", "tower", "warehouse"]);
+    const ids = Object.values(EGGS).flat().map((e) => e.id);
+    expect(ids).toEqual(["tower.mug", "tower.chair", "depot.forklift", "depot.chicken", "spire.cuckoo", "spire.clock"]);
+    for (const list of Object.values(EGGS)) expect(list).toHaveLength(EGG_TOTAL);
+    for (const e of Object.values(EGGS).flat()) {
+      expect(e.line).toBe(e.line.toUpperCase());
+      expect(e.line.length).toBeLessThanOrEqual(22);
+      expect(e.line).not.toMatch(/[!—]/);
+      expect(eggDef(e.id)).toBe(e);
+    }
+    expect(eggDef("tower.plant")).toBeNull();
+  });
+
+  it("counts the saved secrets of one map for the SECRET n/2 line", () => {
+    let s = createProgress();
+    expect(secretCount(s.eggs, "warehouse")).toBe(0);
+    s = foundEgg(s, "depot.chicken");
+    s = foundEgg(s, "tower.mug");
+    expect(secretCount(s.eggs, "warehouse")).toBe(1);
+    expect(secretCount(s.eggs, "tower")).toBe(1);
+    expect(secretCount(s.eggs, "spire")).toBe(0);
+    s = foundEgg(foundEgg(s, "depot.chicken"), "depot.forklift");
+    expect(secretCount(s.eggs, "warehouse")).toBe(2);
+    expect(secretCount(normalizeProgress(JSON.parse(JSON.stringify(s))).eggs, "warehouse")).toBe(2);
+    expect(secretCount(["depot.crane", "depot.forklift", "depot.forklift"], "warehouse")).toBe(1);
+    expect(secretCount(undefined, "tower")).toBe(0);
+    expect(secretCount(s.eggs, "moon")).toBe(0);
+  });
+
+  it("saves all six secrets and none twice, in any order", () => {
+    const ids = Object.values(EGGS).flat().map((e) => e.id).reverse();
+    let s = createProgress();
+    for (const id of [...ids, ...ids]) s = foundEgg(s, id);
+    expect(s.eggs).toHaveLength(6);
+    expect(new Set(s.eggs).size).toBe(6);
+    for (const map of Object.keys(EGGS)) expect(secretCount(s.eggs, map)).toBe(EGG_TOTAL);
   });
 
   it("keeps secrets and tips through a match result", () => {

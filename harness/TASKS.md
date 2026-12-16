@@ -462,7 +462,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - reviewers must check: no behaviour beyond DD; nothing in the stubs; the four new module files import nothing from towerWorld.js.
 
 ## T-104 Three backgrounds and trims
-- status: todo
+- status: done (2026-12-13, verifier pass, code/safety/rubric reviews pass; budget ALL PASS)
 - depends: T-103 (the `getTheme` stub and `ctx`)
 - owns: `src/tower/mapThemes.js`
 - proves: A-100
@@ -471,7 +471,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - check: `npm test`, `npm run build`; lit screenshot per map at 844x390 side by side; greyscale lit screenshot per map; dark screenshot per map (background black); mesh and triangle counts per map logged (budget DD 4).
 
 ## T-105 Three map weapons
-- status: todo
+- status: done (2026-12-13, 3 review rounds, behaviour 4.7/5; 12 weapon rule cases)
 - depends: T-103 (ARMS hooks, tD rows, tM pickups)
 - owns: `src/tower/mapArms.js`, `tests/towerMaps.test.js`
 - proves: A-102
@@ -480,7 +480,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - check: `npm test` with cases: bounce flips vx and pushes out of the crate; owner never hit; pierce passes one crate and stops at the next; vertical bolt hits within 0.75 and not at 1; bolt range 12.5 along its path. `npm run build`. Browser screenshot of each weapon fired.
 
 ## T-106 Three surprises
-- status: todo
+- status: done (2026-12-13, verifier pass, 36 browser checks, 38 pure cases handed to T-108)
 - depends: T-103 (mapEvents hooks, firework crate data, `filterSound`, `hud()`)
 - owns: `src/tower/mapEvents.js`
 - proves: A-103
@@ -489,7 +489,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - check: `npm test` (the cases are added by T-108 to `tests/towerMaps.test.js` from this WP's exported functions; this WP writes them as a handoff list in its evidence), `npm run build`, scripted browser run per map that starts each surprise with a shot.
 
 ## T-107 Six secrets
-- status: todo
+- status: done (2026-12-16, 26 browser checks and 24 pure cases pass; trigger cases handed to T-108)
 - depends: T-103 (eggs hooks, pg `foundEgg`), T-104 only for the prop meshes (it falls back to its own small meshes when `theme.props` lacks one)
 - owns: `src/tower/eggs.js`, `tests/progress.test.js`
 - proves: A-104
