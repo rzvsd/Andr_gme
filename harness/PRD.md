@@ -189,16 +189,51 @@ Quality bar: the best thing the game has now, the hero lab rig (`hero-lab.html`,
 spring and deadpan win). Every new fighter must be at least that alive.
 Ids A-60 to A-69 and T-60 to T-69 belong to this phase, then 200 and up (the menu swarm has 55 to 59 and 90 up, the maps swarm 70 to 89 and 100 up).
 
+| Decision (Phase C) | Why |
+|---|---|
+| 2026-12-16 owner picked direction 1 **Lantern Folk** (Taper, Bulb, Lug, Fizz) from the options page https://claude.ai/artifact/8JVzZWrAGM5QUEyd9Y5HzW; owner: "Ok agreed" to Claude's recommendation | The look explains the game: they keep their light shut and flare it only on a shot or a hit |
+
 | ID | Check | Proof | Status |
 |---|---|---|---|
 | A-60 | Research is written: audit of the present fighters, a sweep of at least 10 reference games or sites, what makes a character wanted by players of 10 to 16, movement-feel numbers, what the phone can draw | files in `harness/research/` | pass (T-60..T-64, evidence in `harness/evidence/T-60/` to `T-64/`) |
-| A-61 | Options page: at least 3 character directions, each with at least 3 fighters, shown moving (idle, run, jump, land, shoot, hit, knockout, win) at match size (about 48 px) and large, in the dark arena and with lights on; the owner picks one | options page + the owner's pick in `Decisions` | open (T-65) |
+| A-61 | Options page: at least 3 character directions, each with at least 3 fighters, shown moving (idle, run, jump, land, shoot, hit, knockout, win) at match size (about 48 px) and large, in the dark arena and with lights on; the owner picks one | options page + the owner's pick in `Decisions` | pass (T-65; Lantern Folk, 2026-12-16) |
 | A-62 | `harness/DESIGN-DIRECTION-CHARACTERS.md` (characters) is final after three critics; every rule can be checked by a reviewer | the doc with its critique log | open (T-66) |
 | A-63 | The chosen cast is in the game: each fighter passes the black-fill silhouette test against every other at 48 px, has its own motion numbers, tells, sounds, knockout and win moment; the Locker shows and equips them | renders + tests | open (WPs after T-66) |
 | A-64 | Movement feel follows the numbers of the direction doc (acceleration, jump arc, coyote time, jump buffer, landing, turn) and is the same on 60 Hz and 120 Hz | unit tests + headless sim | open (WPs after T-66) |
 | A-65 | Two fighters in a match keep 55 fps or more on the owner's phone; `npm test` and `npm run build` pass | phone run + command output | open (WPs after T-66) |
 
+## Phase 8 (2026-12-11): three worlds (swarm)
+
+Owner command 2026-12-11: "/harness:swarm map 1, 2 and 3 (atm just 3). lets have different backgrounds, arms,
+surprises, easter eggs, all. do not forget we fight in dark - only shooting brings lights".
+Goal: TOWER, DEPOT and SPIRE become three different worlds. Each has its own background, its own weapon ("arm"),
+its own surprise and its own easter eggs. The dark stays the hero: a new thing may show only in the light of a
+shot, a flare, the round intro, the replay or overtime. This goal extends Phases 6 and 7; nothing is replaced.
+Ids for this phase are A-100+ and T-100+ (agreed with the other threads) (other threads work on `harness/` at the same time).
+Direction doc: `harness/DESIGN-DIRECTION-MAPS.md` (written in phase D). Research: `harness/research/`.
+
+| Decision (2026-12-11) | Why |
+|---|---|
+| Mode switch normal → swarm, goal extended; owner typed `/harness:swarm` | Owner command |
+| Integration branch `claude/project-thread-rmr32w`, base commit b1386fd (main_2 plus Phase 7). Only this branch is pushed. Phase and WP branches stay local and merge with `git merge --no-ff` after a clean review | This thread may push one branch only; `main` and `main_2` stay untouched until the owner says so |
+| Remote `origin` = github.com/rzvsd/Andr_gme (public). No secrets or personal data in commits or evidence | Existing remote; the thread branch was assigned to this work |
+| Default: ceiling lamps are dark in play until a shot hits them; then they burn for a few seconds | "only shooting brings lights". The owner can overrule |
+| WPs share this one checkout with disjoint `owns` (no WP worktrees on the owner's PC; the thread rule asks for the owner's word before new worktrees). Each WP still gets an independent review before its commit | Thread rule on worktrees; files never overlap |
+| Default: easter eggs are our own jokes. No names, characters or logos of other games, films or brands | Owner rule: nothing that needs legal work |
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-100 | Each map has its own background; with the lights on the three maps are told apart at a glance | screenshot per map, lights on, 844x390 | pass (T-104, T-108 `try-1-lit-side-by-side.png`) |
+| A-101 | Dark rule: in play, with no shot, flare or shot-lit object, the screen outside the player's own glow stays black on every map | scripted browser run with pixel measure per map | pass (T-108 `try-1-dark.log`: old build 1.3..3.2 % fails, new build 0 % passes) |
+| A-102 | Each map has one weapon found only there; the bot uses it; rules are tested | `npm test` + screenshots | pass (T-105 12 rule cases and shots; T-108 `try-1-bot.log`) |
+| A-103 | Each map has one surprise that changes a round, is the same for both sides, and never knocks out a fighter alone | `npm test` + scripted run | pass (T-106 36 browser checks; 6 surprise cases in `tests/towerMaps.test.js`) |
+| A-104 | Each map has at least two easter eggs; found eggs are saved on the phone; none uses a third-party name or figure | `npm test` + screenshots + list in the direction doc | pass (T-107 six secrets, 26 browser checks; 6 secret cases; ids saved in `eggs`) |
+| A-105 | Map rules still hold (every floor reachable, mirror-fair) and the frame time on each map is not more than 1.25x the Phase 7 value in the same browser | `tests/towerMaps.test.js` + frame-time log | pass (map rule tests; T-108 `try-1-probe.log` within 1.25 x on all three maps) |
+| A-106 | `npm test` and `npm run build` pass on the integration branch | logs | pass (T-108 `try-1-test.log` 205 tests, `try-1-build.log`) |
+
 ## Open questions
+- Phase 8 (default taken, we proceed): are the ceiling lamps allowed to burn in play? Default: no, a lamp lights only for a few seconds after a shot hits it.
+- Phase 8 (default taken, we proceed): rounds still light up at the intro, in the replay and after 60 s. These are not "the fight".
 - Phase 5: if T-29 fails (fighter too small or the camera hides too much), the owner picks between a smaller tower that fits one screen and direction A (top view).
 - Phase 5: the research says a small arena reads better whole than through a camera and a mini map. T-29 and T-39 are the checks for this.
 - Phase 4: the owner needs a Cloudflare account (free) before T-26; agents cannot create accounts.

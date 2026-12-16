@@ -45,6 +45,7 @@ hide in a locker, grab a FLARE to light the room, then strike.
 - Violence: cartoon fighters with blasters, no blood, no death shown (a fighter falls over and stands up next round).
   Expected rating: PEGI 7 / ESRB Everyone 10+ (the questionnaire decides).
 - Data safety: **No data collected, no data shared.** No encryption question applies (nothing is sent).
+- Permissions: `VIBRATE` (merged from `@capacitor/haptics`, for the vibration setting). It reads and sends nothing, so Data safety stays "no data collected".
 - Ads: **No.**
 - Target audience: recommended **13 and over** for the first release. The game is safe for younger players (no data,
   no ads, no chat), but choosing under-13 puts the app in the Families programme with its extra review.

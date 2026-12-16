@@ -11,7 +11,8 @@ export function createRecorder(seconds = REPLAY_SECONDS) {
       frames = [];
       span = 0;
     },
-    // frame: { dt, fighters: [[x, y, facing, vx, vy, grounded, ko, tilt, hidden], ...], shots: [[x, y, color, stretch], ...] }
+    // frame: { dt, fighters: [[x, y, facing, vx, vy, grounded, ko, tilt, hidden], ...], shots: [[x, y, color, stretch, radius], ...],
+    //          extra: the map surprise state (mapEvents.replayState(), small plain data or null) }
     push(frame) {
       frames.push(frame);
       span += frame.dt;
