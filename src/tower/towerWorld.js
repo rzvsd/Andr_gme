@@ -17,7 +17,8 @@ import { createEggs } from "./eggs.js";
 // on its own canvas. The scene (src/scenes/TowerScene.js) owns the match rules, the HUD and the
 // input. Fighter 0 is the player, fighter 1 is the bot.
 // options: { map: map id, botRank: 0..5, pickup: weapon id that replaces every pickup, lampsOff: bool (lamps burn 2 s),
-//            progress: { eggs, seenTips } saved data the map modules may read }
+//            progress: { eggs, seenTips } saved data the map modules may read,
+//            reduceFlashing: bool (no flare flicker, no firework bursts or sweep) }
 // The map modules (lamps, theme, map weapons, surprises, secrets) get one `ctx` object (DD 5).
 
 // Screen px per world unit at the 891 x 411 design box: a fighter is about 40 px tall.
@@ -28,6 +29,8 @@ const KO_SECONDS = 1.7;
 const TEAM = [COLORS.p1, COLORS.p2];
 // Guide lines (DD 2): the only unlit structure in the dark.
 const EDGE_OPACITY = 0.35, RAIL_OPACITY = 0.25, RUNG_OPACITY = 0.18;
+// Sound kinds that also play a map SFX (src/audio, "tower:sfx"); steps, shots and landings keep their own sounds.
+const MAP_SFX = new Set(["pierce", "sprinkler", "fizz", "pop", "bell", "honk", "squeak", "cuckoo", "mug", "chair", "clock"]);
 
 export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false });
 
@@ -38,6 +41,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const { floors: FLOORS, ladders: LADDERS, lockers: LOCKERS, crates: CRATES, spawns: SPAWNS, lamps: LAMPS } = map;
   const PICKUPS = options.pickup ? map.pickups.map((p) => ({ ...p, weapon: options.pickup })) : map.pickups;
   const BOT = botParams(options.botRank ?? 0);
+  const rank = options.botRank ?? 0;
   const canvas = document.createElement("canvas");
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2, alpha: false });
   const scene = new THREE.Scene();
@@ -247,7 +251,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function sound(x, y, kind, who, loud) {
     const e = { x, y, kind, who, loud, t: 0, fx: who ? who.x : x, fy: who ? who.y : y, heard: false };
     const kept = mapEvents ? mapEvents.filterSound(e) : e;
-    if (kept) events.push(kept);
+    if (!kept) return;
+    events.push(kept);
+    if (MAP_SFX.has(kind)) onEvent("sfx", { name: kind, x, y });
   }
 
   // An unlit spark (shared geometry and material); no light of its own.
@@ -358,7 +364,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     scene.add(mesh);
     pool.claim({
       x, y: y + 0.8, z: 1.6, color: w.color, intensity: 70, range: w.lightRadius, decay: 1.2,
-      life: w.lightSeconds, fade: 1, flicker: true, priority: PRIORITY.flare,
+      life: w.lightSeconds, fade: 1, flicker: !options.reduceFlashing, priority: PRIORITY.flare,
     });
     flares.push({ x, y, t: w.lightSeconds, mesh });
     sound(x, y, "shot", null, true);
@@ -374,7 +380,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let playT = 0; // seconds of active play this round
   const ctx = {
     THREE, scene, map, mapId: map.id, fighters, p1, p2, bullets, lockers, pickups, crates: crateBoxes, lamps: null,
-    lights: pool, progress: options.progress ?? { eggs: [], seenTips: [] },
+    lights: pool, progress: options.progress ?? { eggs: [], seenTips: [] }, reduceFlashing: Boolean(options.reduceFlashing),
     sound, onEvent, toon, glow, box, spawnBullet, spark,
     reveal: (f, s) => {
       f.reveal = Math.max(f.reveal, s);
@@ -413,8 +419,17 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     bot.shootT -= dt;
     bot.goalT -= dt;
     const dx = foe.x - f.x;
-    const sees = !f.climbing && Math.abs(foe.y - f.y) < 1.5 && Math.abs(dx) < BOT.range && !foe.locker && foe.ko <= 0 &&
-      (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y));
+    const dyFoe = foe.y - f.y;
+    // Map weapon hints (mapArms.js `bot`): "aim" caps the range; "vertical" (PLUMB) fires at a rival straight above or
+    // below, from its min rank up. Below that rank the bot treats it as a level weapon.
+    const hint = ARMS[f.weapon]?.bot;
+    const vertical = hint?.mode === "vertical" && rank >= hint.minRank;
+    const range = hint?.mode === "aim" ? Math.min(BOT.range, hint.maxRange) : BOT.range;
+    const known = !foe.locker && foe.ko <= 0 && (lit || foe.reveal > 0 || lamps.isLitAt(foe.x, foe.y));
+    const sees = !f.climbing && (vertical
+      ? Math.abs(dx) < 0.75 && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange && known
+      : Math.abs(dyFoe) < 1.5 && Math.abs(dx) < range && !foe.locker && foe.ko <= 0 &&
+        (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y)));
     if (sees) {
       if (!bot.saw) bot.shootT = Math.max(bot.shootT, BOT.reaction);
       bot.saw = true;

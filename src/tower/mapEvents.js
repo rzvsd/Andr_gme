@@ -197,7 +197,7 @@ export function createMapEvents(mapId, ctx) {
     }
     if (band) band.userData.mat.color.set(phase === "on" || phase === "cool" ? SPENT : LIME);
     if (bursts.length) {
-      const on = phase === "on";
+      const on = phase === "on" && !ctx.reduceFlashing; // reduce flashing: no bursts
       bursts.forEach((mesh, j) => {
         mesh.visible = on;
         if (!on) return;
@@ -244,9 +244,10 @@ export function createMapEvents(mapId, ctx) {
     ctx.onEvent("surprise", { id: def.id, phase: "go", team: st.team });
     if (mapId === "spire") ctx.sound(0, bellTop + 2, "bell", null, true); // the one big bell ripple
     if (mapId === "warehouse") {
+      // Reduce flashing: the two lights stay still at half power (they still light level 0; the reveal is the same).
       lights = [WARM, LIME].map((color, j) => {
-        const [x, y] = burstCenter(j, 0);
-        return ctx.lights.claim({ x, y, z: 1.6, color, intensity: 32, range: 13, decay: 1.2, life: def.on, fade: 0.4, priority: PRIORITY.surprise });
+        const [x, y] = ctx.reduceFlashing ? [(j === 0 ? -1 : 1) * map.half * 0.5, 3.4] : burstCenter(j, 0);
+        return ctx.lights.claim({ x, y, z: 1.6, color, intensity: ctx.reduceFlashing ? 16 : 32, range: 13, decay: 1.2, life: def.on, fade: 0.4, priority: PRIORITY.surprise });
       });
     }
   }
@@ -268,7 +269,7 @@ export function createMapEvents(mapId, ctx) {
     if (st.phase === "wind" && mapId === "warehouse" && crate) {
       // The fizz: lime sparks hop off the crate top.
       fizzT -= dt;
-      if (fizzT <= 0) {
+      if (fizzT <= 0 && !ctx.reduceFlashing) {
         fizzT = 0.08;
         ctx.spark?.(crate.x0 + Math.random() * (crate.x1 - crate.x0), crate.y1 + 0.1, LIME, 0.15);
       }
@@ -290,10 +291,12 @@ export function createMapEvents(mapId, ctx) {
         }
       });
     } else if (mapId === "warehouse") {
-      lights.forEach((l, j) => {
-        const [x, y] = burstCenter(j, e);
-        l?.move(x, y);
-      });
+      if (!ctx.reduceFlashing) {
+        lights.forEach((l, j) => {
+          const [x, y] = burstCenter(j, e);
+          l?.move(x, y);
+        });
+      }
       const n = Math.floor(e / BURST);
       if (n !== burstIndex) {
         burstIndex = n;

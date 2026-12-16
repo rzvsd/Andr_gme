@@ -57,7 +57,7 @@ export const DAILY_TWISTS = Object.freeze({
   whisper: { label: "WHISPER ONLY", pickup: "quiet" },
   boomer: { label: "BOOMER BRAWL", pickup: "wide" },
   fuse: { label: "SHORT FUSE", lightsOnAfter: 25 },
-  blackout: { label: "NO LAMPS", lampsOff: true },
+  blackout: { label: "SHORT LAMPS", lampsOff: true },
 });
 const TWIST_IDS = Object.keys(DAILY_TWISTS);
 const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);

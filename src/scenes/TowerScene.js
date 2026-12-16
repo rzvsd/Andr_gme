@@ -41,6 +41,12 @@ const SECRET_LINES = {
 };
 const SECRET_SECONDS = 1.5;
 const TIP_SECONDS = 2;
+// First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
+const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
+const WEAPON_TIPS = { bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN" };
+// Left-handed controls (H-8): the stick and the two buttons swap sides; the pills stay.
+const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
+const STICK_ZONE_X = 330;
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
 
@@ -55,6 +61,7 @@ export class TowerScene {
     this.paused = false;
     this.exitRequested = false;
     this.settings = loadSettings();
+    this.setControls(false);
     this.onKeyDown = (event) => {
       if (event.repeat) return;
       // Escape is also the Android Back key: one press pauses, the next resumes.
@@ -99,6 +106,7 @@ export class TowerScene {
       matchMode: BOT_MODE,
     };
     this.settings = loadSettings();
+    this.setControls(this.settings.leftHanded ?? false);
     game?.audioManager?.setEnabled?.(this.settings.soundEnabled);
     game?.musicManager?.setEnabled?.(this.settings.musicEnabled);
 
@@ -114,6 +122,7 @@ export class TowerScene {
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
       progress: { eggs: progress.eggs, seenTips: progress.seenTips },
+      reduceFlashing: Boolean(this.settings.reduceFlashing),
     });
     this.world.resize(this.width, this.height, game?.dpr ?? 1);
     this.paused = false;
@@ -146,7 +155,18 @@ export class TowerScene {
     this.world?.resize(this.width, this.height, game?.dpr ?? 1);
   }
 
+  // Control places in the design box; left-handed mirrors them.
+  setControls(leftHanded) {
+    this.leftHanded = Boolean(leftHanded);
+    const side = this.leftHanded ? mirrorX : (c) => c;
+    this.ctl = { stick: side(STICK), shoot: side(BTN_SHOOT), jump: side(BTN_JUMP) };
+  }
+
   startRound() {
+    // Lines from the last round go; the first round of a player's first match on this map gets its tip.
+    this.secretLine = null;
+    this.tipLine = null;
+    if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
     this.world.resetRound(this.round);
     this.world.setLit(true);
     this.phase = "intro";
@@ -161,6 +181,7 @@ export class TowerScene {
     const bus = this.game?.eventBus;
     if (kind === "shot") {
       bus?.emit("bullet_fired", data);
+      if (data.weapon === "plumb") bus?.emit("tower:sfx", { name: "plumb" });
       if (data.team === 0 && data.weapon === "flare") this.stats.flares += 1;
     } else if (kind === "hit") {
       bus?.emit("versus:player_hit", data);
@@ -178,6 +199,11 @@ export class TowerScene {
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
     } else if (kind === "round_end") this.roundEnded = true;
+    else if (kind === "pickup" && data.team === 0 && WEAPON_TIPS[data.weapon]) {
+      this.onTip({ id: `weapon.${data.weapon}`, line: WEAPON_TIPS[data.weapon] });
+    }
+    else if (kind === "sfx") bus?.emit("tower:sfx", { name: data.name });
+    else if (kind === "lamp" || kind === "bounce") bus?.emit("tower:sfx", { name: kind });
     else if (kind === "egg") this.onEgg(data);
     else if (kind === "tip") this.onTip(data);
     else if (kind === "surprise") bus?.emit("tower:surprise", data); // its HUD line comes from world.hud()
@@ -338,8 +364,9 @@ export class TowerScene {
   }
 
   moveStick(p) {
-    const dx = (p.x - STICK.x) / STICK.r;
-    const dy = (p.y - STICK.y) / STICK.r;
+    const { stick } = this.ctl;
+    const dx = (p.x - stick.x) / stick.r;
+    const dy = (p.y - stick.y) / stick.r;
     const len = Math.max(1, Math.hypot(dx, dy));
     this.touch.stickX = dx / len;
     this.touch.stickY = dy / len;
@@ -356,10 +383,10 @@ export class TowerScene {
       return true;
     }
     let role = null;
-    if (inCircle(p, BTN_SHOOT)) role = "shoot";
-    else if (inCircle(p, BTN_JUMP)) role = "jump";
+    if (inCircle(p, this.ctl.shoot)) role = "shoot";
+    else if (inCircle(p, this.ctl.jump)) role = "jump";
     else if (inCircle(p, BTN_PAUSE, 10)) this.setPaused(true);
-    else if (p.x < 330) role = "stick";
+    else if (this.leftHanded ? p.x > DESIGN_BOX.width - STICK_ZONE_X : p.x < STICK_ZONE_X) role = "stick";
     if (!role) return true;
     this.pointers.set(pointer.id, role);
     if (role === "stick") this.moveStick(p);
@@ -612,6 +639,7 @@ export class TowerScene {
             label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
         }
       }
+      if (this.tipLine) label(this.tipLine.text, CENTER_X, this.tutorial && this.round === 0 ? 288 : 214, textFont(11, 600), COLORS.text, "center", trackingPx(11));
     } else if (this.phase === "replay") {
       label("REPLAY", CENTER_X, 128, displayFont(24), COLORS.text, "center", trackingPx(24));
       const won = this.lastWinner === 0;
@@ -631,20 +659,21 @@ export class TowerScene {
 
     // Controls.
     const { touch } = this;
+    const { stick, shoot, jump } = this.ctl;
     ctx.beginPath();
-    ctx.arc(STICK.x, STICK.y, STICK.r, 0, Math.PI * 2);
+    ctx.arc(stick.x, stick.y, stick.r, 0, Math.PI * 2);
     ctx.fillStyle = withAlpha(COLORS.bg, 0.6);
     ctx.fill();
     ctx.strokeStyle = COLORS.lineStrong;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(STICK.x + touch.stickX * 26, STICK.y + touch.stickY * 26, 18, 0, Math.PI * 2);
+    ctx.arc(stick.x + touch.stickX * 26, stick.y + touch.stickY * 26, 18, 0, Math.PI * 2);
     ctx.fillStyle = COLORS.surface2;
     ctx.fill();
     ctx.stroke();
-    circleButton(BTN_SHOOT, "SHOOT", touch.shoot);
-    circleButton(BTN_JUMP, "JUMP", touch.jump);
+    circleButton(shoot, "SHOOT", touch.shoot);
+    circleButton(jump, "JUMP", touch.jump);
     // Shots left on the SHOOT ring; a picked-up weapon shows its name and uses.
     const base = p1.weapon === "base";
     const left = base ? p1.shots : p1.uses;
@@ -654,10 +683,10 @@ export class TowerScene {
     for (let i = 0; i < left; i += 1) {
       const a0 = -Math.PI / 2 + (i / total) * Math.PI * 2 + 0.12;
       ctx.beginPath();
-      ctx.arc(BTN_SHOOT.x, BTN_SHOOT.y, BTN_SHOOT.r, a0, a0 + (Math.PI * 2) / total - 0.24);
+      ctx.arc(shoot.x, shoot.y, shoot.r, a0, a0 + (Math.PI * 2) / total - 0.24);
       ctx.stroke();
     }
-    label(WEAPONS[p1.weapon].name, BTN_SHOOT.x, BTN_SHOOT.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
+    label(WEAPONS[p1.weapon].name, shoot.x, shoot.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
     ctx.restore();
   }
 }
