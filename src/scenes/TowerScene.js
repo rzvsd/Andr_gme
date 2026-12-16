@@ -202,7 +202,11 @@ export class TowerScene {
     else if (kind === "pickup" && data.team === 0 && WEAPON_TIPS[data.weapon]) {
       this.onTip({ id: `weapon.${data.weapon}`, line: WEAPON_TIPS[data.weapon] });
     }
-    else if (kind === "sfx") bus?.emit("tower:sfx", { name: data.name });
+    else if (kind === "sfx") {
+      // Two sounds of one kind in the same frame (the twin firework pops) play once.
+      if (this.lastSfx?.name !== data.name || this.lastSfx.t !== this.elapsed) bus?.emit("tower:sfx", { name: data.name });
+      this.lastSfx = { name: data.name, t: this.elapsed };
+    }
     else if (kind === "lamp" || kind === "bounce") bus?.emit("tower:sfx", { name: kind });
     else if (kind === "egg") this.onEgg(data);
     else if (kind === "tip") this.onTip(data);
@@ -223,7 +227,8 @@ export class TowerScene {
   // A tip shows once per player, ever: { id, line, seconds }.
   onTip({ id, line, seconds = TIP_SECONDS }) {
     const saved = loadProgress();
-    if (!line || saved.seenTips.includes(id)) return;
+    // A tip still on screen is not cut short: the new one waits (unsaved) for a later chance.
+    if (!line || saved.seenTips.includes(id) || this.tipLine) return;
     saveProgress(seenTip(saved, id));
     this.tipLine = { text: line, t: seconds };
   }

@@ -425,15 +425,26 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const hint = ARMS[f.weapon]?.bot;
     const vertical = hint?.mode === "vertical" && rank >= hint.minRank;
     const range = hint?.mode === "aim" ? Math.min(BOT.range, hint.maxRange) : BOT.range;
+    // PLUMB bolts start at the hand, which trails the body after a walk: the bot lines up its muzzle, not its feet.
+    const colDx = vertical ? foe.x - f.alive.muzzleWorld(tmp, f.facing).x : dx;
     const known = !foe.locker && foe.ko <= 0 && (lit || foe.reveal > 0 || lamps.isLitAt(foe.x, foe.y));
     const sees = !f.climbing && (vertical
-      ? Math.abs(dx) < 0.75 && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange && known
+      ? Math.abs(colDx) < 0.4 && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange && known
       : Math.abs(dyFoe) < 1.5 && Math.abs(dx) < range && !foe.locker && foe.ko <= 0 &&
         (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y)));
+    // With PLUMB, a known rival off the column draws the bot to stand under or over it (its own level, the rival's x).
+    if (vertical && known && !sees && !f.climbing && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange) {
+      if (Math.abs(colDx) < 1) {
+        input.moveX = Math.sign(colDx) * 0.3; // the last step at a slow walk, so it stops inside the column
+        return input;
+      }
+      bot.goal = { x: f.x + colDx, y: f.y };
+      bot.goalT = 1;
+    }
     if (sees) {
       if (!bot.saw) bot.shootT = Math.max(bot.shootT, BOT.reaction);
       bot.saw = true;
-      f.facing = Math.sign(dx) || 1;
+      if (!vertical) f.facing = Math.sign(dx) || 1; // turning would swing the PLUMB muzzle off the column
       if (bot.shootT <= 0) {
         // A lower rank sometimes hesitates and lets the moment pass.
         input.shootEdge = Math.random() >= BOT.hesitate;

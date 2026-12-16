@@ -194,13 +194,13 @@ Direction doc: `harness/DESIGN-DIRECTION-MAPS.md` (written in phase D). Research
 
 | ID | Check | Proof | Status |
 |---|---|---|---|
-| A-100 | Each map has its own background; with the lights on the three maps are told apart at a glance | screenshot per map, lights on, 844x390 | open |
-| A-101 | Dark rule: in play, with no shot, flare or shot-lit object, the screen outside the player's own glow stays black on every map | scripted browser run with pixel measure per map | open |
-| A-102 | Each map has one weapon found only there; the bot uses it; rules are tested | `npm test` + screenshots | open |
-| A-103 | Each map has one surprise that changes a round, is the same for both sides, and never knocks out a fighter alone | `npm test` + scripted run | open |
-| A-104 | Each map has at least two easter eggs; found eggs are saved on the phone; none uses a third-party name or figure | `npm test` + screenshots + list in the direction doc | open |
-| A-105 | Map rules still hold (every floor reachable, mirror-fair) and the frame time on each map is not more than 1.25x the Phase 7 value in the same browser | `tests/towerMaps.test.js` + frame-time log | open |
-| A-106 | `npm test` and `npm run build` pass on the integration branch | logs | open |
+| A-100 | Each map has its own background; with the lights on the three maps are told apart at a glance | screenshot per map, lights on, 844x390 | pass (T-104, T-108 `try-1-lit-side-by-side.png`) |
+| A-101 | Dark rule: in play, with no shot, flare or shot-lit object, the screen outside the player's own glow stays black on every map | scripted browser run with pixel measure per map | pass (T-108 `try-1-dark.log`: old build 1.3..3.2 % fails, new build 0 % passes) |
+| A-102 | Each map has one weapon found only there; the bot uses it; rules are tested | `npm test` + screenshots | pass (T-105 12 rule cases and shots; T-108 `try-1-bot.log`) |
+| A-103 | Each map has one surprise that changes a round, is the same for both sides, and never knocks out a fighter alone | `npm test` + scripted run | pass (T-106 36 browser checks; 6 surprise cases in `tests/towerMaps.test.js`) |
+| A-104 | Each map has at least two easter eggs; found eggs are saved on the phone; none uses a third-party name or figure | `npm test` + screenshots + list in the direction doc | pass (T-107 six secrets, 26 browser checks; 6 secret cases; ids saved in `eggs`) |
+| A-105 | Map rules still hold (every floor reachable, mirror-fair) and the frame time on each map is not more than 1.25x the Phase 7 value in the same browser | `tests/towerMaps.test.js` + frame-time log | pass (map rule tests; T-108 `try-1-probe.log` within 1.25 x on all three maps) |
+| A-106 | `npm test` and `npm run build` pass on the integration branch | logs | pass (T-108 `try-1-test.log` 205 tests, `try-1-build.log`) |
 
 ## Open questions
 - Phase 8 (default taken, we proceed): are the ceiling lamps allowed to burn in play? Default: no, a lamp lights only for a few seconds after a shot hits it.

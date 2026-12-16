@@ -497,7 +497,7 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - check: `npm test` (progress cases for eggs; trigger cases handed to T-108 like T-106), `npm run build`, browser screenshot of each secret found.
 
 ## T-108 Integration, sounds, tips, measures, panel
-- status: todo
+- status: done (2026-12-17; tests 205, build, A-101 dark log, probe log, bot log, lit and dark shots per map; one fresh code review)
 - depends: T-104, T-105, T-106, T-107
 - owns: `src/tower/towerWorld.js`, `src/scenes/TowerScene.js`, `src/audio/`, `tests/towerMaps.test.js` (after T-105), `harness/evidence/T-108/`
 - proves: A-101, A-105, A-106 (and the final run of A-100, A-102..A-104)
