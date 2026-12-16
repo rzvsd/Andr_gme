@@ -23,7 +23,7 @@ const MAP_DEFS = {
       { x: -5, level: 2 }, { x: -27, level: 3 }, { x: -4.5, level: 3 }, { x: -19, level: 4 }, { x: -3, level: 4 },
     ],
     lockers: [{ x: -31, level: 1 }, { x: -16, level: 3 }, { x: -28, level: 5 }],
-    crates: [{ x: -17, level: 1, stack: 1 }, { x: -27, level: 2, stack: 2 }, { x: -22, level: 4, stack: 1 }, { x: -6, level: 0, stack: 2 }],
+    crates: [{ x: -17, level: 1, stack: 1 }, { x: -27, level: 2, stack: 2 }, { x: -22, level: 4, stack: 1 }, { x: -6, level: 0, stack: 1 }],
     lamps: [{ x: -14, level: 1 }, { x: -30, level: 2 }, { x: -25, level: 3 }, { x: 0, level: 4 }, { x: -33, level: 0 }],
     pickups: [
       { x: -9, level: 1, weapon: "wide" }, { x: -30, level: 3, weapon: "quiet" }, { x: 0, level: 4, weapon: "flare" },

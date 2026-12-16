@@ -153,6 +153,16 @@ describe("progress", () => {
   });
 });
 
+import { backAction } from "../src/platform/back.js";
+describe("android back", () => {
+  it("pauses a match, leaves sub screens for Home, and minimizes on Home", () => {
+    expect(backAction("versus")).toBe("pause");
+    expect(backAction("locker")).toBe("menu");
+    expect(backAction("game_over")).toBe("menu");
+    expect(backAction("menu")).toBe("minimize");
+  });
+});
+
 describe("secrets and tips in progress", () => {
   it("adds empty lists to an old save and repairs garbage", () => {
     expect(normalizeProgress({ stars: 3 }).eggs).toEqual([]);
