@@ -480,11 +480,152 @@ A research task is `done` when the verifier finds its file with the listed conte
 - risk: medium
 - check: the doc has the headings of the swarm design step that fit a character cast (principles, tokens per fighter, motion system, per-fighter plan, review rubric, decisions log, critique log) and the build plan as WP tasks in this file.
 
-# Phase C-1: characters, foundation (WPs are added when T-66 is done)
+# Phase C-1: characters, foundation
 
-# Phase C-2: characters, motion and feel (WPs are added when T-66 is done)
+Every WP follows `harness/DESIGN-DIRECTION-CHARACTERS.md` (cited DDC, with section numbers) and runs `npm test` and
+`npm run build`. No new test files (DDC D-13): extend the named test files. "Shared file, small edit" means a file
+that other threads built (merged into `main_2`): change only what the WP needs and list the change in the evidence.
+Waves (by depends): 1 = T-67, T-68; 2 = T-69, T-200, T-204; 3 = T-201, T-203; 4 = T-202, T-205; 5 = T-206, T-207,
+T-208; 6 = T-209; 7 = T-210; 8 = T-211.
 
-# Phase C-3: characters, the cast, Locker and match (WPs are added when T-66 is done)
+## T-67 Shared muzzle: the bullet starts at the same point for every fighter
+- status: todo
+- depends: T-66
+- owns: `src/tower/towerWorld.js` (shared file, small edit), `tests/towerMaps.test.js`
+- proves: A-63 (equal in play), A-64
+- risk: low (the PLUMB bolts and the bot's column check read the old hand position)
+- deliverables: `MUZZLE = { x: 0.75, y: 1.15 }` exported from `towerWorld.js` (DDC 8.1 item 1); `fire()` uses it for the bullet, the flash and the `ARMS[...].fire` start; the bot's PLUMB column check (`towerWorld.js:431`) uses it; `aliveLayer.muzzleWorld` is no longer called by the match (the hand is still drawn).
+- check: `npm test` with new cases in `tests/towerMaps.test.js`: a pure `muzzleOf(f)` gives feet + 1.15 and x + facing x 0.75 for every hero of today's roster, standing, mid-jump and on the landing tick; PLUMB bolts start on that x. `npm run build`. Browser: one screenshot per hero firing at 844x390 in `harness/evidence/T-67/`.
+
+## T-68 Lantern rig in game code (builder, defs of the 4 starters, rules)
+- status: todo
+- depends: T-66
+- owns: `src/hero/lantern/buildLantern.js`, `src/hero/lantern/creatures.js`, `src/hero/lantern/rules.js` (all new), `tests/versusHeroLayer.test.js`
+- proves: A-63
+- risk: medium (three.js geometry must build in the test runner without WebGL)
+- deliverables: the rig contract of DDC 3.1 (root, groups, chains as one InstancedMesh, lights, anchors, `setTeam`, `setDark`, `setReveal`, `setTint`, `setCap`, `stats`, `dispose`), moved from `src/hero/options/buildOptionFighter.js`; the Taper, Bulb, Lug and Fizz defs with the DDC 2 tokens, `rig: "lantern"`, kin, body class, anchors; `RULES` from `directions.js`. The options page is not changed here (T-203 points it at these files).
+- check: `npm test` with new cases: each starter builds; `stats()` gives 16 calls or less and 6,000 triangles or less; face light y within 0.15 u of 1.15; `dispose()` frees every geometry and material it made (count before and after); two rigs of one creature share geometry; no `THREE.Light` in the rig. `npm run build`.
+
+## T-69 Movement feel numbers (A-64) and press latch
+- status: todo
+- depends: T-67 (same file `towerWorld.js`)
+- owns: `src/tower/movement.js` (new, pure), `src/tower/towerWorld.js` (shared file, small edit), `src/scenes/TowerScene.js` (shared file, small edit: press latch only), `tests/towerMaps.test.js`
+- proves: A-64
+- risk: high (fall gravity changes jump reach; the bot paths and the hole widths of all three maps must still work)
+- deliverables: DDC 5: constants and `stepMove(f, input, map, dt)` in `movement.js` (ground accel 70, decel 90, turn 110, air 45, rise gravity 30, fall gravity 42, max fall 22, coyote 5 ticks, jump buffer 6 ticks, shoot buffer 6 ticks); `towerWorld.js` calls it in place of its own lines (`towerWorld.js:26`, the walk and jump block of `updateFighter`); `TowerScene` latches jump and shoot presses (pointer down sets a flag; the next tick reads and clears it).
+- check: `npm test` with a case per row of DDC 5 (each tolerance in the table); a headless reach test: every hole in every map is crossable in both directions; the 60 Hz and 120 Hz frame schedules of `Game.js` give the same tick states for a scripted 10 s input. Headless bot run: 5 matches per map, no stall over 10 s (log in `harness/evidence/T-69/`). `npm run build`.
+
+# Phase C-2: characters, motion and feel
+
+## T-200 Lantern motion: personalities, eight moments, rigStateOf
+- status: todo
+- depends: T-68
+- owns: `src/hero/lantern/motion.js`, `src/hero/lantern/rigState.js` (both new), `tests/versusHeroLayer.test.js` (after T-68)
+- proves: A-63
+- risk: medium (the options motion has its own physics; it must read state only)
+- deliverables: DDC 4: `createMotion(def)`, `step(state, dt)`, `apply(rig, alpha)`; the four personalities (DDC 4.1); the eight moments and the win and knockout jokes of the starters (DDC 4.2, 6.1 to 6.4); reveal and face light timing (DDC 4.3); reduceFlashing table (DDC 4.4); `rigStateOf(f)` and the `ev` bits (DDC 8.1 item 2). Moved from `optionMotion.js` without `PLAY` and its run and jump. No allocation in `step`.
+- check: `npm test` with new cases: motion never writes to the state object (frozen input); squash stays 0.75 to 1.25 and returns into 0.9 to 1.1 in 12 ticks per personality; knockout travel 6 px or less; with `reduce: true` no frame has the white flag and no flicker term is used; the four personalities differ by 3 px in two measures. `npm run build`.
+
+## T-201 The match drives the lantern rig (legacy path kept)
+- status: todo
+- depends: T-69, T-200
+- owns: `src/tower/towerWorld.js` (shared file, small edit), `src/tower/towerReplay.js` (shared file, small edit), `tests/towerMaps.test.js`
+- proves: A-63, A-65
+- risk: high (the hottest file of the match; replay, reveal and visibility rules must not change)
+- deliverables: DDC 8.1 items 2 to 6: for `def.rig === "lantern"` the world builds the lantern rig and drives it with `rigStateOf` and `motion`; knockout, win and respawn as events (no root tip); body emissive lift on a reveal (DDC 2); team rim and trailing band; replay rows carry `ev` and replay the moments; no light per creature; event payloads name the creature (`voice: def.id`) for T-203. Old defs keep the old path.
+- check: `npm test` with new cases: replay frames carry `ev`; the scene light count is the same with old and lantern fighters; a lantern match and an old match give the same gameplay states for the same input. Browser (dev query that forces two starters): reveal screenshots with the readout of body contrast (7 : 1 or more) and light order, at 844x390, in `harness/evidence/T-201/`. `npm run build`.
+
+## T-202 Draw between ticks (60 Hz and 120 Hz)
+- status: todo
+- depends: T-201 (same files)
+- owns: `src/scenes/TowerScene.js` (shared file, small edit), `src/tower/towerWorld.js` (shared file, small edit), `tests/towerMaps.test.js`
+- proves: A-64
+- risk: medium (camera and bullets must not lag the simulation by more than one tick)
+- deliverables: DDC 4.5: `TowerScene.render(ctx, alpha)` passes alpha; `world.render(alpha)` draws fighters, bullets and the camera at `prev + (cur - prev) x alpha`; rig poses from the last two motion states; replay also interpolates.
+- check: `npm test` with a pure interpolation case (alpha 0, 0.5, 1); a headless frame log at a 120 Hz schedule shows the drawn x changes every frame while the tick x changes every second frame. `npm run build`. A probe run: frame time within 1.1 x of before (log in `harness/evidence/T-202/`).
+
+## T-203 The four starters finished: voices, tells, anchors, proof renders
+- status: todo
+- depends: T-200
+- owns: `src/hero/lantern/creatures.js` (after T-68), `src/hero/lantern/voices.js` (new), `src/hero/options/`, `character-options.html`, `src/audio/synthAudio.js` (shared file, small edit), `tests/audioMusic.test.js`
+- proves: A-63
+- risk: medium (the 7 : 1 match contrast of Fizz is near the limit)
+- deliverables: DDC 6.1 to 6.4: sound colour per starter (synth presets, one loudness), footstep mark shapes (same area, life, alpha), cap anchors and tint keys, the originality table (DDC 6.5) checked; the options page imports the game defs and motion, so its readouts measure game data.
+- check: `npm test` with new cases: every voice preset has the same peak gain; tell marks differ only in shape. `npm run build`. Dev page: readout with no red value for the four; IoU matrix (idle and run); renders of all eight moments at 40 px and large, dark and lit, with and without reduceFlashing, in `harness/evidence/T-203/`.
+
+# Phase C-3: characters, the cast, Locker and match
+
+## T-204 Roster, earn rules and save version 2
+- status: todo
+- depends: T-68 (creature ids)
+- owns: `src/hero/roster.js` (new), `src/theme/playerRoster.js`, `src/config/progress.js` (shared file, small edit), `tests/progress.test.js`, `tests/playerRoster.test.js`
+- proves: A-63
+- risk: high (a broken migration loses a player's unlocks)
+- deliverables: `ROSTER` of creature entries with `earn` (DDC 7.5); `version: 2` and the migration of DDC 8.4 (hero ids, `unlocked`, `equipped`, `seen`, local storage keys); new fields `heroWins`, `dailyWins`, `cards`, `cardDates` with guards; `recordMatch` counts `heroWins` for `state.equipped.hero`; `pickRandomPlayerCharacterKey` picks from the kindled roster.
+- check: `npm test` with new cases: a v1 save with every old unlock loads as v2 with the mapped ids; a v2 save loads unchanged; garbage fields fall back; every roster entry has one earn way and no random choice; the banned-word list (DDC P13) is not in any roster string. `npm run build`.
+
+## T-205 Menu hero layer and Locker show the creatures
+- status: todo
+- depends: T-201, T-203, T-204
+- owns: `src/scenes/versus/versusHeroLayer.js`, `src/scenes/LockerScene.js`, `src/hero/cosmetics.js`, `src/ui/uiKit.js` (shared file, small edit), `src/ui/itemNames.js` (shared file, small edit), `tests/versusHeroLayer.test.js`, `tests/menuLayout.test.js`
+- proves: A-63
+- risk: medium (the Home stage and the Locker share one WebGL layer)
+- deliverables: DDC 8.2 and 8.3: `getHeroDef` returns creature defs; rig height per def; dispose on swap; Locker hero tab from `ROSTER` with wins per creature; CAPS and TINTS tabs with the old ids (DDC 6.7); from here the match gets lantern defs.
+- check: `npm test` (layout cases: 48 px targets, 8 px gaps, no overlap). `npm run build`. Browser: Home and Locker screenshots at 891x411 and 844x390; a heap reading after 20 creature swaps within 5 %; a match from the menu with two starters, screenshots dark and lit, in `harness/evidence/T-205/`.
+
+## T-206 Creature factory: 4 more creatures from the template (to 8)
+- status: todo
+- depends: T-205
+- owns: `src/hero/lantern/creatures.js` (after T-203), `src/hero/lantern/motion.js` (new jokes only, after T-200), `src/hero/lantern/voices.js` (after T-203), `src/hero/roster.js` (after T-204), `tests/playerRoster.test.js` (after T-204)
+- proves: A-63 (and proves the template of DDC 6.6)
+- risk: medium (classes E and F are new; IoU against 7 others)
+- deliverables: Tuft, Crinkle, Facet and Coop through the template (DDC 6.6, 7.4), each with earn rule, originality table and name check.
+- check: `npm test` (roster cases pass for 8 entries). `npm run build`. Dev page: no red readout; IoU matrix of all 8 by DDC P7; renders of the eight moments per new creature in `harness/evidence/T-206/`; a critic signs the four originality tables.
+
+## T-207 Lantern Book: the collection screen
+- status: todo
+- depends: T-205
+- owns: `src/scenes/LanternBookScene.js` (new), `src/scenes/LockerScene.js` (entry button, after T-205), `src/main.js` (shared file, small edit: register the scene), `tests/menuLayout.test.js` (after T-205)
+- proves: A-63
+- risk: medium (one WebGL layer shared with the Locker)
+- deliverables: DDC 7.6: CREATURES tab with shelves per kin, kindled creatures lit with wins, unlit lanterns with the earn line for the rest; a CARDS tab placeholder for T-209; back returns to the Locker.
+- check: `npm test` (layout cases). `npm run build`. Screenshots at 891x411 and 844x390 with a fresh save and a full save in `harness/evidence/T-207/`.
+
+## T-208 Card data and earn rules
+- status: todo
+- depends: T-204
+- owns: `src/hero/lantern/cards.js` (new, pure), `src/config/progress.js` (shared file, small edit, after T-204), `tests/progress.test.js` (after T-204)
+- proves: A-63
+- risk: medium (the creature card and the creature unlock must be one event)
+- deliverables: DDC 7.8: the card table (creature, moment, road, daily, secret) with rule and finish; pure `cardsEarned(state)`; `recordMatch`, `foundEgg` and the road return new card ids in the summary; earning a creature card kindles the creature; v1 back-fill.
+- check: `npm test` with new cases: each rule earns its card exactly once; finish follows the rule table; no card is earned by chance (same input, same result); a creature card adds the creature; the v1 back-fill gives the cards the history meets. `npm run build`.
+
+## T-209 Card render and the CARDS tab
+- status: todo
+- depends: T-207, T-208
+- owns: `src/ui/lanternCard.js` (new), `src/scenes/LanternBookScene.js` (after T-207), `tests/menuLayout.test.js` (after T-207)
+- proves: A-63
+- risk: medium (cached canvas images must stay small on the phone)
+- deliverables: DDC 7.8 card design: own frame, front and detail, three finishes (Glow is a still gradient with reduceFlashing), unlit cards with their rule; cached canvas per card; the CARDS tab of the book.
+- check: `npm test` (layout cases). `npm run build`. Renders of each card kind and finish, earned and unlit, with and without reduceFlashing; a critic checks the banned card parts of DDC 7.8; memory of 40 cached cards logged; in `harness/evidence/T-208/`.
+
+## T-210 Result-screen card moment
+- status: todo
+- depends: T-208, T-209
+- owns: `src/scenes/GameOverScene.js` (shared file, small edit), `tests/menuLayout.test.js` (after T-209)
+- proves: A-63
+- risk: low
+- deliverables: DDC 7.8 Result moment: one card face down, light on, turn, 1.2 s or less, tap skips, "+N MORE" opens the book; reuses the unlock reveal (`GameOverScene.js:164`); reduceFlashing fade.
+- check: `npm test` (layout case: no overlap at 891x411 and 844x390). `npm run build`. Frame timing log of the reveal and screenshots at both sizes in `harness/evidence/T-209/`.
+
+## T-211 Integration, cleanup, phone run (A-65)
+- status: todo
+- depends: T-202, T-206, T-210
+- owns: `src/tower/towerWorld.js` (shared file, small edit: remove the legacy rig path), `src/scenes/TowerScene.js` (shared file, small edit), `src/hero/` old rig files (leave the game build, stay for `hero-lab.html`), `docs/ARCHITECTURE.md`, `harness/evidence/T-210/`
+- proves: A-63, A-64, A-65 (and the A-62 rubric on the build)
+- risk: medium (the phone run needs the owner)
+- deliverables: the old path out of the match; usage map shows no unused module in the game build; ARCHITECTURE updated; full rubric pass (DDC 9); a release build for the phone; the owner plays at least 3 matches with two creatures.
+- check: `npm test`, `npm run build`; copy lint (DDC P13) over `src/` is clean; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures (owner-assisted; the owner also judges Q-2, the faster fall); evidence in `harness/evidence/T-210/`.
 
 # Phase C cutover: PR into `main_2`, only with the owner's yes
 
