@@ -26,11 +26,11 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
 - **Mode:** swarm (Phase C characters, 2026-12-11; the launch work of T-22, T-43 and T-56 runs in other threads in normal mode)
-- **Phase:** C-D direction (T-65 done, T-66 doing; options page built, reviewed and published 2026-12-13 at https://claude.ai/artifact/8JVzZWrAGM5QUEyd9Y5HzW; owner picked Lantern Folk on 2026-12-16)
+- **Phase:** C-1 build (T-66 done 2026-12-17: `harness/DESIGN-DIRECTION-CHARACTERS.md` v2 after 69 critic points; A-62 pass). Owner added a big creature collection and earned cards on 2026-12-16.
 - **Swarm state:** running
-- **Integration branch:** `claude/project-thread-axop0g` (worktree `.claude/worktrees/pensive-leakey-cbb6ce`)
+- **Integration branch:** `claude/project-thread-axop0g` (worked from worktree `.claude/worktrees/festive-wiles-c20464` since 2026-12-16; push with `git push origin HEAD:claude/project-thread-axop0g`)
 - **Base commit:** b1386fd
 - **Run id:** none
 - **Greenfield:** no
-- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ○ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** T-66 direction doc for the Lantern Folk cast (main_2 with PR 4 and PR 5 merged in on 2026-12-17).
+- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
+- **Next action (Phase C):** build wave 1: T-67 (fighterView split) and T-68 (lantern rig) in parallel, then T-69 onward per `harness/TASKS.md`.
