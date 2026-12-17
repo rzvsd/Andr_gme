@@ -514,7 +514,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-67
 - owns: `src/tower/fighterView.js` (after T-67), `src/tower/towerWorld.js` (shared file, small edit), `project overview/BUGS.md`, `tests/towerMaps.test.js`
-- proves: A-63, A-64
+- proves: part of A-63, A-64 (this WP's check only; the A rows close in T-216)
 - risk: low
 - handoff from T-67: log the old bug in BUGS.md: in a replay, `alive.update` (src/hero/aliveLayer.js:108) overwrites the knockout tilt that `applyReplayRow` sets, so the replayed loser does not tip over. Fix it here or in T-204.
 - deliverables: DDC 8.1 item 2: `MUZZLE` for bullet, flash, `ARMS[...].fire` start and the bot's PLUMB column check; BUGS.md entries for the legacy hand gap and the known match allocations (DDC 8.1 item 9).
@@ -524,7 +524,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-69
 - owns: `src/tower/movement.js` (new, pure), `src/tower/towerWorld.js` (shared file, small edit: call `stepMove`, bot jump point), `tests/towerMaps.test.js`
-- proves: A-64
+- proves: part of A-64 (this WP's check only; the A rows close in T-216)
 - risk: high (fall gravity changes reach; bot paths)
 - deliverables: DDC 5 rows except the latch and buffers: accel 70, decel 90, turn 110, air 45, fall gravity 42, max fall 22, edge help 0.35, coyote 5 ticks; the bot jumps at `x1 - 0.05`.
 - check: `npm test`: one pure case per DDC 5 row within its tolerance; the crossable gap set per map is the same as today, with reach derived from the constants (no hard-coded `JUMP_GAP`). Browser, seeded dev query: 5 bot matches per map, no stall over 10 s, log in `harness/evidence/T-200/`. `npm run build`.
@@ -533,7 +533,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-200
 - owns: `src/scenes/TowerScene.js` (shared file, small edit: latch, cleared in `resetInput` and on every phase change), `src/tower/movement.js` (after T-200: jump and shoot buffers), `tests/towerMaps.test.js`
-- proves: A-64
+- proves: part of A-64 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - deliverables: DDC 5: press latch, jump buffer 6 ticks, shoot buffer 6 ticks.
 - check: `npm test`: pointer down and up between two ticks at 60 Hz and 120 Hz frame schedules give one jump; a tap during the replay does not jump at the round start; buffer cases of DDC 5. `npm run build`.
@@ -544,7 +544,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-68
 - owns: `src/hero/lantern/motion.js`, `src/hero/lantern/rigState.js` (both new), `tests/versusHeroLayer.test.js` (after T-68)
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - deliverables: DDC 4.1 to 4.4: four personalities, eight moments, 3 face states, idle quirks, the starters' jokes with the shape table, reveal timing, flashing and reduceFlashing rows, `rigStateOf(f, out)`; no page physics, no allocation in `step`.
 - check: `npm test`: motion never writes to a frozen state; `step` and `rigStateOf` return the same object each call; squash limits per personality; knockout travel 6 px or less; no light term changes over 50 % more than 3 times per second; with `reduce: true` no white flag and the shot flare rises by a fixed step per tick to 1.3 x; at most 2 creatures per joke shape. `npm run build`.
@@ -553,7 +553,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-201, T-202
 - owns: `src/tower/fighterView.js` (after T-69), `src/tower/towerWorld.js` (shared file, small edit: `ev` clear at the top of `step()`, `setWinner`, dispose skip), `src/scenes/TowerScene.js` (shared file, small edit: dev query `?fighters=`, `setWinner` call), `tests/towerMaps.test.js`
-- proves: A-63, A-65
+- proves: part of A-63, A-65 (this WP's check only; the A rows close in T-216)
 - risk: high
 - deliverables: DDC 8.1 items 3, 4, 6, 7: lantern path in `fighterView.js`, `ev` rule, win 1.6 s or less during the knockout, body emissive lift, team rim and band with `setRimPx`, shared resources skipped on dispose, event payloads name the creature (`voice`).
 - check: `npm test` (seeded world, stub renderer): a bullet hit in tick N sets `ev & 2` in tick N; lantern and old fighters give the same gameplay states for the same input and seed; the scene light count is the same. Browser with `?fighters=taper,bonkle`: reveal screenshots with the DDC 2.2 readout (body 7 : 1 or more, face 1.5 x) and, after a match, the menu `renderer.info.programs.length` unchanged; in `harness/evidence/T-203/`. `npm run build`.
@@ -562,7 +562,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-203
 - owns: `src/tower/towerReplay.js` (shared file, small edit), `src/tower/fighterView.js` (after T-203), `tests/towerMaps.test.js`
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - deliverables: DDC 8.1 item 5: ring-buffer recorder with `Float32Array` rows and `ev`; replay motion steps once per recorded frame; alpha between frames; motion reset at `startReplay`; legacy rows keep `tilt`.
 - check: `npm test`: recorder `push` allocates nothing after warm-up (same buffers); replay rows carry the bits; a recorded shot replays the recoil once. `npm run build`. Replay screenshots of a shot and a knockout in `harness/evidence/T-204/`.
@@ -571,7 +571,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-204
 - owns: `src/scenes/TowerScene.js` (shared file, small edit), `src/tower/towerWorld.js` (shared file, small edit), `src/tower/fighterView.js` (after T-204), `tests/towerMaps.test.js`
-- proves: A-64
+- proves: part of A-64 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - deliverables: DDC 4.5: `render(ctx, alpha)` and `world.render(alpha)`; `prev` and `cur` for fighters, bullets, pool lights that follow meshes, `selfLight` and the camera; `toScreen()` uses the drawn camera; replay interpolation.
 - check: `npm test`: interpolation cases (alpha 0, 0.5, 1). Browser frame log at a 120 Hz schedule: camera x, one bullet x and one fighter x change every frame; frame time within 1.1 x of before; in `harness/evidence/T-205/`. `npm run build`.
@@ -580,7 +580,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-205 (TowerScene for the tell mark), T-202
 - owns: `src/hero/lantern/creatures.js` (after T-68), `src/hero/lantern/voices.js` (new), `src/hero/options/`, `character-options.html`, `src/audio/synthAudio.js` (shared file, small edit), `src/audio/AudioManager.js` (shared file, small edit: read the `voice` payload), `src/scenes/TowerScene.js` (shared file, small edit: tell mark shape at the ripple draw), `tests/audioMusic.test.js`
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium (Fizz contrast near 7 : 1)
 - deliverables: DDC 6.1 to 6.4: sound presets per starter at one loudness; tell mark shapes; bios; cap anchors; the dev page reads the game defs and motion.
 - check: `npm test`: every preset has the same peak gain; tell marks differ only in shape. Dev page: no red readout for the four; IoU matrix (idle, run phase 0.25); renders of the eight moments at 40 px and large, dark and lit, with and without reduceFlashing; in `harness/evidence/T-206/`. `npm run build`.
@@ -591,7 +591,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-68
 - owns: `src/hero/roster.js` (new), `src/theme/playerRoster.js`, `src/config/progress.js` (shared file, small edit), `tests/progress.test.js`, `tests/playerRoster.test.js`
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: high (a broken migration loses unlocks)
 - deliverables: DDC 7.5, 7.6, 8.4: `ROSTER` with `earn`; pure `kindled(state)`; idempotent id map on every load; `progress_v1_backup` written once; new counters; `FREE`, `ROAD` hero steps and `DAILY_HEROES` changed; `recordMatch` counts `heroWins`, `dailyPlays`, `flawless`, `goalsDone`, `bestRank`; bot pick by rank from the whole roster; `met` list.
 - check: `npm test`: v1 to v2; a v2 save with old ids written in again loads clean; the backup is written once; garbage falls back; every roster entry has one earn rule; `DAILY_HEROES` ids are all in `ROSTER`; past daily seeds keep their bot index; the pace test of DDC 7.4 for the 8 creatures. `npm run build`.
@@ -600,7 +600,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-203, T-207
 - owns: `src/scenes/versus/versusHeroLayer.js`, `src/ui/uiKit.js` (shared file, small edit), `src/ui/itemNames.js` (shared file, small edit), `tests/versusHeroLayer.test.js` (after T-202)
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - deliverables: DDC 8.2: `getHeroDef` returns creature defs (the match now gets lantern defs from the menu); rig height per def; fixed lights per preset; dispose on swap; fixed 60 Hz motion clock; `setRimPx` before each render; `snapshot(def, pose, w, h)` returning an `ImageBitmap`.
 - check: `npm test` (def mapping, no per-actor light for lantern rigs). Browser: scene light count the same with 1, 4 and 12 actors and after 20 swaps; `renderer.info.memory` back to baseline after 20 swaps; match rim width in px the same after a Locker visit; a match from the menu with two starters, dark and lit; in `harness/evidence/T-208/`. `npm run build`.
@@ -609,7 +609,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-208
 - owns: `src/scenes/LockerScene.js`, `src/hero/cosmetics.js`, `tests/menuLayout.test.js`
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: low
 - deliverables: DDC 8.3 and 6.8: hero tab from `ROSTER` with pages and wins; CAPS tab; COLOURS tab with the paint hexes.
 - check: `npm test`: layout with 30 fake roster entries at 891x411 and 844x390 (48 px targets, 8 px gaps, nothing over DONE); paint delta E and ring contrast rules. `npm run build`. Screenshots in `harness/evidence/T-209/`.
@@ -618,7 +618,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-206, T-207, T-209
 - owns: `src/hero/lantern/creatures.js` (after T-206), `src/hero/lantern/motion.js` (new jokes and quirks, after T-202), `src/hero/lantern/voices.js` (after T-206), `src/hero/roster.js` (after T-207), `src/audio/synthAudio.js` (new presets, after T-206), `tests/playerRoster.test.js` (after T-207)
-- proves: A-63 (and the template of DDC 6.7)
+- proves: part of A-63 (and the template of DDC 6.7) (this WP's check only; the A rows close in T-216)
 - risk: medium (class E is new; IoU against 7 others)
 - deliverables: DDC 6.5: the four through the template, each with earn rule, bio, glow-up data, originality table and name test.
 - check: `npm test`: roster cases for 8 entries (fields, key, shapes, budgets); a save that meets each new rule kindles exactly that creature. Dev page: no red readout; IoU matrix of all 8; renders of the eight moments per new creature; a critic signs the four originality tables; in `harness/evidence/T-210/`. `npm run build`.
@@ -627,7 +627,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-210, T-212
 - owns: `src/hero/lantern/glowups.js` (new), `src/hero/lantern/motion.js` (trim moment, after T-210), `src/scenes/LockerScene.js` (switch, after T-209), `src/config/progress.js` (shared file, small edit: `glowUps`, after T-212), `tests/progress.test.js` (after T-212)
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: low
 - deliverables: DDC 7.9 for all 8 creatures: glow-up tint and extra light detail, the Locker switch after 10 wins, the 0.6 s trim moment, the glow-up moment card hook.
 - check: `npm test`: the switch unlocks at 10 wins with that creature and not before; gameplay numbers unchanged. Renders base vs glow-up at 40 px with the IoU readout (0.90 or more) and the trim moment with reduceFlashing on and off, in `harness/evidence/T-211/`. `npm run build`.
@@ -636,7 +636,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-207
 - owns: `src/hero/lantern/cards.js` (new, pure), `src/config/progress.js` (shared file, small edit, after T-207), `tests/progress.test.js` (after T-207)
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - deliverables: DDC 7.7: the card table (kinds, rules, finishes, props, hint lines); pure `cardsEarned(state)`; the summary of `recordMatch`, `foundEgg` and the road returns new card ids; the creature card follows `kindled(state)`; creature finish by wins; v1 back-fill from kept fields only.
 - check: `npm test`: each rule earns its card once; same input gives the same cards; finishes follow the table; a full v1 save gets exactly the listed cards; the pace test (DDC 7.4) passes with cards. `npm run build`.
@@ -645,7 +645,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-208, T-209, T-212
 - owns: `src/ui/lanternCard.js` (new), `tests/menuLayout.test.js` (after T-209)
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium (memory on the phone)
 - deliverables: DDC 7.7: 3 : 4 arched card, one brass frame, front and detail sides, PLAIN, GOLD and GLOW finishes, unlit cards with rule, bar, MET and hints, non-creature card template; stills from `heroLayer.snapshot`, LRU 24.
 - check: `npm test`: card ratio 3 : 4 and the arch; text 11 px or more. Renders of each kind and finish, earned and unlit, reduceFlashing on and off; a critic checks the banned card parts; cache bytes after opening 40 cards (24 MB or less); in `harness/evidence/T-213/`. `npm run build`.
@@ -654,7 +654,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-212, T-213
 - owns: `src/scenes/GameOverScene.js` (shared file, small edit), `tests/menuLayout.test.js` (after T-213)
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: low
 - deliverables: DDC 7.8: moment card 1,000 ms; creature card 2,000 ms with step-out and PLAY IT; REMATCH always works; card faces row; next-up line; reduceFlashing fade.
 - check: `npm test`: layout at 891x411 and 844x390 with 0, 1 and 4 new cards. Frame timing log and screenshots in `harness/evidence/T-214/`. `npm run build`.
@@ -663,7 +663,7 @@ creature card is the book's shelf entry (DDC P-16).
 - status: todo
 - depends: T-211, T-213, T-214
 - owns: `src/scenes/LanternBookScene.js` (new), `src/scenes/LockerScene.js` (book button, after T-211), `src/main.js` (shared file, small edit: register the scene), `tests/menuLayout.test.js` (after T-214)
-- proves: A-63
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - deliverables: DDC 7.10: CREATURES and MOMENTS tabs, shelves with counts and signs, cards as entries, detail card with live pose, USE, entry from the Locker and the Result card faces.
 - check: `npm test`: layout cases. Browser: draw calls on the book are one rig plus one quad per visible card; screenshots with a fresh, a mid and a full save at 891x411 and 844x390; in `harness/evidence/T-215/`. `npm run build`.
