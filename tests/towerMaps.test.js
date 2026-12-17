@@ -3,6 +3,9 @@ import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
 import { ARMS, COLUMN, bounce, boltEnd, pierce, verticalHit } from "../src/tower/mapArms.js";
 import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState, replayOf, startSurprise, surpriseZones, zoneHit } from "../src/tower/mapEvents.js";
 import { CLOCK_RINGS, HONK_HITS, bellRung, chairTarget, forkliftHit, isPlayerShot, secretZones, zoneTouched } from "../src/tower/eggs.js";
+import { createTowerWorld } from "../src/tower/towerWorld.js";
+import { seededRandom } from "../src/config/progress.js";
+import { NINJA, PUDD } from "../src/hero/characterDef.js";
 
 // Jump: speed 12.5 up, gravity 30, run 7 -> about 5.8 units of air run on one level.
 const JUMP_GAP = 5.5;
@@ -569,5 +572,155 @@ describe("map secrets", () => {
     expect(isPlayerShot({ owner: player }, player)).toBe(true);
     expect(isPlayerShot({ owner: bot }, player)).toBe(false);
     expect(isPlayerShot(null, player)).toBe(false);
+  });
+});
+
+// A renderer with the calls the world makes and no WebGL, so a whole world runs in Node (T-67, DDC 8.1 item 1).
+const stubRenderer = () => ({
+  domElement: {},
+  info: { render: { calls: 0, triangles: 0 }, programs: [] },
+  compile() {},
+  render() {},
+  setPixelRatio() {},
+  setSize() {},
+  dispose() {},
+  forceContextLoss() {},
+});
+
+// 10 s at 60 Hz: run, turn, walk, climb, drop, jump and shoot.
+function scriptedInput(i) {
+  const t = i / 60;
+  return {
+    moveX: t < 2 ? 1 : t < 3.5 ? -0.5 : t < 6 ? -1 : t < 7 ? 0 : 1,
+    up: t >= 6 && t < 6.6,
+    down: t >= 7 && t < 7.2,
+    jumpEdge: i === 70 || i === 400,
+    shootEdge: i % 45 === 0,
+  };
+}
+
+// One seeded world: 5 s lit and 5 s dark, then the replay of the last seconds. Returns the state log per tick and
+// the point light count per tick.
+function runSeeded(mapId, seed) {
+  const events = [];
+  const world = createTowerWorld([PUDD, NINJA], (kind) => events.push(kind), {
+    map: mapId, botRank: 3, makeRenderer: stubRenderer, random: seededRandom(seed),
+  });
+  world.resize(844, 390, 1);
+  world.resetRound(0);
+  const log = [];
+  const lights = [world.info().pointLights];
+  const row = () => world.fighters.flatMap((f) => [
+    f.x, f.y, f.vx, f.vy, f.facing, f.hp, f.shots, f.weapon, f.ko, f.score, f.rig.root.visible,
+    f.rig.root.position.x, f.rig.root.position.y, f.rig.root.rotation.z,
+  ]);
+  for (let i = 0; i < 600; i += 1) {
+    world.setLit(i < 300);
+    world.step(1 / 60, scriptedInput(i));
+    log.push([...row(), world.events.length, events.length]);
+    lights.push(world.info().pointLights);
+  }
+  world.startReplay(0, 0);
+  for (let i = 0; i < 2000 && world.replayStep(1 / 60); i += 1) log.push(row());
+  world.endReplay();
+  lights.push(world.info().pointLights);
+  world.dispose();
+  return { log, lights, events };
+}
+
+describe.each(MAP_IDS)("seeded world on %s (stub renderer)", (id) => {
+  const first = runSeeded(id, 7);
+
+  it("gives the same state log twice for the same seed and input", () => {
+    expect(first.events).toContain("shot");
+    expect(runSeeded(id, 7).log).toEqual(first.log);
+  });
+
+  it("keeps the scene light count at 5 point lights (selfLight and a pool of 4)", () => {
+    expect(new Set(first.lights)).toEqual(new Set([5]));
+  });
+});
+
+// A scripted round that reaches what the free run does not: the player hides in the first locker, steps out, and
+// shoots the bot (put at 1 hp, 2 units in front) to a knockout. Short enough (under 4 s) that the replay holds it all.
+const REPLAY_KO = 6;
+const REPLAY_TILT = 7;
+function runKoScript(mapId, seed) {
+  const events = [];
+  const world = createTowerWorld([PUDD, NINJA], (kind) => events.push(kind), {
+    map: mapId, botRank: 3, makeRenderer: stubRenderer, random: seededRandom(seed),
+  });
+  world.resize(844, 390, 1);
+  world.resetRound(0);
+  const { p1, p2, lockers } = world;
+  const idle = { moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false };
+  // One object per fighter, so a new field never shifts what a check reads.
+  const row = () => world.fighters.map((f) => ({
+    x: f.x, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing, hp: f.hp, ko: f.ko, inLocker: Boolean(f.locker),
+    visible: f.rig.root.visible, rigX: f.rig.root.position.x, rigY: f.rig.root.position.y, tilt: f.rig.root.rotation.z,
+  }));
+  const log = [];
+  for (let i = 0; i < 150; i += 1) {
+    let input = idle;
+    if (i === 0) {
+      Object.assign(p1, { x: lockers[0].x, y: lockers[0].y, vx: 0, vy: 0, onGround: true, climbing: null });
+      input = { ...idle, down: true };
+    } else if (i === 30) {
+      input = { ...idle, moveX: 1 };
+    } else if (i === 40) {
+      Object.assign(p2, { x: p1.x + 2 * p1.facing, y: p1.y, vx: 0, vy: 0, onGround: true, climbing: null, locker: null, hp: 1 });
+      input = { ...idle, shootEdge: true };
+    }
+    world.setLit(false);
+    world.step(1 / 60, input);
+    log.push(row());
+  }
+  const replay = [];
+  // The rows the replay hands to the bot's view: [x, y, facing, vx, vy, grounded, ko, tilt, hidden] (REPLAY_KO, REPLAY_TILT).
+  const p2Rows = [];
+  const apply = p2.view.applyReplayRow;
+  p2.view.applyReplayRow = (r, dt, first) => {
+    p2Rows.push(r);
+    apply(r, dt, first);
+  };
+  world.startReplay(0, 0);
+  for (let i = 0; i < 2000 && world.replayStep(1 / 60); i += 1) {
+    replay.push(world.fighters.flatMap((f) => [f.rig.root.visible, f.rig.root.rotation.z]));
+  }
+  world.endReplay();
+  world.dispose();
+  return { log, replay, p2Rows, events };
+}
+
+describe.each(MAP_IDS)("seeded knockout and locker on %s (stub renderer)", (id) => {
+  const first = runKoScript(id, 7);
+
+  it("hides the player in a locker and knocks the bot out", () => {
+    expect(first.events).toContain("locker");
+    expect(first.events).toContain("ko");
+    expect(first.log.some(([p1]) => p1.inLocker && !p1.visible)).toBe(true); // p1 in a locker, rig hidden
+    expect(first.log.some(([, p2]) => p2.ko > 0)).toBe(true); // p2 ko ticks
+    expect(Math.max(...first.log.map(([, p2]) => Math.abs(p2.tilt)))).toBeGreaterThan(1); // the knocked-out rig tips over
+  });
+
+  // The replay rows carry the full ko tilt. AliveLayer.update then sets the rig's rotation.z to its lean, as it did
+  // before T-67 (a known bug, for T-69 to log). So this checks the tilt in the rows the view gets, not the rig.
+  it("replays the locker and the knockout: hidden rig and the ko tilt in the bot's rows", () => {
+    expect(first.replay.some((r) => r[0] === false)).toBe(true);
+    const koTilts = first.p2Rows.filter((r) => r[REPLAY_KO] === true).map((r) => Math.abs(r[REPLAY_TILT]));
+    expect(koTilts.length).toBeGreaterThan(0);
+    expect(Math.max(...koTilts)).toBeGreaterThan(1);
+  });
+
+  it("gives the same log and replay twice", () => {
+    const again = runKoScript(id, 7);
+    expect(again.log).toEqual(first.log);
+    expect(again.replay).toEqual(first.replay);
+  });
+});
+
+describe("seeded world options", () => {
+  it("drives the bot from options.random: another seed gives another log", () => {
+    expect(runSeeded("tower", 8).log).not.toEqual(runSeeded("tower", 7).log);
   });
 });

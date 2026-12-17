@@ -691,6 +691,8 @@ judged, severity.
 | A-2 | CD r7 amended | silhouette rule 2.3 for a roster over 4 | D-01, D-02 |
 | A-3 | CD r10 amended | a face light is 1 to 3 marks, each 3 px or more, together 4 x 4 px or more; 3 face states | D-08, P-01 |
 | A-4 | CD r12 amended | colour rules of 2.1 (chroma and delta E) replace the HSL hue band | D-04..D-06 |
+| A-5 | Chroma rule after T-68 (2026-12-17) | the 2.1 limit "one colour over chroma 15" counts body and signature colours only; holders, caps, cords and light cores may go to chroma 32; T-206 re-checks every starter with this rule | T-68 handoff: the doc's own hexes broke the old rule on all four starters |
+| A-6 | Taper's signature after T-68 (2026-12-17) | Taper's flame is its signature for the silhouette rule (2.3) and keeps role `soft` for hits and zone limits; the signature mask may include `soft` parts that are marked `sigSoft` | T-68 handoff: with role `soft` only, Taper had no signature at 40 px |
 
 ## 12. Critique log (round 1, 69 points)
 | Id | Point (short) | Verdict | How |

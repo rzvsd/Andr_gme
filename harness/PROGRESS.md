@@ -30,7 +30,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Swarm state:** running
 - **Integration branch:** `claude/project-thread-axop0g` (worked from worktree `.claude/worktrees/festive-wiles-c20464` since 2026-12-16; push with `git push origin HEAD:claude/project-thread-axop0g`)
 - **Base commit:** b1386fd
-- **Run id:** none
+- **Run id:** wave 1 (T-67, T-68) wf_a4b429a7-6e9
 - **Greenfield:** no
 - **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** build wave 1: T-67 (fighterView split) and T-68 (lantern rig) in parallel, then T-69 onward per `harness/TASKS.md`.
+- **Next action (Phase C):** wave 2: T-69 shared muzzle and T-202 motion (parallel, disjoint), then T-200, T-207. Wave 1 done 2026-12-17: T-67, T-68; tests 242 pass, build passes.

@@ -28,6 +28,21 @@ export const TEAM_COLORS = Object.freeze([
   Object.freeze({ main: COLORS.p2, glow: COLORS.p2Glow }),
 ]);
 
+// Kin tints of the Lantern Folk creatures (DDC 7.3), in Lantern Book shelf order. The tint sits on a
+// creature's glass, trailing beads and one accent part, never on a card frame or in a badge.
+// Rules (tests/tokens.test.js): CIEDE2000 12+ between kins, 20+ from accent, P1 and P2; 7 : 1 on bg.
+export const KIN = Object.freeze({
+  wick: "#ffc078", // amber
+  filament: "#ffe98a", // lemon
+  oil: "#f2c2b4", // peach
+  strike: "#f4f4f4", // white
+  moss: "#d2d9a6", // sage
+  glowbug: "#c6f25c", // lime
+  spore: "#c9b0ff", // violet
+  paper: "#ffbfe6", // rose
+  prism: "#bfe8ff", // ice
+});
+
 export const FONTS = Object.freeze({
   display: '"Chakra Petch", "Trebuchet MS", Arial, sans-serif',
   text: 'Inter, "Segoe UI", Roboto, Arial, sans-serif',

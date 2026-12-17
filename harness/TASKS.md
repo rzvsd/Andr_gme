@@ -493,7 +493,7 @@ Waves (by depends, disjoint `owns` inside a wave): 1 = T-67, T-68; 2 = T-69, T-2
 creature card is the book's shelf entry (DDC P-16).
 
 ## T-67 Move the fighter code to fighterView.js (no change of behaviour); test options
-- status: todo
+- status: done (2026-12-17; run wf_a4b429a7-6e9 ended at the round cap only on the `proves` row, because A-63/A-64 need later WPs; 0 majors; orchestrator accepted it as an enabler)
 - depends: T-66
 - owns: `src/tower/towerWorld.js` (shared file, small edit), `src/tower/fighterView.js` (new), `tests/towerMaps.test.js`
 - proves: A-63, A-64 (makes their checks possible)
@@ -502,7 +502,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test` with new cases: a world made with a stub renderer and a seed runs a scripted 10 s input twice and gives the same state log both times; the scene light count is unchanged. `npm run build`. Browser: lit and dark screenshots per map at 844x390 before and after (same look), in `harness/evidence/T-67/`.
 
 ## T-68 Lantern rig in game code (builder, defs, rules, measure method)
-- status: todo
+- status: done (2026-12-17; run wf_a4b429a7-6e9 clean in round 2)
 - depends: T-66
 - owns: `src/hero/lantern/buildLantern.js`, `src/hero/lantern/creatures.js`, `src/hero/lantern/rules.js` (all new), `src/theme/tokens.js` (shared file, small edit: `KIN` tints), `tests/versusHeroLayer.test.js`, `tests/tokens.test.js`
 - proves: A-63
@@ -516,6 +516,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/tower/fighterView.js` (after T-67), `src/tower/towerWorld.js` (shared file, small edit), `project overview/BUGS.md`, `tests/towerMaps.test.js`
 - proves: A-63, A-64
 - risk: low
+- handoff from T-67: log the old bug in BUGS.md: in a replay, `alive.update` (src/hero/aliveLayer.js:108) overwrites the knockout tilt that `applyReplayRow` sets, so the replayed loser does not tip over. Fix it here or in T-204.
 - deliverables: DDC 8.1 item 2: `MUZZLE` for bullet, flash, `ARMS[...].fire` start and the bot's PLUMB column check; BUGS.md entries for the legacy hand gap and the known match allocations (DDC 8.1 item 9).
 - check: `npm test` with new cases through the seeded world: the start point `ARMS.plumb.fire` receives and every base bullet start are feet + 1.15 and x + facing x 0.75, standing, mid-jump and on the landing tick; the bot's `colDx` uses the constant. `npm run build`. Screenshot per hero firing in `harness/evidence/T-69/`.
 
