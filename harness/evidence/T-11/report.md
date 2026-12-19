@@ -23,7 +23,7 @@ one PVP round. Needs the phone idle or the owner playing.
 - Not measured yet: the phone has a secure lock (the agent never enters a PIN). After the owner
   unlocked it, they kept using it (WhatsApp, Instagram), and it locked again before any idle window.
   A second wait (game open, unlocked, 15 s idle) timed out after about 35 minutes.
-- Wireless adb moved to 192.168.8.3:42989 (mDNS); `adb connect` worked with the old pairing.
+- Wireless adb moved to [REDACTED]:42989 (mDNS); `adb connect` worked with the old pairing.
 - Ready to run: `harness/evidence/T-11/scripts/` `phone_cold.sh` (cold start, epoch-ns stamps, PNG frames),
   `cdp.mjs` (WebView DevTools: paint timings, FPS overlay toggle, console capture) and
   `soak_drive.sh` (10 min of bot matches through `adb shell input`).
