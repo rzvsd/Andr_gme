@@ -531,7 +531,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: one pure case per DDC 5 row within its tolerance; the crossable gap set per map is the same as today, with reach derived from the constants (no hard-coded `JUMP_GAP`). Browser, seeded dev query: 5 bot matches per map, no stall over 10 s, log in `harness/evidence/T-200/`. `npm run build`.
 
 ## T-201 Press latch and buffers
-- status: todo
+- status: done (2026-12-20; run wf_fd55b979-9b1 clean in round 1; the orchestrator fixed the waiting jump at a pause; 514 tests, build pass)
 - depends: T-200
 - owns: `src/scenes/TowerScene.js` (shared file, small edit: latch, cleared in `resetInput` and on every phase change), `src/tower/movement.js` (after T-200: jump and shoot buffers), `tests/towerMaps.test.js`
 - proves: part of A-64 (this WP's check only; the A rows close in T-216)
@@ -552,12 +552,13 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: motion never writes to a frozen state; `step` and `rigStateOf` return the same object each call; squash limits per personality; knockout travel 6 px or less; no light term changes over 50 % more than 3 times per second; with `reduce: true` no white flag and the shot flare rises by a fixed step per tick to 1.3 x; at most 2 creatures per joke shape. `npm run build`.
 
 ## T-203 The match drives the lantern rig (legacy path kept)
-- status: todo
+- status: doing
 - depends: T-201, T-202
 - owns: `src/tower/fighterView.js` (after T-69), `src/tower/towerWorld.js` (shared file, small edit: `ev` clear at the top of `step()`, `setWinner`, dispose skip), `src/scenes/TowerScene.js` (shared file, small edit: dev query `?fighters=`, `setWinner` call), `tests/towerMaps.test.js`
 - proves: part of A-63, A-65 (this WP's check only; the A rows close in T-216)
 - risk: high
 - handoff: set `hitDir` in `hit(g, dir)` (DDC A-8); set the respawn bit for both fighters at a new round, after `resetRound`, or the winner keeps its win pose; check Bonkle's face in a lit room.
+- handoff: `stepMove` can return `jumped` and `landVy` on the same tick, and the lantern motion reads `EV.land` first: on a tick with `jumped` set `EV.jump` and leave out `EV.land`, but keep the landing sound.
 - deliverables: DDC 8.1 items 3, 4, 6, 7: lantern path in `fighterView.js`, `ev` rule, win 1.6 s or less during the knockout, body emissive lift, team rim and band with `setRimPx`, shared resources skipped on dispose, event payloads name the creature (`voice`).
 - check: `npm test` (seeded world, stub renderer): a bullet hit in tick N sets `ev & 2` in tick N; lantern and old fighters give the same gameplay states for the same input and seed; the scene light count is the same. Browser with `?fighters=taper,bonkle`: reveal screenshots with the DDC 2.2 readout (body 7 : 1 or more, face 1.5 x) and, after a match, the menu `renderer.info.programs.length` unchanged; in `harness/evidence/T-203/`. `npm run build`.
 

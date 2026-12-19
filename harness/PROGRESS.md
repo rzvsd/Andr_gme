@@ -33,4 +33,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
 - **Greenfield:** no
 - **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** T-201 press latch, then T-203, T-204, T-205 one after another; T-208 after T-203. Waves 1 to 3 done 2026-12-19 (T-67..T-69, T-200, T-202, T-207, T-212): 497 tests, build passes. Phone check later: BUG-044, BUG-045, bot strength.
+- **Next action (Phase C):** T-203 (the match drives the lantern rig), then T-204, T-205; T-208 after T-203. Done: T-67..T-69, T-200..T-202, T-207, T-212 (8 of 20): 514 tests, build passes. Phone check later: BUG-044, BUG-045, bot strength.

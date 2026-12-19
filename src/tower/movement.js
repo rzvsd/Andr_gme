@@ -15,6 +15,8 @@ export const FALL_GRAVITY = 42;
 export const MAX_FALL = 22;
 export const EDGE_HELP = 0.35; // a fighter stands and lands this far past the end of a floor or crate top
 export const COYOTE_TICKS = 5; // a jump still works this many ticks after the ground is gone
+export const JUMP_BUFFER_TICKS = 6; // a jump pressed this many ticks before a landing happens on the landing tick
+export const SHOOT_BUFFER_TICKS = 6; // a shot pressed this many ticks before the cool-down ends leaves when it ends
 
 export const BODY_H = 1.9;
 const CRATE_HALF = 0.55, CRATE_H = 1.1, CRATE_PAD = 0.45, WALL_PAD = 0.6;
@@ -51,7 +53,9 @@ function speedRate(f, dir, target) {
 }
 
 // One tick of fighter `f` { x, y, vx, vy, facing, onGround, blocked, coyote, turn }; input { moveX: -1..1, jumpEdge }.
-// Returns { jumped, landVy }: landVy is the speed of a landing on this tick (below 0), else 0.
+// Returns { jumped, landVy }: landVy is the speed of a landing on this tick (below 0), else 0. A buffered jump gives both.
+// f.coyote is the jump timer. Above 0: ticks left to jump after the ground is gone. Below 0: a jump pressed in the air
+// waits for the landing. One field, so a respawn or a ladder, which set it to 0, also drop a waiting press.
 // Places use the mean of the old and the new speed, so the distances do not depend on the tick length.
 export function stepMove(f, input, surfaces, dt) {
   const prevX = f.x;
@@ -63,12 +67,13 @@ export function stepMove(f, input, surfaces, dt) {
   f.vx += Math.max(-change, Math.min(change, target - f.vx));
   if (dir !== 0) f.facing = dir;
 
-  const jumped = Boolean(input.jumpEdge) && (f.onGround || f.coyote > 0);
+  let jumped = Boolean(input.jumpEdge) && (f.onGround || f.coyote > 0);
   if (jumped) {
     f.vy = JUMP;
     f.onGround = false;
     f.coyote = 0;
-  } else if (f.coyote > 0) f.coyote -= 1;
+  } else if (input.jumpEdge) f.coyote = -(JUMP_BUFFER_TICKS + 1);
+  else if (f.coyote !== 0) f.coyote -= Math.sign(f.coyote);
 
   const limit = surfaces.half - WALL_PAD;
   f.x = Math.max(-limit, Math.min(limit, prevX + ((oldVx + f.vx) / 2) * dt));
@@ -89,10 +94,20 @@ export function stepMove(f, input, surfaces, dt) {
     if (floor) {
       landVy = f.vy;
       f.y = floor.y;
-      f.vy = 0;
-      f.onGround = true;
+      jumped = f.coyote < 0;
+      f.vy = jumped ? JUMP : 0;
+      f.onGround = !jumped;
       f.coyote = 0;
     }
   }
   return { jumped, landVy };
+}
+
+// The shoot buffer of one fighter, once per tick. `buffer` { ticks } keeps a press, `ready`: the cool-down is over on
+// this tick. Returns true on the tick the shot leaves. Set buffer.ticks to 0 to drop a waiting press.
+export function bufferShot(buffer, pressed, ready) {
+  if (pressed) buffer.ticks = SHOOT_BUFFER_TICKS + 1;
+  const shoots = ready && buffer.ticks > 0;
+  buffer.ticks = shoots ? 0 : Math.max(0, buffer.ticks - 1);
+  return shoots;
 }

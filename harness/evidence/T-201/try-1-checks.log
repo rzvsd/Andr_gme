@@ -1,0 +1,160 @@
+$ npm test
+
+> test
+> vitest run
+
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+
+ ✓ tests/progress.test.js (110 tests) 215ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 96ms
+ ✓ tests/versusPause.test.js (11 tests) 89ms
+ ✓ tests/versusArena.test.js (9 tests) 77ms
+ ✓ tests/versusBotController.test.js (12 tests) 27ms
+ ✓ tests/playerRoster.test.js (14 tests) 25ms
+ ✓ tests/audioMusic.test.js (5 tests) 27ms
+ ✓ tests/versusEffects.test.js (10 tests) 19ms
+ ✓ tests/versusShots.test.js (8 tests) 16ms
+ ✓ tests/versusInput.test.js (7 tests) 15ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 14ms
+ ✓ tests/tokens.test.js (11 tests) 26ms
+ ✓ tests/gameCore.test.js (4 tests) 14ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 63ms
+ ✓ tests/menuLayout.test.js (6 tests) 25ms
+ ✓ tests/physicsSystem.test.js (2 tests) 7ms
+ ✓ tests/audioPools.test.js (4 tests) 12ms
+ ✓ tests/versusHeroLayer.test.js (50 tests) 13805ms
+   ✓ lantern rig > shows every creature's kin tint from the camera in both teams 372ms
+   ✓ lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 745ms
+   ✓ lantern motion > shows the eight moments, and a respawn puts the rig back at rest 667ms
+   ✓ lantern motion > keeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks 378ms
+   ✓ lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 2693ms
+   ✓ lantern motion > squints for 8 ticks on a shot and opens wide on a win of 1.6 s or less 337ms
+   ✓ lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles 465ms
+   ✓ lantern motion > never flashes a light more than 3 times in a second 1225ms
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 2482ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 1389ms
+   ✓ lantern motion > gives small seeds different first and second quirks, and the breathing does not pop around a quirk 425ms
+ ✓ tests/settings.test.js (2 tests) 21ms
+ ✓ tests/storage.test.js (3 tests) 9ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 8ms
+ ✓ tests/camera.test.js (2 tests) 7ms
+ ✓ tests/towerMaps.test.js (213 tests) 25179ms
+   ✓ seeded world options > drives the bot from options.random: another seed gives another log 305ms
+   ✓ crate cover on tower > every crate stack stops a standing base shot 352ms
+   ✓ crate cover on tower > every crate stack stops a standing quiet shot 380ms
+   ✓ crate cover on tower > every crate stack stops a standing bouncer shot 423ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 587ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 571ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 572ms
+   ✓ crate cover on spire > every crate stack stops a standing bouncer shot 308ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 680ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 632ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5) 668ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 1710ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 1279ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 1542ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 0) 392ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 3) 330ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 5) 314ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (base) 689ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (quiet) 523ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 773ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 871ms
+   ✓ run jumps over the gaps of tower > the bot crosses each of them, both ways 480ms
+   ✓ run jumps over the gaps of spire > the bot crosses each of them, both ways 342ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1.5 from its middle) 331ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (quiet, rival 1.5 from its middle) 372ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 320ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1 from its middle) 316ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.5 from its middle 310ms
+
+ Test Files  23 passed (23)
+      Tests  513 passed (513)
+   Start at  00:03:10
+   Duration  27.81s (transform 1.41s, setup 0ms, collect 5.97s, tests 39.80s, environment 12ms, prepare 4.70s)
+
+exit 0
+$ npm run build
+
+> build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 69 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                 1.53 kB │ gzip:   0.65 kB
+dist/assets/chakra-petch-vietnamese-700-normal-gQuUA8Wu.woff    5.08 kB
+dist/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2          5.10 kB
+dist/assets/inter-vietnamese-700-normal-DlLaEgI2.woff2          5.10 kB
+dist/assets/inter-vietnamese-500-normal-DOriooB6.woff2          5.11 kB
+dist/assets/chakra-petch-vietnamese-600-normal-Pvj4qcw_.woff    5.11 kB
+dist/assets/inter-greek-ext-500-normal-C4iEst2y.woff2           5.43 kB
+dist/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2           5.43 kB
+dist/assets/inter-greek-ext-700-normal-qfdV9bQt.woff2           5.44 kB
+dist/assets/inter-vietnamese-500-normal-mJboJaSs.woff           6.60 kB
+dist/assets/inter-vietnamese-700-normal-BZaoP0fm.woff           6.63 kB
+dist/assets/inter-vietnamese-600-normal-BuLX-rYi.woff           6.64 kB
+dist/assets/inter-greek-ext-500-normal-2j5mBUwD.woff            7.19 kB
+dist/assets/inter-greek-ext-600-normal-B8X0CLgF.woff            7.21 kB
+dist/assets/inter-greek-ext-700-normal-BoQ6DsYi.woff            7.22 kB
+dist/assets/chakra-petch-thai-700-normal-B7WL5pBr.woff2         7.29 kB
+dist/assets/chakra-petch-thai-600-normal-C620THcd.woff2         7.56 kB
+dist/assets/inter-cyrillic-500-normal-BasfLYem.woff2            7.90 kB
+dist/assets/inter-cyrillic-700-normal-CjBOestx.woff2            7.90 kB
+dist/assets/inter-greek-500-normal-BIZE56-Y.woff2               7.92 kB
+dist/assets/inter-greek-700-normal-C3JjAnD8.woff2               7.92 kB
+dist/assets/inter-greek-600-normal-plRanbMR.woff2               7.94 kB
+dist/assets/inter-cyrillic-600-normal-CWCymEST.woff2            7.97 kB
+dist/assets/chakra-petch-latin-ext-600-normal-CdGvbdDU.woff2    9.06 kB
+dist/assets/chakra-petch-latin-ext-700-normal-DAkvJhej.woff2    9.07 kB
+dist/assets/chakra-petch-thai-700-normal-vZLZ_5L8.woff          9.70 kB
+dist/assets/chakra-petch-latin-700-normal-CnDBPjkL.woff2        9.90 kB
+dist/assets/inter-cyrillic-700-normal-DrXBdSj3.woff             9.91 kB
+dist/assets/inter-cyrillic-600-normal-4D_pXhcN.woff             9.94 kB
+dist/assets/inter-cyrillic-500-normal-CxZf_p3X.woff             9.94 kB
+dist/assets/chakra-petch-thai-600-normal-BiM5MXH8.woff          9.95 kB
+dist/assets/chakra-petch-latin-600-normal-DVQm9bgb.woff2        9.97 kB
+dist/assets/inter-greek-500-normal-Xzm54t5V.woff                9.98 kB
+dist/assets/inter-greek-700-normal-BUv2fZ6O.woff                9.98 kB
+dist/assets/inter-greek-600-normal-BZpKdvQh.woff               10.03 kB
+dist/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2       10.43 kB
+dist/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2       10.48 kB
+dist/assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2       10.50 kB
+dist/assets/chakra-petch-latin-ext-700-normal-BeviJPUl.woff    12.17 kB
+dist/assets/chakra-petch-latin-ext-600-normal-nL80L4xU.woff    12.22 kB
+dist/assets/chakra-petch-latin-700-normal-D1s_c2du.woff        13.33 kB
+dist/assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff        13.41 kB
+dist/assets/chakra-petch-latin-600-normal-DQKfcdKo.woff        13.43 kB
+dist/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff        13.45 kB
+dist/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff        13.46 kB
+dist/assets/ref_fighter-CzsSWSl8.png                           20.26 kB
+dist/assets/inter-latin-500-normal-Cerq10X2.woff2              24.27 kB
+dist/assets/inter-latin-700-normal-Yt3aPRUw.woff2              24.36 kB
+dist/assets/inter-latin-600-normal-LgqL8muc.woff2              24.45 kB
+dist/assets/inter-latin-600-normal-CiBQ2DWP.woff               31.26 kB
+dist/assets/inter-latin-500-normal-BL9OpVg8.woff               31.28 kB
+dist/assets/inter-latin-700-normal-BLAVimhd.woff               31.32 kB
+dist/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2          36.02 kB
+dist/assets/inter-latin-ext-700-normal-Ca8adRJv.woff2          36.24 kB
+dist/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2          36.26 kB
+dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff           48.49 kB
+dist/assets/inter-latin-ext-700-normal-TidjK2hL.woff           48.63 kB
+dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff           48.67 kB
+dist/assets/index-D2hoQguf.css                                 19.88 kB │ gzip:   8.82 kB
+dist/assets/index-B16hcKB-.js                                   0.33 kB │ gzip:   0.24 kB
+dist/assets/index-DCTNE2AH.js                                   0.33 kB │ gzip:   0.24 kB
+dist/assets/web-CXzPgQkL.js                                     0.36 kB │ gzip:   0.25 kB
+dist/assets/web-D5_VNubq.js                                     0.76 kB │ gzip:   0.35 kB
+dist/assets/index-Bh9dMDvU.js                                 951.46 kB │ gzip: 265.64 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.73s
+exit 0

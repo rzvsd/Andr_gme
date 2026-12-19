@@ -1,0 +1,40 @@
+CAUGHT  jump buffer 5: 1 case(s) fail
+    jump buffer 6 ticks: a press 5 or 6 ticks before landing jumps on the landing tick, 7 ticks does not 22ms
+CAUGHT  jump buffer 7: 1 case(s) fail
+    jump buffer 6 ticks: a press 5 or 6 ticks before landing jumps on the landing tick, 7 ticks does not 17ms
+CAUGHT  shoot buffer 5: 2 case(s) fail
+    shoot buffer 6 ticks: a press 3 ticks before the cool-down ends shoots when it ends, 7 ticks does not 28ms
+    a shot pressed 6 ticks before the cool-down ends leaves when it ends: true 17ms
+CAUGHT  shoot buffer 7: 2 case(s) fail
+    shoot buffer 6 ticks: a press 3 ticks before the cool-down ends shoots when it ends, 7 ticks does not 27ms
+    a shot pressed 7 ticks before the cool-down ends leaves when it ends: false 23ms
+CAUGHT  buffered jump one tick late: 1 case(s) fail
+    jump buffer 6 ticks: a press 5 or 6 ticks before landing jumps on the landing tick, 7 ticks does not 27ms
+CAUGHT  a used shot press stays: 1 case(s) fail
+    shoot buffer 6 ticks: a press 3 ticks before the cool-down ends shoots when it ends, 7 ticks does not 27ms
+CAUGHT  latch never cleared by the tick: 9 case(s) fail
+    a tap between two ticks gives one jump and one shot (60 Hz, frame offset 0) 85ms
+    a tap between two ticks gives one jump and one shot (120 Hz, frame offset 0) 54ms
+    a tap between two ticks gives one jump and one shot (120 Hz, frame offset 1) 48ms
+    a key pressed and let go between two ticks counts too 31ms
+    a held button gives one jump and one shot 28ms
+    a press in the air at the end of a round does not jump in the next one 32ms
+    a shot pressed 3 ticks before the cool-down ends leaves when it ends: true 17ms
+    a shot pressed 6 ticks before the cool-down ends leaves when it ends: true 21ms
+    a shot pressed 7 ticks before the cool-down ends leaves when it ends: false 25ms
+CAUGHT  no latch from the pointer: 9 case(s) fail
+    a tap between two ticks gives one jump and one shot (60 Hz, frame offset 0) 63ms
+    a tap between two ticks gives one jump and one shot (120 Hz, frame offset 0) 30ms
+    a tap between two ticks gives one jump and one shot (120 Hz, frame offset 1) 27ms
+    a held button gives one jump and one shot 23ms
+    a tap or a key in the replay does nothing in the next round (the replay ends by itself) 50ms
+    a tap or a key in the replay does nothing in the next round (SKIP ends it) 42ms
+    a shot pressed 3 ticks before the cool-down ends leaves when it ends: true 37ms
+    a shot pressed 6 ticks before the cool-down ends leaves when it ends: true 17ms
+    a shot pressed 7 ticks before the cool-down ends leaves when it ends: false 17ms
+CAUGHT  no latch from the keys: 1 case(s) fail
+    a key pressed and let go between two ticks counts too 69ms
+CAUGHT  no clear on a phase change: 1 case(s) fail
+    a press right before the round starts or before a pause is dropped 51ms
+CAUGHT  no clear in resetInput: 1 case(s) fail
+    a press right before the round starts or before a pause is dropped 36ms

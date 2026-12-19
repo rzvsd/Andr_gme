@@ -1,4 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Game } from "../src/core/Game.js";
+import { TowerScene } from "../src/scenes/TowerScene.js";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
 import { ARMS, COLUMN, bounce, boltEnd, pierce, verticalHit } from "../src/tower/mapArms.js";
 import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState, replayOf, startSurprise, surpriseZones, zoneHit } from "../src/tower/mapEvents.js";
@@ -1145,6 +1147,54 @@ describe("movement numbers (stepMove)", () => {
     const { f } = edgeJump(1);
     expect(move(f, 1, true).jumped).toBe(false);
   });
+
+  // A jump on a flat floor, with a second press `k` ticks before the tick it lands on (k = 0: on that tick).
+  const LANDS = ticksUntil((() => { const f = body(); move(f, 0, true); return f; })(), (f) => f.onGround);
+  function pressBeforeLanding(k) {
+    const f = body();
+    move(f, 0, true);
+    for (let n = 1; n < LANDS; n += 1) move(f, 0, n === LANDS - k);
+    return { f, ...move(f, 0, k === 0) };
+  }
+  it("jump buffer 6 ticks: a press 5 or 6 ticks before landing jumps on the landing tick, 7 ticks does not", () => {
+    expect([0, 1, 5, 6, 7, 20].map((k) => pressBeforeLanding(k).jumped)).toEqual([true, true, true, true, false, false]);
+    const { f, landVy } = pressBeforeLanding(5);
+    expect(landVy).toBeLessThan(-10); // the landing is still reported: its sound plays
+    expect(f).toMatchObject({ y: 0, vy: MOVE.JUMP, onGround: false });
+    let apex = 0;
+    expect(ticksUntil(f, () => { apex = Math.max(apex, f.y); return f.onGround; })).toBe(LANDS + 1); // it leaves the floor on the next tick
+    expect(apex).toBeGreaterThan(2.55);
+    expect(apex).toBeLessThan(2.65);
+  });
+
+  it("a buffered press gives one jump, and a late one is gone after the landing", () => {
+    for (const k of [5, 7]) {
+      const { f } = pressBeforeLanding(k);
+      if (k === 5) ticksUntil(f, () => f.onGround);
+      for (let i = 0; i < 20; i += 1) expect(move(f).jumped).toBe(false);
+    }
+  });
+
+  it("a buffered press does not survive a respawn or a ladder (both set coyote to 0)", () => {
+    const f = body({ y: 3, onGround: false });
+    move(f, 0, true);
+    Object.assign(f, { y: 0.3, vy: -5, coyote: 0 });
+    for (let i = 0; i < 10; i += 1) expect(move(f).jumped).toBe(false);
+    expect(f.onGround).toBe(true);
+  });
+
+  // Ticks until the shot leaves, for a press `k` ticks before the tick the cool-down ends (null: no shot).
+  function shotAfter(k) {
+    const buffer = { ticks: 0 };
+    for (let n = 0; n < 30; n += 1) if (MOVE.bufferShot(buffer, n === 0, n >= k)) return n;
+    return null;
+  }
+  it("shoot buffer 6 ticks: a press 3 ticks before the cool-down ends shoots when it ends, 7 ticks does not", () => {
+    expect([0, 1, 3, 6, 7].map(shotAfter)).toEqual([0, 1, 3, 6, null]);
+    const buffer = { ticks: 0 };
+    MOVE.bufferShot(buffer, true, false);
+    expect([true, true, true].map((done) => MOVE.bufferShot(buffer, false, done))).toEqual([true, false, false]);
+  });
 });
 
 // Gap rule (DDC 5, E-08): the same-level gaps a run jump crosses. Left halves and centre gaps; the maps are mirrored.
@@ -1284,5 +1334,181 @@ describe.each(MAP_IDS)("bot and a rival on a ladder on %s", (id) => {
     }
     world.dispose();
     expect(far).toBeGreaterThan(2);
+  });
+});
+
+// Press latch (T-201, DDC 5, E-23): the real scene and the real game loop, with frames at a fixed rate.
+describe("press latch in the match scene", () => {
+  const JUMP_BTN = { x: 730, y: 356 }, SHOOT_BTN = { x: 806, y: 322 }, SKIP_BTN = { x: 806, y: 60 };
+  beforeEach(() => {
+    vi.stubGlobal("window", { requestAnimationFrame: () => 1 });
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  function match(hz = 60) {
+    const scene = new TowerScene();
+    const events = [];
+    const world = createTowerWorld([PUDD, NINJA], (kind, data) => {
+      if (data.team === 0) events.push(kind);
+      scene.onWorldEvent(kind, data);
+    }, { map: "tower", botRank: 0, makeRenderer: stubRenderer, random: seededRandom(7) });
+    world.resize(891, 411, 1);
+    Object.assign(scene, {
+      world, width: 891, height: 411, round: 0, elapsed: 0, lightsOnAfter: 60, stats: { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 },
+    });
+    scene.resetInput();
+    scene.startRound();
+    const game = { running: true, accumulator: 0, lastTime: 0, fixedStepMs: 1000 / 60, trackFps() {}, render() {}, update: (dt) => scene.update(dt, game) };
+    const frames = (n) => {
+      for (let i = 0; i < n; i += 1) Game.prototype.loop.call(game, game.lastTime + 1000 / hz);
+    };
+    const until = (done) => {
+      for (let i = 0; i < 3000; i += 1) {
+        if (done()) return;
+        frames(1);
+      }
+      throw new Error("never");
+    };
+    const tap = (at, held = 0) => {
+      scene.handlePointerDown({ id: 1, ...at });
+      frames(held);
+      scene.handlePointerUp({ id: 1, ...at });
+    };
+    const key = (code) => {
+      scene.onKeyDown({ code, preventDefault() {} });
+      scene.onKeyUp({ code });
+    };
+    const count = (kind) => events.filter((e) => e === kind).length;
+    const play = () => until(() => scene.phase === "play");
+    // The player knocks the bot out; its replay starts.
+    const knockOut = () => {
+      const { p1, p2 } = world;
+      Object.assign(p1, { x: 15, y: 0, facing: 1 });
+      Object.assign(p2, { x: 17, y: 0, vx: 0, hp: 1 });
+      tap(SHOOT_BTN);
+      until(() => scene.phase === "ko");
+      until(() => scene.phase === "replay");
+      expect(scene.lastWinner).toBe(0);
+    };
+    return { scene, world, frames, until, tap, key, count, play, knockOut };
+  }
+
+  // `offset` 0 and 1: at 120 Hz every second frame has no tick, so the tap falls before either kind of frame.
+  it.each([[60, 0], [120, 0], [120, 1]])("a tap between two ticks gives one jump and one shot (%s Hz, frame offset %s)", (hz, offset) => {
+    for (const held of [0, 1, 2, 5]) {
+      const m = match(hz);
+      m.play();
+      m.frames(offset);
+      m.tap(JUMP_BTN, held);
+      m.tap(SHOOT_BTN, held);
+      m.frames(hz);
+      expect([m.count("jump"), m.count("shot")], `held ${held} frames`).toEqual([1, 1]);
+      m.world.dispose();
+    }
+  });
+
+  it("a key pressed and let go between two ticks counts too", () => {
+    const m = match();
+    m.play();
+    m.key("Space");
+    m.key("KeyF");
+    m.frames(60);
+    expect([m.count("jump"), m.count("shot")]).toEqual([1, 1]);
+    m.world.dispose();
+  });
+
+  it("a held button gives one jump and one shot", () => {
+    const m = match();
+    m.play();
+    m.tap(JUMP_BTN, 90);
+    m.tap(SHOOT_BTN, 90);
+    expect([m.count("jump"), m.count("shot")]).toEqual([1, 1]);
+    m.world.dispose();
+  });
+
+  it.each([["the replay ends by itself", false], ["SKIP ends it", true]])("a tap or a key in the replay does nothing in the next round (%s)", (_, skip) => {
+    const m = match();
+    m.play();
+    m.knockOut();
+    const before = [m.count("jump"), m.count("shot")];
+    const press = () => {
+      m.tap(JUMP_BTN);
+      m.tap(SHOOT_BTN);
+      m.key("Space");
+      m.key("KeyF");
+    };
+    press();
+    if (skip) m.tap(SKIP_BTN);
+    else m.until(() => (m.scene.phase === "replay" ? press() : true));
+    expect(m.scene.phase).toBe("intro");
+    m.play();
+    m.frames(30);
+    expect([m.count("jump"), m.count("shot")]).toEqual(before);
+    m.world.dispose();
+  });
+
+  it("a press right before the round starts or before a pause is dropped", () => {
+    const m = match();
+    m.until(() => m.scene.phaseT <= 1 / 60);
+    expect(m.scene.phase).toBe("intro");
+    m.tap(JUMP_BTN);
+    m.tap(SHOOT_BTN);
+    m.frames(30);
+    expect(m.scene.phase).toBe("play");
+    m.tap(JUMP_BTN);
+    m.scene.setPaused(true);
+    m.key("Space");
+    m.scene.setPaused(false);
+    m.frames(30);
+    expect([m.count("jump"), m.count("shot")]).toEqual([0, 0]);
+    m.world.dispose();
+  });
+
+  it("a press in the air before a pause does not jump on the landing", () => {
+    const m = match();
+    m.play();
+    const { p1 } = m.world;
+    Object.assign(p1, { y: p1.y + 0.4, onGround: false, coyote: 0 });
+    m.tap(JUMP_BTN);
+    m.frames(1);
+    expect(p1.coyote).toBeLessThan(0);
+    m.scene.setPaused(true);
+    m.scene.setPaused(false);
+    m.frames(30);
+    expect(p1.onGround).toBe(true);
+    expect(m.count("jump")).toBe(0);
+    m.world.dispose();
+  });
+
+  it("a press in the air at the end of a round does not jump in the next one", () => {
+    const m = match();
+    m.play();
+    const { p1 } = m.world;
+    Object.assign(p1, { y: 3, onGround: false });
+    m.tap(JUMP_BTN);
+    m.frames(1);
+    m.world.resetRound(1);
+    m.frames(30);
+    expect(m.count("jump")).toBe(0);
+    m.world.dispose();
+  });
+
+  it.each([[3, true], [6, true], [7, false]])("a shot pressed %s ticks before the cool-down ends leaves when it ends: %s", (k, leaves) => {
+    const m = match();
+    m.play();
+    const { p1 } = m.world;
+    m.tap(SHOOT_BTN);
+    m.frames(1);
+    expect(m.count("shot")).toBe(1);
+    p1.cool = (k + 0.5) / 60; // the tick that ends it is tick k + 1 from here
+    m.tap(SHOOT_BTN);
+    m.frames(k);
+    expect(m.count("shot")).toBe(1);
+    m.frames(1);
+    expect(m.count("shot")).toBe(leaves ? 2 : 1);
+    m.frames(30);
+    expect(m.count("shot")).toBe(leaves ? 2 : 1);
+    m.world.dispose();
   });
 });

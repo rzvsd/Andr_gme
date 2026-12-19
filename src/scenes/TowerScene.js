@@ -1,5 +1,6 @@
 import { createTowerWorld } from "../tower/towerWorld.js";
 import { WEAPONS } from "../tower/towerData.js";
+import { bufferShot } from "../tower/movement.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
@@ -47,6 +48,7 @@ const WEAPON_TIPS = { bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRA
 // Left-handed controls (H-8): the stick and the two buttons swap sides; the pills stay.
 const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
 const STICK_ZONE_X = 330;
+const KEY_PRESS = { Space: "jump", KeyF: "shoot", KeyK: "shoot", Enter: "shoot" };
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
 
@@ -57,7 +59,9 @@ export class TowerScene {
     this.keys = new Set();
     this.pointers = new Map();
     this.touch = { stickX: 0, stickY: 0, jump: false, shoot: false };
-    this.prev = { jump: false, shoot: false };
+    // A press sets its latch; the next tick reads and clears it, so a tap between two ticks is not lost (DDC 5).
+    this.latch = { jump: false, shoot: false };
+    this.shotBuffer = { ticks: 0 };
     this.paused = false;
     this.exitRequested = false;
     this.settings = loadSettings();
@@ -71,6 +75,7 @@ export class TowerScene {
         return;
       }
       this.keys.add(event.code);
+      if (KEY_PRESS[event.code]) this.latch[KEY_PRESS[event.code]] = true;
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
     };
     this.onKeyUp = (event) => this.keys.delete(event.code);
@@ -169,12 +174,18 @@ export class TowerScene {
     if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
     this.world.resetRound(this.round);
     this.world.setLit(true);
-    this.phase = "intro";
+    this.setPhase("intro");
     this.phaseT = INTRO_SECONDS;
     this.roundT = 0;
     this.roundEnded = false;
     this.lastWinner = -1;
     this.playerHitThisRound = false;
+  }
+
+  // A press never carries over into the next phase.
+  setPhase(phase) {
+    this.phase = phase;
+    this.clearPresses();
   }
 
   onWorldEvent(kind, data) {
@@ -192,7 +203,7 @@ export class TowerScene {
     else if (kind === "jump" && data.team === 0) bus?.emit("jump", data);
     else if (kind === "ko") {
       bus?.emit("versus:kill", data);
-      this.phase = "ko";
+      this.setPhase("ko");
       this.lastWinner = data.winner;
       this.stats.rounds.push(data.winner === 0);
       if (data.winner === 0 && data.weapon && data.weapon !== "base") this.stats.pickupKos += 1;
@@ -258,17 +269,17 @@ export class TowerScene {
     if (this.phase === "intro") {
       this.phaseT -= dt;
       if (this.phaseT <= 0) {
-        this.phase = "play";
+        this.setPhase("play");
         this.world.setLit(false);
       }
     } else if (this.phase === "play") {
       this.roundT += dt;
       if (this.roundT >= this.lightsOnAfter && !this.world.isLit()) this.world.setLit(true);
     }
-    this.world.step(dt, this.readInput(), this.phase !== "intro");
+    this.world.step(dt, this.readInput(dt), this.phase !== "intro");
     if (this.roundEnded) {
       this.roundEnded = false;
-      this.phase = "replay";
+      this.setPhase("replay");
       this.world.startReplay(1.1, Math.max(0, this.lastWinner));
     }
   }
@@ -343,24 +354,30 @@ export class TowerScene {
     this.keys.clear();
     this.pointers.clear();
     Object.assign(this.touch, { stickX: 0, stickY: 0, jump: false, shoot: false });
+    this.clearPresses();
   }
 
-  readInput() {
-    const { keys, touch, prev } = this;
+  clearPresses() {
+    this.latch.jump = this.latch.shoot = false;
+    this.shotBuffer.ticks = 0;
+    if (this.world?.p1.coyote < 0) this.world.p1.coyote = 0; // a jump that waits for the landing
+  }
+
+  // The input of one tick. It reads and clears the latch, so call it once per tick.
+  readInput(dt) {
+    const { keys, touch, latch } = this;
     const keyX = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
     const slow = keys.has("ShiftLeft") || keys.has("ShiftRight");
     const stickX = Math.abs(touch.stickX) > 0.25 ? touch.stickX : 0;
-    const jump = keys.has("Space") || touch.jump;
-    const shoot = keys.has("KeyF") || keys.has("KeyK") || keys.has("Enter") || touch.shoot;
     const input = {
       moveX: keyX !== 0 ? keyX * (slow ? 0.5 : 1) : stickX,
       up: keys.has("ArrowUp") || keys.has("KeyW") || touch.stickY < -0.6,
       down: keys.has("ArrowDown") || keys.has("KeyS") || touch.stickY > 0.6,
-      jumpEdge: jump && !prev.jump,
-      shootEdge: shoot && !prev.shoot,
+      jumpEdge: latch.jump,
+      // The world takes dt off the cool-down before it shoots.
+      shootEdge: bufferShot(this.shotBuffer, latch.shoot, this.world.p1.cool - dt <= 0),
     };
-    prev.jump = jump;
-    prev.shoot = shoot;
+    latch.jump = latch.shoot = false;
     return input;
   }
 
@@ -396,7 +413,7 @@ export class TowerScene {
     if (!role) return true;
     this.pointers.set(pointer.id, role);
     if (role === "stick") this.moveStick(p);
-    else this.touch[role] = true;
+    else this.touch[role] = this.latch[role] = true;
     return true;
   }
 
