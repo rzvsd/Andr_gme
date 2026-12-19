@@ -1,0 +1,122 @@
+
+ RUN  v2.1.8 
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js > progress > starts with two free heroes and the tower
+ ✓ tests/progress.test.js > progress > gives stars for every match, more for a win and a flawless win
+ ✓ tests/progress.test.js > progress > moves the bot rank up on a win and down after two losses in a row
+ ✓ tests/progress.test.js > progress > unlocks road steps in order and never twice
+ ✓ tests/progress.test.js > progress > reports road progress to the next step
+ ✓ tests/progress.test.js > progress > never names a creature that cannot be drawn yet as the next step
+ ✓ tests/progress.test.js > progress > counts days played without ever resetting them
+ ✓ tests/progress.test.js > progress > keeps counting days past the stored history
+ ✓ tests/progress.test.js > progress > does not let yesterday's Daily Duel use up today's try
+ ✓ tests/progress.test.js > progress > picks three different goals per day, the same on every phone
+ ✓ tests/progress.test.js > progress > completes a goal once and pays its stars
+ ✓ tests/progress.test.js > progress > gives a new set of goals the next day without any loss
+ ✓ tests/progress.test.js > progress > makes the same Daily Duel for a date and counts only the first try
+ ✓ tests/progress.test.js > progress > writes a share card with no personal data
+ ✓ tests/progress.test.js > progress > equips only unlocked items
+ ✓ tests/progress.test.js > progress > repairs a broken save
+ ✓ tests/progress.test.js > progress > formats local day keys
+ ✓ tests/progress.test.js > android back > pauses a match, leaves sub screens for Home, and minimizes on Home
+ ✓ tests/progress.test.js > secrets and tips in progress > adds empty lists to an old save and repairs garbage
+ ✓ tests/progress.test.js > secrets and tips in progress > saves a secret once: the second find gives the same state
+ ✓ tests/progress.test.js > secrets and tips in progress > saves a tip once
+ ✓ tests/progress.test.js > secrets and tips in progress > has two secrets per map with the saved ids and short lines
+ ✓ tests/progress.test.js > secrets and tips in progress > counts the saved secrets of one map for the SECRET n/2 line
+ ✓ tests/progress.test.js > secrets and tips in progress > saves all six secrets and none twice, in any order
+ ✓ tests/progress.test.js > secrets and tips in progress > keeps secrets and tips through a match result
+ ✓ tests/progress.test.js > save version 2 > turns a v1 save into v2 and loses nothing
+ ✓ tests/progress.test.js > save version 2 > maps hero pudd to bonkle
+ ✓ tests/progress.test.js > save version 2 > maps hero chonk to lug
+ ✓ tests/progress.test.js > save version 2 > maps hero ninja to fizz
+ ✓ tests/progress.test.js > save version 2 > maps hero vector to taper
+ ✓ tests/progress.test.js > save version 2 > maps hero original to bonkle
+ ✓ tests/progress.test.js > save version 2 > keeps an owned creature whose rule is not met
+ ✓ tests/progress.test.js > save version 2 > gives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen
+ ✓ tests/progress.test.js > save version 2 > gives the same save when it loads a second time
+ ✓ tests/progress.test.js > save version 2 > cleans a v2 save that an older build wrote old ids into
+ ✓ tests/progress.test.js > save version 2 > copies the v1 save to the backup once, before the first v2 write
+ ✓ tests/progress.test.js > save version 2 > keeps the v1 save when the backup cannot be written, and tries again at the next save
+ ✓ tests/progress.test.js > save version 2 > writes no backup for a new player
+ ✓ tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+ ✓ tests/progress.test.js > creature counters > counts wins per creature, flawless wins and the best rank
+ ✓ tests/progress.test.js > creature counters > counts a Daily Duel once a day, and its win
+ ✓ tests/progress.test.js > creature counters > adds up the goals done over days
+ ✓ tests/progress.test.js > creature counters > remembers each creature the player met, once
+ ✓ tests/progress.test.js > creature counters > equips an earned creature only when it can be drawn
+ ✓ tests/progress.test.js > creature counters > shows a kindled creature once in the match summary
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > has the two road creatures at 40 and 80 stars and keeps every other item
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > finds the road step of a creature by its old id too
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > keeps the bot of every past Daily Duel at its index
+ ✓ tests/progress.test.js > pace of new creatures and cards (DDC 7.4) > gives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7, and a new card in each of the first 5 sessions
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > has the cards of the table, each with one rule, a finish and a prop
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > keeps the road cards and rank names equal to the road and the bot ranks
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > has a rule case for every card
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.fizz by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.taper by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.dottle by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.poff by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.glint by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.tuft by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.firstWin by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.flawless by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.wins10 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.wins50 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.wins100 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank2 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank3 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank4 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank5 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank6 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.taper by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.bonkle by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.lug by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.fizz by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.tuft by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.dottle by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.poff by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.glint by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.firstSteps by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.depot by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.capStand by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.spire by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.freshPaint by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.fezNight by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.fullBucket by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.roadsEnd by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.duels1 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.duels7 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.duels30 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.goals10 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.goals50 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.tower.mug by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.tower.chair by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.depot.forklift by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.depot.chicken by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.spire.cuckoo by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.spire.clock by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.tower.all by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.depot.all by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.spire.all by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives the same cards for the same state, and changes nothing in it
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > lets the creature card follow kindled() and nothing else
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives each card its finish; a creature card turns gold at 10 wins and glows at 50
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > has a full family card (glow) only for a family of two or more
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > returns the new cards of a match once, with their date
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives a road card with its last step, and only the creature card for a creature step
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives the cards of a secret when it is found, and shows them on the next result
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > holds back the card of a creature that cannot be drawn yet
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives a full v1 save exactly the cards its kept fields prove
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives a v1 save ranks only up to its present bot rank
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > shows the hints of a secret after 5 and 15 matches on its map
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > counts matches per map: the equipped map, or the map of the Daily Duel
+
+ Test Files  1 passed (1)
+      Tests  110 passed (110)
+   Start at  22:40:50
+   Duration  554ms (transform 102ms, setup 0ms, collect 158ms, tests 69ms, environment 0ms, prepare 89ms)
+

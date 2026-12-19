@@ -4,11 +4,15 @@ import { ARMS, COLUMN, bounce, boltEnd, pierce, verticalHit } from "../src/tower
 import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState, replayOf, startSurprise, surpriseZones, zoneHit } from "../src/tower/mapEvents.js";
 import { CLOCK_RINGS, HONK_HITS, bellRung, chairTarget, forkliftHit, isPlayerShot, secretZones, zoneTouched } from "../src/tower/eggs.js";
 import { createTowerWorld } from "../src/tower/towerWorld.js";
+import * as MOVE from "../src/tower/movement.js";
 import { seededRandom } from "../src/config/progress.js";
 import { NINJA, PUDD } from "../src/hero/characterDef.js";
 
-// Jump: speed 12.5 up, gravity 30, run 7 -> about 5.8 units of air run on one level.
-const JUMP_GAP = 5.5;
+// The widest same-level gap a run jump crosses, from the movement numbers (DDC 5): the air run plus the edge help at
+// both ends.
+const JUMP_APEX = MOVE.JUMP ** 2 / (2 * MOVE.RISE_GRAVITY);
+const AIR_SECONDS = MOVE.JUMP / MOVE.RISE_GRAVITY + Math.sqrt((2 * JUMP_APEX) / MOVE.FALL_GRAVITY);
+const JUMP_REACH = MOVE.RUN * AIR_SECONDS + 2 * MOVE.EDGE_HELP;
 
 const segAt = (map, x, y) => map.floors.find((f) => Math.abs(f.y - y) < 0.01 && x >= f.x0 - 0.01 && x <= f.x1 + 0.01);
 
@@ -29,7 +33,7 @@ function graph(map) {
       if (below) edges.get(f).add(below);
     }
     for (const g of map.floors) {
-      if (g !== f && g.y === f.y && (Math.abs(g.x0 - f.x1) <= JUMP_GAP || Math.abs(f.x0 - g.x1) <= JUMP_GAP)) edges.get(f).add(g);
+      if (g !== f && g.y === f.y && (Math.abs(g.x0 - f.x1) <= JUMP_REACH || Math.abs(f.x0 - g.x1) <= JUMP_REACH)) edges.get(f).add(g);
     }
   }
   return edges;
@@ -1008,5 +1012,277 @@ describe("bot PLUMB column check", () => {
     expect(xs.length).toBeLessThan(60);
     expect(turns).toBeLessThanOrEqual(2);
     expect(Math.abs(shot.foe - shot.muzzle.x)).toBeLessThan(0.4);
+  });
+});
+
+// Movement numbers (T-200, DDC 5): one pure case per row, `stepMove` against the surfaces of towerMaps.js at 60 Hz.
+describe("movement numbers (stepMove)", () => {
+  const DT = 1 / 60;
+  const tower = MOVE.surfacesOf(getMap("tower"));
+  const body = (p = {}) => ({ x: 15, y: 0, vx: 0, vy: 0, facing: 1, onGround: true, blocked: false, coyote: 0, turn: 0, ...p });
+  const move = (f, moveX = 0, jumpEdge = false, surfaces = tower) => MOVE.stepMove(f, { moveX, jumpEdge }, surfaces, DT);
+  const ticksUntil = (f, done, moveX) => {
+    for (let n = 1; n <= 200; n += 1) {
+      move(f, moveX);
+      if (done(f)) return n;
+    }
+    throw new Error("never");
+  };
+
+  it("run 7 and quiet walk 2.6", () => {
+    for (const [moveX, speed] of [[1, 7], [-1, -7], [0.5, 2.6], [-0.5, -2.6]]) {
+      const f = body();
+      for (let i = 0; i < 30; i += 1) move(f, moveX);
+      expect(f.vx).toBe(speed);
+      expect(f.facing).toBe(Math.sign(moveX));
+    }
+  });
+
+  it("ground acceleration: full speed at tick 6", () => {
+    expect(ticksUntil(body(), (f) => f.vx > 6.999, 1)).toBe(6);
+  });
+
+  it("ground deceleration: a run slides 0.27 (0.03 each way) with no input", () => {
+    const f = body({ vx: 7 });
+    ticksUntil(f, (g) => g.vx === 0, 0);
+    expect(Math.abs(f.x - 15 - 0.27)).toBeLessThanOrEqual(0.03);
+  });
+
+  it("turn: full left to full right in 8 ticks or less, on the ground only", () => {
+    const right = ticksUntil(body({ vx: -7 }), (f) => f.vx > 6.999, 1);
+    expect(right).toBeLessThanOrEqual(8);
+    expect(ticksUntil(body({ vx: 7 }), (f) => f.vx < -6.999, -1)).toBe(right);
+  });
+
+  it("a turn that is let go brakes, and the next start has the normal acceleration", () => {
+    const f = body({ vx: -7 });
+    move(f, 1);
+    ticksUntil(f, (g) => g.vx === 0, 0);
+    expect(ticksUntil(f, (g) => g.vx > 6.999, 1)).toBe(6);
+  });
+
+  it("air acceleration 45: the same speeds as before and the same arc within 0.06", () => {
+    const f = body({ x: 22, y: 2, vy: 12.5, onGround: false }); // clear of crates
+    let vx = 0;
+    let x = f.x;
+    for (let i = 1; i <= 25; i += 1) {
+      const moveX = i <= 12 ? 1 : -1;
+      vx += Math.sign(moveX * 7 - vx) * Math.min(Math.abs(moveX * 7 - vx), 45 * DT); // the code before T-200
+      x += vx * DT;
+      move(f, moveX);
+      expect(f.vx).toBeCloseTo(vx, 9);
+      expect(Math.abs(f.x - x)).toBeLessThan(0.06);
+    }
+  });
+
+  it("jump: apex 2.55 to 2.65, then 46 ticks (1 each way) in the air on a flat floor", () => {
+    const f = body();
+    let { jumped, landVy } = move(f, 0, true);
+    expect(jumped).toBe(true);
+    let ticks = 1;
+    let apex = 0;
+    while (landVy === 0 && ticks < 100) {
+      ({ landVy } = move(f));
+      ticks += 1;
+      apex = Math.max(apex, f.y);
+    }
+    expect(apex).toBeGreaterThanOrEqual(2.55);
+    expect(apex).toBeLessThanOrEqual(2.65);
+    expect(Math.abs(ticks - 46)).toBeLessThanOrEqual(1);
+    expect(landVy).toBeLessThan(-12.5); // faster down than up
+    expect(f).toMatchObject({ y: 0, vy: 0, onGround: true });
+  });
+
+  it("a run jump clears the 2-crate stack", () => {
+    const c = getMap("tower").crates.find((k) => k.stack === 2 && k.x < 0);
+    const f = body({ x: c.x - 2.6, y: c.y, vx: 7 });
+    move(f, 1, true);
+    for (let i = 0; i < 60 && !f.onGround; i += 1) move(f, 1);
+    expect(f.x).toBeGreaterThan(c.x);
+    expect(f.onGround).toBe(true);
+  });
+
+  it("max fall speed: vy reaches -22 and never goes below", () => {
+    const shaft = { half: 40, crates: [], stand: [{ y: 0, x0: -40, x1: 40 }] };
+    const f = body({ y: 25, onGround: false });
+    let low = 0;
+    for (let i = 0; i < 200 && !f.onGround; i += 1) {
+      low = Math.min(low, f.vy);
+      move(f, 0, false, shaft);
+    }
+    expect(low).toBe(-22);
+    expect(f).toMatchObject({ y: 0, onGround: true });
+  });
+
+  it("edge help 0.35: stands and lands at 0.34 past an end, not at 0.36", () => {
+    const x1 = -5; // the end of tower level 1
+    for (const [d, held] of [[0.34, true], [0.36, false]]) {
+      const standing = body({ x: x1 + d, y: 4.5 });
+      move(standing);
+      expect(standing.onGround).toBe(held);
+      const falling = body({ x: x1 + d, y: 4.6, onGround: false });
+      for (let i = 0; i < 10; i += 1) move(falling);
+      expect(falling.onGround).toBe(held);
+    }
+  });
+
+  // Runs off the end of tower level 1 and presses jump `k` ticks after the tick that lost the ground.
+  function edgeJump(k) {
+    const f = body({ x: -6, y: 4.5, vx: 7 });
+    for (let i = 0; i < 30 && f.onGround; i += 1) move(f, 1);
+    for (let i = 1; i < k; i += 1) move(f, 1);
+    return { f, jumped: move(f, 1, true).jumped };
+  }
+  it("coyote time 5 ticks: a jump 4 or 5 ticks after the edge works, 6 ticks does not", () => {
+    expect([1, 4, 5, 6, 7].map((k) => edgeJump(k).jumped)).toEqual([true, true, true, false, false]);
+    expect(edgeJump(4).f.vy).toBeGreaterThan(11);
+  });
+
+  it("gives one jump only: no second press in the air, after a ground jump or a coyote jump", () => {
+    const ground = body();
+    move(ground, 0, true);
+    expect(move(ground, 0, true).jumped).toBe(false);
+    const { f } = edgeJump(1);
+    expect(move(f, 1, true).jumped).toBe(false);
+  });
+});
+
+// Gap rule (DDC 5, E-08): the same-level gaps a run jump crosses. Left halves and centre gaps; the maps are mirrored.
+// The lists are the gaps the code before T-200 crossed (harness/evidence/T-200/probe-before.log), as [y, from, to].
+const CROSSED = {
+  tower: [[4.5, -27, -22], [9, -13, -8], [13.5, -24, -19], [13.5, -3, 3], [18, -11, -6], [22.5, -16, -10]],
+  warehouse: [[4.5, -30, -25], [9, -18, -13], [13.5, -26, -20]],
+  spire: [[4.5, -12, -8], [13.5, -14, -9], [22.5, -11, -6], [27, -3, 3], [31.5, -10, -5]],
+};
+describe.each(MAP_IDS)("run jumps over the gaps of %s", (id) => {
+  const map = getMap(id);
+  const gaps = map.floors.flatMap((a) => {
+    const next = map.floors.filter((b) => b.y === a.y && b.x0 > a.x1).sort((p, q) => p.x0 - q.x0)[0];
+    return next && a.x1 < 0 ? [[a.y, a.x1, next.x0]] : [];
+  });
+
+  it("the reach from the constants crosses the same set as before", () => {
+    expect(gaps.length).toBeGreaterThan(CROSSED[id].length);
+    expect(gaps.filter(([, from, to]) => to - from <= JUMP_REACH)).toEqual(CROSSED[id]);
+  });
+
+  it("a run jump on the last tick of the floor crosses the same set", () => {
+    const surfaces = MOVE.surfacesOf(map);
+    const crosses = ([y, from, to]) => {
+      const f = { x: from - 1, y, vx: 7, vy: 0, facing: 1, onGround: true, blocked: false, coyote: 0, turn: 0 };
+      while (f.x < to + 1 && f.y > y - 0.5) {
+        const last = f.onGround && f.x < to - 1 && f.x + 7 / 60 > from + MOVE.EDGE_HELP;
+        MOVE.stepMove(f, { moveX: 1, jumpEdge: last }, surfaces, 1 / 60);
+      }
+      return f.y > y - 0.5;
+    };
+    expect(gaps.filter(crosses)).toEqual(CROSSED[id]);
+  });
+
+  // The bot hears the player across the gap and goes there: it must land on the far floor, from any start place.
+  it("the bot crosses each of them, both ways", () => {
+    for (const [y, from, to] of CROSSED[id]) {
+      for (const side of [-1, 1]) {
+        for (const back of [2, 2.06]) {
+          const { world } = muzzleWorld(id);
+          const { p1, p2 } = world;
+          world.step(1 / 60, IDLE, false);
+          p1.locker = world.lockers[0];
+          Object.assign(p2, { x: side > 0 ? from - back : to + back, y, facing: side });
+          const goal = side > 0 ? to + 2 : from - 2;
+          world.events.push({ x: goal, y, kind: "shot", who: p1, loud: true, t: 0, fx: goal, fy: y, heard: false });
+          const there = () => p2.onGround && p2.y === y && (side > 0 ? p2.x > to - 0.5 : p2.x < from + 0.5);
+          for (let i = 0; i < 150 && !there() && p2.y > y - 0.6; i += 1) world.step(1 / 60, IDLE);
+          expect(there(), `y ${y}, ${from} to ${to}, side ${side}, start ${back} back`).toBe(true);
+          world.dispose();
+        }
+      }
+    }
+  });
+});
+
+describe("movement in the world", () => {
+  it("a jump off a ladder gives no second jump in the air", () => {
+    const { world, events } = muzzleWorld("tower");
+    const { p1 } = world;
+    const l = world.map.ladders[0];
+    Object.assign(p1, { x: l.x, y: l.y0, coyote: 5 });
+    for (let i = 0; i < 30; i += 1) world.step(1 / 60, { ...IDLE, up: true });
+    expect(p1.climbing).toBe(l);
+    world.step(1 / 60, { ...IDLE, jumpEdge: true });
+    expect(p1).toMatchObject({ climbing: null, onGround: false });
+    const { vy } = p1;
+    world.step(1 / 60, { ...IDLE, jumpEdge: true });
+    expect(p1.vy).toBeLessThan(vy);
+    expect(events.filter((e) => e.kind === "jump" && e.team === 0)).toHaveLength(0);
+    world.dispose();
+  });
+
+  it("the player keeps 5 ticks of coyote time at a floor end, and the jump event fires once", () => {
+    const { world, events } = muzzleWorld("tower");
+    const { p1 } = world;
+    Object.assign(p1, { x: -6, y: 4.5, vx: 7 });
+    while (p1.onGround) world.step(1 / 60, { ...IDLE, moveX: 1 });
+    for (let i = 1; i < 5; i += 1) world.step(1 / 60, { ...IDLE, moveX: 1 });
+    world.step(1 / 60, { ...IDLE, moveX: 1, jumpEdge: true });
+    expect(p1.vy).toBeGreaterThan(11);
+    expect(events.filter((e) => e.kind === "jump" && e.team === 0)).toHaveLength(1);
+    world.dispose();
+  });
+});
+
+// BUG-046: the bot shot into a crate without end when a still rival stood behind it.
+describe.each(MAP_IDS)("bot and a still rival behind a crate on %s", (id) => {
+  const map = getMap(id);
+  // 1.0 from its middle: where a player who walks into the crate stops.
+  it.each([["base", 1.5], ["quiet", 1.5], ["bouncer", 1.5], ["base", 1]])("goes over the crate and hits it (%s, rival %s from its middle)", (weapon, d) => {
+    const spots = map.crates.filter((c) => c.x <= 0).flatMap((c) => [-1, 1].map((side) => ({ c, side })))
+      .filter(({ c, side }) => segAt(map, c.x + side * d, c.y) && segAt(map, c.x - side * 3, c.y));
+    expect(spots.length).toBeGreaterThan(0);
+    for (const { c, side } of spots) {
+      const { world } = muzzleWorld(id);
+      const { p1, p2 } = world;
+      world.setLit(true);
+      Object.assign(p1, { x: c.x + side * d, y: c.y });
+      Object.assign(p2, { x: c.x - side * 3, y: c.y, weapon, uses: WEAPONS[weapon].uses });
+      for (let i = 0; i < 600 && p1.hp === 3; i += 1) world.step(1 / 60, IDLE);
+      world.dispose();
+      expect(p1.hp, `crate ${c.x}, ${c.y}, rival side ${side}`).toBeLessThan(3);
+    }
+  });
+
+  it.each([-0.8, -0.5, 0, 0.5, 0.8])("hits a still rival on a single crate top, %s from its middle", (d) => {
+    for (const c of map.crates.filter((k) => k.stack === 1 && k.x <= 0)) {
+      for (const weapon of ["base", "quiet"]) {
+        const { world } = muzzleWorld(id);
+        const { p1, p2 } = world;
+        world.setLit(true);
+        Object.assign(p1, { x: c.x + d, y: c.y + 1.1 });
+        Object.assign(p2, { x: c.x - 2.5, y: c.y, weapon, uses: WEAPONS[weapon].uses });
+        for (let i = 0; i < 600 && p1.hp === 3; i += 1) world.step(1 / 60, IDLE);
+        world.dispose();
+        expect(p1.hp, `crate ${c.x}, ${c.y}, ${weapon}`).toBeLessThan(3);
+      }
+    }
+  });
+});
+
+// A rival that hangs on a ladder with its body above or below the shot height is no target: the bot must not wait there.
+describe.each(MAP_IDS)("bot and a rival on a ladder on %s", (id) => {
+  it.each([-1.33, 1.3])("goes on when the rival hangs %s from its floor", (dy) => {
+    const l = getMap(id).ladders[2];
+    const { world } = muzzleWorld(id);
+    const { p1, p2 } = world;
+    world.setLit(true);
+    const y = dy < 0 ? l.y1 : l.y0;
+    Object.assign(p1, { x: l.x, y: y + dy, climbing: l, onGround: false });
+    Object.assign(p2, { x: l.x + 0.1, y });
+    let far = 0;
+    for (let i = 0; i < 300; i += 1) {
+      world.step(1 / 60, IDLE);
+      far = Math.max(far, Math.hypot(p2.x - l.x, p2.y - y));
+    }
+    world.dispose();
+    expect(far).toBeGreaterThan(2);
   });
 });

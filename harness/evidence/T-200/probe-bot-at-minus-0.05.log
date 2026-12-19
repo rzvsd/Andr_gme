@@ -1,0 +1,22 @@
+movement.js: present
+DDC 5 targets: 6 ticks, slide 0.27 +-0.03, turn <= 8, apex 2.55 to 2.65, air 46 +-1, vy >= -22, coyote 1 to 5
+{"ticksToFullSpeed":6,"slide":0.275,"turnTicks":8,"apex":2.604,"airTicks":47,"lowestVy":-18.9,"coyote":[1,2,3,4,5]}
+{"map":"tower","y":4.5,"from":-27,"to":-22,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"tower","y":4.5,"from":-5,"to":5,"gap":10,"playerCrosses":false}
+{"map":"tower","y":9,"from":-13,"to":-8,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"tower","y":13.5,"from":-24,"to":-19,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"0 of 20"}
+{"map":"tower","y":13.5,"from":-3,"to":3,"gap":6,"playerCrosses":true,"botRight":"0 of 20","botLeft":"0 of 20"}
+{"map":"tower","y":18,"from":-11,"to":-6,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"tower","y":22.5,"from":-16,"to":-10,"gap":6,"playerCrosses":true,"botRight":"0 of 20","botLeft":"0 of 20"}
+{"map":"warehouse","y":4.5,"from":-30,"to":-25,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"warehouse","y":4.5,"from":-8,"to":8,"gap":16,"playerCrosses":false}
+{"map":"warehouse","y":9,"from":-18,"to":-13,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"warehouse","y":13.5,"from":-26,"to":-20,"gap":6,"playerCrosses":true,"botRight":"0 of 20","botLeft":"0 of 20"}
+{"map":"warehouse","y":13.5,"from":-4,"to":4,"gap":8,"playerCrosses":false}
+{"map":"spire","y":4.5,"from":-12,"to":-8,"gap":4,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"spire","y":9,"from":-4,"to":4,"gap":8,"playerCrosses":false}
+{"map":"spire","y":13.5,"from":-14,"to":-9,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"spire","y":18,"from":-5,"to":5,"gap":10,"playerCrosses":false}
+{"map":"spire","y":22.5,"from":-11,"to":-6,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"0 of 20"}
+{"map":"spire","y":27,"from":-3,"to":3,"gap":6,"playerCrosses":true,"botRight":"0 of 20","botLeft":"0 of 20"}
+{"map":"spire","y":31.5,"from":-10,"to":-5,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}

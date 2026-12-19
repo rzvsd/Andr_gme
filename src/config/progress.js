@@ -3,6 +3,7 @@
 // The rules are pure functions over a plain state object, so they are tested without a browser.
 // Design: harness/design/come-back-loop.md. Nothing here is sold, and nothing punishes a missed day.
 
+import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
 import { ROSTER, creatureId, kindled } from "../hero/roster.js";
 import { load, save } from "../utils/storage.js";
 
@@ -67,6 +68,8 @@ const TWIST_IDS = Object.keys(DAILY_TWISTS);
 const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
 // The order is part of the daily seed: never reorder. A longer list also changes the pick of past dates.
 export const DAILY_HEROES = Object.freeze(["bonkle", "lug", "fizz", "taper"]);
+// A new player has the cards of the free creatures from the start: they are never shown as new.
+const FREE_CARDS = Object.freeze(CARDS.filter((c) => c.kind === "creature" && FREE.hero.includes(c.creature)).map((c) => c.id));
 const DAILY_EPOCH = Date.UTC(2026, 11, 1); // Daily #1 is 2026-12-01
 
 // ---------- dates and seeds ----------
@@ -152,8 +155,10 @@ export function createProgress() {
     dailyPlays: 0, // counted Daily Duels
     dailyWins: 0,
     goalsDone: 0, // daily goals finished, ever
-    cards: [], // lantern cards earned, by id
-    cardDates: {}, // card id -> day key
+    cards: [...FREE_CARDS], // lantern cards earned, by id (src/hero/lantern/cards.js)
+    newCards: [], // cards earned since the last match result; the next result shows them and empties this
+    cardDates: {}, // card id -> day key; no entry for a card from the start or from a version 1 save
+    mapMatches: {}, // matches per map id, for the hint lines of the map secrets
     glowUps: [], // creatures that wear their glow-up
   };
 }
@@ -166,12 +171,13 @@ const plain = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 const count = (n) => Math.max(0, Math.floor(Number(n)) || 0);
 const COUNTS = ["stars", "matches", "wins", "streak", "bestStreak", "lossRun", "flawless", "dailyPlays", "dailyWins", "goalsDone"];
 
-function winsByCreature(raw) {
-  const wins = {};
+// Counts per id, without zeros and garbage. `toId` maps an old id to its new one; their counts add up.
+function countsById(raw, toId = (id) => id) {
+  const counts = {};
   for (const [id, n] of Object.entries(plain(raw))) {
-    if (count(n) > 0) wins[creatureId(id)] = (wins[creatureId(id)] ?? 0) + count(n);
+    if (count(n) > 0) counts[toId(id)] = (counts[toId(id)] ?? 0) + count(n);
   }
-  return wins;
+  return counts;
 }
 
 // Repairs a save and brings it to version 2. Old hero ids are mapped on every load, not once: an older build can
@@ -198,14 +204,20 @@ export function normalizeProgress(raw) {
     equipped: { ...equipped, hero: ROSTER.some((c) => c.id === hero) ? hero : base.equipped.hero },
     goals: { ...base.goals, ...plain(raw.goals) },
     daily: { ...base.daily, ...plain(raw.daily) },
-    heroWins: winsByCreature(raw.heroWins),
+    heroWins: countsById(raw.heroWins, creatureId),
     met: creatureList(raw.met),
-    cards: idList(raw.cards),
+    cards: idList([...base.cards, ...idList(raw.cards)]),
+    newCards: idList(raw.newCards),
     cardDates: { ...plain(raw.cardDates) },
+    mapMatches: countsById(raw.mapMatches),
     glowUps: creatureList(raw.glowUps),
   };
   // A version 1 save gets what its stars and wins already earn by the version 2 rules, so the Locker can mark it seen.
+  // Its cards come the same way, with no date and not as new. Version 1 kept wins, stars, secrets and the bot rank;
+  // flawless wins, Daily Duels, daily goals and wins per creature count from version 2.
   if (!(raw.version >= PROGRESS_VERSION)) applyUnlocks(state);
+  // The first version 2 builds had no cards yet (no newCards list).
+  if (!(raw.version >= PROGRESS_VERSION) || !Array.isArray(raw.newCards)) state.cards = [...state.cards, ...missingCards(state)];
   return state;
 }
 
@@ -266,6 +278,18 @@ function applyUnlocks(state) {
   return fresh;
 }
 
+// ---------- lantern cards ----------
+// Cards the state has earned but does not hold yet. A card of a creature without a def waits, like its unlock.
+const missingCards = (state) => cardsEarned(state).filter((id) => !state.cards.includes(id) && cardDef(id).ready);
+
+// Gives the missing cards. It replaces the lists and never changes them in place: the caller may hold a shallow copy.
+function grantCards(state, key) {
+  const fresh = missingCards(state);
+  state.cards = [...state.cards, ...fresh];
+  state.newCards = [...state.newCards, ...fresh];
+  state.cardDates = { ...state.cardDates, ...Object.fromEntries(fresh.map((id) => [id, key])) };
+}
+
 // ---------- days and goals ----------
 // Opens the day: counts a day played and sets today's goals. Yesterday's unfinished goals simply go away.
 export function openDay(state, key) {
@@ -302,7 +326,8 @@ function advanceGoals(state, stats) {
 //           botHero: the bot's creature id }
 // The win counts for the equipped creature: it cannot change during a match.
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
-// Returns a new state and a summary for the result screen.
+// Returns a new state and a summary for the result screen. summary.cards: the ids of the cards earned in this match,
+// from its result, its road steps and the secrets found in it (foundEgg).
 export function recordMatch(prev, result, key = dayKey()) {
   const state = normalizeProgress(JSON.parse(JSON.stringify(prev)));
   openDay(state, key);
@@ -320,6 +345,9 @@ export function recordMatch(prev, result, key = dayKey()) {
   }
 
   state.matches += 1;
+  // The map is the Daily Duel's or the equipped one: Home and REMATCH start no other.
+  const map = result.daily ? dailyFor(result.dailyDay ?? key).map : state.equipped.map;
+  state.mapMatches[map] = (state.mapMatches[map] ?? 0) + 1;
   if (result.botHero) state.met = creatureList([...state.met, result.botHero]);
   const rankFrom = state.botRank;
   if (won) {
@@ -375,19 +403,25 @@ export function recordMatch(prev, result, key = dayKey()) {
   const starsFrom = state.stars;
   state.stars += earned;
   const unlocked = applyUnlocks(state);
+  grantCards(state, key);
+  const cards = state.newCards.filter(cardDef); // a newer build may have saved ids this one does not know
+  state.newCards = [];
   if (!state.tutorialDone) state.tutorialDone = true;
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted },
   };
 }
 
 // ---------- secrets and tips ----------
 // Both return the same state when the id is already saved, else a new state with the id added.
-export function foundEgg(state, id) {
+// A secret gives its cards at once, so they are kept when the player leaves the match: their ids are in `newCards`.
+export function foundEgg(state, id, key = dayKey()) {
   if (state.eggs.includes(id)) return state;
-  return { ...state, eggs: [...state.eggs, id] };
+  const next = { ...state, eggs: [...state.eggs, id] };
+  grantCards(next, key);
+  return next;
 }
 
 export function seenTip(state, id) {

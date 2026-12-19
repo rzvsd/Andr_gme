@@ -1,0 +1,68 @@
+ok   career 1 once each 38 given, wins 251, stars 1588
+ok   career 1 repeatable 
+ok   career 1 held = earned 40 held
+ok   career 1 only cards of unfound secrets are missing unfound:  missing: 
+ok   career 2 once each 38 given, wins 239, stars 1531
+ok   career 2 repeatable 
+ok   career 2 held = earned 40 held
+ok   career 2 only cards of unfound secrets are missing unfound:  missing: 
+ok   career 3 once each 38 given, wins 248, stars 1585
+ok   career 3 repeatable 
+ok   career 3 held = earned 40 held
+ok   career 3 only cards of unfound secrets are missing unfound:  missing: 
+ok   career 99 once each 36 given, wins 220, stars 1497
+ok   career 99 repeatable 
+ok   career 99 held = earned 38 held
+ok   career 99 only cards of unfound secrets are missing unfound: depot.chicken missing: secret.depot.chicken,secret.depot.all
+ok   finish moment.firstWin plain
+ok   finish moment.flawless plain
+ok   finish moment.wins10 gold
+ok   finish moment.wins50 gold
+ok   finish moment.wins100 glow
+ok   finish moment.rank2 plain
+ok   finish moment.rank3 plain
+ok   finish moment.rank4 gold
+ok   finish moment.rank5 gold
+ok   finish moment.rank6 glow
+ok   finish moment.glowup.taper gold
+ok   finish moment.glowup.bonkle gold
+ok   finish moment.glowup.lug gold
+ok   finish moment.glowup.fizz gold
+ok   finish moment.glowup.tuft gold
+ok   finish moment.glowup.dottle gold
+ok   finish moment.glowup.poff gold
+ok   finish moment.glowup.glint gold
+ok   finish road.firstSteps plain
+ok   finish road.depot plain
+ok   finish road.capStand plain
+ok   finish road.spire plain
+ok   finish road.freshPaint plain
+ok   finish road.fezNight plain
+ok   finish road.fullBucket plain
+ok   finish road.roadsEnd plain
+ok   finish daily.duels1 plain
+ok   finish daily.duels7 gold
+ok   finish daily.duels30 glow
+ok   finish daily.goals10 plain
+ok   finish daily.goals50 gold
+ok   finish secret.tower.mug plain
+ok   finish secret.tower.chair plain
+ok   finish secret.tower.all gold
+ok   finish secret.depot.forklift plain
+ok   finish secret.depot.chicken plain
+ok   finish secret.depot.all gold
+ok   finish secret.spire.cuckoo plain
+ok   finish secret.spire.clock plain
+ok   finish secret.spire.all gold
+ok   creature finish 0 wins plain
+ok   creature finish 9 wins plain
+ok   creature finish 10 wins gold
+ok   creature finish 49 wins gold
+ok   creature finish 50 wins glow
+ok   v1 has no uncounted cards 
+ok   v1 exact list 30 cards
+ok   v1 back-fill not new, no dates 
+ok   v1 empty save 
+
+0 failed
+exit 0

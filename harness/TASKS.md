@@ -521,13 +521,13 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test` with new cases through the seeded world: the start point `ARMS.plumb.fire` receives and every base bullet start are feet + 1.15 and x + facing x 0.75, standing, mid-jump and on the landing tick; the bot's `colDx` uses the constant. `npm run build`. Screenshot per hero firing in `harness/evidence/T-69/`.
 
 ## T-200 Movement numbers (A-64)
-- status: todo
+- status: done (2026-12-19; run wf_5b733b77-d44 clean in round 1; the orchestrator applied the proved minors; 497 tests, build pass)
 - depends: T-69
 - owns: `src/tower/movement.js` (new, pure), `src/tower/towerWorld.js` (shared file, small edit: call `stepMove`, bot jump point), `tests/towerMaps.test.js`
 - proves: part of A-64 (this WP's check only; the A rows close in T-216)
 - risk: high (fall gravity changes reach; bot paths)
 - handoff: BUG-046 (the bot shoots into a crate between it and a still rival): fix it with the bot jump point if the edit stays small.
-- deliverables: DDC 5 rows except the latch and buffers: accel 70, decel 90, turn 110, air 45, fall gravity 42, max fall 22, edge help 0.35, coyote 5 ticks; the bot jumps at `x1 - 0.05`.
+- deliverables: DDC 5 rows except the latch and buffers: accel 70, decel 90, turn 110, air 45, fall gravity 42, max fall 22, edge help 0.35, coyote 5 ticks; the bot jumps on its last tick on the floor (DDC A-9).
 - check: `npm test`: one pure case per DDC 5 row within its tolerance; the crossable gap set per map is the same as today, with reach derived from the constants (no hard-coded `JUMP_GAP`). Browser, seeded dev query: 5 bot matches per map, no stall over 10 s, log in `harness/evidence/T-200/`. `npm run build`.
 
 ## T-201 Press latch and buffers
@@ -536,6 +536,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/scenes/TowerScene.js` (shared file, small edit: latch, cleared in `resetInput` and on every phase change), `src/tower/movement.js` (after T-200: jump and shoot buffers), `tests/towerMaps.test.js`
 - proves: part of A-64 (this WP's check only; the A rows close in T-216)
 - risk: medium
+- handoff: put the jump and shoot buffers beside `stepMove` (it takes `{ moveX, jumpEdge }`, returns `{ jumped, landVy }`; the coyote counter is `f.coyote`).
 - deliverables: DDC 5: press latch, jump buffer 6 ticks, shoot buffer 6 ticks.
 - check: `npm test`: pointer down and up between two ticks at 60 Hz and 120 Hz frame schedules give one jump; a tap during the replay does not jump at the round start; buffer cases of DDC 5. `npm run build`.
 
@@ -624,6 +625,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/hero/lantern/creatures.js` (after T-206), `src/hero/lantern/motion.js` (new jokes and quirks, after T-202), `src/hero/lantern/voices.js` (after T-206), `src/hero/roster.js` (after T-207), `src/audio/synthAudio.js` (new presets, after T-206), `tests/playerRoster.test.js` (after T-207)
 - proves: part of A-63 (and the template of DDC 6.7) (this WP's check only; the A rows close in T-216)
 - risk: medium (class E is new; IoU against 7 others)
+- handoff: a creature with the earn kind `rounds` or `rank` needs a row in `EARN` (cards.js) and in `RULES` (roster.js).
 - deliverables: DDC 6.5: the four through the template, each with earn rule, bio, glow-up data, originality table and name test.
 - check: `npm test`: roster cases for 8 entries (fields, key, shapes, budgets); a save that meets each new rule kindles exactly that creature. Dev page: no red readout; IoU matrix of all 8; renders of the eight moments per new creature; a critic signs the four originality tables; in `harness/evidence/T-210/`. `npm run build`.
 
@@ -637,7 +639,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: the switch unlocks at 10 wins with that creature and not before; gameplay numbers unchanged. Renders base vs glow-up at 40 px with the IoU readout (0.90 or more) and the trim moment with reduceFlashing on and off, in `harness/evidence/T-211/`. `npm run build`.
 
 ## T-212 Card data and earn rules
-- status: todo
+- status: done (2026-12-19; run wf_5b733b77-d44 clean in round 1; the orchestrator applied the proved minors; 497 tests, build pass)
 - depends: T-207
 - owns: `src/hero/lantern/cards.js` (new, pure), `src/config/progress.js` (shared file, small edit, after T-207), `tests/progress.test.js` (after T-207)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -651,6 +653,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/ui/lanternCard.js` (new), `tests/menuLayout.test.js` (after T-209)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium (memory on the phone)
+- handoff: one mesh per id in `CARD_PROPS`; rule text 'LIGHT IT UP: ' + `card.rule`; `cardProgress`, `cardHints`, `cardFinish`; no `cardDates` entry means no date shown.
 - deliverables: DDC 7.7: 3 : 4 arched card, one brass frame, front and detail sides, PLAIN, GOLD and GLOW finishes, unlit cards with rule, bar, MET and hints, non-creature card template; stills from `heroLayer.snapshot`, LRU 24.
 - check: `npm test`: card ratio 3 : 4 and the arch; text 11 px or more. Renders of each kind and finish, earned and unlit, reduceFlashing on and off; a critic checks the banned card parts; cache bytes after opening 40 cards (24 MB or less); in `harness/evidence/T-213/`. `npm run build`.
 
@@ -660,6 +663,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/scenes/GameOverScene.js` (shared file, small edit), `tests/menuLayout.test.js` (after T-213)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: low
+- handoff: read `summary.cards`; let `saveProgress` report a failed write and show NOT SAVED on the Result screen.
 - deliverables: DDC 7.8: moment card 1,000 ms; creature card 2,000 ms with step-out and PLAY IT; REMATCH always works; card faces row; next-up line; reduceFlashing fade.
 - check: `npm test`: layout at 891x411 and 844x390 with 0, 1 and 4 new cards. Frame timing log and screenshots in `harness/evidence/T-214/`. `npm run build`.
 
@@ -678,6 +682,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/tower/towerWorld.js` and `src/tower/fighterView.js` (remove the legacy path), `src/scenes/TowerScene.js` (shared file, small edit), `src/scenes/versus/versusHeroLayer.js` (old imports), `src/scenes/LockerScene.js` (`wearableLayers`), `src/theme/playerRoster.js` (old sheets), old rig files in `src/hero/` (leave the game build, stay for `hero-lab.html`), `DESIGN.md` (Theme and Look lines), `docs/ARCHITECTURE.md`, `project overview/BUGS.md`, `harness/evidence/T-216/`
 - proves: A-63, A-64, A-65
 - risk: medium (the phone run needs the owner)
+- handoff: play check of the bot at every rank, ROOKIE first: since T-200 it hits more often (rank 0: 3.2 to 4.0 per minute, rank 5: 4.9 to 7.3); owner decides BUG-044 and BUG-045.
 - deliverables: the old path out; a usage map with no unused module in the game build; DESIGN.md and ARCHITECTURE updated; the full rubric (DDC 9) scored; a release build for the phone.
 - check: `npm test`, `npm run build`; copy lint (DDC P13) clean over `src/`; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures; the owner plays 3 matches or more and judges Q-2 (owner-assisted); evidence in `harness/evidence/T-216/`.
 

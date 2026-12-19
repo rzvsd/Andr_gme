@@ -1,0 +1,41 @@
+$ node harness/evidence/T-200/probe.mjs   (code at 98d7eff, before T-200)
+movement.js: MISSING
+DDC 5 targets: 6 ticks, slide 0.27 +-0.03, turn <= 8, apex 2.55 to 2.65, air 46 +-1, vy >= -22, coyote 1 to 5
+{"ticksToFullSpeed":10,"slide":0.487,"turnTicks":19,"apex":2.5,"airTicks":49,"lowestVy":-16,"coyote":[]}
+{"map":"tower","y":4.5,"from":-27,"to":-22,"gap":5,"playerCrosses":true,"botRight":"11 of 20","botLeft":"20 of 20"}
+{"map":"tower","y":4.5,"from":-5,"to":5,"gap":10,"playerCrosses":false}
+{"map":"tower","y":9,"from":-13,"to":-8,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"19 of 20"}
+{"map":"tower","y":13.5,"from":-24,"to":-19,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"tower","y":13.5,"from":-3,"to":3,"gap":6,"playerCrosses":true,"botRight":"5 of 20","botLeft":"4 of 20"}
+{"map":"tower","y":18,"from":-11,"to":-6,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+{"map":"tower","y":22.5,"from":-16,"to":-10,"gap":6,"playerCrosses":true,"botRight":"5 of 20","botLeft":"7 of 20"}
+{"map":"warehouse","y":4.5,"from":-30,"to":-25,"gap":5,"playerCrosses":true,"botRight":"19 of 20","botLeft":"20 of 20"}
+{"map":"warehouse","y":4.5,"from":-8,"to":8,"gap":16,"playerCrosses":false}
+{"map":"warehouse","y":9,"from":-18,"to":-13,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"18 of 20"}
+{"map":"warehouse","y":13.5,"from":-26,"to":-20,"gap":6,"playerCrosses":true,"botRight":"2 of 20","botLeft":"7 of 20"}
+{"map":"warehouse","y":13.5,"from":-4,"to":4,"gap":8,"playerCrosses":false}
+{"map":"spire","y":4.5,"from":-12,"to":-8,"gap":4,"playerCrosses":true,"botRight":"10 of 20","botLeft":"10 of 20"}
+{"map":"spire","y":9,"from":-4,"to":4,"gap":8,"playerCrosses":false}
+{"map":"spire","y":13.5,"from":-14,"to":-9,"gap":5,"playerCrosses":true,"botRight":"13 of 20","botLeft":"7 of 20"}
+{"map":"spire","y":18,"from":-5,"to":5,"gap":10,"playerCrosses":false}
+{"map":"spire","y":22.5,"from":-11,"to":-6,"gap":5,"playerCrosses":true,"botRight":"7 of 20","botLeft":"17 of 20"}
+{"map":"spire","y":27,"from":-3,"to":3,"gap":6,"playerCrosses":true,"botRight":"8 of 20","botLeft":"8 of 20"}
+{"map":"spire","y":31.5,"from":-10,"to":-5,"gap":5,"playerCrosses":true,"botRight":"20 of 20","botLeft":"20 of 20"}
+
+$ grep -n "JUMP_GAP" tests/towerMaps.test.js
+11:const JUMP_GAP = 5.5;
+32:      if (g !== f && g.y === f.y && (Math.abs(g.x0 - f.x1) <= JUMP_GAP || Math.abs(f.x0 - g.x1) <= JUMP_GAP)) edges.get(f).add(g);
+
+$ npx vitest run tests/towerMaps.test.js
+ ✓ tests/towerMaps.test.js (141 tests) 6982ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 521ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 443ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 511ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 418ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 447ms
+
+ Test Files  1 passed (1)
+      Tests  141 passed (141)
+   Start at  22:38:42
+   Duration  7.95s (transform 159ms, setup 0ms, collect 582ms, tests 6.98s, environment 0ms, prepare 112ms)
+

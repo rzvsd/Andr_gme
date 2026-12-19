@@ -273,7 +273,7 @@ part 3.1.
 Gap rule (E-08): the set of same-level gaps that a run jump crosses today is the same set with the new numbers. The test
 derives the reach from the `movement.js` constants (no hard-coded `JUMP_GAP = 5.5`). The 6 u gaps (tower y 13.5 and
 22.5, warehouse y 13.5, spire y 27) stay crossable: air run 5.37 u + 2 x 0.35 u edge help = 6.07 u. The 8, 10 and
-16 u holes stay drop-only, as today. The bot jumps at the edge (`x1 - 0.05`), not at `x1 - 0.2`.
+16 u holes stay drop-only, as today. The bot jumps on its last tick on the floor (`x1 + 0.35` minus one tick of run), not at `x1 - 0.2`.
 Bot check: 5 matches per map in the browser behind a dev query, seeded, no stall over 10 s, log in the WP evidence.
 Ladder speeds, hit stop, shake and knock-back do not change in Phase C (D-10).
 
@@ -624,7 +624,7 @@ Layout at 891 x 411 (the same proportions at 844 x 390):
 | `FREE.hero`, `ROAD` hero steps, `DAILY_HEROES` | changed in the same WP (7.5, 7.6) |
 | `selected_character`, `selected_character_p2` (`playerRoster.js`) | mapped by the same table |
 | hats, palettes | same ids (caps, paints) |
-| new fields | `heroWins`, `cards`, `cardDates`, `dailyPlays`, `dailyWins`, `bestRank`, `flawless`, `goalsDone`, `glowUps`, `met` |
+| new fields | `heroWins`, `cards`, `cardDates`, `dailyPlays`, `dailyWins`, `bestRank`, `flawless`, `goalsDone`, `glowUps`, `met`, `newCards`, `mapMatches` |
 
 ## 9. Review rubric
 
@@ -695,6 +695,8 @@ judged, severity.
 | A-6 | Taper's signature after T-68 (2026-12-17) | Taper's flame is its signature for the silhouette rule (2.3) and keeps role `soft` for hits and zone limits; the signature mask may include `soft` parts that are marked `sigSoft` | T-68 handoff: with role `soft` only, Taper had no signature at 40 px |
 | A-7 | Motion numbers after T-202 (2026-12-19) | Lug rocks 3 degrees each way on a run; Taper's jump stretch is drawn at 1.135, not 1.20 (hit box limit); Drift slides 4.5 px; with reduceFlashing a second hit inside 75 ticks shows no tint, and one base shot keeps the light up for 81 ticks, because the 0.8 Hz limit of 4.4 wins over the 6 tick fade of 4.3 | T-202 round 4 |
 | A-8 | `hitDir` joins the `rigStateOf` contract (8.1) | the fighter carries `hitDir` (-1 or 1) from the shot side in `hit(g, dir)`; the replay records it with `ev` | T-202 handoff to T-203 and T-204 |
+| A-9 | Bot jump point (2026-12-19) | the last tick on the floor, not `x1 - 0.05`: from there the bot falls at every 6 u gap (0 of 20), from the new point it crosses 20 of 20 | T-200, probe logs |
+| A-10 | Family and glow-up cards (2026-12-19) | a full family card exists only for a family of 2 or more creatures that are all ready; a glow-up card is earned at 10 wins with that creature | T-212 |
 
 ## 12. Critique log (round 1, 69 points)
 | Id | Point (short) | Verdict | How |
