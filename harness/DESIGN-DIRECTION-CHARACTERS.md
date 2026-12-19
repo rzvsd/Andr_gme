@@ -693,6 +693,8 @@ judged, severity.
 | A-4 | CD r12 amended | colour rules of 2.1 (chroma and delta E) replace the HSL hue band | D-04..D-06 |
 | A-5 | Chroma rule after T-68 (2026-12-17) | the 2.1 limit "one colour over chroma 15" counts body and signature colours only; holders, caps, cords and light cores may go to chroma 32; T-206 re-checks every starter with this rule | T-68 handoff: the doc's own hexes broke the old rule on all four starters |
 | A-6 | Taper's signature after T-68 (2026-12-17) | Taper's flame is its signature for the silhouette rule (2.3) and keeps role `soft` for hits and zone limits; the signature mask may include `soft` parts that are marked `sigSoft` | T-68 handoff: with role `soft` only, Taper had no signature at 40 px |
+| A-7 | Motion numbers after T-202 (2026-12-19) | Lug rocks 3 degrees each way on a run; Taper's jump stretch is drawn at 1.135, not 1.20 (hit box limit); Drift slides 4.5 px; with reduceFlashing a second hit inside 75 ticks shows no tint, and one base shot keeps the light up for 81 ticks, because the 0.8 Hz limit of 4.4 wins over the 6 tick fade of 4.3 | T-202 round 4 |
+| A-8 | `hitDir` joins the `rigStateOf` contract (8.1) | the fighter carries `hitDir` (-1 or 1) from the shot side in `hit(g, dir)`; the replay records it with `ev` | T-202 handoff to T-203 and T-204 |
 
 ## 12. Critique log (round 1, 69 points)
 | Id | Point (short) | Verdict | How |

@@ -1,0 +1,427 @@
+$ npx vitest run tests/towerMaps.test.js  (code at a66a783, plus uncommitted T-69 cases)
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ❯ tests/towerMaps.test.js (78 tests | 11 failed) 2792ms
+   × shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75 78ms
+     → COLORS is not defined
+   × shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75 42ms
+     → COLORS is not defined
+   × shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75 35ms
+     → COLORS is not defined
+   × shared muzzle standing > a base bullet starts at feet + 1.15 and x + facing x 0.75 47ms
+     → COLORS is not defined
+   × shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there 60ms
+     → expected -28.907660972432502 to be close to -29.25, received difference is 0.34233902756749757, but expected 5e-10
+   × shared muzzle mid-jump > a base bullet starts at feet + 1.15 and x + facing x 0.75 35ms
+     → COLORS is not defined
+   × shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there 64ms
+     → expected -28.845126331654505 to be close to -29.25, received difference is 0.40487366834549476, but expected 5e-10
+   × shared muzzle on the landing tick > a base bullet starts at feet + 1.15 and x + facing x 0.75 101ms
+     → COLORS is not defined
+   × shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there 77ms
+     → expected -28.932503500414917 to be close to -29.25, received difference is 0.31749649958508286, but expected 5e-10
+   × bot PLUMB column check > fires without a step when the rival stands over its muzzle column 1034ms
+     → expected Set{ -17.0125, …(9) } to deeply equal Set{ -17 }
+   × bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires 237ms
+     → expected { x: -13.390482774677016, …(1) } to deeply equal { x: -13.509999999999993, y: 1.15 }
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ReferenceError: COLORS is not defined
+ ❯ tests/towerMaps.test.js:762:23
+    760|   it("starts every base bullet of both fighters at feet + 1.15 and x +…
+    761|     const { world, starts } = muzzleWorld(id);
+    762|     const team = [hex(COLORS.p1), hex(COLORS.p2)];
+       |                       ^
+    763|     let checked = 0;
+    764|     for (let i = 0; i < 600; i += 1) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > a base bullet starts at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > a base bullet starts at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > a base bullet starts at feet + 1.15 and x + facing x 0.75
+ReferenceError: COLORS is not defined
+ ❯ tests/towerMaps.test.js:814:93
+    812|         if (moment.landing) expect(wasGround).toBe(false);
+    813|         expect(events.filter((e) => e.kind === "shot" && e.team === 0)…
+    814|         const mine = starts.slice(before).filter((s) => s.color === he…
+       |                                                                                             ^
+    815|         const calls = fire.mock.calls.filter(([, f]) => f === p1);
+    816|         fire.mockRestore();
+ ❯ shoot tests/towerMaps.test.js:814:43
+ ❯ tests/towerMaps.test.js:825:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected -28.907660972432502 to be close to -29.25, received difference is 0.34233902756749757, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:755:19
+    753| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    754| const expectAt = (point, f) => {
+    755|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    756|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    757| };
+ ❯ tests/towerMaps.test.js:833:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected -28.845126331654505 to be close to -29.25, received difference is 0.40487366834549476, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:755:19
+    753| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    754| const expectAt = (point, f) => {
+    755|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    756|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    757| };
+ ❯ tests/towerMaps.test.js:833:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected -28.932503500414917 to be close to -29.25, received difference is 0.31749649958508286, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:755:19
+    753| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    754| const expectAt = (point, f) => {
+    755|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    756|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    757| };
+ ❯ tests/towerMaps.test.js:833:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > fires without a step when the rival stands over its muzzle column
+AssertionError: expected Set{ -17.0125, …(9) } to deeply equal Set{ -17 }
+
+- Expected
++ Received
+
+  Set {
+-   -17,
++   -16.889166666666664,
++   -16.894999999999996,
++   -16.91333333333333,
++   -16.944166666666664,
++   -16.987499999999997,
++   -17.0125,
++   -17.037499999999998,
++   -17.075,
++   -17.099999999999998,
++   -17.112499999999997,
+  }
+
+ ❯ tests/towerMaps.test.js:865:25
+    863|     const { shot, xs } = plumbDuel(MUZZLE_X + 0.3);
+    864|     expect(shot).not.toBe(null);
+    865|     expect(new Set(xs)).toEqual(new Set([-17]));
+       |                         ^
+    866|     expect(shot.muzzle).toEqual(muzzleOf(shot.bot));
+    867|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires
+AssertionError: expected { x: -13.390482774677016, …(1) } to deeply equal { x: -13.509999999999993, y: 1.15 }
+
+- Expected
++ Received
+
+  Object {
+-   "x": -13.509999999999993,
+-   "y": 1.15,
++   "x": -13.390482774677016,
++   "y": 0.6249675802101252,
+  }
+
+ ❯ tests/towerMaps.test.js:873:25
+    871|     expect(shot).not.toBe(null);
+    872|     expect(shot.bot.facing).toBe(1);
+    873|     expect(shot.muzzle).toEqual(muzzleOf(shot.bot));
+       |                         ^
+    874|     expect(Math.abs(shot.foe - shot.muzzle.x)).toBeLessThan(0.4);
+    875|     expect(Math.abs(shot.foe - shot.bot.x)).toBeGreaterThan(0.35);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ Test Files  1 failed (1)
+      Tests  11 failed | 67 passed (78)
+   Start at  18:06:26
+   Duration  5.75s (transform 260ms, setup 0ms, collect 1.61s, tests 2.79s, environment 1ms, prepare 156ms)
+
+
+==== Corrected baseline ====
+The leftover cases read COLORS without an import, so 6 of the 11 fails above are a ReferenceError, not the old muzzle.
+Below: the corrected test file on a copy of the code at commit a66a783 (git archive, outside the repo).
+
+ RUN  v2.1.8 C:/Users/[REDACTED]/AppData/Local/Temp/claude/s/498944994600/scratchpad/base69
+
+ ❯ tests/towerMaps.test.js (81 tests | 17 failed) 873ms
+   × seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040) 11ms
+     → expected 0.4814332144306208 to be close to 1.4499999954397207, received difference is 0.9685667810090999, but expected 5e-10
+   × seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040) 1ms
+     → expected 0.39510620018689246 to be close to 1.4499999966043102, received difference is 1.0548937964174177, but expected 5e-10
+   × seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040) 1ms
+     → expected 0.4 to be close to 1.4499999951137612, received difference is 1.0499999951137613, but expected 5e-10
+   × shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75 26ms
+     → expected -29.202245289911566 to be close to -29.2375, received difference is 0.03525471008843439, but expected 5e-10
+   × shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75 26ms
+     → expected -37.20224528991158 to be close to -37.2375, received difference is 0.03525471008841663, but expected 5e-10
+   × shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75 20ms
+     → expected -17.202245289911566 to be close to -17.2375, received difference is 0.03525471008843439, but expected 5e-10
+   × shared muzzle standing > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75 29ms
+     → expected -28.907660972432502 to be close to -29.25, received difference is 0.34233902756749757, but expected 5e-10
+   × shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there 30ms
+     → expected -28.907660972432502 to be close to -29.25, received difference is 0.34233902756749757, but expected 5e-10
+   × shared muzzle mid-jump > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75 19ms
+     → expected -28.845126331654505 to be close to -29.25, received difference is 0.40487366834549476, but expected 5e-10
+   × shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there 23ms
+     → expected -28.845126331654505 to be close to -29.25, received difference is 0.40487366834549476, but expected 5e-10
+   × shared muzzle on the landing tick > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75 49ms
+     → expected -28.932503500414917 to be close to -29.25, received difference is 0.31749649958508286, but expected 5e-10
+   × shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there 43ms
+     → expected -28.932503500414917 to be close to -29.25, received difference is 0.31749649958508286, but expected 5e-10
+   × bot PLUMB column check > fires without a step when the rival stands over its muzzle column 29ms
+     → expected Set{ -17.0125, …(9) } to deeply equal Set{ -17 }
+   × bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires 19ms
+     → expected { x: -13.390482774677016, …(1) } to deeply equal { x: -13.509999999999993, y: 1.15 }
+   × bot PLUMB column check > does not turn back and forth under a rival -0.3 from its feet 19ms
+     → expected 8 to be less than or equal to 2
+   × bot PLUMB column check > does not turn back and forth under a rival 0 from its feet 18ms
+     → expected 8 to be less than or equal to 2
+   × bot PLUMB column check > does not turn back and forth under a rival 0.3 from its feet 19ms
+     → expected 8 to be less than or equal to 2
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+AssertionError: expected 0.4814332144306208 to be close to 1.4499999954397207, received difference is 0.9685667810090999, but expected 5e-10
+ ❯ tests/towerMaps.test.js:712:66
+    710|     expect(koTilts.length).toBeGreaterThan(0);
+    711|     expect(Math.max(...koTilts)).toBeGreaterThan(1);
+    712|     expect(Math.max(...first.replay.map((r) => Math.abs(r[3])))).toBeC…
+       |                                                                  ^
+    713|   });
+    714| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL  tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+AssertionError: expected 0.39510620018689246 to be close to 1.4499999966043102, received difference is 1.0548937964174177, but expected 5e-10
+ ❯ tests/towerMaps.test.js:712:66
+    710|     expect(koTilts.length).toBeGreaterThan(0);
+    711|     expect(Math.max(...koTilts)).toBeGreaterThan(1);
+    712|     expect(Math.max(...first.replay.map((r) => Math.abs(r[3])))).toBeC…
+       |                                                                  ^
+    713|   });
+    714| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL  tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+AssertionError: expected 0.4 to be close to 1.4499999951137612, received difference is 1.0499999951137613, but expected 5e-10
+ ❯ tests/towerMaps.test.js:712:66
+    710|     expect(koTilts.length).toBeGreaterThan(0);
+    711|     expect(Math.max(...koTilts)).toBeGreaterThan(1);
+    712|     expect(Math.max(...first.replay.map((r) => Math.abs(r[3])))).toBeC…
+       |                                                                  ^
+    713|   });
+    714| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -29.202245289911566 to be close to -29.2375, received difference is 0.03525471008843439, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:775:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -37.20224528991158 to be close to -37.2375, received difference is 0.03525471008841663, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:775:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -17.202245289911566 to be close to -17.2375, received difference is 0.03525471008843439, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:775:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -28.907660972432502 to be close to -29.25, received difference is 0.34233902756749757, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:830:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected -28.907660972432502 to be close to -29.25, received difference is 0.34233902756749757, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:838:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -28.845126331654505 to be close to -29.25, received difference is 0.40487366834549476, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:830:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected -28.845126331654505 to be close to -29.25, received difference is 0.40487366834549476, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:838:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -28.932503500414917 to be close to -29.25, received difference is 0.31749649958508286, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:830:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/17]⎯
+
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected -28.932503500414917 to be close to -29.25, received difference is 0.31749649958508286, but expected 5e-10
+ ❯ expectAt tests/towerMaps.test.js:757:19
+    755| const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZ…
+    756| const expectAt = (point, f) => {
+    757|   expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+       |                   ^
+    758|   expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+    759| };
+ ❯ tests/towerMaps.test.js:838:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/17]⎯
+
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > fires without a step when the rival stands over its muzzle column
+AssertionError: expected Set{ -17.0125, …(9) } to deeply equal Set{ -17 }
+
+- Expected
++ Received
+
+  Set {
+-   -17,
++   -16.889166666666664,
++   -16.894999999999996,
++   -16.91333333333333,
++   -16.944166666666664,
++   -16.987499999999997,
++   -17.0125,
++   -17.037499999999998,
++   -17.075,
++   -17.099999999999998,
++   -17.112499999999997,
+  }
+
+ ❯ tests/towerMaps.test.js:872:25
+    870|     const { shot, xs } = plumbDuel(MUZZLE_X + 0.3);
+    871|     expect(shot).not.toBe(null);
+    872|     expect(new Set(xs)).toEqual(new Set([-17]));
+       |                         ^
+    873|     expect(shot.muzzle).toEqual(muzzleOf(shot.bot));
+    874|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/17]⎯
+
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires
+AssertionError: expected { x: -13.390482774677016, …(1) } to deeply equal { x: -13.509999999999993, y: 1.15 }
+
+- Expected
++ Received
+
+  Object {
+-   "x": -13.509999999999993,
+-   "y": 1.15,
++   "x": -13.390482774677016,
++   "y": 0.6249675802101252,
+  }
+
+ ❯ tests/towerMaps.test.js:880:25
+    878|     expect(shot).not.toBe(null);
+    879|     expect(shot.bot.facing).toBe(1);
+    880|     expect(shot.muzzle).toEqual(muzzleOf(shot.bot));
+       |                         ^
+    881|     expect(Math.abs(shot.foe - shot.muzzle.x)).toBeLessThan(0.4);
+    882|     expect(Math.abs(shot.foe - shot.bot.x)).toBeGreaterThan(0.35);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/17]⎯
+
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival -0.3 from its feet
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0 from its feet
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0.3 from its feet
+AssertionError: expected 8 to be less than or equal to 2
+ ❯ tests/towerMaps.test.js:890:19
+    888|     expect(shot).not.toBe(null);
+    889|     expect(xs.length).toBeLessThan(60);
+    890|     expect(turns).toBeLessThanOrEqual(2);
+       |                   ^
+    891|     expect(Math.abs(shot.foe - shot.muzzle.x)).toBeLessThan(0.4);
+    892|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/17]⎯
+
+ Test Files  1 failed (1)
+      Tests  17 failed | 64 passed (81)
+   Start at  18:09:54
+   Duration  2.08s (transform 283ms, setup 0ms, collect 768ms, tests 873ms, environment 0ms, prepare 143ms)
+

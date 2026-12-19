@@ -1,0 +1,35 @@
+=== mutation colDxFeet (in memory, no file changed)
+      1 [2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m85 passed[39m[22m[90m (90)[39m
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival -0.3 from its feet
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival 0 from its feet
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival 0.3 from its feet
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mfires without a step when the rival stands over its muzzle column
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mwalks until the muzzle, not the feet, is under a rival 4 units away, then fires
+      1 [31m[1mAssertionError[22m: expected 0.4300000000000086 to be less than 0.4[39m
+      1 [31m[1mAssertionError[22m: expected 0.4499999999999993 to be less than 0.4[39m
+      1 [31m[1mAssertionError[22m: expected 0.75 to be less than 0.4[39m
+      1 [31m[1mAssertionError[22m: expected 1.0500000000000007 to be less than 0.4[39m
+      1 [31m[1mAssertionError[22m: expected Set{ -16.9875, …(19) } to deeply equal Set{ -17 }[39m
+      1 [31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 5 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+=== mutation baseY (in memory, no file changed)
+      1 [2m      Tests [22m [1m[31m6 failed[39m[22m[2m | [22m[1m[32m84 passed[39m[22m[90m (90)[39m
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on spire[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on tower[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on warehouse[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle mid-jump[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle on the landing tick[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle standing[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+      2 [31m[1mAssertionError[22m: expected 5.550000000000001 to be close to 5.65, received difference is 0.09999999999999964, but expected 5e-10[39m
+      1 [31m[1mAssertionError[22m: expected 7.5 to be close to 7.6, received difference is 0.09999999999999964, but expected 5e-10[39m
+      1 [31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 6 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+=== mutation armsX (in memory, no file changed)
+      1 [2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m85 passed[39m[22m[90m (90)[39m
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mfires without a step when the rival stands over its muzzle column
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mwalks until the muzzle, not the feet, is under a rival 4 units away, then fires
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle mid-jump[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle on the landing tick[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+      1 [31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mshared muzzle standing[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+      1 [31m[1mAssertionError[22m: expected -29.15 to be close to -29.25, received difference is 0.10000000000000142, but expected 5e-10[39m
+      1 [31m[1mAssertionError[22m: expected { x: -13.213333333333328, y: 1.15 } to deeply equal { x: -13.313333333333327, y: 1.15 }[39m
+      1 [31m[1mAssertionError[22m: expected { x: -16.15, y: 1.15 } to deeply equal { x: -16.25, y: 1.15 }[39m
+      1 [31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 5 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m

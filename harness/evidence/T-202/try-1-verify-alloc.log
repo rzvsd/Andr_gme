@@ -1,0 +1,8 @@
+step taper step:600 58.6B  extent:301 32.1B  lowest:508 16.6B  invert:10743 1.4B  post:115 0.4B  sub:5088 0.1B
+step bonkle step:600 91.9B  extent:301 31.8B  lowest:508 15.4B  post:115 0.0B  wrappedFn:538 0.0B  post:8 0.0B
+step lug step:600 48.9B  lowest:508 0.6B  setFromEuler:4191 0.1B  Promise:0 0.0B  (anon):1 0.0B  delete:0 0.0B
+step fizz step:600 107.0B  extent:301 32.8B  lowest:508 16.3B  (anon):1 0.0B  Promise:0 0.0B
+apply taper post:115 0.1B  Promise:0 0.0B  post:8 0.0B  delete:0 0.0B  (anon):8 0.0B
+apply bonkle apply:901 50.0B  (anon):1 0.0B  Promise:0 0.0B  delete:0 0.0B  post:8 0.0B
+apply lug apply:901 47.9B  (anon):1 0.0B  wrappedFn:538 0.0B
+apply fizz apply:901 49.2B  post:115 0.0B  Promise:0 0.0B  wrappedFn:538 0.0B  #onMessage:84 0.0B

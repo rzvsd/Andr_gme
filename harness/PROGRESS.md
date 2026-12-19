@@ -30,7 +30,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Swarm state:** running
 - **Integration branch:** `claude/project-thread-axop0g` (worked from worktree `.claude/worktrees/festive-wiles-c20464` since 2026-12-16; push with `git push origin HEAD:claude/project-thread-axop0g`)
 - **Base commit:** b1386fd
-- **Run id:** wave 1 wf_a4b429a7-6e9 (done); wave 2 (T-69, T-202, T-207) wf_4abfed56-8bf (wf_503883d6-e2f was stopped by the owner)
+- **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 starts
 - **Greenfield:** no
 - **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** wave 2: T-69 shared muzzle and T-202 motion (parallel, disjoint), then T-200, T-207. Wave 1 done 2026-12-17: T-67, T-68; tests 242 pass, build passes.
+- **Next action (Phase C):** wave 3: T-200 movement numbers and T-212 card data, then T-201, T-203, T-204, T-205 one after another. Waves 1 and 2 done 2026-12-19 (T-67, T-68, T-69, T-202, T-207): 380 tests, build passes. Open for the owner: BUG-044, BUG-045.

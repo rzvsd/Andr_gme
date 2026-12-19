@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
 import { ARMS, COLUMN, bounce, boltEnd, pierce, verticalHit } from "../src/tower/mapArms.js";
 import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState, replayOf, startSurprise, surpriseZones, zoneHit } from "../src/tower/mapEvents.js";
@@ -99,6 +99,7 @@ describe("replay recorder", () => {
 
 import * as THREE from "three";
 import { WEAPONS } from "../src/tower/towerData.js";
+import { COLORS } from "../src/theme/tokens.js";
 import { lampZoneHit } from "../src/tower/lamps.js";
 import { PRIORITY, chooseSlot, createLightPool } from "../src/tower/lightPool.js";
 
@@ -703,13 +704,12 @@ describe.each(MAP_IDS)("seeded knockout and locker on %s (stub renderer)", (id) 
     expect(Math.max(...first.log.map(([, p2]) => Math.abs(p2.tilt)))).toBeGreaterThan(1); // the knocked-out rig tips over
   });
 
-  // The replay rows carry the full ko tilt. AliveLayer.update then sets the rig's rotation.z to its lean, as it did
-  // before T-67 (a known bug, for T-69 to log). So this checks the tilt in the rows the view gets, not the rig.
-  it("replays the locker and the knockout: hidden rig and the ko tilt in the bot's rows", () => {
+  it("replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)", () => {
     expect(first.replay.some((r) => r[0] === false)).toBe(true);
     const koTilts = first.p2Rows.filter((r) => r[REPLAY_KO] === true).map((r) => Math.abs(r[REPLAY_TILT]));
     expect(koTilts.length).toBeGreaterThan(0);
     expect(Math.max(...koTilts)).toBeGreaterThan(1);
+    expect(Math.max(...first.replay.map((r) => Math.abs(r[3])))).toBeCloseTo(Math.max(...koTilts), 6);
   });
 
   it("gives the same log and replay twice", () => {
@@ -722,5 +722,291 @@ describe.each(MAP_IDS)("seeded knockout and locker on %s (stub renderer)", (id) 
 describe("seeded world options", () => {
   it("drives the bot from options.random: another seed gives another log", () => {
     expect(runSeeded("tower", 8).log).not.toEqual(runSeeded("tower", 7).log);
+  });
+});
+
+// Shared muzzle (T-69, DDC 8.1 item 2): every bullet, base or map weapon, starts x 0.75 in front of the feet and
+// 1.15 above them, whatever the rig's hand does. A world whose stub renderer keeps the scene (warmUp compiles it) and
+// logs each bullet and flash mesh where it enters the scene: its start point.
+const MUZZLE_X = 0.75, MUZZLE_Y = 1.15;
+const IDLE = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false });
+function muzzleWorld(mapId, options = {}) {
+  let scene = null;
+  const events = [];
+  const world = createTowerWorld([PUDD, NINJA], (kind, data) => events.push({ kind, ...data }), {
+    map: mapId, botRank: 3, random: seededRandom(7), ...options,
+    makeRenderer: () => ({ ...stubRenderer(), compile: (s) => { scene = s; } }),
+  });
+  world.resize(844, 390, 1);
+  world.resetRound(0);
+  const starts = [];
+  const flashes = [];
+  const add = scene.add.bind(scene);
+  scene.add = (...objects) => {
+    for (const o of objects) {
+      if (o.isMesh && o.position.z === 0.4) starts.push({ x: o.position.x, y: o.position.y, color: o.material.color.getHex() });
+      if (o.isMesh && o.position.z === 0.6) flashes.push({ x: o.position.x, y: o.position.y });
+    }
+    return add(...objects);
+  };
+  return { world, starts, flashes, events };
+}
+const hex = (color) => new THREE.Color(color).getHex();
+const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZLE_Y });
+const expectAt = (point, f) => {
+  expect(point.x).toBeCloseTo(f.x + f.facing * MUZZLE_X, 9);
+  expect(point.y).toBeCloseTo(f.y + MUZZLE_Y, 9);
+};
+
+describe.each(MAP_IDS)("shared muzzle in the seeded run on %s", (id) => {
+  it("starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75", () => {
+    const { world, starts } = muzzleWorld(id);
+    const team = [hex(COLORS.p1), hex(COLORS.p2)];
+    let checked = 0;
+    for (let i = 0; i < 600; i += 1) {
+      world.setLit(i < 300);
+      const before = starts.length;
+      // The world moves each fighter, then it fires, then the bullets fly: after the step the fighter stands where
+      // it fired from.
+      world.step(1 / 60, scriptedInput(i));
+      for (const s of starts.slice(before)) {
+        const owner = team.indexOf(s.color);
+        if (owner < 0) continue; // a map or pickup weapon
+        expectAt(s, world.fighters[owner]);
+        checked += 1;
+      }
+    }
+    world.dispose();
+    expect(checked).toBeGreaterThan(3);
+  });
+});
+
+// Standing, mid-jump and the tick the jump lands: the muzzle follows the feet, not the hand (which lags a frame).
+// `at` is the tick of the shot, from a jump at tick 0 ("land" finds the landing tick in a first run, same seed).
+function landingTick() {
+  const { world } = muzzleWorld("tower");
+  const { p1 } = world;
+  for (let i = 0; i < 120; i += 1) {
+    world.step(1 / 60, i === 0 ? { ...IDLE, jumpEdge: true } : IDLE);
+    if (i > 0 && p1.onGround) return i;
+  }
+  throw new Error("no landing");
+}
+const MOMENTS = [
+  ["standing", { jump: false, at: () => 5, ground: true }],
+  ["mid-jump", { jump: true, at: () => 12, ground: false }],
+  ["on the landing tick", { jump: true, at: landingTick, ground: true, landing: true }],
+];
+describe.each(MOMENTS)("shared muzzle %s", (_, moment) => {
+  function shoot(weapon) {
+    const at = moment.at();
+    const { world, starts, flashes, events } = muzzleWorld("tower");
+    const { p1 } = world;
+    if (weapon !== "base") Object.assign(p1, { weapon, uses: WEAPONS[weapon].uses });
+    const fire = vi.spyOn(ARMS.plumb, "fire");
+    let wasGround = true;
+    for (let i = 0; i <= at; i += 1) {
+      wasGround = p1.onGround;
+      const before = starts.length;
+      const flashesBefore = flashes.length;
+      world.step(1 / 60, { ...IDLE, jumpEdge: moment.jump && i === 0, shootEdge: i === at });
+      if (i === at) {
+        expect(p1.onGround).toBe(moment.ground);
+        if (moment.landing) expect(wasGround).toBe(false);
+        expect(events.filter((e) => e.kind === "shot" && e.team === 0)).toHaveLength(1);
+        const mine = starts.slice(before).filter((s) => s.color === hex(weapon === "base" ? COLORS.p1 : WEAPONS[weapon].color));
+        const calls = fire.mock.calls.filter(([, f]) => f === p1);
+        fire.mockRestore();
+        world.dispose();
+        return { mine, calls, p1, flash: flashes.slice(flashesBefore) };
+      }
+    }
+    throw new Error("no shot");
+  }
+
+  it("a base bullet and its flash start at feet + 1.15 and x + facing x 0.75", () => {
+    const { mine, p1, flash } = shoot("base");
+    expect(mine).toHaveLength(1);
+    expectAt(mine[0], p1);
+    expect(flash).toHaveLength(1);
+    expectAt(flash[0], p1);
+  });
+
+  it("ARMS.plumb.fire receives that start point, and both bolts start there", () => {
+    const { mine, calls, p1 } = shoot("plumb");
+    expect(calls).toHaveLength(1);
+    expectAt(calls[0][3], p1);
+    expect(mine).toHaveLength(2);
+    for (const s of mine) expectAt(s, p1);
+  });
+});
+
+// A standing shot flies 0.05 above a single crate's box (1.1): its bullet still meets the crate, so cover stays cover.
+// (BOOMER is not here: its top pellet climbs over a single crate. PUNCH goes through one stack by design.)
+describe.each(MAP_IDS)("crate cover on %s", (id) => {
+  it.each(["base", "quiet", "bouncer"])("every crate stack stops a standing %s shot", (weapon) => {
+    for (const c of getMap(id).crates) {
+      const { world, events } = muzzleWorld(id);
+      const { p1, p2 } = world;
+      Object.assign(p1, { x: c.x - 3, y: c.y, facing: 1, weapon, uses: WEAPONS[weapon].uses });
+      Object.assign(p2, { x: c.x + 2, y: c.y });
+      world.step(1 / 60, { ...IDLE, shootEdge: true });
+      for (let i = 0; i < 30; i += 1) world.step(1 / 60, IDLE, false);
+      world.dispose();
+      expect(events.filter((e) => e.kind === "shot" && e.team === 0)).toHaveLength(1);
+      expect(p2.hp).toBe(3);
+    }
+  });
+});
+
+// A level shot from a single crate (1.1 + 1.15) flies over a rival on the floor (1.9), so the bot must leave the crate.
+describe.each(MAP_IDS)("bot on a crate top on %s", (id) => {
+  const singles = getMap(id).crates.filter((c) => c.stack === 1 && c.x <= 0); // the maps are mirrored
+  // dx 1 is a rival pressed against the crate: the bot lands on it and must make room first.
+  it.each([0, 3, 5])("steps off and hits a still rival on the floor (rank %i)", (botRank) => {
+    expect(singles.length).toBeGreaterThan(0);
+    for (const c of singles) {
+      for (const dx of [-2.5, -1, 1, 2.5]) {
+        const { world } = muzzleWorld(id, { botRank });
+        const { p1, p2 } = world;
+        world.setLit(true);
+        Object.assign(p1, { x: c.x + dx, y: c.y });
+        Object.assign(p2, { x: c.x, y: c.y + 1.1 });
+        for (let i = 0; i < 600 && p1.hp === 3; i += 1) world.step(1 / 60, IDLE);
+        world.dispose();
+        expect(p1.hp, `crate ${c.x}, ${c.y}, rival at ${dx}`).toBeLessThan(3);
+      }
+    }
+  });
+});
+
+// Closer than its bullet's first tick reaches, the bot must make room: it turns round at a wall and at a floor end.
+describe.each(MAP_IDS)("bot at point blank on %s", (id) => {
+  const map = getMap(id);
+  const end = map.floors.find((f) => f.level === 1).x1; // the right end of the first level 1 floor: a drop hole
+  function duel(foe, botX, weapon) {
+    const { world, events } = muzzleWorld(id, { botRank: 3 });
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p1, foe);
+    Object.assign(p2, { x: botX, y: foe.y, weapon, uses: WEAPONS[weapon].uses });
+    let low = p2.y;
+    for (let i = 0; i < 600 && p1.hp === 3; i += 1) {
+      world.step(1 / 60, IDLE);
+      low = Math.min(low, p2.y);
+    }
+    world.dispose();
+    return { hp: p1.hp, low, shots: events.filter((e) => e.kind === "shot" && e.team === 1).length };
+  }
+
+  it.each([0, 0.2, 0.4])("hits a still rival at the arena wall from %s away", (d) => {
+    for (const side of [-1, 1]) {
+      const x = side * (map.half - 0.6);
+      expect(duel({ x, y: 0 }, x - side * d, "base").hp, `side ${side}`).toBeLessThan(3);
+    }
+  });
+
+  it.each([-0.4, 0, 0.4])("stays on the floor and hits a still rival at a floor end (bot %s from it)", (d) => {
+    const x = end - 0.5;
+    const { hp, low } = duel({ x, y: map.floorGap }, x + d, "base");
+    expect(hp).toBeLessThan(3);
+    expect(low).toBe(map.floorGap);
+  });
+
+  it.each([0.65, 0.7, 0.78, 0.8])("does not waste a WHISPER shot on a rival %s away", (d) => {
+    const x = end - 4;
+    const { hp, shots } = duel({ x, y: map.floorGap }, x - d, "quiet");
+    expect(hp).toBeLessThan(3);
+    expect(shots).toBe(1);
+  });
+
+  // The rival is near a crate and the bot stands against it: the bot must walk through the rival to get room.
+  it.each(["base", "quiet"])("does not freeze against a crate beside a still rival (%s)", (weapon) => {
+    const beside = map.crates.filter((c) => c.x <= 0 && Math.abs(c.x) + 3 < map.half).flatMap((c) => [-1, 1].map((side) => ({ c, side })))
+      .filter(({ c, side }) => [1, 3].every((d) => segAt(map, c.x + side * d, c.y)));
+    expect(beside.length).toBeGreaterThan(0);
+    for (const { c, side } of beside) {
+      for (const d of [1, 2]) {
+        const { hp } = duel({ x: c.x + side * 1.5, y: c.y }, c.x + side * d, weapon);
+        expect(hp, `crate ${c.x}, ${c.y}, side ${side}, bot ${d} from it`).toBeLessThan(3);
+      }
+    }
+  });
+});
+
+// The shot flies 0.05 above the firework crate's box, but it meets the crate, so the surprise starts (BUG-043).
+describe("DEPOT firework crate", () => {
+  const start = (x, facing, weapon) => {
+    const { world, events } = muzzleWorld("warehouse");
+    const { p1, p2 } = world;
+    Object.assign(p1, { x, y: 0, facing, weapon, uses: WEAPONS[weapon].uses });
+    Object.assign(p2, { x: 30, y: 13.5 });
+    world.step(1 / 60, { ...IDLE, shootEdge: true });
+    for (let i = 0; i < 60; i += 1) world.step(1 / 60, IDLE, false);
+    world.dispose();
+    return events.filter((e) => e.kind === "surprise" && e.phase === "start");
+  };
+
+  it.each(["base", "quiet", "punch", "bouncer", "wide"])("a standing %s shot starts the surprise from both sides", (weapon) => {
+    for (const side of [-1, 1]) {
+      for (const d of [2, 3.3, 5]) {
+        expect(start(side * d, -side, weapon), `${side * d}`).toEqual([expect.objectContaining({ id: "firework", team: 0 })]);
+      }
+    }
+  });
+
+  it("a shot the other way does not start it", () => {
+    expect(start(-3, -1, "base")).toEqual([]);
+  });
+});
+
+// The bot lines up its PLUMB column with the shared muzzle (colDx = rival x - (x + facing x 0.75)).
+describe("bot PLUMB column check", () => {
+  // The bot (p2) on spire level 0 with PLUMB, the player on level 1 straight above, `dx` in front of the bot's feet.
+  function plumbDuel(dx) {
+    const { world } = muzzleWorld("spire", { botRank: 5 });
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p2, { x: -17, y: 0, vx: 0, vy: 0, facing: 1, onGround: true, climbing: null, weapon: "plumb", uses: 2 });
+    Object.assign(p1, { x: -17 + dx, y: 4.5, vx: 0, vy: 0, onGround: true, climbing: null });
+    const fire = vi.spyOn(ARMS.plumb, "fire");
+    const xs = [];
+    const facings = [];
+    let shot = null;
+    for (let i = 0; i < 240 && !shot; i += 1) {
+      world.step(1 / 60, IDLE);
+      xs.push(p2.x);
+      facings.push(p2.facing);
+      const call = fire.mock.calls.find(([, f]) => f === p2);
+      if (call) shot = { muzzle: { ...call[3] }, bot: { x: p2.x, y: p2.y, facing: p2.facing }, foe: p1.x };
+    }
+    fire.mockRestore();
+    world.dispose();
+    return { shot, xs, turns: facings.filter((d, i) => i > 0 && d !== facings[i - 1]).length };
+  }
+
+  it("fires without a step when the rival stands over its muzzle column", () => {
+    const { shot, xs } = plumbDuel(MUZZLE_X + 0.3);
+    expect(shot).not.toBe(null);
+    expect(new Set(xs)).toEqual(new Set([-17]));
+    expect(shot.muzzle).toEqual(muzzleOf(shot.bot));
+  });
+
+  it("walks until the muzzle, not the feet, is under a rival 4 units away, then fires", () => {
+    const { shot } = plumbDuel(4);
+    expect(shot).not.toBe(null);
+    expect(shot.bot.facing).toBe(1);
+    expect(shot.muzzle).toEqual(muzzleOf(shot.bot));
+    expect(Math.abs(shot.foe - shot.muzzle.x)).toBeLessThan(0.4);
+    expect(Math.abs(shot.foe - shot.bot.x)).toBeGreaterThan(0.35);
+  });
+
+  // The muzzle is 0.75 in front, so the bot cannot hit from right below: it steps aside once, turns and fires.
+  it.each([-0.3, 0, 0.3])("does not turn back and forth under a rival %s from its feet", (dx) => {
+    const { shot, xs, turns } = plumbDuel(dx);
+    expect(shot).not.toBe(null);
+    expect(xs.length).toBeLessThan(60);
+    expect(turns).toBeLessThanOrEqual(2);
+    expect(Math.abs(shot.foe - shot.muzzle.x)).toBeLessThan(0.4);
   });
 });

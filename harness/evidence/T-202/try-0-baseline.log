@@ -1,0 +1,78 @@
+# T-202 baseline 2026-12-19T18:12:32+02:00 at a66a783
+## part 1: owned files exist
+FAIL src/hero/lantern/motion.js missing
+FAIL src/hero/lantern/rigState.js missing
+## part 2: T-202 test cases in tests/versusHeroLayer.test.js
+FAIL no lantern motion cases
+## part 3: npm test
+   [33m[2m✓[22m[39m seeded world options[2m > [22mdrives the bot from options.random: another seed gives another log [33m301[2mms[22m[39m
+ [32m✓[39m tests/versusEffects.test.js [2m([22m[2m10 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m tests/versusShots.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m tests/versusInput.test.js [2m([22m[2m7 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m tests/versusCollisionSystem.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m tests/gameCore.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m tests/playerRoster.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m tests/versusSceneSplit.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 47[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+ [32m✓[39m tests/physicsSystem.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/audioPools.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m tests/settings.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m tests/storage.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m tests/versusMatchMode.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/camera.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 3 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+[31m[1mAssertionError[22m: expected 1.4499999955212104 to be close to 1.4499999962676753, received difference is 7.464648899002668e-10, but expected 5e-10[39m
+[36m [2m❯[22m tests/towerMaps.test.js:[2m712:66[22m[39m
+    [90m710| [39m    [34mexpect[39m(koTilts[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m711| [39m    [34mexpect[39m([33mMath[39m[33m.[39m[34mmax[39m([33m...[39mkoTilts))[33m.[39m[34mtoBeGreaterThan[39m([34m1[39m)[33m;[39m
+    [90m712| [39m    [34mexpect[39m([33mMath[39m[33m.[39m[34mmax[39m([33m...[39mfirst[33m.[39mreplay[33m.[39m[34mmap[39m((r) [33m=>[39m [33mMath[39m[33m.[39m[34mabs[39m(r[[34m3[39m]))))[33m.[39m[34mtoBeC[39m…
+    [90m   | [39m                                                                 [31m^[39m
+    [90m713| [39m  })[33m;[39m
+    [90m714| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+[31m[1mAssertionError[22m: expected 1.449999995110918 to be close to 1.449999995925765, received difference is 8.14847078700609e-10, but expected 5e-10[39m
+[36m [2m❯[22m tests/towerMaps.test.js:[2m712:66[22m[39m
+    [90m710| [39m    [34mexpect[39m(koTilts[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m711| [39m    [34mexpect[39m([33mMath[39m[33m.[39m[34mmax[39m([33m...[39mkoTilts))[33m.[39m[34mtoBeGreaterThan[39m([34m1[39m)[33m;[39m
+    [90m712| [39m    [34mexpect[39m([33mMath[39m[33m.[39m[34mmax[39m([33m...[39mfirst[33m.[39mreplay[33m.[39m[34mmap[39m((r) [33m=>[39m [33mMath[39m[33m.[39m[34mabs[39m(r[[34m3[39m]))))[33m.[39m[34mtoBeC[39m…
+    [90m   | [39m                                                                 [31m^[39m
+    [90m713| [39m  })[33m;[39m
+    [90m714| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+[31m[1mAssertionError[22m: expected 1.4499999951137612 to be close to 1.4499999959281342, received difference is 8.143730134690941e-10, but expected 5e-10[39m
+[36m [2m❯[22m tests/towerMaps.test.js:[2m712:66[22m[39m
+    [90m710| [39m    [34mexpect[39m(koTilts[33m.[39mlength)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m711| [39m    [34mexpect[39m([33mMath[39m[33m.[39m[34mmax[39m([33m...[39mkoTilts))[33m.[39m[34mtoBeGreaterThan[39m([34m1[39m)[33m;[39m
+    [90m712| [39m    [34mexpect[39m([33mMath[39m[33m.[39m[34mmax[39m([33m...[39mfirst[33m.[39mreplay[33m.[39m[34mmap[39m((r) [33m=>[39m [33mMath[39m[33m.[39m[34mabs[39m(r[[34m3[39m]))))[33m.[39m[34mtoBeC[39m…
+    [90m   | [39m                                                                 [31m^[39m
+    [90m713| [39m  })[33m;[39m
+    [90m714| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m22 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m253 passed[39m[22m[90m (256)[39m
+[2m   Start at [22m 18:12:34
+[2m   Duration [22m 8.14s[2m (transform 948ms, setup 0ms, collect 4.68s, tests 4.25s, environment 8ms, prepare 4.20s)[22m
+
+exit 1
+## part 4: npm run build
+[2mdist/[22m[36massets/web-DCm3geZJ.js                                   [39m[1m[2m  0.76 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mdist/[22m[36massets/index-DiEsweW2.js                                 [39m[1m[33m932.27 kB[39m[22m[2m │ gzip: 258.39 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 2.38s[39m
+exit 0

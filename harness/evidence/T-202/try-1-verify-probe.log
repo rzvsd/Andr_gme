@@ -1,0 +1,48 @@
+OK   taper frozen state ok, same objects :: true
+OK   taper squash 0.75..1.25 :: 0.762..1.250
+OK   taper ko travel <= 6 px :: 4.51
+OK   taper rises per 60 ticks <= 3 (fuzz, 40 seeds x lit/dark) :: {"face":3,"body":3,"glass":3}
+OK   taper reduce: no white :: reduce 0, normal 5304
+OK   taper reduce: face max 1.3 :: 1.3000
+FAIL taper reduce: largest step over the fixed ramp step :: 0.25000
+FAIL taper reduce: min ticks between rises >= 75 (DDC 4.4, not in the check line) :: {"face":76,"body":11,"glass":39}
+OK   bonkle frozen state ok, same objects :: true
+OK   bonkle squash 0.75..1.25 :: 0.750..1.250
+OK   bonkle ko travel <= 6 px :: 2.84
+OK   bonkle rises per 60 ticks <= 3 (fuzz, 40 seeds x lit/dark) :: {"face":3,"body":3,"glass":0}
+OK   bonkle reduce: no white :: reduce 0, normal 5304
+OK   bonkle reduce: face max 1.3 :: 1.3000
+FAIL bonkle reduce: largest step over the fixed ramp step :: 0.64982
+FAIL bonkle reduce: min ticks between rises >= 75 (DDC 4.4, not in the check line) :: {"face":7,"body":11,"glass":1000000000}
+OK   lug frozen state ok, same objects :: true
+OK   lug squash 0.75..1.25 :: 0.750..1.040
+OK   lug ko travel <= 6 px :: 0.57
+OK   lug rises per 60 ticks <= 3 (fuzz, 40 seeds x lit/dark) :: {"face":3,"body":3,"glass":0}
+OK   lug reduce: no white :: reduce 0, normal 5304
+OK   lug reduce: face max 1.3 :: 1.3000
+FAIL lug reduce: largest step over the fixed ramp step :: 0.25000
+FAIL lug reduce: min ticks between rises >= 75 (DDC 4.4, not in the check line) :: {"face":72,"body":10,"glass":1000000000}
+OK   fizz frozen state ok, same objects :: true
+OK   fizz squash 0.75..1.25 :: 0.750..1.106
+OK   fizz ko travel <= 6 px :: 2.27
+OK   fizz rises per 60 ticks <= 3 (fuzz, 40 seeds x lit/dark) :: {"face":3,"body":3,"glass":0}
+OK   fizz reduce: no white :: reduce 0, normal 5304
+OK   fizz reduce: face max 1.3 :: 1.3000
+FAIL fizz reduce: largest step over the fixed ramp step :: 0.25000
+FAIL fizz reduce: min ticks between rises >= 75 (DDC 4.4, not in the check line) :: {"face":76,"body":11,"glass":1000000000}
+OK   taper lit ramp :: 1.000 1.000 1.050 1.100 1.150 1.200 1.250 1.300 1.300 1.300 1.300 1.300
+OK   bonkle lit ramp :: 1.000 1.000 1.050 1.100 1.150 1.200 1.250 1.300 1.300 1.300 1.300 1.300
+OK   lug lit ramp :: 1.000 1.000 1.050 1.100 1.150 1.200 1.250 1.300 1.300 1.300 1.300 1.300
+OK   fizz lit ramp :: 1.000 1.000 1.050 1.100 1.150 1.200 1.250 1.300 1.300 1.300 1.300 1.300
+OK   taper dark ramp :: 0.600 0.600 0.717 0.833 0.950 1.067 1.183 1.300 1.300 1.300 1.300 1.300
+OK   bonkle dark ramp :: 0.600 0.600 0.717 0.833 0.950 1.067 1.183 1.300 1.300 1.300 1.300 1.300
+OK   lug dark ramp :: 0.600 0.600 0.717 0.833 0.950 1.067 1.183 1.300 1.300 1.300 1.300 1.300
+OK   fizz dark ramp :: 0.600 0.600 0.717 0.833 0.950 1.067 1.183 1.300 1.300 1.300 1.300 1.300
+INFO taper (drift) drawn stretch 1.135 of 1.2, landing 0.920 of 0.92
+INFO bonkle (boing) drawn stretch 1.194 of 1.2, landing 0.800 of 0.8
+INFO lug (slab) drawn stretch 1.040 of 1.04, landing 0.780 of 0.78
+INFO fizz (snap) drawn stretch 1.100 of 1.1, landing 0.900 of 0.9
+OK   win shapes <= 2 :: {"stretches":1,"light show":1,"thud":1,"high five":1}
+OK   ko shapes <= 2 :: {"falls over":1,"spins and sits dizzy":1,"hides inside itself":1,"puffs out and sulks":1}
+probe: 8 failed
+exit 0

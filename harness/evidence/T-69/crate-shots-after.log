@@ -1,0 +1,15 @@
+{"map":"tower","weapon":"base","single":"0 of 6 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"tower","weapon":"wide","single":"6 of 6 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"tower","weapon":"quiet","single":"0 of 6 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"tower","weapon":"bouncer","single":"0 of 6 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"tower","weapon":"punch","single":"6 of 6 rivals behind it hit","double":"2 of 2 rivals behind it hit"}
+{"map":"warehouse","weapon":"base","single":"0 of 13 rivals behind it hit","double":"0 of 2 rivals behind it hit","fireworkStarts":"{\"line\":null,\"wetLevel\":null,\"bellT\":0}"}
+{"map":"warehouse","weapon":"wide","single":"13 of 13 rivals behind it hit","double":"0 of 2 rivals behind it hit","fireworkStarts":"surprise"}
+{"map":"warehouse","weapon":"quiet","single":"0 of 13 rivals behind it hit","double":"0 of 2 rivals behind it hit","fireworkStarts":"{\"line\":null,\"wetLevel\":null,\"bellT\":0}"}
+{"map":"warehouse","weapon":"bouncer","single":"0 of 13 rivals behind it hit","double":"0 of 2 rivals behind it hit","fireworkStarts":"{\"line\":null,\"wetLevel\":null,\"bellT\":0}"}
+{"map":"warehouse","weapon":"punch","single":"13 of 13 rivals behind it hit","double":"2 of 2 rivals behind it hit","fireworkStarts":"{\"line\":null,\"wetLevel\":null,\"bellT\":0}"}
+{"map":"spire","weapon":"base","single":"0 of 4 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"spire","weapon":"wide","single":"4 of 4 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"spire","weapon":"quiet","single":"0 of 4 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"spire","weapon":"bouncer","single":"0 of 4 rivals behind it hit","double":"0 of 2 rivals behind it hit"}
+{"map":"spire","weapon":"punch","single":"4 of 4 rivals behind it hit","double":"2 of 2 rivals behind it hit"}

@@ -511,7 +511,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test` with new cases: each starter builds; `stats()` 16 calls or less, 6,000 triangles or less; face y within 0.15 of 1.15; dispose listeners fire for every owned resource and for no shared one; two Bonkles: `setReveal(1)` on one leaves the other's emissive at 0; the uniqueness key holds; kin tints pass the delta E and contrast rules (DDC 2.1). `npm run build`. Measured values of DDC 2.1 rows with the 2.2 method in `harness/evidence/T-68/measures.json`.
 
 ## T-69 Shared muzzle
-- status: todo
+- status: done (2026-12-19; run wf_4abfed56-8bf clean in round 4; 380 tests, build pass)
 - depends: T-67
 - owns: `src/tower/fighterView.js` (after T-67), `src/tower/towerWorld.js` (shared file, small edit), `project overview/BUGS.md`, `tests/towerMaps.test.js`
 - proves: part of A-63, A-64 (this WP's check only; the A rows close in T-216)
@@ -526,6 +526,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/tower/movement.js` (new, pure), `src/tower/towerWorld.js` (shared file, small edit: call `stepMove`, bot jump point), `tests/towerMaps.test.js`
 - proves: part of A-64 (this WP's check only; the A rows close in T-216)
 - risk: high (fall gravity changes reach; bot paths)
+- handoff: BUG-046 (the bot shoots into a crate between it and a still rival): fix it with the bot jump point if the edit stays small.
 - deliverables: DDC 5 rows except the latch and buffers: accel 70, decel 90, turn 110, air 45, fall gravity 42, max fall 22, edge help 0.35, coyote 5 ticks; the bot jumps at `x1 - 0.05`.
 - check: `npm test`: one pure case per DDC 5 row within its tolerance; the crossable gap set per map is the same as today, with reach derived from the constants (no hard-coded `JUMP_GAP`). Browser, seeded dev query: 5 bot matches per map, no stall over 10 s, log in `harness/evidence/T-200/`. `npm run build`.
 
@@ -541,7 +542,7 @@ creature card is the book's shelf entry (DDC P-16).
 # Phase C-2: characters, motion and feel
 
 ## T-202 Lantern motion: personalities, moments, faces, quirks, rigStateOf
-- status: todo
+- status: done (2026-12-19; run wf_4abfed56-8bf clean in round 4; DDC A-7, A-8)
 - depends: T-68
 - owns: `src/hero/lantern/motion.js`, `src/hero/lantern/rigState.js` (both new), `tests/versusHeroLayer.test.js` (after T-68)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -555,6 +556,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/tower/fighterView.js` (after T-69), `src/tower/towerWorld.js` (shared file, small edit: `ev` clear at the top of `step()`, `setWinner`, dispose skip), `src/scenes/TowerScene.js` (shared file, small edit: dev query `?fighters=`, `setWinner` call), `tests/towerMaps.test.js`
 - proves: part of A-63, A-65 (this WP's check only; the A rows close in T-216)
 - risk: high
+- handoff: set `hitDir` in `hit(g, dir)` (DDC A-8); set the respawn bit for both fighters at a new round, after `resetRound`, or the winner keeps its win pose; check Bonkle's face in a lit room.
 - deliverables: DDC 8.1 items 3, 4, 6, 7: lantern path in `fighterView.js`, `ev` rule, win 1.6 s or less during the knockout, body emissive lift, team rim and band with `setRimPx`, shared resources skipped on dispose, event payloads name the creature (`voice`).
 - check: `npm test` (seeded world, stub renderer): a bullet hit in tick N sets `ev & 2` in tick N; lantern and old fighters give the same gameplay states for the same input and seed; the scene light count is the same. Browser with `?fighters=taper,bonkle`: reveal screenshots with the DDC 2.2 readout (body 7 : 1 or more, face 1.5 x) and, after a match, the menu `renderer.info.programs.length` unchanged; in `harness/evidence/T-203/`. `npm run build`.
 
@@ -582,6 +584,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/hero/lantern/creatures.js` (after T-68), `src/hero/lantern/voices.js` (new), `src/hero/options/`, `character-options.html`, `src/audio/synthAudio.js` (shared file, small edit), `src/audio/AudioManager.js` (shared file, small edit: read the `voice` payload), `src/scenes/TowerScene.js` (shared file, small edit: tell mark shape at the ripple draw), `tests/audioMusic.test.js`
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium (Fizz contrast near 7 : 1)
+- handoff: finish Fizz's smoke ring (thicker corner puffs, one fade for the whole ring).
 - deliverables: DDC 6.1 to 6.4: sound presets per starter at one loudness; tell mark shapes; bios; cap anchors; the dev page reads the game defs and motion.
 - check: `npm test`: every preset has the same peak gain; tell marks differ only in shape. Dev page: no red readout for the four; IoU matrix (idle, run phase 0.25); renders of the eight moments at 40 px and large, dark and lit, with and without reduceFlashing; in `harness/evidence/T-206/`. `npm run build`.
 
@@ -611,6 +614,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/scenes/LockerScene.js`, `src/hero/cosmetics.js`, `tests/menuLayout.test.js`
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: low
+- handoff: write the locked text from the creature's `earn` rule (today Fizz reads 'UNLOCKS AT ? STARS') and list only ROSTER entries with `ready: true`.
 - deliverables: DDC 8.3 and 6.8: hero tab from `ROSTER` with pages and wins; CAPS tab; COLOURS tab with the paint hexes.
 - check: `npm test`: layout with 30 fake roster entries at 891x411 and 844x390 (48 px targets, 8 px gaps, nothing over DONE); paint delta E and ring contrast rules. `npm run build`. Screenshots in `harness/evidence/T-209/`.
 

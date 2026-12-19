@@ -11,6 +11,7 @@ import { ARMS } from "./mapArms.js";
 import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
 import { createFighterView } from "./fighterView.js";
+import { RULES } from "../hero/lantern/rules.js";
 
 // Tower world: the arena, the two fighters, the weapons and the bot of one match, drawn with WebGL
 // on its own canvas. The scene (src/scenes/TowerScene.js) owns the match rules, the HUD and the
@@ -27,6 +28,9 @@ const UNIT_PX = 21;
 const RUN = 7, WALK = 2.6, ACCEL = 45, GRAVITY = 30, JUMP = 12.5, CLIMB = 5;
 const BODY_H = 1.9, BODY_HALF = 0.55, CRATE_PAD = 0.45;
 const KO_SECONDS = 1.7;
+// Shared muzzle: every shot starts here, x in front of the feet and y above them, whatever the drawn hand does.
+const MUZZLE = RULES.muzzle;
+const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
 // World units the camera may show above the ceiling: keeps a fighter on the top floor below the HUD band.
 const HUD_HEADROOM = 3.6;
 const TEAM = [COLORS.p1, COLORS.p2];
@@ -140,6 +144,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     return { id, kind: c.kind ?? "crate", x0: c.x - 0.55, x1: c.x + 0.55, y0: c.y, y1: c.y + c.stack * 1.1, meshes };
   });
 
+  // The crates as shots meet them: up to the trim top (0.03) plus the half height of the thinnest bullet (0.06). A
+  // single crate (1.1) so still covers a fighter from a standing shot, which flies 1.15 above the feet.
+  // `top` is the crate's real top.
+  const shotCrates = crateBoxes.map((c) => ({ ...c, y1: c.y1 + 0.09, top: c.y1 }));
+
   // A fighter stands on floors and on crate tops. Crate sides are solid.
   const SURFACES = [...FLOORS, ...crateBoxes.map((c) => ({ y: c.y1, x0: c.x0, x1: c.x1 }))];
   const floorUnder = (x, y) => SURFACES.find((s) => Math.abs(s.y - y) < 0.02 && x >= s.x0 - 0.3 && x <= s.x1 + 0.3);
@@ -205,7 +214,6 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   });
 
   // ---------- fighters ----------
-  const tmp = new THREE.Vector3();
   function makeFighter(def, team) {
     const spawn = SPAWNS[0][team];
     const f = {
@@ -256,7 +264,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   // A bullet of the fighter's weapon at (x, y); map weapons (ARMS.fire) use it too.
-  function spawnBullet(f, vx, vy, x = tmp.x, y = tmp.y) {
+  function spawnBullet(f, vx, vy, x, y) {
     const w = WEAPONS[f.weapon];
     const isFlare = f.weapon === "flare";
     const quiet = f.weapon === "quiet";
@@ -286,7 +294,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.cool = 0.25;
     f.reveal = Math.max(f.reveal, w.revealMs / 1000);
     f.view.onShoot(f.facing);
-    f.view.muzzle(tmp, f.facing);
+    const muzzle = { x: muzzleX(f), y: f.y + MUZZLE.y };
     onEvent("shot", { team: f.team, weapon: f.weapon });
     if (f.weapon === "trap") {
       const mesh = buildWeapon("trap");
@@ -296,13 +304,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       traps.push({ x: mesh.position.x, y: f.y, owner: f, mesh });
       sound(f.x, f.y, "step", f, false);
     } else {
-      const handled = ARMS[f.weapon]?.fire?.(ctx, f, w, { x: tmp.x, y: tmp.y });
+      const handled = ARMS[f.weapon]?.fire?.(ctx, f, w, muzzle);
       if (!handled) {
         for (let i = 0; i < w.pellets; i += 1) {
-          spawnBullet(f, f.facing * w.speed, f.weapon === "flare" ? 6.5 : (i - (w.pellets - 1) / 2) * w.spread);
+          const vy = f.weapon === "flare" ? 6.5 : (i - (w.pellets - 1) / 2) * w.spread;
+          spawnBullet(f, f.facing * w.speed, vy, muzzle.x, muzzle.y);
         }
       }
-      flash(tmp.x + f.facing * 0.2, tmp.y, w.revealMs >= 500 ? 60 : w.revealMs >= 200 ? 30 : 5);
+      flash(muzzle.x, muzzle.y, w.revealMs >= 500 ? 60 : w.revealMs >= 200 ? 30 : 5);
       sound(f.x, f.y + 1, "shot", f, w.revealMs >= 200);
     }
     if (f.weapon !== "base" && f.uses <= 0) equip(f, "base");
@@ -362,7 +371,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // ---------- map modules (DD 5) ----------
   let playT = 0; // seconds of active play this round
   const ctx = {
-    THREE, scene, map, mapId: map.id, fighters, p1, p2, bullets, lockers, pickups, crates: crateBoxes, lamps: null,
+    THREE, scene, map, mapId: map.id, fighters, p1, p2, bullets, lockers, pickups, crates: shotCrates, lamps: null,
     lights: pool, progress: options.progress ?? { eggs: [], seenTips: [] }, reduceFlashing: Boolean(options.reduceFlashing),
     sound, onEvent, toon, glow, box, spawnBullet, spark,
     reveal: (f, s) => {
@@ -378,7 +387,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // ---------- bot ----------
   // It walks to a goal: the last sound of the player it heard, or a random pickup or floor point.
-  const bot = { goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0 };
+  const bot = { goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0 };
+  // Room to walk to x, 0.3 ahead: over this level's floor (a crate top is over it too), and up to the arena wall,
+  // where a fighter stops 0.6 from it.
+  const hasRoom = (f, x) => Math.abs(x) <= TOWER.half - 0.35 &&
+    FLOORS.some((s) => s.y < f.y + 0.02 && f.y - s.y < TOWER.floorGap - 0.1 && x >= s.x0 - 0.3 && x <= s.x1 + 0.3);
   function randomGoal() {
     if (random() < BOT.pickupChance) {
       const p = pickups[Math.floor(random() * pickups.length)];
@@ -408,17 +421,28 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const hint = ARMS[f.weapon]?.bot;
     const vertical = hint?.mode === "vertical" && rank >= hint.minRank;
     const range = hint?.mode === "aim" ? Math.min(BOT.range, hint.maxRange) : BOT.range;
-    // PLUMB bolts start at the hand, which trails the body after a walk: the bot lines up its muzzle, not its feet.
-    const colDx = vertical ? foe.x - f.view.muzzle(tmp, f.facing).x : dx;
     const known = !foe.locker && foe.ko <= 0 && (lit || foe.reveal > 0 || lamps.isLitAt(foe.x, foe.y));
-    const sees = !f.climbing && (vertical
-      ? Math.abs(colDx) < 0.4 && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange && known
-      : Math.abs(dyFoe) < 1.5 && Math.abs(dx) < range && !foe.locker && foe.ko <= 0 &&
-        (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y)));
+    // A PLUMB target: a known rival above or below. The bot turns to it on the spot; closer than 0.4 no turn helps.
+    const column = vertical && known && !f.climbing && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange;
+    const tooClose = Math.abs(dx) < 0.4;
+    if (vertical && !tooClose) bot.aside = 0;
+    if (column && !tooClose) f.facing = Math.sign(dx);
+    // PLUMB bolts start at the shared muzzle: the bot lines up that column, not its feet.
+    const colDx = foe.x - muzzleX(f);
+    const sees = vertical
+      ? column && Math.abs(colDx) < 0.4
+      : !f.climbing && Math.abs(dyFoe) < 1.5 && Math.abs(dx) < range && !foe.locker && foe.ko <= 0 &&
+        (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y));
     // With PLUMB, a known rival off the column draws the bot to stand under or over it (its own level, the rival's x).
-    if (vertical && known && !sees && !f.climbing && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange) {
-      if (Math.abs(colDx) < 1) {
-        input.moveX = Math.sign(colDx) * 0.3; // the last step at a slow walk, so it stops inside the column
+    if (column && !sees) {
+      if (tooClose || Math.abs(colDx) < 1) {
+        // The last step at a slow walk, so it stops inside the column. Too close: it steps aside, one way until a
+        // crate stops it: to the arena middle, or the other way at a floor end.
+        if (tooClose && !bot.aside) {
+          bot.aside = foe.x > 0 ? -1 : 1;
+          if (!floorUnder(f.x + bot.aside, f.y)) bot.aside *= -1;
+        } else if (tooClose && f.blocked) bot.aside *= -1;
+        input.moveX = (tooClose ? bot.aside : Math.sign(colDx)) * 0.3;
         return input;
       }
       bot.goal = { x: f.x + colDx, y: f.y };
@@ -428,7 +452,25 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (!bot.saw) bot.shootT = Math.max(bot.shootT, BOT.reaction);
       bot.saw = true;
       if (!vertical) f.facing = Math.sign(dx) || 1; // turning would swing the PLUMB muzzle off the column
-      if (bot.shootT <= 0) {
+      // Every other weapon shoots level: only when the muzzle height is inside the rival's body. From a crate top the
+      // shot flies over a rival on the floor, so the bot steps off on the rival's side first. At point blank the
+      // bullet is past the body after its first tick, so the bot walks on, through the rival, until it has room. It
+      // turns round at a crate, an arena wall or a floor end.
+      const muzzleY = f.y + MUZZLE.y;
+      const level = foe.y < muzzleY && muzzleY < foe.y + BODY_H;
+      const pointBlank = MUZZLE.x + (WEAPONS[f.weapon].speed ?? 0) * dt - BODY_HALF + 0.01; // past the box edge
+      const aimed = vertical || (level && Math.abs(dx) > pointBlank);
+      if (!aimed && level) {
+        // It keeps its side until it has room. A side chosen on this tick is not turned by an old crate stop.
+        if (!bot.aside) bot.aside = Math.sign(f.vx) || f.facing;
+        else if (f.blocked) bot.aside *= -1;
+        if (!hasRoom(f, f.x + bot.aside * 0.3)) bot.aside *= -1;
+        input.moveX = bot.aside * 0.5;
+      } else if (!vertical) {
+        bot.aside = 0;
+        if (!aimed && dyFoe < 0) input.moveX = f.facing * 0.5;
+      }
+      if (aimed && bot.shootT <= 0) {
         // A lower rank sometimes hesitates and lets the moment pass.
         input.shootEdge = random() >= BOT.hesitate;
         bot.shootT = BOT.shootEvery;
@@ -438,6 +480,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       return input;
     }
     bot.saw = false;
+    bot.aside = 0;
     if (f.weapon === "trap") input.shootEdge = true;
     if (f.climbing) {
       input.up = bot.climbDir > 0;
@@ -609,7 +652,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const arm = ARMS[b.weapon];
     let rule = arm?.step?.(ctx, b, dt, x0, y0);
     if (rule !== "stop") lamps.onBullet(b, x0, y0);
-    if (rule !== "stop") rule = mapEvents.onBullet(b, x0, y0) ?? rule;
+    if (rule !== "stop") {
+      // A shot that skims a crate's top meets the crate (shotCrates), so the surprises see it at the real top: the
+      // firework crate starts. The box edges count: a BOUNCER shot is back on the side it met.
+      const met = shotCrates.find((c) => b.x >= c.x0 && b.x <= c.x1 && b.y > c.top && b.y < c.y1);
+      rule = mapEvents.onBullet(met ? { owner: b.owner, x: b.x, y: met.top } : b, x0, y0) ?? rule;
+    }
     if (rule !== "stop") rule = eggs.onBullet(b, x0, y0) ?? rule;
     if (rule === "stop") return true;
     const target = fighters.find((g) => g !== b.owner && g.ko <= 0 &&
@@ -619,7 +667,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       return true;
     }
     if (rule === "keep") return false;
-    const blocked = crateBoxes.some((c) => b.x > c.x0 && b.x < c.x1 && b.y > c.y0 && b.y < c.y1);
+    const blocked = shotCrates.some((c) => b.x > c.x0 && b.x < c.x1 && b.y > c.y0 && b.y < c.y1);
     const landed = b.flare && b.vy < 0 ? landing(b.x, y0, b.y) : null;
     if (landed) return landed;
     return blocked || b.gone > b.range || Math.abs(b.x) > TOWER.half || b.y < -1 || b.y > TOWER.top + 1;
@@ -813,7 +861,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.spawn = pair[team];
       respawn(f);
     });
-    Object.assign(bot, { goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0 });
+    Object.assign(bot, { goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0 });
     playT = 0;
     pool.releaseAll();
     lamps.reset();

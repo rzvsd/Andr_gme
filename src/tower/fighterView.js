@@ -28,6 +28,12 @@ export function createFighterView(scene, def, buildWeapon) {
     });
   }
 
+  // A knocked-out body: only the face and arms move. `alive.update` would lean the body upright again.
+  function moveLimp(state, dt) {
+    alive.updateFace(dt);
+    alive.updateArms(dt, state);
+  }
+
   function setVisible(visible) {
     rig.root.visible = visible;
     for (const part of rig.worldParts) part.visible = visible;
@@ -67,10 +73,8 @@ export function createFighterView(scene, def, buildWeapon) {
 
     // One step of a knocked-out fighter: it tips over to its back.
     driveKo(f, dt) {
-      const state = rigState(f);
       rig.root.rotation.z += (-f.facing * 1.45 - rig.root.rotation.z) * Math.min(1, dt * 10);
-      alive.updateFace(dt);
-      alive.updateArms(dt, state);
+      moveLimp(rigState(f), dt);
     },
 
     onShoot: (facing) => alive.onShoot(facing),
@@ -78,8 +82,6 @@ export function createFighterView(scene, def, buildWeapon) {
     onJump: () => alive.onJump(),
     onLand: (impactVy) => alive.onLand(impactVy),
     setFace: (face) => alive.setFace(face),
-    // The muzzle point in world units, written into `out` (a THREE.Vector3); returns `out`.
-    muzzle: (out, facing) => alive.muzzleWorld(out, facing),
 
     // Replay rows: [x, y, facing, vx, vy, grounded, ko, tilt, hidden].
     replayRow: (f) => [f.x, f.y, f.facing, f.vx, f.vy, f.onGround || !!f.climbing, f.ko > 0, rig.root.rotation.z, !!f.locker],
@@ -95,7 +97,9 @@ export function createFighterView(scene, def, buildWeapon) {
       if (first) resetArms(x, y, facing);
       if (ko && !replayKo) alive.setFace("ko");
       replayKo = ko;
-      alive.update(dt, { vx: vx * 0.45, vy: vy * 0.45, onGround: grounded, facing });
+      const state = { vx: vx * 0.45, vy: vy * 0.45, onGround: grounded, facing };
+      if (ko) moveLimp(state, dt);
+      else alive.update(dt, state);
       setVisible(!hidden);
     },
 

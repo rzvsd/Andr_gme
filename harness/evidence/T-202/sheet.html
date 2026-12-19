@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>T-202 sheet</title>
+<style>body{margin:0;background:#05060a;color:#9aa;font:11px monospace}canvas{display:block}#l span{position:absolute}</style>
+<canvas id="c"></canvas><div id="l"></div>
+<script>
+// first quirk tick with seed 1: 6 + 4 * ((2 * 16807) % 2147483647) / 2147483647 s
+const first = Math.ceil((6 + 4 * ((2 * 16807) % 2147483647) / 2147483647) * 60);
+const quirkStart = { taper: first, bonkle: first, lug: first, fizz: first };
+</script>
+<script type="module">
+import * as THREE from "three";
+import { buildLantern } from "/src/hero/lantern/buildLantern.js";
+import { CREATURES } from "/src/hero/lantern/creatures.js";
+import { createMotion } from "/src/hero/lantern/motion.js";
+import { createRigState, EV } from "/src/hero/lantern/rigState.js";
+const q = new URLSearchParams(location.search), DT = 1 / 60;
+const reduce = q.has("reduce"), dark = q.has("dark"), U = +(q.get("u") ?? 38), set = q.get("set") ?? "moments";
+const jump = (s, t) => { if (t === 2) { s.vy = 12.5; s.onGround = false; s.ev = EV.jump; } if (!s.onGround) { s.vy -= (s.vy > 0 ? 30 : 42) * DT; s.y += s.vy * DT; if (s.y <= 0) { s.y = 0; s.vy = 0; s.onGround = true; s.ev = EV.land; } } };
+const run = (s, t) => { s.vx = Math.min(7, t * 1.17); s.x += s.vx * DT; };
+const rev = (s) => { s.reveal = Math.max(0, s.reveal - DT); };
+const shoot = (s, t) => { rev(s); if (t === 2) { s.ev = EV.shot; s.reveal = 0.3; } };
+const hit = (s, t) => { rev(s); if (t === 2) { s.ev = EV.hit; s.vx = -3; s.reveal = 0.5; } else s.vx = Math.min(0, s.vx + 1.5); };
+const ko = (s, t) => { rev(s); if (t === 2) { s.ev = EV.hit | EV.ko; s.ko = true; s.reveal = 0.5; } };
+const win = (s, t) => { if (t === 2) s.ev = EV.win; };
+const idle = () => {};
+const SETS = {
+  moments: [["idle", idle, 5], ["run", run, 40], ["run+", run, 46], ["jump", jump, 4], ["apex", jump, 26], ["land", jump, 48], ["land+8", jump, 56], ["shot", shoot, 2], ["shot+2", shoot, 4], ["shot+12", shoot, 14], ["hit", hit, 2], ["hit+2", hit, 4], ["hit+8", hit, 10]],
+  ko: [4, 12, 20, 28, 36, 44, 52, 62, 70, 80, 90, 100].map((t) => ["ko " + t, ko, t]),
+  win: [4, 12, 20, 28, 34, 40, 46, 54, 62, 70, 80, 92].map((t) => ["win " + t, win, t]),
+  quirk: [4, 12, 18, 24, 30, 36, 42, 50, 58, 66, 74, 84].map((t) => ["quirk " + t, idle, t, true]),
+};
+const cells = SETS[set];
+const VW = set === "ko" ? 4.2 : 2.9, cw = VW * U, ch = 3.3 * U, W = Math.ceil(cw * cells.length), H = Math.ceil(ch * 4);
+const r = new THREE.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, H); r.autoClear = false; r.setScissorTest(true);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(dark ? "#05060a" : "#252c3a");
+if (!dark) { const s = new THREE.DirectionalLight("#fff", 1.2); s.position.set(4, 10, 12); scene.add(new THREE.HemisphereLight("#dfe8ff", "#3a3f4a", 0.9), s); }
+const line = new THREE.Mesh(new THREE.PlaneGeometry(10, 0.02), new THREE.MeshBasicMaterial({ color: "#556" })); scene.add(line);
+const box = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[-.55,0],[.55,0],[.55,1.9],[-.55,1.9]].map(([x,y]) => new THREE.Vector3(x, y, 5))), new THREE.LineBasicMaterial({ color: "#2f6" })); if (!q.has("nobox")) scene.add(box);
+const muz = new THREE.Mesh(new THREE.RingGeometry(.05, .08, 16), new THREE.MeshBasicMaterial({ color: "#f3f" })); scene.add(muz); muz.visible = !q.has("nobox");
+const cam = new THREE.OrthographicCamera(-VW / 2, VW / 2, 2.95, -0.35, 0.1, 100); cam.position.z = 20;
+CREATURES.forEach((def, row) => cells.forEach(([label, drive, tick, menu], col) => {
+  const rig = buildLantern(def), m = createMotion(def, { reduce, menu: !!menu }), s = createRigState();
+  rig.setTeam(row % 2); scene.add(rig.root);
+  for (let t = 0; t <= tick; t++) { drive(s, t); m.step(s, DT); s.ev = 0; }
+  if (menu) { const n = createMotion(def, { reduce, menu: true }); const st = createRigState(); for (let t = 0; t < (quirkStart[def.id] ?? 0) + tick; t++) n.step(st, DT); n.apply(rig, 1); } else m.apply(rig, 1);
+  rig.setRimPx(2, 21);
+  const x = rig.root.position.x, y = rig.root.position.y;
+  cam.position.x = x + (label.startsWith("ko") ? -0.75 : 0); cam.position.y = 0; line.position.set(x, 0, -2); box.position.set(x, y, 0); muz.position.set(x + .75, y + 1.15, 6);
+  cam.top = 2.95 + (y > 0.6 ? y : 0); cam.bottom = -0.35 + (y > 0.6 ? y : 0); cam.updateProjectionMatrix();
+  r.setViewport(col * cw, H - (row + 1) * ch, cw - 2, ch - 2); r.setScissor(col * cw, H - (row + 1) * ch, cw - 2, ch - 2);
+  r.clear(); r.render(scene, cam); rig.root.removeFromParent(); rig.dispose();
+  if (!row) l.insertAdjacentHTML("beforeend", `<span style="left:${col * cw + 4}px;top:2px">${label}</span>`);
+}));
+window.done = true;
+</script>
