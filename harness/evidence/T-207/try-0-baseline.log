@@ -1,0 +1,877 @@
+T-207 baseline: new cases on the unchanged src code, 2026-12-19T18:24:18+02:00
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [31m❯[39m tests/progress.test.js [2m([22m[2m0 test[22m[2m)[22m
+ [31m❯[39m tests/playerRoster.test.js [2m([22m[2m0 test[22m[2m)[22m
+
+[31m⎯⎯⎯⎯⎯⎯[1m[7m Failed Suites 2 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m tests/playerRoster.test.js[2m [ tests/playerRoster.test.js ][22m
+[31m[1m[7m FAIL [27m[22m[39m tests/progress.test.js[2m [ tests/progress.test.js ][22m
+[31m[1mError[22m: Failed to load url ../src/hero/roster.js (resolved id: ../src/hero/roster.js) in D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/tests/progress.test.js. Does the file exist?[39m
+[90m [2m❯[22m loadAndTransform node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:[2m51969:17[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m      Tests [22m [2mno tests[22m
+[2m   Start at [22m 18:24:21
+[2m   Duration [22m 764ms[2m (transform 183ms, setup 0ms, collect 0ms, tests 0ms, environment 1ms, prepare 373ms)[22m
+
+exit 1
+--- npm run build
+ls: cannot access 'src/hero/roster.js': No such file or directory
+
+=== second part: roster.js exists, progress.js and playerRoster.js still unchanged ===
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ❯ tests/playerRoster.test.js (14 tests | 9 failed) 43ms
+   × player roster > persists and restores the selected character key as a creature id 13ms
+     → expected 'pudd' to be 'bonkle' // Object.is equality
+   × player roster > maps a stored old key to its creature, for P1 and P2 1ms
+     → expected 'pudd' to be 'bonkle' // Object.is equality
+   × player roster > finds the old sheet of a starter creature until the old sheets go 2ms
+     → expected 'pudd' to be 'chonk' // Object.is equality
+   × player roster > gives P2 a different default fighter than P1 and persists P2's own pick separately 1ms
+     → expected 'chonk' to be 'lug' // Object.is equality
+   × player roster > falls back to the default for a key from the retired fruit roster 1ms
+     → expected 'pudd' to be 'bonkle' // Object.is equality
+   × player roster > can pick a random roster entry that excludes the selected character 1ms
+     → expected 'chonk' not to be 'chonk' // Object.is equality
+   × creature roster > gives every entry one earn rule, the same as its creature def 10ms
+     → expected [ …(2) ] to deeply equal [ …(2) ]
+   × creature roster > kindles exactly one creature per rule, at the value and not before 2ms
+     → Cannot convert undefined or null to object
+   × creature roster > keeps an owned creature and does not change the state 1ms
+     → Cannot convert undefined or null to object
+ ❯ tests/progress.test.js (44 tests | 21 failed) 106ms
+   × progress > starts with two free heroes and the tower 23ms
+     → expected [ 'pudd', 'chonk' ] to deeply equal [ 'bonkle', 'lug' ]
+   × progress > unlocks road steps in order and never twice 10ms
+     → expected [ 'hat:beanie', 'palette:mint', …(14) ] to include 'hero:taper'
+   × progress > equips only unlocked items 3ms
+     → expected 'pudd' to be 'bonkle' // Object.is equality
+   × save version 2 > turns a v1 save into v2 and loses nothing 2ms
+     → expected 1 to be 2 // Object.is equality
+   × save version 2 > maps hero pudd to bonkle 6ms
+     → expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:bonkle' ], …(5) }
+(28 matching properties omitted from actual)
+   × save version 2 > maps hero chonk to lug 3ms
+     → expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:lug' ], …(5) }
+(28 matching properties omitted from actual)
+   × save version 2 > maps hero ninja to fizz 2ms
+     → expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:fizz' ], …(5) }
+(28 matching properties omitted from actual)
+   × save version 2 > maps hero vector to taper 2ms
+     → expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:taper' ], …(5) }
+(28 matching properties omitted from actual)
+   × save version 2 > maps hero original to bonkle 4ms
+     → expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:bonkle' ], …(5) }
+(28 matching properties omitted from actual)
+   × save version 2 > keeps an owned creature whose rule is not met 2ms
+     → expected false to be true // Object.is equality
+   × save version 2 > cleans a v2 save that an older build wrote old ids into 2ms
+     → expected [ 'hat:beanie', 'palette:mint', …(8) ] to deeply equal [ 'hat:beanie', 'palette:mint', …(6) ]
+   × save version 2 > copies the v1 save to the backup once, before the first v2 write 1ms
+     → expected undefined to be 'progress_v1_backup' // Object.is equality
+   × save version 2 > falls back on garbage and can still record a match 4ms
+     → expected { version: 1, stars: 'x', …(26) } to deeply equal { version: 1, stars: +0, …(18) }
+   × creature counters > counts wins per creature, flawless wins and the best rank 1ms
+     → expected undefined to deeply equal { bonkle: 1, lug: 1 }
+   × creature counters > counts a Daily Duel once a day, and its win 3ms
+     → expected { version: 1, stars: 21, …(16) } to match object { dailyPlays: 2, dailyWins: 1 }
+(31 matching properties omitted from actual)
+   × creature counters > adds up the goals done over days 2ms
+     → expected undefined to be 2 // Object.is equality
+   × creature counters > remembers each creature the player met, once 5ms
+     → expected undefined to deeply equal [ 'fizz', 'taper' ]
+   × creature counters > shows a kindled creature once in the match summary 2ms
+     → expected [] to deep equally contain { kind: 'hero', id: 'fizz' }
+   × creatures on the road and in the Daily Duel > has the two road creatures at 40 and 80 stars and keeps every other item 2ms
+     → expected [ …(2) ] to deeply equal [ …(2) ]
+   × creatures on the road and in the Daily Duel > keeps the bot of every past Daily Duel at its index 1ms
+     → Cannot read properties of undefined (reading 'indexOf')
+   × pace of new creatures (DDC 7.4) > gives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7 2ms
+     → Cannot convert undefined or null to object
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 30 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/playerRoster.test.js > player roster > persists and restores the selected character key as a creature id
+AssertionError: expected 'pudd' to be 'bonkle' // Object.is equality
+
+Expected: "bonkle"
+Received: "pudd"
+
+ ❯ tests/playerRoster.test.js:44:46
+     42| 
+     43|   it("persists and restores the selected character key as a creature i…
+     44|     expect(loadSelectedPlayerCharacterKey()).toBe("bonkle");
+       |                                              ^
+     45|     expect(saveSelectedPlayerCharacterKey("chonk")).toBe("lug");
+     46|     expect(loadSelectedPlayerCharacterKey()).toBe("lug");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/30]⎯
+
+ FAIL  tests/playerRoster.test.js > player roster > maps a stored old key to its creature, for P1 and P2
+AssertionError: expected 'pudd' to be 'bonkle' // Object.is equality
+
+Expected: "bonkle"
+Received: "pudd"
+
+ ❯ tests/playerRoster.test.js:54:48
+     52|       save("selected_character", old);
+     53|       save("selected_character_p2", old);
+     54|       expect(loadSelectedPlayerCharacterKey()).toBe(id);
+       |                                                ^
+     55|       expect(loadSelectedPlayer2CharacterKey()).toBe(id);
+     56|       // Saving the loaded id and loading it again changes nothing.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/30]⎯
+
+ FAIL  tests/playerRoster.test.js > player roster > finds the old sheet of a starter creature until the old sheets go
+AssertionError: expected 'pudd' to be 'chonk' // Object.is equality
+
+Expected: "chonk"
+Received: "pudd"
+
+ ❯ tests/playerRoster.test.js:64:47
+     62|   it("finds the old sheet of a starter creature until the old sheets g…
+     63|     for (const [id, key] of [["bonkle", "pudd"], ["lug", "chonk"], ["f…
+     64|       expect(getPlayerCharacterByKey(id).key).toBe(key);
+       |                                               ^
+     65|     }
+     66|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/30]⎯
+
+ FAIL  tests/playerRoster.test.js > player roster > gives P2 a different default fighter than P1 and persists P2's own pick separately
+AssertionError: expected 'chonk' to be 'lug' // Object.is equality
+
+Expected: "lug"
+Received: "chonk"
+
+ ❯ tests/playerRoster.test.js:69:55
+     67| 
+     68|   it("gives P2 a different default fighter than P1 and persists P2's o…
+     69|     expect(loadSelectedPlayer2CharacterKey("bonkle")).toBe("lug");
+       |                                                       ^
+     70|     expect(loadSelectedPlayer2CharacterKey("taper")).toBe("bonkle");
+     71|     expect(saveSelectedPlayer2CharacterKey("fizz")).toBe("fizz");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/30]⎯
+
+ FAIL  tests/playerRoster.test.js > player roster > falls back to the default for a key from the retired fruit roster
+AssertionError: expected 'pudd' to be 'bonkle' // Object.is equality
+
+Expected: "bonkle"
+Received: "pudd"
+
+ ❯ tests/playerRoster.test.js:80:46
+     78|     expect(getPlayerCharacterByKey("pear").key).toBe("pudd");
+     79|     save("selected_character", "pear");
+     80|     expect(loadSelectedPlayerCharacterKey()).toBe("bonkle");
+       |                                              ^
+     81|   });
+     82| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/30]⎯
+
+ FAIL  tests/playerRoster.test.js > player roster > can pick a random roster entry that excludes the selected character
+AssertionError: expected 'chonk' not to be 'chonk' // Object.is equality
+ ❯ tests/playerRoster.test.js:93:94
+     91|     expect(pickRandomPlayerCharacterKey("pudd", 0.999)).toBe("vector");
+     92|     expect(pickRandomPlayerCharacterKey("chonk", 0.6)).not.toBe("chonk…
+     93|     for (const r of [0, 0.3, 0.6, 0.999]) expect(pickRandomPlayerChara…
+       |                                                                                              ^
+     94|   });
+     95| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/30]⎯
+
+ FAIL  tests/playerRoster.test.js > creature roster > gives every entry one earn rule, the same as its creature def
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  Array [
+    Object {
+-     "id": "taper",
++     "id": "ninja",
+      "kind": "hero",
+-     "stars": 40,
++     "stars": 22,
+    },
+    Object {
+-     "id": "dottle",
++     "id": "vector",
+      "kind": "hero",
+-     "stars": 80,
++     "stars": 65,
+    },
+  ]
+
+ ❯ tests/playerRoster.test.js:113:51
+    111|     for (const def of CREATURES) expect(ROSTER.find((c) => c.id === de…
+    112|     const road = ROSTER.filter((c) => c.earn.kind === "road").map((c) …
+    113|     expect(ROAD.filter((u) => u.kind === "hero")).toEqual(road);
+       |                                                   ^
+    114|   });
+    115| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/30]⎯
+
+ FAIL  tests/playerRoster.test.js > creature roster > kindles exactly one creature per rule, at the value and not before
+TypeError: Cannot convert undefined or null to object
+ ❯ Object.variety src/hero/roster.js:38:29
+     36|   firstWin: (s) => s.wins >= 1,
+     37|   road: (s, stars) => s.stars >= stars,
+     38|   variety: (s, n) => Object.keys(s.heroWins).length >= n,
+       |                             ^
+     39|   daily: (s, n) => s.dailyWins >= n,
+     40|   secret: (s, prefix) => s.eggs.some((id) => id.startsWith(`${prefix}.…
+ ❯ src/hero/roster.js:46:38
+ ❯ Module.kindled src/hero/roster.js:46:6
+ ❯ tests/playerRoster.test.js:117:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/30]⎯
+
+ FAIL  tests/playerRoster.test.js > creature roster > keeps an owned creature and does not change the state
+TypeError: Cannot convert undefined or null to object
+ ❯ Object.variety src/hero/roster.js:38:29
+     36|   firstWin: (s) => s.wins >= 1,
+     37|   road: (s, stars) => s.stars >= stars,
+     38|   variety: (s, n) => Object.keys(s.heroWins).length >= n,
+       |                             ^
+     39|   daily: (s, n) => s.dailyWins >= n,
+     40|   secret: (s, prefix) => s.eggs.some((id) => id.startsWith(`${prefix}.…
+ ❯ src/hero/roster.js:46:38
+ ❯ Module.kindled src/hero/roster.js:46:6
+ ❯ tests/playerRoster.test.js:133:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/30]⎯
+
+ FAIL  tests/progress.test.js > progress > starts with two free heroes and the tower
+AssertionError: expected [ 'pudd', 'chonk' ] to deeply equal [ 'bonkle', 'lug' ]
+
+- Expected
++ Received
+
+  Array [
+-   "bonkle",
+-   "lug",
++   "pudd",
++   "chonk",
+  ]
+
+ ❯ tests/progress.test.js:18:23
+     16|   it("starts with two free heroes and the tower", () => {
+     17|     const s = createProgress();
+     18|     expect(FREE.hero).toEqual(["bonkle", "lug"]);
+       |                       ^
+     19|     expect(isUnlocked(s, "hero", "bonkle")).toBe(true);
+     20|     expect(isUnlocked(s, "hero", "lug")).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/30]⎯
+
+ FAIL  tests/progress.test.js > progress > unlocks road steps in order and never twice
+AssertionError: expected [ 'hat:beanie', 'palette:mint', …(14) ] to include 'hero:taper'
+ ❯ tests/progress.test.js:62:18
+     60|     expect(onRoad(seen)).toEqual(onRoad(ROAD.map((u) => `${u.kind}:${u…
+     61|     expect(new Set(seen).size).toBe(seen.length);
+     62|     expect(seen).toContain("hero:taper");
+       |                  ^
+     63|     expect(isUnlocked(s, "hero", "taper")).toBe(true);
+     64|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/30]⎯
+
+ FAIL  tests/progress.test.js > progress > equips only unlocked items
+AssertionError: expected 'pudd' to be 'bonkle' // Object.is equality
+
+Expected: "bonkle"
+Received: "pudd"
+
+ ❯ tests/progress.test.js:149:52
+    147|   it("equips only unlocked items", () => {
+    148|     const s = createProgress();
+    149|     expect(equip(s, "hero", "fizz").equipped.hero).toBe("bonkle");
+       |                                                    ^
+    150|     expect(equip(s, "hero", "lug").equipped.hero).toBe("lug");
+    151|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > turns a v1 save into v2 and loses nothing
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ tests/progress.test.js:272:23
+    270|     save(PROGRESS_STORAGE_KEY, V1);
+    271|     const s = loadProgress();
+    272|     expect(s.version).toBe(2);
+       |                       ^
+    273|     expect(s.unlocked).toEqual(["hat:beanie", "palette:mint", "map:war…
+    274|     expect(s.seen).toEqual(["hat:beanie", "hero:fizz"]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > maps hero pudd to bonkle
+ FAIL  tests/progress.test.js > save version 2 > maps hero original to bonkle
+AssertionError: expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:bonkle' ], …(5) }
+(28 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  Object {
+    "equipped": Object {
+-     "hero": "bonkle",
++     "hero": "pudd",
+    },
+    "glowUps": Array [
+-     "bonkle",
++     "pudd",
+    ],
+    "heroWins": Object {
+-     "bonkle": 2,
++     "pudd": 2,
+    },
+    "met": Array [
+-     "bonkle",
++     "pudd",
+    ],
+    "seen": Array [
+-     "hero:bonkle",
++     "hero:pudd",
+    ],
+    "unlocked": Array [
+-     "hero:bonkle",
++     "hero:pudd",
+    ],
+  }
+
+ ❯ tests/progress.test.js:285:15
+    283|   it.each([["pudd", "bonkle"], ["chonk", "lug"], ["ninja", "fizz"], ["…
+    284|     const s = normalizeProgress({ unlocked: [`hero:${old}`], seen: [`h…
+    285|     expect(s).toMatchObject({ unlocked: [`hero:${id}`], seen: [`hero:$…
+       |               ^
+    286|     expect(isUnlocked(s, "hero", old)).toBe(true);
+    287|     expect(equip(s, "hero", old).equipped.hero).toBe(id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > maps hero chonk to lug
+AssertionError: expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:lug' ], …(5) }
+(28 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  Object {
+    "equipped": Object {
+-     "hero": "lug",
++     "hero": "chonk",
+    },
+    "glowUps": Array [
+-     "lug",
++     "chonk",
+    ],
+    "heroWins": Object {
+-     "lug": 2,
++     "chonk": 2,
+    },
+    "met": Array [
+-     "lug",
++     "chonk",
+    ],
+    "seen": Array [
+-     "hero:lug",
++     "hero:chonk",
+    ],
+    "unlocked": Array [
+-     "hero:lug",
++     "hero:chonk",
+    ],
+  }
+
+ ❯ tests/progress.test.js:285:15
+    283|   it.each([["pudd", "bonkle"], ["chonk", "lug"], ["ninja", "fizz"], ["…
+    284|     const s = normalizeProgress({ unlocked: [`hero:${old}`], seen: [`h…
+    285|     expect(s).toMatchObject({ unlocked: [`hero:${id}`], seen: [`hero:$…
+       |               ^
+    286|     expect(isUnlocked(s, "hero", old)).toBe(true);
+    287|     expect(equip(s, "hero", old).equipped.hero).toBe(id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > maps hero ninja to fizz
+AssertionError: expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:fizz' ], …(5) }
+(28 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  Object {
+    "equipped": Object {
+-     "hero": "fizz",
++     "hero": "ninja",
+    },
+    "glowUps": Array [
+-     "fizz",
++     "ninja",
+    ],
+    "heroWins": Object {
+-     "fizz": 2,
++     "ninja": 2,
+    },
+    "met": Array [
+-     "fizz",
++     "ninja",
+    ],
+    "seen": Array [
+-     "hero:fizz",
++     "hero:ninja",
+    ],
+    "unlocked": Array [
+-     "hero:fizz",
++     "hero:ninja",
+    ],
+  }
+
+ ❯ tests/progress.test.js:285:15
+    283|   it.each([["pudd", "bonkle"], ["chonk", "lug"], ["ninja", "fizz"], ["…
+    284|     const s = normalizeProgress({ unlocked: [`hero:${old}`], seen: [`h…
+    285|     expect(s).toMatchObject({ unlocked: [`hero:${id}`], seen: [`hero:$…
+       |               ^
+    286|     expect(isUnlocked(s, "hero", old)).toBe(true);
+    287|     expect(equip(s, "hero", old).equipped.hero).toBe(id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > maps hero vector to taper
+AssertionError: expected { version: 1, stars: +0, …(19) } to match object { unlocked: [ 'hero:taper' ], …(5) }
+(28 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  Object {
+    "equipped": Object {
+-     "hero": "taper",
++     "hero": "vector",
+    },
+    "glowUps": Array [
+-     "taper",
++     "vector",
+    ],
+    "heroWins": Object {
+-     "taper": 2,
++     "vector": 2,
+    },
+    "met": Array [
+-     "taper",
++     "vector",
+    ],
+    "seen": Array [
+-     "hero:taper",
++     "hero:vector",
+    ],
+    "unlocked": Array [
+-     "hero:taper",
++     "hero:vector",
+    ],
+  }
+
+ ❯ tests/progress.test.js:285:15
+    283|   it.each([["pudd", "bonkle"], ["chonk", "lug"], ["ninja", "fizz"], ["…
+    284|     const s = normalizeProgress({ unlocked: [`hero:${old}`], seen: [`h…
+    285|     expect(s).toMatchObject({ unlocked: [`hero:${id}`], seen: [`hero:$…
+       |               ^
+    286|     expect(isUnlocked(s, "hero", old)).toBe(true);
+    287|     expect(equip(s, "hero", old).equipped.hero).toBe(id);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > keeps an owned creature whose rule is not met
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/progress.test.js:292:44
+    290|   it("keeps an owned creature whose rule is not met", () => {
+    291|     const s = normalizeProgress({ unlocked: ["hero:vector", "palette:c…
+    292|     expect(isUnlocked(s, "hero", "taper")).toBe(true);
+       |                                            ^
+    293|     expect(isUnlocked(s, "palette", "coral")).toBe(true);
+    294|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > cleans a v2 save that an older build wrote old ids into
+AssertionError: expected [ 'hat:beanie', 'palette:mint', …(8) ] to deeply equal [ 'hat:beanie', 'palette:mint', …(6) ]
+
+- Expected
++ Received
+
+  Array [
+    "hat:beanie",
+    "palette:mint",
+    "map:warehouse",
+    "hero:ninja",
+    "hat:headband",
+    "palette:coral",
+    "map:spire",
+    "hero:vector",
++   "hero:ninja",
++   "hero:vector",
+  ]
+
+ ❯ tests/progress.test.js:309:28
+    307|     save(PROGRESS_STORAGE_KEY, s);
+    308|     const clean = loadProgress();
+    309|     expect(clean.unlocked).toEqual(normalizeProgress(copy(V1)).unlocke…
+       |                            ^
+    310|     expect(clean.seen).toEqual(["hat:beanie", "hero:fizz", "hero:taper…
+    311|     expect(clean.equipped.hero).toBe("lug");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > copies the v1 save to the backup once, before the first v2 write
+AssertionError: expected undefined to be 'progress_v1_backup' // Object.is equality
+
+- Expected: 
+"progress_v1_backup"
+
++ Received: 
+undefined
+
+ ❯ tests/progress.test.js:322:33
+    320|     expect(load(PROGRESS_BACKUP_KEY)).toBeNull(); // loading writes no…
+    321|     saveProgress(s);
+    322|     expect(PROGRESS_BACKUP_KEY).toBe("progress_v1_backup");
+       |                                 ^
+    323|     expect(load(PROGRESS_BACKUP_KEY)).toEqual(V1);
+    324|     expect(load(PROGRESS_STORAGE_KEY).version).toBe(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/30]⎯
+
+ FAIL  tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+AssertionError: expected { version: 1, stars: 'x', …(26) } to deeply equal { version: 1, stars: +0, …(18) }
+
+- Expected
++ Received
+
+  Object {
+-   "bestRank": 5,
++   "bestRank": -4,
+    "bestStreak": 0,
+-   "botRank": 5,
++   "botRank": 99,
++   "cardDates": 5,
++   "cards": "c",
+    "daily": Object {
++     "0": "n",
++     "1": "o",
+      "day": null,
+      "played": false,
+      "rounds": Array [],
+      "score": null,
+      "won": false,
+    },
++   "dailyPlays": Object {},
++   "dailyWins": "many",
+    "dayCount": 0,
+    "days": Array [],
+    "eggs": Array [],
+    "equipped": Object {
++     "0": "j",
++     "1": "u",
++     "2": "n",
++     "3": "k",
+      "hat": "default",
+      "hero": "pudd",
+      "map": "tower",
+      "palette": "default",
+    },
++   "flawless": -1,
++   "glowUps": 1,
+    "goals": Object {
+      "counts": Object {},
+      "day": null,
+      "done": Array [],
+      "ids": Array [],
+    },
++   "goalsDone": Array [],
++   "heroWins": Array [
++     "a",
++   ],
+    "lossRun": 0,
+    "matches": 0,
+    "met": Array [
++     Object {},
+      "poff",
++     "poff",
+    ],
+-   "seen": Array [],
++   "seen": Array [
++     1,
++     null,
++   ],
+    "seenTips": Array [],
+-   "stars": 0,
++   "stars": "x",
+    "streak": 0,
+    "tutorialDone": false,
+    "unlocked": Array [],
+    "version": 1,
+-   "wins": 0,
++   "wins": null,
+  }
+
+ ❯ tests/progress.test.js:343:15
+    341|       heroWins: ["a"], cards: "c", cardDates: 5, dailyPlays: {}, daily…
+    342|     });
+    343|     expect(s).toEqual({ ...createProgress(), botRank: BOT_RANKS.length…
+       |               ^
+    344|     expect(normalizeProgress({ equipped: { hero: "constructor" } }).eq…
+    345|     expect(normalizeProgress({ heroWins: { lug: "two", fizz: 0, taper:…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/30]⎯
+
+ FAIL  tests/progress.test.js > creature counters > counts wins per creature, flawless wins and the best rank
+AssertionError: expected undefined to deeply equal { bonkle: 1, lug: 1 }
+
+- Expected: 
+Object {
+  "bonkle": 1,
+  "lug": 1,
+}
+
++ Received: 
+undefined
+
+ ❯ tests/progress.test.js:358:24
+    356|     s = recordMatch(s, loss(), DAY).state;
+    357|     s = recordMatch(equip(s, "hero", "lug"), win({ botScore: 0, rounds…
+    358|     expect(s.heroWins).toEqual({ bonkle: 1, lug: 1 });
+       |                        ^
+    359|     expect(s.flawless).toBe(1);
+    360|     expect(s.bestRank).toBe(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/30]⎯
+
+ FAIL  tests/progress.test.js > creature counters > counts a Daily Duel once a day, and its win
+AssertionError: expected { version: 1, stars: 21, …(16) } to match object { dailyPlays: 2, dailyWins: 1 }
+(31 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  Object {
+-   "dailyPlays": 2,
+-   "dailyWins": 1,
++   "bestStreak": 2,
++   "botRank": 0,
++   "daily": Object {
++     "day": "2026-12-11",
++     "played": false,
++     "rounds": Array [],
++     "score": null,
++     "won": false,
++   },
++   "dayCount": 3,
++   "days": Array [
++     "2026-12-09",
++     "2026-12-10",
++     "2026-12-11",
++   ],
++   "eggs": Array [],
++   "equipped": Object {
++     "hat": "default",
++     "hero": "pudd",
++     "map": "tower",
++     "palette": "default",
++   },
++   "goals": Object {
++     "counts": Object {
++       "flare": 0,
++       "play3": 1,
++       "win2": 1,
++     },
++     "day": "2026-12-11",
++     "done": Array [],
++     "ids": Array [
++       "play3",
++       "flare",
++       "win2",
++     ],
++   },
++   "lossRun": 0,
++   "matches": 4,
++   "seen": Array [],
++   "seenTips": Array [],
++   "stars": 21,
++   "streak": 1,
++   "tutorialDone": true,
++   "unlocked": Array [
++     "hat:beanie",
++     "palette:mint",
++     "map:warehouse",
++   ],
++   "version": 1,
++   "wins": 3,
+  }
+
+ ❯ tests/progress.test.js:371:15
+    369|     s = recordMatch(s, loss({ daily: true }), "2026-12-10").state;
+    370|     s = recordMatch(s, win({ daily: true, dailyDay: "2026-12-10" }), "…
+    371|     expect(s).toMatchObject({ dailyPlays: 2, dailyWins: 1 });
+       |               ^
+    372|   });
+    373| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/30]⎯
+
+ FAIL  tests/progress.test.js > creature counters > adds up the goals done over days
+AssertionError: expected undefined to be 2 // Object.is equality
+
+- Expected: 
+2
+
++ Received: 
+undefined
+
+ ❯ tests/progress.test.js:378:25
+    376|     s.goals.ids = ["locker", "flare", "play3"];
+    377|     s = recordMatch(s, loss({ lockers: 1, flares: 1 }), DAY).state;
+    378|     expect(s.goalsDone).toBe(2);
+       |                         ^
+    379|     s = openDay(s, "2026-12-10");
+    380|     s.goals.ids = ["locker", "win2", "play3"];
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/30]⎯
+
+ FAIL  tests/progress.test.js > creature counters > remembers each creature the player met, once
+AssertionError: expected undefined to deeply equal [ 'fizz', 'taper' ]
+
+- Expected: 
+Array [
+  "fizz",
+  "taper",
+]
+
++ Received: 
+undefined
+
+ ❯ tests/progress.test.js:389:19
+    387|     s = recordMatch(s, win({ botHero: "vector" }), DAY).state;
+    388|     s = recordMatch(s, win(), DAY).state;
+    389|     expect(s.met).toEqual(["fizz", "taper"]);
+       |                   ^
+    390|   });
+    391| 
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/30]⎯
+
+ FAIL  tests/progress.test.js > creature counters > shows a kindled creature once in the match summary
+AssertionError: expected [] to deep equally contain { kind: 'hero', id: 'fizz' }
+
+- Expected: 
+Object {
+  "id": "fizz",
+  "kind": "hero",
+}
+
++ Received: 
+Array []
+
+ ❯ tests/progress.test.js:394:36
+    392|   it("shows a kindled creature once in the match summary", () => {
+    393|     const first = recordMatch(createProgress(), win(), DAY);
+    394|     expect(first.summary.unlocked).toContainEqual({ kind: "hero", id: …
+       |                                    ^
+    395|     expect(first.state.unlocked).toContain("hero:fizz");
+    396|     expect(recordMatch(first.state, win(), DAY).summary.unlocked.map((…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/30]⎯
+
+ FAIL  tests/progress.test.js > creatures on the road and in the Daily Duel > has the two road creatures at 40 and 80 stars and keeps every other item
+AssertionError: expected [ …(2) ] to deeply equal [ …(2) ]
+
+- Expected
++ Received
+
+  Array [
+    Object {
+-     "id": "taper",
++     "id": "ninja",
+      "kind": "hero",
+-     "stars": 40,
++     "stars": 22,
+    },
+    Object {
+-     "id": "dottle",
++     "id": "vector",
+      "kind": "hero",
+-     "stars": 80,
++     "stars": 65,
+    },
+  ]
+
+ ❯ tests/progress.test.js:402:51
+    400| describe("creatures on the road and in the Daily Duel", () => {
+    401|   it("has the two road creatures at 40 and 80 stars and keeps every ot…
+    402|     expect(ROAD.filter((u) => u.kind === "hero")).toEqual([{ stars: 40…
+       |                                                   ^
+    403|     expect(ROAD.find((u) => u.stars === 22).kind).toBe("hat");
+    404|     expect(ROAD.find((u) => u.stars === 65).kind).toBe("palette");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/30]⎯
+
+ FAIL  tests/progress.test.js > creatures on the road and in the Daily Duel > keeps the bot of every past Daily Duel at its index
+TypeError: Cannot read properties of undefined (reading 'indexOf')
+ ❯ tests/progress.test.js:417:55
+    415|     const V1_INDEXES = "1221213321211030102131030002010033130300";
+    416|     const day = (i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString…
+    417|     expect([...V1_INDEXES].map((_, i) => DAILY_HEROES.indexOf(dailyFor…
+       |                                                       ^
+    418|     expect(dailyFor("2026-12-01")).toEqual({ day: "2026-12-01", number…
+    419|     expect(DAILY_HEROES).toEqual(["bonkle", "lug", "fizz", "taper"]);
+ ❯ tests/progress.test.js:417:28
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/30]⎯
+
+ FAIL  tests/progress.test.js > pace of new creatures (DDC 7.4) > gives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7
+TypeError: Cannot convert undefined or null to object
+ ❯ Object.variety src/hero/roster.js:38:29
+     36|   firstWin: (s) => s.wins >= 1,
+     37|   road: (s, stars) => s.stars >= stars,
+     38|   variety: (s, n) => Object.keys(s.heroWins).length >= n,
+       |                             ^
+     39|   daily: (s, n) => s.dailyWins >= n,
+     40|   secret: (s, prefix) => s.eggs.some((id) => id.startsWith(`${prefix}.…
+ ❯ src/hero/roster.js:46:38
+ ❯ Module.kindled src/hero/roster.js:46:6
+ ❯ owned tests/progress.test.js:438:25
+ ❯ tests/progress.test.js:449:24
+ ❯ tests/progress.test.js:448:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/30]⎯
+
+ Test Files  2 failed (2)
+      Tests  30 failed | 28 passed (58)
+   Start at  18:24:39
+   Duration  867ms (transform 213ms, setup 0ms, collect 373ms, tests 149ms, environment 1ms, prepare 353ms)
+

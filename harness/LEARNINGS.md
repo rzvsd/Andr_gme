@@ -36,3 +36,4 @@ Format:
   (`Get-CimInstance Win32_Process | Where-Object CommandLine -match ...`), confirm zero left, and make
   any phone input driver stop itself when the game is not the focused window. Evidence:
   harness/evidence/T-11/soak-run2/s03.png, T-11 report run 3.
+- [2026-12-19] Mistake: the orchestrator force-added raw dev server logs with local network addresses to the public repo | Evidence: commit 15d79e6 | Suggest: redact private addresses in evidence before each `git add -f` | Scope: global

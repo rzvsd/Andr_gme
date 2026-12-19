@@ -11,7 +11,7 @@ import { COLORS, withAlpha } from "../theme/tokens.js";
 const FIGHTER = { x: 176, feetY: 300, rig: 170 };
 const TABS = Object.freeze(["hero", "hat", "palette"]);
 const TAB_NAMES = Object.freeze({ hero: "HEROES", hat: "HATS", palette: "COLOURS" });
-const HEROES = Object.freeze(["pudd", "chonk", "ninja", "vector"]);
+const HEROES = Object.freeze(["bonkle", "lug", "fizz", "taper"]);
 
 export function itemsOf(kind) {
   if (kind === "hero") return HEROES;

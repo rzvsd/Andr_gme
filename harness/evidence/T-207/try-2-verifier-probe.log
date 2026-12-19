@@ -1,0 +1,13 @@
+ok   daily duel same for 400 days differences 0
+ok   121 v1 saves lose nothing lost 0 
+ok   migration is idempotent 
+ok   backup written once, first, byte for byte 
+ok   re-dirtied save is clean ["hero:fizz"]
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+ok   garbage never throws threw 0
+ok   8 entries, one earn rule each taper=road40 bonkle=free lug=free fizz=firstWin tuft=secretdepot(no def) dottle=road80(no def) poff=daily3(no def) glint=variety3(no def)
+ok   DAILY_HEROES in ROSTER bonkle lug fizz taper
+info getHeroDef in the working tree: bonkle->pudd lug->pudd fizz->pudd taper->pudd
+all probes ok
+exit 0

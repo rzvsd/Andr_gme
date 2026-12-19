@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { PUDD, ROSTER } from "../../hero/characterDef.js";
+import { creatureId } from "../../hero/roster.js";
 import { buildCharacter } from "../../hero/buildCharacter.js";
 import { AliveLayer } from "../../hero/aliveLayer.js";
 import { composeDef } from "../../hero/cosmetics.js";
@@ -24,7 +25,7 @@ export function heroLookId(hero, hat = "default", palette = "default") {
 
 export function getHeroDef(heroId) {
   const [id, hat, palette] = String(heroId ?? "").split("~");
-  const base = ROSTER.find((def) => def.id === id) ?? PUDD;
+  const base = ROSTER.find((def) => def.id === id) ?? ROSTER.find((def) => creatureId(def.id) === id) ?? PUDD;
   if (!hat && !palette) return base;
   return composeDef(base, {
     hat: hat && hat !== "default" ? hat : undefined,

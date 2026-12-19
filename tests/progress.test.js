@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BOT_RANKS, GOALS, ROAD, STARS, createProgress, dailyFor, dailyNumber, dayKey, equip, foundEgg, goalsFor, isUnlocked,
-  normalizeProgress, openDay, recordMatch, roadProgress, seenTip, shareText,
+  BOT_RANKS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
+  dailyNumber, dayKey, equip, foundEgg, goalsFor, isUnlocked, loadProgress, normalizeProgress, openDay, recordMatch,
+  roadProgress, roadStep, saveProgress, seenTip, shareText,
 } from "../src/config/progress.js";
+import { ROSTER, kindled } from "../src/hero/roster.js";
+import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
 
 const DAY = "2026-12-09";
@@ -12,9 +15,10 @@ const loss = (extra = {}) => ({ won: false, playerScore: 1, botScore: 3, rounds:
 describe("progress", () => {
   it("starts with two free heroes and the tower", () => {
     const s = createProgress();
-    expect(isUnlocked(s, "hero", "pudd")).toBe(true);
-    expect(isUnlocked(s, "hero", "chonk")).toBe(true);
-    expect(isUnlocked(s, "hero", "ninja")).toBe(false);
+    expect(FREE.hero).toEqual(["bonkle", "lug"]);
+    expect(isUnlocked(s, "hero", "bonkle")).toBe(true);
+    expect(isUnlocked(s, "hero", "lug")).toBe(true);
+    expect(isUnlocked(s, "hero", "fizz")).toBe(false);
     expect(isUnlocked(s, "map", "tower")).toBe(true);
     expect(isUnlocked(s, "map", "spire")).toBe(false);
   });
@@ -52,14 +56,26 @@ describe("progress", () => {
       s = r.state;
       seen.push(...r.summary.unlocked.map((u) => `${u.kind}:${u.id}`));
     }
-    expect(seen).toEqual(ROAD.map((u) => `${u.kind}:${u.id}`));
-    expect(isUnlocked(s, "hero", "vector")).toBe(true);
+    const onRoad = (list) => list.filter((k) => !k.startsWith("hero:"));
+    expect(onRoad(seen)).toEqual(onRoad(ROAD.map((u) => `${u.kind}:${u.id}`)));
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen).toContain("hero:taper");
+    expect(isUnlocked(s, "hero", "taper")).toBe(true);
   });
 
   it("reports road progress to the next step", () => {
     expect(roadProgress(0)).toMatchObject({ from: 0, to: ROAD[0].stars, fraction: 0 });
     expect(roadProgress(ROAD[0].stars).next).toBe(ROAD[1]);
     expect(roadProgress(10_000).done).toBe(true);
+  });
+
+  it("never names a creature that cannot be drawn yet as the next step", () => {
+    for (let stars = 0; stars <= 240; stars += 1) {
+      const { next, fraction } = roadProgress(stars);
+      if (next?.kind === "hero") expect(ROSTER.find((c) => c.id === next.id).ready, `${stars} stars: ${next.id}`).toBe(true);
+      expect(fraction, `${stars} stars`).toBeGreaterThanOrEqual(0);
+      expect(fraction, `${stars} stars`).toBeLessThanOrEqual(1);
+    }
   });
 
   it("counts days played without ever resetting them", () => {
@@ -139,13 +155,13 @@ describe("progress", () => {
 
   it("equips only unlocked items", () => {
     const s = createProgress();
-    expect(equip(s, "hero", "ninja").equipped.hero).toBe("pudd");
-    expect(equip(s, "hero", "chonk").equipped.hero).toBe("chonk");
+    expect(equip(s, "hero", "fizz").equipped.hero).toBe("bonkle");
+    expect(equip(s, "hero", "lug").equipped.hero).toBe("lug");
   });
 
   it("repairs a broken save", () => {
     expect(normalizeProgress("junk").stars).toBe(0);
-    expect(normalizeProgress({ stars: 5, equipped: { hero: "chonk" } }).equipped.map).toBe("tower");
+    expect(normalizeProgress({ stars: 5, equipped: { hero: "lug" } }).equipped.map).toBe("tower");
   });
 
   it("formats local day keys", () => {
@@ -234,5 +250,274 @@ describe("secrets and tips in progress", () => {
     expect(r.state.eggs).toEqual(["tower.mug"]);
     expect(r.state.seenTips).toEqual(["tip.tower"]);
     expect(r.summary.earned).toBeGreaterThan(0);
+  });
+});
+
+// Save version 2 (DDC 8.4). A v1 save as the released game writes it.
+const V1 = Object.freeze({
+  version: 1, stars: 70, matches: 30, wins: 14, streak: 1, bestStreak: 4, botRank: 3, lossRun: 0,
+  days: ["2026-12-10", "2026-12-11"], dayCount: 2,
+  unlocked: ["hat:beanie", "palette:mint", "map:warehouse", "hero:ninja", "hat:headband", "palette:coral", "map:spire", "hero:vector"],
+  equipped: { hero: "ninja", hat: "beanie", palette: "coral", map: "spire" },
+  goals: { day: "2026-12-11", ids: ["play3", "win2", "locker"], counts: { play3: 1 }, done: [] },
+  daily: { day: "2026-12-11", played: true, won: true, score: [3, 1], rounds: [true, false, true, true] },
+  tutorialDone: true, seen: ["hat:beanie", "hero:ninja"], eggs: ["tower.mug"], seenTips: ["map.tower"],
+});
+const copy = (o) => JSON.parse(JSON.stringify(o));
+
+describe("save version 2", () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = {
+      setItem: (k, v) => store.set(String(k), String(v)),
+      getItem: (k) => store.get(String(k)) ?? null,
+      removeItem: (k) => store.delete(String(k)),
+    };
+  });
+
+  it("turns a v1 save into v2 and loses nothing", () => {
+    save(PROGRESS_STORAGE_KEY, V1);
+    const s = loadProgress();
+    expect(s.version).toBe(2);
+    expect(s.unlocked.slice(0, 8)).toEqual(["hat:beanie", "palette:mint", "map:warehouse", "hero:fizz", "hat:headband", "palette:coral", "map:spire", "hero:taper"]);
+    expect(s.unlocked.slice(8)).toEqual(["hat:tophat", "palette:sky"]); // 70 stars pass these steps of the new road
+    expect(s.seen).toEqual(["hat:beanie", "hero:fizz"]);
+    expect(s.equipped).toEqual({ hero: "fizz", hat: "beanie", palette: "coral", map: "spire" });
+    for (const key of ["stars", "matches", "wins", "streak", "bestStreak", "botRank", "lossRun", "days", "dayCount", "goals", "daily", "tutorialDone", "eggs", "seenTips"]) {
+      expect(s[key], key).toEqual(V1[key]);
+    }
+    expect(s).toMatchObject({ heroWins: {}, cards: [], cardDates: {}, dailyPlays: 0, dailyWins: 0, bestRank: 3, flawless: 0, goalsDone: 0, glowUps: [], met: [] });
+    for (const id of ["bonkle", "lug", "fizz", "taper"]) expect(isUnlocked(s, "hero", id), id).toBe(true);
+  });
+
+  it.each([["pudd", "bonkle"], ["chonk", "lug"], ["ninja", "fizz"], ["vector", "taper"], ["original", "bonkle"]])("maps hero %s to %s", (old, id) => {
+    const s = normalizeProgress({ unlocked: [`hero:${old}`], seen: [`hero:${old}`], equipped: { hero: old }, heroWins: { [old]: 2 }, met: [old], glowUps: [old] });
+    expect(s).toMatchObject({ unlocked: [`hero:${id}`], seen: [`hero:${id}`], equipped: { hero: id }, heroWins: { [id]: 2 }, met: [id], glowUps: [id] });
+    expect(isUnlocked(s, "hero", old)).toBe(true);
+    expect(equip(s, "hero", old).equipped.hero).toBe(id);
+  });
+
+  it("keeps an owned creature whose rule is not met", () => {
+    const s = normalizeProgress({ unlocked: ["hero:vector", "palette:coral"], stars: 0 });
+    expect(isUnlocked(s, "hero", "taper")).toBe(true);
+    expect(isUnlocked(s, "palette", "coral")).toBe(true);
+  });
+
+  it("gives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen", () => {
+    const s = normalizeProgress({ version: 1, stars: 45, wins: 10, unlocked: ["hat:beanie", "palette:mint", "map:warehouse"] });
+    expect(s.unlocked).toEqual(["hat:beanie", "palette:mint", "map:warehouse", "hat:tophat", "hat:headband", "hero:taper", "hero:fizz"]);
+    expect(recordMatch(s, loss(), DAY).summary.unlocked).toEqual([]);
+  });
+
+  it("gives the same save when it loads a second time", () => {
+    const once = normalizeProgress(copy(V1));
+    expect(normalizeProgress(copy(once))).toEqual(once);
+  });
+
+  it("cleans a v2 save that an older build wrote old ids into", () => {
+    const s = copy(normalizeProgress(copy(V1)));
+    s.unlocked.push("hero:ninja", "hero:vector");
+    s.seen.push("hero:vector");
+    s.equipped.hero = "chonk";
+    s.heroWins = { lug: 2, chonk: 1 };
+    save(PROGRESS_STORAGE_KEY, s);
+    const clean = loadProgress();
+    expect(clean.unlocked).toEqual(normalizeProgress(copy(V1)).unlocked);
+    expect(clean.seen).toEqual(["hat:beanie", "hero:fizz", "hero:taper"]);
+    expect(clean.equipped.hero).toBe("lug");
+    expect(clean.heroWins).toEqual({ lug: 3 });
+    saveProgress(clean);
+    expect(loadProgress()).toEqual(clean);
+  });
+
+  it("copies the v1 save to the backup once, before the first v2 write", () => {
+    save(PROGRESS_STORAGE_KEY, V1);
+    const s = loadProgress();
+    expect(load(PROGRESS_BACKUP_KEY)).toBeNull(); // loading writes nothing
+    saveProgress(s);
+    expect(PROGRESS_BACKUP_KEY).toBe("progress_v1_backup");
+    expect(load(PROGRESS_BACKUP_KEY)).toEqual(V1);
+    expect(load(PROGRESS_STORAGE_KEY).version).toBe(2);
+    saveProgress({ ...s, stars: 99 });
+    save(PROGRESS_STORAGE_KEY, { ...V1, stars: 1 }); // another v1 save must not replace the first backup
+    saveProgress(loadProgress());
+    expect(load(PROGRESS_BACKUP_KEY)).toEqual(V1);
+  });
+
+  it("keeps the v1 save when the backup cannot be written, and tries again at the next save", () => {
+    save(PROGRESS_STORAGE_KEY, V1);
+    const write = localStorage.setItem;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    localStorage.setItem = (k, v) => {
+      if (k.endsWith(PROGRESS_BACKUP_KEY)) throw new Error("full");
+      write(k, v);
+    };
+    const s = { ...loadProgress(), stars: 99 };
+    expect(saveProgress(s)).toBe(s);
+    expect(load(PROGRESS_STORAGE_KEY)).toEqual(V1);
+    localStorage.setItem = write;
+    warn.mockRestore();
+    saveProgress(s);
+    expect(load(PROGRESS_BACKUP_KEY)).toEqual(V1);
+    expect(load(PROGRESS_STORAGE_KEY)).toMatchObject({ version: 2, stars: 99 });
+  });
+
+  it("writes no backup for a new player", () => {
+    saveProgress(loadProgress());
+    saveProgress(loadProgress());
+    expect(load(PROGRESS_BACKUP_KEY)).toBeNull();
+  });
+
+  it("falls back on garbage and can still record a match", () => {
+    for (const raw of ["junk", 7, true, []]) expect(normalizeProgress(raw)).toEqual(createProgress());
+    const s = normalizeProgress({
+      stars: "x", wins: null, botRank: 99, bestRank: -4, unlocked: { a: 1 }, seen: [1, null], equipped: "junk", goals: 3, daily: "no",
+      heroWins: ["a"], cards: "c", cardDates: 5, dailyPlays: {}, dailyWins: "many", flawless: -1, goalsDone: [], glowUps: 1, met: [{}, "poff", "poff"],
+    });
+    expect(s).toEqual({ ...createProgress(), botRank: BOT_RANKS.length - 1, bestRank: BOT_RANKS.length - 1, met: ["poff"] });
+    expect(normalizeProgress({ equipped: { hero: "constructor" } }).equipped.hero).toBe("bonkle");
+    expect(normalizeProgress({ heroWins: { lug: "two", fizz: 0, taper: 4 } }).heroWins).toEqual({ taper: 4 });
+    expect(recordMatch(s, win(), DAY).state).toMatchObject({ wins: 1, heroWins: { bonkle: 1 } });
+    expect(kindled(normalizeProgress({ heroWins: { junk: 1, foo: 2, bar: 3 } }))).not.toContain("glint");
+    localStorage.setItem("bullet-dodge-arena:progress_v1", "{broken");
+    expect(loadProgress()).toEqual(createProgress());
+  });
+});
+
+describe("creature counters", () => {
+  it("counts wins per creature, flawless wins and the best rank", () => {
+    let s = createProgress();
+    s = recordMatch(s, win(), DAY).state;
+    s = recordMatch(s, loss(), DAY).state;
+    s = recordMatch(equip(s, "hero", "lug"), win({ botScore: 0, rounds: [true, true, true] }), DAY).state;
+    expect(s.heroWins).toEqual({ bonkle: 1, lug: 1 });
+    expect(s.flawless).toBe(1);
+    expect(s.bestRank).toBe(2);
+    for (let i = 0; i < 4; i += 1) s = recordMatch(s, loss({ botScore: 0 }), DAY).state;
+    expect(s).toMatchObject({ botRank: 0, bestRank: 2, flawless: 1 });
+  });
+
+  it("counts a Daily Duel once a day, and its win", () => {
+    let s = createProgress();
+    s = recordMatch(s, win({ daily: true }), DAY).state;
+    s = recordMatch(s, win({ daily: true }), DAY).state;
+    s = recordMatch(s, loss({ daily: true }), "2026-12-10").state;
+    s = recordMatch(s, win({ daily: true, dailyDay: "2026-12-10" }), "2026-12-11").state;
+    expect(s).toMatchObject({ dailyPlays: 2, dailyWins: 1 });
+  });
+
+  it("adds up the goals done over days", () => {
+    let s = openDay(createProgress(), DAY);
+    s.goals.ids = ["locker", "flare", "play3"];
+    s = recordMatch(s, loss({ lockers: 1, flares: 1 }), DAY).state;
+    expect(s.goalsDone).toBe(2);
+    s = openDay(s, "2026-12-10");
+    s.goals.ids = ["locker", "win2", "play3"];
+    expect(recordMatch(s, loss({ lockers: 1 }), "2026-12-10").state.goalsDone).toBe(3);
+  });
+
+  it("remembers each creature the player met, once", () => {
+    let s = recordMatch(createProgress(), loss({ botHero: "fizz" }), DAY).state;
+    s = recordMatch(s, win({ botHero: "fizz" }), DAY).state;
+    s = recordMatch(s, win({ botHero: "vector" }), DAY).state;
+    s = recordMatch(s, win(), DAY).state;
+    expect(s.met).toEqual(["fizz", "taper"]);
+  });
+
+  it("equips an earned creature only when it can be drawn", () => {
+    const s = normalizeProgress({ version: 2, stars: 500, wins: 9, dailyWins: 9, heroWins: { bonkle: 1, lug: 1, fizz: 1 }, eggs: ["depot.chicken"] });
+    expect(kindled(s)).toHaveLength(ROSTER.length);
+    for (const c of ROSTER) {
+      expect(isUnlocked(s, "hero", c.id), c.id).toBe(c.ready);
+      expect(equip(s, "hero", c.id).equipped.hero, c.id).toBe(c.ready ? c.id : "bonkle");
+    }
+  });
+
+  it("shows a kindled creature once in the match summary", () => {
+    const first = recordMatch(createProgress(), win(), DAY);
+    expect(first.summary.unlocked).toContainEqual({ kind: "hero", id: "fizz" });
+    expect(first.state.unlocked).toContain("hero:fizz");
+    expect(recordMatch(first.state, win(), DAY).summary.unlocked.map((u) => u.id)).not.toContain("fizz");
+  });
+});
+
+describe("creatures on the road and in the Daily Duel", () => {
+  it("has the two road creatures at 40 and 80 stars and keeps every other item", () => {
+    expect(ROAD.filter((u) => u.kind === "hero")).toEqual([{ stars: 40, kind: "hero", id: "taper" }, { stars: 80, kind: "hero", id: "dottle" }]);
+    expect(ROAD.find((u) => u.stars === 22).kind).toBe("hat");
+    expect(ROAD.find((u) => u.stars === 65).kind).toBe("palette");
+    const stars = ROAD.map((u) => u.stars);
+    expect(stars).toEqual([4, 9, 15, 22, 30, 40, 52, 65, 80, 96, 114, 134, 156, 180, 210, 240]);
+    const ids = (kind) => ROAD.filter((u) => u.kind === kind).map((u) => u.id).sort();
+    expect(ids("map")).toEqual(["spire", "warehouse"]);
+    expect(ids("hat")).toEqual(["beanie", "bucket", "fez", "headband", "none", "tophat"]);
+    expect(ids("palette")).toEqual(["bone", "coral", "lavender", "lemon", "mint", "sky"]);
+  });
+
+  it("finds the road step of a creature by its old id too", () => {
+    expect(roadStep({ kind: "hero", id: "vector" })).toMatchObject({ stars: 40, id: "taper" });
+    expect(roadStep({ kind: "hero", id: "taper" })).toMatchObject({ stars: 40, id: "taper" });
+    expect(roadStep({ kind: "map", id: "spire" }).stars).toBe(52);
+    expect(roadStep({ kind: "hero", id: "ninja" })).toBeNull(); // Fizz comes with the first win, not from the road
+  });
+
+  it("keeps the bot of every past Daily Duel at its index", () => {
+    // Indexes into DAILY_HEROES for 2026-12-01 and the 39 days after it, read from the v1 code.
+    const V1_INDEXES = "1221213321211030102131030002010033130300";
+    const day = (i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
+    expect([...V1_INDEXES].map((_, i) => DAILY_HEROES.indexOf(dailyFor(day(i)).botHero)).join("")).toBe(V1_INDEXES);
+    expect(dailyFor("2026-12-01")).toEqual({ day: "2026-12-01", number: 1, map: "warehouse", botHero: "lug", rank: 3, twist: "boomer" });
+    expect(DAILY_HEROES).toEqual(["bonkle", "lug", "fizz", "taper"]);
+    for (const id of DAILY_HEROES) expect(ROSTER.map((c) => c.id)).toContain(id);
+  });
+});
+
+// The pace target of DDC 7.4, played through recordMatch. One session is 10 minutes (4 matches). Each day:
+// matches as "W" or "L" with a creature, "D" = a Daily Duel win, "d" = a Daily Duel loss. Each match also has one
+// locker, one pickup knockout and one clean round, so the daily goals move as they do in real play.
+describe("pace of new creatures (DDC 7.4)", () => {
+  it("gives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7", () => {
+    const DAYS = [
+      [["bonkle", "WLWL"], ["lug", "WLWL"], ["bonkle", "WLWL"], ["lug", "WLWL"], ["bonkle", "WLWL"]],
+      [["fizz", "DWLLWL"]],
+      [["taper", "dWLWLL"]],
+      [["bonkle", "DLL"]],
+      [["lug", "DLL"]],
+      [["glint", "dWL"]],
+      [["dottle", "dWL"]],
+    ];
+    let s = createProgress();
+    const owned = () => kindled(s);
+    const news = {};
+    const stars = [];
+    const play = (day, hero, code) => {
+      const daily = "Dd".includes(code);
+      const extra = { daily, lockers: 1, pickupKos: 1, cleanRounds: 1 };
+      const result = "DW".includes(code) ? win(extra) : loss(extra);
+      s = recordMatch({ ...s, equipped: { ...s.equipped, hero } }, result, day).state;
+    };
+    DAYS.forEach((sessions, d) => {
+      const day = `2027-01-0${d + 1}`;
+      sessions.forEach(([hero, codes], n) => {
+        const before = owned();
+        expect(before, `day ${d + 1} plays ${hero}`).toContain(hero);
+        for (const code of codes) play(day, hero, code);
+        if (d === 6) s = foundEgg(s, "depot.chicken");
+        const fresh = owned().filter((id) => !before.includes(id));
+        if (fresh.length) news[`day ${d + 1} session ${n + 1}`] = fresh;
+        if (d === 0 && n === 0) stars.push(s.stars);
+      });
+      stars.push(s.stars);
+    });
+    // The star model: about 10 in the first 10 minutes, about 45 on day 1, about 130 by day 7.
+    const near = (got, want) => expect(Math.abs(got - want) / want, `${got} stars, model ${want}`).toBeLessThanOrEqual(0.2);
+    near(stars[0], 10);
+    near(stars[1], 45);
+    near(stars[7], 130);
+    expect(Object.values(news).flat().sort()).toEqual(["dottle", "fizz", "glint", "poff", "taper", "tuft"]);
+    expect(news["day 1 session 1"]).toEqual(["fizz"]);
+    const days = Object.keys(news).map((k) => Number(k[4]));
+    expect(days).toEqual([1, 1, 2, 3, 5, 7]);
+    expect(owned()).toHaveLength(8);
   });
 });

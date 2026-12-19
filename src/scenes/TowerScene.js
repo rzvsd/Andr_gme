@@ -3,7 +3,7 @@ import { WEAPONS } from "../tower/towerData.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
-import { pickRandomPlayerCharacterKey } from "../theme/playerRoster.js";
+import { pickBotCreature } from "../hero/roster.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -93,7 +93,7 @@ export class TowerScene {
     const { hero, hat, palette } = progress.equipped;
     this.playerKey = hero;
     this.playerLook = heroLookId(hero, hat, palette);
-    this.botKey = this.daily ? this.daily.botHero : pickRandomPlayerCharacterKey(this.playerKey);
+    this.botKey = this.daily ? this.daily.botHero : pickBotCreature(this.botRank, this.playerKey);
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
     // Small HUD lines under the round clock: a secret found, a tip. { text, t } with t in seconds left.
     this.secretLine = null;
@@ -326,6 +326,7 @@ export class TowerScene {
       lockers: this.stats.lockers,
       cleanRounds: this.stats.cleanRounds,
       flares: this.stats.flares,
+      botHero: this.botKey,
     });
     saveProgress(state);
     const result = {

@@ -3,9 +3,12 @@
 // The rules are pure functions over a plain state object, so they are tested without a browser.
 // Design: harness/design/come-back-loop.md. Nothing here is sold, and nothing punishes a missed day.
 
+import { ROSTER, creatureId, kindled } from "../hero/roster.js";
 import { load, save } from "../utils/storage.js";
 
 export const PROGRESS_STORAGE_KEY = "progress_v1";
+export const PROGRESS_BACKUP_KEY = "progress_v1_backup"; // the last version 1 save, written once
+export const PROGRESS_VERSION = 2;
 
 export const STARS = Object.freeze({ win: 3, loss: 1, flawless: 1, goal: 2, dailyPlay: 2, dailyWin: 3 });
 
@@ -13,24 +16,25 @@ export const BOT_RANKS = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "STALKER", 
 export const RANK_DOWN_AFTER_LOSSES = 2;
 
 export const FREE = Object.freeze({
-  hero: Object.freeze(["pudd", "chonk"]),
+  hero: Object.freeze(ROSTER.filter((c) => c.earn.kind === "free").map((c) => c.id)),
   map: Object.freeze(["tower"]),
   hat: Object.freeze(["default"]),
   palette: Object.freeze(["default"]),
 });
 
-// The Star Road: each step unlocks one thing at a total star count.
+// The Star Road: each step unlocks one thing at a total star count. A hero step shows the creature's own earn rule
+// (roster.js); the other creatures are earned off the road.
 export const ROAD = Object.freeze([
   { stars: 4, kind: "hat", id: "beanie" },
   { stars: 9, kind: "palette", id: "mint" },
   { stars: 15, kind: "map", id: "warehouse" },
-  { stars: 22, kind: "hero", id: "ninja" },
+  { stars: 22, kind: "hat", id: "tophat" },
   { stars: 30, kind: "hat", id: "headband" },
-  { stars: 40, kind: "palette", id: "coral" },
+  { stars: 40, kind: "hero", id: "taper" },
   { stars: 52, kind: "map", id: "spire" },
-  { stars: 65, kind: "hero", id: "vector" },
-  { stars: 80, kind: "hat", id: "tophat" },
-  { stars: 96, kind: "palette", id: "sky" },
+  { stars: 65, kind: "palette", id: "sky" },
+  { stars: 80, kind: "hero", id: "dottle" },
+  { stars: 96, kind: "palette", id: "coral" },
   { stars: 114, kind: "hat", id: "fez" },
   { stars: 134, kind: "palette", id: "lemon" },
   { stars: 156, kind: "hat", id: "bucket" },
@@ -61,7 +65,8 @@ export const DAILY_TWISTS = Object.freeze({
 });
 const TWIST_IDS = Object.keys(DAILY_TWISTS);
 const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
-const DAILY_HEROES = Object.freeze(["pudd", "chonk", "ninja", "vector"]);
+// The order is part of the daily seed: never reorder. A longer list also changes the pick of past dates.
+export const DAILY_HEROES = Object.freeze(["bonkle", "lug", "fizz", "taper"]);
 const DAILY_EPOCH = Date.UTC(2026, 11, 1); // Daily #1 is 2026-12-01
 
 // ---------- dates and seeds ----------
@@ -121,7 +126,7 @@ export function goalsFor(key) {
 // ---------- state ----------
 export function createProgress() {
   return {
-    version: 1,
+    version: PROGRESS_VERSION,
     stars: 0,
     matches: 0,
     wins: 0,
@@ -132,35 +137,76 @@ export function createProgress() {
     days: [], // recent day keys the game was played (the last 400)
     dayCount: 0, // days played, ever; never resets
     unlocked: [],
-    equipped: { hero: "pudd", hat: "default", palette: "default", map: "tower" },
+    equipped: { hero: "bonkle", hat: "default", palette: "default", map: "tower" },
     goals: { day: null, ids: [], counts: {}, done: [] },
     daily: { day: null, played: false, won: false, score: null, rounds: [] },
     tutorialDone: false,
     seen: [], // unlocked items the player has looked at in the Locker
     eggs: [], // map secrets found, by id ("tower.mug"); no power, no stars
     seenTips: [], // first-match tips and first-pickup lines already shown, by id
+    // Creatures and cards (version 2)
+    heroWins: {}, // match wins per creature id
+    met: [], // creatures the bot has played as against this player
+    bestRank: 0, // the highest botRank ever (index into BOT_RANKS)
+    flawless: 0, // 3-0 wins
+    dailyPlays: 0, // counted Daily Duels
+    dailyWins: 0,
+    goalsDone: 0, // daily goals finished, ever
+    cards: [], // lantern cards earned, by id
+    cardDates: {}, // card id -> day key
+    glowUps: [], // creatures that wear their glow-up
   };
 }
 
 // A list of unique string ids; anything else in a save is dropped.
 const idList = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === "string"))] : []);
+const creatureList = (list) => [...new Set(idList(list).map(creatureId))];
+const keyList = (list) => [...new Set(idList(list).map((key) => (key.startsWith("hero:") ? itemKey("hero", key.slice(5)) : key)))];
+const plain = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
+const count = (n) => Math.max(0, Math.floor(Number(n)) || 0);
+const COUNTS = ["stars", "matches", "wins", "streak", "bestStreak", "lossRun", "flawless", "dailyPlays", "dailyWins", "goalsDone"];
 
+function winsByCreature(raw) {
+  const wins = {};
+  for (const [id, n] of Object.entries(plain(raw))) {
+    if (count(n) > 0) wins[creatureId(id)] = (wins[creatureId(id)] ?? 0) + count(n);
+  }
+  return wins;
+}
+
+// Repairs a save and brings it to version 2. Old hero ids are mapped on every load, not once: an older build can
+// write them into a version 2 save again. Running it twice gives the same save.
 export function normalizeProgress(raw) {
   const base = createProgress();
-  if (!raw || typeof raw !== "object") return base;
-  return {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
+  const equipped = { ...base.equipped, ...plain(raw.equipped) };
+  const hero = creatureId(equipped.hero);
+  const botRank = Math.min(BOT_RANKS.length - 1, count(raw.botRank));
+  const state = {
     ...base,
     ...raw,
+    version: PROGRESS_VERSION,
+    ...Object.fromEntries(COUNTS.map((key) => [key, count(raw[key])])),
+    botRank,
+    bestRank: Math.max(botRank, Math.min(BOT_RANKS.length - 1, count(raw.bestRank))),
     days: Array.isArray(raw.days) ? raw.days.slice(-400) : [],
     dayCount: Math.max(Number(raw.dayCount) || 0, Array.isArray(raw.days) ? raw.days.length : 0),
-    unlocked: Array.isArray(raw.unlocked) ? raw.unlocked : [],
-    seen: Array.isArray(raw.seen) ? raw.seen : [],
+    unlocked: keyList(raw.unlocked),
+    seen: keyList(raw.seen),
     eggs: idList(raw.eggs),
     seenTips: idList(raw.seenTips),
-    equipped: { ...base.equipped, ...(raw.equipped ?? {}) },
-    goals: { ...base.goals, ...(raw.goals ?? {}) },
-    daily: { ...base.daily, ...(raw.daily ?? {}) },
+    equipped: { ...equipped, hero: ROSTER.some((c) => c.id === hero) ? hero : base.equipped.hero },
+    goals: { ...base.goals, ...plain(raw.goals) },
+    daily: { ...base.daily, ...plain(raw.daily) },
+    heroWins: winsByCreature(raw.heroWins),
+    met: creatureList(raw.met),
+    cards: idList(raw.cards),
+    cardDates: { ...plain(raw.cardDates) },
+    glowUps: creatureList(raw.glowUps),
   };
+  // A version 1 save gets what its stars and wins already earn by the version 2 rules, so the Locker can mark it seen.
+  if (!(raw.version >= PROGRESS_VERSION)) applyUnlocks(state);
+  return state;
 }
 
 export function loadProgress() {
@@ -168,39 +214,55 @@ export function loadProgress() {
 }
 
 export function saveProgress(state) {
+  // Before the first version 2 write, keep the version 1 save as it was. Once: a later one never replaces it.
+  // No backup, no write: the version 1 save stays, and the next save tries both again.
+  // The cost is accepted: while the device refuses the backup, new progress is not kept.
+  const old = load(PROGRESS_STORAGE_KEY, null);
+  const needsBackup = old && !(old.version >= PROGRESS_VERSION) && load(PROGRESS_BACKUP_KEY, null) === null;
+  if (needsBackup && !save(PROGRESS_BACKUP_KEY, old)) return state;
   save(PROGRESS_STORAGE_KEY, state);
   return state;
 }
 
 // ---------- unlocks ----------
-export const itemKey = (kind, id) => `${kind}:${id}`;
+// Old hero ids are accepted too: the Locker lists them until T-209.
+export const itemKey = (kind, id) => `${kind}:${kind === "hero" ? creatureId(id) : id}`;
 
+// A creature that is earned but has no def yet cannot be worn: it cannot be drawn.
 export function isUnlocked(state, kind, id) {
+  if (kind === "hero") return kindled(state).includes(creatureId(id)) && ROSTER.some((c) => c.id === creatureId(id) && c.ready);
   return (FREE[kind] ?? []).includes(id) || state.unlocked.includes(itemKey(kind, id));
 }
 
 export function roadStep(item) {
-  return ROAD.find((s) => s.kind === item.kind && s.id === item.id) ?? null;
+  const key = itemKey(item.kind, item.id);
+  return ROAD.find((s) => itemKey(s.kind, s.id) === key) ?? null;
 }
+
+// A creature without a def is not shown as the next step: it cannot be drawn or given yet.
+const SHOWN_ROAD = ROAD.filter((s) => s.kind !== "hero" || ROSTER.some((c) => c.id === s.id && c.ready));
 
 // The next road step after `stars`, and how far the bar is from the previous step.
 export function roadProgress(stars) {
-  const next = ROAD.find((s) => s.stars > stars) ?? null;
-  const index = next ? ROAD.indexOf(next) : ROAD.length;
-  const from = index > 0 ? ROAD[index - 1].stars : 0;
+  const next = SHOWN_ROAD.find((s) => s.stars > stars) ?? null;
+  const index = next ? SHOWN_ROAD.indexOf(next) : SHOWN_ROAD.length;
+  const from = index > 0 ? SHOWN_ROAD[index - 1].stars : 0;
   const to = next ? next.stars : from;
   return { next, from, to, fraction: next ? (stars - from) / (to - from) : 1, done: !next };
 }
 
 function applyUnlocks(state) {
   const fresh = [];
-  for (const step of ROAD) {
-    const key = itemKey(step.kind, step.id);
-    if (state.stars >= step.stars && !state.unlocked.includes(key)) {
-      state.unlocked.push(key);
-      fresh.push(step);
-    }
-  }
+  const unlock = (item) => {
+    const key = itemKey(item.kind, item.id);
+    if (state.unlocked.includes(key)) return;
+    state.unlocked.push(key);
+    fresh.push(item);
+  };
+  for (const step of ROAD) if (step.kind !== "hero" && state.stars >= step.stars) unlock(step);
+  // Creatures last: the result screen shows the last new item. One without a def waits until it can be drawn.
+  const won = kindled(state);
+  for (const c of ROSTER) if (c.ready && c.earn.kind !== "free" && won.includes(c.id)) unlock({ kind: "hero", id: c.id });
   return fresh;
 }
 
@@ -236,7 +298,9 @@ function advanceGoals(state, stats) {
 
 // ---------- the match result ----------
 // result: { won, playerScore, botScore, rounds: [true, false, ...] (true = player won the round),
-//           daily: bool, dailyDay: the date the Daily Duel was started, pickupKos, lockers, cleanRounds, flares }
+//           daily: bool, dailyDay: the date the Daily Duel was started, pickupKos, lockers, cleanRounds, flares,
+//           botHero: the bot's creature id }
+// The win counts for the equipped creature: it cannot change during a match.
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
 // Returns a new state and a summary for the result screen.
 export function recordMatch(prev, result, key = dayKey()) {
@@ -250,16 +314,23 @@ export function recordMatch(prev, result, key = dayKey()) {
   };
 
   add(won ? "WIN" : "PLAYED", won ? STARS.win : STARS.loss);
-  if (won && Number(result.botScore) === 0) add("FLAWLESS", STARS.flawless);
+  if (won && Number(result.botScore) === 0) {
+    add("FLAWLESS", STARS.flawless);
+    state.flawless += 1;
+  }
 
   state.matches += 1;
+  if (result.botHero) state.met = creatureList([...state.met, result.botHero]);
   const rankFrom = state.botRank;
   if (won) {
     state.wins += 1;
+    const { hero } = state.equipped;
+    state.heroWins[hero] = (state.heroWins[hero] ?? 0) + 1;
     state.streak += 1;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
     state.lossRun = 0;
     if (!result.daily) state.botRank = Math.min(BOT_RANKS.length - 1, state.botRank + 1);
+    state.bestRank = Math.max(state.bestRank, state.botRank);
   } else {
     state.streak = 0;
     if (!result.daily) {
@@ -274,6 +345,8 @@ export function recordMatch(prev, result, key = dayKey()) {
   let dailyCounted = false;
   if (result.daily && (result.dailyDay ?? key) === key && !state.daily.played) {
     dailyCounted = true;
+    state.dailyPlays += 1;
+    if (won) state.dailyWins += 1;
     state.daily = {
       day: key,
       played: true,
@@ -296,6 +369,7 @@ export function recordMatch(prev, result, key = dayKey()) {
     daily: dailyCounted ? 1 : 0,
   });
   for (const id of goalsDone) add(GOALS[id].label, STARS.goal);
+  state.goalsDone += goalsDone.length;
 
   const earned = breakdown.reduce((sum, b) => sum + b.stars, 0);
   const starsFrom = state.stars;
@@ -324,7 +398,7 @@ export function seenTip(state, id) {
 // ---------- equipping ----------
 export function equip(prev, kind, id) {
   if (!isUnlocked(prev, kind, id)) return prev;
-  return { ...prev, equipped: { ...prev.equipped, [kind]: id } };
+  return { ...prev, equipped: { ...prev.equipped, [kind]: kind === "hero" ? creatureId(id) : id } };
 }
 
 // ---------- share card ----------

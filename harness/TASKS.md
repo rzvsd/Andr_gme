@@ -588,7 +588,7 @@ creature card is the book's shelf entry (DDC P-16).
 # Phase C-3: characters, the cast, Locker, cards and match
 
 ## T-207 Roster, kindling and save version 2
-- status: todo
+- status: done (2026-12-19; run wf_4abfed56-8bf hit the round cap on one major outside its owned files; the orchestrator applied the handoff edits in versusHeroLayer.js, LockerScene.js and TowerScene.js; 380 tests, build and browser run pass: `harness/evidence/T-207/fixed-*.png`)
 - depends: T-68
 - owns: `src/hero/roster.js` (new), `src/theme/playerRoster.js`, `src/config/progress.js` (shared file, small edit), `tests/progress.test.js`, `tests/playerRoster.test.js`
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)

@@ -1,0 +1,75 @@
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ✓ tests/playerRoster.test.js > player roster > exposes the four hero-lab fighters
+ ✓ tests/playerRoster.test.js > player roster > persists and restores the selected character key as a creature id
+ ✓ tests/playerRoster.test.js > player roster > maps a stored old key to its creature, for P1 and P2
+ ✓ tests/playerRoster.test.js > player roster > finds the old sheet of a starter creature until the old sheets go
+ ✓ tests/playerRoster.test.js > player roster > gives P2 a different default fighter than P1 and persists P2's own pick separately
+ ✓ tests/playerRoster.test.js > player roster > falls back to the default for a key from the retired fruit roster
+ ✓ tests/playerRoster.test.js > player roster > builds a data URL sprite sheet for any roster entry
+ ✓ tests/playerRoster.test.js > player roster > can pick a random roster entry that excludes the selected character
+ ✓ tests/playerRoster.test.js > creature roster > lists the four starters, then the factory four, each once
+ ✓ tests/playerRoster.test.js > creature roster > gives every entry one earn rule, the same as its creature def
+ ✓ tests/playerRoster.test.js > creature roster > kindles exactly one creature per rule, at the value and not before
+ ✓ tests/playerRoster.test.js > creature roster > keeps an owned creature and does not change the state
+ ✓ tests/playerRoster.test.js > creature roster > maps old hero ids once and leaves every other id alone
+ ✓ tests/playerRoster.test.js > creature roster > picks the bot by rank: starters for the first two ranks, then any creature that can be drawn
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js > progress > starts with two free heroes and the tower
+ ✓ tests/progress.test.js > progress > gives stars for every match, more for a win and a flawless win
+ ✓ tests/progress.test.js > progress > moves the bot rank up on a win and down after two losses in a row
+ ✓ tests/progress.test.js > progress > unlocks road steps in order and never twice
+ ✓ tests/progress.test.js > progress > reports road progress to the next step
+ ✓ tests/progress.test.js > progress > never names a creature that cannot be drawn yet as the next step
+ ✓ tests/progress.test.js > progress > counts days played without ever resetting them
+ ✓ tests/progress.test.js > progress > keeps counting days past the stored history
+ ✓ tests/progress.test.js > progress > does not let yesterday's Daily Duel use up today's try
+ ✓ tests/progress.test.js > progress > picks three different goals per day, the same on every phone
+ ✓ tests/progress.test.js > progress > completes a goal once and pays its stars
+ ✓ tests/progress.test.js > progress > gives a new set of goals the next day without any loss
+ ✓ tests/progress.test.js > progress > makes the same Daily Duel for a date and counts only the first try
+ ✓ tests/progress.test.js > progress > writes a share card with no personal data
+ ✓ tests/progress.test.js > progress > equips only unlocked items
+ ✓ tests/progress.test.js > progress > repairs a broken save
+ ✓ tests/progress.test.js > progress > formats local day keys
+ ✓ tests/progress.test.js > android back > pauses a match, leaves sub screens for Home, and minimizes on Home
+ ✓ tests/progress.test.js > secrets and tips in progress > adds empty lists to an old save and repairs garbage
+ ✓ tests/progress.test.js > secrets and tips in progress > saves a secret once: the second find gives the same state
+ ✓ tests/progress.test.js > secrets and tips in progress > saves a tip once
+ ✓ tests/progress.test.js > secrets and tips in progress > has two secrets per map with the saved ids and short lines
+ ✓ tests/progress.test.js > secrets and tips in progress > counts the saved secrets of one map for the SECRET n/2 line
+ ✓ tests/progress.test.js > secrets and tips in progress > saves all six secrets and none twice, in any order
+ ✓ tests/progress.test.js > secrets and tips in progress > keeps secrets and tips through a match result
+ ✓ tests/progress.test.js > save version 2 > turns a v1 save into v2 and loses nothing
+ ✓ tests/progress.test.js > save version 2 > maps hero pudd to bonkle
+ ✓ tests/progress.test.js > save version 2 > maps hero chonk to lug
+ ✓ tests/progress.test.js > save version 2 > maps hero ninja to fizz
+ ✓ tests/progress.test.js > save version 2 > maps hero vector to taper
+ ✓ tests/progress.test.js > save version 2 > maps hero original to bonkle
+ ✓ tests/progress.test.js > save version 2 > keeps an owned creature whose rule is not met
+ ✓ tests/progress.test.js > save version 2 > gives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen
+ ✓ tests/progress.test.js > save version 2 > gives the same save when it loads a second time
+ ✓ tests/progress.test.js > save version 2 > cleans a v2 save that an older build wrote old ids into
+ ✓ tests/progress.test.js > save version 2 > copies the v1 save to the backup once, before the first v2 write
+ ✓ tests/progress.test.js > save version 2 > keeps the v1 save when the backup cannot be written, and tries again at the next save
+ ✓ tests/progress.test.js > save version 2 > writes no backup for a new player
+ ✓ tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+ ✓ tests/progress.test.js > creature counters > counts wins per creature, flawless wins and the best rank
+ ✓ tests/progress.test.js > creature counters > counts a Daily Duel once a day, and its win
+ ✓ tests/progress.test.js > creature counters > adds up the goals done over days
+ ✓ tests/progress.test.js > creature counters > remembers each creature the player met, once
+ ✓ tests/progress.test.js > creature counters > shows a kindled creature once in the match summary
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > has the two road creatures at 40 and 80 stars and keeps every other item
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > finds the road step of a creature by its old id too
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > keeps the bot of every past Daily Duel at its index
+ ✓ tests/progress.test.js > pace of new creatures (DDC 7.4) > gives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7
+
+ Test Files  2 passed (2)
+      Tests  62 passed (62)
+   Start at  20:01:36
+   Duration  1.01s (transform 262ms, setup 0ms, collect 534ms, tests 145ms, environment 1ms, prepare 388ms)
+
+exit 0

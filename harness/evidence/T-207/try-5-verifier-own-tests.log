@@ -1,0 +1,76 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mexposes the four hero-lab fighters
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mpersists and restores the selected character key as a creature id
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mmaps a stored old key to its creature, for P1 and P2
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mfinds the old sheet of a starter creature until the old sheets go
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mgives P2 a different default fighter than P1 and persists P2's own pick separately
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mfalls back to the default for a key from the retired fruit roster
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mbuilds a data URL sprite sheet for any roster entry
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mcan pick a random roster entry that excludes the selected character
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mlists the four starters, then the factory four, each once
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mgives every entry one earn rule, the same as its creature def
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mkindles exactly one creature per rule, at the value and not before
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mkeeps an owned creature and does not change the state
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mmaps old hero ids once and leaves every other id alone
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mpicks the bot by rank: starters for the first two ranks, then any creature that can be drawn
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2msave version 2[2m > [22m[2mfalls back on garbage and can still record a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mstarts with two free heroes and the tower
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives stars for every match, more for a win and a flawless win
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmoves the bot rank up on a win and down after two losses in a row
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22munlocks road steps in order and never twice
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mreports road progress to the next step
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mnever names a creature that cannot be drawn yet as the next step
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcounts days played without ever resetting them
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mkeeps counting days past the stored history
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mdoes not let yesterday's Daily Duel use up today's try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mpicks three different goals per day, the same on every phone
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcompletes a goal once and pays its stars
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives a new set of goals the next day without any loss
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmakes the same Daily Duel for a date and counts only the first try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mwrites a share card with no personal data
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mequips only unlocked items
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mrepairs a broken save
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mformats local day keys
+ [32m✓[39m tests/progress.test.js[2m > [22mandroid back[2m > [22mpauses a match, leaves sub screens for Home, and minimizes on Home
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22madds empty lists to an old save and repairs garbage
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a secret once: the second find gives the same state
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a tip once
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mhas two secrets per map with the saved ids and short lines
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mcounts the saved secrets of one map for the SECRET n/2 line
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves all six secrets and none twice, in any order
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mkeeps secrets and tips through a match result
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mturns a v1 save into v2 and loses nothing
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero pudd to bonkle
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero chonk to lug
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero ninja to fizz
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero vector to taper
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero original to bonkle
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mkeeps an owned creature whose rule is not met
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mgives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mgives the same save when it loads a second time
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mcleans a v2 save that an older build wrote old ids into
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mcopies the v1 save to the backup once, before the first v2 write
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mkeeps the v1 save when the backup cannot be written, and tries again at the next save
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mwrites no backup for a new player
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mfalls back on garbage and can still record a match
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mcounts wins per creature, flawless wins and the best rank
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mcounts a Daily Duel once a day, and its win
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22madds up the goals done over days
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mremembers each creature the player met, once
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mequips an earned creature only when it can be drawn
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mshows a kindled creature once in the match summary
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mhas the two road creatures at 40 and 80 stars and keeps every other item
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mfinds the road step of a creature by its old id too
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mkeeps the bot of every past Daily Duel at its index
+ [32m✓[39m tests/progress.test.js[2m > [22mpace of new creatures (DDC 7.4)[2m > [22mgives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m63 passed[39m[22m[90m (63)[39m
+[2m   Start at [22m 21:32:02
+[2m   Duration [22m 1.17s[2m (transform 261ms, setup 0ms, collect 497ms, tests 142ms, environment 1ms, prepare 480ms)[22m
+
+exit 0

@@ -1,0 +1,54 @@
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ✓ tests/versusDarkArena.test.js (20 tests) 173ms
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (44 tests) 137ms
+ ✓ tests/versusPause.test.js (11 tests) 138ms
+ ✓ tests/versusArena.test.js (9 tests) 79ms
+ ✓ tests/versusBotController.test.js (12 tests) 30ms
+ ✓ tests/playerRoster.test.js (14 tests) 25ms
+ ✓ tests/audioMusic.test.js (5 tests) 29ms
+ ✓ tests/versusEffects.test.js (10 tests) 20ms
+ ✓ tests/versusShots.test.js (8 tests) 14ms
+ ✓ tests/towerMaps.test.js (90 tests) 9575ms
+   ✓ seeded world options > drives the bot from options.random: another seed gives another log 373ms
+   ✓ crate cover on tower > every crate stack stops a standing base shot 427ms
+   ✓ crate cover on tower > every crate stack stops a standing quiet shot 804ms
+   ✓ crate cover on tower > every crate stack stops a standing bouncer shot 986ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 1801ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 1275ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 656ms
+   ✓ crate cover on spire > every crate stack stops a standing bouncer shot 309ms
+ ✓ tests/versusInput.test.js (7 tests) 12ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 15ms
+ ✓ tests/tokens.test.js (11 tests) 19ms
+ ✓ tests/versusHeroLayer.test.js (36 tests) 12556ms
+   ✓ lantern rig > shows every creature's kin tint from the camera in both teams 499ms
+   ✓ lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 997ms
+   ✓ lantern motion > shows the eight moments, and a respawn puts the rig back at rest 930ms
+   ✓ lantern motion > keeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks 557ms
+   ✓ lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 2896ms
+   ✓ lantern motion > squints for 8 ticks on a shot and opens wide on a win of 1.6 s or less 1016ms
+   ✓ lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles 1088ms
+   ✓ lantern motion > never flashes a light more than 3 times in a second 817ms
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 908ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 1013ms
+ ✓ tests/gameCore.test.js (4 tests) 13ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 54ms
+ ✓ tests/physicsSystem.test.js (2 tests) 8ms
+ ✓ tests/menuLayout.test.js (6 tests) 23ms
+ ✓ tests/audioPools.test.js (4 tests) 12ms
+ ✓ tests/settings.test.js (2 tests) 18ms
+ ✓ tests/storage.test.js (3 tests) 10ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 8ms
+ ✓ tests/camera.test.js (2 tests) 8ms
+
+ Test Files  23 passed (23)
+      Tests  310 passed (310)
+   Start at  18:29:55
+   Duration  16.17s (transform 1.43s, setup 0ms, collect 6.60s, tests 22.98s, environment 10ms, prepare 5.65s)
+
+exit 0
