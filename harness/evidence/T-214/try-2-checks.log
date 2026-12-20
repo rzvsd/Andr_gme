@@ -1,0 +1,97 @@
+# npx vitest run (full suite), then npm run build
+ ✓ tests/menuLayout.test.js (71 tests) 9213ms
+   ✓ lantern card > keeps every text of every card at 11 px or more and inside the card, on both sides 349ms
+   ✓ lantern card > keeps the whole live win of taper inside the glass of the opened card 364ms
+   ✓ lantern card > keeps the whole live win of tuft inside the glass of the opened card 328ms
+   ✓ lantern card > keeps the whole live win of dottle inside the glass of the opened card 551ms
+   ✓ lantern card > keeps the still of taper inside the gold edge, alone and beside every prop 933ms
+   ✓ lantern card > keeps the still of bonkle inside the gold edge, alone and beside every prop 884ms
+   ✓ lantern card > keeps the still of lug inside the gold edge, alone and beside every prop 903ms
+   ✓ lantern card > keeps the still of fizz inside the gold edge, alone and beside every prop 694ms
+   ✓ lantern card > keeps the still of tuft inside the gold edge, alone and beside every prop 766ms
+   ✓ lantern card > keeps the still of dottle inside the gold edge, alone and beside every prop 696ms
+   ✓ lantern card > keeps the still of poff inside the gold edge, alone and beside every prop 580ms
+   ✓ lantern card > keeps the still of glint inside the gold edge, alone and beside every prop 466ms
+ ✓ tests/progress.test.js (110 tests) 150ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 56ms
+ ✓ tests/versusPause.test.js (11 tests) 58ms
+ ✓ tests/versusArena.test.js (9 tests) 53ms
+ ✓ tests/audioMusic.test.js (9 tests) 70ms
+ ✓ tests/versusBotController.test.js (12 tests) 21ms
+ ✓ tests/playerRoster.test.js (14 tests) 20ms
+ ✓ tests/versusEffects.test.js (10 tests) 15ms
+ ✓ tests/versusShots.test.js (8 tests) 13ms
+ ✓ tests/versusInput.test.js (7 tests) 16ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 13ms
+ ✓ tests/tokens.test.js (11 tests) 15ms
+ ✓ tests/gameCore.test.js (4 tests) 11ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 48ms
+ ✓ tests/physicsSystem.test.js (2 tests) 6ms
+ ✓ tests/audioPools.test.js (4 tests) 10ms
+ ✓ tests/settings.test.js (2 tests) 17ms
+ ✓ tests/storage.test.js (3 tests) 9ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 7ms
+ ✓ tests/camera.test.js (2 tests) 6ms
+ ✓ tests/versusHeroLayer.test.js (67 tests) 24160ms
+   ✓ hero layer > keeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets 414ms
+   ✓ lantern rig > shows every creature's kin tint from the camera in both teams 825ms
+   ✓ lantern rig > tell marks keep their ink when small: lines that cross would leave less than the plain ripple 1747ms
+   ✓ lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 1594ms
+   ✓ lantern motion > shows the eight moments, and a respawn puts the rig back at rest 1132ms
+   ✓ lantern motion > keeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks 577ms
+   ✓ lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 4648ms
+   ✓ lantern motion > leans away from a shot from behind, also while it brakes or turns hard 301ms
+   ✓ lantern motion > puts the front hand at the shared muzzle in the shot tick, also right after a turn or in a win 417ms
+   ✓ lantern motion > squints for 8 ticks on a shot and opens wide on a win of 1.6 s or less 511ms
+   ✓ lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles 869ms
+   ✓ lantern motion > never flashes a light more than 3 times in a second 1793ms
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 4014ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 1543ms
+   ✓ lantern motion > gives small seeds different first and second quirks, and the breathing does not pop around a quirk 322ms
+ ✓ tests/towerMaps.test.js (268 tests) 32716ms
+   ✓ crate cover on tower > every crate stack stops a standing base shot 326ms
+   ✓ crate cover on tower > every crate stack stops a standing quiet shot 320ms
+   ✓ crate cover on tower > every crate stack stops a standing bouncer shot 541ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 721ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 709ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 486ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 564ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 486ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5) 453ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 1051ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 1001ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 921ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (base) 686ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (quiet) 629ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 1269ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 1329ms
+   ✓ bot at point blank on spire > does not freeze against a crate beside a still rival (base) 346ms
+   ✓ run jumps over the gaps of tower > the bot crosses each of them, both ways 928ms
+   ✓ run jumps over the gaps of warehouse > the bot crosses each of them, both ways 398ms
+   ✓ run jumps over the gaps of spire > the bot crosses each of them, both ways 625ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (base, rival 1.5 from its middle) 361ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (quiet, rival 1.5 from its middle) 322ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 319ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (base, rival 1 from its middle) 302ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1.5 from its middle) 587ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (quiet, rival 1.5 from its middle) 535ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 441ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1 from its middle) 504ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.8 from its middle 408ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.5 from its middle 366ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0 from its middle 403ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.5 from its middle 559ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.8 from its middle 495ms
+ Test Files  23 passed (23)
+      Tests  654 passed (654)
+   Duration  35.43s (transform 1.64s, setup 0ms, collect 6.03s, tests 66.71s, environment 8ms, prepare 3.45s)
+
+# npm run build
+dist/assets/web-BDSrP8E5.js                                       0.76 kB │ gzip:   0.35 kB
+dist/assets/index-BjTLifOH.js                                 1,024.98 kB │ gzip: 294.17 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.24s

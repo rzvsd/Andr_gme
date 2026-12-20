@@ -201,7 +201,7 @@ export function normalizeProgress(raw) {
     seen: keyList(raw.seen),
     eggs: idList(raw.eggs),
     seenTips: idList(raw.seenTips),
-    equipped: { ...equipped, hero: ROSTER.some((c) => c.id === hero) ? hero : base.equipped.hero },
+    equipped: { ...equipped, hero: ROSTER.some((c) => c.id === hero) ? hero : base.equipped.hero }, // checked below
     goals: { ...base.goals, ...plain(raw.goals) },
     daily: { ...base.daily, ...plain(raw.daily) },
     heroWins: countsById(raw.heroWins, creatureId),
@@ -218,6 +218,7 @@ export function normalizeProgress(raw) {
   if (!(raw.version >= PROGRESS_VERSION)) applyUnlocks(state);
   // The first version 2 builds had no cards yet (no newCards list).
   if (!(raw.version >= PROGRESS_VERSION) || !Array.isArray(raw.newCards)) state.cards = [...state.cards, ...missingCards(state)];
+  if (!isUnlocked(state, "hero", state.equipped.hero)) state.equipped.hero = base.equipped.hero; // a worn hero must be earned
   return state;
 }
 

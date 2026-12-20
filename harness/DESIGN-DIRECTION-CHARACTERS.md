@@ -104,7 +104,7 @@ page (its own reveal light); T-68 measures them again with the method of 2.2 and
 
 Colour rules (replace the HSL hue rule of v1, which tested nothing on pale colours; D-06):
 - Identity comes from silhouette, signature, face light shape and the kin tint. Body (shell) colours stay pale.
-- A creature has at most one colour of chroma over 15 (CIELAB): its kin tint. It sits on the glass, the trailing
+- A creature has at most one colour of chroma over 15 (CIELAB) besides its kin tint (the rule in `lanternOption.js`). It sits on the glass, the trailing
   beads and one body accent part. The face light core stays near-white (relative luminance 0.85 or more), so the
   light order holds.
 - Kin tints: CIEDE2000 delta E 12 or more between any two kins, 20 or more from the accent `#5ef0b8`, P1 `#ff5e57`
@@ -293,7 +293,7 @@ Ladder speeds, hit stop, shake and knock-back do not change in Phase C (D-10).
 ### 6.2 Bonkle (Filament kin, B round ball, Boing; was Bulb, renamed per P-03 and Q-1)
 - Look: a round glass ball, a screw cap on top, a coil filament inside that glows as a ring. A short cord with a plug.
   Kin tint lemon `#ffe98a` on the glass.
-- Sounds: shot a glassy tink; hit a mains buzz; land a hollow bonk; knockout a buzz that falls in pitch.
+- Sounds: shot a glassy tink; hit a mains buzz; land a hollow bong; knockout a buzz that falls in pitch.
 - Tell: small glass-ring footstep marks.
 - Knockout (spins and sits dizzy): spins on its base like a top, sits, the buzz dims, one last flicker. Win (light
   show): flickers on and off at 2 Hz for 1.6 s.
@@ -304,7 +304,7 @@ Ladder speeds, hit stop, shake and knock-back do not change in Phase C (D-10).
 ### 6.3 Lug (Oil kin, C wide block, Slab)
 - Look: an iron lantern, a pale door frame, a tall window slot that is the face, a swinging handle on top. Kin tint
   peach `#f2c2b4` on the window glass.
-- Sounds: shot an iron clank; hit a low bong; land a thud; knockout a door creak.
+- Sounds: shot an iron clank; hit a low hollow donk; land a thud; knockout a door creak.
 - Tell: small square soot prints.
 - Knockout (hides inside itself): drops flat, shuts its door from inside, the window light blinks once. Win (thud):
   sets itself down with a thud, the window glows once.
@@ -327,15 +327,21 @@ Ladder speeds, hit stop, shake and knock-back do not change in Phase C (D-10).
 | Creature | Kin | Class (side) | Signature | Face light | Trailing part | Pers. | Trait | Win / knockout shape |
 |---|---|---|---|---|---|---|---|---|
 | Tuft | Moss | E top-heavy (top) | a moss crown that spills over its jar rim | three glow dots in the moss | a moss strand | Drift | hopping pads | crown puffs up (stretches) / moss droops over the jar (droops) |
-| Dottle | Glowbug | D small body (back) | a glowing tail tip curled over its back like a hook | two round dots | the glow segments of its tail | Boing | six tiny legs | wiggle dance (light show) / curls into a ball (curls) |
+| Lumbit (id `dottle`) | Glowbug | D small body (back) | a glowing tail tip curled over its back like a hook | two round dots | the glow segments of its tail | Boing | six tiny legs | wiggle dance (light show) / curls into a ball (curls) |
 | Poff | Spore | B round ball (back) | a cluster of spore sacs on its back | two soft dots | a drift of 4 spore beads | Snap | stubby feet | puffs a ring of spores (pops) / goes flat like a deflated ball (folds flat) |
-| Glint | Prism | A tall wedge (back) | a tall crystal shard on its back | a thin bright line inside the crystal | a chain of small cut beads | Slab | short block legs | casts a colour fan on the floor, no flash (thud) / tips over, the line blinks (falls over) |
+| Glint | Prism | A tall wedge (back) | a tall crystal shard on its back | a thin bright line inside the crystal | a chain of small cut beads | Slab | short block legs | casts a colour fan on the floor, no flash (thud) / the shard pops off, turns behind the block and sticks in the floor (pops) |
 
 Uniqueness keys of the 8: Taper A/top/Drift, Bonkle B/top/Boing, Lug C/top/Slab, Fizz D/top/Snap, Tuft E/top/Drift,
-Dottle D/back/Boing, Poff B/back/Snap, Glint A/back/Slab. All different.
-Living creatures (P-01): Tuft, Dottle, Poff (3 of 8). Launch 12 target: 6 of 12 living.
-Originality guard for the living kin: Dottle is a glow worm (a long soft larva), never a winged beetle standing on two
+Lumbit D/back/Boing, Poff B/back/Snap, Glint A/back/Slab. All different.
+Living creatures (P-01): Tuft, Lumbit, Poff (3 of 8). Launch 12 target: 6 of 12 living.
+Originality guard for the living kin: Lumbit is a glow worm (a long soft larva), never a winged beetle standing on two
 legs; Poff is a puffball blob, never a capped mushroom with eyes or a spotted cap.
+
+As built in T-210 (2026-12-21), sounds as shot / hit / land / knockout: Taper puff / gutter / tap / hiss; Bonkle tink /
+buzz / bong / buzz; Lug clank / donk / thud / creak; Fizz scratch / fizz / click / puff; Tuft rustle / squelch / pat / rustle;
+Lumbit chirp / squeak / tick / wilt; Poff pop / pfft / bloop / wheeze; Glint chime / ring / clink / ring. Every shot and every hit
+is unique. Fizz's knockout puff is Taper's shot sound; the shared kill blow plays first, so this is accepted. Tuft colours: moss
+`#d8ebd5`, deep `#d0ddc5`, top lumps in the tint. Lumbit's tail beads are tint, not lit.
 
 ### 6.6 Originality test
 Three closest known characters and three differences from each (shape, colour, face). [U] = not verified.
@@ -354,15 +360,15 @@ Three closest known characters and three differences from each (shape, colour, f
 | Fizz | Match (Battle for Dream Island) [U] | 3D stick with a big round head; floating hands; spark face, no drawn eyes |
 | | Calcifer (Ghibli) | a match, not a flame body; gold head, charred tip; no mouth |
 | | matchbox mascots (generic) | no printed logo face; class D proportions; spark trail |
-| Tuft | Morelull (Pokemon) | moss in a glass jar, not a mushroom; no cap, no legs as stalks; three dots in the moss |
+| Tuft | Morelull (Pokemon) | a wide glass jar with a lid ring, not a mushroom stalk; lumpy moss that spills over the back of the rim, no smooth cap; three dots in the moss, no eyes |
 | | Bulbasaur (Pokemon) | no plant on an animal back; a jar body; no four legs |
 | | Totoro soot sprites (Ghibli) | pale jar and green moss, not black fuzz; glow dots, no eyes with pupils |
-| Dottle | Volbeat and Illumise (Pokemon) | a soft larva with six tiny legs, no wings, does not stand on two legs; lime glow on the tail tip |
+| Lumbit | Volbeat and Illumise (Pokemon) | a soft larva with six tiny legs, no wings, does not stand on two legs; lime glow on the tail tip |
 | | Caterpie (Pokemon) | no antenna or eye spots; pale body with glow segments; tail curls over the back |
 | | Wormmon (Digimon) | no big eyes, no mouth; glow segments; hooked tail light |
 | Poff | Foongus (Pokemon) | no cap, no ball pattern; a smooth blob with spore sacs on its back; violet glow |
 | | Jigglypuff (Pokemon) | no ears, no tuft, no eyes; violet spore sacs; puff ring on a win |
-| | Kirby (Nintendo) | not pink, no arms, no eyes or mouth; spore sacs on its back |
+| | Shroomish (Pokemon) | not pink, no arms, no eyes or mouth; spore sacs on its back |
 | Glint | Carbink (Pokemon) | tall wedge with one shard on its back, not a rock with gems; light line face |
 | | Diancie (Pokemon) | no crown or body form; a crystal block; no eyes |
 | | crystal golems (generic) | small and short-legged, no arms; one cut-bead chain; light line face |
@@ -401,7 +407,9 @@ class A copy Taper, B Bonkle, C Lug, D Fizz, E Tuft, F (no creature yet; the fir
 }
 ```
 Sound presets (synth, one loudness): `puff`, `tink`, `clank`, `scratch`, `rustle`, `chirp`, `pop`, `chime`, `gutter`,
-`buzz`, `bong`, `fizz`, `hiss`, `creak`, `squeak`, `ring`. A new preset is added in `src/audio/synthAudio.js` in the
+`buzz`, `bong`, `fizz`, `hiss`, `creak`, `squeak`, `ring`, `thud`, `click`, `tap`, `squelch`, `pat`, `tick`, `clink`,
+`pfft`, `bloop`, `donk`, `wilt`, `wheeze`. Tell marks: `ember`, `ring`, `soot`, `spark`, `leaf`, `dot`, `drop`, `gem`.
+Part options: `flat` and `cs` (one colour per cut face, needs `flat`), `feet.legs`, chain `shape: "cut"`. A new preset is added in `src/audio/synthAudio.js` in the
 same WP with the same peak gain.
 
 Worked example (Bonkle, short form; the full parts list is the `bonkle` def in `src/hero/lantern/creatures.js`):
@@ -441,7 +449,7 @@ Glimmet).
 ## 7. Cast, roster, collection and cards
 
 ### 7.1 Size and order
-- Phase C builds 8: the 4 starters, then the factory four (Tuft, Dottle, Poff, Glint).
+- Phase C builds 8: the 4 starters, then the factory four (Tuft, Lumbit, Poff, Glint).
 - Launch target 12 (D-03): 4 more template WPs after T-216, with 3 living creatures (one more Moss, Glowbug and Spore)
   and Crinkle (Paper, class B, signature at the back: a folded paper fin). Rattle (Oil, class F, a wire cage) goes to the
   first update.
@@ -464,7 +472,7 @@ kins 12.3. Contrast on `#05060a` 10.7 : 1 or more.
 | Oil | an oil lamp in a frame | `#f2c2b4` peach | 43 / 23 / 38 | a drop | Lug, Rattle (update) |
 | Strike | a struck spark | `#f4f4f4` white | 26 / 37 / 32 | a spark | Fizz |
 | Moss | glow moss | `#d2d9a6` sage | 20 / 46 / 50 | a sprig | Tuft |
-| Glowbug | a body that glows | `#c6f25c` lime | 22 / 65 / 66 | a dot trail | Dottle |
+| Glowbug | a body that glows | `#c6f25c` lime | 22 / 65 / 66 | a dot trail | Lumbit |
 | Spore | glowing spores | `#c9b0ff` violet | 43 / 37 / 24 | three dots | Poff |
 | Paper | light in folded paper | `#ffbfe6` rose | 49 / 29 / 37 | a fold | Crinkle (launch) |
 | Prism | light split by crystal | `#bfe8ff` ice | 29 / 50 / 21 | a cut gem | Glint |
@@ -483,14 +491,14 @@ Pace model (`progress.js`): about 10 stars in 10 minutes, about 45 stars on day 
 |---|---|---|
 | free | owned from the start | Bonkle, Lug |
 | firstWin | the first match win | Fizz (10 minutes) |
-| road | a Star Road step | Taper at 40 stars (day 1), Dottle at 80 stars (day 3) |
+| road | a Star Road step | Taper at 40 stars (day 1), Lumbit at 80 stars (day 3) |
 | variety | win a match with N different creatures | Glint: 3 creatures (day 2) |
 | daily | N Daily Duel wins, any days, no streak | Poff: 3 wins (day 5) |
 | secret | find a named map secret; a hint ladder shows a first hint after 5 matches on that map, a clearer one after 15 | Tuft: one DEPOT secret (day 7) |
 | rounds | N rounds won with creatures of a kin, only when the player owns 2 or more of that kin | none yet (P-11) |
 | rank | reach a bot rank | none yet |
 Rules: one way per creature; at most 2 of the launch 12 behind secrets; never a rule that needs a kin with one owned
-creature. Road: the hero steps become 40 Taper and 80 Dottle; the old 22 and 65 slots give a cap and a paint moved from
+creature. Road: the hero steps become 40 Taper and 80 Lumbit; the old 22 and 65 slots give a cap and a paint moved from
 later steps; owned items stay owned. One pure function `kindled(state)` in `src/hero/roster.js` decides it; the
 creature card reads it (E-16).
 
@@ -699,6 +707,7 @@ judged, severity.
 | A-10 | Family and glow-up cards (2026-12-19) | a full family card exists only for a family of 2 or more creatures that are all ready; a glow-up card is earned at 10 wins with that creature | T-212 |
 | A-11 | Starter colours (2026-12-20) | the bodies of Bonkle, Lug and Fizz changed so that each is delta E 6 or more from every paint; the table in 2.1 has the new values. Bonkle's face is the ring only | T-206 |
 | A-12 | Hit and knockout sounds (2026-12-20) | the shared hit and knockout blows stay, with the voice of the creature right after them (0.08 s and 0.30 s), so a hit is always clear | T-206 |
+| A-13 | Lumbit (2026-12-21) | the creature with id `dottle` shows the name Lumbit, because Dottle is one letter from Dottler (a known bug creature). The id stays, so saves do not change | T-210 |
 
 ## 12. Critique log (round 1, 69 points)
 | Id | Point (short) | Verdict | How |

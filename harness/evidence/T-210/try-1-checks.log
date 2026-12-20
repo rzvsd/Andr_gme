@@ -1,0 +1,46 @@
+# T-210 try 1 checks (2026-12-20)
+
+## node harness/evidence/T-210/check.mjs (red at try 0)
+PASS  tuft has a def: "E/top/drift"
+PASS  dottle has a def: "D/back/boing"
+PASS  poff has a def: "B/back/snap"
+PASS  glint has a def: "A/back/slab"
+PASS  8 creatures, all ready: []
+PASS  8 uniqueness keys: ["A/top/drift","B/top/boing","C/top/slab","D/top/snap","E/top/drift","D/back/boing","B/back/snap","A/back/slab"]
+PASS  joke shapes: []
+PASS  8 tell marks: ["ember","ring","soot","spark","leaf","dot","drop","gem"]
+PASS  a sound for every preset; missing: []
+PASS  8 shot sounds, no landing sounds like a shot: [["taper","puff","tap"],["bonkle","tink","bong"],["lug","clank","thud"],["fizz","scratch","click"],["tuft","rustle","tap"],["dottle","chirp","click"],["poff","pop","squelch"],["glint","chime","thud"]]
+0 failed
+
+## tell mark ink and line length, against the plain ripple (r, mark, length ratio, drawn area ratio)
+4 ring len 1.000 area 1.000
+4 ember len 1.000 area 0.935
+4 soot len 1.001 area 0.943
+4 spark len 0.991 area 0.915
+4 leaf len 1.002 area 0.953
+4 dot len 0.999 area 1.010
+4 drop len 0.999 area 0.968
+4 gem len 1.000 area 0.890
+10 ring len 1.000 area 1.000
+10 ember len 1.000 area 0.970
+10 soot len 1.001 area 0.965
+10 spark len 0.991 area 0.968
+10 leaf len 1.002 area 0.977
+10 dot len 0.999 area 1.000
+10 drop len 0.999 area 1.000
+10 gem len 1.000 area 0.931
+
+## npx vitest run (full suite)
+ Test Files  23 passed (23)
+      Tests  651 passed (651)
+
+## vite build (into a scratch folder, not dist/)
+✓ built in 23.30s
+exit 0
+
+## node harness/evidence/T-210/browser.mjs
+dev page red readouts: 0
+voice loudness, loudest 50 ms (dB): see measures.json sounds; spread of the creature voices:
+-21 to -18.6 = 2.4 dB
+match, dark: tuft lands -> voice tuft, face/body 2.5; dottle lands -> voice dottle, face/body 2.21; console errors: []

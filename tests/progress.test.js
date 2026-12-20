@@ -382,6 +382,7 @@ describe("save version 2", () => {
       cards: [...createProgress().cards, ...[2, 3, 4, 5, 6].map((n) => `moment.rank${n}`)],
     });
     expect(normalizeProgress({ equipped: { hero: "constructor" } }).equipped.hero).toBe("bonkle");
+    expect(normalizeProgress({ version: 2, equipped: { hero: "glint" } }).equipped.hero).toBe("bonkle"); // not earned yet
     expect(normalizeProgress({ heroWins: { lug: "two", fizz: 0, taper: 4 } }).heroWins).toEqual({ taper: 4 });
     expect(recordMatch(s, win(), DAY).state).toMatchObject({ wins: 1, heroWins: { bonkle: 1 } });
     expect(kindled(normalizeProgress({ heroWins: { junk: 1, foo: 2, bar: 3 } }))).not.toContain("glint");

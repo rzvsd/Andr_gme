@@ -1,0 +1,22 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m68 tests[22m[2m)[22m[33m 7322[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps every text of every card at 11 px or more and inside the card, on both sides [33m397[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of tuft inside the glass of the opened card [33m447[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of dottle inside the glass of the opened card [33m627[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of taper inside the gold edge, alone and beside every prop [33m593[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of bonkle inside the gold edge, alone and beside every prop [33m656[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of lug inside the gold edge, alone and beside every prop [33m560[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of fizz inside the gold edge, alone and beside every prop [33m592[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of tuft inside the gold edge, alone and beside every prop [33m558[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of dottle inside the gold edge, alone and beside every prop [33m472[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of poff inside the gold edge, alone and beside every prop [33m435[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of glint inside the gold edge, alone and beside every prop [33m317[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m68 passed[39m[22m[90m (68)[39m
+[2m   Start at [22m 22:35:51
+[2m   Duration [22m 9.27s[2m (transform 400ms, setup 0ms, collect 746ms, tests 7.32s, environment 0ms, prepare 241ms)[22m
+
+exit 0

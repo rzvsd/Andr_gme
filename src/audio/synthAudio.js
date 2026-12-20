@@ -395,33 +395,49 @@ export function playSfxClock(ctx, dest) {
 
 // Creature voices (DDC 6, names in creatures.js `sounds`): short, and all at one peak gain, so a creature is never easier
 // to hear than another. The layers of a preset sound together and their gains add up to VOICE_PEAK. `boost` gives back
-// what the filter of a noise takes away. `wait` (s) lets a voice start after another sound.
+// what the filter of a noise takes away, or what a short or soft tone lacks, so the loudest 50 ms of every voice lie
+// inside 3 dB (harness/evidence/T-210). `wait` (s) lets a voice start after another sound.
 export const VOICE_PEAK = 0.4;
 const voice = (...layers) => (ctx, dest, wait = 0) => {
   const t = ctx.currentTime + wait;
   for (const { part, boost, filter, ...layer } of layers) {
     const sound = { ...layer, t, gain: part * VOICE_PEAK };
-    if (!filter) tone(ctx, dest, sound);
-    else {
-      const lift = ctx.createGain();
-      lift.gain.value = boost;
-      lift.connect(dest);
-      noise(ctx, lift, { ...sound, type: filter });
-    }
+    const lift = ctx.createGain();
+    lift.gain.value = boost ?? 1;
+    lift.connect(dest);
+    if (!filter) tone(ctx, lift, sound);
+    else noise(ctx, lift, { ...sound, type: filter });
   }
 };
 const VOICES = {
-  puff: voice({ part: 1, boost: 2.8, filter: "bandpass", from: 900, to: 380, q: 0.8, dur: 0.16 }),
-  gutter: voice({ part: 0.6, boost: 4.2, filter: "lowpass", from: 900, to: 160, dur: 0.2 }, { part: 0.4, type: "triangle", from: 190, to: 90, dur: 0.18 }),
-  pop: voice({ part: 0.7, from: 260, to: 120, dur: 0.12 }, { part: 0.3, boost: 3, filter: "lowpass", from: 1400, to: 400, dur: 0.05 }),
+  puff: voice({ part: 1, boost: 3.6, filter: "bandpass", from: 900, to: 380, q: 0.8, dur: 0.16 }),
+  gutter: voice({ part: 0.6, boost: 4.8, filter: "lowpass", from: 900, to: 160, dur: 0.2 }, { part: 0.4, type: "triangle", from: 190, to: 90, dur: 0.18 }),
+  pop: voice({ part: 0.7, boost: 1.2, from: 260, to: 120, dur: 0.12 }, { part: 0.3, boost: 3.6, filter: "lowpass", from: 1400, to: 400, dur: 0.05 }),
   hiss: voice({ part: 1, boost: 0.65, filter: "highpass", from: 4200, to: 6500, dur: 0.4 }),
   tink: voice({ part: 0.7, from: 2500, to: 2420, dur: 0.16 }, { part: 0.3, from: 4100, to: 4000, dur: 0.09 }),
-  buzz: voice({ part: 0.7, type: "sawtooth", from: 118, to: 62, dur: 0.3 }, { part: 0.3, type: "square", from: 236, to: 124, dur: 0.24 }),
-  bong: voice({ part: 0.7, from: 196, to: 174, dur: 0.24 }, { part: 0.3, type: "triangle", from: 415, to: 370, dur: 0.18 }),
-  clank: voice({ part: 0.45, type: "square", from: 620, to: 560, dur: 0.16 }, { part: 0.3, type: "triangle", from: 1490, to: 1430, dur: 0.22 }, { part: 0.25, boost: 1.3, filter: "highpass", from: 2600, dur: 0.04 }),
-  creak: voice({ part: 0.7, type: "sawtooth", from: 150, to: 330, dur: 0.38, attack: 0.04, curve: "lin" }, { part: 0.3, boost: 2.5, filter: "bandpass", from: 700, to: 1500, q: 2, dur: 0.36 }),
-  scratch: voice({ part: 1, boost: 2.4, filter: "bandpass", from: 2200, to: 5200, q: 0.9, dur: 0.12 }),
+  buzz: voice({ part: 0.7, boost: 1.2, type: "sawtooth", from: 118, to: 62, dur: 0.3 }, { part: 0.3, boost: 1.2, type: "square", from: 236, to: 124, dur: 0.24 }),
+  bong: voice({ part: 0.7, boost: 0.88, from: 196, to: 174, dur: 0.24 }, { part: 0.3, boost: 0.88, type: "triangle", from: 415, to: 370, dur: 0.18 }),
+  clank: voice({ part: 0.45, boost: 1.1, type: "square", from: 620, to: 560, dur: 0.16 }, { part: 0.3, type: "triangle", from: 1490, to: 1430, dur: 0.22 }, { part: 0.25, boost: 1.3, filter: "highpass", from: 2600, dur: 0.04 }),
+  creak: voice({ part: 0.7, boost: 0.8, type: "sawtooth", from: 150, to: 330, dur: 0.38, attack: 0.04, curve: "lin" }, { part: 0.3, boost: 2, filter: "bandpass", from: 700, to: 1500, q: 2, dur: 0.36 }),
+  scratch: voice({ part: 1, boost: 2.8, filter: "bandpass", from: 2200, to: 5200, q: 0.9, dur: 0.12 }),
   fizz: voice({ part: 1, boost: 1.7, filter: "bandpass", from: 5200, to: 3400, q: 1.4, dur: 0.26 }),
+  rustle: voice({ part: 0.55, boost: 4.6, filter: "bandpass", from: 1500, to: 3400, q: 0.7, dur: 0.15 }, { part: 0.45, boost: 4.6, filter: "lowpass", from: 700, to: 300, dur: 0.11 }),
+  chirp: voice({ part: 0.75, from: 1500, to: 3300, dur: 0.12, attack: 0.012 }, { part: 0.25, type: "triangle", from: 3000, to: 2300, dur: 0.16 }),
+  chime: voice({ part: 0.5, from: 1318, to: 1316, dur: 0.34 }, { part: 0.3, from: 1976, to: 1973, dur: 0.28 }, { part: 0.2, from: 3520, to: 3515, dur: 0.18 }),
+  ring: voice({ part: 0.6, from: 1760, to: 1640, dur: 0.22 }, { part: 0.4, from: 2793, to: 2620, dur: 0.14 }),
+  squeak: voice({ part: 0.7, type: "triangle", from: 900, to: 1750, dur: 0.13, attack: 0.01 }, { part: 0.3, from: 1800, to: 900, dur: 0.18 }),
+  squelch: voice({ part: 0.6, boost: 1.2, from: 340, to: 95, dur: 0.15 }, { part: 0.4, boost: 3.6, filter: "lowpass", from: 500, to: 1600, q: 4, dur: 0.12 }),
+  thud: voice({ part: 0.75, from: 120, to: 44, dur: 0.18 }, { part: 0.25, boost: 4, filter: "lowpass", from: 420, to: 90, dur: 0.08 }),
+  click: voice({ part: 0.6, boost: 1.6, type: "square", from: 1250, to: 880, dur: 0.06 }, { part: 0.4, boost: 4, filter: "bandpass", from: 3200, q: 1.5, dur: 0.03 }),
+  tap: voice({ part: 0.7, boost: 1.5, type: "triangle", from: 520, to: 300, dur: 0.1 }, { part: 0.3, boost: 4, filter: "lowpass", from: 1800, to: 500, dur: 0.04 }),
+  pat: voice({ part: 0.55, boost: 1.5, from: 210, to: 130, dur: 0.1 }, { part: 0.45, boost: 4.6, filter: "lowpass", from: 800, to: 260, dur: 0.08 }),
+  tick: voice({ part: 0.65, boost: 2.3, type: "triangle", from: 2100, to: 1700, dur: 0.05 }, { part: 0.35, boost: 4.6, filter: "bandpass", from: 5600, q: 2, dur: 0.025 }),
+  clink: voice({ part: 0.6, boost: 1.15, from: 3150, to: 3110, dur: 0.12 }, { part: 0.4, boost: 1.4, from: 170, to: 80, dur: 0.07 }),
+  pfft: voice({ part: 0.7, boost: 4, filter: "bandpass", from: 2600, to: 1100, q: 1.1, dur: 0.1 }, { part: 0.3, boost: 1.8, type: "triangle", from: 420, to: 230, dur: 0.08 }),
+  bloop: voice({ part: 0.6, boost: 1.75, type: "triangle", from: 140, to: 290, dur: 0.11 }, { part: 0.4, boost: 4.4, filter: "lowpass", from: 700, to: 200, dur: 0.06 }),
+  donk: voice({ part: 0.5, boost: 1.3, type: "square", from: 230, to: 205, dur: 0.09 }, { part: 0.3, boost: 1.1, type: "triangle", from: 690, to: 660, dur: 0.14 }, { part: 0.2, boost: 3.3, filter: "bandpass", from: 1300, q: 3, dur: 0.03 }),
+  wilt: voice({ part: 0.7, boost: 0.74, from: 1800, to: 260, dur: 0.34 }, { part: 0.3, boost: 0.74, type: "triangle", from: 900, to: 130, dur: 0.3 }),
+  wheeze: voice({ part: 0.7, boost: 2.5, filter: "bandpass", from: 1400, to: 250, q: 0.9, dur: 0.45 }, { part: 0.3, boost: 1.25, type: "triangle", from: 300, to: 90, dur: 0.4 }),
 };
 
 export const SFX = Object.freeze({

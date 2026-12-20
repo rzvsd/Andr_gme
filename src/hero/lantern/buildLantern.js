@@ -43,6 +43,7 @@ export const shared = Object.freeze({
   gradient: markShared(makeGradient()),
   bead: markShared(new THREE.SphereGeometry(1, 10, 8)),
   ring: markShared(new THREE.TorusGeometry(1, 0.28, 6, 14)),
+  cut: markShared(new THREE.OctahedronGeometry(1.15)),
 });
 
 // Live rigs per shared resource. `dispose()` on a shared resource only makes every renderer drop its copy and its
@@ -123,9 +124,11 @@ function primitive(part) {
 }
 
 // One part in group-local space: position, normal, colour, paint flag (1 = body colour, repaintable).
-function partGeometry(part, hex, pivot, paint) {
+// `facets` (a flat part): [hex, paint] per cut face, used in turn.
+function partGeometry(part, hex, pivot, paint, facets) {
   let g = primitive(part);
   if (g.index) g = g.toNonIndexed();
+  if (part.flat) g.computeVertexNormals(); // no shared corners, so every face gets its own normal
   for (const name of Object.keys(g.attributes)) if (name !== "position" && name !== "normal") g.deleteAttribute(name);
   const sc = part.sc ?? [1, 1, 1];
   const r = part.r ?? [0, 0, 0];
@@ -133,16 +136,21 @@ function partGeometry(part, hex, pivot, paint) {
   tmpM.compose(tmpP.set(p[0], p[1], p[2]), tmpQ.setFromEuler(tmpE.set(r[0], r[1], r[2])), tmpS.set(sc[0], sc[1], sc[2]));
   g.applyMatrix4(tmpM);
   g.translate(-pivot[0], -pivot[1], -pivot[2]);
-  tmpC.set(hex);
   const n = g.attributes.position.count;
   const colors = new Float32Array(n * 3);
+  const paints = new Float32Array(n);
+  const normal = g.attributes.normal;
+  let face = -1;
   for (let i = 0; i < n; i += 1) {
-    colors[i * 3] = tmpC.r;
-    colors[i * 3 + 1] = tmpC.g;
-    colors[i * 3 + 2] = tmpC.b;
+    if (!i || (facets && tmpP.fromBufferAttribute(normal, i).distanceTo(tmpS.fromBufferAttribute(normal, i - 1)) > 1e-3)) {
+      face += 1;
+      tmpC.set(facets ? facets[face % facets.length][0] : hex);
+    }
+    tmpC.toArray(colors, i * 3);
+    paints[i] = (facets ? facets[face % facets.length][1] : paint) ? 1 : 0;
   }
   g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  g.setAttribute("paint", new THREE.Float32BufferAttribute(new Float32Array(n).fill(paint ? 1 : 0), 1));
+  g.setAttribute("paint", new THREE.Float32BufferAttribute(paints, 1));
   return g;
 }
 
@@ -152,20 +160,41 @@ function merge(pieces) {
   return geo;
 }
 
+// The hull grows along one normal per corner. Every face direction counts once, whatever its size: by area the top of a
+// flat box would win, and the box would get no rim at its sides.
 function hullGeometry(geo) {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", geo.attributes.position.clone());
   const welded = mergeVertices(g, 1e-3);
   g.dispose();
-  welded.computeVertexNormals();
+  const { index, attributes: { position } } = welded;
+  const sum = new Float32Array(position.count * 3);
+  const ways = Array.from({ length: position.count }, () => []); // the face directions met at each corner
+  const at = [tmpP, tmpS, new THREE.Vector3()];
+  for (let i = 0; i < index.count; i += 3) {
+    for (let k = 0; k < 3; k += 1) at[k].fromBufferAttribute(position, index.getX(i + k));
+    at[2].sub(at[1]);
+    at[0].sub(at[1]);
+    const n = at[2].cross(at[0]);
+    if (n.lengthSq() < 1e-14) continue; // the weld closed this face
+    n.normalize();
+    for (let k = 0; k < 3; k += 1) {
+      const v = index.getX(i + k);
+      if (ways[v].some((w) => w.dot(n) > 0.999)) continue;
+      ways[v].push(n.clone());
+      for (let a = 0; a < 3; a += 1) sum[v * 3 + a] += n.getComponent(a);
+    }
+  }
+  welded.setAttribute("normal", new THREE.BufferAttribute(sum, 3));
+  welded.normalizeNormals();
   return welded;
 }
 
 function footGeometry(feet, colors) {
   const paint = feet.c === "body";
-  if (feet.box) return partGeometry({ prim: "box", d: feet.box, p: [0, feet.box[1] / 2, 0] }, colors[feet.c], [0, 0, 0], paint);
-  const sc = feet.sc ?? [1, 1, 1];
-  return partGeometry({ prim: "sphere", d: [feet.r], sc, p: [0, feet.r * sc[1], 0] }, colors[feet.c], [0, 0, 0], paint);
+  const part = feet.box ? { prim: "box", d: feet.box } : { prim: "sphere", d: [feet.r], sc: feet.sc ?? [1, 1, 1] };
+  const y = feet.box ? feet.box[1] / 2 : feet.r * part.sc[1];
+  return merge((feet.legs ?? [0]).map((x) => partGeometry({ ...part, p: [x, y, 0] }, colors[feet.c], [0, 0, 0], paint)));
 }
 
 const isGlow = (part) => part.role === "face" || String(part.c).startsWith("light");
@@ -229,7 +258,8 @@ function buildGeometrySet(def) {
       const isExtra = extra.has(part.id);
       const key = `${part.role}|${glow ? "glow" : "solid"}|${isExtra ? 1 : 0}`;
       if (!buckets.has(key)) buckets.set(key, { role: part.role, glow, extra: isExtra, pieces: [] });
-      buckets.get(key).pieces.push(partGeometry(part, def.colors[part.c], pivot, part.c === "body"));
+      const facets = part.cs?.map((c) => [def.colors[c], c === "body"]);
+      buckets.get(key).pieces.push(partGeometry(part, def.colors[part.c], pivot, part.c === "body", facets));
       if (gd.hull && !glow && !isExtra) hullPieces.push(partGeometry(part, def.colors[part.c], pivot, false));
     }
     for (const b of buckets.values()) meshes.push({ group: name, role: b.role, glow: b.glow, extra: b.extra, geo: merge(b.pieces) });
@@ -453,7 +483,7 @@ export function buildLantern(def) {
     owned.push(mat);
     if (!cd.light) chainToons.push(mat);
     const count = strands.length * perStrand;
-    const mesh = new THREE.InstancedMesh(cd.shape === "ring" ? shared.ring : shared.bead, mat, count);
+    const mesh = new THREE.InstancedMesh(shared[cd.shape] ?? shared.bead, mat, count);
     mesh.name = `${def.id}-chain${ci}`;
     mesh.frustumCulled = false;
     mesh.userData.role = "trailing";

@@ -1,0 +1,202 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mMusicManager synth loops[2m > [22mstarts bgm_menu then bgm_battle on scene switches
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mMusicManager synth loops[2m > [22mstops the loop when disabled and restarts it when re-enabled
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mMusicManager synth loops[2m > [22mwaits for unlock before starting and scales pause gain to half
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mAudioManager synth SFX[2m > [22mplays bullet_fired only after unlock and not when disabled
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mmenu sound family (A-17)[2m > [22mmaps confirm and back sources and leaves the rest to the tick
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mcreature voices (T-206)[2m > [22mhas a sound for every preset of every creature: layers add to VOICE_PEAK before the boost, boosts in range
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mcreature voices (T-206)[2m > [22ma landing never sounds like a shot, a hit or another creature's landing
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mcreature voices (T-206)[2m > [22mthe voice after a blow tells who was hit: no two creatures share a hit sound
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mcreature voices (T-206)[2m > [22mthe voice after the kill blow tells who fell: no two creatures share a knockout sound
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mcreature voices (T-206)[2m > [22ma creature sounds like itself; a hit and a knockout add its voice to the shared blow; other fighters keep theirs
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mcreature voices (T-206)[2m > [22mthe voice of a hit starts after the blow
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mexposes the four hero-lab fighters
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mpersists and restores the selected character key as a creature id
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mmaps a stored old key to its creature, for P1 and P2
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mfinds the old sheet of a starter creature until the old sheets go
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mgives P2 a different default fighter than P1 and persists P2's own pick separately
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mfalls back to the default for a key from the retired fruit roster
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mbuilds a data URL sprite sheet for any roster entry
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mcan pick a random roster entry that excludes the selected character
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mlists the four starters, then the factory four, each once
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mgives every entry one earn rule, the same as its creature def
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mkindles exactly one creature per rule, at the value and not before
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mkeeps an owned creature and does not change the state
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mmaps old hero ids once and leaves every other id alone
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mcreature roster[2m > [22mpicks the bot by rank: starters for the first two ranks, then any creature that can be drawn
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mkeeps every tap target to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mmakes PLAY the biggest button
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hero tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hat tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the palette tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mputs 30 creatures on 3 pages, each with the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mlists every creature that can be drawn, and no other
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mturns the pages by tap at 891 x 411 and goes round
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mturns the pages by tap at 844 x 390 and goes round
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mopens on the page of the creature in use
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mshows the wins with each creature and the earn rule of a locked one
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mkeeps the name of a locked item readable on a normal and on a tapped tile
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mdrops the preview when the page turns
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mmarks a creature as seen when its rule is met but the save does not list it, and no creature that cannot be drawn
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mputs a cap and a paint on any creature
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the hexes of the direction doc
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the paints apart from each other and from the accent and team colours
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the selection ring 3 : 1 against every paint and every own body colour
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 0 new cards, creature: false
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 1 new cards, creature: false
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 1 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 4 new cards, creature: false
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 4 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 5 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 9 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mfollows the timeline: slide 250, light 300, turn 300, settle 150, step 500, win 500
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mwith reduceFlashing only fades in, in 400 ms, with no light-up, no turn and no way
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mplays with 0, 1 and 4 new cards at 891 x 411 and keeps every text in the design box
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mplays with 0, 1 and 4 new cards at 844 x 390 and keeps every text in the design box
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mstarts the rematch at any point of the moment
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mtakes the new creature out of the card, then onto the stage, where it wins; a tap on the card goes to the end
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mhas no guest and no PLAY IT for a card that is not a creature, also not for a glow-up
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mequips the new creature for the rematch with PLAY IT
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22msays NOT SAVED when the phone refuses the match, and shows nothing as won
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mkeeps the unlock panel when an item comes without a card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mopens the book from a small card, and without a book puts that card in the big place
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mopens the book from +N, and without a book shows the next small cards
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mkeeps the guest and its PLAY IT dark after a lost match, and names no item twice
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mdims the pictures of the cards, not their text[33m 347[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mmakes one picture a frame before the moment starts, and none in it[33m 333[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mnames the unearned card that is nearest to its end, in a line that fits
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 48 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 88 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 225 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 264 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps every text of every card at 11 px or more and inside the card, on both sides[33m 1086[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mshows the name and the family on the front, the bio, wins and date on the detail side
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mshows an unlit card with its one rule, the count, MET and the hints it has earned
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis lit as soon as the creature is, also when the save does not list the card yet
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mgives a creature without a def no bio and no tint of another creature
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mhas one brass frame, and the gold edge only on a lit GOLD or GLOW card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mmoves the light of an opened GLOW card slowly, and not at all with reduceFlashing
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22masks the hero layer for a still in whole px, with the prop beside the creature only for that call
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of taper inside the glass of the opened card[33m 731[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of bonkle inside the glass of the opened card[33m 926[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of lug inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of fizz inside the glass of the opened card[33m 600[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of tuft inside the glass of the opened card[33m 1236[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of dottle inside the glass of the opened card[33m 2961[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of poff inside the glass of the opened card[33m 1471[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of glint inside the glass of the opened card[33m 786[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of taper inside the gold edge, alone and beside every prop[33m 2558[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of bonkle inside the gold edge, alone and beside every prop[33m 1411[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of lug inside the gold edge, alone and beside every prop[33m 1317[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of fizz inside the gold edge, alone and beside every prop[33m 1130[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of tuft inside the gold edge, alone and beside every prop[33m 1175[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of dottle inside the gold edge, alone and beside every prop[33m 1206[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of poff inside the gold edge, alone and beside every prop[33m 849[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of glint inside the gold edge, alone and beside every prop[33m 722[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mhas one prop per id of the card table, of creature size and cheap to draw[33m 311[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps 24 stills and 24 MB at most, drops the oldest and closes it, and takes an error once
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mmaps creature ids, old hero ids and looks to creature defs; an unknown id gives Bonkle
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mnames every creature of the roster
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mreports unavailable without a DOM and renders nothing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mkeeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets[33m 1069[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mfrees a rig on every swap, after the draw that shows the new one, and all of them on clear
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 50 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 60 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 90 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 120 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 144 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msets the rim of every actor right before each draw, from the px per unit of that draw
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mputs the feet at the given screen point, wears the cap and the paint, and dims all of it without drift
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mplays the win once per rise of the flag, also when it rises in a frame without a tick[33m 320[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mpasses the reduce flashing setting of each frame on to the motion
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msnapshot draws the still alone, gives its bitmap, and puts the live picture back
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mbuilds every creature inside the phone budget, also with a cap and the glow-up on[33m 530[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mputs every face light within 0.15 u of the shared muzzle height, and def.face inside the built lights
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mshows every creature's kin tint from the camera in both teams[33m 2932[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps the team band off a tint accent bead when the bead count allows it
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfollows the template: enums, roles, unique part ids, kin tint from the tokens
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps the uniqueness key (body class, signature side, personality) and 6 per class at most
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps each body apart from every paint and team colour, pale, and 7 : 1 in its own glow (DDC 2.1, A-5)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdraws the team rim round the outline only: no hull on the door of Lug or the shine of Bonkle[33m 437[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mtell marks differ in shape only: the same length of line inside the same ripple
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mtell marks keep their ink when small: lines that cross would leave less than the plain ripple[33m 2900[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mgrows the team rim of every hull to the side: a flat box gets as much rim at its sides as on top[33m 861[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdispose fires for every resource the rig owns and never for a shared one[33m 420[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfrees cached geometry only when the last rig of a creature goes
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfrees a shared resource when the last rig that uses it goes; with no rig left, at the next build
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mtwo Bonkles: a reveal on one leaves the other's emissive at 0
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mmeasureRig leaves the rig and the renderer as it found them (stub renderer)[33m 881[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps hidden parts hidden after setCap and setGlowUp, and ignores setters after dispose
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mmirrors the chain rest pose with setFacing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mnames the problem for a missing def or an unknown group
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdims the own face in the dark, paints only the shell, and hides glow-up parts until on
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'taper', never its chains[33m 417[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'bonkle', never its chains[33m 525[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'lug', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'fizz', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'tuft', never its chains[33m 371[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'dottle', never its chains[33m 497[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'poff', never its chains[33m 371[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'glint', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern measure helpers (DDC 2.2)[2m > [22mcomputes contrast, median, mask boxes and IoU
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mrigStateOf fills and returns the given object and never writes to the fighter
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22monly reads the state and returns one readout object
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'taper' shows the eight moments, and a respawn puts the rig back at rest[33m 316[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'bonkle' shows the eight moments, and a respawn puts the rig back at rest[33m 384[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'lug' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'fizz' shows the eight moments, and a respawn puts the rig back at rest[33m 351[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'tuft' shows the eight moments, and a respawn puts the rig back at rest[33m 406[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'dottle' shows the eight moments, and a respawn puts the rig back at rest[33m 476[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'poff' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'glint' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22ma respawn ends a win too: the winner of a round starts the next one at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22masks for dust in the tick of a shot and of a loud landing, and in no other tick[33m 389[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mblends between two ticks with alpha
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mkeeps the jump, landing and recoil numbers of each personality
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mkeeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks[33m 794[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mstops the squash at 0.75 and 1.25 when a shot meets a landing or a jump
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mmakes every pair of personalities differ by 3 px or more in two of lean, recoil, trail and hit[33m 701[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'taper' inside the hit box + 4 px and never in the floor[33m 887[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'bonkle' inside the hit box + 4 px and never in the floor[33m 1113[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'lug' inside the hit box + 4 px and never in the floor[33m 548[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'fizz' inside the hit box + 4 px and never in the floor[33m 860[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'tuft' inside the hit box + 4 px and never in the floor[33m 776[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'dottle' inside the hit box + 4 px and never in the floor[33m 953[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'poff' inside the hit box + 4 px and never in the floor[33m 766[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'glint' inside the hit box + 4 px and never in the floor
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22msteps visibly on a run: 1.5 px or more of body bob or bare foot travel, and Lug keeps a lean of 0[33m 426[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mleans away from a shot from behind, also while it brakes or turns hard[33m 301[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mleans the way the world says the shot flies, also when a wall stops the run in the same tick
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mstands at rest before the first step, and a step of 0 seconds changes nothing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mreset puts the rest pose back at once, with the lights down
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mtakes the trail along when the fighter is put in a new place
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mputs the front hand at the shared muzzle in the shot tick, also right after a turn or in a win[33m 375[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22msquints for 8 ticks on a shot and opens wide on a win of 1.6 s or less[33m 475[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mBonkle lands the last bounce of its light show: the body never drops more than 0.02 u in a tick at the end
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mknocks out on the spot (6 px or less), on the floor, with one blink after it settles[33m 784[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mleaves pale smoke in a knockout and gives the trail its colours back after it
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mpuffs a closed smoke ring that is wider than tall, with a hole in it
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mnever flashes a light more than 3 times in a second[33m 1670[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mflares in the shot tick, holds while revealed and fades in 6 ticks[33m 338[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'taper': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 698[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'bonkle': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 656[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'lug': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 484[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'fizz': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 561[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'tuft': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 683[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'dottle': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 618[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'poff': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 564[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'glint': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 330[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mfollows the setting when it changes in a match
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mplays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed[33m 1661[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mgives small seeds different first and second quirks, and the breathing does not pop around a quirk[33m 305[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mBonkle taps its own glass twice with the front hand, and the body answers each tap
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22muses every joke shape at most twice, and never twice in one kin or body class
+
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m192 passed[39m[22m[90m (192)[39m
+[2m   Start at [22m 23:53:48
+[2m   Duration [22m 41.19s[2m (transform 1.74s, setup 0ms, collect 3.50s, tests 60.96s, environment 2ms, prepare 1.79s)[22m
+
+exit 0

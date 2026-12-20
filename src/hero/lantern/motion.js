@@ -102,7 +102,7 @@ function land(s, force) {
   s.landT = LAND_TICKS;
 }
 
-// --- jokes (DDC 4.2, 6.1 to 6.4) ------------------------------------------------------------------
+// --- jokes (DDC 4.2, 6.1 to 6.5) ------------------------------------------------------------------
 // One entry per id in the defs. `shape` is what the player reads; at most 2 creatures share one per table, and
 // a creature never shares one with its kin or its body class (jokeShapeProblems). `run(s, t, T)` poses the
 // skeleton groups (s.g, already at rest) and the joke channels of `s` (clearJoke lists them); t is in seconds,
@@ -164,6 +164,66 @@ export const JOKES = Object.freeze({
         if (spark > 0) s.g.sparks.position.set(0.6, 0.37, 0.6);
       },
     },
+    // the moss takes a breath, puffs up to twice its size over the jar and settles with a shiver
+    crownPuff: {
+      shape: "stretches",
+      run(s, t, T) {
+        const dip = bump(t, 0, 0.35);
+        const puff = smooth(t, 0.25, 0.5) * (1 - smooth(t, T - 0.5, T - 0.1));
+        const g = s.g.crown;
+        s.glow = t >= 0.25;
+        s.sit = 1 - 0.1 * dip + 0.04 * puff;
+        g.scale.x *= 1 + 0.06 * dip + 0.16 * puff;
+        g.scale.z *= 1 + 0.16 * puff;
+        g.scale.y *= 1 - 0.14 * dip + 0.42 * puff;
+        g.rotation.z = 0.07 * Math.sin(t * TAU * 2) * puff;
+      },
+    },
+    // three steps to the left, three to the right, with the tail light waving over the head
+    wiggleDance: {
+      shape: "light show",
+      run(s, t, T) {
+        const on = smooth(t, 0, 0.2) * (1 - smooth(t, T - 0.25, T));
+        const beat = Math.sin(t * TAU * 1.25);
+        s.glow = true;
+        if (!s.reduce) s.mul = 1 - 0.3 * on * (0.5 - 0.5 * Math.cos(t * TAU * 1.25)); // with the beat, never dark
+        s.lift = 0.07 * on * Math.abs(Math.cos(t * TAU * 1.25));
+        s.tilt = 0.12 * on * beat;
+        s.yaw = 0.35 * on * beat;
+        s.g.tail.rotation.z = -0.3 * on * beat;
+        s.g.head.rotation.z = 0.16 * on * beat;
+      },
+    },
+    // holds its breath, then pops a ring of spores out of the puff hole; the ring hangs and comes home
+    sporeRing: {
+      shape: "pops",
+      run(s, t, T) {
+        const full = smooth(t, 0, 0.4) * (1 - smooth(t, 0.42, 0.48));
+        const g = s.g.sacs;
+        s.glow = t >= 0.42;
+        s.spores = true;
+        s.smoke = 0.8 * smooth(t, 0.42, 0.75) * (1 - smooth(t, T - 0.45, T - 0.05));
+        s.sit = 1 + 0.12 * full - 0.16 * bump(t, 0.42, 0.75) + 0.05 * bump(t, 0.75, 0.95);
+        g.scale.multiplyScalar(1 + 0.16 * full - 0.12 * bump(t, 0.42, 0.8));
+      },
+    },
+    // sets itself down with a thud and throws a fan of pale colours on the floor; the fan opens and closes slowly
+    colourFan: {
+      shape: "thud",
+      run(s, t, T) {
+        s.lift = 0.24 * smooth(t, 0, 0.28) * (1 - smooth(t, 0.38, 0.48));
+        if (t >= 0.48 && !s.fired) {
+          s.fired = true;
+          land(s, 1);
+          s.out.dust = s.p.dust;
+        }
+        s.glow = t >= 0.48;
+        const open = smooth(t, 0.55, 0.95) * (1 - smooth(t, T - 0.4, T - 0.05));
+        const g = s.g.fan; // folded at a twelfth of its size inside the block
+        g.position.z += 0.5 * Math.min(1, open * 8);
+        g.scale.set(1 + 11 * open, 1 + 9 * Math.min(1, open * 3), 1);
+      },
+    },
   },
   ko: {
     // the flame shrinks to an ember, the taper lies down in its holder, one smoke wisp
@@ -220,6 +280,75 @@ export const JOKES = Object.freeze({
         if (t > 0.5) s.shape = "squint";
       },
     },
+    // the moss goes limp and hangs down over the jar like a wet hat
+    mossDroop: {
+      shape: "droops",
+      settle: 0.8,
+      run(s, t) {
+        const g = s.g.crown;
+        const down = smooth(t, 0.05, 0.6);
+        g.position.y -= 0.46 * down - 0.05 * bump(t, 0.6, 0.8);
+        g.position.x += 0.03 * Math.sin(t * 22) * bump(t, 0, 0.6) * (s.reduce ? 0.3 : 1);
+        g.scale.x *= 1 + 0.1 * down;
+        g.scale.y *= 1 - 0.2 * down;
+        g.rotation.z = -0.1 * down;
+        s.sit = 1 - 0.08 * down;
+        s.fold = down;
+        s.g.hands.position.y -= 0.75 * smooth(t, 0.3, 0.75);
+        s.g.hands.position.x -= 0.1 * smooth(t, 0.3, 0.75);
+      },
+    },
+    // tucks its head in and rolls its tail over the top: a ball that rocks and lies still
+    curlUp: {
+      shape: "curls into a ball",
+      settle: 0.9,
+      run(s, t) {
+        const curl = smooth(t, 0.05, 0.45);
+        s.g.head.rotation.z = -1.3 * curl;
+        s.g.head.position.x -= 0.16 * curl;
+        s.g.head.position.y -= 0.16 * curl;
+        s.g.tail.rotation.z = -0.95 * curl;
+        s.g.tail.position.x += 0.1 * curl;
+        s.g.tail.position.y -= 0.1 * curl;
+        s.sit = 1 - 0.1 * curl;
+        s.tilt = s.facing * 0.22 * Math.sin((t - 0.45) * 13) * bump(t, 0.45, 0.9) * (s.reduce ? 0.3 : 1);
+        s.g.hands.scale.multiplyScalar(1 - 0.98 * smooth(t, 0.1, 0.4)); // they go into the ball
+        s.g.hands.position.x -= 0.5 * smooth(t, 0.1, 0.4);
+        s.fold = 0.4 * curl;
+        if (t > 0.45) s.shape = "squint";
+      },
+    },
+    // the air goes out: it rattles, sinks and lies as flat as a ball with a hole
+    flatOut: {
+      shape: "folds flat",
+      settle: 1,
+      run(s, t) {
+        const out = smooth(t, 0.1, 0.95);
+        const g = s.g.body;
+        g.scale.y *= 1 - 0.62 * out;
+        g.scale.x *= 1 + 0.12 * out;
+        s.tilt = 0.09 * Math.sin(t * 24) * bump(t, 0.05, 0.95) * (s.reduce ? 0.3 : 1);
+        s.g.hands.position.y -= 0.85 * smooth(t, 0.3, 0.9);
+        s.fold = out;
+      },
+    },
+    // the shard pops off its back, turns over once and sticks in the floor behind it; the block sits down
+    shardPop: {
+      shape: "pops",
+      settle: 0.8,
+      run(s, t) {
+        const g = s.g.shard;
+        const u = clamp(t / 0.62, 0, 1);
+        g.position.x -= 0.42 * u;
+        g.position.y += 1.9 * u * (1 - u) - 0.42 * u * u;
+        g.position.z -= 0.7 * bump(t, 0, 0.62); // it turns behind the block, never through it
+        g.rotation.z = TAU * u + 0.35 * u + 0.12 * Math.sin((t - 0.62) * 40) * bump(t, 0.62, 0.8) * (s.reduce ? 0.3 : 1);
+        s.sit = 1 + 0.05 * bump(t, 0, 0.25) - 0.16 * smooth(t, 0.2, 0.45);
+        s.tilt = s.facing * -0.07 * smooth(t, 0.1, 0.45);
+        s.g.hands.position.y -= 0.45 * smooth(t, 0.25, 0.6);
+        s.fold = u;
+      },
+    },
   },
   // menu and book only; `seconds` is 1.5 or less
   quirk: {
@@ -265,6 +394,53 @@ export const JOKES = Object.freeze({
         const hop = bump(t, 0.05, 0.32) + bump(t, 0.38, 0.65);
         s.lift = 0.13 * hop;
         s.sit = 1 + 0.06 * hop - 0.07 * (bump(t, 0.3, 0.4) + bump(t, 0.62, 0.7));
+      },
+    },
+    // the moss slides forward like a hat that is too big; one shake puts it back
+    crownSlip: {
+      seconds: 1.4,
+      run(s, t) {
+        const slip = smooth(t, 0, 0.7) * (1 - smooth(t, 0.85, 1));
+        const g = s.g.crown;
+        g.position.x += 0.1 * slip;
+        g.position.y -= 0.12 * slip;
+        g.rotation.z = -0.24 * slip;
+        s.sit = 1 + 0.06 * bump(t, 0.85, 1.1);
+        s.tilt = s.facing * 0.06 * wobble(t - 0.95);
+      },
+    },
+    // its own tail light taps it on the head; it hops and looks round
+    tailBoop: {
+      seconds: 1.45,
+      run(s, t) {
+        const reach = smooth(t, 0, 0.4) * (1 - smooth(t, 0.46, 0.7));
+        s.g.tail.rotation.z = -0.42 * reach;
+        s.g.tail.position.x += 0.06 * reach;
+        s.lift = 0.14 * bump(t, 0.44, 0.7);
+        s.sit = 1 - 0.06 * bump(t, 0.4, 0.5) + 0.05 * bump(t, 0.44, 0.7);
+        s.yaw = -0.9 * smooth(t, 0.62, 0.8) * (1 - smooth(t, 1.1, 1.4));
+        s.g.head.rotation.z = 0.16 * smooth(t, 0.62, 0.8) * (1 - smooth(t, 1.1, 1.4));
+      },
+    },
+    // swells up, holds its breath, holds it, and lets go
+    holdBreath: {
+      seconds: 1.45,
+      run(s, t) {
+        const full = smooth(t, 0, 0.45) * (1 - smooth(t, 1, 1.12));
+        const strain = Math.sin(t * 34) * bump(t, 0.5, 1.05) * (s.reduce ? 0.3 : 1);
+        s.sit = 1 + 0.07 * full - 0.08 * bump(t, 1.04, 1.4);
+        s.g.sacs.scale.multiplyScalar(1 + 0.14 * full);
+        s.g.sacs.position.x += 0.012 * strain;
+        s.tilt = s.facing * (0.04 * full - 0.07 * bump(t, 1.04, 1.4));
+      },
+    },
+    // turns one side to you, then the other, and leans back to be looked at
+    bestSide: {
+      seconds: 1.5,
+      run(s, t) {
+        s.yaw = -0.55 * bump(t, 0, 0.55) + 0.5 * smooth(t, 0.5, 0.8) * (1 - smooth(t, 1.2, 1.5));
+        s.tilt = s.facing * 0.07 * smooth(t, 0.6, 0.85) * (1 - smooth(t, 1.2, 1.5));
+        s.sit = 1 + 0.03 * bump(t, 0.6, 1.4);
       },
     },
   },
@@ -439,9 +615,10 @@ export function createMotion(def, options = {}) {
   const handAt = new THREE.Vector3(front[0] - hands.pivot[0], front[1] - hands.pivot[1], front[2] - hands.pivot[2]);
   const { box, r: footR, sc: footSc } = def.feet;
   const footRise = box ? box[1] / 2 : footR * (footSc?.[1] ?? 1);
-  const feet = [0, 1].map(() => makePart(
+  const legs = def.feet.legs ?? [0]; // the legs of one step
+  const feet = [0, 1].map(() => legs.map(() => makePart(
     box ? { prim: "box", d: box, role: "body" } : { prim: "sphere", d: [footR], sc: footSc, role: "body" }, [0, 0, 0]
-  ));
+  )));
 
   const size = GROUPS + sk.groups.length * PER_GROUP + sk.beads.length * PER_BEAD;
   let cur = new Float64Array(size);
@@ -483,6 +660,7 @@ export function createMotion(def, options = {}) {
     s.glow = false; // keeps the flare up
     s.smoke = 0; // 0..1: the trailing beads leave as a wisp
     s.ring = false; // ... or as a ring
+    s.spores = false; // ... or as a wreath of spores: they keep their colour and come home
     s.grey = 0; // 0..1 gold-grey on parts with their own material
     s.fold = 0; // 0..1: the trailing part folds down
     s.shape = "idle"; // face state
@@ -557,7 +735,7 @@ export function createMotion(def, options = {}) {
       const gr = sk.groups[i];
       for (let j = 0; j < gr.parts.length; j += 1) extent(gr.parts[j], gr.node.matrixWorld.elements, 1, 1);
     }
-    for (let i = 0; i < 2; i += 1) extent(feet[i], sk.mirror.matrixWorld.elements, 1, 1);
+    for (let i = 0; i < 2; i += 1) for (let j = 0; j < legs.length; j += 1) extent(feet[i][j], sk.mirror.matrixWorld.elements, 1, 1);
     return EDGE[0];
   }
   const FIT_X = RULES.hitW / 2 + FIT;
@@ -608,15 +786,23 @@ export function createMotion(def, options = {}) {
       if (s.smoke > 0) {
         const u = s.smoke;
         tmpP.copy(b.at).applyMatrix4(b.node.matrixWorld);
+        const c1 = Math.cos((b.i / b.n) * TAU);
+        const s1 = Math.sin((b.i / b.n) * TAU);
         let w = 0; // half width and half height of the puff
         let h = 0;
-        if (s.ring) {
-          // long puffs end to end on a flat ring
-          const c1 = Math.cos((b.i / b.n) * TAU);
-          const s1 = Math.sin((b.i / b.n) * TAU);
-          const r = 0.16 + 0.14 * u;
-          const long = r * 1.08 * Math.tan(Math.PI / b.n);
-          const thick = 0.05 + 0.05 * u;
+        const fade = s.spores || s.ring ? 1 : 1 - smooth(u, 0.8, 1);
+        if (s.spores) {
+          // round spores on a flat wreath that rises over the body
+          tmpP.x += s.facing * 0.6 + c1 * (0.1 + 0.5 * u);
+          tmpP.y += 0.05 + 0.45 * u + s1 * 0.16 * u;
+          w = b.r * (1 + 0.9 * u);
+          h = w;
+        } else if (s.ring) {
+          // long puffs end to end on a flat ring; it closes to a point at the end, so no gap opens in it
+          const close = 1 - smooth(u, 0.8, 1);
+          const r = (0.16 + 0.14 * u) * close;
+          const long = r * 1.2 * Math.tan(Math.PI / b.n);
+          const thick = (0.07 + 0.05 * u) * close;
           tmpP.x += s.facing * 0.3 + c1 * r;
           tmpP.y += 0.2 + 0.45 * u + s1 * r * 0.6;
           w = Math.abs(s1) * long + Math.abs(c1) * thick;
@@ -632,7 +818,6 @@ export function createMotion(def, options = {}) {
         tx += (tmpP.x - tx) * leave;
         ty += (tmpP.y - ty) * leave;
         tz += (tmpP.z - tz) * leave;
-        const fade = 1 - smooth(u, 0.8, 1);
         wide = (1 + (w / b.r - 1) * leave) * fade;
         high = (1 + (h / b.r - 1) * leave) * fade;
       }
@@ -885,8 +1070,10 @@ export function createMotion(def, options = {}) {
       const ph = s.step + i * Math.PI;
       const fx = (i ? 0.5 : -0.5) * def.feet.sep + stride * Math.cos(ph);
       const fy = s.stepAmp * 0.13 * Math.max(0, -Math.sin(ph)) + (airborne ? 0.06 : 0);
-      feet[i].l[12] = fx;
-      feet[i].l[13] = footRise + fy;
+      for (let j = 0; j < legs.length; j += 1) {
+        feet[i][j].l[12] = fx + legs[j];
+        feet[i][j].l[13] = footRise + fy;
+      }
       cur[FOOT + i * 2] = fx;
       cur[FOOT + i * 2 + 1] = fy;
     }
@@ -1053,7 +1240,7 @@ export function createMotion(def, options = {}) {
         ch.mesh.setMatrixAt(k, tmpM.compose(tmpP, links && i % 2 ? QUARTER : ID, tmpS));
       }
       ch.mesh.instanceMatrix.needsUpdate = true;
-      if (ch.light) ch.mesh.material.color.setScalar(1 - 0.45 * Math.min(1, s.smoke * 5)); // smoke is not a light
+      if (ch.light) ch.mesh.material.color.setScalar(s.spores ? 1 : 1 - 0.45 * Math.min(1, s.smoke * 5)); // smoke is not a light
     }
     applySmoke(rig);
     applyLights(rig);
@@ -1061,9 +1248,10 @@ export function createMotion(def, options = {}) {
 
   // the trail turns to one pale grey as it leaves as smoke, and gets its team and kin colours back after it
   function applySmoke(rig) {
-    if (s.smoke <= 0 && !bound.smoky) return;
+    const smoke = s.smoke > 0 && !s.spores;
+    if (!smoke && !bound.smoky) return;
     rig.setTeam(rig.state.team);
-    bound.smoky = s.smoke > 0;
+    bound.smoky = smoke;
     if (!bound.smoky) return;
     for (let c = 0; c < rig.chains.length; c += 1) {
       const { mesh } = rig.chains[c];

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
 import { AudioManager, uiClickSound } from "../src/audio/AudioManager.js";
 import { SFX, VOICE_PEAK } from "../src/audio/synthAudio.js";
-import { CREATURES } from "../src/hero/lantern/creatures.js";
+import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
 import { creatureSfx, voiceSfx } from "../src/hero/lantern/voices.js";
 import { MusicManager } from "../src/audio/MusicManager.js";
 
@@ -187,7 +187,8 @@ describe("menu sound family (A-17)", () => {
 
 describe("creature voices (T-206)", () => {
   const MOMENTS = ["shot", "hit", "land", "ko"];
-  // The sum of the envelope peaks of all layers of one sound, and the start times of its sources.
+  // The sum of the envelope peaks of all layers of one sound (before the boost), the boosts (gain nodes with no
+  // envelope) and the start times of its sources.
   const listen = (play) => {
     const peaks = [];
     const starts = [];
@@ -201,16 +202,45 @@ describe("creature voices (T-206)", () => {
     });
     for (const make of ["createOscillator", "createBufferSource"]) ctx[make] = spy(ctx[make], (node) => Object.assign(node, { start: (t) => starts.push(t) }));
     play(ctx);
-    return { peak: peaks.reduce((sum, node) => sum + (node.peak ?? 0), 0), starts };
+    const boosts = peaks.filter((node) => node.peak === undefined).map((node) => node.gain.value);
+    return { peak: peaks.reduce((sum, node) => sum + (node.peak ?? 0), 0), boosts, starts };
   };
 
-  it("has a sound for every preset of every creature, all with the same peak gain", () => {
+  // The boost evens out what a filter or a short tone loses; the loudness window (3 dB) is measured in a browser
+  // (harness/evidence/T-210). The range keeps a typo in a boost from making one voice far louder or silent.
+  it("has a sound for every preset of every creature: layers add to VOICE_PEAK before the boost, boosts in range", () => {
     const presets = new Set(CREATURES.flatMap((def) => MOMENTS.map((moment) => def.sounds[moment])));
     for (const preset of presets) {
-      const { peak, starts } = listen((ctx) => SFX[voiceSfx(preset)](ctx, ctx.destination));
+      const { peak, boosts, starts } = listen((ctx) => SFX[voiceSfx(preset)](ctx, ctx.destination));
       expect(peak, preset).toBeCloseTo(VOICE_PEAK, 6);
+      expect(boosts.length, `${preset} boosts`).toBeGreaterThan(0);
+      for (const boost of boosts) {
+        expect(boost, `${preset} boost`).toBeGreaterThanOrEqual(0.5);
+        expect(boost, `${preset} boost`).toBeLessThanOrEqual(5);
+      }
       expect(new Set(starts), `${preset} layers start together`).toEqual(new Set([0]));
     }
+  });
+
+  it("a landing never sounds like a shot, a hit or another creature's landing", () => {
+    const shots = new Set(CREATURES.map((def) => def.sounds.shot));
+    const hits = new Set(CREATURES.map((def) => def.sounds.hit));
+    expect(shots.size).toBe(CREATURES.length);
+    expect(new Set(CREATURES.map((def) => def.sounds.land)).size).toBe(CREATURES.length);
+    for (const def of CREATURES) {
+      expect(shots.has(def.sounds.land), `${def.id} land = a shot`).toBe(false);
+      expect(hits.has(def.sounds.land), `${def.id} land = a hit`).toBe(false);
+    }
+    expect(getCreature("lug").sounds.land).toBe("thud");
+    expect(getCreature("fizz").sounds.land).toBe("click");
+  });
+
+  it("the voice after a blow tells who was hit: no two creatures share a hit sound", () => {
+    expect(new Set(CREATURES.map((def) => def.sounds.hit)).size).toBe(CREATURES.length);
+  });
+
+  it("the voice after the kill blow tells who fell: no two creatures share a knockout sound", () => {
+    expect(new Set(CREATURES.map((def) => def.sounds.ko)).size).toBe(CREATURES.length);
   });
 
   it("a creature sounds like itself; a hit and a knockout add its voice to the shared blow; other fighters keep theirs", () => {

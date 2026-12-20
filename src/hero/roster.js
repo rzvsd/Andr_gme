@@ -15,19 +15,8 @@ export const creatureId = (id) => OLD_IDS.get(id) ?? id;
 
 export const STARTERS = Object.freeze(["taper", "bonkle", "lug", "fizz"]);
 
-// Creatures with an earn rule but no def yet. T-210 moves each row into its def in creatures.js.
-const PLANNED = [
-  { id: "tuft", name: "Tuft", kin: "moss", earn: { kind: "secret", value: "depot" } }, // any secret of the DEPOT map
-  { id: "dottle", name: "Dottle", kin: "glowbug", earn: { kind: "road", value: 80 } },
-  { id: "poff", name: "Poff", kin: "spore", earn: { kind: "daily", value: 3 } },
-  { id: "glint", name: "Glint", kin: "prism", earn: { kind: "variety", value: 3 } },
-].filter((c) => !CREATURES.some((def) => def.id === c.id));
-
-// `ready`: the creature has a def, so it can be drawn. Until then it is never a bot and never shown as new.
-export const ROSTER = Object.freeze([
-  ...CREATURES.map(({ id, name, kin, earn }) => ({ id, name, kin, earn, ready: true })),
-  ...PLANNED.map((c) => ({ ...c, earn: Object.freeze(c.earn), ready: false })),
-].map(Object.freeze));
+// One row per def of creatures.js. `ready`: the creature can be drawn. A row without it is never a bot and never shown as new.
+export const ROSTER = Object.freeze(CREATURES.map(({ id, name, kin, earn }) => Object.freeze({ id, name, kin, earn, ready: true })));
 
 // One rule per earn kind, over the progress state. `rounds` and `rank` (DDC 7.5) have no creature yet: the WP that
 // adds the first one adds its rule here. Secret ids start with the map prefix ("depot.chicken").

@@ -627,8 +627,8 @@ creature card is the book's shelf entry (DDC P-16).
 - deliverables: DDC 8.3 and 6.8: hero tab from `ROSTER` with pages and wins; CAPS tab; COLOURS tab with the paint hexes.
 - check: `npm test`: layout with 30 fake roster entries at 891x411 and 844x390 (48 px targets, 8 px gaps, nothing over DONE); paint delta E and ring contrast rules. `npm run build`. Screenshots in `harness/evidence/T-209/`.
 
-## T-210 Creature factory: Tuft, Dottle, Poff, Glint (to 8)
-- status: doing
+## T-210 Creature factory: Tuft, Lumbit, Poff, Glint (to 8)
+- status: done (2026-12-21; run wf_e0bc1b5f-08a clean; the orchestrator applied the proved minors)
 - depends: T-206, T-207, T-209
 - owns: `src/hero/lantern/creatures.js` (after T-206), `src/hero/lantern/motion.js` (new jokes and quirks, after T-202), `src/hero/lantern/voices.js` (after T-206), `src/hero/roster.js` (after T-207), `src/audio/synthAudio.js` (new presets, after T-206), `tests/playerRoster.test.js` (after T-207), `src/hero/lantern/buildLantern.js` (hull normals, new part shapes only if needed), `tests/versusHeroLayer.test.js`, `tests/audioMusic.test.js` (cases for these changes only), `src/ui/lanternCard.js` (`ROOM` only)
 - proves: part of A-63 (and the template of DDC 6.7) (this WP's check only; the A rows close in T-216)
@@ -643,12 +643,13 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: roster cases for 8 entries (fields, key, shapes, budgets); a save that meets each new rule kindles exactly that creature. Dev page: no red readout; IoU matrix of all 8; renders of the eight moments per new creature; a critic signs the four originality tables; in `harness/evidence/T-210/`. `npm run build`.
 
 ## T-211 Glow-up (10 wins, cosmetic only)
-- status: todo
+- status: doing
 - depends: T-210, T-212
 - owns: `src/hero/lantern/glowups.js` (new), `src/hero/lantern/motion.js` (trim moment, after T-210), `src/scenes/LockerScene.js` (switch, after T-209), `src/config/progress.js` (shared file, small edit: `glowUps`, after T-212), `tests/progress.test.js` (after T-212)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: low
 - handoff: the last Star Road step (240 stars, `hat:none`, NO CAP) looks the same as the free default cap BARE: give another visible reward there and keep the id valid in old saves. The Locker bottom row x 524 to 675, y 335 to 383 is free for the switch.
+- handoff: in the Locker `pick()`, after `saveProgress`, compare `loadProgress().equipped[kind]` with the pick; if they differ show NOT SAVED ON THIS PHONE (same line and colour as the Result screen).
 - deliverables: DDC 7.9 for all 8 creatures: glow-up tint and extra light detail, the Locker switch after 10 wins, the 0.6 s trim moment, the glow-up moment card hook.
 - check: `npm test`: the switch unlocks at 10 wins with that creature and not before; gameplay numbers unchanged. Renders base vs glow-up at 40 px with the IoU readout (0.90 or more) and the trim moment with reduceFlashing on and off, in `harness/evidence/T-211/`. `npm run build`.
 
@@ -673,7 +674,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: card ratio 3 : 4 and the arch; text 11 px or more. Renders of each kind and finish, earned and unlit, reduceFlashing on and off; a critic checks the banned card parts; cache bytes after opening 40 cards (24 MB or less); in `harness/evidence/T-213/`. `npm run build`.
 
 ## T-214 Result-screen card moment
-- status: doing
+- status: done (2026-12-21; run wf_e0bc1b5f-08a clean; the orchestrator applied the proved minors)
 - depends: T-212, T-213
 - owns: `src/scenes/GameOverScene.js` (shared file, small edit), `tests/menuLayout.test.js` (after T-213)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -693,6 +694,9 @@ creature card is the book's shelf entry (DDC P-16).
 - risk: medium
 - handoff: move `chevron` from LockerScene.js to `src/ui/uiKit.js` as `chevronGlyph` and use it in both scenes (add uiKit.js to owns).
 - handoff: use `cardRect`, `drawCard`, `cardRig` (`live: true`, only when turn is 1) and `cardStills.clear()` in `onExit`. `px = transform.scale * game.dpr` without a press scale. At most 24 different stills on screen at once. Measure the cost of one new still; if slow, make the first page over several frames. No cards with `ready: false`.
+- handoff: register the book as scene "book" with payload `{ card: id }` (the Result faces open it so). When `payload.back` is set, BACK calls `switchScene(payload.back.scene, payload.back.payload)`; the Result then opens as it ended (`payload.seen`). A book opened from '+N' has no `card`.
+- handoff: on BACK to the Result (`seen`), make one still a frame, not all at once (GameOverScene.js warm-up). After the moment, the big Result card can open the book too.
+- handoff: optional `dim` option (alpha of the still) in `drawCard`; then remove `withDimPictures` from GameOverScene.js.
 - deliverables: DDC 7.10: CREATURES and MOMENTS tabs, shelves with counts and signs, cards as entries, detail card with live pose, USE, entry from the Locker and the Result card faces.
 - check: `npm test`: layout cases. Browser: draw calls on the book are one rig plus one quad per visible card; screenshots with a fresh, a mid and a full save at 891x411 and 844x390; in `harness/evidence/T-215/`. `npm run build`.
 
@@ -707,6 +711,8 @@ creature card is the book's shelf entry (DDC P-16).
 - handoff: the unused old match scene (`VersusGameScene`, `versusRenderer`) still imports `heroLayer` and `HERO_RIG_HEIGHT_UNITS`.
 - deliverables: the old path out; a usage map with no unused module in the game build; DESIGN.md and ARCHITECTURE updated; the full rubric (DDC 9) scored; a release build for the phone.
 - handoff: dead code on the dev page: `ownMat`, `transparent`, `shape: "ring"`, `flicker`, `groupMats` in `src/hero/options/`.
+- handoff: the dev page readouts overlap with 8 lanes: a smaller font or two lines a column (`src/hero/options/page.js`).
+- handoff: phone run: time the warm-up frames of the Result card moment and one card still; if one is over about 50 ms, spread them over more frames. The guest's empty glass at the end of the moment: judge it on the phone.
 - check: `npm test`, `npm run build`; copy lint (DDC P13) clean over `src/`; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures; the owner plays 3 matches or more and judges Q-2 (owner-assisted); evidence in `harness/evidence/T-216/`.
 
 # Phase C cutover: PR into `main_2`, only with the owner's yes

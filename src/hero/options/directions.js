@@ -502,7 +502,7 @@ const tock = {
 };
 
 export const DIRECTIONS = [
-  { id: "lantern", name: "Lantern Folk", short: "LANTERN", idea: "the light is the character", fighters: CREATURES.slice(0, 4) },
+  { id: "lantern", name: "Lantern Folk", short: "LANTERN", idea: "the light is the character", fighters: CREATURES },
   { id: "masks", name: "Signal Masks", short: "MASKS", idea: "cool by not trying", fighters: [crescentF, keyholeF, starF, leafF] },
   { id: "critters", name: "Tower Critters", short: "CRITTERS", idea: "things in the walls", fighters: [gecko, moth, owl, hop] },
   { id: "windups", name: "Wind-ups", short: "WIND-UPS", idea: "tin toys from the attic", fighters: [fin, drum, boxer, tock] },

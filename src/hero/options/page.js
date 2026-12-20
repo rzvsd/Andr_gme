@@ -307,7 +307,7 @@ function layout() {
   }
   labelsEl.textContent = "";
   if (!compare) {
-    const laneW = W / 4;
+    const laneW = W / active().length;
     ppu = large ? Math.min((H * LARGE_HEIGHT_SHARE) / 1.9, laneW / LARGE_LANE_U) : RULES.unitPx;
     const floorPx = large ? Math.max(30, Math.round((H - 18 - 1.9 * ppu) / 2)) : Math.round(H * 0.3);
     camera.left = -W / 2 / ppu;
@@ -345,7 +345,7 @@ function layout() {
       for (let c = 0; c < 4; c += 1) {
         const cx = (labelW + (c + 0.5) * colW) / ppu;
         if (r < 4) {
-          const q = fighters[r * 4 + c];
+          const q = fighters.find((x) => x.di === r && x.slot === c);
           placeFighter(q, cx, floorY, colW / 2 / ppu - 0.9, false);
           row.lanes.push({ cx, w: colW / ppu, scroll: 0, q });
           const tag = document.createElement("div");

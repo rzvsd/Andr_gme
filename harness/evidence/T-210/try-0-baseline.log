@@ -1,0 +1,25 @@
+T-210 check on the code before the change (HEAD c356933)
+FAIL  tuft has a def: "undefined/undefined/undefined"
+FAIL  dottle has a def: "undefined/undefined/undefined"
+FAIL  poff has a def: "undefined/undefined/undefined"
+FAIL  glint has a def: "undefined/undefined/undefined"
+FAIL  8 creatures, all ready: ["tuft","dottle","poff","glint"]
+FAIL  8 uniqueness keys: ["A/top/drift","B/top/boing","C/top/slab","D/top/snap"]
+PASS  joke shapes: []
+FAIL  8 tell marks: ["ember","ring","soot","spark"]
+FAIL  a sound for every preset; missing: ["thud","click"]
+FAIL  8 shot sounds, no landing sounds like a shot: [["taper","puff","pop"],["bonkle","tink","bong"],["lug","clank","bong"],["fizz","scratch","tink"]]
+9 failed
+exit 1
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1 from its middle) 469ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.8 from its middle 404ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.5 from its middle 355ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0 from its middle 436ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.5 from its middle 432ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.8 from its middle 306ms
+
+ Test Files  23 passed (23)
+      Tests  621 passed (621)
+   Start at  22:07:50
+   Duration  37.84s (transform 1.51s, setup 0ms, collect 6.55s, tests 59.43s, environment 9ms, prepare 4.51s)
+

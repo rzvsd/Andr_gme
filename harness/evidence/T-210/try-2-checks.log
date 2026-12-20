@@ -1,0 +1,24 @@
+# T-210 try 2 checks (fixer). Scratch paths left out.
+## node harness/evidence/T-210/check.mjs
+PASS  tuft has a def: "E/top/drift"
+PASS  dottle has a def: "D/back/boing"
+PASS  poff has a def: "B/back/snap"
+PASS  glint has a def: "A/back/slab"
+PASS  8 creatures, all ready: []
+PASS  8 uniqueness keys: ["A/top/drift","B/top/boing","C/top/slab","D/top/snap","E/top/drift","D/back/boing","B/back/snap","A/back/slab"]
+PASS  joke shapes: []
+PASS  8 tell marks: ["ember","ring","soot","spark","leaf","dot","drop","gem"]
+PASS  a sound for every preset; missing: []
+PASS  8 shot sounds, no landing sounds like a shot: [["taper","puff","tap"],["bonkle","tink","bong"],["lug","clank","thud"],["fizz","scratch","click"],["tuft","rustle","pat"],["dottle","chirp","tick"],["poff","pop","squelch"],["glint","chime","clink"]]
+0 failed
+## npx vitest run (full suite)
+ Test Files  23 passed (23)
+      Tests  654 passed (654)
+## owned tests: versusHeroLayer, playerRoster, audioMusic, menuLayout
+4 files, 161 tests pass
+## vite build --outDir <scratch> (dist/ not touched)
+✓ built in 1m 1s
+build=0
+## dev page, all eight (browser numbers through vite.mjs)
+{"red":0,"bad":[]}
+voice loudness, loudest 50 ms: min -20.8, max -18.6 dB (2.2 dB), in try-2-measures.json

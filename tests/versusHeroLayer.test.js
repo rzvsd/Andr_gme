@@ -87,7 +87,7 @@ describe("hero layer", () => {
     expect(HERO_RIG_HEIGHT_UNITS).toBe(RULES.hitH);
   });
 
-  it("names every creature of the roster, also one that has no def yet", () => {
+  it("names every creature of the roster", () => {
     for (const c of ROSTER) expect(itemName("hero", c.id)).toBe(c.name.toUpperCase());
     expect(itemName("hero", "pudd")).toBe("BONKLE");
   });
@@ -271,8 +271,8 @@ describe("lantern rig", () => {
     return fn;
   };
 
-  it("builds every starter inside the phone budget, also with a cap and the glow-up on", () => {
-    expect(CREATURES.map((c) => c.id)).toEqual(["taper", "bonkle", "lug", "fizz"]);
+  it("builds every creature inside the phone budget, also with a cap and the glow-up on", () => {
+    expect(CREATURES.map((c) => c.id)).toEqual(["taper", "bonkle", "lug", "fizz", "tuft", "dottle", "poff", "glint"]);
     for (const def of CREATURES) {
       const rig = buildLantern(def);
       const s = rig.stats();
@@ -400,6 +400,13 @@ describe("lantern rig", () => {
         expect(ROLES, `${def.id}.${part.id}`).toContain(part.role);
         expect(TEMPLATE.prim).toContain(part.prim);
         expect(def.colors[part.c], `${def.id}.${part.id}`).toMatch(/^#[0-9a-f]{6}$/i);
+        // a colour per cut face needs cut faces: facets are found by their normals (buildLantern.js)
+        if (part.cs) expect(part.flat, `${def.id}.${part.id} cs needs flat`).toBe(true);
+        for (const c of part.cs ?? []) expect(def.colors[c], `${def.id}.${part.id} cs ${c}`).toMatch(/^#[0-9a-f]{6}$/i);
+      }
+      for (const cd of def.chains) {
+        expect(["bead", "ring", "cut"], `${def.id} chain shape`).toContain(cd.shape ?? "bead");
+        for (const c of [cd.c, ...(cd.cs ?? [])].filter(Boolean)) expect(def.colors[c], `${def.id} chain ${c}`).toMatch(/^#[0-9a-f]{6}$/i);
       }
       for (const roleNeeded of ["body", "signature", "face"]) {
         expect(def.parts.some((p) => p.role === roleNeeded), `${def.id} ${roleNeeded}`).toBe(true);
@@ -431,7 +438,8 @@ describe("lantern rig", () => {
       }
       for (const [id, hex] of Object.entries(UI_COLORS)) expect(deltaE2000(def.colors.body, hex), `${def.id} body and ${id}`).toBeGreaterThanOrEqual(RULES.uiDeltaE);
       expect(chroma(def.colors.body), `${def.id} body`).toBeLessThanOrEqual(RULES.chromaMax);
-      const own = new Set(def.parts.filter((p) => ["body", "signature"].includes(p.role) && p.c !== "tint").map((p) => def.colors[p.c]));
+      const keys = def.parts.filter((p) => ["body", "signature"].includes(p.role)).flatMap((p) => [p.c, ...(p.cs ?? [])]);
+      const own = new Set(keys.filter((c) => c !== "tint").map((c) => def.colors[c]));
       expect([...own].filter((hex) => chroma(hex) > RULES.chromaMax).length, `${def.id} strong colours`).toBeLessThanOrEqual(1);
     }
     for (const id of ["body", "frame", "trim"]) {
@@ -480,6 +488,53 @@ describe("lantern rig", () => {
     expect(shapes.size).toBe(CREATURES.length);
   });
 
+  it("tell marks keep their ink when small: lines that cross would leave less than the plain ripple", () => {
+    // The drawn area of each mark at the two sizes TowerScene uses (quiet r 4 with a 1.2 px line, loud r 10 with 2 px),
+    // counted on a grid of 1/8 of the line width, against the plain ripple.
+    const ink = (mark, r, width) => {
+      const lines = [];
+      let at = [0, 0];
+      const to = (x, y) => { lines.push([at[0], at[1], x, y]); at = [x, y]; };
+      mark({
+        moveTo: (x, y) => { at = [x, y]; },
+        lineTo: to,
+        rect: (x, y, w, h) => { at = [x, y]; to(x + w, y); to(x + w, y + h); to(x, y + h); to(x, y); },
+        ellipse: (x, y, a, b) => { at = [x + a, y]; for (let i = 1; i <= 48; i += 1) to(x + a * Math.cos((i * Math.PI) / 24), y + b * Math.sin((i * Math.PI) / 24)); },
+      }, 0, 0, r);
+      const half = width / 2;
+      const near = (x, y) => lines.some(([x0, y0, x1, y1]) => {
+        if (x < Math.min(x0, x1) - half || x > Math.max(x0, x1) + half || y < Math.min(y0, y1) - half || y > Math.max(y0, y1) + half) return false;
+        const len = Math.hypot(x1 - x0, y1 - y0) || 1e-9;
+        const u = Math.min(len, Math.max(0, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / len));
+        return Math.hypot(x - x0 - ((x1 - x0) * u) / len, y - y0 - ((y1 - y0) * u) / len) <= half;
+      });
+      const step = width / 8;
+      let n = 0;
+      for (let x = -r - width; x <= r + width; x += step) for (let y = -r * 0.35 - width; y <= r * 0.35 + width; y += step) if (near(x, y)) n += 1;
+      return n;
+    };
+    for (const [r, width] of [[4, 1.2], [10, 2]]) {
+      const plain = ink((ctx, x, y) => ctx.ellipse(x, y, r, r * 0.35), r, width);
+      for (const def of CREATURES) expect(ink(TELL_MARKS[def.tellMark], r, width) / plain, `${def.id} at ${r}`).toBeGreaterThan(0.85);
+    }
+  });
+
+  it("grows the team rim of every hull to the side: a flat box gets as much rim at its sides as on top", () => {
+    for (const def of CREATURES) {
+      const rig = buildLantern(def);
+      for (const hull of rig.meshes.filter((m) => m.userData.role === "rim")) {
+        const { position, normal } = hull.geometry.attributes;
+        const xs = Array.from({ length: position.count }, (_, i) => position.getX(i));
+        const [lo, hi] = [Math.min(...xs), Math.max(...xs)];
+        for (let i = 0; i < position.count; i += 1) {
+          if (xs[i] > lo + 0.01 && xs[i] < hi - 0.01) continue;
+          expect(Math.abs(normal.getX(i)), `${def.id} ${hull.parent.name}`).toBeGreaterThan(0.5);
+        }
+      }
+      rig.dispose();
+    }
+  });
+
   it("dispose fires for every resource the rig owns and never for a shared one", () => {
     const def = getCreature("taper");
     expect(geometryRefs(def)).toBe(0);
@@ -526,21 +581,24 @@ describe("lantern rig", () => {
   });
 
   it("frees a shared resource when the last rig that uses it goes; with no rig left, at the next build", () => {
-    const count = { gradient: 0, bead: 0, ring: 0 };
+    const count = { gradient: 0, bead: 0, ring: 0, cut: 0 };
     const listeners = Object.entries(shared).map(([name, r]) => [r, () => { count[name] += 1; }]);
     const taper = buildLantern(getCreature("taper")); // bead trail
     const lug = buildLantern(getCreature("lug")); // ring trail
     const lug2 = buildLantern(getCreature("lug"));
+    const glint = buildLantern(getCreature("glint")); // cut beads
     for (const [r, fn] of listeners) r.addEventListener("dispose", fn);
     lug.dispose();
     lug.dispose();
-    expect(count).toEqual({ gradient: 0, bead: 0, ring: 0 });
+    expect(count).toEqual({ gradient: 0, bead: 0, ring: 0, cut: 0 });
     lug2.dispose();
-    expect(count).toEqual({ gradient: 0, bead: 0, ring: 1 });
+    expect(count).toEqual({ gradient: 0, bead: 0, ring: 1, cut: 0 });
+    glint.dispose();
+    expect(count).toEqual({ gradient: 0, bead: 0, ring: 1, cut: 1 });
     taper.dispose(); // the end of a match: nothing shared is freed here (DDC 3.1)
-    expect(count).toEqual({ gradient: 0, bead: 0, ring: 1 });
+    expect(count).toEqual({ gradient: 0, bead: 0, ring: 1, cut: 1 });
     const next = buildLantern(getCreature("bonkle")); // ... the next screen frees what the old renderer held
-    expect(count).toEqual({ gradient: 1, bead: 1, ring: 2 });
+    expect(count).toEqual({ gradient: 1, bead: 1, ring: 2, cut: 2 });
     for (const [r, fn] of listeners) r.removeEventListener("dispose", fn);
     next.dispose();
   });
@@ -657,30 +715,6 @@ describe("lantern rig", () => {
     expect(rig.materials.body.userData.paint.uPaintOn.value).toBe(1);
     rig.setPaint("default");
     expect(rig.materials.body.userData.paint.uPaintOn.value).toBe(0);
-    // the paint flag is 1 on body-colour vertices only, on every starter; chain toons never take paint
-    const c = new THREE.Color();
-    for (const def of CREATURES) {
-      const r = buildLantern(def);
-      const bodyColor = new THREE.Color(def.colors.body);
-      let painted = 0;
-      for (const m of r.meshes) {
-        const paint = m.geometry.attributes.paint;
-        if (!paint) continue;
-        const col = m.geometry.attributes.color;
-        for (let i = 0; i < paint.count; i += 1) {
-          c.fromBufferAttribute(col, i);
-          const isBody = Math.abs(c.r - bodyColor.r) + Math.abs(c.g - bodyColor.g) + Math.abs(c.b - bodyColor.b) < 1e-4;
-          expect(paint.getX(i), `${def.id} ${m.name}`).toBe(isBody ? 1 : 0);
-          painted += paint.getX(i);
-        }
-      }
-      expect(painted, def.id).toBeGreaterThan(0);
-      r.setPaint("mint");
-      for (const ch of r.chains) {
-        if (ch.mesh.material.userData.paint) expect(ch.mesh.material.userData.paint.uPaintOn.value).toBe(0);
-      }
-      r.dispose();
-    }
     const extra = rig.meshes.filter((m) => m.name.endsWith("-extra"));
     expect(extra).toHaveLength(1);
     expect(extra[0].visible).toBe(false);
@@ -689,6 +723,31 @@ describe("lantern rig", () => {
     rig.setVisible(false, true);
     expect(rig.meshes.filter((m) => m.visible).every((m) => m.userData.role === "face")).toBe(true);
     rig.dispose();
+  });
+
+  // the paint flag is 1 on body-colour vertices only, on every creature; chain toons never take paint
+  it.each(CREATURES)("paints only the body colour of $id, never its chains", (def) => {
+    const c = new THREE.Color();
+    const r = buildLantern(def);
+    const bodyColor = new THREE.Color(def.colors.body);
+    let painted = 0;
+    for (const m of r.meshes) {
+      const paint = m.geometry.attributes.paint;
+      if (!paint) continue;
+      const col = m.geometry.attributes.color;
+      for (let i = 0; i < paint.count; i += 1) {
+        c.fromBufferAttribute(col, i);
+        const isBody = Math.abs(c.r - bodyColor.r) + Math.abs(c.g - bodyColor.g) + Math.abs(c.b - bodyColor.b) < 1e-4;
+        expect(paint.getX(i), `${def.id} ${m.name}`).toBe(isBody ? 1 : 0);
+        painted += paint.getX(i);
+      }
+    }
+    expect(painted, def.id).toBeGreaterThan(0);
+    r.setPaint("mint");
+    for (const ch of r.chains) {
+      if (ch.mesh.material.userData.paint) expect(ch.mesh.material.userData.paint.uPaintOn.value).toBe(0);
+    }
+    r.dispose();
   });
 });
 
@@ -839,29 +898,27 @@ describe("lantern motion", () => {
     }
   });
 
-  it("shows the eight moments, and a respawn puts the rig back at rest", () => {
-    for (const def of CREATURES) {
-      const seen = new Set();
-      for (const script of [idle, run, jump, shoot(30, 0.3), hit(1), ko, win]) play(def, 60, script, (rig, m) => seen.add(m.out.moment));
-      expect([...seen].sort(), def.id).toEqual(["hit", "idle", "jump", "knockout", "land", "run", "shoot", "win"]);
-      const rig = buildLantern(def);
-      const motion = createMotion(def);
-      const state = createRigState();
-      motion.step(state, DT);
-      motion.apply(rig, 1);
-      const rest = drawnBox(rig, SOLID);
-      Object.assign(state, { ev: EV.ko, ko: true });
-      for (let t = 0; t < 60; t += 1) motion.step(state, DT);
-      Object.assign(state, { ev: EV.respawn, ko: false, x: 20, y: 9 });
-      expect(motion.step(state, DT).moment).toBe("idle");
-      for (const alpha of [0, 1]) {
-        motion.apply(rig, alpha); // no slide from the old place, also between two ticks
-        expect(rig.root.position.toArray()).toEqual([20, 9, 0]);
-        const now = drawnBox(rig, SOLID);
-        for (const k of ["min", "max"]) for (const a of ["x", "y"]) expect(now[k][a], def.id).toBeCloseTo(rest[k][a], 2);
-      }
-      rig.dispose();
+  it.each(CREATURES)("$id shows the eight moments, and a respawn puts the rig back at rest", (def) => {
+    const seen = new Set();
+    for (const script of [idle, run, jump, shoot(30, 0.3), hit(1), ko, win]) play(def, 60, script, (rig, m) => seen.add(m.out.moment));
+    expect([...seen].sort(), def.id).toEqual(["hit", "idle", "jump", "knockout", "land", "run", "shoot", "win"]);
+    const rig = buildLantern(def);
+    const motion = createMotion(def);
+    const state = createRigState();
+    motion.step(state, DT);
+    motion.apply(rig, 1);
+    const rest = drawnBox(rig, SOLID);
+    Object.assign(state, { ev: EV.ko, ko: true });
+    for (let t = 0; t < 60; t += 1) motion.step(state, DT);
+    Object.assign(state, { ev: EV.respawn, ko: false, x: 20, y: 9 });
+    expect(motion.step(state, DT).moment).toBe("idle");
+    for (const alpha of [0, 1]) {
+      motion.apply(rig, alpha); // no slide from the old place, also between two ticks
+      expect(rig.root.position.toArray()).toEqual([20, 9, 0]);
+      const now = drawnBox(rig, SOLID);
+      for (const k of ["min", "max"]) for (const a of ["x", "y"]) expect(now[k][a], def.id).toBeCloseTo(rest[k][a], 2);
     }
+    rig.dispose();
   });
 
   it("a respawn ends a win too: the winner of a round starts the next one at rest", () => {
@@ -1011,7 +1068,7 @@ describe("lantern motion", () => {
     }));
   });
 
-  it("draws every fighting pose inside the hit box + 4 px and never in the floor", () => {
+  it.each(CREATURES)("draws every fighting pose of $id inside the hit box + 4 px and never in the floor", (def) => {
     const limit = 4 * PX + 0.1 * PX; // 0.1 px for rounding
     const runShoot = (s, t) => {
       run(s, t);
@@ -1038,17 +1095,15 @@ describe("lantern motion", () => {
       s.y += s.vy * DT;
       if (s.y <= 0) Object.assign(s, { onGround: true, y: 0, vy: 0, ev: EV.land });
     };
-    for (const def of CREATURES) {
-      for (const [name, script] of Object.entries({ idle, run, jump, runShoot, hitFront: hit(-1), hitBack: hit(1), mixed, drops })) {
-        play(def, { mixed: 400, drops: 200 }[name] ?? 80, script, (rig, m, t, s) => {
-          const zone = drawnBox(rig, RULES.zoneRoles);
-          const at = `${def.id} ${name} tick ${t}`;
-          expect(zone.max.x, at).toBeLessThanOrEqual(RULES.hitW / 2 + limit);
-          expect(zone.min.x, at).toBeGreaterThanOrEqual(-RULES.hitW / 2 - limit);
-          expect(zone.max.y, at).toBeLessThanOrEqual(RULES.hitH + limit);
-          if (s.onGround) expect(drawnBox(rig, SOLID).min.y, at).toBeGreaterThanOrEqual(-0.01);
-        });
-      }
+    for (const [name, script] of Object.entries({ idle, run, jump, runShoot, hitFront: hit(-1), hitBack: hit(1), mixed, drops })) {
+      play(def, { mixed: 400, drops: 200 }[name] ?? 80, script, (rig, m, t, s) => {
+        const zone = drawnBox(rig, RULES.zoneRoles);
+        const at = `${def.id} ${name} tick ${t}`;
+        expect(zone.max.x, at).toBeLessThanOrEqual(RULES.hitW / 2 + limit);
+        expect(zone.min.x, at).toBeGreaterThanOrEqual(-RULES.hitW / 2 - limit);
+        expect(zone.max.y, at).toBeLessThanOrEqual(RULES.hitH + limit);
+        if (s.onGround) expect(drawnBox(rig, SOLID).min.y, at).toBeGreaterThanOrEqual(-0.01);
+      });
     }
   });
 
@@ -1408,37 +1463,35 @@ describe("lantern motion", () => {
     }
   });
 
-  it("with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz", () => {
-    for (const def of CREATURES) {
-      const shot = lightLog(def, 60, shoot(120, 0.3), { reduce: true }).face;
-      const stepUp = (RULES.faceFlareReduced - 1) / 6;
-      for (let i = 1; i <= 6; i += 1) expect(shot[4 + i], `${def.id} ramp ${i}`).toBeCloseTo(1 + stepUp * i);
-      expect(Math.max(...shot)).toBeCloseTo(RULES.faceFlareReduced);
-      // the body glow ramps too, but to its full level: a rival must stay easy to see in the dark (DDC 2.2)
-      const glow = lightLog(def, 60, shoot(120, 0.3), { reduce: true }).bodyG;
-      for (let i = 1; i <= 6; i += 1) expect(glow[4 + i], `${def.id} glow ${i}`).toBeCloseTo((RULES.bodyLift * i) / 6);
-      const struck = lightLog(def, 60, hit(1), { reduce: true });
-      expect(struck.tint.filter((v) => v > 0)).toHaveLength(8);
-      expect(Math.max(...struck.tint)).toBe(0.3);
-      for (const [name, script] of Object.entries(HARSH)) {
-        for (const team of [0, 1]) {
-          const log = lightLog(def, 300, script, { reduce: true, team });
-          expect(log.white.some(Boolean), `${def.id} ${name}`).toBe(false);
-          expect(Math.max(...log.face), `${def.id} ${name}`).toBeLessThanOrEqual(RULES.faceFlareReduced + 1e-6);
-          for (const key of LIGHTS) {
-            const up = rises(log[key]);
-            up.forEach((t, i) => {
-              if (i) expect(t - up[i - 1], `${def.id} ${name} ${key} team ${team} ${up}`).toBeGreaterThanOrEqual(Math.floor(60 / 0.8));
-            });
-          }
+  it.each(CREATURES)("with reduce, $id: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz", (def) => {
+    const shot = lightLog(def, 60, shoot(120, 0.3), { reduce: true }).face;
+    const stepUp = (RULES.faceFlareReduced - 1) / 6;
+    for (let i = 1; i <= 6; i += 1) expect(shot[4 + i], `${def.id} ramp ${i}`).toBeCloseTo(1 + stepUp * i);
+    expect(Math.max(...shot)).toBeCloseTo(RULES.faceFlareReduced);
+    // the body glow ramps too, but to its full level: a rival must stay easy to see in the dark (DDC 2.2)
+    const glow = lightLog(def, 60, shoot(120, 0.3), { reduce: true }).bodyG;
+    for (let i = 1; i <= 6; i += 1) expect(glow[4 + i], `${def.id} glow ${i}`).toBeCloseTo((RULES.bodyLift * i) / 6);
+    const struck = lightLog(def, 60, hit(1), { reduce: true });
+    expect(struck.tint.filter((v) => v > 0)).toHaveLength(8);
+    expect(Math.max(...struck.tint)).toBe(0.3);
+    for (const [name, script] of Object.entries(HARSH)) {
+      for (const team of [0, 1]) {
+        const log = lightLog(def, 300, script, { reduce: true, team });
+        expect(log.white.some(Boolean), `${def.id} ${name}`).toBe(false);
+        expect(Math.max(...log.face), `${def.id} ${name}`).toBeLessThanOrEqual(RULES.faceFlareReduced + 1e-6);
+        for (const key of LIGHTS) {
+          const up = rises(log[key]);
+          up.forEach((t, i) => {
+            if (i) expect(t - up[i - 1], `${def.id} ${name} ${key} team ${team} ${up}`).toBeGreaterThanOrEqual(Math.floor(60 / 0.8));
+          });
         }
       }
-      // a win starts and ends without a jump of the face light
-      for (const menu of [false, true]) {
-        const { face } = lightLog(def, 240, win, { reduce: true, menu });
-        const largest = Math.max(...face.map((v, i) => (i ? Math.abs(v - face[i - 1]) : 0)));
-        expect(largest, `${def.id} menu ${menu}`).toBeLessThanOrEqual(stepUp + 0.02);
-      }
+    }
+    // a win starts and ends without a jump of the face light
+    for (const menu of [false, true]) {
+      const { face } = lightLog(def, 240, win, { reduce: true, menu });
+      const largest = Math.max(...face.map((v, i) => (i ? Math.abs(v - face[i - 1]) : 0)));
+      expect(largest, `${def.id} menu ${menu}`).toBeLessThanOrEqual(stepUp + 0.02);
     }
   });
 

@@ -1,0 +1,13 @@
+PASS  891x411 a tap on REMATCH at 450, 700, 1000, 1250, 1600, 2100 ms: ["versus","versus","versus","versus","versus","versus"]
+PASS  a tap on the card at 700 ms goes to the end: [2000,"game_over"]
+PASS  frame log, reduceFlashing false: ms at which each part ends: {"slideEnd":250,"lightEnd":550,"turnEnd":850,"settleEnd":1000,"stepEnd":1500,"end":2000}
+PASS  light of the card only rises in the light-up, reduceFlashing false: from, to, largest drop: [0.018,0.051,0.001]
+      real ms per frame in the moment, software WebGL: middle 1.1, most 12.9; before it: most 225.8
+PASS  frame log, reduceFlashing true: ms at which each part ends: {"shown":400}
+PASS  light of the card only rises in the fade, reduceFlashing true: from, to, largest drop: [0.003,0.048,0]
+      real ms per frame in the moment, software WebGL: middle 1.4, most 124.2; before it: most 1550.6
+PASS  luminance of the 2D canvas, most over the moment (every 4th frame): card against REMATCH; the guest on the hero layer is not in it: {"card":{"mean":0.049,"p99":0.456,"most":0.644},"rematch":{"mean":0.631,"p99":0.682,"most":0.682},"cardWithGuestAt1100":{"mean":0.06,"p99":0.484,"most":0.936}}
+PASS  GPU memory after 1 and after 5 Result screens: [{"geometries":8,"textures":1},{"geometries":8,"textures":1}]
+PASS  844x390 a tap on REMATCH at 700, 1250 ms: ["versus","versus"]
+PASS  page errors and warnings: []
+0 failed

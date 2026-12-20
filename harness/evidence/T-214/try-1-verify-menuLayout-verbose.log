@@ -1,0 +1,77 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mkeeps every tap target to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mmakes PLAY the biggest button
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hero tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hat tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the palette tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mputs 30 creatures on 3 pages, each with the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mlists every creature that can be drawn, and no other
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mturns the pages by tap at 891 x 411 and goes round
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mturns the pages by tap at 844 x 390 and goes round
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mopens on the page of the creature in use
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mshows the wins with each creature and the earn rule of a locked one
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mkeeps the name of a locked item readable on a normal and on a tapped tile
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mdrops the preview when the page turns
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mmarks a creature as seen when its rule is met but the save does not list it, and no creature that cannot be drawn
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mputs a cap and a paint on any creature
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the hexes of the direction doc
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the paints apart from each other and from the accent and team colours
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the selection ring 3 : 1 against every paint and every own body colour
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 0 new cards, creature: false
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 1 new cards, creature: false
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 1 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 4 new cards, creature: false
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 4 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 5 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps the touch rules and covers nothing with 9 new cards, creature: true
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mfollows the timeline: slide 250, light 300, turn 300, settle 150, step 500, win 500
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mwith reduceFlashing only fades in, in 400 ms, with no light-up, no turn and no way
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mplays with 0, 1 and 4 new cards at 891 x 411 and keeps every text in the design box
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mplays with 0, 1 and 4 new cards at 844 x 390 and keeps every text in the design box
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mstarts the rematch at any point of the moment
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mtakes the new creature out of the card to the stage, where it wins; a tap on the card goes to the end
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mhas no guest and no PLAY IT for a card that is not a creature, also not for a glow-up
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mequips the new creature for the rematch with PLAY IT
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22msays NOT SAVED when the phone refuses the match, and shows nothing as won
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mkeeps the unlock panel when an item comes without a card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mopens the book from a small card, and without a book puts that card in the big place
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mmakes one picture a frame before the moment starts, and none in it
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult card moment[2m > [22mnames the unearned card that is nearest to its end, in a line that fits
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 48 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 88 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 225 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis a 3 : 4 lantern window with a round top and a flat base at 264 px
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps every text of every card at 11 px or more and inside the card, on both sides
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mshows the name and the family on the front, the bio, wins and date on the detail side
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mshows an unlit card with its one rule, the count, MET and the hints it has earned
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mis lit as soon as the creature is, also when the save does not list the card yet
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mgives a creature without a def no bio and no tint of another creature
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mhas one brass frame, and the gold edge only on a lit GOLD or GLOW card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mmoves the light of an opened GLOW card slowly, and not at all with reduceFlashing
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22masks the hero layer for a still in whole px, with the prop beside the creature only for that call
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of taper inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of bonkle inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of lug inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of fizz inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of tuft inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of dottle inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of poff inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the whole live win of glint inside the glass of the opened card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of taper inside the gold edge, alone and beside every prop[33m 355[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of bonkle inside the gold edge, alone and beside every prop[33m 376[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of lug inside the gold edge, alone and beside every prop
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of fizz inside the gold edge, alone and beside every prop[33m 303[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of tuft inside the gold edge, alone and beside every prop[33m 322[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of dottle inside the gold edge, alone and beside every prop[33m 357[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of poff inside the gold edge, alone and beside every prop
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps the still of glint inside the gold edge, alone and beside every prop
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mhas one prop per id of the card table, of creature size and cheap to draw
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern card[2m > [22mkeeps 24 stills and 24 MB at most, drops the oldest and closes it, and takes an error once
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m68 passed[39m[22m[90m (68)[39m
+[2m   Start at [22m 22:36:52
+[2m   Duration [22m 4.85s[2m (transform 266ms, setup 0ms, collect 459ms, tests 3.90s, environment 0ms, prepare 142ms)[22m
+
