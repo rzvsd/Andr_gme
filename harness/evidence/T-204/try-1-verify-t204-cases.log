@@ -1,0 +1,33 @@
+
+ RUN  v2.1.8 <repo>
+
+ ✓ tests/towerMaps.test.js > replay recorder > keeps only the last seconds, oldest frame first
+ ✓ tests/towerMaps.test.js > replay recorder > push makes nothing: every frame and buffer comes from the first ones
+ ✓ tests/towerMaps.test.js > replay recorder > a used frame starts with no shots, and a full one takes no more
+ ✓ tests/towerMaps.test.js > replay recorder > a row gives the motion back all that it reads
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap or a key in the replay does nothing in the next round (the replay ends by itself)
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap or a key in the replay does nothing in the next round (SKIP ends it)
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > replay with moments > the rows carry the bits of their tick: shot, hit, jump, knockout, win, and the side and the light
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 0.7 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 3 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 0.7 (reduceFlashing true) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > draws between two recorded frames
+ ✓ tests/towerMaps.test.js > replay with moments > starts from rest: no win, knockout, light or dust of the live round is left
+ ✓ tests/towerMaps.test.js > replay with moments > dust of a replay that is skipped does not show in the next round
+ ✓ tests/towerMaps.test.js > replay with moments > the old fighters replay with the recorded dt too
+ ✓ tests/towerMaps.test.js > replay with moments > a bot that wins stands still for its win: no walk and no shot during the knockout
+
+ Test Files  1 passed (1)
+      Tests  24 passed | 222 skipped (246)
+   Start at  10:25:05
+   Duration  3.74s (transform 413ms, setup 0ms, collect 1.47s, tests 1.69s, environment 0ms, prepare 151ms)
+

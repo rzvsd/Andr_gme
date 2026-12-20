@@ -1,0 +1,64 @@
+{
+ "fighters": "lug,fizz",
+ "replayDraws": {
+  "draws": 249,
+  "shootStarts": 2,
+  "drawsWithShotBit": [
+   106,
+   191
+  ],
+  "drawnSquashYAroundShots": [
+   [
+    1,
+    1,
+    0.985,
+    0.97,
+    0.97,
+    0.97,
+    0.97,
+    0.97,
+    0.977,
+    0.983,
+    0.988,
+    0.991,
+    0.993,
+    0.995,
+    0.996
+   ],
+   [
+    1,
+    1,
+    1,
+    0.979,
+    0.97,
+    0.97,
+    0.97,
+    0.97,
+    0.972,
+    0.979,
+    0.985,
+    0.989,
+    0.992,
+    0.994,
+    0.995
+   ]
+  ]
+ },
+ "compare": {
+  "recordedFrames": 175,
+  "checked": 240,
+  "same": 240,
+  "diff": []
+ },
+ "programs": 12,
+ "shader": {
+  "linksSeen": 17,
+  "linkedLive": 13,
+  "freed": 4,
+  "failed": 0,
+  "failedAtLink": 0,
+  "errs": [],
+  "worldGlError": 0
+ },
+ "pageErrors": []
+}

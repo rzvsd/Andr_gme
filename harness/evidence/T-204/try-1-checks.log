@@ -1,0 +1,30 @@
+$ npm test   (T-208 edits other files in the same checkout at this time)
+
+> test
+> vitest run
+
+
+ RUN  v2.1.8 <repo>
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+
+ Test Files  23 passed (23)
+      Tests  557 passed (557)
+   Start at  10:12:28
+   Duration  35.81s (transform 1.34s, setup 0ms, collect 6.48s, tests 49.49s, environment 9ms, prepare 5.38s)
+
+$ npm run build
+dist/assets/index-D2hoQguf.css                                 19.88 kB │ gzip:   8.82 kB
+dist/assets/index-Cpj_fgba.js                                   0.33 kB │ gzip:   0.23 kB
+dist/assets/index-uaEOFuxF.js                                   0.33 kB │ gzip:   0.23 kB
+dist/assets/web-C9CgOiPi.js                                     0.36 kB │ gzip:   0.25 kB
+dist/assets/web-C-hUhisd.js                                     0.76 kB │ gzip:   0.35 kB
+dist/assets/index-CnzByM-z.js                                 986.01 kB │ gzip: 280.07 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.29s

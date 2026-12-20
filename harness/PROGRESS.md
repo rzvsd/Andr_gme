@@ -33,4 +33,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
 - **Greenfield:** no
 - **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** T-204 replay, then T-205, T-206; T-208 can run next to T-205. Done: T-67..T-69, T-200..T-203, T-207, T-212 (9 of 20). See the creatures in a match with `?fighters=taper,bonkle` on the dev server. Phone check later: BUG-044, BUG-045, bot strength.
+- **Next action (Phase C):** T-205 and T-209 run together, then T-206 and T-213, then T-210, T-211, T-214, T-215, T-216. Done: T-67..T-69, T-200..T-204, T-207, T-208, T-212 (11 of 20): 559 tests, build passes. Normal matches, Home and Result draw the creatures now. Phone check later: BUG-044, BUG-045, bot strength.

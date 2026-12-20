@@ -8,10 +8,11 @@ import { CLOCK_RINGS, HONK_HITS, bellRung, chairTarget, forkliftHit, isPlayerSho
 import { createTowerWorld } from "../src/tower/towerWorld.js";
 import * as MOVE from "../src/tower/movement.js";
 import { seededRandom } from "../src/config/progress.js";
+import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
 import { NINJA, PUDD } from "../src/hero/characterDef.js";
 import { geometryRefs, shared } from "../src/hero/lantern/buildLantern.js";
 import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
-import { EV } from "../src/hero/lantern/rigState.js";
+import { EV, createRigState, rigStateOf } from "../src/hero/lantern/rigState.js";
 import { RULES } from "../src/hero/lantern/rules.js";
 
 // The widest same-level gap a run jump crosses, from the movement numbers (DDC 5): the air run plus the edge help at
@@ -92,18 +93,69 @@ describe.each(MAP_IDS)("map %s", (id) => {
   });
 });
 
-import { createRecorder, frameAt } from "../src/tower/towerReplay.js";
+import { ROW, SHOTS_MAX, addShot, createRecorder, readRow, writeRow } from "../src/tower/towerReplay.js";
 
 describe("replay recorder", () => {
-  it("keeps only the last seconds and finds frames by time", () => {
+  const DT = 1 / 60;
+  const fill = (rec, from, to) => {
+    for (let i = from; i < to; i += 1) rec.push(DT).fighters[0][ROW.x] = i;
+  };
+
+  it("keeps only the last seconds, oldest frame first", () => {
     const rec = createRecorder(1);
-    for (let i = 0; i < 300; i += 1) rec.push({ dt: 1 / 60, fighters: [[i]], shots: [] });
-    const frames = rec.frames();
+    fill(rec, 0, 300);
+    const xs = rec.frames().map((f) => f.fighters[0][ROW.x]);
     expect(rec.duration()).toBeLessThanOrEqual(1.0001);
-    expect(frames.length).toBeGreaterThan(55);
-    expect(frames.at(-1).fighters[0][0]).toBe(299);
-    expect(frameAt(frames, 0)).toBe(0);
-    expect(frameAt(frames, 10)).toBe(frames.length - 1);
+    expect(xs.length).toBeGreaterThan(55);
+    expect(xs.at(-1)).toBe(299);
+    expect(xs).toEqual(xs.map((_, i) => xs[0] + i));
+    rec.clear();
+    expect([rec.frames().length, rec.duration()]).toEqual([0, 0]);
+    fill(rec, 0, 3);
+    expect(rec.frames().map((f) => f.fighters[0][ROW.x])).toEqual([0, 1, 2]);
+  });
+
+  it("push makes nothing: every frame and buffer comes from the first ones", () => {
+    const rec = createRecorder(1);
+    const parts = (frame) => [frame, ...frame.fighters, frame.shots];
+    const made = new Set();
+    for (let i = 0; i < 100; i += 1) for (const part of parts(rec.push(DT))) made.add(part);
+    const size = made.size;
+    for (let i = 0; i < 1000; i += 1) {
+      const frame = rec.push(DT);
+      for (let n = 0; n < i % 5; n += 1) addShot(frame, n, 0, 0xffffff, 1, 1);
+      for (const part of parts(frame)) made.add(part);
+    }
+    expect(made.size).toBe(size);
+    // Steps shorter than a tick: the oldest frames go, the ring does not grow.
+    for (let i = 0; i < 1000; i += 1) for (const part of parts(rec.push(0.001))) made.add(part);
+    expect(made.size).toBe(size);
+    expect(rec.frames().length).toBeLessThanOrEqual(size / 4);
+    expect(rec.duration()).toBeCloseTo(rec.frames().length * 0.001, 6);
+  });
+
+  it("a used frame starts with no shots, and a full one takes no more", () => {
+    const rec = createRecorder(1);
+    for (let i = 0; i < 200; i += 1) {
+      const frame = rec.push(DT);
+      expect(frame.shotCount).toBe(0);
+      for (let n = 0; n < SHOTS_MAX + 3; n += 1) addShot(frame, n, 2, 0xabcdef, 2.5, 0.5);
+      expect(frame.shotCount).toBe(SHOTS_MAX);
+      expect([...frame.shots.subarray(5, 10)]).toEqual([1, 2, 0xabcdef, 2.5, 0.5]);
+    }
+  });
+
+  it("a row gives the motion back all that it reads", () => {
+    const f = {
+      x: 1.5, y: 2.5, vx: -7, vy: 3.25, onGround: false, climbing: {}, facing: -1, ko: 0.5, locker: null,
+      reveal: 0.25, team: 1, hitDir: -1, ev: EV.shot | EV.hit | EV.ko | EV.respawn,
+    };
+    const row = new Float32Array(Object.keys(ROW).length);
+    writeRow(row, f, 0.75);
+    expect(row[ROW.tilt]).toBe(0.75);
+    expect(readRow(row, { ...createRigState(), team: 1 })).toEqual(rigStateOf(f, createRigState()));
+    writeRow(row, { ...f, climbing: null, onGround: true, locker: {}, ko: 0, reveal: -3, hitDir: 0, ev: 0 }, 0);
+    expect(readRow(row, createRigState())).toMatchObject({ climbing: false, onGround: true, locker: true, ko: false, reveal: 0, hitDir: 0, ev: 0 });
   });
 });
 
@@ -654,8 +706,6 @@ describe.each(MAP_IDS)("seeded world on %s (stub renderer)", (id) => {
 
 // A scripted round that reaches what the free run does not: the player hides in the first locker, steps out, and
 // shoots the bot (put at 1 hp, 2 units in front) to a knockout. Short enough (under 4 s) that the replay holds it all.
-const REPLAY_KO = 6;
-const REPLAY_TILT = 7;
 function runKoScript(mapId, seed, defs = [PUDD, NINJA]) {
   const events = [];
   const world = createTowerWorld(defs, (kind) => events.push(kind), {
@@ -687,7 +737,7 @@ function runKoScript(mapId, seed, defs = [PUDD, NINJA]) {
     log.push(row());
   }
   const replay = [];
-  // The rows the replay hands to the bot's view: [x, y, facing, vx, vy, grounded, ko, tilt, hidden] (REPLAY_KO, REPLAY_TILT).
+  // The rows the replay hands to the bot's view (ROW).
   const p2Rows = [];
   const apply = p2.view.applyReplayRow;
   p2.view.applyReplayRow = (r, dt, first) => {
@@ -716,7 +766,7 @@ describe.each(MAP_IDS)("seeded knockout and locker on %s (stub renderer)", (id) 
 
   it("replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)", () => {
     expect(first.replay.some((r) => r[0] === false)).toBe(true);
-    const koTilts = first.p2Rows.filter((r) => r[REPLAY_KO] === true).map((r) => Math.abs(r[REPLAY_TILT]));
+    const koTilts = first.p2Rows.filter((r) => r[ROW.ko]).map((r) => Math.abs(r[ROW.tilt]));
     expect(koTilts.length).toBeGreaterThan(0);
     expect(Math.max(...koTilts)).toBeGreaterThan(1);
     expect(Math.max(...first.replay.map((r) => Math.abs(r[3])))).toBeCloseTo(Math.max(...koTilts), 6);
@@ -1577,7 +1627,7 @@ describe("lantern rig in the match", () => {
       const lantern = runKoScript(id, 7, PAIR);
       expect(lantern.log.map((r) => r.map(pose))).toEqual(runKoScript(id, 7).log.map((r) => r.map(pose)));
       expect(lantern.replay.some((r) => r[0] === false)).toBe(true);
-      expect(lantern.p2Rows.some((r) => r[REPLAY_KO])).toBe(true);
+      expect(lantern.p2Rows.some((r) => r[ROW.ko])).toBe(true);
     });
   });
 
@@ -1669,6 +1719,13 @@ describe("lantern rig in the match", () => {
     }
     world.step(DT, IDLE, false);
     expect(p1.ev | p2.ev).toBe(0);
+    world.dispose();
+  });
+
+  it("a fighter wears the cap and the paint of its look", () => {
+    const { world } = lanternWorld({}, [getHeroDef("bonkle~tophat~coral"), BONKLE]);
+    expect([world.p1.rig.state.cap, world.p1.rig.state.paint]).toEqual(["tophat", "coral"]);
+    expect([world.p2.rig.state.cap, world.p2.rig.state.paint]).toEqual(["none", "default"]);
     world.dispose();
   });
 
@@ -1786,5 +1843,169 @@ describe("lantern rig in the match", () => {
     expect(fighterDefs("", menu)).toEqual(menu);
     expect(fighterDefs(undefined, menu)).toEqual(menu);
     expect(CREATURES.every((c) => c.rig === "lantern")).toBe(true);
+  });
+});
+
+// The replay plays the moments again (T-204, DDC 8.1 item 5).
+describe("replay with moments", () => {
+  const DT = 1 / 60;
+  const REPLAY_DT = DT * 0.7; // TowerScene passes a slowed dt
+  const PAIR = [getCreature("taper"), getCreature("bonkle")];
+  const SHOOT = { ...IDLE, shootEdge: true };
+  // What the motion shows after a tick or after a replayed frame.
+  const shown = ({ view: { motion: { out } }, rig }) => ({
+    moment: out.moment, marks: out.marks, light: +out.light.toFixed(3), white: out.white, dust: out.dust, squash: +out.squash.toFixed(3),
+    visible: rig.root.visible,
+  });
+
+  // A round of 1.6 s: the player runs, jumps, hits the bot once and knocks it out. Returns the live log per tick.
+  // lead: ticks of standing still before it.
+  function play(defs = PAIR, options = {}, lead = 0) {
+    const game = muzzleWorld("tower", options, defs);
+    const { world } = game;
+    const { p1, p2 } = world;
+    world.setLit(true); // both are drawn, as in the replay
+    const place = (hp) => {
+      Object.assign(p1, { x: 15, y: 0, vx: 0, vy: 0, facing: 1, shots: 3, cool: 0, onGround: true, climbing: null });
+      Object.assign(p2, { x: 17, y: 0, vx: 0, vy: 0, facing: -1, onGround: true, climbing: null, hp, shots: 0, refill: 99 });
+    };
+    for (let i = 0; i < lead; i += 1) {
+      place(3);
+      world.step(DT, IDLE);
+    }
+    const log = [];
+    for (let i = 0; i < 96; i += 1) {
+      if (i === 0) place(3);
+      if (i === 60) place(1);
+      world.step(DT, i === 2 || i === 62 ? SHOOT : { ...IDLE, moveX: i > 20 && i < 40 ? -1 : 0, jumpEdge: i === 44 });
+      if (p2.ko > 0 && !log.at(-1)?.bits[1].ko) world.setWinner(0);
+      log.push({
+        bits: world.fighters.map(({ ev, hitDir, reveal, ko, facing }) => ({ ev, hitDir, reveal: Math.max(0, reveal), ko: ko > 0, facing })),
+        shown: world.fighters.map((f) => f.view.motion && shown(f)),
+      });
+    }
+    return { ...game, log };
+  }
+
+  // Plays the replay to its end and logs each recorded frame as the two views get it.
+  function replayOf(world, dt) {
+    const frames = world.fighters.map((f) => {
+      const list = [];
+      const apply = f.view.applyReplayRow;
+      f.view.applyReplayRow = (row, frameDt, first) => {
+        apply(row, frameDt, first);
+        list.push({ row: [...row], dt: frameDt, shown: f.view.motion && shown(f) });
+      };
+      return list;
+    });
+    world.startReplay(0, 0);
+    let steps = 1;
+    while (world.replayStep(dt)) steps += 1;
+    return { frames, steps };
+  }
+
+  it("the rows carry the bits of their tick: shot, hit, jump, knockout, win, and the side and the light", () => {
+    const { world, log } = play();
+    const { frames } = replayOf(world, REPLAY_DT);
+    for (const team of [0, 1]) {
+      const rows = frames[team].slice(-log.length).map(({ row }) => readRow(row, createRigState()));
+      expect(rows.map((r) => r.ev)).toEqual(log.map((t) => t.bits[team].ev));
+      expect(rows.map((r) => r.hitDir)).toEqual(log.map((t) => t.bits[team].hitDir));
+      expect(rows.map((r) => r.ko)).toEqual(log.map((t) => t.bits[team].ko));
+      rows.forEach((r, i) => expect(r.reveal).toBeCloseTo(log[i].bits[team].reveal, 5));
+    }
+    const seen = (team) => log.reduce((all, t) => all | t.bits[team].ev, 0);
+    expect(seen(0) & (EV.shot | EV.jump | EV.win)).toBe(EV.shot | EV.jump | EV.win);
+    expect(seen(1) & (EV.hit | EV.ko)).toBe(EV.hit | EV.ko);
+    world.dispose();
+  });
+
+  // 0.7: the speed of the match. 3: a step longer than a frame, so no bit may be lost between two draws.
+  it.each([[0.7, false], [3, false], [0.7, true]])("at speed %s (reduceFlashing %s) each recorded frame shows what its tick showed, and a shot recoils once", (speed, reduceFlashing) => {
+    const { world, log } = play(PAIR, { reduceFlashing });
+    const { frames, steps } = replayOf(world, DT * speed);
+    const live = log.map((t) => t.shown);
+    for (const team of [0, 1]) {
+      expect(new Set(frames[team].map((f) => f.dt.toFixed(6)))).toEqual(new Set(["0.001000", DT.toFixed(6)])); // the recorded dt
+      expect(frames[team].slice(-log.length).map((f) => f.shown)).toEqual(live.map((t) => t[team]));
+    }
+    expect(steps / frames[0].length).toBeCloseTo(1 / speed, 1);
+    // Two shots in the round: two starts of the shoot moment, not one per draw.
+    const starts = frames[0].filter((f, i, all) => f.shown.moment === "shoot" && all[i - 1].shown.moment !== "shoot");
+    expect(starts).toHaveLength(2);
+    expect(frames[1].some((f) => f.shown.moment === "hit")).toBe(true);
+    expect(frames[1].at(-1).shown.moment).toBe("knockout");
+    expect(frames[0].at(-1).shown.moment).toBe("win");
+    world.dispose();
+  });
+
+  it("draws between two recorded frames", () => {
+    const { world } = play();
+    const { p1 } = world;
+    world.startReplay(0, 0);
+    let drawn = p1.rig.root.position.x;
+    let between = 0;
+    while (world.replayStep(DT / 4)) {
+      const { x } = p1.rig.root.position;
+      if (x < drawn - 1e-4 && x > p1.x + 1e-4) between += 1; // on its way to the place of the frame
+      drawn = x;
+    }
+    expect(between).toBeGreaterThan(30); // the run to the left: 19 frames, 3 of 4 draws between two of them
+    world.dispose();
+  });
+
+  it("starts from rest: no win, knockout, light or dust of the live round is left", () => {
+    // The start of the round, with its respawn bit, is older than the recording.
+    const { world } = play(PAIR, {}, 240);
+    const { p1, p2 } = world;
+    Object.assign(p1, { y: 0.1, vy: -12, onGround: false });
+    world.step(DT, IDLE);
+    expect(p1.view.dust.mesh.visible).toBe(true);
+    expect([p1, p2].map((f) => f.view.motion.out.moment)).toEqual(["win", "knockout"]);
+    world.startReplay(0, 0);
+    world.replayStep(REPLAY_DT);
+    for (const f of [p1, p2]) {
+      expect(["idle", "run"]).toContain(f.view.motion.out.moment);
+      expect(f.view.motion.out).toMatchObject({ light: 0, white: false });
+      expect(f.view.dust.mesh.visible).toBe(false);
+    }
+    world.dispose();
+  });
+
+  it("dust of a replay that is skipped does not show in the next round", () => {
+    const { world } = play();
+    Object.assign(world.p1, { y: 0.1, vy: -12, onGround: false });
+    world.step(DT, IDLE);
+    expect(world.p1.view.dust.mesh.visible).toBe(true);
+    world.resetRound(1);
+    expect(world.p1.view.dust.mesh.visible).toBe(false);
+    world.dispose();
+  });
+
+  it("the old fighters replay with the recorded dt too", () => {
+    const { world } = play([PUDD, NINJA]);
+    const { frames } = replayOf(world, REPLAY_DT);
+    expect(new Set(frames[1].map((f) => f.dt.toFixed(6)))).toEqual(new Set(["0.001000", DT.toFixed(6)]));
+    world.dispose();
+  });
+
+  it("a bot that wins stands still for its win: no walk and no shot during the knockout", () => {
+    const { world, events } = muzzleWorld("tower", {}, PAIR);
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p1, { x: 15, y: 0, vx: 0, hp: 1 });
+    Object.assign(p2, { x: 18, y: 0, vx: 0, vy: 0, facing: -1, onGround: true, climbing: null, shots: 3, cool: 0 });
+    for (let i = 0; i < 300 && p1.ko <= 0; i += 1) world.step(DT, IDLE);
+    expect(p1.ko).toBeGreaterThan(0);
+    world.setWinner(1);
+    for (let i = 0; i < 8; i += 1) world.step(DT, IDLE); // it brakes
+    const { x } = p2;
+    const shots = events.filter((e) => e.kind === "shot").length;
+    while (p1.ko > 0.2) {
+      world.step(DT, IDLE);
+      expect([p2.x, p2.vx, p2.view.motion.out.moment]).toEqual([x, 0, "win"]);
+    }
+    expect(events.filter((e) => e.kind === "shot")).toHaveLength(shots);
+    world.dispose();
   });
 });

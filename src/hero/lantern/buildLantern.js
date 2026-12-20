@@ -18,8 +18,8 @@ import { PAINTS, RULES } from "./rules.js";
 // - Geometry is cached per def and refcounted. A rig never disposes it; the cache does at count 0.
 // - Materials are per rig: body (toon), face, hull, plus per-group extras. A reveal on one rig never
 //   lights another rig of the same creature.
-// - Module-wide resources (gradient texture, bead and ring geometry) carry `userData.shared = true`
-//   and are never disposed.
+// - Module-wide resources (gradient texture, bead and ring geometry) carry `userData.shared = true`. Nobody
+//   else disposes them; this file counts the rigs that use them and frees the ones no rig uses (`users`).
 // - The rim width is a per-rig uniform set by `setRimPx` right before each render (E-06).
 
 export const YAW = 0.35;
@@ -44,6 +44,17 @@ export const shared = Object.freeze({
   bead: markShared(new THREE.SphereGeometry(1, 10, 8)),
   ring: markShared(new THREE.TorusGeometry(1, 0.28, 6, 14)),
 });
+
+// Live rigs per shared resource. `dispose()` on a shared resource only makes every renderer drop its copy and its
+// dispose listener; the object stays good and the next draw uploads it again. It is freed when its last rig goes while
+// other rigs are left (every rig uses the gradient, so that count is the number of live rigs). When the last rig of a
+// scene goes, the resources wait for the next build, which frees them first: so a match that ends never frees a
+// resource itself (DDC 3.1), and its renderer is still let go.
+const users = new Map(Object.values(shared).map((r) => [r, 0]));
+
+function freeUnused() {
+  for (const [r, n] of users) if (n === 0) r.dispose();
+}
 
 const tmpM = new THREE.Matrix4();
 const tmpQ = new THREE.Quaternion();
@@ -295,6 +306,7 @@ function visibleInTree(obj, root) {
 
 export function buildLantern(def) {
   if (!def || !def.parts) throw new Error("buildLantern needs a creature def (getCreature returns null for an unknown id)");
+  freeUnused();
   const set = acquireGeometry(def);
   const { groupDefs, order } = groupDefsOf(def);
 
@@ -618,8 +630,14 @@ export function buildLantern(def) {
       if (feet) feet.dispose();
       for (const m of owned) m.dispose();
       releaseGeometry(def);
+      for (const r of uses) {
+        users.set(r, users.get(r) - 1);
+        if (users.get(r) === 0 && users.get(shared.gradient) > 0) r.dispose();
+      }
     },
   };
+  const uses = new Set([shared.gradient, ...chains.map((ch) => ch.mesh.geometry)]);
+  for (const r of uses) users.set(r, users.get(r) + 1);
   rig.setTeam(0);
   rig.setReveal(0);
   return rig;

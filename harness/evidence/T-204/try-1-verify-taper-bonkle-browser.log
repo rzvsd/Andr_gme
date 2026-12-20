@@ -1,0 +1,62 @@
+{
+ "fighters": "taper,bonkle",
+ "replayDraws": {
+  "draws": 248,
+  "shootStarts": 2,
+  "drawsWithShotBit": [
+   105,
+   190
+  ],
+  "drawnSquashYAroundShots": [
+   [
+    1,
+    1,
+    0.96,
+    0.92,
+    0.92,
+    0.92,
+    0.92,
+    0.92,
+    0.94,
+    0.955,
+    0.967,
+    0.976,
+    0.982,
+    0.987,
+    0.99
+   ],
+   [
+    1,
+    1,
+    1,
+    0.944,
+    0.92,
+    0.92,
+    0.92,
+    0.92,
+    0.926,
+    0.945,
+    0.959,
+    0.97,
+    0.98,
+    0.986,
+    0.992
+   ]
+  ]
+ },
+ "compare": {
+  "recordedFrames": 175,
+  "checked": 240,
+  "same": 240,
+  "diff": []
+ },
+ "programs": 13,
+ "shader": {
+  "checkShaderErrors": true,
+  "programs": 0,
+  "badPrograms": 0,
+  "glError": 0,
+  "hasWorldRenderer": false
+ },
+ "pageErrors": []
+}

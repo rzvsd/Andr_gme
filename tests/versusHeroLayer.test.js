@@ -1,13 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import {
-  GAME_TO_RIG_VELOCITY,
   HERO_RIG_HEIGHT_UNITS,
   HeroLayer,
-  deriveActorEvents,
   getHeroDef,
+  heroLookId,
 } from "../src/scenes/versus/versusHeroLayer.js";
 import { PLAYER_CHARACTER_ROSTER } from "../src/theme/playerRoster.js";
+import { ROSTER, creatureId } from "../src/hero/roster.js";
+import { itemName } from "../src/ui/itemNames.js";
 import { buildLantern, geometryRefs, shared, teamBand } from "../src/hero/lantern/buildLantern.js";
 import { CREATURES, TEMPLATE, getCreature } from "../src/hero/lantern/creatures.js";
 import {
@@ -26,44 +27,229 @@ import { KIN } from "../src/theme/tokens.js";
 import { JOKES, PERSONALITIES, createMotion, jokeShapeProblems } from "../src/hero/lantern/motion.js";
 import { EV, createRigState, rigStateOf } from "../src/hero/lantern/rigState.js";
 
+// The menu layer with a stub renderer (T-208, DDC 8.2). `seen` gets one record per draw.
+function stubLayer() {
+  const layer = new HeroLayer();
+  const seen = [];
+  let ratio = 1;
+  const canvas = { style: {}, width: 300, height: 150 };
+  layer.canvas = canvas;
+  layer.available = true;
+  layer.renderer = {
+    viewport: null,
+    setPixelRatio: (r) => { ratio = r; },
+    getPixelRatio: () => ratio,
+    setSize(w, h) { this.setDrawingBufferSize(w, h, ratio); },
+    setDrawingBufferSize(w, h, r) {
+      ratio = r;
+      Object.assign(canvas, { width: w * r, height: h * r });
+      this.viewport = [0, 0, w, h];
+    },
+    setViewport(...v) { this.viewport = v; },
+    render(scene, camera) {
+      const rigs = [];
+      scene.traverseVisible((o) => { if (CREATURES.some((c) => c.id === o.name)) rigs.push(o); });
+      seen.push({ rigs, camera, viewport: this.viewport, preset: layer.lightPreset, rims: [...layer.actors.values()].map((x) => x.rig.materials.hullWidth.value) });
+    },
+  };
+  let now = 1000;
+  return {
+    layer, canvas, seen,
+    frame(actors, ms = 1000 / 60, more = {}) {
+      now += ms;
+      return layer.render({ width: 800, height: 400, dpr: 2, unitPx: 80, nowMs: now, actors, ...more });
+    },
+  };
+}
+
 describe("hero layer", () => {
-  it("maps every roster key to a hero-lab definition of the same id", () => {
-    for (const character of PLAYER_CHARACTER_ROSTER) {
-      expect(getHeroDef(character.key).id).toBe(character.key);
-    }
-    expect(getHeroDef("pear").id).toBe("pudd");
+  const at = (slot, heroId, more = {}) => ({ slot, heroId, x: 160, y: 320, facing: 1, ...more });
+  const lightsIn = (scene) => {
+    let n = 0;
+    scene.traverse((o) => { if (o.isLight) n += 1; });
+    return n;
+  };
+
+  it("maps creature ids, old hero ids and looks to creature defs; an unknown id gives Bonkle", () => {
+    for (const creature of CREATURES) expect(getHeroDef(creature.id)).toMatchObject(creature);
+    for (const { key } of PLAYER_CHARACTER_ROSTER) expect(getHeroDef(key)).toBe(getHeroDef(creatureId(key)));
+    for (const id of ["pear", "", undefined]) expect(getHeroDef(id).id).toBe("bonkle");
+    expect(getHeroDef(heroLookId("lug"))).toBe(getHeroDef("lug"));
+    const look = getHeroDef(heroLookId("chonk", "tophat", "default"));
+    expect([look.id, look.rig, look.cosmetics]).toEqual(["lug", "lantern", { hat: "tophat", palette: "default" }]);
+    expect(HERO_RIG_HEIGHT_UNITS).toBe(RULES.hitH);
   });
 
-  it("derives shoot, hit, jump and land events from fighter state changes", () => {
-    const grounded = { onGround: true, vy: 0, lastShotAtMs: 100, hitFlash: 0 };
-    expect(deriveActorEvents(null, grounded)).toEqual({ shoot: false, hit: false, jump: false, land: false });
-
-    const shot = { ...grounded, lastShotAtMs: 250 };
-    expect(deriveActorEvents(grounded, shot).shoot).toBe(true);
-
-    const hit = { ...grounded, hitFlash: 0.14 };
-    expect(deriveActorEvents(grounded, hit).hit).toBe(true);
-    expect(deriveActorEvents(hit, { ...hit, hitFlash: 0.1 }).hit).toBe(false);
-
-    const jumping = { ...grounded, onGround: false, vy: -600 };
-    expect(deriveActorEvents(grounded, jumping).jump).toBe(true);
-    const falling = { ...grounded, onGround: false, vy: 200 };
-    expect(deriveActorEvents(grounded, falling).jump).toBe(false);
-
-    expect(deriveActorEvents(falling, grounded).land).toBe(true);
-  });
-
-  it("keeps game speeds in the range the alive layer was tuned for", () => {
-    expect(330 * GAME_TO_RIG_VELOCITY).toBeCloseTo(4.1, 1);
-    expect(600 * GAME_TO_RIG_VELOCITY).toBeCloseTo(7.5, 1);
-    expect(HERO_RIG_HEIGHT_UNITS).toBeGreaterThan(1);
+  it("names every creature of the roster, also one that has no def yet", () => {
+    for (const c of ROSTER) expect(itemName("hero", c.id)).toBe(c.name.toUpperCase());
+    expect(itemName("hero", "pudd")).toBe("BONKLE");
   });
 
   it("reports unavailable without a DOM and renders nothing", () => {
     const layer = new HeroLayer();
     expect(layer.isAvailable()).toBe(false);
     expect(layer.render({ width: 800, height: 400, actors: [] })).toBe(false);
+    expect(layer.snapshot(getHeroDef("lug"), "win", 100, 130)).toBe(null);
     expect(() => layer.clear()).not.toThrow();
+  });
+
+  it("keeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets", () => {
+    const { layer, frame } = stubLayer();
+    const lights = [lightsIn(layer.scene)];
+    for (const n of [1, 4, 12]) {
+      frame(Array.from({ length: n }, (_, i) => at(i, CREATURES[i % 4].id)));
+      expect(layer.actors.size).toBe(n);
+      lights.push(lightsIn(layer.scene));
+    }
+    for (let i = 0; i < 20; i += 1) frame([at(0, CREATURES[i % 4].id)]);
+    layer.setLightPreset("menu");
+    lights.push(lightsIn(layer.scene));
+    expect(new Set(lights)).toEqual(new Set([2]));
+    layer.clear();
+  });
+
+  it("frees a rig on every swap, after the draw that shows the new one, and all of them on clear", () => {
+    const { layer, seen, frame } = stubLayer();
+    const taper = getCreature("taper");
+    const lug = getCreature("lug");
+    frame([at("a", "taper")]);
+    const old = layer.actors.get("a").rig;
+    const freedAt = [];
+    old.materials.body.addEventListener("dispose", () => freedAt.push(seen.length));
+    frame([at("a", "lug")]);
+    expect(freedAt).toEqual([2]); // the second draw is done
+    expect([geometryRefs(taper), geometryRefs(lug)]).toEqual([0, 1]);
+    const before = layer.stage.children.length;
+    for (let i = 0; i < 20; i += 1) frame([at("a", i % 2 ? "lug" : "lug~tophat~sky")]);
+    expect([geometryRefs(lug), layer.stage.children.length]).toEqual([1, before]);
+    frame([]); // an actor that is not in the frame goes too
+    expect([geometryRefs(lug), layer.actors.size]).toEqual([0, 0]);
+    frame([at("a", "taper"), at("b", "taper")]);
+    expect(geometryRefs(taper)).toBe(2);
+    layer.clear();
+    expect([geometryRefs(taper), layer.stage.children.length]).toEqual([0, 0]);
+  });
+
+  it.each([50, 60, 90, 120, 144])("steps the motion 60 times a second at %i frames a second", (hz) => {
+    const { layer, frame } = stubLayer();
+    frame([at("a", "bonkle")]);
+    const { motion } = layer.actors.get("a");
+    let ticks = 0;
+    let alphas = [];
+    const { step, apply } = motion;
+    motion.step = (state, dt) => {
+      expect(dt).toBeCloseTo(1 / 60, 9);
+      ticks += 1;
+      return step(state, dt);
+    };
+    motion.apply = (rig, alpha) => {
+      alphas.push(alpha);
+      apply(rig, alpha);
+    };
+    for (let i = 0; i < hz; i += 1) frame([at("a", "bonkle")], 1000 / hz);
+    expect(Math.abs(ticks - 60)).toBeLessThanOrEqual(1);
+    expect(alphas.every((x) => x >= 0 && x < 1)).toBe(true);
+    ticks = 0;
+    frame([at("a", "bonkle")], 5000); // back from the background: no long catch-up
+    expect(ticks).toBeLessThanOrEqual(7);
+    layer.clear();
+  });
+
+  it("sets the rim of every actor right before each draw, from the px per unit of that draw", () => {
+    const { layer, seen, frame } = stubLayer();
+    for (const unitPx of [80, 33]) {
+      frame([at("a", "taper"), at("b", "fizz")], 16, { unitPx });
+      expect(seen.at(-1).rims).toEqual([RULES.rimPx / unitPx, RULES.rimPx / unitPx]);
+    }
+    layer.clear();
+  });
+
+  it("puts the feet at the given screen point, wears the cap and the paint, and dims all of it without drift", () => {
+    const { layer, frame } = stubLayer();
+    const look = "fizz~beanie~coral";
+    frame([at("a", look)]);
+    const { rig, place } = layer.actors.get("a");
+    expect([place.position.x, place.position.y]).toEqual([2, -4]);
+    expect([rig.state.cap, rig.state.paint]).toEqual(["beanie", "coral"]);
+    const { uPaint } = rig.materials.body.userData.paint;
+    const levels = () => [...rig.materials.owned.map((m) => m.color.r), uPaint.value.r];
+    const rest = levels();
+    for (let i = 0; i < 5; i += 1) frame([at("a", look, { dim: 0.5 })], 0);
+    levels().forEach((v, i) => expect(v).toBeCloseTo(rest[i] * 0.5, 6));
+    frame([at("a", look, { rimColor: "#5d6577" })], 0);
+    expect(rig.materials.hull.color.getHexString()).toBe("5d6577");
+    frame([at("a", look)], 0);
+    expect(levels()).toEqual(rest);
+    layer.clear();
+  });
+
+  it("plays the win once per rise of the flag, also when it rises in a frame without a tick", () => {
+    const { layer, frame } = stubLayer();
+    frame([at("a", "lug")]);
+    const { motion } = layer.actors.get("a");
+    frame([at("a", "lug", { win: true })], 0);
+    expect(motion.out.moment).toBe("idle");
+    frame([at("a", "lug", { win: true })]);
+    expect(motion.out.moment).toBe("win");
+    for (let i = 0; i < 200; i += 1) frame([at("a", "lug", { win: true })]);
+    expect(motion.out.moment).toBe("idle");
+    frame([at("a", "lug")]);
+    frame([at("a", "lug", { win: true })]);
+    expect(motion.out.moment).toBe("win");
+    layer.clear();
+  });
+
+  it("passes the reduce flashing setting of each frame on to the motion", () => {
+    const { layer, frame } = stubLayer();
+    frame([at("a", "lug")], 16, { reduceFlashing: true });
+    const { motion } = layer.actors.get("a");
+    expect(motion.reduce).toBe(true);
+    frame([at("a", "lug")], 16, { reduceFlashing: false });
+    expect(motion.reduce).toBe(false);
+    layer.clear();
+  });
+
+  it("snapshot draws the still alone, gives its bitmap, and puts the live picture back", () => {
+    const copies = [];
+    vi.stubGlobal("OffscreenCanvas", class {
+      constructor(width, height) {
+        Object.assign(this, { width, height });
+      }
+      getContext() {
+        return { drawImage: (_, ...r) => copies.push(r) };
+      }
+      transferToImageBitmap() {
+        return { width: this.width, height: this.height };
+      }
+    });
+    try {
+      const { layer, canvas, seen, frame } = stubLayer();
+      const taper = getCreature("taper");
+      frame([at("a", "lug")]);
+      const live = layer.actors.get("a").rig.root;
+      for (const [pose, w, h] of [["idle", 264, 352], ["win", 264, 352], ["unlit", 264, 352], ["win", 600, 900]]) {
+        seen.length = 0;
+        expect(layer.snapshot(getHeroDef("taper~beanie~mint"), pose, w, h)).toEqual({ width: w, height: h });
+        expect(seen).toHaveLength(2);
+        expect(seen[0].rigs.map((r) => r.name)).toEqual(["taper"]);
+        expect(seen[0].preset).toBe("menu");
+        const beads = [];
+        seen[0].rigs[0].traverse((o) => { if (o.instanceColor) beads.push(...o.instanceColor.array); });
+        expect(beads.length).toBeGreaterThan(0);
+        expect(beads.every((v) => v === 1)).toBe(pose === "unlit");
+        expect([seen[1].rigs, seen[1].camera, seen[1].preset]).toEqual([[live], layer.camera, "match"]);
+        expect(seen[1].viewport).toEqual([0, 0, 800, 400]);
+        expect([canvas.width, canvas.height]).toEqual([1600, 800]);
+        expect(geometryRefs(taper)).toBe(1); // the last still keeps the shaders until the next draw
+      }
+      expect(copies[0]).toEqual([0, 800 - 352, 264, 352, 0, 0, 264, 352]);
+      expect(copies[3]).toEqual([0, 0, 600, 900, 0, 0, 600, 900]); // the canvas grew for this one
+      frame([at("a", "lug")]);
+      expect(geometryRefs(taper)).toBe(0);
+      layer.clear();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
@@ -271,6 +457,26 @@ describe("lantern rig", () => {
     b.dispose();
     expect(new Set(geoLog)).toEqual(geos);
     expect(geometryRefs(def)).toBe(0);
+  });
+
+  it("frees a shared resource when the last rig that uses it goes; with no rig left, at the next build", () => {
+    const count = { gradient: 0, bead: 0, ring: 0 };
+    const listeners = Object.entries(shared).map(([name, r]) => [r, () => { count[name] += 1; }]);
+    const taper = buildLantern(getCreature("taper")); // bead trail
+    const lug = buildLantern(getCreature("lug")); // ring trail
+    const lug2 = buildLantern(getCreature("lug"));
+    for (const [r, fn] of listeners) r.addEventListener("dispose", fn);
+    lug.dispose();
+    lug.dispose();
+    expect(count).toEqual({ gradient: 0, bead: 0, ring: 0 });
+    lug2.dispose();
+    expect(count).toEqual({ gradient: 0, bead: 0, ring: 1 });
+    taper.dispose(); // the end of a match: nothing shared is freed here (DDC 3.1)
+    expect(count).toEqual({ gradient: 0, bead: 0, ring: 1 });
+    const next = buildLantern(getCreature("bonkle")); // ... the next screen frees what the old renderer held
+    expect(count).toEqual({ gradient: 1, bead: 1, ring: 2 });
+    for (const [r, fn] of listeners) r.removeEventListener("dispose", fn);
+    next.dispose();
   });
 
   it("two Bonkles: a reveal on one leaves the other's emissive at 0", () => {

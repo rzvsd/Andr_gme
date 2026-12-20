@@ -3,9 +3,10 @@ import { buildCharacter } from "../hero/buildCharacter.js";
 import { AliveLayer } from "../hero/aliveLayer.js";
 import { buildLantern, shared } from "../hero/lantern/buildLantern.js";
 import { createMotion } from "../hero/lantern/motion.js";
-import { EV, createRigState, rigStateOf } from "../hero/lantern/rigState.js";
+import { createRigState, rigStateOf } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { COLORS } from "../theme/tokens.js";
+import { ROW, readRow, writeRow } from "./towerReplay.js";
 
 // Fighter view: the drawn part of one fighter of the tower world (src/tower/towerWorld.js). It builds the rig, drives
 // it from the fighter state, shows or hides it, writes and applies replay rows, and frees it. The world owns the
@@ -62,6 +63,10 @@ function createDust(scene) {
       kind = how;
       t = 0;
     },
+    clear() {
+      t = DUST_SECONDS;
+      mesh.visible = false;
+    },
     step(dt, visible) {
       t += dt;
       mesh.visible = visible && t < DUST_SECONDS;
@@ -100,6 +105,8 @@ function createDust(scene) {
 // end; the motion reads them there and poses the rig. Nothing here writes to the fighter.
 function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) {
   const rig = buildLantern(def);
+  rig.setCap(def.cosmetics?.hat);
+  rig.setPaint(def.cosmetics?.palette);
   const motion = createMotion(def, { reduce: reduceFlashing });
   const state = createRigState(); // filled again each tick
   const dust = createDust(scene);
@@ -109,7 +116,6 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
 
   function move(dt, visible) {
     const out = motion.step(state, dt);
-    motion.apply(rig);
     if (held) held.visible = !state.ko; // a creature that is out lets go of it
     if (out.dust) dust.puff(state.x, state.y, out.dust, out.dustKind);
     dust.step(dt, visible);
@@ -144,11 +150,12 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
       if (rig.state.team !== f.team) rig.setTeam(f.team);
       if (rig.state.dark !== dark) rig.setDark(dark);
       move(dt, rig.root.visible);
+      motion.apply(rig);
     },
     // Right before each render: the rim is the same width in px at any zoom (DDC 3.1).
     setRim: (unitPx) => rig.setRimPx(RULES.rimPx, unitPx),
 
-    respawn: nothing,
+    respawn: dust.clear, // the respawn bit resets the motion
     drive: nothing,
     driveKo: nothing,
     onShoot: nothing,
@@ -157,18 +164,21 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
     onLand: nothing,
     setFace: nothing,
 
-    // The same rows as the old view, tilt 0: the motion tips the rig itself. Shots and hits come with T-204.
-    replayRow: (f) => [f.x, f.y, f.facing, f.vx, f.vy, f.onGround || !!f.climbing, f.ko > 0, 0, !!f.locker],
-    startReplay: nothing,
-    applyReplayRow(row, dt, first) {
-      [state.x, state.y, state.facing, state.vx, state.vy, state.onGround, state.ko, , state.locker] = row;
-      state.climbing = false;
-      state.reveal = 0;
-      state.ev = first ? EV.respawn : 0;
+    // Tilt 0: the motion tips the rig itself. The bits of the row play the moments again.
+    replayRow: (f, row) => writeRow(row, f, 0),
+    startReplay() {
+      motion.reset();
+      dust.clear();
       rig.setDark(false);
+    },
+    // One recorded tick with its own dt; drawReplay shows it.
+    applyReplayRow(row, dt) {
+      readRow(row, state);
       rig.root.visible = !state.locker;
       move(dt, rig.root.visible);
     },
+    // alpha: 0 = the recorded tick before the last one, 1 = the last one.
+    drawReplay: (alpha) => motion.apply(rig, alpha),
 
     // The rig frees what it owns and keeps the shared resources (DDC 3.1).
     dispose() {
@@ -186,6 +196,7 @@ function createLegacyView(scene, def, buildWeapon) {
   scene.add(rig.root, ...rig.worldParts);
   let held = null; // the model of a held pickup weapon
   let replayKo = false;
+  const replayState = createRigState(); // the row a replay shows
 
   const rigState = (f) => ({ vx: f.vx * 0.45, vy: f.vy * 0.45, onGround: f.onGround || !!f.climbing, facing: f.facing });
 
@@ -258,25 +269,24 @@ function createLegacyView(scene, def, buildWeapon) {
     endStep: nothing,
     setRim: nothing,
 
-    // Replay rows: [x, y, facing, vx, vy, grounded, ko, tilt, hidden].
-    replayRow: (f) => [f.x, f.y, f.facing, f.vx, f.vy, f.onGround || !!f.climbing, f.ko > 0, rig.root.rotation.z, !!f.locker],
+    replayRow: (f, row) => writeRow(row, f, rig.root.rotation.z),
     startReplay() {
       replayKo = false;
       alive.setFace("deadpan");
     },
     // The world has already moved the fighter to the row's x, y and facing.
     applyReplayRow(row, dt, first) {
-      const [x, y, facing, vx, vy, grounded, ko, tilt, hidden] = row;
-      rig.root.position.set(x, y, 0);
-      rig.root.rotation.z = tilt;
-      if (first) resetArms(x, y, facing);
-      if (ko && !replayKo) alive.setFace("ko");
-      replayKo = ko;
-      const state = { vx: vx * 0.45, vy: vy * 0.45, onGround: grounded, facing };
-      if (ko) moveLimp(state, dt);
-      else alive.update(dt, state);
-      setVisible(!hidden);
+      const f = readRow(row, replayState);
+      rig.root.position.set(f.x, f.y, 0);
+      rig.root.rotation.z = row[ROW.tilt];
+      if (first) resetArms(f.x, f.y, f.facing);
+      if (f.ko && !replayKo) alive.setFace("ko");
+      replayKo = f.ko;
+      if (f.ko) moveLimp(rigState(f), dt);
+      else alive.update(dt, rigState(f));
+      setVisible(!f.locker);
     },
+    drawReplay: nothing,
 
     // Frees the rig's geometry and materials (the held weapon too) and takes the rig out of the scene.
     dispose() {

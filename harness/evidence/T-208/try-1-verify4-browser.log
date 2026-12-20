@@ -1,0 +1,12 @@
+PASS  home shows the equipped lantern creature: {"scene":"menu","ids":["taper/lantern"]}
+PASS  light count with 1, 4, 12 actors (menu preset), then 12 (match preset): [2,2,2,2]
+PASS  light count and renderer.info.memory after 20 swaps, baseline = first drawn creature: {"before":{"lights":2,"geometries":10,"textures":1,"programs":6},"after":{"lights":2,"geometries":10,"textures":1,"programs":6},"geometriesPerSwap":[7,10,9,11,8,7,10,9,11,8,7,10,9,11,8,7,10,9,11,10]}
+PASS  the same with 4 actors at once, 20 swaps of all four: {"before":{"lights":2,"geometries":33,"textures":1,"programs":7},"after":{"lights":2,"geometries":33,"textures":1,"programs":7}}
+PASS  tap PLAY on home: match with two starters, lit: {"scene":"versus","phase":"intro","lit":null,"rim":[{"id":"taper","lantern":true,"uniformPx":2,"drawnPx":2},{"id":"bonkle","lantern":true,"uniformPx":2,"drawnPx":2}]}
+PASS  the same match, dark: the far rival is not drawn: {"phase":"play","rivalDrawn":false}
+PASS  rim in 4 matches from the menu before the Locker visit (id, lantern, uniform css px, drawn css px): ["taper true 2 2 | bonkle true 2 2","bonkle true 2 2 | taper true 2 2","lug true 2 1.5 | taper true 2 2","fizz true 2 2 | taper true 2 2"]
+PASS  Locker visit by taps: home fighter, 4 items, done: ["locker","lug","fizz","taper","bonkle"]
+PASS  the same 4 matches after the Locker visit: ["taper true 2 2 | bonkle true 2 2","bonkle true 2 2 | taper true 2 2","lug true 2 1.5 | taper true 2 2","fizz true 2 2 | taper true 2 2"]
+PASS  snapshot returns an ImageBitmap of the size asked for: {"kind":"[object ImageBitmap]","w":123,"h":177}
+PASS  page errors, warnings and shader errors: []
+0 failed

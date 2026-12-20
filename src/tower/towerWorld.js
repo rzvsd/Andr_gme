@@ -3,7 +3,7 @@ import { COLORS, designBoxTransform } from "../theme/tokens.js";
 import { WEAPONS, ARENA_COLORS } from "./towerData.js";
 import { getMap } from "./towerMaps.js";
 import { botParams } from "./botRanks.js";
-import { createRecorder, frameAt } from "./towerReplay.js";
+import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
 import { createLightPool, PRIORITY } from "./lightPool.js";
 import { createLamps } from "./lamps.js";
 import { getTheme } from "./mapThemes.js";
@@ -685,7 +685,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (active) playT += dt;
     updateFighter(p1, active ? input : EMPTY_INPUT, dt);
-    updateFighter(p2, active ? botInput(p2, dt) : EMPTY_INPUT, dt);
+    // A bot that knocked the player out stands still, so its win shows.
+    updateFighter(p2, active && p1.ko <= 0 ? botInput(p2, dt) : EMPTY_INPUT, dt);
 
     for (let i = bullets.length - 1; i >= 0; i -= 1) {
       const b = bullets[i];
@@ -763,12 +764,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     cam.x += (targetX - cam.x) * Math.min(1, dt * 6);
     cam.y += (targetY - cam.y) * Math.min(1, dt * 6);
     camera.position.set(cam.x, cam.y, 20);
-    recorder.push({
-      dt,
-      fighters: fighters.map((f) => f.view.replayRow(f)),
-      shots: bullets.map((b) => [b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius]),
-      extra: mapEvents.replayState(),
-    });
+    const frame = recorder.push(dt);
+    for (const f of fighters) f.view.replayRow(f, frame.fighters[f.team]);
+    for (const b of bullets) addShot(frame, b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius);
+    frame.extra = mapEvents.replayState();
     if (roundOver) {
       roundOver = false;
       onEvent("round_end", {});
@@ -784,7 +783,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // After a knockout the last seconds play again with the lights on and both fighters visible.
   const recorder = createRecorder();
   const ghostShots = [];
-  const replay = { frames: [], t: 0, index: -1 };
+  const replay = { frames: [], t: 0, index: -1, end: 0 }; // end: the time at which frame `index` ends
   // trimEnd: seconds cut from the end (the fighter lying still after the knockout).
   // focus: the team that scored; the camera keeps both fighters in view when it can, else the scorer.
   function startReplay(trimEnd = 1.1, focus = 0) {
@@ -793,7 +792,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     let cut = 0;
     while (frames.length > 1 && cut < trimEnd) cut += frames.pop().dt;
     replay.frames = frames;
-    replay.t = 0;
+    replay.t = replay.end = 0;
     replay.index = -1;
     for (const b of bullets) b.mesh.visible = false;
     for (const f of fighters) f.view.startReplay();
@@ -801,14 +800,16 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     setLit(true);
     return recorder.duration();
   }
-  function applyFrame(frame, dt, first) {
-    fighters.forEach((f, i) => {
-      const row = frame.fighters[i];
-      const [x, y, facing] = row;
-      Object.assign(f, { x, y, facing });
-      f.view.applyReplayRow(row, dt, first);
-    });
-    frame.shots.forEach(([x, y, color, stretch, radius], i) => {
+  function applyFrame(frame, first) {
+    for (const f of fighters) {
+      const row = frame.fighters[f.team];
+      f.x = row[ROW.x];
+      f.y = row[ROW.y];
+      f.facing = row[ROW.facing];
+      f.view.applyReplayRow(row, frame.dt, first);
+    }
+    for (let i = 0; i < frame.shotCount; i += 1) {
+      const [x, y, color, stretch, radius] = frame.shots.subarray(i * SHOT_SIZE);
       if (!ghostShots[i]) {
         ghostShots[i] = new THREE.Mesh(sphere(1), glow("#ffffff"));
         scene.add(ghostShots[i]);
@@ -818,25 +819,29 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       g.material.color.setHex(color);
       g.scale.set(radius * stretch, radius, radius);
       g.position.set(x, y, 0.4);
-    });
-    for (let i = frame.shots.length; i < ghostShots.length; i += 1) ghostShots[i].visible = false;
-    mapEvents.applyReplay(frame.extra ?? null);
+    }
+    for (let i = frame.shotCount; i < ghostShots.length; i += 1) ghostShots[i].visible = false;
+    mapEvents.applyReplay(frame.extra);
   }
-  // Plays `dt` seconds of the replay (the scene passes a slowed dt). False when it is over.
+  // Plays `dt` seconds of the replay (the scene passes a slowed dt). Every recorded frame is applied once, with its own
+  // dt, so no moment is lost or played twice; a draw between two frames blends them. False when it is over.
   function replayStep(dt) {
     const frames = replay.frames;
     if (!frames.length) return false;
     replay.t += dt;
-    const index = frameAt(frames, replay.t);
-    if (index !== replay.index) {
-      applyFrame(frames[index], dt, replay.index < 0);
-      replay.index = index;
+    const last = frames.length - 1;
+    while (replay.index < 0 || (replay.index < last && replay.t > replay.end)) {
+      replay.index += 1;
+      replay.end += frames[replay.index].dt;
+      applyFrame(frames[replay.index], replay.index === 0);
     }
+    const alpha = Math.min(1, 1 - (replay.end - replay.t) / frames[replay.index].dt);
+    for (const f of fighters) f.view.drawReplay(alpha);
     const [tx, ty] = replayCamera();
     cam.x += (tx - cam.x) * Math.min(1, dt * 6);
     cam.y += (ty - cam.y) * Math.min(1, dt * 6);
     camera.position.set(cam.x, cam.y, 20);
-    return index < frames.length - 1;
+    return replay.index < last;
   }
   function replayCamera() {
     const a = fighters[replay.focus] ?? p1;

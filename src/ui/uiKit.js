@@ -2,6 +2,7 @@
 // 891 x 411 design box (DESIGN.md) with the tokens in src/theme/tokens.js; tap rects use the same box.
 
 import { COLORS, DESIGN_BOX, HIT, MOTION, RADII, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { loadSettings } from "../config/settings.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLayer } from "../scenes/versus/versusHeroLayer.js";
 
 export const rect = (x, y, width, height) => ({ x, y, width, height });
@@ -87,6 +88,7 @@ export class ScreenBase {
     this.pressed.clear();
     this.pressT.clear();
     this.onResize(game?.viewWidth, game?.viewHeight);
+    this.reduceFlashing = Boolean(loadSettings().reduceFlashing);
     heroLayer.setLightPreset("menu");
   }
 
@@ -214,7 +216,9 @@ export class ScreenBase {
     });
   }
 
-  // Fighters on the WebGL overlay. actors: [{ slot, heroId, x, feetY (design px), facing, dim, rim }]
+  // Creatures on the WebGL overlay. actors: [{ slot, heroId, x, feetY (design px), facing, dim, rim, win }]
+  // rigHeight: feet to the top of the hit box, in design px. rim: hex colour (default the player's red). win: true plays
+  // the full win once.
   renderHeroes(game, rigHeight, actors) {
     if (!heroLayer.isAvailable()) return false;
     const { scale, offsetX, offsetY } = this.transform;
@@ -224,22 +228,16 @@ export class ScreenBase {
       dpr: Number(game?.dpr) || 1,
       unitPx: (rigHeight * scale) / HERO_RIG_HEIGHT_UNITS,
       nowMs: nowMs(),
+      reduceFlashing: this.reduceFlashing,
       actors: actors.map((a) => ({
         slot: a.slot,
         heroId: a.heroId,
         x: offsetX + a.x * scale,
         y: offsetY + a.feetY * scale,
-        facing: a.facing ?? 1,
-        vx: 0,
-        vy: 0,
-        onGround: true,
-        visible: true,
-        lastShotAtMs: Number.NEGATIVE_INFINITY,
-        hitFlash: 0,
-        rimColor: a.rim ?? COLORS.accent,
-        rimIntensity: a.rimIntensity ?? 2.5,
-        spot: a.spot ?? true,
-        dim: a.dim ?? 1,
+        facing: a.facing,
+        rimColor: a.rim,
+        dim: a.dim,
+        win: a.win,
       })),
     });
   }
