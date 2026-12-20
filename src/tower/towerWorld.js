@@ -12,6 +12,7 @@ import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
 import { createFighterView } from "./fighterView.js";
 import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, landing, stepMove, surfacesOf } from "./movement.js";
+import { EV } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
 
 // Tower world: the arena, the two fighters, the weapons and the bot of one match, drawn with WebGL
@@ -210,8 +211,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       team, spawn, def, x: spawn.x, y: spawn.y, vx: 0, vy: 0, onGround: true, facing: spawn.facing, coyote: 0, turn: 0,
       climbing: null, locker: null, hp: 3, shots: 3, refill: 0, weapon: "base", uses: Infinity,
       reveal: 0, ko: 0, score: 0, stepT: 0, cool: 0, prevUp: false, blocked: false, lit: false,
+      // What happened to the fighter in this step (EV bits, DDC 8.1 item 4), what the next step starts with, and the
+      // way the last shot that hit it flew.
+      ev: 0, evNext: 0, hitDir: 0,
     };
-    f.view = createFighterView(scene, def, buildWeapon);
+    f.view = createFighterView(scene, def, buildWeapon, options);
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     return f;
   }
@@ -283,9 +287,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     f.cool = 0.25;
     f.reveal = Math.max(f.reveal, w.revealMs / 1000);
+    f.ev |= EV.shot;
     f.view.onShoot(f.facing);
     const muzzle = { x: muzzleX(f), y: f.y + MUZZLE.y };
-    onEvent("shot", { team: f.team, weapon: f.weapon });
+    onEvent("shot", { team: f.team, weapon: f.weapon, voice: f.def.id });
     if (f.weapon === "trap") {
       const mesh = buildWeapon("trap");
       mesh.rotation.x = -Math.PI / 2 + 0.25;
@@ -312,24 +317,28 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     g.hp -= 1;
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
+    g.hitDir = dir;
+    g.ev |= EV.hit;
     g.view.onHit(dir || 1);
     flash(g.x, g.y + 1, 40);
     sound(g.x, g.y + 1, "hit", g, true);
     if (g.locker) leaveLocker(g);
     if (g.hp <= 0) {
       g.ko = KO_SECONDS;
+      g.ev |= EV.ko;
       g.climbing = null;
       g.view.setFace("ko");
       rival(g).score += 1;
-      onEvent("ko", { winner: rival(g).team, weapon });
+      onEvent("ko", { winner: rival(g).team, weapon, voice: g.def.id });
     } else {
-      onEvent("hit", { team: g.team });
+      onEvent("hit", { team: g.team, voice: g.def.id });
     }
   }
   function respawn(f) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: 3, shots: 3, refill: 0, cool: 0, ko: 0, reveal: 0, blocked: false, lit: false, coyote: 0, turn: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0,
     });
     f.view.respawn(f);
     equip(f, "base");
@@ -600,12 +609,17 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       const upTap = input.up && !f.prevUp && !upLadder;
       const { jumped, landVy } = stepMove(f, { moveX: input.moveX, jumpEdge: input.jumpEdge || upTap }, surfaces, dt);
       if (jumped) {
+        f.ev |= EV.jump;
         f.view.onJump();
-        onEvent("jump", { team: f.team });
+        onEvent("jump", { team: f.team, voice: f.def.id });
       }
       if (landVy < 0) {
         f.view.onLand(landVy * 0.5);
-        if (landVy < -7) sound(f.x, f.y, "land", f, true);
+        if (landVy < -7) {
+          if (!jumped) f.ev |= EV.land; // a jump on the landing tick: the creature stretches, the landing is only heard
+          sound(f.x, f.y, "land", f, true);
+          onEvent("land", { team: f.team, voice: f.def.id });
+        }
       }
       if (f.onGround && Math.abs(f.vx) > 4) {
         f.stepT -= dt;
@@ -665,6 +679,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // `active` false: the fighters stand still (round intro).
   function step(dt, input, active = true) {
+    for (const f of fighters) {
+      f.ev = f.evNext;
+      f.evNext = 0;
+    }
     if (active) playT += dt;
     updateFighter(p1, active ? input : EMPTY_INPUT, dt);
     updateFighter(p2, active ? botInput(p2, dt) : EMPTY_INPUT, dt);
@@ -737,6 +755,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const f of fighters) {
       f.lit = lamps.isLitAt(f.x, f.y);
       f.view.setVisible(!f.locker && (lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit));
+      f.view.endStep(f, dt, f === p1 && !lit && !f.lit);
     }
     selfLight.intensity = lit ? 0 : 10;
     selfLight.position.set(p1.x, p1.y + 1.3, 2.2);
@@ -754,6 +773,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       roundOver = false;
       onEvent("round_end", {});
     }
+  }
+
+  // The scene names the winner of a round or match: its creature plays the win from the next step on.
+  function setWinner(team) {
+    fighters[team].evNext |= EV.win;
   }
 
   // ---------- replay ----------
@@ -911,9 +935,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   function dispose() {
     for (const f of fighters) f.view.dispose();
+    // Resources that the menu uses too stay (DDC 3.1).
+    const free = (resource) => resource?.userData.shared || resource?.dispose();
     scene.traverse((node) => {
-      node.geometry?.dispose();
-      node.material?.dispose?.();
+      free(node.geometry);
+      free(node.material);
     });
     for (const value of cache.values()) value.dispose();
     renderer.dispose();
@@ -922,9 +948,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   return {
     canvas, view, cam, map, fighters, p1, p2, pickups, lamps, lockers, events,
-    step, resetRound, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
+    step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
     isLit: () => lit,
     hud: () => mapEvents.hud(),
-    render: () => renderer.render(scene, camera),
+    render() {
+      for (const f of fighters) f.view.setRim(view.px);
+      renderer.render(scene, camera);
+    },
   };
 }

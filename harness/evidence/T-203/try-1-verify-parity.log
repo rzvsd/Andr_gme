@@ -1,0 +1,11 @@
+tower seed 11 rank 0 taper,bonkle: same states yes; same events true (223); hits 8, hit-bit mismatches 0; scene lights old 7 lantern 7
+tower seed 12 rank 3 bonkle,fizz: same states yes; same events true (216); hits 8, hit-bit mismatches 0; scene lights old 7 lantern 7
+tower seed 13 rank 3 lug,taper: same states yes; same events true (214); hits 9, hit-bit mismatches 0; scene lights old 7 lantern 7
+warehouse seed 11 rank 0 taper,bonkle: same states yes; same events true (234); hits 6, hit-bit mismatches 0; scene lights old 7 lantern 7
+warehouse seed 12 rank 3 bonkle,fizz: same states yes; same events true (213); hits 4, hit-bit mismatches 0; scene lights old 7 lantern 7
+warehouse seed 13 rank 3 lug,taper: same states yes; same events true (262); hits 6, hit-bit mismatches 0; scene lights old 7 lantern 7
+spire seed 11 rank 0 taper,bonkle: same states yes; same events true (204); hits 2, hit-bit mismatches 0; scene lights old 7 lantern 7
+spire seed 12 rank 3 bonkle,fizz: same states yes; same events true (231); hits 11, hit-bit mismatches 0; scene lights old 7 lantern 7
+spire seed 13 rank 3 lug,taper: same states yes; same events true (213); hits 4, hit-bit mismatches 0; scene lights old 7 lantern 7
+ALL EQUAL
+exit 0

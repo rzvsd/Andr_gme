@@ -1,0 +1,29 @@
+
+ RUN  v2.1.8 <repo>
+
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > taper and bonkle give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > lug and fizz give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > taper and bonkle give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > lug and fizz give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > taper and bonkle give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > lug and fizz give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > sets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one
+ ✓ tests/towerMaps.test.js > lantern rig in the match > a loud landing sets the land bit; a jump on the landing tick sets the jump bit only and keeps the sound
+ ✓ tests/towerMaps.test.js > lantern rig in the match > names the creature in the shot, jump, hit and knockout events
+ ✓ tests/towerMaps.test.js > lantern rig in the match > the winner plays its win inside the knockout time and starts the next round idle
+ ✓ tests/towerMaps.test.js > lantern rig in the match > lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px
+ ✓ tests/towerMaps.test.js > lantern rig in the match > passes reduceFlashing on: no white frame on a hit and a slow flare
+ ✓ tests/towerMaps.test.js > lantern rig in the match > landing dust shows for a seen creature only, then goes away
+ ✓ tests/towerMaps.test.js > lantern rig in the match > holds a pickup weapon at the shared muzzle anchor and frees its model
+ ✓ tests/towerMaps.test.js > lantern rig in the match > dispose frees what the match owns and no shared resource
+ ✓ tests/towerMaps.test.js > lantern rig in the match > ?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu
+
+ Test Files  1 passed (1)
+      Tests  19 passed | 214 skipped (233)
+   Start at  00:52:14
+   Duration  4.13s (transform 558ms, setup 0ms, collect 1.65s, tests 1.72s, environment 0ms, prepare 300ms)
+
+exit 0

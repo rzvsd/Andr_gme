@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Game } from "../src/core/Game.js";
-import { TowerScene } from "../src/scenes/TowerScene.js";
+import { TowerScene, fighterDefs } from "../src/scenes/TowerScene.js";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
 import { ARMS, COLUMN, bounce, boltEnd, pierce, verticalHit } from "../src/tower/mapArms.js";
 import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState, replayOf, startSurprise, surpriseZones, zoneHit } from "../src/tower/mapEvents.js";
@@ -9,6 +9,10 @@ import { createTowerWorld } from "../src/tower/towerWorld.js";
 import * as MOVE from "../src/tower/movement.js";
 import { seededRandom } from "../src/config/progress.js";
 import { NINJA, PUDD } from "../src/hero/characterDef.js";
+import { geometryRefs, shared } from "../src/hero/lantern/buildLantern.js";
+import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
+import { EV } from "../src/hero/lantern/rigState.js";
+import { RULES } from "../src/hero/lantern/rules.js";
 
 // The widest same-level gap a run jump crosses, from the movement numbers (DDC 5): the air run plus the edge help at
 // both ends.
@@ -652,9 +656,9 @@ describe.each(MAP_IDS)("seeded world on %s (stub renderer)", (id) => {
 // shoots the bot (put at 1 hp, 2 units in front) to a knockout. Short enough (under 4 s) that the replay holds it all.
 const REPLAY_KO = 6;
 const REPLAY_TILT = 7;
-function runKoScript(mapId, seed) {
+function runKoScript(mapId, seed, defs = [PUDD, NINJA]) {
   const events = [];
-  const world = createTowerWorld([PUDD, NINJA], (kind) => events.push(kind), {
+  const world = createTowerWorld(defs, (kind) => events.push(kind), {
     map: mapId, botRank: 3, makeRenderer: stubRenderer, random: seededRandom(seed),
   });
   world.resize(844, 390, 1);
@@ -736,10 +740,10 @@ describe("seeded world options", () => {
 // logs each bullet and flash mesh where it enters the scene: its start point.
 const MUZZLE_X = 0.75, MUZZLE_Y = 1.15;
 const IDLE = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false });
-function muzzleWorld(mapId, options = {}) {
+function muzzleWorld(mapId, options = {}, defs = [PUDD, NINJA]) {
   let scene = null;
   const events = [];
-  const world = createTowerWorld([PUDD, NINJA], (kind, data) => events.push({ kind, ...data }), {
+  const world = createTowerWorld(defs, (kind, data) => events.push({ kind, ...data }), {
     map: mapId, botRank: 3, random: seededRandom(7), ...options,
     makeRenderer: () => ({ ...stubRenderer(), compile: (s) => { scene = s; } }),
   });
@@ -755,7 +759,7 @@ function muzzleWorld(mapId, options = {}) {
     }
     return add(...objects);
   };
-  return { world, starts, flashes, events };
+  return { world, starts, flashes, events, scene };
 }
 const hex = (color) => new THREE.Color(color).getHex();
 const muzzleOf = (f) => ({ x: f.x + f.facing * MUZZLE_X, y: f.y + MUZZLE_Y });
@@ -1510,5 +1514,277 @@ describe("press latch in the match scene", () => {
     m.frames(30);
     expect(m.count("shot")).toBe(leaves ? 2 : 1);
     m.world.dispose();
+  });
+});
+
+// The lantern rig in the match (T-203, DDC 8.1 items 3, 4, 6 and 7).
+describe("lantern rig in the match", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const DT = 1 / 60;
+  const TAPER = getCreature("taper"), BONKLE = getCreature("bonkle");
+  const PAIR = [TAPER, BONKLE];
+  const lanternWorld = (options, defs = PAIR) => muzzleWorld("tower", options, defs);
+  const moment = (f) => f.view.motion.out.moment;
+  // The player stands 2 units in front of a bot that cannot act, with a clear line on the ground floor.
+  const faceOff = (world, hp = 3) => {
+    Object.assign(world.p1, { x: 15, y: 0, vx: 0, facing: 1, shots: 3, cool: 0 });
+    Object.assign(world.p2, { x: 17, y: 0, vx: 0, vy: 0, onGround: true, climbing: null, hp, shots: 0, refill: 99 });
+  };
+  const SHOOT = { ...IDLE, shootEdge: true };
+  // Steps until the bot is hit; returns the tick.
+  const shootAt = (world, done) => {
+    world.step(DT, SHOOT);
+    for (let i = 0; i < 30; i += 1) {
+      if (done()) return i;
+      world.step(DT, IDLE);
+    }
+    throw new Error("never hit");
+  };
+
+  describe.each(MAP_IDS)("on %s", (id) => {
+    // Same seed, same input. Everything the rules and the bot read, and what is shown; not the pose of the rig.
+    function play(defs) {
+      const { world, events } = muzzleWorld(id, {}, defs);
+      const log = [];
+      const lights = new Set();
+      for (let i = 0; i < 600; i += 1) {
+        world.setLit(i < 200);
+        // Both stand close together twice, so shots hit and one of them goes down.
+        if (i === 60 || i === 320) Object.assign(world.p2, { x: world.p1.x + 2.5 * world.p1.facing, y: world.p1.y, vx: 0, hp: i === 320 ? 1 : 3 });
+        if (i === 560) world.resetRound(1);
+        world.step(DT, scriptedInput(i));
+        log.push(world.fighters.map(({ x, y, vx, vy, facing, onGround, climbing, locker, coyote, hp, shots, cool, weapon, uses, reveal, ko, score, rig }) => ({
+          x, y, vx, vy, facing, onGround, climbing, locker: Boolean(locker), coyote, hp, shots, cool, weapon, uses, reveal, ko, score, visible: rig.root.visible,
+        })));
+        lights.add(world.info().pointLights);
+      }
+      world.dispose();
+      return { log, lights: [...lights], events: events.map(({ voice, ...e }) => e) };
+    }
+    const old = play([PUDD, NINJA]);
+
+    it.each([["taper", "bonkle"], ["lug", "fizz"]])("%s and %s give the same gameplay states as the old fighters", (a, b) => {
+      const { log, lights, events } = play([getCreature(a), getCreature(b)]);
+      expect(old.events.map((e) => e.kind)).toEqual(expect.arrayContaining(["shot", "hit", "ko"]));
+      expect(log).toEqual(old.log);
+      expect(events).toEqual(old.events);
+      expect(lights).toEqual(old.lights);
+      expect(lights).toEqual([5]);
+    });
+
+    it("hides in a locker, is knocked out and replays both", () => {
+      const pose = ({ rigX, rigY, tilt, ...state }) => state;
+      const lantern = runKoScript(id, 7, PAIR);
+      expect(lantern.log.map((r) => r.map(pose))).toEqual(runKoScript(id, 7).log.map((r) => r.map(pose)));
+      expect(lantern.replay.some((r) => r[0] === false)).toBe(true);
+      expect(lantern.p2Rows.some((r) => r[REPLAY_KO])).toBe(true);
+    });
+  });
+
+  it("sets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one", () => {
+    const { world, events } = lanternWorld();
+    const { p1, p2 } = world;
+    faceOff(world);
+    world.step(DT, SHOOT);
+    expect(p1.ev & EV.shot).toBe(EV.shot);
+    expect(moment(p1)).toBe("shoot");
+    for (let i = 0; i < 30 && p2.hp === 3; i += 1) {
+      expect(p2.ev & EV.hit).toBe(0);
+      world.step(DT, IDLE);
+    }
+    expect(p2.hp).toBe(2);
+    expect(events.at(-1)).toMatchObject({ kind: "hit", team: 1, voice: "bonkle" });
+    expect(p2.ev & EV.hit).toBe(EV.hit);
+    expect(p2.ev & EV.ko).toBe(0);
+    expect(p2.hitDir).toBe(1);
+    expect(moment(p2)).toBe("hit");
+    expect(p2.rig.nodes.tilt.rotation.z).toBeLessThan(0); // it leans away from the shot
+    world.step(DT, IDLE);
+    expect(p2.ev & EV.hit).toBe(0);
+    faceOff(world, 1);
+    shootAt(world, () => p2.ko > 0);
+    expect(p2.ev & (EV.hit | EV.ko)).toBe(EV.hit | EV.ko);
+    expect(moment(p2)).toBe("knockout");
+    world.dispose();
+  });
+
+  it("a loud landing sets the land bit; a jump on the landing tick sets the jump bit only and keeps the sound", () => {
+    for (const press of [false, true]) {
+      const { world, events } = lanternWorld();
+      const { p1 } = world;
+      Object.assign(p1, { x: 15, y: 0.1, vy: -12, onGround: false, coyote: 0 });
+      world.step(DT, { ...IDLE, jumpEdge: press });
+      expect(p1.ev & (EV.jump | EV.land)).toBe(press ? EV.jump : EV.land);
+      expect(world.events.some((e) => e.kind === "land" && e.who === p1)).toBe(true);
+      expect(events.some((e) => e.kind === "land" && e.team === 0 && e.voice === "taper")).toBe(true);
+      world.dispose();
+    }
+  });
+
+  it("names the creature in the shot, jump, hit and knockout events", () => {
+    const { world, events } = lanternWorld();
+    faceOff(world, 1);
+    shootAt(world, () => world.p2.ko > 0);
+    world.step(DT, { ...IDLE, jumpEdge: true });
+    const voice = (kind) => events.filter((e) => e.kind === kind).map((e) => e.voice);
+    expect(voice("shot")).toEqual(["taper"]);
+    expect(voice("jump")).toEqual(["taper"]);
+    expect(voice("ko")).toEqual(["bonkle"]); // the one that is out
+    world.dispose();
+  });
+
+  it("the winner plays its win inside the knockout time and starts the next round idle", () => {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+    const scene = new TowerScene();
+    const world = createTowerWorld(PAIR, (kind, data) => scene.onWorldEvent(kind, data), { map: "tower", botRank: 0, makeRenderer: stubRenderer, random: seededRandom(7) });
+    world.resize(891, 411, 1);
+    Object.assign(scene, { world, width: 891, height: 411, round: 0, elapsed: 0, lightsOnAfter: 60, stats: { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 } });
+    scene.resetInput();
+    scene.startRound();
+    const { p1, p2 } = world;
+    const run = (done) => {
+      let n = 0;
+      for (; n < 3000 && !done(); n += 1) scene.update(DT, null);
+      expect(n).toBeLessThan(3000);
+      return n;
+    };
+    run(() => scene.phase === "play");
+    faceOff(world, 1);
+    scene.latch.shoot = true;
+    run(() => scene.phase === "ko");
+    run(() => moment(p1) === "win");
+    expect(p2.ko).toBeGreaterThan(1.6);
+    expect(run(() => moment(p1) !== "win") * DT).toBeLessThanOrEqual(1.6 + 2 * DT);
+    expect(scene.phase).toBe("ko");
+    expect(p2.ko).toBeGreaterThan(0.001); // the loser is still down
+    // A win that is still on when the round ends must not go on in the next one.
+    world.setWinner(0);
+    world.step(DT, IDLE);
+    expect(moment(p1)).toBe("win");
+    world.resetRound(1);
+    for (const f of [p1, p2]) {
+      expect(f.ev).toBe(EV.respawn);
+      expect(moment(f)).toBe("idle");
+    }
+    world.step(DT, IDLE, false);
+    expect(p1.ev | p2.ev).toBe(0);
+    world.dispose();
+  });
+
+  it("the light limit finds its line in the toon shader of three.js", () => {
+    const { world } = lanternWorld();
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.toon.vertexShader, fragmentShader: THREE.ShaderLib.toon.fragmentShader };
+    world.p1.rig.materials.body.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain("bodyCap");
+    world.dispose();
+  });
+
+  it("lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px", () => {
+    const { world } = lanternWorld();
+    const { p1, p2 } = world;
+    const face = (f) => f.rig.materials.face.color.r;
+    const lift = (f) => f.rig.materials.body.emissiveIntensity;
+    world.setLit(false);
+    world.step(DT, IDLE);
+    expect(face(p1)).toBeCloseTo(RULES.faceDark, 5);
+    expect(p2.rig.root.visible).toBe(false);
+    faceOff(world);
+    world.step(DT, SHOOT);
+    expect(face(p1)).toBeCloseTo(RULES.faceFlare, 5);
+    expect(lift(p1)).toBeCloseTo(RULES.bodyLift, 5);
+    expect(lift(p2)).toBe(0);
+    shootAt(world, () => p2.hp < 3);
+    expect(p2.rig.root.visible).toBe(true);
+    for (let i = 0; i < 3; i += 1) world.step(DT, IDLE); // past the 2 white ticks
+    expect(face(p2)).toBeCloseTo(RULES.faceFlare, 5);
+    expect(lift(p2)).toBeCloseTo(RULES.bodyLift, 5);
+    for (const [w, h] of [[844, 390], [1782, 822]]) {
+      world.resize(w, h, 1);
+      world.render();
+      for (const f of [p1, p2]) expect(f.rig.materials.hullWidth.value * world.view.px).toBeCloseTo(RULES.rimPx, 6);
+    }
+    expect([p1.rig.state.team, p2.rig.state.team]).toEqual([0, 1]);
+    world.dispose();
+  });
+
+  it("passes reduceFlashing on: no white frame on a hit and a slow flare", () => {
+    const { world } = lanternWorld({ reduceFlashing: true });
+    const { p1, p2 } = world;
+    faceOff(world);
+    world.setLit(false);
+    world.step(DT, SHOOT);
+    expect(p1.view.motion.out.light).toBeCloseTo(1 / 6, 5);
+    shootAt(world, () => p2.hp < 3);
+    expect(p2.view.motion.out.white).toBe(false);
+    expect(p2.view.motion.out.tint).toBeGreaterThan(0);
+    world.dispose();
+  });
+
+  it("landing dust shows for a seen creature only, then goes away", () => {
+    const { world } = lanternWorld();
+    world.setLit(false);
+    const drop = (f, x) => Object.assign(f, { x, y: 0.1, vy: -12, onGround: false, climbing: null });
+    for (const [f, x, seen] of [[world.p1, 15, true], [world.p2, -15, false]]) {
+      drop(f, x);
+      f.reveal = 0;
+      world.step(DT, IDLE);
+      expect(f.ev & EV.land).toBe(EV.land);
+      expect(f.view.dust.mesh.visible).toBe(seen);
+    }
+    for (let i = 0; i < 40; i += 1) world.step(DT, IDLE);
+    expect(world.p1.view.dust.mesh.visible).toBe(false);
+    world.dispose();
+  });
+
+  it("holds a pickup weapon at the shared muzzle anchor and frees its model", () => {
+    const { world } = lanternWorld({ pickup: "wide" });
+    const { p1, pickups } = world;
+    const { weapon } = p1.rig.anchors;
+    expect(weapon.children).toHaveLength(0);
+    Object.assign(p1, { x: pickups[0].x, y: pickups[0].y, vx: 0 });
+    world.step(DT, IDLE);
+    expect(p1.weapon).toBe("wide");
+    expect(weapon.children).toHaveLength(1);
+    let freed = 0;
+    weapon.traverse((n) => n.geometry?.addEventListener("dispose", () => { freed += 1; }));
+    world.resetRound(0);
+    expect(weapon.children).toHaveLength(0);
+    expect(freed).toBe(4);
+    world.dispose();
+  });
+
+  it("dispose frees what the match owns and no shared resource", () => {
+    const { world, scene } = lanternWorld();
+    let freedShared = 0;
+    const count = () => { freedShared += 1; };
+    for (const r of Object.values(shared)) r.addEventListener("dispose", count);
+    const freed = new Set();
+    const own = new Set();
+    const instanced = world.fighters.flatMap((f) => [f.view.dust.mesh, ...f.rig.meshes.filter((m) => m.isInstancedMesh)]);
+    scene.traverse((n) => {
+      for (const r of [n.geometry, n.material, instanced.includes(n) ? n : null]) {
+        if (!r || r.userData.shared) continue;
+        own.add(r);
+        r.addEventListener("dispose", () => freed.add(r));
+      }
+    });
+    scene.add(new THREE.Mesh(shared.bead, new THREE.MeshBasicMaterial())); // any other user of a shared resource
+    world.dispose();
+    expect(PAIR.map(geometryRefs)).toEqual([0, 0]);
+    expect(own.size).toBeGreaterThan(20);
+    expect([...own].filter((r) => !freed.has(r))).toEqual([]);
+    expect(freedShared).toBe(0);
+    for (const r of Object.values(shared)) r.removeEventListener("dispose", count);
+  });
+
+  it("?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu", () => {
+    const menu = [PUDD, NINJA];
+    expect(fighterDefs("?fighters=taper,bonkle", menu)).toEqual(PAIR);
+    expect(fighterDefs("?fps=1&fighters=lug", menu)).toEqual([getCreature("lug"), NINJA]);
+    expect(fighterDefs("?fighters=nobody,fizz", menu)).toEqual([PUDD, getCreature("fizz")]);
+    expect(fighterDefs("", menu)).toEqual(menu);
+    expect(fighterDefs(undefined, menu)).toEqual(menu);
+    expect(CREATURES.every((c) => c.rig === "lantern")).toBe(true);
   });
 });

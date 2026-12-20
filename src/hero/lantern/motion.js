@@ -710,7 +710,7 @@ export function createMotion(def, options = {}) {
       s.mode = "win";
       s.modeT = 0;
       s.fired = false;
-    } else if (s.mode === "win" && s.modeT > winSeconds) {
+    } else if (s.mode === "win" && s.modeT >= winSeconds - 1e-6) {
       s.mode = "play";
     }
     s.koWas = state.ko;

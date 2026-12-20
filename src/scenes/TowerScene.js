@@ -4,6 +4,7 @@ import { bufferShot } from "../tower/movement.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
+import { getCreature } from "../hero/lantern/creatures.js";
 import { pickBotCreature } from "../hero/roster.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
@@ -51,6 +52,13 @@ const STICK_ZONE_X = 330;
 const KEY_PRESS = { Space: "jump", KeyF: "shoot", KeyK: "shoot", Enter: "shoot" };
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
+
+// Dev query: ?fighters=taper,bonkle draws the player and the bot with these lantern creatures. Only the drawing: the
+// result still counts for the fighter of the menu. A missing or unknown id keeps that fighter.
+export function fighterDefs(search, defs) {
+  const ids = new URLSearchParams(search).get("fighters")?.split(",") ?? [];
+  return defs.map((def, i) => getCreature(ids[i]) ?? def);
+}
 
 export class TowerScene {
   constructor() {
@@ -121,7 +129,8 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    this.world = createTowerWorld([getHeroDef(this.playerLook), getHeroDef(this.botKey)], (kind, data) => this.onWorldEvent(kind, data), {
+    const defs = [getHeroDef(this.playerLook), getHeroDef(this.botKey)];
+    this.world = createTowerWorld(import.meta.env.DEV ? fighterDefs(window.location.search, defs) : defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       botRank: this.botRank,
       pickup: this.twist?.pickup,
@@ -209,6 +218,7 @@ export class TowerScene {
       if (data.winner === 0 && data.weapon && data.weapon !== "base") this.stats.pickupKos += 1;
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
+      this.world.setWinner(data.winner);
     } else if (kind === "round_end") this.roundEnded = true;
     else if (kind === "pickup" && data.team === 0 && WEAPON_TIPS[data.weapon]) {
       this.onTip({ id: `weapon.${data.weapon}`, line: WEAPON_TIPS[data.weapon] });

@@ -552,7 +552,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: motion never writes to a frozen state; `step` and `rigStateOf` return the same object each call; squash limits per personality; knockout travel 6 px or less; no light term changes over 50 % more than 3 times per second; with `reduce: true` no white flag and the shot flare rises by a fixed step per tick to 1.3 x; at most 2 creatures per joke shape. `npm run build`.
 
 ## T-203 The match drives the lantern rig (legacy path kept)
-- status: doing
+- status: done (2026-12-20; run wf_cc9a6ee2-01f clean in round 1; minors applied by the orchestrator)
 - depends: T-201, T-202
 - owns: `src/tower/fighterView.js` (after T-69), `src/tower/towerWorld.js` (shared file, small edit: `ev` clear at the top of `step()`, `setWinner`, dispose skip), `src/scenes/TowerScene.js` (shared file, small edit: dev query `?fighters=`, `setWinner` call), `tests/towerMaps.test.js`
 - proves: part of A-63, A-65 (this WP's check only; the A rows close in T-216)
@@ -563,11 +563,12 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test` (seeded world, stub renderer): a bullet hit in tick N sets `ev & 2` in tick N; lantern and old fighters give the same gameplay states for the same input and seed; the scene light count is the same. Browser with `?fighters=taper,bonkle`: reveal screenshots with the DDC 2.2 readout (body 7 : 1 or more, face 1.5 x) and, after a match, the menu `renderer.info.programs.length` unchanged; in `harness/evidence/T-203/`. `npm run build`.
 
 ## T-204 Replay with moments
-- status: todo
+- status: doing
 - depends: T-203
-- owns: `src/tower/towerReplay.js` (shared file, small edit), `src/tower/fighterView.js` (after T-203), `tests/towerMaps.test.js`
+- owns: `src/tower/towerReplay.js` (shared file, small edit), `src/tower/fighterView.js` (after T-203), `src/tower/towerWorld.js` (shared file, small edit), `tests/towerMaps.test.js`
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
+- handoff: `applyFrame` passes the slowed dt, so the replay motion runs at 0.7 speed per recorded frame: pass the recorded `frame.dt`. Rows need `ev`, `reveal`, `hitDir`, `climbing`. Fix the replay knockout tilt of old fighters (T-67 handoff) if it is still open. Decision: the winning bot gets empty input during the knockout, so that its win shows.
 - deliverables: DDC 8.1 item 5: ring-buffer recorder with `Float32Array` rows and `ev`; replay motion steps once per recorded frame; alpha between frames; motion reset at `startReplay`; legacy rows keep `tilt`.
 - check: `npm test`: recorder `push` allocates nothing after warm-up (same buffers); replay rows carry the bits; a recorded shot replays the recoil once. `npm run build`. Replay screenshots of a shot and a knockout in `harness/evidence/T-204/`.
 
@@ -587,6 +588,7 @@ creature card is the book's shelf entry (DDC P-16).
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium (Fizz contrast near 7 : 1)
 - handoff: finish Fizz's smoke ring (thicker corner puffs, one fade for the whole ring).
+- handoff: Lug trim #b9c7b5 to about #ccd8c8 (now 6.83 : 1 two ticks after a shot, needs 7 : 1); take Lug's inner door and frame and Bonkle's shine out of the hull groups; own face in the dark is faint (1.3 x the body): try a lower body cap in `fighterView.js` while `rig.state.dark` (add the file to owns); put `land` on the event bus; events carry `voice`.
 - deliverables: DDC 6.1 to 6.4: sound presets per starter at one loudness; tell mark shapes; bios; cap anchors; the dev page reads the game defs and motion.
 - check: `npm test`: every preset has the same peak gain; tell marks differ only in shape. Dev page: no red readout for the four; IoU matrix (idle, run phase 0.25); renders of the eight moments at 40 px and large, dark and lit, with and without reduceFlashing; in `harness/evidence/T-206/`. `npm run build`.
 
@@ -602,11 +604,12 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: v1 to v2; a v2 save with old ids written in again loads clean; the backup is written once; garbage falls back; every roster entry has one earn rule; `DAILY_HEROES` ids are all in `ROSTER`; past daily seeds keep their bot index; the pace test of DDC 7.4 for the 8 creatures. `npm run build`.
 
 ## T-208 Hero layer: creature defs, fixed lights, dispose, snapshot
-- status: todo
+- status: doing
 - depends: T-203, T-207
-- owns: `src/scenes/versus/versusHeroLayer.js`, `src/ui/uiKit.js` (shared file, small edit), `src/ui/itemNames.js` (shared file, small edit), `tests/versusHeroLayer.test.js` (after T-202)
+- owns: `src/scenes/versus/versusHeroLayer.js`, `src/hero/lantern/buildLantern.js` (dispose of shared parts only), `src/ui/uiKit.js` (shared file, small edit), `src/ui/itemNames.js` (shared file, small edit), `tests/versusHeroLayer.test.js` (after T-202)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
+- handoff: `removeActor` does not dispose (menu geometries go from 8 to 24 over one match); refcount the shared bead, ring and gradient of buildLantern.js so old renderers leave no dispose listener.
 - deliverables: DDC 8.2: `getHeroDef` returns creature defs (the match now gets lantern defs from the menu); rig height per def; fixed lights per preset; dispose on swap; fixed 60 Hz motion clock; `setRimPx` before each render; `snapshot(def, pose, w, h)` returning an `ImageBitmap`.
 - check: `npm test` (def mapping, no per-actor light for lantern rigs). Browser: scene light count the same with 1, 4 and 12 actors and after 20 swaps; `renderer.info.memory` back to baseline after 20 swaps; match rim width in px the same after a Locker visit; a match from the menu with two starters, dark and lit; in `harness/evidence/T-208/`. `npm run build`.
 
@@ -684,6 +687,7 @@ creature card is the book's shelf entry (DDC P-16).
 - proves: A-63, A-64, A-65
 - risk: medium (the phone run needs the owner)
 - handoff: play check of the bot at every rank, ROOKIE first: since T-200 it hits more often (rank 0: 3.2 to 4.0 per minute, rank 5: 4.9 to 7.3); owner decides BUG-044 and BUG-045.
+- handoff: `normalizeSettings` drops `reduceFlashing`, so nobody can turn it on here; the Home and Settings branch adds it: check after that merge, else add it.
 - deliverables: the old path out; a usage map with no unused module in the game build; DESIGN.md and ARCHITECTURE updated; the full rubric (DDC 9) scored; a release build for the phone.
 - check: `npm test`, `npm run build`; copy lint (DDC P13) clean over `src/`; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures; the owner plays 3 matches or more and judges Q-2 (owner-assisted); evidence in `harness/evidence/T-216/`.
 
