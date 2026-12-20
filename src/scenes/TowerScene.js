@@ -71,6 +71,7 @@ export class TowerScene {
     this.latch = { jump: false, shoot: false };
     this.shotBuffer = { ticks: 0 };
     this.paused = false;
+    this.alpha = 1; // where the last draw was between two ticks
     this.exitRequested = false;
     this.settings = loadSettings();
     this.setControls(false);
@@ -265,6 +266,7 @@ export class TowerScene {
       this.pauseOverlay.update(dt);
       return;
     }
+    this.alpha = 0;
     this.elapsed += dt;
     // The lines run out only while they are drawn (play and ko), so an intro tip or a knockout secret still shows.
     if (this.phase === "play" || this.phase === "ko") {
@@ -489,10 +491,13 @@ export class TowerScene {
   }
 
   // ---------- drawing ----------
-  render(ctx) {
+  render(ctx, alpha) {
     const world = this.world;
     if (!world) return;
-    world.render();
+    // In a pause the clock of the loop runs on and the world does not: the picture keeps its place.
+    // The loop clock runs on in a pause, so the first frame after it can come with a smaller alpha and no tick.
+    if (!this.paused) this.alpha = Math.max(this.alpha, alpha);
+    world.render(this.alpha);
     ctx.drawImage(world.canvas, 0, 0, this.width, this.height);
     this.drawHud(ctx);
     if (this.paused) this.pauseOverlay.render(ctx, this.width, this.height, this.settings);
@@ -568,7 +573,7 @@ export class TowerScene {
     if (this.phase === "play" && !lit) {
       for (const f of [p1, p2]) {
         if (!f.lit || !f.rig.root.visible) continue;
-        const [sx, sy] = world.toScreen(f.x, f.y + 3.2); // above a pickup name (p.y + 2.2)
+        const [sx, sy] = world.toScreen(f.drawX, f.drawY + 3.2); // above a pickup name (p.y + 2.2)
         pill(sx - 17 * scale, sy - 9 * scale, 34 * scale, 18 * scale, withAlpha(COLORS.bg, 0.7), COLORS.lineStrong);
         label("LIT", sx, sy + 0.5 * scale, textFont(11 * scale, 600), COLORS.text, "center", trackingPx(11) * scale);
       }
@@ -634,7 +639,7 @@ export class TowerScene {
     }
     ctx.fillStyle = COLORS.p1;
     ctx.beginPath();
-    ctx.arc(mx(p1.x), my(p1.y) - 2.5, 3, 0, Math.PI * 2);
+    ctx.arc(mx(p1.drawX), my(p1.drawY) - 2.5, 3, 0, Math.PI * 2);
     ctx.fill();
 
     // Round clock: the time until the lights come on.

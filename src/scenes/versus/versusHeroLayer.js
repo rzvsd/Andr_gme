@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { buildLantern } from "../../hero/lantern/buildLantern.js";
-import { CREATURES, getCreature } from "../../hero/lantern/creatures.js";
+import { getCreature } from "../../hero/lantern/creatures.js";
 import { createMotion } from "../../hero/lantern/motion.js";
 import { EV, createRigState } from "../../hero/lantern/rigState.js";
 import { PAINTS, RULES } from "../../hero/lantern/rules.js";
@@ -20,14 +20,11 @@ export function heroLookId(hero, hat = "default", palette = "default") {
   return hat === "default" && palette === "default" ? hero : `${hero}~${hat}~${palette}`;
 }
 
-// `palette.body` is the swatch colour the Locker reads; it goes when T-209 reads the def itself.
-const HERO_DEFS = new Map(CREATURES.map((c) => [c.id, Object.freeze({ ...c, palette: Object.freeze({ body: c.colors.tint }) })]));
-
 // Hero id or look id in, creature def out. Old hero ids map to their creature; an unknown id gives Bonkle. A look adds
 // `cosmetics: { hat, palette }` for `setCap` and `setPaint`.
 export function getHeroDef(heroId) {
   const [id, hat = "default", palette = "default"] = String(heroId ?? "").split("~");
-  const base = HERO_DEFS.get(creatureId(id)) ?? HERO_DEFS.get("bonkle");
+  const base = getCreature(creatureId(id)) ?? getCreature("bonkle");
   return hat === "default" && palette === "default" ? base : Object.freeze({ ...base, cosmetics: Object.freeze({ hat, palette }) });
 }
 

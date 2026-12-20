@@ -93,7 +93,7 @@ describe.each(MAP_IDS)("map %s", (id) => {
   });
 });
 
-import { ROW, SHOTS_MAX, addShot, createRecorder, readRow, writeRow } from "../src/tower/towerReplay.js";
+import { ROW, SHOTS_MAX, SHOT_SIZE, addShot, createRecorder, readRow, writeRow } from "../src/tower/towerReplay.js";
 
 describe("replay recorder", () => {
   const DT = 1 / 60;
@@ -139,9 +139,9 @@ describe("replay recorder", () => {
     for (let i = 0; i < 200; i += 1) {
       const frame = rec.push(DT);
       expect(frame.shotCount).toBe(0);
-      for (let n = 0; n < SHOTS_MAX + 3; n += 1) addShot(frame, n, 2, 0xabcdef, 2.5, 0.5);
+      for (let n = 0; n < SHOTS_MAX + 3; n += 1) addShot(frame, n, 2, 0xabcdef, 2.5, 0.5, 70 + n);
       expect(frame.shotCount).toBe(SHOTS_MAX);
-      expect([...frame.shots.subarray(5, 10)]).toEqual([1, 2, 0xabcdef, 2.5, 0.5]);
+      expect([...frame.shots.subarray(SHOT_SIZE, 2 * SHOT_SIZE)]).toEqual([1, 2, 0xabcdef, 2.5, 0.5, 71]);
     }
   });
 
@@ -1648,6 +1648,7 @@ describe("lantern rig in the match", () => {
     expect(p2.ev & EV.ko).toBe(0);
     expect(p2.hitDir).toBe(1);
     expect(moment(p2)).toBe("hit");
+    world.render();
     expect(p2.rig.nodes.tilt.rotation.z).toBeLessThan(0); // it leans away from the shot
     world.step(DT, IDLE);
     expect(p2.ev & EV.hit).toBe(0);
@@ -1740,8 +1741,12 @@ describe("lantern rig in the match", () => {
   it("lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px", () => {
     const { world } = lanternWorld();
     const { p1, p2 } = world;
-    const face = (f) => f.rig.materials.face.color.r;
-    const lift = (f) => f.rig.materials.body.emissiveIntensity;
+    const drawn = (f) => {
+      world.render(); // the rig is written at the draw
+      return f.rig.materials;
+    };
+    const face = (f) => drawn(f).face.color.r;
+    const lift = (f) => drawn(f).body.emissiveIntensity;
     world.setLit(false);
     world.step(DT, IDLE);
     expect(face(p1)).toBeCloseTo(RULES.faceDark, 5);
@@ -1946,6 +1951,7 @@ describe("replay with moments", () => {
     let drawn = p1.rig.root.position.x;
     let between = 0;
     while (world.replayStep(DT / 4)) {
+      world.render(0);
       const { x } = p1.rig.root.position;
       if (x < drawn - 1e-4 && x > p1.x + 1e-4) between += 1; // on its way to the place of the frame
       drawn = x;
@@ -2006,6 +2012,329 @@ describe("replay with moments", () => {
       expect([p2.x, p2.vx, p2.view.motion.out.moment]).toEqual([x, 0, "win"]);
     }
     expect(events.filter((e) => e.kind === "shot")).toHaveLength(shots);
+    world.dispose();
+  });
+});
+
+// The world steps at 60 ticks per second and draws between the last two ticks (T-205, DDC 4.5).
+describe("draw between ticks", () => {
+  const DT = 1 / 60;
+  const PAIR = [getCreature("taper"), getCreature("bonkle")];
+  const RUN_RIGHT = { ...IDLE, moveX: 1 };
+  const SHOOT = { ...IDLE, shootEdge: true };
+  const mid = (a, b, k) => a + (b - a) * k;
+  beforeEach(() => {
+    vi.stubGlobal("window", { requestAnimationFrame: () => 1 });
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  // A world whose stub renderer keeps the last scene and camera it was given: what the player sees.
+  function drawnWorld(defs = PAIR, options = {}, onEvent = () => {}) {
+    const seen = {};
+    const world = createTowerWorld(defs, onEvent, {
+      map: "tower", botRank: 0, random: seededRandom(7), ...options,
+      makeRenderer: () => ({ ...stubRenderer(), render: (scene, camera) => Object.assign(seen, { scene, camera }) }),
+    });
+    world.resize(891, 411, 1);
+    world.resetRound(0);
+    const { p1, p2 } = world;
+    // On the ground floor between two crates, in the middle of the tower: the camera follows both ways.
+    const start = () => {
+      Object.assign(p1, { x: -5, y: 0, vx: 0, vy: 0, facing: 1, shots: 3, cool: 0, onGround: true, climbing: null });
+      Object.assign(p2, { shots: 0, refill: 99, cool: 99 });
+    };
+    start();
+    // The shots in the scene: flat glowing balls at z 0.4.
+    const shots = () => seen.scene.children.filter((o) => o.isMesh && o.visible && o.position.z === 0.4);
+    const self = () => seen.scene.children.find((o) => o.isPointLight); // selfLight is the first one
+    const read = (alpha) => {
+      world.render(alpha);
+      return {
+        fighter: [p1.rig.root.position.x, p1.rig.root.position.y], camera: [seen.camera.position.x, seen.camera.position.y],
+        light: [self().position.x, self().position.y], shots: shots().map((m) => [m.position.x, m.position.y]),
+      };
+    };
+    return { world, p1, p2, seen, read, shots, start };
+  }
+  const near = (got, want) => got.forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
+
+  it.each([["lantern creatures", PAIR], ["old fighters", [PUDD, NINJA]]])("alpha 0, 0.5 and 1: fighter, own light, shot and camera (%s)", (_, defs) => {
+    const { world, p1, read } = drawnWorld(defs);
+    world.setLit(false);
+    world.step(DT, { ...RUN_RIGHT, shootEdge: true });
+    for (let i = 0; i < 12; i += 1) world.step(DT, { ...RUN_RIGHT, jumpEdge: i === 6 });
+    const before = read(1);
+    const was = [p1.x, p1.y];
+    world.step(DT, RUN_RIGHT);
+    const after = read(1);
+    expect(before.shots).toHaveLength(1);
+    expect(after.fighter[0] - before.fighter[0]).toBeCloseTo(7 * DT, 2);
+    expect(after.fighter[1]).not.toBe(before.fighter[1]);
+    expect(after.shots[0][0] - before.shots[0][0]).toBeCloseTo(WEAPONS.base.speed * DT, 9);
+    expect(after.camera[0]).toBeGreaterThan(before.camera[0]);
+    near(before.fighter, was);
+    near(after.fighter, [p1.x, p1.y]);
+    near(after.light, [p1.x, p1.y + 1.3]);
+    for (const alpha of [0, 0.5, 1]) {
+      const now = read(alpha);
+      for (const what of ["fighter", "light", "camera"]) near(now[what], before[what].map((v, i) => mid(v, after[what][i], alpha)));
+      near(now.shots[0], before.shots[0].map((v, i) => mid(v, after.shots[0][i], alpha)));
+    }
+    world.dispose();
+  });
+
+  it("drawing changes no state of the game", () => {
+    const run = (draws) => {
+      const { world, read } = drawnWorld();
+      const log = [];
+      for (let i = 0; i < 240; i += 1) {
+        world.step(DT, scriptedInput(i));
+        for (const alpha of draws) read(alpha);
+        log.push(world.fighters.map(({ x, y, vx, vy, facing, hp, reveal }) => [x, y, vx, vy, facing, hp, reveal]));
+      }
+      world.dispose();
+      return log;
+    };
+    expect(run([0, 0.5, 0.9])).toEqual(run([]));
+  });
+
+  it("a shot starts at the muzzle and a new round starts at its own place", () => {
+    const { world, p1, read } = drawnWorld();
+    world.step(DT, SHOOT);
+    near(read(0).shots[0], [p1.x + RULES.muzzle.x, p1.y + RULES.muzzle.y]);
+    for (let i = 0; i < 20; i += 1) world.step(DT, RUN_RIGHT);
+    world.resetRound(1);
+    const [start, end] = [read(0), read(1)];
+    near(start.fighter, [p1.spawn.x, p1.spawn.y]);
+    for (const what of ["fighter", "light", "camera"]) start[what].forEach((v, i) => expect(v).toBeCloseTo(end[what][i], 3));
+    world.dispose();
+  });
+
+  it("toScreen uses the drawn camera: a running player keeps its place on the screen between two ticks", () => {
+    const { world, p1, seen } = drawnWorld();
+    for (let i = 0; i < 20; i += 1) world.step(DT, RUN_RIGHT);
+    for (const alpha of [0, 0.25, 0.5, 1]) {
+      world.render(alpha);
+      const [x, y] = world.toScreen(seen.camera.position.x, seen.camera.position.y);
+      near([x, y], [world.view.width / 2, world.view.height / 2]);
+      near([p1.drawX, p1.drawY], [p1.rig.root.position.x, p1.rig.root.position.y]);
+    }
+    world.dispose();
+  });
+
+  it("the light of a flare in flight stays on the drawn flare", () => {
+    const { world, p1, seen, read, shots } = drawnWorld();
+    world.setLit(false);
+    Object.assign(p1, { weapon: "flare", uses: 1 });
+    world.step(DT, SHOOT);
+    for (let i = 0; i < 6; i += 1) world.step(DT, IDLE);
+    const xs = [0, 0.5, 1].map((alpha) => {
+      read(alpha);
+      const [flare] = shots();
+      const light = seen.scene.children.filter((o) => o.isPointLight).find((l) => l.intensity === 14);
+      near([light.position.x, light.position.y], [flare.position.x, flare.position.y]);
+      return flare.position.x;
+    });
+    expect(xs[1]).toBeCloseTo((xs[0] + xs[2]) / 2, 9);
+    expect(xs[2] - xs[0]).toBeCloseTo(WEAPONS.flare.speed * DT, 9);
+    world.dispose();
+  });
+
+  it("a swinging lamp and its light draw between ticks too", () => {
+    const { world, seen } = drawnWorld();
+    world.setLit(false);
+    const lamp = world.lamps.items[0];
+    world.lamps.onBullet({ x: lamp.x, y: lamp.y + 1 }, lamp.x, lamp.y + 1);
+    Object.assign(lamp, { angle: 0.2, vel: 1 });
+    world.step(DT, IDLE);
+    const bulb = new THREE.Vector3();
+    const angles = [0, 0.5, 1].map((alpha) => {
+      world.render(alpha);
+      lamp.bulb.getWorldPosition(bulb);
+      const light = seen.scene.children.filter((o) => o.isPointLight).find((l) => l.intensity === 26);
+      near([light.position.x, light.position.y], [bulb.x, bulb.y]);
+      return lamp.pivot.rotation.z;
+    });
+    near(angles, [0.2, (0.2 + lamp.angle) / 2, lamp.angle]);
+    expect(lamp.angle).not.toBe(0.2);
+    world.dispose();
+  });
+
+  it("the arms and the blaster of an old fighter go along with its body", () => {
+    const { world, p1, read } = drawnWorld([PUDD, NINJA]);
+    for (let i = 0; i < 12; i += 1) world.step(DT, RUN_RIGHT);
+    const at = new THREE.Vector3();
+    const offsets = [0, 0.5, 1].map((alpha) => {
+      read(alpha);
+      return p1.rig.blaster.getWorldPosition(at).x - p1.rig.root.position.x;
+    });
+    near(offsets, [offsets[2], offsets[2], offsets[2]]);
+    world.dispose();
+  });
+
+  // The match scene on a display schedule: the real Game.loop, the real TowerScene.render with a canvas that keeps its arcs.
+  function match(hz) {
+    const scene = new TowerScene();
+    const game = drawnWorld(PAIR, {}, (kind, data) => scene.onWorldEvent(kind, data));
+    const { world } = game;
+    Object.assign(scene, {
+      world, width: 891, height: 411, round: 0, elapsed: 0, lightsOnAfter: 60, stats: { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 },
+    });
+    scene.resetInput();
+    scene.startRound();
+    const arcs = [];
+    const ctx = new Proxy({}, {
+      get: (_, key) => (key === "arc" ? (x, y, r) => arcs.push({ x, y, r }) : () => ({ width: 10, addColorStop() {} })), set: () => true,
+    });
+    const log = [];
+    const loop = {
+      running: true, accumulator: 0, lastTime: 0, fixedStepMs: 1000 / 60, trackFps() {},
+      handleLoopError: (error) => { throw error; },
+      update: (dt) => scene.update(dt, loop),
+      render(alpha) {
+        arcs.length = 0;
+        scene.render(ctx, alpha, loop);
+        const { seen } = game;
+        log.push({
+          phase: scene.phase, camera: seen.camera.position.x, fighter: world.p1.rig.root.position.x, dot: arcs.find((a) => a.r === 3)?.x,
+          rival: world.p2.rig.root.position.x, shots: game.shots().map((m) => m.position.x),
+        });
+      },
+    };
+    const frames = (n) => {
+      for (let i = 0; i < n; i += 1) Game.prototype.loop.call(loop, loop.lastTime + 1000 / hz);
+    };
+    const until = (done) => {
+      for (let i = 0; i < 5000 && !done(); i += 1) frames(1);
+      expect(done()).toBe(true);
+    };
+    until(() => scene.phase === "play");
+    game.start();
+    log.length = 0;
+    return { ...game, scene, frames, until, log };
+  }
+  const steps = (values) => values.slice(1).map((v, i) => v - values[i]);
+
+  it.each([60, 120, 144])("at %s Hz the camera, the fighter, its map dot and the shot move in every frame, evenly", (hz) => {
+    const { world, scene, frames, log } = match(hz);
+    scene.keys.add("ArrowRight");
+    scene.latch.shoot = true;
+    frames(Math.round(hz * 0.45));
+    const flying = log.filter((f) => f.shots.length).map((f) => f.shots[0]);
+    expect(flying.length).toBeGreaterThan(hz * 0.4);
+    const full = WEAPONS.base.speed / hz;
+    for (const d of steps(flying)) expect(d).toBeCloseTo(full, 6);
+    const running = log.slice(Math.ceil(hz * 0.15)); // at full speed
+    for (const d of steps(running.map((f) => f.fighter))) expect(d).toBeCloseTo(7 / hz, 6);
+    for (const what of ["camera", "dot"]) for (const d of steps(running.map((f) => f[what]))) expect(d).toBeGreaterThan(1e-4);
+    world.dispose();
+  });
+
+  it("a pause holds the picture still at 120 Hz", () => {
+    const { world, scene, frames, log } = match(120);
+    scene.keys.add("ArrowRight");
+    for (const before of [30, 1]) { // a pause after either kind of frame
+      frames(before);
+      const last = log.at(-1);
+      scene.paused = true;
+      log.length = 0;
+      frames(7);
+      expect(log.map(({ camera, fighter }) => [camera, fighter])).toEqual(log.map(() => [last.camera, last.fighter]));
+      scene.paused = false;
+    }
+    world.dispose();
+  });
+
+  it("the picture never steps back after a pause at 144 Hz", () => {
+    const { world, scene, frames, log } = match(144);
+    scene.keys.add("ArrowRight");
+    frames(20);
+    for (let held = 1; held <= 12; held += 1) {
+      scene.paused = true;
+      frames(held);
+      scene.paused = false;
+      frames(3);
+    }
+    for (const d of steps(log.map((f) => f.fighter))) expect(d).toBeGreaterThanOrEqual(0);
+    world.dispose();
+  });
+
+  // The player runs and shoots the bot out; the replay of that round, as the scene plays it.
+  function replayed(hz) {
+    const game = match(hz);
+    const { world, p1, p2, scene, frames, until, log } = game;
+    Object.assign(p2, { x: 4, y: 0, vx: 0, vy: 0, onGround: true, climbing: null, hp: 1 });
+    scene.keys.add("ArrowRight");
+    scene.latch.shoot = true;
+    until(() => scene.phase === "ko");
+    const rows = [];
+    const apply = p1.view.applyReplayRow;
+    p1.view.applyReplayRow = (row, dt, first) => {
+      rows.push(row);
+      apply(row, dt, first);
+    };
+    until(() => scene.phase === "replay");
+    log.length = 0;
+    until(() => scene.phase === "intro");
+    return { world, rows, log: log.filter((f) => f.phase === "replay"), frames };
+  }
+
+  it.each([60, 120])("the replay at %s Hz: fighter, shot and camera move in every frame, each recorded frame plays once", (hz) => {
+    const { world, rows, log } = replayed(hz);
+    expect(new Set(rows).size).toBe(rows.length);
+    const flying = log.filter((f) => f.shots.length).map((f) => f.shots[0]);
+    expect(flying.length).toBeGreaterThan(hz * 0.2);
+    const full = (WEAPONS.base.speed * 0.7) / hz; // REPLAY_SPEED
+    for (const d of steps(flying)) expect(d).toBeCloseTo(full, 3);
+    const from = log.findIndex((f) => f.shots.length);
+    const running = log.slice(from + Math.ceil(hz * 0.25), from + Math.ceil(hz * 0.45));
+    for (const d of steps(running.map((f) => f.fighter))) expect(d).toBeCloseTo((7 * 0.7) / hz, 3);
+    for (const d of steps(running.map((f) => f.camera))) expect(Math.abs(d)).toBeGreaterThan(1e-4);
+    world.dispose();
+  });
+
+  it("the replay at 60 Hz and at 120 Hz shows the same recorded frames", () => {
+    const [a, b] = [60, 120].map((hz) => replayed(hz));
+    const rows = ({ rows: list }) => list.map((r) => [...r]);
+    expect(rows(a).length).toBeGreaterThan(60);
+    expect(rows(b).slice(-60)).toEqual(rows(a).slice(-60));
+    a.world.dispose();
+    b.world.dispose();
+  });
+
+  it("two shots in the replay keep their own path when the first one ends", () => {
+    const { world, read, p1 } = drawnWorld();
+    world.setLit(true);
+    for (let i = 0; i < 60; i += 1) {
+      p1.cool = Math.min(p1.cool, 6 * DT); // a shot each 7 ticks or so
+      world.step(DT, i < 20 ? SHOOT : IDLE);
+    }
+    world.startReplay(0, 0);
+    const perDraw = (WEAPONS.base.speed * DT) / 2;
+    let last = read(0).shots.map(([x]) => x);
+    let most = 0;
+    let ended = 0;
+    while (world.replayStep(DT / 2)) {
+      const now = read(0).shots.map(([x]) => x);
+      most = Math.max(most, now.length);
+      if (now.length < last.length) ended += 1;
+      // Each shot moved on from its own last place; a new one starts at the muzzle.
+      for (const x of now) if (x > p1.x + RULES.muzzle.x + perDraw + 0.01) expect(Math.min(...last.map((was) => Math.abs(x - was - perDraw)))).toBeLessThan(1e-3);
+      last = now;
+    }
+    expect(most).toBeGreaterThan(1);
+    expect(ended).toBeGreaterThan(1);
+    world.dispose();
+  });
+
+  it("the first drawn frame of a replay shows its first recorded place", () => {
+    const { world, p1, read } = drawnWorld();
+    const { x, y } = p1.spawn;
+    for (let i = 0; i < 60; i += 1) world.step(DT, RUN_RIGHT);
+    world.startReplay(0, 0);
+    near(read(0.5).fighter, [x, y]);
+    near([p1.drawX, p1.drawY], [x, y]);
     world.dispose();
   });
 });

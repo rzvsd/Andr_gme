@@ -1,0 +1,31 @@
+// Own CIEDE2000 and contrast maths, not the repo's helpers. Reads the shipped hexes. node ...
+import { PALETTES } from "../../../src/hero/cosmetics.js";
+import { CREATURES } from "../../../src/hero/lantern/creatures.js";
+import { COLORS } from "../../../src/theme/tokens.js";
+const lin = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+const lum = (h) => { const [r, g, b] = lin(h); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const lab = (h) => { const [r, g, b] = lin(h); const f = (t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
+  const X = f((0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047), Y = f(0.2126729 * r + 0.7151522 * g + 0.072175 * b), Z = f((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
+function de(h1, h2) { const [L1, a1, b1] = lab(h1), [L2, a2, b2] = lab(h2); const R = Math.PI / 180; const Cb = (Math.hypot(a1, b1) + Math.hypot(a2, b2)) / 2; const G = 0.5 * (1 - Math.sqrt(Cb ** 7 / (Cb ** 7 + 25 ** 7)));
+  const A1 = a1 * (1 + G), A2 = a2 * (1 + G); const C1 = Math.hypot(A1, b1), C2 = Math.hypot(A2, b2); const hue = (a, b) => (Math.atan2(b, a) / R + 360) % 360; const t1 = hue(A1, b1), t2 = hue(A2, b2);
+  let dh = t2 - t1; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; let hb = (t1 + t2) / 2; if (Math.abs(t1 - t2) > 180) hb += hb < 180 ? 180 : -180;
+  const dL = L2 - L1, dC = C2 - C1, dH = 2 * Math.sqrt(C1 * C2) * Math.sin(dh / 2 * R), Lb = (L1 + L2) / 2, C = (C1 + C2) / 2;
+  const T = 1 - 0.17 * Math.cos((hb - 30) * R) + 0.24 * Math.cos(2 * hb * R) + 0.32 * Math.cos((3 * hb + 6) * R) - 0.2 * Math.cos((4 * hb - 63) * R);
+  const SL = 1 + 0.015 * (Lb - 50) ** 2 / Math.sqrt(20 + (Lb - 50) ** 2), SC = 1 + 0.045 * C, SH = 1 + 0.015 * C * T, RT = -2 * Math.sqrt(C ** 7 / (C ** 7 + 25 ** 7)) * Math.sin(60 * Math.exp(-(((hb - 275) / 25) ** 2)) * R);
+  return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH)); }
+const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+const P = [["default", "#f4f1e2"], ...Object.entries(PALETTES).map(([k, v]) => [k, v.body])];
+const pairs = P.flatMap(([a, x], i) => P.slice(i + 1).map(([b, y]) => [de(x, y), `${a}/${b}`])).sort((a, b) => a[0] - b[0]);
+const ui = P.flatMap(([a, x]) => ["accent", "p1", "p2"].map((k) => [de(x, COLORS[k]), `${a}/${k}`])).sort((a, b) => a[0] - b[0]);
+const gap = P.map(([a, x]) => [cr(COLORS.bg, x), a]).sort((a, b) => a[0] - b[0]);
+const line = P.map(([a, x]) => [cr(COLORS.accent, x), a]).sort((a, b) => a[0] - b[0]);
+const own = CREATURES.flatMap((c) => P.slice(1).map(([a, x]) => [de(c.colors.body, x), `${c.id} body/${a}`])).sort((a, b) => a[0] - b[0]);
+const s = (l, n = 3) => l.slice(0, n).map(([v, k]) => `${k} ${v.toFixed(2)}`).join(", ");
+console.log("self test, Sharma pair 50,2.6772,-79.7751 not used; identical colours:", de("#123456", "#123456"));
+console.log("paints", P.map((p) => p.join(" ")).join(", "));
+console.log(`${pairs[0][0] >= 6 ? "PASS" : "FAIL"}  lowest delta E between paints (>= 6): ${s(pairs)}`);
+console.log(`${ui[0][0] >= 20 ? "PASS" : "FAIL"}  lowest delta E to accent, p1, p2 (>= 20): ${s(ui)}`);
+console.log(`${gap[0][0] >= 3 ? "PASS" : "FAIL"}  ring gap ${COLORS.bg} against paints (>= 3): ${s(gap)}; gap against accent line ${cr(COLORS.bg, COLORS.accent).toFixed(2)}`);
+console.log(`INFO  accent line against paints, not next to each other: ${s(line, 7)}`);
+console.log(`INFO  own body colour (OWN COLOUR swatch) against paints: ${s(own, 5)}`);

@@ -1,0 +1,15 @@
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.5 from its middle 511ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.8 from its middle 492ms
+
+ Test Files  23 passed (23)
+      Tests  559 passed (559)
+   Start at  12:12:02
+   Duration  27.19s (transform 1.51s, setup 0ms, collect 6.51s, tests 36.97s, environment 7ms, prepare 3.97s)
+
+[32m✓ built in 2.62s[39m
+FAIL  30 fake roster entries in pages: items bonkle,lug,fizz,taper, pages undefined
+FAIL  COLOURS swatches: delta E 6 or more between paints: 3.0137969306437187 bone default
+FAIL  COLOURS swatches: delta E 20 or more from the UI colours: 8.77880579600885 coral p1
+FAIL  a selection ring with a contrast rule: PAINT_RING undefined
+FAIL  CAPS tab: the tab reads HATS
+FAIL  screenshots in harness/evidence/T-209: none

@@ -1,0 +1,30 @@
+ ✓ tests/menuLayout.test.js (16 tests) 132ms
+ ✓ tests/versusHeroLayer.test.js (62 tests) 19392ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/towerMaps.test.js > replay recorder > a used frame starts with no shots, and a full one takes no more
+AssertionError: expected [ 1, 2, 11259375, 2.5, 0.5 ] to deeply equal [ 1, 2, 11259375, 2.5, 0.5, 71 ]
+ FAIL  tests/towerMaps.test.js > draw between ticks > alpha 0, 0.5 and 1: fighter, own light, shot and camera (lantern creatures)
+ FAIL  tests/towerMaps.test.js > draw between ticks > alpha 0, 0.5 and 1: fighter, own light, shot and camera (old fighters)
+AssertionError: expected -3.716666666666669 to be close to -3.8333333333333357, received difference is 0.1166666666666667, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > draw between ticks > a shot starts at the muzzle and a new round starts at its own place
+AssertionError: expected -3.8833333333333333 to be close to -4.25, received difference is 0.3666666666666667, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > draw between ticks > toScreen uses the drawn camera: a running player keeps its place on the screen between two ticks
+AssertionError: expected undefined to be close to -3.016666666666669, received difference is NaN, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > draw between ticks > the light of a flare in flight stays on the drawn flare
+AssertionError: expected +0 to be close to 0.21666666666666667, received difference is 0.21666666666666667, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > draw between ticks > a swinging lamp and its light draw between ticks too
+AssertionError: expected -14 to be close to -13.72197806750881, received difference is 0.2780219324911908, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > draw between ticks > at 120 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+AssertionError: expected +0 to be close to 0.18333333333333332, received difference is 0.18333333333333332, but expected 5e-7
+ FAIL  tests/towerMaps.test.js > draw between ticks > at 144 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+AssertionError: expected +0 to be close to 0.1527777777777778, received difference is 0.1527777777777778, but expected 5e-7
+ FAIL  tests/towerMaps.test.js > draw between ticks > the replay at 60 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+AssertionError: expected +0 to be close to 0.25666666666666665, received difference is 0.25666666666666665, but expected 0.0005
+ FAIL  tests/towerMaps.test.js > draw between ticks > the replay at 120 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+AssertionError: expected +0 to be close to 0.12833333333333333, received difference is 0.12833333333333333, but expected 0.0005
+ FAIL  tests/towerMaps.test.js > draw between ticks > two shots in the replay keep their own path when the first one ends
+AssertionError: expected Infinity to be less than 0.001
+ Test Files  1 failed | 22 passed (23)
+      Tests  12 failed | 574 passed (586)
+   Duration  45.83s (transform 1.75s, setup 0ms, collect 8.24s, tests 61.93s, environment 9ms, prepare 5.85s)
+✓ built in 5.35s

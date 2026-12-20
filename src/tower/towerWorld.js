@@ -61,7 +61,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   scene.background = new THREE.Color(theme.bg);
   const view = { w: 42, h: 20, px: UNIT_PX, width: 1, height: 1 };
   const camera = new THREE.OrthographicCamera(-21, 21, 10, -10, 0.1, 100);
-  const cam = { x: 0, y: 6 };
+  const cam = { x: 0, y: 6 }; // the camera drawn now, between its last two ticks
+  const camTick = { x: 0, y: 6, prevX: 0, prevY: 6 };
 
   // A fixed light set (DD 3): hemi, sun, selfLight and the pool. Nothing adds, removes or hides a light later.
   const hemi = new THREE.HemisphereLight("#dfe8ff", "#3a3f4a", 0);
@@ -214,6 +215,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       // What happened to the fighter in this step (EV bits, DDC 8.1 item 4), what the next step starts with, and the
       // way the last shot that hit it flew.
       ev: 0, evNext: 0, hitDir: 0,
+      // The place one tick ago, and the one drawn now, between the two (DDC 4.5). The rules never read them.
+      prevX: spawn.x, prevY: spawn.y, drawX: spawn.x, drawY: spawn.y,
     };
     f.view = createFighterView(scene, def, buildWeapon, options);
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
@@ -231,6 +234,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // ---------- effects ----------
   const bullets = [];
+  let shotId = 0; // the replay finds a shot again by its id
   const flares = [];
   const traps = [];
   const flashes = [];
@@ -269,7 +273,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     mesh.scale.x = isFlare ? 1 : quiet ? 4 : 2.4;
     mesh.position.set(x, y, 0.4);
     scene.add(mesh);
-    const b = { mesh, owner: f, weapon: f.weapon, flare: isFlare, x, y, vx, vy, range: w.range, gone: 0, light: null };
+    const b = {
+      mesh, id: (shotId += 1), owner: f, weapon: f.weapon, flare: isFlare, x, y, prevX: x, prevY: y, vx, vy,
+      range: w.range, gone: 0, light: null,
+    };
     // A flare in flight never steals a lamp's light: only the burning flare gets PRIORITY.flare (DD 3).
     if (isFlare) b.light = pool.claim({ color: w.color, intensity: 14, range: 6, decay: 1.4, priority: PRIORITY.surprise, follow: mesh, z: 0.4 });
     bullets.push(b);
@@ -642,12 +649,23 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     ];
   }
 
+  // The camera eases to its target once per tick; at a round start and a resize it jumps there.
+  function followCamera([x, y], dt) {
+    camTick.prevX = camTick.x;
+    camTick.prevY = camTick.y;
+    camTick.x += (x - camTick.x) * Math.min(1, dt * 6);
+    camTick.y += (y - camTick.y) * Math.min(1, dt * 6);
+  }
+  const jumpCamera = ([x, y]) => Object.assign(camTick, { x, y, prevX: x, prevY: y });
+
   // One bullet for one frame, in the DD 5 order: move, map weapon step, lamps, surprises, secrets, fighter hit,
   // then the default crate, wall and range tests (skipped this frame on "keep"). Returns false while the bullet
   // flies, else true, or the surface a flare landed on.
   function stepBullet(b, dt) {
     const x0 = b.x;
     const y0 = b.y;
+    b.prevX = x0;
+    b.prevY = y0;
     if (b.flare) b.vy -= 14 * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -679,7 +697,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // `active` false: the fighters stand still (round intro).
   function step(dt, input, active = true) {
+    for (const l of lamps.items) l.prevAngle = l.angle;
     for (const f of fighters) {
+      f.prevX = f.x;
+      f.prevY = f.y;
       f.ev = f.evNext;
       f.evNext = 0;
     }
@@ -759,14 +780,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.view.endStep(f, dt, f === p1 && !lit && !f.lit);
     }
     selfLight.intensity = lit ? 0 : 10;
-    selfLight.position.set(p1.x, p1.y + 1.3, 2.2);
-    const [targetX, targetY] = cameraTarget();
-    cam.x += (targetX - cam.x) * Math.min(1, dt * 6);
-    cam.y += (targetY - cam.y) * Math.min(1, dt * 6);
-    camera.position.set(cam.x, cam.y, 20);
+    followCamera(cameraTarget(), dt);
     const frame = recorder.push(dt);
     for (const f of fighters) f.view.replayRow(f, frame.fighters[f.team]);
-    for (const b of bullets) addShot(frame, b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius);
+    for (const b of bullets) addShot(frame, b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius, b.id);
     frame.extra = mapEvents.replayState();
     if (roundOver) {
       roundOver = false;
@@ -782,8 +799,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // ---------- replay ----------
   // After a knockout the last seconds play again with the lights on and both fighters visible.
   const recorder = createRecorder();
-  const ghostShots = [];
-  const replay = { frames: [], t: 0, index: -1, end: 0 }; // end: the time at which frame `index` ends
+  const ghostShots = []; // { mesh, from, to }: a shot of the replay, at the frame before `index` and at `index`
+  // end: the time at which frame `index` ends. step: the seconds that the last tick played.
+  const replay = { frames: [], t: 0, index: -1, end: 0, step: 0 };
   // trimEnd: seconds cut from the end (the fighter lying still after the knockout).
   // focus: the team that scored; the camera keeps both fighters in view when it can, else the scorer.
   function startReplay(trimEnd = 1.1, focus = 0) {
@@ -792,7 +810,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     let cut = 0;
     while (frames.length > 1 && cut < trimEnd) cut += frames.pop().dt;
     replay.frames = frames;
-    replay.t = replay.end = 0;
+    replay.t = replay.end = replay.step = 0;
     replay.index = -1;
     for (const b of bullets) b.mesh.visible = false;
     for (const f of fighters) f.view.startReplay();
@@ -803,45 +821,61 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function applyFrame(frame, first) {
     for (const f of fighters) {
       const row = frame.fighters[f.team];
+      f.prevX = first ? row[ROW.x] : f.x;
+      f.prevY = first ? row[ROW.y] : f.y;
       f.x = row[ROW.x];
       f.y = row[ROW.y];
       f.facing = row[ROW.facing];
       f.view.applyReplayRow(row, frame.dt, first);
     }
     for (let i = 0; i < frame.shotCount; i += 1) {
-      const [x, y, color, stretch, radius] = frame.shots.subarray(i * SHOT_SIZE);
+      const [x, y, color, stretch, radius, id] = frame.shots.subarray(i * SHOT_SIZE);
       if (!ghostShots[i]) {
-        ghostShots[i] = new THREE.Mesh(sphere(1), glow("#ffffff"));
-        scene.add(ghostShots[i]);
+        ghostShots[i] = { mesh: new THREE.Mesh(sphere(1), glow("#ffffff")), from: { x, y }, to: { x, y } };
+        scene.add(ghostShots[i].mesh);
       }
-      const g = ghostShots[i];
-      g.visible = true;
-      g.material.color.setHex(color);
-      g.scale.set(radius * stretch, radius, radius);
-      g.position.set(x, y, 0.4);
+      const { mesh, from, to } = ghostShots[i];
+      mesh.visible = true;
+      mesh.material.color.setHex(color);
+      mesh.scale.set(radius * stretch, radius, radius);
+      Object.assign(to, { x, y });
+      // A new shot has no place before this one: it comes from as far back as it flies on in the next frame.
+      const before = recordedShot(replay.index - 1, id);
+      const after = before ? null : recordedShot(replay.index + 1, id);
+      from.x = before ? before[0] : after ? 2 * x - after[0] : x;
+      from.y = before ? before[1] : after ? 2 * y - after[1] : y;
     }
-    for (let i = frame.shotCount; i < ghostShots.length; i += 1) ghostShots[i].visible = false;
+    for (let i = frame.shotCount; i < ghostShots.length; i += 1) ghostShots[i].mesh.visible = false;
     mapEvents.applyReplay(frame.extra);
   }
-  // Plays `dt` seconds of the replay (the scene passes a slowed dt). Every recorded frame is applied once, with its own
-  // dt, so no moment is lost or played twice; a draw between two frames blends them. False when it is over.
-  function replayStep(dt) {
-    const frames = replay.frames;
-    if (!frames.length) return false;
-    replay.t += dt;
-    const last = frames.length - 1;
-    while (replay.index < 0 || (replay.index < last && replay.t > replay.end)) {
+  // The row of shot `id` in recorded frame `index`, or null.
+  function recordedShot(index, id) {
+    const frame = replay.frames[index];
+    for (let i = 0; i < (frame?.shotCount ?? 0); i += 1) {
+      const row = frame.shots.subarray(i * SHOT_SIZE, (i + 1) * SHOT_SIZE);
+      if (row[5] === id) return row;
+    }
+    return null;
+  }
+  // Plays the replay up to time t. Every recorded frame is applied once, with its own dt, so no moment is lost or played
+  // twice. Returns the place of t between the last two applied frames, 0..1.
+  function playTo(t) {
+    const { frames } = replay;
+    while (replay.index < 0 || (replay.index < frames.length - 1 && t > replay.end)) {
       replay.index += 1;
       replay.end += frames[replay.index].dt;
       applyFrame(frames[replay.index], replay.index === 0);
     }
-    const alpha = Math.min(1, 1 - (replay.end - replay.t) / frames[replay.index].dt);
-    for (const f of fighters) f.view.drawReplay(alpha);
-    const [tx, ty] = replayCamera();
-    cam.x += (tx - cam.x) * Math.min(1, dt * 6);
-    cam.y += (ty - cam.y) * Math.min(1, dt * 6);
-    camera.position.set(cam.x, cam.y, 20);
-    return replay.index < last;
+    return Math.min(1, 1 - (replay.end - t) / frames[replay.index].dt);
+  }
+  // One tick: plays `dt` seconds of the replay (the scene passes a slowed dt). False when it is over.
+  function replayStep(dt) {
+    if (!replay.frames.length) return false;
+    replay.t += dt;
+    replay.step = dt;
+    playTo(replay.t);
+    followCamera(replayCamera(), dt);
+    return replay.index < replay.frames.length - 1;
   }
   function replayCamera() {
     const a = fighters[replay.focus] ?? p1;
@@ -856,7 +890,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     ];
   }
   function endReplay() {
-    for (const g of ghostShots) g.visible = false;
+    for (const g of ghostShots) g.mesh.visible = false;
     for (const b of bullets) b.mesh.visible = true;
     replay.frames = [];
   }
@@ -890,7 +924,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     mapEvents.resetRound();
     eggs.resetRound();
-    [cam.x, cam.y] = cameraTarget();
+    jumpCamera(cameraTarget());
     step(0.001, EMPTY_INPUT, false);
   }
 
@@ -922,10 +956,41 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     renderer.setSize(width, height, false);
     Object.assign(camera, { left: -view.w / 2, right: view.w / 2, top: view.h / 2, bottom: -view.h / 2 });
     camera.updateProjectionMatrix();
-    [cam.x, cam.y] = cameraTarget();
+    jumpCamera(cameraTarget());
+  }
+
+  // Writes every drawn place (DDC 4.5). alpha: 0 = the tick before the last one, 1 = the last one. In the replay the
+  // frames after the last tick are known, so a draw plays on from that tick instead.
+  const blend = THREE.MathUtils.lerp;
+  const bulbAt = new THREE.Vector3();
+  function draw(alpha) {
+    const replaying = replay.frames.length > 0;
+    const k = replaying ? playTo(replay.t + alpha * replay.step) : alpha;
+    for (const f of fighters) {
+      f.drawX = blend(f.prevX, f.x, k);
+      f.drawY = blend(f.prevY, f.y, k);
+      f.view.draw(k, f.drawX, f.drawY);
+    }
+    selfLight.position.set(p1.drawX, p1.drawY + 1.3, 2.2);
+    if (replaying) {
+      for (const { mesh, from, to } of ghostShots) mesh.position.set(blend(from.x, to.x, k), blend(from.y, to.y, k), 0.4);
+    } else {
+      for (const b of bullets) {
+        b.mesh.position.set(blend(b.prevX, b.x, k), blend(b.prevY, b.y, k), 0.4);
+        b.light?.move(b.mesh.position.x, b.mesh.position.y);
+      }
+      for (const l of lamps.items) {
+        l.pivot.rotation.z = blend(l.prevAngle, l.angle, k);
+        if (!l.light) continue;
+        l.bulb.getWorldPosition(bulbAt);
+        l.light.move(bulbAt.x, bulbAt.y);
+      }
+    }
+    cam.x = blend(camTick.prevX, camTick.x, alpha);
+    cam.y = blend(camTick.prevY, camTick.y, alpha);
     camera.position.set(cam.x, cam.y, 20);
   }
-  // World point -> view px.
+  // World point -> view px, through the camera of the last draw.
   const toScreen = (x, y) => [(x - cam.x) * view.px + view.width / 2, view.height / 2 - (y - cam.y) * view.px];
 
   // Debug and measure data (probe.js): point lights in the scene, pool lights in use, draw calls.
@@ -956,7 +1021,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
     isLit: () => lit,
     hud: () => mapEvents.hud(),
-    render() {
+    render(alpha = 1) {
+      draw(alpha);
       for (const f of fighters) f.view.setRim(view.px);
       renderer.render(scene, camera);
     },

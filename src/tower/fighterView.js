@@ -15,6 +15,7 @@ import { ROW, readRow, writeRow } from "./towerReplay.js";
 // buildWeapon(id) -> THREE.Group: the world's weapon models; a held pickup weapon sits in the rig's hand.
 // A def with `rig: "lantern"` gets the lantern view, any other def the old one (until T-216, DDC 8.1 item 7). Both have
 // the same calls: the old view is driven by `drive` and the `on...` calls, the lantern view by `endStep` alone.
+// The fighter changes once per tick; `draw(alpha, x, y)` puts the rig between the last two ticks, before each render.
 
 export function createFighterView(scene, def, buildWeapon, options = {}) {
   return def.rig === "lantern" ? createLanternView(scene, def, buildWeapon, options) : createLegacyView(scene, def, buildWeapon);
@@ -150,8 +151,9 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
       if (rig.state.team !== f.team) rig.setTeam(f.team);
       if (rig.state.dark !== dark) rig.setDark(dark);
       move(dt, rig.root.visible);
-      motion.apply(rig);
     },
+    // alpha: 0 = the tick (or the recorded tick) before the last one, 1 = the last one. The motion keeps both places.
+    draw: (alpha) => motion.apply(rig, alpha),
     // Right before each render: the rim is the same width in px at any zoom (DDC 3.1).
     setRim: (unitPx) => rig.setRimPx(RULES.rimPx, unitPx),
 
@@ -171,14 +173,12 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
       dust.clear();
       rig.setDark(false);
     },
-    // One recorded tick with its own dt; drawReplay shows it.
+    // One recorded tick with its own dt; `draw` shows it.
     applyReplayRow(row, dt) {
       readRow(row, state);
       rig.root.visible = !state.locker;
       move(dt, rig.root.visible);
     },
-    // alpha: 0 = the recorded tick before the last one, 1 = the last one.
-    drawReplay: (alpha) => motion.apply(rig, alpha),
 
     // The rig frees what it owns and keeps the shared resources (DDC 3.1).
     dispose() {
@@ -193,7 +193,16 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
 function createLegacyView(scene, def, buildWeapon) {
   const rig = buildCharacter(def);
   const alive = new AliveLayer(rig);
-  scene.add(rig.root, ...rig.worldParts);
+  // The arms and the blaster are posed in world space, at the place of the tick; their group goes along with the drawn body.
+  const limbs = new THREE.Group();
+  limbs.add(...rig.worldParts);
+  scene.add(rig.root, limbs);
+  const tick = { x: 0, y: 0 };
+  function place(x, y) {
+    rig.root.position.set(x, y, 0);
+    tick.x = x;
+    tick.y = y;
+  }
   let held = null; // the model of a held pickup weapon
   let replayKo = false;
   const replayState = createRigState(); // the row a replay shows
@@ -244,19 +253,20 @@ function createLegacyView(scene, def, buildWeapon) {
     // Back at the start point: upright, arms at the body, deadpan face.
     respawn(f) {
       rig.root.rotation.z = 0;
-      rig.root.position.set(f.x, f.y, 0);
+      place(f.x, f.y);
       resetArms(f.x, f.y, f.facing);
       alive.setFace("deadpan");
     },
 
     // One step of a standing, running, jumping or climbing fighter.
     drive(f, dt) {
-      rig.root.position.set(f.x, f.y, 0);
+      place(f.x, f.y);
       alive.update(dt, rigState(f));
     },
 
     // One step of a knocked-out fighter: it tips over to its back.
     driveKo(f, dt) {
+      place(f.x, f.y);
       rig.root.rotation.z += (-f.facing * 1.45 - rig.root.rotation.z) * Math.min(1, dt * 10);
       moveLimp(rigState(f), dt);
     },
@@ -267,6 +277,11 @@ function createLegacyView(scene, def, buildWeapon) {
     onLand: (impactVy) => alive.onLand(impactVy),
     setFace: (face) => alive.setFace(face),
     endStep: nothing,
+    // Only the place blends; the pose steps with the tick.
+    draw(_, x, y) {
+      rig.root.position.set(x, y, 0);
+      limbs.position.set(x - tick.x, y - tick.y, 0);
+    },
     setRim: nothing,
 
     replayRow: (f, row) => writeRow(row, f, rig.root.rotation.z),
@@ -277,7 +292,7 @@ function createLegacyView(scene, def, buildWeapon) {
     // The world has already moved the fighter to the row's x, y and facing.
     applyReplayRow(row, dt, first) {
       const f = readRow(row, replayState);
-      rig.root.position.set(f.x, f.y, 0);
+      place(f.x, f.y);
       rig.root.rotation.z = row[ROW.tilt];
       if (first) resetArms(f.x, f.y, f.facing);
       if (f.ko && !replayKo) alive.setFace("ko");
@@ -286,7 +301,6 @@ function createLegacyView(scene, def, buildWeapon) {
       else alive.update(dt, rigState(f));
       setVisible(!f.locker);
     },
-    drawReplay: nothing,
 
     // Frees the rig's geometry and materials (the held weapon too) and takes the rig out of the scene.
     dispose() {
@@ -295,8 +309,8 @@ function createLegacyView(scene, def, buildWeapon) {
           child.geometry?.dispose();
           child.material?.dispose?.();
         });
-        scene.remove(node);
       }
+      scene.remove(rig.root, limbs);
     },
   };
 }

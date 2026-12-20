@@ -237,7 +237,7 @@ export function saveProgress(state) {
 }
 
 // ---------- unlocks ----------
-// Old hero ids are accepted too: the Locker lists them until T-209.
+// Old hero ids are accepted too.
 export const itemKey = (kind, id) => `${kind}:${kind === "hero" ? creatureId(id) : id}`;
 
 // A creature that is earned but has no def yet cannot be worn: it cannot be drawn.

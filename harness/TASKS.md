@@ -573,7 +573,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: recorder `push` allocates nothing after warm-up (same buffers); replay rows carry the bits; a recorded shot replays the recoil once. `npm run build`. Replay screenshots of a shot and a knockout in `harness/evidence/T-204/`.
 
 ## T-205 Draw between ticks (60 Hz and 120 Hz)
-- status: doing
+- status: done (2026-12-20; runs wf_524d5201-8b3 and wf_fcbd58b9-e87, clean; the orchestrator fixed the step back after a pause; 590 tests, build pass)
 - depends: T-204
 - owns: `src/scenes/TowerScene.js` (shared file, small edit), `src/tower/towerWorld.js` (shared file, small edit), `src/tower/fighterView.js` (after T-204), `src/tower/towerReplay.js` (shot id only), `tests/towerMaps.test.js`
 - proves: part of A-64 (this WP's check only; the A rows close in T-216)
@@ -583,14 +583,15 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: interpolation cases (alpha 0, 0.5, 1). Browser frame log at a 120 Hz schedule: camera x, one bullet x and one fighter x change every frame; frame time within 1.1 x of before; in `harness/evidence/T-205/`. `npm run build`.
 
 ## T-206 The four starters finished: voices, tells, proof renders
-- status: todo
+- status: doing
 - depends: T-205 (TowerScene for the tell mark), T-202
-- owns: `src/hero/lantern/creatures.js` (after T-68), `src/hero/lantern/voices.js` (new), `src/hero/options/`, `character-options.html`, `src/audio/synthAudio.js` (shared file, small edit), `src/audio/AudioManager.js` (shared file, small edit: read the `voice` payload), `src/scenes/TowerScene.js` (shared file, small edit: tell mark shape at the ripple draw), `tests/audioMusic.test.js`
+- owns: `src/hero/lantern/creatures.js` (after T-68), `src/hero/lantern/voices.js` (new), `src/tower/fighterView.js` (body light level in the dark only), `tests/versusHeroLayer.test.js`, `tests/towerMaps.test.js` (cases for these changes only), `src/hero/options/`, `character-options.html`, `src/audio/synthAudio.js` (shared file, small edit), `src/audio/AudioManager.js` (shared file, small edit: read the `voice` payload), `src/scenes/TowerScene.js` (shared file, small edit: tell mark shape at the ripple draw), `tests/audioMusic.test.js`
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium (Fizz contrast near 7 : 1)
 - handoff: finish Fizz's smoke ring (thicker corner puffs, one fade for the whole ring).
 - handoff: Lug trim #b9c7b5 to about #ccd8c8 (now 6.83 : 1 two ticks after a shot, needs 7 : 1); take Lug's inner door and frame and Bonkle's shine out of the hull groups; own face in the dark is faint (1.3 x the body): try a lower body cap in `fighterView.js` while `rig.state.dark` (add the file to owns); put `land` on the event bus; events carry `voice`.
 - handoff: move Bonkle's face ring a little off the glass (a notch shows at hero size); take Lug's slot and knob out of the hull groups too.
+- handoff: the paint MINT and the own body colour of Bonkle (delta E 3.0) and Lug (2.95) look the same, and LEMON is close to Fizz (4.8): change the body colours, not the paints, to delta E 6 or more from every paint. Keep 7 : 1 and the kin tint rules.
 - deliverables: DDC 6.1 to 6.4: sound presets per starter at one loudness; tell mark shapes; bios; cap anchors; the dev page reads the game defs and motion.
 - check: `npm test`: every preset has the same peak gain; tell marks differ only in shape. Dev page: no red readout for the four; IoU matrix (idle, run phase 0.25); renders of the eight moments at 40 px and large, dark and lit, with and without reduceFlashing; in `harness/evidence/T-206/`. `npm run build`.
 
@@ -616,7 +617,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test` (def mapping, no per-actor light for lantern rigs). Browser: scene light count the same with 1, 4 and 12 actors and after 20 swaps; `renderer.info.memory` back to baseline after 20 swaps; match rim width in px the same after a Locker visit; a match from the menu with two starters, dark and lit; in `harness/evidence/T-208/`. `npm run build`.
 
 ## T-209 Locker: roster pages, caps, paints
-- status: doing
+- status: done (2026-12-20; runs wf_524d5201-8b3 and wf_fcbd58b9-e87, clean; the orchestrator fixed the step back after a pause; 590 tests, build pass)
 - depends: T-208
 - owns: `src/scenes/LockerScene.js`, `src/hero/cosmetics.js`, `src/scenes/versus/versusHeroLayer.js` (the `palette` helper field only), `tests/menuLayout.test.js`
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -642,6 +643,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/hero/lantern/glowups.js` (new), `src/hero/lantern/motion.js` (trim moment, after T-210), `src/scenes/LockerScene.js` (switch, after T-209), `src/config/progress.js` (shared file, small edit: `glowUps`, after T-212), `tests/progress.test.js` (after T-212)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: low
+- handoff: the last Star Road step (240 stars, `hat:none`, NO CAP) looks the same as the free default cap BARE: give another visible reward there and keep the id valid in old saves. The Locker bottom row x 524 to 675, y 335 to 383 is free for the switch.
 - deliverables: DDC 7.9 for all 8 creatures: glow-up tint and extra light detail, the Locker switch after 10 wins, the 0.6 s trim moment, the glow-up moment card hook.
 - check: `npm test`: the switch unlocks at 10 wins with that creature and not before; gameplay numbers unchanged. Renders base vs glow-up at 40 px with the IoU readout (0.90 or more) and the trim moment with reduceFlashing on and off, in `harness/evidence/T-211/`. `npm run build`.
 
@@ -655,7 +657,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: each rule earns its card once; same input gives the same cards; finishes follow the table; a full v1 save gets exactly the listed cards; the pace test (DDC 7.4) passes with cards. `npm run build`.
 
 ## T-213 Card render
-- status: todo
+- status: doing
 - depends: T-208, T-209, T-212
 - owns: `src/ui/lanternCard.js` (new), `tests/menuLayout.test.js` (after T-209)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -673,6 +675,7 @@ creature card is the book's shelf entry (DDC P-16).
 - risk: low
 - handoff: read `summary.cards`; let `saveProgress` report a failed write and show NOT SAVED on the Result screen.
 - handoff: add `win: won` to the `result-p1` actor in `renderHeroes` (DDC D-21): the layer already plays the full win.
+- handoff: the Locker also shows a pick as ON when the save was refused: use the same NOT SAVED line there if it is a small edit.
 - deliverables: DDC 7.8: moment card 1,000 ms; creature card 2,000 ms with step-out and PLAY IT; REMATCH always works; card faces row; next-up line; reduceFlashing fade.
 - check: `npm test`: layout at 891x411 and 844x390 with 0, 1 and 4 new cards. Frame timing log and screenshots in `harness/evidence/T-214/`. `npm run build`.
 
@@ -682,6 +685,7 @@ creature card is the book's shelf entry (DDC P-16).
 - owns: `src/scenes/LanternBookScene.js` (new), `src/scenes/LockerScene.js` (book button, after T-211), `src/main.js` (shared file, small edit: register the scene), `tests/menuLayout.test.js` (after T-214)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
+- handoff: move `chevron` from LockerScene.js to `src/ui/uiKit.js` as `chevronGlyph` and use it in both scenes (add uiKit.js to owns).
 - deliverables: DDC 7.10: CREATURES and MOMENTS tabs, shelves with counts and signs, cards as entries, detail card with live pose, USE, entry from the Locker and the Result card faces.
 - check: `npm test`: layout cases. Browser: draw calls on the book are one rig plus one quad per visible card; screenshots with a fresh, a mid and a full save at 891x411 and 844x390; in `harness/evidence/T-215/`. `npm run build`.
 

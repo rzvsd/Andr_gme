@@ -6,7 +6,7 @@ import { FIXED_UPS } from "../config/constants.js";
 
 export const REPLAY_SECONDS = 4;
 export const SHOTS_MAX = 24; // more than two fighters can have in flight at their fire rate and shot ranges
-export const SHOT_SIZE = 5; // x, y, color, stretch, radius
+export const SHOT_SIZE = 6; // x, y, color, stretch, radius, id (one shot has the same id in every frame)
 
 // The columns of a fighter row. `tilt` is the knockout tilt of an old rig; the lantern motion tips its rig itself.
 export const ROW = Object.freeze({
@@ -47,7 +47,7 @@ export function readRow(row, state) {
   return state;
 }
 
-export function addShot(frame, x, y, color, stretch, radius) {
+export function addShot(frame, x, y, color, stretch, radius, id) {
   if (frame.shotCount >= SHOTS_MAX) return;
   const o = frame.shotCount * SHOT_SIZE;
   frame.shots[o] = x;
@@ -55,6 +55,7 @@ export function addShot(frame, x, y, color, stretch, radius) {
   frame.shots[o + 2] = color;
   frame.shots[o + 3] = stretch;
   frame.shots[o + 4] = radius;
+  frame.shots[o + 5] = id;
   frame.shotCount += 1;
 }
 

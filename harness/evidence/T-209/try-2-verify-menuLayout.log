@@ -1,0 +1,29 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mkeeps every tap target to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mmakes PLAY the biggest button
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hero tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hat tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the palette tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mputs 30 creatures on 3 pages, each with the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mlists every creature that can be drawn, and no other
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mturns the pages by tap at 891 x 411 and goes round
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mturns the pages by tap at 844 x 390 and goes round
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mopens on the page of the creature in use
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mshows the wins with each creature and the earn rule of a locked one
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mkeeps the name of a locked item readable on a normal and on a tapped tile
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mdrops the preview when the page turns
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mmarks a creature as seen when its rule is met but the save does not list it, and no creature that cannot be drawn
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mputs a cap and a paint on any creature
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the hexes of the direction doc
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the paints apart from each other and from the accent and team colours
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mpaints[2m > [22mkeeps the selection ring 3 : 1 against every paint and every own body colour
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps both buttons to the touch rules
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m19 passed[39m[22m[90m (19)[39m
+[2m   Start at [22m 20:13:42
+[2m   Duration [22m 1.65s[2m (transform 349ms, setup 0ms, collect 651ms, tests 92ms, environment 0ms, prepare 223ms)[22m
+
+exit 0

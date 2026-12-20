@@ -1,0 +1,43 @@
+$ npm test   (T-209 edits other files in the same checkout at this time)
+> test
+> vitest run
+
+
+ RUN  v2.1.8 <repo>
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (110 tests) 513ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 118ms
+ ✓ tests/versusPause.test.js (11 tests) 143ms
+ ✓ tests/versusArena.test.js (9 tests) 143ms
+ ✓ tests/menuLayout.test.js (19 tests) 215ms
+ ✓ tests/versusBotController.test.js (12 tests) 39ms
+ ✓ tests/playerRoster.test.js (14 tests) 123ms
+ ✓ tests/audioMusic.test.js (5 tests) 172ms
+ ✓ tests/versusEffects.test.js (10 tests) 100ms
+ ✓ tests/versusShots.test.js (8 tests) 3206ms
+   ✓ shot clip > refills a partly used clip 3 s after the last shot 1006ms
+ ✓ tests/versusInput.test.js (7 tests) 172ms
+node:events:505
+    throw er; // Unhandled 'error' event
+    ^
+
+Error: Worker exited unexpectedly
+    at ChildProcess.onUnexpectedExit (file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/node_modules/tinypool/dist/index.js:118:30)
+    at ChildProcess.emit (node:events:526:24)
+    at ChildProcess._handle.onexit (node:internal/child_process:324:12)
+Emitted 'error' event on Tinypool instance at:
+    at EventEmitterReferencingAsyncResource.runInAsyncScope (node:async_hooks:227:14)
+    at Tinypool.emit (node:events:168:18)
+    at file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/node_modules/tinypool/dist/index.js:594:30
+    at ChildProcess.<anonymous> (file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/node_modules/tinypool/dist/index.js:162:34)
+    at ChildProcess.emit (node:events:514:28)
+    at ChildProcess.onUnexpectedExit (file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/node_modules/tinypool/dist/index.js:118:16)
+    at ChildProcess.emit (node:events:526:24)
+    at ChildProcess._handle.onexit (node:internal/child_process:324:12)
+
+Node.js v24.22.1
+
+$ npm run build
