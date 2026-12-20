@@ -26,18 +26,20 @@ const HELD_SCALE = 1.35; // a weapon model in a hand
 
 // Match lights come very close: a muzzle flash or the own light would burn a pale body white and hide its face. So the
 // light a body sends back stops at the level of its own glow in a reveal, and the two do not add up. The face stays the
-// brightest part on every frame (DDC 1 rule 4), but for the white hit frames.
+// brightest part on every frame (DDC 1 rule 4), but for the white hit frames. The own creature in the dark has a low face
+// (DDC 4.3), so its lit body stops lower still: `cap` is the uniform with that level.
+const DARK_BODY = 0.3;
 const LIGHT_SUM = "vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;";
-function limitLight(material) {
+export function limitLight(material, cap = { value: RULES.bodyLift }) {
   const compile = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(LIGHT_SUM, `
-      float bodyCap = ${RULES.bodyLift.toFixed(3)};
-      float bodyGlow = min(1.0, max(emissive.r, max(emissive.g, emissive.b)) / bodyCap);
+    shader.uniforms.bodyCap = cap;
+    shader.fragmentShader = `uniform float bodyCap;\n${shader.fragmentShader.replace(LIGHT_SUM, `
+      float bodyGlow = min(1.0, max(emissive.r, max(emissive.g, emissive.b)) / ${RULES.bodyLift.toFixed(3)});
       vec3 bodyLit = min(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, diffuseColor.rgb * bodyCap);
-      vec3 outgoingLight = bodyLit * (1.0 - bodyGlow) + totalEmissiveRadiance;`);
+      vec3 outgoingLight = bodyLit * (1.0 - bodyGlow) + totalEmissiveRadiance;`)}`;
   };
   material.customProgramCacheKey = () => `${key}|match`;
   return material;
@@ -111,7 +113,8 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
   const motion = createMotion(def, { reduce: reduceFlashing });
   const state = createRigState(); // filled again each tick
   const dust = createDust(scene);
-  for (const material of rig.materials.owned) if (material.isMeshToonMaterial) limitLight(material);
+  const bodyCap = { value: RULES.bodyLift };
+  for (const material of rig.materials.owned) if (material.isMeshToonMaterial) limitLight(material, bodyCap);
   scene.add(rig.root);
   let held = null; // the model of a held pickup weapon
 
@@ -120,6 +123,10 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
     if (held) held.visible = !state.ko; // a creature that is out lets go of it
     if (out.dust) dust.puff(state.x, state.y, out.dust, out.dustKind);
     dust.step(dt, visible);
+  }
+  function setDark(dark) {
+    rig.setDark(dark);
+    bodyCap.value = dark ? DARK_BODY : RULES.bodyLift;
   }
   function dropHeld() {
     held?.removeFromParent();
@@ -149,7 +156,7 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
     endStep(f, dt, dark) {
       rigStateOf(f, state);
       if (rig.state.team !== f.team) rig.setTeam(f.team);
-      if (rig.state.dark !== dark) rig.setDark(dark);
+      if (rig.state.dark !== dark) setDark(dark);
       move(dt, rig.root.visible);
     },
     // alpha: 0 = the tick (or the recorded tick) before the last one, 1 = the last one. The motion keeps both places.
@@ -171,7 +178,7 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
     startReplay() {
       motion.reset();
       dust.clear();
-      rig.setDark(false);
+      setDark(false);
     },
     // One recorded tick with its own dt; `draw` shows it.
     applyReplayRow(row, dt) {

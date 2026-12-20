@@ -1,0 +1,9 @@
+{"red":0,"matrix":{"idle":{"taper":{"bonkle":0.508,"lug":0.453,"fizz":0.422},"bonkle":{"taper":0.508,"lug":0.653,"fizz":0.345},"lug":{"taper":0.453,"bonkle":0.653,"fizz":0.251},"fizz":{"taper":0.422,"bonkle":0.345,"lug":0.251}},"run":{"taper":{"bonkle":0.489,"lug":0.405,"fizz":0.379},"bonkle":{"taper":0.489,"lug":0.549,"fizz":0.372},"lug":{"taper":0.405,"bonkle":0.549,"fizz":0.256},"fizz":{"taper":0.379,"bonkle":0.372,"lug":0.256}}},"sounds":{"puff":{"peak":0.35,"rmsDb":-22.4},"gutter":{"peak":0.48,"rmsDb":-20.4},"pop":{"peak":0.3,"rmsDb":-20.8},"hiss":{"peak":0.36,"rmsDb":-19.7},"tink":{"peak":0.39,"rmsDb":-19.4},"buzz":{"peak":0.3,"rmsDb":-21.2},"bong":{"peak":0.35,"rmsDb":-18.2},"clank":{"peak":0.34,"rmsDb":-20.7},"creak":{"peak":0.29,"rmsDb":-17.7},"scratch":{"peak":0.39,"rmsDb":-21.4},"fizz":{"peak":0.45,"rmsDb":-19.7},"shoot":{"peak":0.43,"rmsDb":-22.7},"hit":{"peak":1.06,"rmsDb":-6.8},"kill":{"peak":1.38,"rmsDb":-4.7}}}
+{"own":"taper","landHeard":["taper"],"face":0.588,"body":0.261,"ratio":2.25}
+{"own":"lug","landHeard":["lug"],"face":0.57,"body":0.262,"ratio":2.18}
+console errors: []
+
+real	1m32.902s
+user	0m0.000s
+sys	0m0.030s
+exit 0

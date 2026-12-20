@@ -1,0 +1,10 @@
+banned words of DDC P13 and 7.7 in src/ui/lanternCard.js and in all card titles, rules and hints:
+9:import { COLORS, KIN, TYPE, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+17:const BIG_W = 160; // from this width the name is TYPE.t1
+253:  const title = row(card.title, width >= BIG_W ? TYPE.t1 : TYPE.t2, lit ? COLORS.text : COLORS.muted, { display: true });
+254:  const small = (text, color = COLORS.muted) => row(text, TYPE.min, color);
+278:    if (creature) groups.push(getHeroDef(card.creature).bio.flatMap((line) => wrap(ctx, row(line, TYPE.t2, COLORS.text, { caps: false, weight: 500 }), inner)));
+298:  const twoRows = rows.length ? rows[0].h + TYPE.min + 3 : 0;
+358:    label(ctx, `${count} / ${target}`, cx, box.plateY - 12, { size: TYPE.min, align: "center" });
+lanternCard.js grep exit 0
+48 cards, 110 strings, hits: []

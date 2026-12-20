@@ -1,0 +1,6 @@
+banned words of DDC P13 and 7.7 in src/ui/lanternCard.js and in all card titles, rules and hints:
+lanternCard.js grep exit 1
+48 cards, 110 strings, hits: []
+second list (monster, catch, gotta, pocket, deck, booster, pack):
+src/ui/lanternCard.js:184:    } catch (error) {
+grep exit 0

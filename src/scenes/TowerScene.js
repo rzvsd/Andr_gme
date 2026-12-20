@@ -5,6 +5,7 @@ import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
 import { getCreature } from "../hero/lantern/creatures.js";
+import { TELL_MARKS } from "../hero/lantern/voices.js";
 import { pickBotCreature } from "../hero/roster.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
@@ -211,6 +212,9 @@ export class TowerScene {
       if (data.team === 0) this.stats.lockers += 1;
     }
     else if (kind === "jump" && data.team === 0) bus?.emit("jump", data);
+    else if (kind === "land") { // only a creature has a landing sound; the SPIRE bell covers the rival's
+      if (data.team === 0 || !(this.world.hud().bellT > 0)) bus?.emit("land", data);
+    }
     else if (kind === "ko") {
       bus?.emit("versus:kill", data);
       this.setPhase("ko");
@@ -560,7 +564,10 @@ export class TowerScene {
       ctx.lineWidth = (e.loud ? 2 : 1.2) * scale;
       const r = ((e.loud ? 10 : 4) + e.t * (e.loud ? 46 : 16)) * scale;
       ctx.beginPath();
-      ctx.ellipse(sx, sy, r, e.kind === "step" || e.kind === "land" ? r * 0.35 : r, 0, 0, Math.PI * 2);
+      const onFloor = e.kind === "step" || e.kind === "land";
+      const mark = onFloor && TELL_MARKS[e.who?.def.tellMark];
+      if (mark) mark(ctx, sx, sy, r); // a creature's own shape, with the same ink
+      else ctx.ellipse(sx, sy, r, onFloor ? r * 0.35 : r, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     // The name of a pickup shows with the lights on, or when the player is near it.

@@ -583,7 +583,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: interpolation cases (alpha 0, 0.5, 1). Browser frame log at a 120 Hz schedule: camera x, one bullet x and one fighter x change every frame; frame time within 1.1 x of before; in `harness/evidence/T-205/`. `npm run build`.
 
 ## T-206 The four starters finished: voices, tells, proof renders
-- status: doing
+- status: done (2026-12-20; run wf_8a5a9f37-cbc clean; the orchestrator applied the proved minors)
 - depends: T-205 (TowerScene for the tell mark), T-202
 - owns: `src/hero/lantern/creatures.js` (after T-68), `src/hero/lantern/voices.js` (new), `src/tower/fighterView.js` (body light level in the dark only), `tests/versusHeroLayer.test.js`, `tests/towerMaps.test.js` (cases for these changes only), `src/hero/options/`, `character-options.html`, `src/audio/synthAudio.js` (shared file, small edit), `src/audio/AudioManager.js` (shared file, small edit: read the `voice` payload), `src/scenes/TowerScene.js` (shared file, small edit: tell mark shape at the ripple draw), `tests/audioMusic.test.js`
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -628,12 +628,17 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: layout with 30 fake roster entries at 891x411 and 844x390 (48 px targets, 8 px gaps, nothing over DONE); paint delta E and ring contrast rules. `npm run build`. Screenshots in `harness/evidence/T-209/`.
 
 ## T-210 Creature factory: Tuft, Dottle, Poff, Glint (to 8)
-- status: todo
+- status: doing
 - depends: T-206, T-207, T-209
-- owns: `src/hero/lantern/creatures.js` (after T-206), `src/hero/lantern/motion.js` (new jokes and quirks, after T-202), `src/hero/lantern/voices.js` (after T-206), `src/hero/roster.js` (after T-207), `src/audio/synthAudio.js` (new presets, after T-206), `tests/playerRoster.test.js` (after T-207)
+- owns: `src/hero/lantern/creatures.js` (after T-206), `src/hero/lantern/motion.js` (new jokes and quirks, after T-202), `src/hero/lantern/voices.js` (after T-206), `src/hero/roster.js` (after T-207), `src/audio/synthAudio.js` (new presets, after T-206), `tests/playerRoster.test.js` (after T-207), `src/hero/lantern/buildLantern.js` (hull normals, new part shapes only if needed), `tests/versusHeroLayer.test.js`, `tests/audioMusic.test.js` (cases for these changes only), `src/ui/lanternCard.js` (`ROOM` only)
 - proves: part of A-63 (and the template of DDC 6.7) (this WP's check only; the A rows close in T-216)
 - risk: medium (class E is new; IoU against 7 others)
 - handoff: a creature with the earn kind `rounds` or `rank` needs a row in `EARN` (cards.js) and in `RULES` (roster.js).
+- handoff: Fizz's smoke ring in `stepBeads` (motion.js): the tried edit is in T-206 run notes: `close = 1 - smooth(u, 0.8, 1)`, `r = (0.16 + 0.14 * u) * close`, `long = r * 1.2 * Math.tan(Math.PI / b.n)`, `thick = (0.07 + 0.05 * u) * close`, and `fade = 1` for a ring.
+- handoff: the spark tell mark overlaps itself when small (drawn area 0.75 to 0.89 of the plain ring): use ticks that do not cross and test the drawn area at r = 4 and r = 10 for every mark. New marks (dot, leaf, drop) go in `TELL_MARKS`.
+- handoff: voices: raise the boost of `puff` from 2.8 to about 3.6; measured loudness of all presets inside 3 dB; new presets `thud` (Lug land) and `click` (Fizz land), so a landing never sounds like another creature's shot.
+- handoff: the hull of a flat box hardly grows to the side (Lug lid and foot have no team rim at hero size): give each face direction one equal weight in `hullGeometry`.
+- handoff: the card tests run over every creature; if one is larger than the room, change `ROOM` in lanternCard.js or make it smaller.
 - deliverables: DDC 6.5: the four through the template, each with earn rule, bio, glow-up data, originality table and name test.
 - check: `npm test`: roster cases for 8 entries (fields, key, shapes, budgets); a save that meets each new rule kindles exactly that creature. Dev page: no red readout; IoU matrix of all 8; renders of the eight moments per new creature; a critic signs the four originality tables; in `harness/evidence/T-210/`. `npm run build`.
 
@@ -657,7 +662,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: each rule earns its card once; same input gives the same cards; finishes follow the table; a full v1 save gets exactly the listed cards; the pace test (DDC 7.4) passes with cards. `npm run build`.
 
 ## T-213 Card render
-- status: doing
+- status: done (2026-12-20; run wf_8a5a9f37-cbc clean; the orchestrator applied the proved minors)
 - depends: T-208, T-209, T-212
 - owns: `src/ui/lanternCard.js` (new), `tests/menuLayout.test.js` (after T-209)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -668,7 +673,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: card ratio 3 : 4 and the arch; text 11 px or more. Renders of each kind and finish, earned and unlit, reduceFlashing on and off; a critic checks the banned card parts; cache bytes after opening 40 cards (24 MB or less); in `harness/evidence/T-213/`. `npm run build`.
 
 ## T-214 Result-screen card moment
-- status: todo
+- status: doing
 - depends: T-212, T-213
 - owns: `src/scenes/GameOverScene.js` (shared file, small edit), `tests/menuLayout.test.js` (after T-213)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -676,6 +681,7 @@ creature card is the book's shelf entry (DDC P-16).
 - handoff: read `summary.cards`; let `saveProgress` report a failed write and show NOT SAVED on the Result screen.
 - handoff: add `win: won` to the `result-p1` actor in `renderHeroes` (DDC D-21): the layer already plays the full win.
 - handoff: the Locker also shows a pick as ON when the save was refused: use the same NOT SAVED line there if it is a small edit.
+- handoff: small card faces: `drawCard` at 48 px wide (picture only under 72 px); `lit: false` then the default for the light-up; `turn` 0 to 1 for the turn. Skip cards with `ready: false`.
 - deliverables: DDC 7.8: moment card 1,000 ms; creature card 2,000 ms with step-out and PLAY IT; REMATCH always works; card faces row; next-up line; reduceFlashing fade.
 - check: `npm test`: layout at 891x411 and 844x390 with 0, 1 and 4 new cards. Frame timing log and screenshots in `harness/evidence/T-214/`. `npm run build`.
 
@@ -686,6 +692,7 @@ creature card is the book's shelf entry (DDC P-16).
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
 - handoff: move `chevron` from LockerScene.js to `src/ui/uiKit.js` as `chevronGlyph` and use it in both scenes (add uiKit.js to owns).
+- handoff: use `cardRect`, `drawCard`, `cardRig` (`live: true`, only when turn is 1) and `cardStills.clear()` in `onExit`. `px = transform.scale * game.dpr` without a press scale. At most 24 different stills on screen at once. Measure the cost of one new still; if slow, make the first page over several frames. No cards with `ready: false`.
 - deliverables: DDC 7.10: CREATURES and MOMENTS tabs, shelves with counts and signs, cards as entries, detail card with live pose, USE, entry from the Locker and the Result card faces.
 - check: `npm test`: layout cases. Browser: draw calls on the book are one rig plus one quad per visible card; screenshots with a fresh, a mid and a full save at 891x411 and 844x390; in `harness/evidence/T-215/`. `npm run build`.
 
@@ -699,6 +706,7 @@ creature card is the book's shelf entry (DDC P-16).
 - handoff: `normalizeSettings` drops `reduceFlashing`, so nobody can turn it on here; the Home and Settings branch adds it: check after that merge, else add it.
 - handoff: the unused old match scene (`VersusGameScene`, `versusRenderer`) still imports `heroLayer` and `HERO_RIG_HEIGHT_UNITS`.
 - deliverables: the old path out; a usage map with no unused module in the game build; DESIGN.md and ARCHITECTURE updated; the full rubric (DDC 9) scored; a release build for the phone.
+- handoff: dead code on the dev page: `ownMat`, `transparent`, `shape: "ring"`, `flicker`, `groupMats` in `src/hero/options/`.
 - check: `npm test`, `npm run build`; copy lint (DDC P13) clean over `src/`; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures; the owner plays 3 matches or more and judges Q-2 (owner-assisted); evidence in `harness/evidence/T-216/`.
 
 # Phase C cutover: PR into `main_2`, only with the owner's yes

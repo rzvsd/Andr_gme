@@ -1,0 +1,213 @@
+{
+ "redReadouts": 0,
+ "rows": {
+  "taper": {
+   "calls": 10,
+   "tris": 3084,
+   "zoneW": 20,
+   "zoneH": 41,
+   "zoneBad": false,
+   "silW": 29,
+   "silH": 49,
+   "ratio": 0.488,
+   "runRatio": 0.465,
+   "contrast": 9.403,
+   "bodyLum": 0.437,
+   "faceLum": 1,
+   "faceRatio": 2.286,
+   "softTop": 48,
+   "softBad": false,
+   "paintGap": 6.814,
+   "strong": [
+    "#e8d79c C 31.4",
+    "#f4f1e2 C 7.7",
+    "#8a8272 C 9.7"
+   ],
+   "hueBad": false,
+   "iouRunMax": 0.489,
+   "ratioBad": false
+  },
+  "bonkle": {
+   "calls": 8,
+   "tris": 4096,
+   "zoneW": 24,
+   "zoneH": 40,
+   "zoneBad": false,
+   "silW": 28,
+   "silH": 40,
+   "ratio": 0.6,
+   "runRatio": 0.595,
+   "contrast": 9.668,
+   "bodyLum": 0.451,
+   "faceLum": 1,
+   "faceRatio": 2.216,
+   "softTop": 25,
+   "softBad": false,
+   "paintGap": 6.151,
+   "strong": [
+    "#eff7dc C 14.1",
+    "#e6d9a2 C 29.0",
+    "#9a947f C 12.0"
+   ],
+   "hueBad": false,
+   "iouRunMax": 0.549,
+   "ratioBad": false
+  },
+  "lug": {
+   "calls": 10,
+   "tris": 1620,
+   "zoneW": 28,
+   "zoneH": 36,
+   "zoneBad": false,
+   "silW": 30,
+   "silH": 47,
+   "ratio": 0.778,
+   "runRatio": 0.795,
+   "contrast": 8.758,
+   "bodyLum": 0.404,
+   "faceLum": 1,
+   "faceRatio": 2.475,
+   "softTop": 25,
+   "softBad": false,
+   "paintGap": 6.329,
+   "strong": [
+    "#dee9fb C 10.0",
+    "#c9d3e6 C 10.5",
+    "#f6f1de C 9.9"
+   ],
+   "hueBad": false,
+   "iouRunMax": 0.549,
+   "ratioBad": false
+  },
+  "fizz": {
+   "calls": 9,
+   "tris": 3544,
+   "zoneW": 18,
+   "zoneH": 43,
+   "zoneBad": false,
+   "silW": 27,
+   "silH": 48,
+   "ratio": 0.419,
+   "runRatio": 0.476,
+   "contrast": 8.752,
+   "bodyLum": 0.404,
+   "faceLum": 1,
+   "faceRatio": 2.477,
+   "softTop": 48,
+   "softBad": false,
+   "paintGap": 7.823,
+   "strong": [
+    "#f4e7cc C 14.7",
+    "#f1e0a4 C 31.7",
+    "#968a7c C 9.3"
+   ],
+   "hueBad": false,
+   "iouRunMax": 0.379,
+   "ratioBad": false
+  }
+ },
+ "matrix": {
+  "idle": {
+   "taper": {
+    "bonkle": 0.508,
+    "lug": 0.453,
+    "fizz": 0.422
+   },
+   "bonkle": {
+    "taper": 0.508,
+    "lug": 0.653,
+    "fizz": 0.345
+   },
+   "lug": {
+    "taper": 0.453,
+    "bonkle": 0.653,
+    "fizz": 0.251
+   },
+   "fizz": {
+    "taper": 0.422,
+    "bonkle": 0.345,
+    "lug": 0.251
+   }
+  },
+  "run": {
+   "taper": {
+    "bonkle": 0.489,
+    "lug": 0.405,
+    "fizz": 0.379
+   },
+   "bonkle": {
+    "taper": 0.489,
+    "lug": 0.549,
+    "fizz": 0.372
+   },
+   "lug": {
+    "taper": 0.405,
+    "bonkle": 0.549,
+    "fizz": 0.256
+   },
+   "fizz": {
+    "taper": 0.379,
+    "bonkle": 0.372,
+    "lug": 0.256
+   }
+  }
+ },
+ "sounds": {
+  "puff": {
+   "peak": 0.35,
+   "rmsDb": -22.4
+  },
+  "gutter": {
+   "peak": 0.48,
+   "rmsDb": -20.4
+  },
+  "pop": {
+   "peak": 0.3,
+   "rmsDb": -20.8
+  },
+  "hiss": {
+   "peak": 0.36,
+   "rmsDb": -19.7
+  },
+  "tink": {
+   "peak": 0.39,
+   "rmsDb": -19.4
+  },
+  "buzz": {
+   "peak": 0.3,
+   "rmsDb": -21.2
+  },
+  "bong": {
+   "peak": 0.35,
+   "rmsDb": -18.2
+  },
+  "clank": {
+   "peak": 0.34,
+   "rmsDb": -20.7
+  },
+  "creak": {
+   "peak": 0.29,
+   "rmsDb": -17.7
+  },
+  "scratch": {
+   "peak": 0.39,
+   "rmsDb": -21.4
+  },
+  "fizz": {
+   "peak": 0.45,
+   "rmsDb": -19.7
+  },
+  "shoot": {
+   "peak": 0.43,
+   "rmsDb": -22.7
+  },
+  "hit": {
+   "peak": 1.06,
+   "rmsDb": -6.8
+  },
+  "kill": {
+   "peak": 1.38,
+   "rmsDb": -4.7
+  }
+ }
+}

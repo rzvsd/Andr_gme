@@ -135,6 +135,9 @@ export function trackingPx(px) {
   return Math.round((Number(px) || TYPE.t1) * TYPE.trackCaps);
 }
 
+// One frame for every lantern card and one edge for GOLD and GLOW (DDC D-13, D-14).
+export const CARD_COLORS = Object.freeze({ frame: "#d8c9a3", edge: "#e8cf7a" });
+
 // "#rrggbb" -> "rgba(r, g, b, a)". Non-hex input is returned unchanged.
 export function withAlpha(hex, alpha) {
   const match = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());

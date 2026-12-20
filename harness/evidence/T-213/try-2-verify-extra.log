@@ -1,0 +1,21 @@
+PASS  891x411 every kind x finish of the card table, lit, TAPER worn: {"n":39,"bad":[],"odd":[]}
+PASS  891x411 every kind unlit: fresh save, and met and counted: {"n":52,"bad":[],"odd":[]}
+PASS  891x411 opened detail sides with TAPER worn: PLAIN creature live, GOLD moment, GLOW daily with reduceFlashing on: {"n":12,"bad":[],"odd":[]}
+PASS  891x411 opened GLOW card, front, reduceFlashing off (left) and on (right): {"n":4,"bad":[],"odd":[]}
+PASS  891x411 all ready cards, lit and unlit, grid, front, detail (stills, no live rig), CPU copy: change over 1.7 s with reduceFlashing on; difference of on and off: {"states":72,"moveOn":0,"gridOnOff":0,"plainOnOff":0,"glowMoves":[11,26,12,19,27,3]}
+PASS  891x411 live win of taper at 225 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":18837,"overEdgeZone":0,"outsideCard":0,"at":0}
+PASS  891x411 live win of taper at 264 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":30899,"overEdgeZone":0,"outsideCard":0,"at":0}
+PASS  891x411 live win of bonkle at 225 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":22259,"overEdgeZone":0,"outsideCard":0,"at":0}
+PASS  891x411 live win of bonkle at 264 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":36941,"overEdgeZone":0,"outsideCard":0,"at":0}
+PASS  891x411 live win of lug at 225 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":28072,"overEdgeZone":0,"outsideCard":0,"at":0}
+PASS  891x411 live win of lug at 264 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":46667,"overEdgeZone":0,"outsideCard":0,"at":0}
+PASS  891x411 live win of fizz at 225 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":15016,"overEdgeZone":0,"outsideCard":0,"at":0}
+PASS  891x411 live win of fizz at 264 px, 75 samples over 2.5 s: pixels of the rig past the gold edge and past the card: {"samples":75,"rigPixels":24545,"overEdgeZone":0,"outsideCard":0,"at":0}
+FAIL  891x411 card shape: brass at the 4 middles of the border, page colour in the arch corners: {"page":"11,13,18","leftCorner":"11,13,18","rightCorner":"12,14,19","top":"216,201,163","left":"216,201,163","right":"216,201,163","bottom":"216,201,163"}
+PASS  891x411 bitmaps alive, counted outside the cache, while 40 card states open at 264 px on both sides: {"ready":40,"opened":40,"made":38,"peakStills":22,"peakMB":23.84,"aliveAfterClear":0}
+PASS  844x390 every kind x finish of the card table, lit, TAPER worn: {"n":39,"bad":[],"odd":[]}
+PASS  844x390 every kind unlit: fresh save, and met and counted: {"n":52,"bad":[],"odd":[]}
+PASS  844x390 opened detail sides with TAPER worn: PLAIN creature live, GOLD moment, GLOW daily with reduceFlashing on: {"n":12,"bad":[],"odd":[]}
+PASS  844x390 opened GLOW card, front, reduceFlashing off (left) and on (right): {"n":4,"bad":[],"odd":[]}
+PASS  page errors and warnings: 0 []
+1 failed

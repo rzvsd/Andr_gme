@@ -11,9 +11,14 @@ import { ROSTER, creatureId } from "../src/hero/roster.js";
 import { itemName } from "../src/ui/itemNames.js";
 import { buildLantern, geometryRefs, shared, teamBand } from "../src/hero/lantern/buildLantern.js";
 import { CREATURES, TEMPLATE, getCreature } from "../src/hero/lantern/creatures.js";
+import { TELL_MARKS } from "../src/hero/lantern/voices.js";
 import {
+  PAINTS,
   ROLES,
   RULES,
+  UI_COLORS,
+  chroma,
+  deltaE2000,
   contrastOnBg,
   BG_LUM,
   iou,
@@ -37,6 +42,8 @@ function stubLayer() {
   layer.available = true;
   layer.renderer = {
     viewport: null,
+    lost: false,
+    getContext() { return { isContextLost: () => this.lost }; },
     setPixelRatio: (r) => { ratio = r; },
     getPixelRatio: () => ratio,
     setSize(w, h) { this.setDrawingBufferSize(w, h, ratio); },
@@ -242,6 +249,9 @@ describe("hero layer", () => {
         expect([canvas.width, canvas.height]).toEqual([1600, 800]);
         expect(geometryRefs(taper)).toBe(1); // the last still keeps the shaders until the next draw
       }
+      layer.renderer.lost = true; // an empty still must not be kept
+      expect(layer.snapshot(getHeroDef("taper"), "win", 264, 352)).toBeNull();
+      layer.renderer.lost = false;
       expect(copies[0]).toEqual([0, 800 - 352, 264, 352, 0, 0, 264, 352]);
       expect(copies[3]).toEqual([0, 0, 600, 900, 0, 0, 600, 900]); // the canvas grew for this one
       frame([at("a", "lug")]);
@@ -412,6 +422,62 @@ describe("lantern rig", () => {
     const perClass = {};
     for (const def of CREATURES) perClass[def.bodyClass] = (perClass[def.bodyClass] ?? 0) + 1;
     for (const n of Object.values(perClass)) expect(n).toBeLessThanOrEqual(RULES.perClassMax);
+  });
+
+  it("keeps each body apart from every paint and team colour, pale, and 7 : 1 in its own glow (DDC 2.1, A-5)", () => {
+    for (const def of CREATURES) {
+      for (const [id, hex] of Object.entries(PAINTS)) {
+        if (hex) expect(deltaE2000(def.colors.body, hex), `${def.id} body and ${id}`).toBeGreaterThanOrEqual(RULES.paintDeltaE);
+      }
+      for (const [id, hex] of Object.entries(UI_COLORS)) expect(deltaE2000(def.colors.body, hex), `${def.id} body and ${id}`).toBeGreaterThanOrEqual(RULES.uiDeltaE);
+      expect(chroma(def.colors.body), `${def.id} body`).toBeLessThanOrEqual(RULES.chromaMax);
+      const own = new Set(def.parts.filter((p) => ["body", "signature"].includes(p.role) && p.c !== "tint").map((p) => def.colors[p.c]));
+      expect([...own].filter((hex) => chroma(hex) > RULES.chromaMax).length, `${def.id} strong colours`).toBeLessThanOrEqual(1);
+    }
+    for (const id of ["body", "frame", "trim"]) {
+      expect(contrastOnBg(relLumHex(getCreature("lug").colors[id]) * RULES.bodyLift), `lug ${id}`).toBeGreaterThanOrEqual(RULES.contrastMin);
+    }
+  });
+
+  it("draws the team rim round the outline only: no hull on the door of Lug or the shine of Bonkle", () => {
+    for (const [id, inner] of [["lug", ["inlay", "door"]], ["bonkle", ["gloss"]]]) {
+      const rig = buildLantern(getCreature(id));
+      const hulls = rig.meshes.filter((m) => m.userData.role === "rim").map((m) => m.parent);
+      expect(hulls, id).toContain(rig.groups.body);
+      for (const name of inner) expect(hulls, `${id} ${name}`).not.toContain(rig.groups[name]);
+      rig.dispose();
+    }
+  });
+
+  it("tell marks differ in shape only: the same length of line inside the same ripple", () => {
+    const measure = (mark, r) => {
+      let length = 0, at = [0, 0], far = [0, 0];
+      const reach = (x, y) => { far = [Math.max(far[0], Math.abs(x - 50)), Math.max(far[1], Math.abs(y - 20))]; };
+      mark({
+        moveTo: (x, y) => { at = [x, y]; },
+        lineTo: (x, y) => { length += Math.hypot(x - at[0], y - at[1]); reach(x, y); at = [x, y]; },
+        rect: (x, y, w, h) => { length += 2 * (w + h); reach(x, y); reach(x + w, y + h); },
+        ellipse: (x, y, a, b) => {
+          for (let i = 0; i < 360; i += 1) length += Math.hypot(a * Math.sin((i * Math.PI) / 180), b * Math.cos((i * Math.PI) / 180)) * (Math.PI / 180);
+          reach(x + a, y + b);
+          reach(x - a, y - b);
+        },
+      }, 50, 20, r);
+      return { length, far };
+    };
+    const plain = (r) => measure((ctx, x, y) => ctx.ellipse(x, y, r, r * 0.35), r);
+    const shapes = new Set();
+    for (const def of CREATURES) {
+      shapes.add(TELL_MARKS[def.tellMark]);
+      for (const r of [4, 10, 47]) {
+        const { length, far } = measure(TELL_MARKS[def.tellMark], r);
+        expect(length / plain(r).length, `${def.id} at ${r}`).toBeGreaterThan(0.98);
+        expect(length / plain(r).length, `${def.id} at ${r}`).toBeLessThan(1.02);
+        expect(far[0]).toBeLessThanOrEqual(r * 1.001);
+        expect(far[1]).toBeLessThanOrEqual(r * 0.35 * 1.001);
+      }
+    }
+    expect(shapes.size).toBe(CREATURES.length);
   });
 
   it("dispose fires for every resource the rig owns and never for a shared one", () => {

@@ -13,7 +13,7 @@ import { NINJA, PUDD } from "../src/hero/characterDef.js";
 import { geometryRefs, shared } from "../src/hero/lantern/buildLantern.js";
 import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
 import { EV, createRigState, rigStateOf } from "../src/hero/lantern/rigState.js";
-import { RULES } from "../src/hero/lantern/rules.js";
+import { RULES, relLumHex } from "../src/hero/lantern/rules.js";
 
 // The widest same-level gap a run jump crosses, from the movement numbers (DDC 5): the air run plus the edge help at
 // both ends.
@@ -1734,8 +1734,73 @@ describe("lantern rig in the match", () => {
     const { world } = lanternWorld();
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.toon.vertexShader, fragmentShader: THREE.ShaderLib.toon.fragmentShader };
     world.p1.rig.materials.body.onBeforeCompile(shader);
-    expect(shader.fragmentShader).toContain("bodyCap");
+    expect(shader.fragmentShader).toContain("diffuseColor.rgb * bodyCap");
     world.dispose();
+  });
+
+  it("the own face stays 1.5 x over the lit body in the dark, and the body is at its full level in any light", () => {
+    const { world } = lanternWorld();
+    const { p1, p2 } = world;
+    const cap = (f) => {
+      const shader = { uniforms: {}, vertexShader: "", fragmentShader: "" };
+      f.rig.materials.body.onBeforeCompile(shader);
+      return shader.uniforms.bodyCap;
+    };
+    const [own, rival] = [cap(p1), cap(p2)];
+    world.setLit(false);
+    world.step(DT, IDLE);
+    expect((RULES.faceDark * relLumHex(TAPER.colors.lightCore)) / (own.value * relLumHex(TAPER.colors.body))).toBeGreaterThan(RULES.faceOverBody);
+    expect(rival.value).toBe(RULES.bodyLift);
+    world.setLit(true);
+    world.step(DT, IDLE);
+    expect(own.value).toBe(RULES.bodyLift);
+    world.dispose();
+  });
+
+  it("a landing of either side goes out on the event bus with its voice", () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+    const scene = new TowerScene();
+    const sent = [];
+    scene.game = { eventBus: { emit: (kind, data) => sent.push([kind, data]) } };
+    const { world } = lanternWorld();
+    scene.world = world;
+    for (const f of [world.p1, world.p2]) scene.onWorldEvent("land", { team: f.team, voice: f.def.id });
+    expect(sent).toEqual([["land", { team: 0, voice: "taper" }], ["land", { team: 1, voice: "bonkle" }]]);
+    // the ringing SPIRE bell covers the rival's landing, not the player's own
+    scene.world = { hud: () => ({ bellT: 2 }) };
+    sent.length = 0;
+    for (const team of [0, 1]) scene.onWorldEvent("land", { team, voice: "taper" });
+    expect(sent).toEqual([["land", { team: 0, voice: "taper" }]]);
+    world.dispose();
+  });
+
+  it("draws the tell mark of a creature with the line and the alpha of a plain ripple", () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+    const draw = (defs, kind) => {
+      const { world } = lanternWorld({}, defs);
+      const scene = new TowerScene();
+      Object.assign(scene, { world, width: 891, height: 411, phase: "play" });
+      scene.resetInput();
+      world.events.length = 0;
+      for (const who of [world.p1, world.p2]) world.events.push({ x: 0, y: 0, kind, who, loud: false, t: 0.4 });
+      const marks = [];
+      let shapes = [];
+      const ctx = new Proxy({}, { get: (o, k) => {
+        if (k === "beginPath") return () => { shapes = []; };
+        if (k === "stroke") return () => marks.push({ shapes, color: o.strokeStyle, width: o.lineWidth });
+        if (["ellipse", "rect", "lineTo"].includes(k)) return () => shapes.push(k);
+        return o[k] ?? (() => ({ width: 10 }));
+      } });
+      scene.drawHud(ctx);
+      world.dispose();
+      return marks.slice(0, 2);
+    };
+    const plain = draw([PUDD, NINJA], "step");
+    const own = draw([getCreature("lug"), getCreature("fizz")], "step");
+    expect(plain.map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
+    expect(own.map((m) => [...new Set(m.shapes)])).toEqual([["rect"], ["lineTo"]]);
+    expect(own.map(({ color, width }) => ({ color, width }))).toEqual(plain.map(({ color, width }) => ({ color, width })));
+    expect(draw([getCreature("lug"), getCreature("fizz")], "shot").map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
   });
 
   it("lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px", () => {

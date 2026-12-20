@@ -375,7 +375,7 @@ describe("save version 2", () => {
     for (const raw of ["junk", 7, true, []]) expect(normalizeProgress(raw)).toEqual(createProgress());
     const s = normalizeProgress({
       stars: "x", wins: null, botRank: 99, bestRank: -4, unlocked: { a: 1 }, seen: [1, null], equipped: "junk", goals: 3, daily: "no",
-      heroWins: ["a"], cards: "c", newCards: 3, cardDates: 5, mapMatches: [1], dailyPlays: {}, dailyWins: "many", flawless: -1, goalsDone: [], glowUps: 1, met: [{}, "poff", "poff"],
+      heroWins: ["a"], cards: "c", newCards: 3, cardDates: { a: 7, b: null, c: "x" }, mapMatches: [1], dailyPlays: {}, dailyWins: "many", flawless: -1, goalsDone: [], glowUps: 1, met: [{}, "poff", "poff"],
     });
     expect(s).toEqual({
       ...createProgress(), botRank: BOT_RANKS.length - 1, bestRank: BOT_RANKS.length - 1, met: ["poff"],

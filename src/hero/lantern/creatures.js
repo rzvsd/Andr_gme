@@ -1,7 +1,7 @@
 import { KIN } from "../../theme/tokens.js";
 
 // Lantern Folk creature defs in the template schema (DDC 6.7). Starters: Taper, Bonkle, Lug, Fizz
-// (DDC 2.1, 6.1 to 6.4). Geometry came from the options page (src/hero/options/directions.js), with
+// (DDC 2.1, 6.1 to 6.4). Geometry came from the options page (which now draws these defs), with
 // a role on every part (DDC 2.3) and Bonkle in place of Bulb.
 //
 // Local space: feet at the origin, y up, +x forward (the rig mirrors with scale.x = facing), +z toward
@@ -82,27 +82,25 @@ const taper = {
 // Bonkle (was Bulb): Filament kin, class B round ball, screw cap on top, Boing.
 const bonkle = {
   id: "bonkle", name: "Bonkle", kin: "filament", bodyClass: "B", signatureSide: "top", pers: "boing", trait: "pads",
-  colors: { body: "#eef6ee", cap: "#e6d9a2", tip: "#9a947f", cord: "#ddd3a8", tint: KIN.filament, light: "#fff7d6", lightCore: "#fff7d6" },
-  groups: { body: { hull: true }, hands: HANDS_GROUP },
+  colors: { body: "#eff7dc", cap: "#e6d9a2", tip: "#9a947f", cord: "#ddd3a8", tint: KIN.filament, light: "#fff7d6", lightCore: "#fff7d6" },
+  groups: { body: { hull: true }, gloss: {}, hands: HANDS_GROUP },
   parts: [
     { id: "glass", role: "body", prim: "sphere", d: [0.6], p: [0, 0.76, 0], c: "body" },
     { id: "neck", role: "body", prim: "cyl", d: [0.25, 0.36, 0.22, 20], p: [0, 1.4, 0], c: "body" },
-    { id: "shine", role: "body", prim: "sphere", d: [0.09], sc: [1, 1.6, 0.4], p: [-0.3, 0.98, 0.47], c: "tint" },
+    { id: "shine", g: "gloss", role: "body", prim: "sphere", d: [0.09], sc: [1, 1.6, 0.4], p: [-0.3, 0.98, 0.47], c: "tint" },
     { id: "cap", role: "signature", prim: "cyl", d: [0.25, 0.25, 0.3, 18], p: [0, 1.63, 0], c: "cap" },
     { id: "thread1", role: "signature", prim: "torus", d: [0.255, 0.035, 6, 20], p: [0, 1.54, 0], r: [PI / 2, 0, 0], c: "cap" },
     { id: "thread2", role: "signature", prim: "torus", d: [0.255, 0.035, 6, 20], p: [0, 1.64, 0], r: [PI / 2, 0, 0], c: "cap" },
     { id: "thread3", role: "signature", prim: "torus", d: [0.255, 0.035, 6, 20], p: [0, 1.74, 0], r: [PI / 2, 0, 0], c: "cap" },
     { id: "tip", role: "signature", prim: "sphere", d: [0.09], p: [0, 1.82, 0], c: "tip" },
-    { id: "ring", role: "face", prim: "torus", d: [0.19, 0.05, 8, 26], p: [0.04, 1.04, 0.55], c: "lightCore" },
-    { id: "legB", role: "face", prim: "cyl", d: [0.025, 0.025, 0.36, 6], p: [-0.1, 0.84, 0.5], r: [0.2, 0, 0], c: "light" },
-    { id: "legF", role: "face", prim: "cyl", d: [0.025, 0.025, 0.36, 6], p: [0.18, 0.84, 0.5], r: [0.2, 0, 0], c: "light" },
-    { id: "filament2", role: "face", prim: "torus", d: [0.11, 0.035, 6, 20], p: [0.04, 1.04, 0.56], c: "lightCore" },
+    { id: "ring", role: "face", prim: "torus", d: [0.19, 0.05, 8, 26], p: [0.04, 1.04, 0.6], c: "lightCore" },
+    { id: "filament2", role: "face", prim: "torus", d: [0.11, 0.035, 6, 20], p: [0.04, 1.04, 0.61], c: "lightCore" },
     ...hands("cap"),
   ],
   chains: [{ group: "body", strands: [{ at: [-0.12, 1.8, 0], offs: [[-0.1, 0.02, 0], [-0.1, -0.03, 0], [-0.09, -0.07, 0], [-0.06, -0.08, 0]] }],
     r: [0.035, 0.035, 0.035, 0.08], cs: ["cord", "cord", "cord", "tint"], grav: 4 }],
   feet: { r: 0.12, sep: 0.22, c: "cap", sc: [1, 0.9, 1.3] },
-  face: [0.04, 1.04, 0.57],
+  face: [0.04, 1.04, 0.62],
   faceStates: FACE_STATES,
   anchors: { cap: [-0.42, 1.22, 25] },
   win: "lightShow", ko: "dizzySpin", quirk: "tapGlass",
@@ -123,10 +121,11 @@ const bonkle = {
 // behind the door (it shows when the door opens).
 const lug = {
   id: "lug", name: "Lug", kin: "oil", bodyClass: "C", signatureSide: "top", pers: "slab", trait: "blockLegs",
-  colors: { body: "#dfe6dc", frame: "#f6f1de", trim: "#b9c7b5", link: "#cfd8cb", tint: KIN.oil, light: "#fff3c8", lightCore: "#fff9e6" },
+  colors: { body: "#dee9fb", frame: "#f6f1de", trim: "#c9d3e6", link: "#d3dcea", tint: KIN.oil, light: "#fff3c8", lightCore: "#fff9e6" },
   groups: {
     body: { hull: true },
-    door: { pivot: [-0.31, 0.74, 0.34], hull: true },
+    inlay: {},
+    door: { pivot: [-0.31, 0.74, 0.34] },
     hands: HANDS_GROUP,
   },
   parts: [
@@ -134,12 +133,12 @@ const lug = {
     { id: "foot", role: "body", prim: "box", d: [1.2, 0.12, 0.7], p: [0, 0.1, 0], c: "trim" },
     { id: "lid", role: "body", prim: "box", d: [1.2, 0.1, 0.7], p: [0, 1.3, 0], c: "trim" },
     { id: "roof", role: "signature", prim: "cone", d: [0.68, 0.3, 4], r: [0, PI / 4, 0], p: [0, 1.5, 0], c: "trim" },
-    { id: "knob", role: "signature", prim: "sphere", d: [0.07], p: [0, 1.67, 0], c: "trim" },
-    { id: "postFF", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [0.52, 0.7, 0.29], c: "trim" },
-    { id: "postBF", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [-0.52, 0.7, 0.29], c: "trim" },
-    { id: "postFB", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [0.52, 0.7, -0.29], c: "trim" },
-    { id: "postBB", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [-0.52, 0.7, -0.29], c: "trim" },
-    { id: "glass", role: "body", prim: "box", d: [0.56, 0.86, 0.02], p: [0, 0.74, 0.315], c: "tint" },
+    { id: "knob", g: "inlay", role: "signature", prim: "sphere", d: [0.07], p: [0, 1.67, 0], c: "trim" },
+    { id: "postFF", g: "inlay", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [0.495, 0.7, 0.29], c: "trim" },
+    { id: "postBF", g: "inlay", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [-0.495, 0.7, 0.29], c: "trim" },
+    { id: "postFB", g: "inlay", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [0.495, 0.7, -0.29], c: "trim" },
+    { id: "postBB", g: "inlay", role: "body", prim: "box", d: [0.1, 1.12, 0.1], p: [-0.495, 0.7, -0.29], c: "trim" },
+    { id: "glass", g: "inlay", role: "body", prim: "box", d: [0.56, 0.86, 0.02], p: [0, 0.74, 0.315], c: "tint" },
     { id: "door", g: "door", role: "body", prim: "box", d: [0.62, 0.96, 0.04], p: [0, 0.74, 0.34], c: "frame" },
     { id: "slotFrame", g: "door", role: "body", prim: "box", d: [0.32, 0.56, 0.016], p: [0, 1.02, 0.36], c: "tint" },
     { id: "slot", g: "door", role: "face", prim: "box", d: [0.22, 0.46, 0.02], p: [0, 1.02, 0.368], c: "lightCore" },
@@ -170,7 +169,7 @@ const lug = {
 // Fizz: Strike kin, class D small body with a tall signature (the match head), Snap. Two sparks are the face.
 const fizz = {
   id: "fizz", name: "Fizz", kin: "strike", bodyClass: "D", signatureSide: "top", pers: "snap", trait: "tinyLegs",
-  colors: { body: "#efe2bc", head: "#f1e0a2", char: "#968a7c", tint: KIN.strike, light: "#fff8dc", lightCore: "#fff8dc" },
+  colors: { body: "#f4e7cc", head: "#f1e0a4", char: "#968a7c", tint: KIN.strike, light: "#fff8dc", lightCore: "#fff8dc" },
   groups: {
     body: { hull: true },
     head: { pivot: [0, 1.0, 0], role: "signature", hull: true, ownMat: true },

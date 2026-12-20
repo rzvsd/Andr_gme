@@ -1,0 +1,37 @@
+T-206 baseline, commit 0a73488, before any change
+--- check.mjs
+FAIL  src/hero/lantern/voices.js is there: null
+FAIL  a sound for every preset of the starters; missing: ["puff","gutter","pop","hiss","tink","buzz","bong","clank","creak","scratch","fizz"]
+FAIL  a drawn shape for every tell mark: ["ember","ring","soot","spark"]
+PASS  taper body #f4f1e2: nearest paint: ["mint",6.81]
+      taper glow contrast (0.5 x) per colour: [["holder",7.54],["body",9.42],["wick",3.14]]
+      taper chroma: [["body",7.7],["holder",31.4],["wick",9.7],["tint",47.1],["light",47.1],["lightCore",5.6]]
+FAIL  bonkle body #eef6ee: nearest paint: ["mint",3.04]
+      bonkle glow contrast (0.5 x) per colour: [["cap",7.62],["body",9.67],["tint",8.81],["tip",3.82]]
+      bonkle chroma: [["body",5],["cap",29],["tip",12],["cord",22.8],["tint",48.9],["light",17],["lightCore",17]]
+FAIL  lug body #dfe6dc: nearest paint: ["mint",2.95]
+      lug glow contrast (0.5 x) per colour: [["trim",6.22],["body",8.43],["tint",6.82],["frame",9.43]]
+      lug chroma: [["body",5.8],["frame",9.9],["trim",11],["link",7.6],["tint",20.3],["light",22.4],["lightCore",9.9]]
+FAIL  lug trim 7 : 1: 6.22
+FAIL  fizz body #efe2bc: nearest paint: ["lemon",4.76]
+      fizz glow contrast (0.5 x) per colour: [["body",8.33],["head",8.16],["char",3.48]]
+      fizz chroma: [["body",20.3],["head",32.7],["char",9.3],["tint",0],["light",14.5],["lightCore",14.5]]
+FAIL  the dev page reads the game defs and motion: null
+8 failed
+exit 1
+--- npm test
+   [33m[2m✓[22m[39m run jumps over the gaps of spire[2m > [22mthe bot crosses each of them, both ways [33m325[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle) [33m440[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m590 passed[39m[22m[90m (590)[39m
+[2m   Start at [22m 20:53:33
+[2m   Duration [22m 22.24s[2m (transform 1.00s, setup 0ms, collect 4.43s, tests 29.64s, environment 6ms, prepare 2.91s)[22m
+
+--- npm run build
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 2.30s[39m

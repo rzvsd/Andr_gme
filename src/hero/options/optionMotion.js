@@ -30,7 +30,6 @@ export const PERSONALITIES = Object.freeze({
 
 // Knockout base move per fighter joke: fall back, fall front, crumple (fold) or sit.
 const KO_BASE = {
-  ember: "back", buzzDim: "back", doorOpen: "back", puffPat: "back",
   maskSlide: "back", bookFlat: "front", fold: "crumple", maskTip: "front",
   bellyFlop: "front", dizzySit: "sit", boxTip: "back", backKick: "back",
   finsUp: "back", sideRock: "back", windDown: "front", slowTip: "back",
@@ -68,7 +67,7 @@ export function resetMotion(f, m) {
   m.input.jump = false;
   m.input.shoot = false;
   for (const ch of f.chains) for (const s of ch.strands) s.ready = false;
-  if (f.groupMats.head) f.groupMats.head.color.setScalar(1);
+  f.motion?.reset();
   for (const key of Object.keys(f.groups)) {
     const g = f.groups[key];
     g.userData.sw = 0;
@@ -137,30 +136,6 @@ function hop(m, vy) {
 }
 
 const WIN = {
-  flameCurl(f, m, t) {
-    const g = f.groups.flame;
-    const b = bump(t, 0, 1.5);
-    g.scale.y *= 1 + 0.7 * b;
-    g.rotation.z += 0.45 * Math.sin(t * 3.5) * b;
-    m.faceMul = 1 + 0.5 * b;
-  },
-  disco(f, m, t) {
-    if (t < 1.5) m.faceMul = m.reduce ? 1 + 0.4 * Math.sin(t * 5) : Math.floor(t * 9) % 2 ? 0.15 : 1.7;
-    if (t < 0.02) hop(m, 5);
-  },
-  thudGlow(f, m, t) {
-    if (t < 0.02) hop(m, 7);
-    m.faceMul = 1 + 0.8 * bump(t, 0.75, 1.3);
-  },
-  strike(f, m, t, fx) {
-    m.extraTilt = -m.facing * 0.55 * bump(t, 0, 0.55);
-    f.groups.head.rotation.z -= 0.5 * bump(t, 0, 0.55);
-    if (t > 0.27 && !(m.jokeFired & 1)) {
-      m.jokeFired |= 1;
-      fx.flash(m.displayX + m.facing * 0.9, m.y + 0.35, f.team, m.reduce, 1.8);
-    }
-    m.faceMul = 1 + 0.8 * bump(t, 0.25, 0.7);
-  },
   headTilt(f, m, t) {
     f.groups.mask.rotation.z += 0.175 * smooth(t, 0, 0.2);
     if (t > 0.2 && !(m.jokeFired & 1)) {
@@ -215,28 +190,6 @@ const WIN = {
 };
 
 const KO = {
-  ember(f, m, t) {
-    f.groups.flame.scale.setScalar(1 - 0.82 * smooth(t, 0, 0.5));
-    for (const ch of f.chains) ch.grav = -5;
-  },
-  buzzDim(f, m, t) {
-    if (t < 0.6) m.faceMul = m.reduce ? 0.7 : 0.35 + 0.65 * Math.abs(Math.sin(t * 55));
-  },
-  doorOpen(f, m, t) {
-    const open = smooth(t, 0.35, 0.65);
-    f.groups.door.rotation.y -= 1.9 * open + 0.25 * Math.sin((t - 0.65) * 12) * Math.exp(-(t - 0.65) * 4) * (t > 0.65 ? 1 : 0);
-  },
-  puffPat(f, m, t, fx) {
-    if (t > 0.3 && !(m.jokeFired & 1)) {
-      m.jokeFired |= 1;
-      fx.dust("puff", m.displayX - m.facing * 1.2, m.y + 0.35, m.facing, 0);
-      f.groupMats.head.color.setRGB(0.72, 0.72, 0.74);
-    }
-    const g = f.groups.hands;
-    const reach = smooth(t, 0.5, 0.8) * (1 - smooth(t, 1.8, 2.1));
-    g.position.x -= 0.5 * reach;
-    g.position.y += (0.45 + 0.07 * Math.abs(Math.sin(t * (m.reduce ? 6 : 14)))) * reach;
-  },
   maskSlide(f, m, t) {
     f.groups.mask.position.y -= 0.24 * smooth(t, 0.1, 0.45);
     m.koDim = 0.04;
@@ -313,13 +266,13 @@ function minWorldY(f) {
   return min;
 }
 
-export function stepFighter(f, m, fx, dt = STEP) {
+// The play of one step (run, jump, gravity, shots): the same for every fighter, game creatures too (lanternOption.js).
+export function stepPlay(f, m, fx, dt) {
   const P = m.p;
   m.time += dt;
   m.modeT += dt;
   const input = m.input;
 
-  // play: the same for everyone
   if (m.mode === "play") {
     const target = input.move * PLAY.run;
     const dv = target - m.vx;
@@ -357,6 +310,15 @@ export function stepFighter(f, m, fx, dt = STEP) {
   m.frameVx = m.treadmill ? m.vx : 0;
   m.frameAx = m.treadmill ? (m.vx - m.vxPrev) / dt : 0;
   m.vxPrev = m.vx;
+}
+
+export function stepFighter(f, m, fx, dt = STEP) {
+  if (f.motion) {
+    f.step(m, fx, dt);
+    return;
+  }
+  const P = m.p;
+  stepPlay(f, m, fx, dt);
 
   // turn: flip the mirror through zero
   const [fk, fc] = P.flip;
@@ -632,7 +594,6 @@ function stepChains(f, m, dt) {
         pz = nz;
         let rr = r;
         if (ch.def.flicker && !m.reduce) rr *= 0.85 + 0.3 * Math.abs(Math.sin(m.time * 23 + i * 1.7));
-        if (ch.light && f.def.ko === "ember" && m.mode === "ko") rr *= 0.7;
         footP.set(nx, ny, nz);
         beadS.set(rr, rr, rr);
         beadM.compose(footP, ID_Q, beadS);

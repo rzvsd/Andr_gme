@@ -3,7 +3,7 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-17
+- **Updated:** 2026-12-20
 - **Phase 8 (maps, 2026-12-11, swarm):** T-100..T-108 done, A-100..A-106 pass (`harness/evidence/T-108/`); merged into `main_2` as PR 5 on 2026-12-16. Not yet played on a phone.
 - **Current task:** T-56 launch readiness (doing): the Android build on API 36 waits for CI and the owner PC.
 - **Phase 7 (2026-12-09, owner: "u decide", make it launch ready):** brief `harness/design/come-back-loop.md`. Built T-49..T-55: progress save, Star Road, bot ranks ROOKIE..LEGEND, maps TOWER/DEPOT/SPIRE, replay after each knockout, new Home, Locker and Result, Daily Duel with share card, 3 daily goals, first to 3. Tests 161 pass, build passes. Store kit: `docs/STORE.md`, `docs/PRIVACY.md`, `docs/store/`. Branch `claude/project-thread-puxozh` (from main_2), PR into main_2.
@@ -33,4 +33,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
 - **Greenfield:** no
 - **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** T-206 and T-213 run together, then T-210, T-211 and T-214, T-215, T-216. Done: T-67..T-69, T-200..T-205, T-207..T-209, T-212 (13 of 20): 590 tests, build passes. Phone check later: BUG-044, BUG-045, bot strength, 120 Hz picture.
+- **Next action (Phase C):** T-210 and T-214 run together, then T-211, T-215, T-216. Done: T-67..T-69, T-200..T-209, T-212, T-213 (15 of 20): 621 tests, build passes. Phone check later: BUG-044, BUG-045, bot strength, 120 Hz picture, time of one card still.

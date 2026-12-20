@@ -1,0 +1,8 @@
+$ npm test
+ Test Files  23 passed (23)
+      Tests  613 passed (613)
+$ npx vitest run tests/menuLayout.test.js
+      Tests  33 passed (33)
+   Duration  1.95s (transform 306ms, setup 0ms, collect 589ms, tests 747ms, environment 0ms, prepare 155ms)
+$ npm run build
+✓ built in 4.94s

@@ -1,5 +1,6 @@
 // Character directions v2 (harness/design/character-directions.md, sections 1 to 3) as plain data.
 // Dev page only (character-options.html); not part of the game build.
+// Direction 1 (Lantern Folk) is the game's own data: src/hero/lantern/creatures.js.
 //
 // Local space of a fighter: feet at the origin, y up, +x = forward (the rig is mirrored with
 // scale.x = facing), +z = toward the camera. Height of the body zone: 1.71 to 2.1 units (36 to 44 px
@@ -14,6 +15,8 @@
 //   soft: never counts for the body zone (rule 2). Chains are always soft.
 // Chain: { group, strands: [{ at, offs }], r: [first, last] or list, c or cs, grav, light, flicker,
 //          shape: "sphere" | "ring", curlTo }   One InstancedMesh per chain (rule 9).
+
+import { CREATURES } from "../lantern/creatures.js";
 
 const TAU = Math.PI * 2;
 const PI = Math.PI;
@@ -110,143 +113,6 @@ const hands = (c) => [
   { g: "hands", s: "sphere", d: [0.085], p: [0.5, 1.02, -0.3], c },
 ];
 const HANDS_GROUP = { pivot: [0.56, 1.07, 0], soft: true, hull: false };
-
-// ---------------------------------------------------------------------------------------------
-// Direction 1: Lantern Folk
-// ---------------------------------------------------------------------------------------------
-const taper = {
-  id: "taper", name: "Taper", tag: "odd", pers: "drift",
-  bodyClass: "tall wedge: a thin taper in a ring holder", signature: "tall pale flame on top",
-  faceLight: "two dots under the flame", trailing: "the flame tip",
-  winText: "flame stretches tall, slow curl", koText: "flame shrinks to an ember, blinks once, smoke wisp",
-  colors: { body: "#f4f1e2", holder: "#e8d79c", wick: "#8a8272", light: "#fff2c2", lightCore: "#fffdf2" },
-  groups: {
-    body: { hull: true },
-    flame: { pivot: [0, 1.94, 0], soft: true, sway: 0.5, transparent: 0.82 },
-    ring: { soft: true, hull: true },
-    hands: HANDS_GROUP,
-  },
-  parts: [
-    { s: "cyl", d: [0.44, 0.39, 0.1, 24], p: [0, 0.13, 0], c: "holder" },
-    { s: "torus", d: [0.43, 0.05, 6, 28], p: [0, 0.19, 0], r: [PI / 2, 0, 0], c: "holder" },
-    { g: "ring", s: "torus", d: [0.12, 0.04, 6, 14], p: [-0.52, 0.16, 0], c: "holder" },
-    { s: "cyl", d: [0.28, 0.3, 0.14, 20], p: [0, 0.27, 0], c: "holder" },
-    { s: "cyl", d: [0.2, 0.26, 1.56, 20], p: [0, 1.12, 0], c: "body" },
-    { s: "sphere", d: [0.2], sc: [1, 0.4, 1], p: [0, 1.9, 0], c: "body" },
-    { s: "cyl", d: [0.025, 0.025, 0.1, 6], p: [0, 1.96, 0], c: "wick" },
-    { s: "sphere", d: [0.1], sc: [1, 1.1, 0.45], p: [-0.06, 1.26, 0.225], c: "lightCore" },
-    { s: "sphere", d: [0.1], sc: [1, 1.1, 0.45], p: [0.17, 1.26, 0.15], c: "lightCore" },
-    { g: "flame", s: "sphere", d: [0.13], sc: [1, 1.15, 1], p: [0, 2.09, 0], c: "light" },
-    { g: "flame", s: "cone", d: [0.128, 0.3, 16], p: [0, 2.24, 0], c: "light" },
-    { g: "flame", s: "sphere", d: [0.065], sc: [1, 1.4, 1], p: [0, 2.08, 0.06], c: "lightCore" },
-    ...hands("holder"),
-  ],
-  chains: [{ group: "flame", strands: [{ at: [0, 2.36, 0], offs: [[0, 0.05, 0], [0, 0.05, 0], [0, 0.04, 0]] }],
-    r: [0.05, 0.026], c: "light", light: true, flicker: true, grav: -3 }],
-  feet: { r: 0.1, sep: 0.2, c: "holder", sc: [1, 0.55, 1.4] },
-  face: [0.05, 1.26, 0.25],
-  win: "flameCurl", ko: "ember",
-};
-
-const bulb = {
-  id: "bulb", name: "Bulb", tag: "", pers: "boing",
-  bodyClass: "round ball of glass, screw cap on top", signature: "the screw cap and a coil filament",
-  faceLight: "the filament glows as a ring", trailing: "a short cord with a plug",
-  winText: "flickers on and off like a disco", koText: "buzzes, goes dim, one last tiny flicker",
-  colors: { body: "#eef6ee", cap: "#e6d9a2", tip: "#9a947f", shine: "#ffffff", cord: "#ddd3a8", light: "#fff7d6" },
-  groups: { body: { hull: true }, hands: HANDS_GROUP },
-  parts: [
-    { s: "sphere", d: [0.6], p: [0, 0.76, 0], c: "body" },
-    { s: "cyl", d: [0.25, 0.36, 0.22, 20], p: [0, 1.4, 0], c: "body" },
-    { s: "cyl", d: [0.25, 0.25, 0.3, 18], p: [0, 1.63, 0], c: "cap" },
-    { s: "torus", d: [0.255, 0.035, 6, 20], p: [0, 1.54, 0], r: [PI / 2, 0, 0], c: "cap" },
-    { s: "torus", d: [0.255, 0.035, 6, 20], p: [0, 1.64, 0], r: [PI / 2, 0, 0], c: "cap" },
-    { s: "torus", d: [0.255, 0.035, 6, 20], p: [0, 1.74, 0], r: [PI / 2, 0, 0], c: "cap" },
-    { s: "sphere", d: [0.09], p: [0, 1.82, 0], c: "tip" },
-    { s: "sphere", d: [0.09], sc: [1, 1.6, 0.4], p: [-0.3, 0.98, 0.47], c: "shine" },
-    { s: "torus", d: [0.19, 0.05, 8, 26], p: [0.04, 1.04, 0.55], c: "light" },
-    { s: "cyl", d: [0.025, 0.025, 0.36, 6], p: [-0.1, 0.84, 0.5], r: [0.2, 0, 0], c: "light" },
-    { s: "cyl", d: [0.025, 0.025, 0.36, 6], p: [0.18, 0.84, 0.5], r: [0.2, 0, 0], c: "light" },
-    ...hands("cap"),
-  ],
-  chains: [{ group: "body", strands: [{ at: [-0.12, 1.8, 0], offs: [[-0.1, 0.02, 0], [-0.1, -0.03, 0], [-0.09, -0.07, 0], [-0.06, -0.08, 0]] }],
-    r: [0.035, 0.035, 0.035, 0.08], c: "cord", grav: 4 }],
-  feet: { r: 0.12, sep: 0.22, c: "cap", sc: [1, 0.9, 1.3] },
-  face: [0.04, 1.04, 0.57],
-  win: "disco", ko: "buzzDim",
-};
-
-const lug = {
-  id: "lug", name: "Lug", tag: "cool", pers: "slab",
-  bodyClass: "wide block: an iron lantern with a pale door frame", signature: "swinging handle on top",
-  faceLight: "a tall window slot", trailing: "the handle (chain links and a ring)",
-  winText: "sets itself down with a thud, the window glows once", koText: "tips onto its back, door swings open, light blinks",
-  colors: { body: "#dfe6dc", frame: "#f6f1de", trim: "#b9c7b5", link: "#cfd8cb", light: "#fff3c8", lightInner: "#fff9e6" },
-  groups: {
-    body: { hull: true },
-    door: { pivot: [-0.31, 0.74, 0.34], hull: true },
-    hands: HANDS_GROUP,
-  },
-  parts: [
-    { s: "rbox", d: [1.1, 1.12, 0.62, 0.06], p: [0, 0.7, 0], c: "body" },
-    { s: "box", d: [1.2, 0.12, 0.7], p: [0, 0.1, 0], c: "trim" },
-    { s: "box", d: [1.2, 0.1, 0.7], p: [0, 1.3, 0], c: "trim" },
-    { s: "cone", d: [0.68, 0.3, 4], r: [0, PI / 4, 0], p: [0, 1.5, 0], c: "trim" },
-    { s: "sphere", d: [0.07], p: [0, 1.67, 0], c: "trim" },
-    { s: "box", d: [0.1, 1.12, 0.1], p: [0.52, 0.7, 0.29], c: "trim" },
-    { s: "box", d: [0.1, 1.12, 0.1], p: [-0.52, 0.7, 0.29], c: "trim" },
-    { s: "box", d: [0.1, 1.12, 0.1], p: [0.52, 0.7, -0.29], c: "trim" },
-    { s: "box", d: [0.1, 1.12, 0.1], p: [-0.52, 0.7, -0.29], c: "trim" },
-    { s: "box", d: [0.56, 0.86, 0.02], p: [0, 0.74, 0.315], c: "lightInner" },
-    { g: "door", s: "box", d: [0.62, 0.96, 0.04], p: [0, 0.74, 0.34], c: "frame" },
-    { g: "door", s: "box", d: [0.32, 0.56, 0.016], p: [0, 1.02, 0.36], c: "trim" },
-    { g: "door", s: "box", d: [0.22, 0.46, 0.02], p: [0, 1.02, 0.368], c: "light" },
-    { g: "door", s: "box", d: [0.52, 0.05, 0.02], p: [0, 0.52, 0.365], c: "trim" },
-    { g: "door", s: "sphere", d: [0.04], p: [0.23, 0.68, 0.37], c: "trim" },
-    ...hands("trim"),
-  ],
-  chains: [{ group: "body", strands: [{ at: [0, 1.68, 0], offs: [[0, 0.1, 0], [0, 0.1, 0], [0, 0.18, 0]] }],
-    r: [0.055, 0.055, 0.16], shape: "ring", c: "link" }],
-  feet: { box: [0.24, 0.1, 0.3], sep: 0.34, c: "trim" },
-  face: [0, 1.02, 0.38],
-  win: "thudGlow", ko: "doorOpen",
-};
-
-const fizz = {
-  id: "fizz", name: "Fizz", tag: "", pers: "snap",
-  bodyClass: "small body, tall match stick", signature: "big pale-gold match head with a charred tip",
-  faceLight: "two sparks", trailing: "spark trail",
-  winText: "strikes itself on the floor, a big spark", koText: "head goes to a grey puff, it pats the puff out",
-  colors: { body: "#efe2bc", head: "#f1e0a2", char: "#968a7c", light: "#fff8dc", lightSpark: "#fff1b3" },
-  groups: {
-    body: { hull: true },
-    head: { pivot: [0, 1.0, 0], hull: true, ownMat: true },
-    sparks: { parent: "head", pivot: [0, 2.0, 0], soft: true, hull: false, sway: 0.4 },
-    hands: HANDS_GROUP,
-  },
-  parts: [
-    { s: "capsule", d: [0.085, 0.6], r: [0, 0, 0.07], p: [0.02, 0.4, 0], c: "body" },
-    { s: "capsule", d: [0.085, 0.36], r: [0, 0, -0.12], p: [0.0, 0.86, 0], c: "body" },
-    { g: "head", s: "sphere", d: [0.43], sc: [1, 1.05, 0.95], p: [0, 1.56, 0], c: "head" },
-    { g: "head", s: "cone", d: [0.4, 0.5, 18], r: [PI, 0, 0], sc: [1, 1, 0.95], p: [0, 1.25, 0], c: "head" },
-    { g: "head", s: "sphere", d: [0.44], sc: [1.0, 0.45, 0.97], p: [0, 1.83, 0], c: "char" },
-    { g: "head", s: "sphere", d: [0.06], p: [-0.08, 1.28, 0.4], c: "light" },
-    { g: "head", s: "box", d: [0.2, 0.045, 0.02], p: [-0.08, 1.28, 0.39], r: [0, 0, PI / 4], c: "light" },
-    { g: "head", s: "box", d: [0.2, 0.045, 0.02], p: [-0.08, 1.28, 0.39], r: [0, 0, -PI / 4], c: "light" },
-    { g: "head", s: "sphere", d: [0.06], p: [0.2, 1.28, 0.35], c: "light" },
-    { g: "head", s: "box", d: [0.2, 0.045, 0.02], p: [0.2, 1.28, 0.34], r: [0, 0, PI / 4], c: "light" },
-    { g: "head", s: "box", d: [0.2, 0.045, 0.02], p: [0.2, 1.28, 0.34], r: [0, 0, -PI / 4], c: "light" },
-    { g: "sparks", s: "sphere", d: [0.04], p: [0.3, 2.08, 0.1], c: "lightSpark" },
-    { g: "sparks", s: "sphere", d: [0.03], p: [-0.2, 2.16, 0.05], c: "lightSpark" },
-    { g: "sparks", s: "sphere", d: [0.035], p: [0.1, 2.24, -0.05], c: "lightSpark" },
-    ...hands("body"),
-  ],
-  chains: [{ group: "head", strands: [{ at: [-0.3, 1.95, 0], offs: [[-0.07, 0.05, 0], [-0.07, 0.04, 0], [-0.06, 0.02, 0], [-0.05, 0, 0]] }],
-    r: [0.06, 0.026], c: "lightSpark", light: true, flicker: true, grav: -2 }],
-  feet: { r: 0.1, sep: 0.16, c: "body", sc: [1, 0.6, 1.4] },
-  face: [0.06, 1.28, 0.42],
-  win: "strike", ko: "puffPat",
-};
 
 // ---------------------------------------------------------------------------------------------
 // Direction 2: Signal Masks
@@ -636,7 +502,7 @@ const tock = {
 };
 
 export const DIRECTIONS = [
-  { id: "lantern", name: "Lantern Folk", short: "LANTERN", idea: "the light is the character", fighters: [taper, bulb, lug, fizz] },
+  { id: "lantern", name: "Lantern Folk", short: "LANTERN", idea: "the light is the character", fighters: CREATURES.slice(0, 4) },
   { id: "masks", name: "Signal Masks", short: "MASKS", idea: "cool by not trying", fighters: [crescentF, keyholeF, starF, leafF] },
   { id: "critters", name: "Tower Critters", short: "CRITTERS", idea: "things in the walls", fighters: [gecko, moth, owl, hop] },
   { id: "windups", name: "Wind-ups", short: "WIND-UPS", idea: "tin toys from the attic", fighters: [fin, drum, boxer, tock] },

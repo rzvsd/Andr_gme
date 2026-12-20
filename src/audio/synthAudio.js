@@ -393,6 +393,37 @@ export function playSfxClock(ctx, dest) {
   noise(ctx, dest, { t, dur: 0.02, gain: 0.15, from: 3000 });
 }
 
+// Creature voices (DDC 6, names in creatures.js `sounds`): short, and all at one peak gain, so a creature is never easier
+// to hear than another. The layers of a preset sound together and their gains add up to VOICE_PEAK. `boost` gives back
+// what the filter of a noise takes away. `wait` (s) lets a voice start after another sound.
+export const VOICE_PEAK = 0.4;
+const voice = (...layers) => (ctx, dest, wait = 0) => {
+  const t = ctx.currentTime + wait;
+  for (const { part, boost, filter, ...layer } of layers) {
+    const sound = { ...layer, t, gain: part * VOICE_PEAK };
+    if (!filter) tone(ctx, dest, sound);
+    else {
+      const lift = ctx.createGain();
+      lift.gain.value = boost;
+      lift.connect(dest);
+      noise(ctx, lift, { ...sound, type: filter });
+    }
+  }
+};
+const VOICES = {
+  puff: voice({ part: 1, boost: 2.8, filter: "bandpass", from: 900, to: 380, q: 0.8, dur: 0.16 }),
+  gutter: voice({ part: 0.6, boost: 4.2, filter: "lowpass", from: 900, to: 160, dur: 0.2 }, { part: 0.4, type: "triangle", from: 190, to: 90, dur: 0.18 }),
+  pop: voice({ part: 0.7, from: 260, to: 120, dur: 0.12 }, { part: 0.3, boost: 3, filter: "lowpass", from: 1400, to: 400, dur: 0.05 }),
+  hiss: voice({ part: 1, boost: 0.65, filter: "highpass", from: 4200, to: 6500, dur: 0.4 }),
+  tink: voice({ part: 0.7, from: 2500, to: 2420, dur: 0.16 }, { part: 0.3, from: 4100, to: 4000, dur: 0.09 }),
+  buzz: voice({ part: 0.7, type: "sawtooth", from: 118, to: 62, dur: 0.3 }, { part: 0.3, type: "square", from: 236, to: 124, dur: 0.24 }),
+  bong: voice({ part: 0.7, from: 196, to: 174, dur: 0.24 }, { part: 0.3, type: "triangle", from: 415, to: 370, dur: 0.18 }),
+  clank: voice({ part: 0.45, type: "square", from: 620, to: 560, dur: 0.16 }, { part: 0.3, type: "triangle", from: 1490, to: 1430, dur: 0.22 }, { part: 0.25, boost: 1.3, filter: "highpass", from: 2600, dur: 0.04 }),
+  creak: voice({ part: 0.7, type: "sawtooth", from: 150, to: 330, dur: 0.38, attack: 0.04, curve: "lin" }, { part: 0.3, boost: 2.5, filter: "bandpass", from: 700, to: 1500, q: 2, dur: 0.36 }),
+  scratch: voice({ part: 1, boost: 2.4, filter: "bandpass", from: 2200, to: 5200, q: 0.9, dur: 0.12 }),
+  fizz: voice({ part: 1, boost: 1.7, filter: "bandpass", from: 5200, to: 3400, q: 1.4, dur: 0.26 }),
+};
+
 export const SFX = Object.freeze({
   shoot: playSfxShoot,
   hit: playSfxHit,
@@ -416,4 +447,5 @@ export const SFX = Object.freeze({
   mug: playSfxMug,
   chair: playSfxChair,
   clock: playSfxClock,
+  ...Object.fromEntries(Object.entries(VOICES).map(([name, play]) => [`voice_${name}`, play])),
 });

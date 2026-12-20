@@ -39,7 +39,7 @@ const TICK = 1 / 60; // the motion steps on its own 60 Hz clock at any frame rat
 const MAX_FRAME = 0.1; // seconds one frame can catch up
 const GLOW_LIFT = 0.1; // the body's own glow under these lights; the full lift would be as bright as the face
 const WIN_STILL = 42; // ticks into the win where all four wins are lit and at their widest
-const STILL_BOX = { w: 2.1, h: 2.8, floor: 0.1 }; // units a still shows, and the room under the feet
+export const STILL_BOX = Object.freeze({ w: 2.1, h: 2.8, floor: 0.1 }); // units a still shows, and the room under the feet
 
 const WHITE = new THREE.Color(1, 1, 1);
 
@@ -262,7 +262,7 @@ export class HeroLayer {
   // def: from getHeroDef, with its look. pose: "idle", "win", or "unlit" (the dark shape of a creature not earned yet).
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
   snapshot(def, pose, w, h) {
-    if (!this.isAvailable()) {
+    if (!this.isAvailable() || this.renderer.getContext().isContextLost()) { // a lost context draws nothing
       return null;
     }
     const { renderer, canvas, size } = this;

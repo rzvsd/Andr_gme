@@ -208,7 +208,7 @@ export function normalizeProgress(raw) {
     met: creatureList(raw.met),
     cards: idList([...base.cards, ...idList(raw.cards)]),
     newCards: idList(raw.newCards),
-    cardDates: { ...plain(raw.cardDates) },
+    cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => /^\d{4}-\d\d-\d\d$/.test(day))),
     mapMatches: countsById(raw.mapMatches),
     glowUps: creatureList(raw.glowUps),
   };

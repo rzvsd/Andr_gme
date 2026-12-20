@@ -6,8 +6,11 @@ import { buildCharacter } from "../buildCharacter.js";
 import { AliveLayer } from "../aliveLayer.js";
 import { DIRECTIONS, RULES } from "./directions.js";
 import { buildOptionFighter, shared } from "./buildOptionFighter.js";
+import { buildLanternOption, measureLantern } from "./lanternOption.js";
+import { RULES as GAME_RULES } from "../lantern/rules.js";
 import { PERSONALITIES, STEP, createMotion, resetMotion, stepFighter, hitFighter, knockOut, startWin } from "./optionMotion.js";
 
+// Direction 1 is the game's own cast: its data, rig, motion and match light, measured with the game's method (T-206).
 // Character options page (T-65): the four directions of harness/design/character-directions.md v2,
 // all sixteen fighters moving, on the match scale (21 px per unit) and the black arena with the
 // reveal rule. Dev page only; not part of the game build.
@@ -239,10 +242,11 @@ function updateFx(dt) {
 const tmpCol = new THREE.Color();
 
 // --- fighters ---
+const buildFighter = (def) => (def.rig === "lantern" ? buildLanternOption(def) : buildOptionFighter(def));
 const fighters = []; // { f, m, dir, slot, runDir, nextEvent }
 for (const [di, dir] of DIRECTIONS.entries()) {
   for (const [slot, def] of dir.fighters.entries()) {
-    const f = buildOptionFighter(def);
+    const f = buildFighter(def);
     const m = createMotion(f);
     scene.add(f.root, f.world);
     fighters.push({ f, m, di, slot, runDir: slot % 2 ? -1 : 1, label: null });
@@ -371,6 +375,7 @@ function layout() {
   }
   camera.updateProjectionMatrix();
   shared.hullWidth.value = (large ? 3 : 2.2) / ppu;
+  for (const q of fighters) q.f.setRim?.(large ? 3 : GAME_RULES.rimPx, ppu);
   floorBand.visible = state.lit && !state.silhouette && state.tab !== 4;
   floorBand.scale.set(camera.right - camera.left, 30 / ppu, 1);
   floorBand.position.set((camera.left + camera.right) / 2, floorRows[0]?.y - 15 / ppu, -2);
@@ -403,7 +408,7 @@ function span(text, bad) {
 }
 function failCount(r) {
   return [r.calls > RULES.drawCap, r.tris > RULES.triCap, r.iou.some((v) => v > RULES.iouMax), r.iouRunMax > RULES.iouMax,
-    r.zoneBad, r.ratioBad, r.contrast < RULES.contrastMin, r.faceRatio < RULES.faceOverBody, r.hueBad].filter(Boolean).length;
+    r.zoneBad, r.ratioBad, r.contrast < RULES.contrastMin, r.faceRatio < RULES.faceOverBody, r.softBad, r.hueBad].filter(Boolean).length;
 }
 function fillReadout(q, el) {
   const def = q.f.def;
@@ -420,8 +425,8 @@ function fillReadout(q, el) {
   if (r) {
     html += `${span(`${r.calls} dc`, r.calls > RULES.drawCap)}${r.calls > RULES.drawTarget && r.calls <= RULES.drawCap ? "*" : ""} · ${span(`${(r.tris / 1000).toFixed(1)}k tri`, r.tris > RULES.triCap)}<br>`;
     html += `IoU ${r.iou.map((v) => span(fmt(v), v > RULES.iouMax)).join(" ")} · run ${span(fmt(r.iouRunMax), r.iouRunMax > RULES.iouMax)}<br>`;
-    html += `zone ${span(`${r.zoneW}×${r.zoneH}`, r.zoneBad)} · w/h ${span(fmt(r.ratio), r.ratioBad)}<br>`;
-    html += `C ${span(fmt(r.contrast, 1), r.contrast < RULES.contrastMin)} · face ${span(`×${fmt(r.faceRatio, 1)}`, r.faceRatio < RULES.faceOverBody)}${r.hueBad ? ` · ${span("hue", true)}` : ""}`;
+    html += `zone ${span(`${r.zoneW}×${r.zoneH}`, r.zoneBad)} · w/h ${span(fmt(r.ratio), r.ratioBad)}${r.softTop ? ` · top ${span(r.softTop, r.softBad)}` : ""}<br>`;
+    html += `C ${span(fmt(r.contrast, 1), r.contrast < RULES.contrastMin)} · face ${span(`×${fmt(r.faceRatio, 1)}`, r.faceRatio < RULES.faceOverBody)}${r.hueBad ? ` · ${span(r.softTop === undefined ? "hue" : "colour", true)}` : ""}`;
   } else {
     html += "measuring…";
   }
@@ -765,6 +770,13 @@ function computeMetrics() {
     f.setTeam(teamOf(q));
     f.root.visible = true;
     f.world.visible = true;
+    if (f.motion) {
+      const { row, full, run } = measureLantern(renderer, f, m);
+      masks[f.def.id] = { full, run };
+      out[f.def.id] = row;
+      f.root.visible = false;
+      continue;
+    }
     f.setVisible(true, true);
     for (let i = 0; i < 120; i += 1) stepFighter(f, m, NO_FX, STEP);
     // full silhouette and draw calls
@@ -813,7 +825,7 @@ function computeMetrics() {
       zoneBad: zone.w < RULES.zoneW[0] || zone.w > RULES.zoneW[1] || zone.h < RULES.zoneH[0] || zone.h > RULES.zoneH[1],
       silW: fb.w, silH: fb.h, ratio: zone.w / zone.h,
       contrast: (bodyLum + 0.05) / (LUM_BG + 0.05), bodyLum, faceLum, faceRatio: faceLum / Math.max(1e-3, bodyLum),
-      hueBad: hueBad(f.def), iou: [], iouRunMax: 0, ratioBad: false,
+      hueBad: hueBad(f.def), iou: [], iouRun: [], iouRunMax: 0, ratioBad: false,
     };
   }
   shared.hullWidth.value = savedHull;
@@ -831,10 +843,15 @@ function computeMetrics() {
       const r = out[a.id];
       for (const b of dir.fighters) {
         if (a === b) continue;
-        r.iou.push(iou(masks[a.id].full, masks[b.id].full));
-        r.iouRunMax = Math.max(r.iouRunMax, iou(masks[a.id].run, masks[b.id].run));
+        const idle = iou(masks[a.id].full, masks[b.id].full);
+        const run = iou(masks[a.id].run, masks[b.id].run);
+        r.iou.push(idle);
+        r.iouRun.push(run);
+        r.iouRunMax = Math.max(r.iouRunMax, run);
         const rb = out[b.id];
-        if (Math.abs(r.ratio - rb.ratio) / Math.max(r.ratio, rb.ratio) < RULES.ratioGap) r.ratioBad = true;
+        // The game's pair rule (DDC 2.3) asks for another shape only where two silhouettes are close.
+        const near = (v, key) => (!r.runRatio || v > GAME_RULES.iouRatioOver) && Math.abs(r[key] - rb[key]) / Math.max(r[key], rb[key]) < RULES.ratioGap;
+        if (near(idle, "ratio") || (r.runRatio && near(run, "runRatio"))) r.ratioBad = true;
       }
     }
   }
@@ -950,7 +967,7 @@ window.__options = {
   rebuild() {
     for (const q of fighters) {
       q.f.dispose();
-      const f = buildOptionFighter(q.f.def);
+      const f = buildFighter(q.f.def);
       scene.add(f.root, f.world);
       q.f = f;
       q.m = createMotion(f);

@@ -87,13 +87,13 @@ page (its own reveal light); T-68 measures them again with the method of 2.2 and
 | Body class | A tall wedge | B round ball | C wide block | D small body, tall signature |
 | Signature (side) | tall flame (top) | screw cap and coil (top) | swinging handle (top) | big match head (top) |
 | Creature trait | stubby holder feet, floating hands | hopping pads, floating hands | short block legs, floating hands | tiny legs, floating hands |
-| Body (shell) hex | `#f4f1e2` | `#eef6ee` glass | `#dfe6dc` | `#efe2bc` stick |
-| 2nd and 3rd hex | holder `#e8d79c`, wick `#8a8272` | cap `#e6d9a2`, tip `#9a947f` | frame `#f6f1de`, trim `#b9c7b5` | head `#f1e0a2`, char `#968a7c` |
+| Body (shell) hex (A-11) | `#f4f1e2` | `#eff7dc` glass | `#dee9fb` | `#f4e7cc` stick |
+| 2nd and 3rd hex | holder `#e8d79c`, wick `#8a8272` | cap `#e6d9a2`, tip `#9a947f` | frame `#f6f1de`, trim `#c9d3e6` | head `#f1e0a4`, char `#968a7c` |
 | Kin tint (glass, trail, shelf) | `#ffc078` | `#ffe98a` | `#f2c2b4` | `#f4f4f4` |
 | Face light core | `#fffdf2`, 2 marks | `#fff7d6` ring, 1 mark | `#fff9e6` slot, 1 mark | `#fff8dc`, 2 marks |
 | Face mark size at 40 px (each, together) | 3 x 3 px, 9 x 4 px | 8 x 8 px ring | 5 x 10 px | 3 x 3 px, 10 x 4 px |
-| Body contrast on `#05060a` (options page) | 9.9 : 1 | 10.2 : 1 | 8.3 : 1 | 7.2 : 1 |
-| Face / body (options page) | 2.11 | 1.94 | 2.48 | 2.90 |
+| Body contrast on `#05060a` (T-206) | 9.4 : 1 | 9.7 : 1 | 8.8 : 1 | 8.8 : 1 |
+| Face / body (T-206) | 2.29 | 2.22 | 2.48 | 2.48 |
 | Body zone w x h | 20 x 42 | 26 x 39 | 28 x 36 | 18 x 42 |
 | Drawn height with soft parts | 50 (flame tip cut by 1 px from 51) | 39 | 47 | 48 |
 | Width / height | 0.48 | 0.67 | 0.78 | 0.43 |
@@ -404,10 +404,10 @@ Sound presets (synth, one loudness): `puff`, `tink`, `clank`, `scratch`, `rustle
 `buzz`, `bong`, `fizz`, `hiss`, `creak`, `squeak`, `ring`. A new preset is added in `src/audio/synthAudio.js` in the
 same WP with the same peak gain.
 
-Worked example (Bonkle, short form; the full parts list is the `bulb` def in `src/hero/options/directions.js`):
+Worked example (Bonkle, short form; the full parts list is the `bonkle` def in `src/hero/lantern/creatures.js`):
 ```
 { id: "bonkle", name: "Bonkle", kin: "filament", bodyClass: "B", signatureSide: "top", pers: "boing", trait: "pads",
-  colors: { body: "#eef6ee", cap: "#e6d9a2", tip: "#9a947f", cord: "#ddd3a8", tint: "#ffe98a", light: "#fff7d6", lightCore: "#fffdf2" },
+  colors: { body: "#eff7dc", cap: "#e6d9a2", tip: "#9a947f", cord: "#ddd3a8", tint: "#ffe98a", light: "#fff7d6", lightCore: "#fffdf2" },
   parts: [ { id: "glass", role: "body", prim: "sphere", d: [0.6], p: [0, 0.76, 0], c: "body" },
            { id: "cap", role: "signature", prim: "cyl", d: [0.25, 0.25, 0.3, 18], p: [0, 1.63, 0], c: "cap" },
            { id: "ring", role: "face", prim: "torus", d: [0.19, 0.05, 8, 26], p: [0.04, 1.04, 0.55], c: "lightCore" }, ... ],
@@ -515,7 +515,7 @@ Rules:
   The art fills the arch; the name sits on the base plate under the glass. A test checks the ratio in `lanternCard.js`.
 - **Frame (D-13):** one frame colour for every card: pale brass `#d8c9a3` at 2 px. Dark neutral glass behind the
   creature. The creature carries its own tint. Kin shows only as a word on the base plate.
-- **Finish (D-14, P-14):** in the grid PLAIN = the frame; GOLD = a still 2 px edge `#e8cf7a` (chroma under 40); GLOW =
+- **Finish (D-14, P-14):** in the grid PLAIN = the frame; GOLD = a still 2 px edge `#e8cf7a` (chroma 45); GLOW =
   the GOLD edge plus, only on the opened card, a slow light along the edge (period 3 s or longer, alpha change 0.15 or
   less; still with reduceFlashing). Nothing animates in the grid. Finish never means power.
 - **Banned on cards:** energy or element icons, cost circles, attack or HP numbers, stat boxes, level stars, rarity
@@ -697,6 +697,8 @@ judged, severity.
 | A-8 | `hitDir` joins the `rigStateOf` contract (8.1) | the fighter carries `hitDir` (-1 or 1) from the shot side in `hit(g, dir)`; the replay records it with `ev` | T-202 handoff to T-203 and T-204 |
 | A-9 | Bot jump point (2026-12-19) | the last tick on the floor, not `x1 - 0.05`: from there the bot falls at every 6 u gap (0 of 20), from the new point it crosses 20 of 20 | T-200, probe logs |
 | A-10 | Family and glow-up cards (2026-12-19) | a full family card exists only for a family of 2 or more creatures that are all ready; a glow-up card is earned at 10 wins with that creature | T-212 |
+| A-11 | Starter colours (2026-12-20) | the bodies of Bonkle, Lug and Fizz changed so that each is delta E 6 or more from every paint; the table in 2.1 has the new values. Bonkle's face is the ring only | T-206 |
+| A-12 | Hit and knockout sounds (2026-12-20) | the shared hit and knockout blows stay, with the voice of the creature right after them (0.08 s and 0.30 s), so a hit is always clear | T-206 |
 
 ## 12. Critique log (round 1, 69 points)
 | Id | Point (short) | Verdict | How |

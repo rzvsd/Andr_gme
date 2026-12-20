@@ -6,6 +6,7 @@ import {
   unlockAudioProbe,
 } from "./audioUtils.js";
 import { SFX, createSfxBus } from "./synthAudio.js";
+import { creatureSfx } from "../hero/lantern/voices.js";
 
 const DEFAULT_EVENT_SOUND_MAP = Object.freeze({
   bullet_fired: "shoot",
@@ -84,15 +85,30 @@ export class AudioManager {
     }
 
     const handlers = [
-      ["bullet_fired", () => this.play(this.eventSoundMap.bullet_fired)],
+      // A creature (the `voice` of the payload) has its own sounds. A hit and a knockout keep the plain blow that all
+      // fighters share, and the creature is heard right after it.
+      ["bullet_fired", (payload) => this.play(creatureSfx(payload?.voice, "shot") ?? this.eventSoundMap.bullet_fired)],
       ["player_hit", () => this.play(this.eventSoundMap.player_hit)],
       ["enemy_killed", () => this.play(this.eventSoundMap.enemy_killed)],
       ["bullet_dodged", () => this.play(this.eventSoundMap.bullet_dodged)],
       ["wave_cleared", () => this.play(this.eventSoundMap.wave_cleared)],
       ["jump", () => this.play(this.eventSoundMap.jump)],
-      ["versus:player_hit", () => this.play(this.eventSoundMap.versus_player_hit)],
+      ["land", (payload) => this.play(creatureSfx(payload?.voice, "land"))],
+      [
+        "versus:player_hit",
+        (payload) => {
+          this.play(this.eventSoundMap.versus_player_hit);
+          this.play(creatureSfx(payload?.voice, "hit"), 0.08);
+        },
+      ],
       ["versus:dodge", () => this.play(this.eventSoundMap.versus_dodge)],
-      ["versus:kill", () => this.play(this.eventSoundMap.versus_kill)],
+      [
+        "versus:kill",
+        (payload) => {
+          this.play(this.eventSoundMap.versus_kill);
+          this.play(creatureSfx(payload?.voice, "ko"), 0.3);
+        },
+      ],
       // Map sounds of the tower match (Phase 8): the payload names the SFX.
       ["tower:sfx", (payload) => this.play(payload?.name)],
       [
@@ -156,7 +172,7 @@ export class AudioManager {
     });
   }
 
-  play(name) {
+  play(name, wait = 0) {
     if (this.disposed || !this.enabled || !name || !this.unlocked) {
       return false;
     }
@@ -172,7 +188,7 @@ export class AudioManager {
     }
 
     try {
-      synth(ctx, this.sfxBus);
+      synth(ctx, this.sfxBus, wait);
     } catch {
       return false;
     }

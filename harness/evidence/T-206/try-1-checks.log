@@ -1,0 +1,61 @@
+== node harness/evidence/T-206/check.mjs
+PASS  src/hero/lantern/voices.js is there: ["TELL_MARKS","creatureSfx","voiceSfx"]
+PASS  a sound for every preset of the starters; missing: []
+PASS  a drawn shape for every tell mark: ["ember","ring","soot","spark"]
+PASS  taper body #f4f1e2: nearest paint: ["mint",6.81]
+      taper glow contrast (0.5 x) per colour: [["holder",7.54],["body",9.42],["wick",3.14]]
+      taper chroma: [["body",7.7],["holder",31.4],["wick",9.7],["tint",47.1],["light",47.1],["lightCore",5.6]]
+PASS  bonkle body #eff7dc: nearest paint: ["mint",6.15]
+      bonkle glow contrast (0.5 x) per colour: [["cap",7.62],["body",9.65],["tint",8.81],["tip",3.82]]
+      bonkle chroma: [["body",14.1],["cap",29],["tip",12],["cord",22.8],["tint",48.9],["light",17],["lightCore",17]]
+PASS  lug body #dee9fb: nearest paint: ["sky",6.33]
+      lug glow contrast (0.5 x) per colour: [["trim",7.21],["body",8.75],["tint",6.82],["frame",9.43]]
+      lug chroma: [["body",10],["frame",9.9],["trim",10.5],["link",7.9],["tint",20.3],["light",22.4],["lightCore",9.9]]
+PASS  lug trim 7 : 1: 7.21
+PASS  fizz body #f4e7cc: nearest paint: ["lemon",7.82]
+      fizz glow contrast (0.5 x) per colour: [["body",8.75],["head",8.17],["char",3.48]]
+      fizz chroma: [["body",14.7],["head",31.7],["char",9.3],["tint",0],["light",14.5],["lightCore",14.5]]
+PASS  the dev page reads the game defs and motion: null
+0 failed
+
+== npm test
+ ✓ tests/progress.test.js (110 tests) 542ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 62ms
+ ✓ tests/menuLayout.test.js (33 tests) 977ms
+ ✓ tests/versusPause.test.js (11 tests) 61ms
+ ✓ tests/versusArena.test.js (9 tests) 95ms
+ ✓ tests/versusBotController.test.js (12 tests) 21ms
+ ✓ tests/audioMusic.test.js (8 tests) 62ms
+ ✓ tests/playerRoster.test.js (14 tests) 20ms
+ ✓ tests/versusEffects.test.js (10 tests) 16ms
+ ✓ tests/versusShots.test.js (8 tests) 13ms
+ ✓ tests/versusInput.test.js (7 tests) 11ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 13ms
+ ✓ tests/tokens.test.js (11 tests) 16ms
+ ✓ tests/gameCore.test.js (4 tests) 11ms
+ ✓ tests/versusHeroLayer.test.js (65 tests) 13834ms
+ ✓ tests/physicsSystem.test.js (2 tests) 6ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 46ms
+ ✓ tests/audioPools.test.js (4 tests) 10ms
+ ✓ tests/settings.test.js (2 tests) 15ms
+ ✓ tests/storage.test.js (3 tests) 13ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 6ms
+ ✓ tests/camera.test.js (2 tests) 8ms
+ ✓ tests/towerMaps.test.js (268 tests) 35111ms
+ Test Files  23 passed (23)
+      Tests  613 passed (613)
+
+== npm run build
+✓ built in 4.47s
+
+== new cases
+ ✓ tests/audioMusic.test.js > creature voices (T-206) > has a sound for every preset of every creature, all with the same peak gain
+ ✓ tests/audioMusic.test.js > creature voices (T-206) > a creature sounds like itself; a hit and a knockout add its voice to the shared blow; other fighters keep theirs
+ ✓ tests/audioMusic.test.js > creature voices (T-206) > the voice of a hit starts after the blow
+ ✓ tests/versusHeroLayer.test.js > lantern rig > keeps each body apart from every paint and team colour, pale, and 7 : 1 in its own glow (DDC 2.1, A-5)
+ ✓ tests/versusHeroLayer.test.js > lantern rig > draws the team rim round the outline only: no hull on the door of Lug or the shine of Bonkle
+ ✓ tests/versusHeroLayer.test.js > lantern rig > tell marks differ in shape only: the same length of line inside the same ripple
+ ✓ tests/towerMaps.test.js > lantern rig in the match > the own face stays 1.5 x over the lit body in the dark, and the body is at its full level in any light
+ ✓ tests/towerMaps.test.js > lantern rig in the match > a landing of either side goes out on the event bus with its voice
+ ✓ tests/towerMaps.test.js > lantern rig in the match > draws the tell mark of a creature with the line and the alpha of a plain ripple
+      Tests  9 passed | 332 skipped (341)

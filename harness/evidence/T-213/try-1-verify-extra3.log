@@ -1,0 +1,4 @@
+PASS  891x411 diagnose: 5 frames 1 s apart, reduceFlashing on, the same card, first pass and second pass; count of changed values and where: ["creature.bonkle 0 0/0/ 37/594248/382,29 0/0/ 0/0/","creature.bonkle 1 0/0/ 0/0/ 0/0/ 0/0/","creature.lug 0 0/0/ 0/0/ 0/0/ 0/0/","creature.lug 1 0/0/ 0/0/ 0/0/ 0/0/","moment.wins100 0 0/0/ 0/0/ 0/0/ 0/0/","moment.wins100 1 0/0/ 0/0/ 0/0/ 0/0/","creature.taper 0 0/0/ 0/0/ 0/0/ 0/0/","creature.taper 1 0/0/ 0/0/ 0/0/ 0/0/"]
+PASS  891x411 same with an opaque copy: canvas drawn once more to a CPU canvas each frame (no mode change of the game canvas): {"states":72,"moveWithReduce":0,"plainOnOff":0,"glow":[255,255,255,255,255,255]}
+PASS  page errors and warnings: 0 []
+0 failed
