@@ -9,6 +9,7 @@ import { EV, createRigState } from "./rigState.js";
 //   const motion = createMotion(def, { reduce, menu, seed });
 //   motion.step(state, dt);      // once per 60 Hz tick; `state` is a rigStateOf() object and is only read
 //   motion.apply(rig, alpha);    // once per drawn frame; blends the last two ticks (alpha 0..1)
+//   motion.trim(on);             // menu only: the 0.6 s "trim the wick" moment of the glow-up switch (DDC 7.9)
 //
 // `step` needs no rig: it poses a small skeleton made from the def (the same tree as buildLantern) and keeps
 // the result of two ticks in number arrays. It makes no objects or arrays and returns the same readout object each
@@ -46,6 +47,15 @@ const WIN_SECONDS_FULL = 2.4;
 const CALM_HZ = 0.8; // the one light rhythm with reduceFlashing
 const CALM_STEP = 0.05; // with reduceFlashing the light factor of a joke moves this much per tick at most
 const BREATH_STEP = 0.1; // the breathing fades out and in over 10 ticks around a quirk or a move
+// The trim moment (DDC 7.9): a bow with the eyes narrowed while the light goes low, the look swaps at the low point, then
+// the light comes back. No white frame, the light never goes over its rest level, and no shape morphs. The dip stays
+// under half the light range, so it is never a flash (DDC 4.4); with reduceFlashing it is smaller still.
+const TRIM_SECONDS = 0.6;
+const TRIM_SWAP = 0.25;
+const TRIM_DIM = 0.45;
+const TRIM_DIM_REDUCED = 0.3;
+const TRIM_LOW = 0.22; // the dip is full from here to 0.3 s
+const trimDip = (t) => smooth(t, 0, TRIM_LOW) * (1 - smooth(t, 0.3, 0.55));
 const JUMP = 0.5; // u in one tick: more than any speed, so the fighter was put in a new place
 const SMOKE = new THREE.Color(1, 1, 1); // knockout smoke; the chain material dims it to a pale grey
 
@@ -627,7 +637,7 @@ export function createMotion(def, options = {}) {
 
   // What the last step did, for the view, the readouts and the tests. One object for the life of the motion.
   const out = {
-    moment: "idle", // idle, run, jump, land, shoot, hit, knockout or win
+    moment: "idle", // idle, run, jump, land, shoot, hit, knockout or win; trim in the menu (DDC 7.9)
     marks: "idle", // face state: idle, squint or wide
     light: 0, // 0..1 of the flare (DDC 4.3); the face and the body lift follow it
     mul: 1, // joke and blink factor on the face and the body lift
@@ -699,6 +709,9 @@ export function createMotion(def, options = {}) {
     s.marks = 1;
     s.quirkT = -1;
     s.quirkWait = nextQuirk();
+    s.trimT = -1; // seconds into the trim moment, -1 when none runs
+    s.trimTo = false; // the look the trim swaps to
+    s.trimFrom = true; // the look the rig shows before the swap
     s.breathing = 1;
     for (let i = 0; i < sk.groups.length; i += 1) {
       sk.groups[i].sw = 0;
@@ -1001,7 +1014,18 @@ export function createMotion(def, options = {}) {
     clearJoke();
     if (ko) koJoke.run(s, s.modeT);
     else if (s.mode === "win") win.run(s, s.modeT, winSeconds);
-    const idle = state.onGround && !moving && s.mode === "play" && s.hitT === 0 && s.recoilT < 0;
+    if (s.mode !== "play") s.trimT = -1; // a win or a knockout ends a trim
+    const trimming = s.trimT >= 0;
+    if (trimming) {
+      const t = s.trimT;
+      const dip = trimDip(t);
+      s.sit = 1 - 0.06 * dip + 0.04 * bump(t, 0.32, TRIM_SECONDS);
+      s.tilt = -s.facing * 0.08 * dip; // a small bow forward
+      s.mul = 1 - (s.reduce ? TRIM_DIM_REDUCED : TRIM_DIM) * dip;
+      if (dip > 0.5) s.shape = "squint";
+      s.trimT = t + dt >= TRIM_SECONDS - 1e-6 ? -1 : t + dt;
+    }
+    const idle = state.onGround && !moving && s.mode === "play" && s.hitT === 0 && s.recoilT < 0 && !trimming;
     if (menu && idle) {
       if (s.quirkT < 0) {
         s.quirkWait -= dt;
@@ -1156,7 +1180,7 @@ export function createMotion(def, options = {}) {
     if (s.fresh) prev.set(cur);
 
     out.squash = sy;
-    out.moment = ko ? "knockout" : s.mode === "win" ? "win" : s.hitT > 0 ? "hit" : s.squintT > 0 ? "shoot"
+    out.moment = ko ? "knockout" : s.mode === "win" ? "win" : trimming ? "trim" : s.hitT > 0 ? "hit" : s.squintT > 0 ? "shoot"
       : airborne ? "jump" : s.landT > 0 ? "land" : moving ? "run" : "idle";
     if (s.squintT > 0) s.squintT -= 1;
     if (s.landT > 0) s.landT -= 1;
@@ -1243,6 +1267,8 @@ export function createMotion(def, options = {}) {
       if (ch.light) ch.mesh.material.color.setScalar(s.spores ? 1 : 1 - 0.45 * Math.min(1, s.smoke * 5)); // smoke is not a light
     }
     applySmoke(rig);
+    // the trim swaps the look at its low point; before that the rig keeps the look it showed when the trim began
+    if (s.trimT >= 0 && rig.state.glowUp !== (s.trimT >= TRIM_SWAP ? s.trimTo : s.trimFrom)) rig.setGlowUp(!rig.state.glowUp);
     applyLights(rig);
   }
 
@@ -1300,6 +1326,27 @@ export function createMotion(def, options = {}) {
     // back to the rest pose at 0, 0 with the lights down: the start of a replay or of a round (the `ev` respawn bit
     // does the same inside a step, at the new place)
     reset,
+    // starts the trim moment toward the look `on` (glow-up on or off); it ends a running idle quirk. A tap during a
+    // trim never shows a look the rig did not show, and the light goes on from where it is: before the swap the same
+    // trim aims at the new look; after it a new trim starts at the point of the dip with the same light.
+    trim(on) {
+      const running = s.trimT >= 0;
+      if (running && s.trimT < TRIM_SWAP) {
+        s.trimTo = !!on;
+        return;
+      }
+      if (running) {
+        const d = trimDip(s.trimT); // the inverse of the rising smoothstep
+        s.trimT = TRIM_LOW * (0.5 - Math.sin(Math.asin(1 - 2 * d) / 3));
+      } else s.trimT = 0;
+      s.trimFrom = running ? s.trimTo : !on;
+      s.trimTo = !!on;
+      s.quirkT = -1;
+      s.quirkWait = nextQuirk();
+    },
+    get trimming() {
+      return s.trimT >= 0;
+    },
     get reduce() {
       return s.reduce;
     },

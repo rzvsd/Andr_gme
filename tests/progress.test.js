@@ -2,12 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BOT_RANKS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
   dailyNumber, dayKey, equip, foundEgg, goalsFor, isUnlocked, loadProgress, normalizeProgress, openDay, recordMatch,
-  roadProgress, roadStep, saveProgress, seenTip, shareText,
+  roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp,
 } from "../src/config/progress.js";
 import {
   CARDS, CARD_PROPS, FINISHES, RANK_NAMES, ROAD_CARDS, cardDef, cardFinish, cardHints, cardProgress, cardsEarned, makeCards,
 } from "../src/hero/lantern/cards.js";
 import { ROSTER, kindled } from "../src/hero/roster.js";
+import { buildLantern } from "../src/hero/lantern/buildLantern.js";
+import { CREATURES } from "../src/hero/lantern/creatures.js";
+import { glowUpCard, glowUpCardId, glowUpOfCard, glowUpOpen, wearGlowUp, wearsGlowUp } from "../src/hero/lantern/glowups.js";
+import { createMotion } from "../src/hero/lantern/motion.js";
+import { createRigState } from "../src/hero/lantern/rigState.js";
+import { LockerScene, buildLockerLayout } from "../src/scenes/LockerScene.js";
+import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
 
@@ -752,5 +759,227 @@ describe("lantern cards (DDC 7.7)", () => {
     expect(s.mapMatches).toEqual({ tower: 2, spire: 2 });
     s = recordMatch(s, win({ daily: true, dailyDay: "2026-12-01" }), DAY).state; // that Daily Duel is on DEPOT
     expect(s.mapMatches).toEqual({ tower: 2, spire: 2, warehouse: 1 });
+  });
+});
+
+// DDC 7.9: the glow-up opens at 10 wins with one creature, the Locker switch puts it on with a 0.6 s trim moment, and it
+// changes nothing in play.
+describe("glow-up (DDC 7.9)", () => {
+  const DT = 1 / 60;
+  let store;
+  beforeEach(() => {
+    store = new Map();
+    globalThis.localStorage = { setItem: (k, v) => store.set(String(k), String(v)), getItem: (k) => store.get(String(k)) ?? null };
+  });
+
+  // The Locker without a browser: `texts()` draws one frame and returns its texts; `tap` goes through the pointer path.
+  function locker(state = {}, roster = ROSTER) {
+    saveProgress({ ...createProgress(), ...state });
+    const s = new LockerScene(roster);
+    s.onEnter({ viewWidth: 891, viewHeight: 411 });
+    const gradient = { addColorStop() {} };
+    let out = [];
+    const own = { createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }) };
+    const ctx = new Proxy(own, { get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true });
+    const texts = () => {
+      out = [];
+      s.render(ctx, 1, null);
+      return out;
+    };
+    const tap = (id) => {
+      texts(); // the frame sets which controls are shown
+      const r = s.controls.find((c) => c.id === id).rect;
+      const pointer = { id: 1, x: (r.x + r.width / 2) * s.transform.scale + s.transform.offsetX, y: (r.y + r.height / 2) * s.transform.scale + s.transform.offsetY };
+      s.handlePointerDown(pointer);
+      s.handlePointerUp(pointer, null);
+    };
+    return { s, texts, tap };
+  }
+
+  it.each(ROSTER.map((c) => [c.id]))("opens the glow-up of %s at 10 wins with it, not at 9 and not with other wins", (id) => {
+    const other = ROSTER.find((c) => c.id !== id).id;
+    const at = (wins, more = {}) => ({ ...createProgress(), wins: 99, heroWins: { [other]: 50, [id]: wins }, ...more });
+    expect(glowUpOpen(at(9), id)).toBe(false);
+    expect(glowUpOpen(at(10), id)).toBe(true);
+    // the same moment as its card (the hook): the glow-up card is earned exactly when the glow-up opens
+    for (const n of [9, 10]) expect(cardsEarned(at(n)).includes(glowUpCardId(id)), `${id} ${n}`).toBe(glowUpOpen(at(n), id));
+    expect(glowUpOfCard(glowUpCardId(id))).toBe(id);
+    expect(glowUpCard(id).rule).toBe(`WIN 10 DUELS WITH ${ROSTER.find((c) => c.id === id).name.toUpperCase()}`);
+    // the switch
+    expect(switchGlowUp(at(9), id, true)).toEqual(at(9));
+    const on = switchGlowUp(at(10), id, true);
+    expect([on.glowUps, wearsGlowUp(on, id)]).toEqual([[id], true]);
+    expect(switchGlowUp(on, id, true).glowUps).toEqual([id]);
+    expect(wearsGlowUp(switchGlowUp(on, id, false), id)).toBe(false);
+    // a save that lists it without the wins (an edited or older save) does not wear it
+    expect(wearsGlowUp(at(9, { glowUps: [id] }), id)).toBe(false);
+  });
+
+  it("opens with the 10th win in a match with that creature, with its card", () => {
+    let s = createProgress();
+    for (let i = 1; i <= 10; i += 1) {
+      const r = recordMatch(s, win(), DAY);
+      s = r.state;
+      expect(glowUpOpen(s, "bonkle"), `win ${i}`).toBe(i >= 10);
+      expect(r.summary.cards.includes("moment.glowup.bonkle"), `win ${i}`).toBe(i === 10);
+    }
+    expect(glowUpOpen(s, "lug")).toBe(false);
+    expect([glowUpOfCard("moment.wins10"), glowUpOfCard("creature.bonkle"), glowUpOfCard("nope")]).toEqual([null, null, null]);
+  });
+
+  it("puts the switch in the free bottom row with the touch rules, on every tab and with a pager", () => {
+    const fakes = Array.from({ length: 20 }, (_, i) => ({ id: `fake${i}`, name: `Fake${i}`, kin: "wick", ready: true, earn: { kind: "free" } }));
+    for (const [kind, items] of [["hero", undefined], ["hat", undefined], ["palette", undefined], ["hero", fakes.map((f) => f.id)]]) {
+      const b = buildLockerLayout(kind, 0, items);
+      expect(b.glow).toEqual({ x: 532, y: 335, width: 143, height: 48 });
+      const rects = [b.back, b.done, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect), ...(b.pager ? [b.pager.prev, b.pager.next] : [])];
+      expect(b.glow.y + b.glow.height).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
+      for (const r of rects) {
+        const gap = Math.max(r.x - (b.glow.x + b.glow.width), b.glow.x - (r.x + r.width), r.y - (b.glow.y + b.glow.height), b.glow.y - (r.y + r.height));
+        expect(gap, JSON.stringify(r)).toBeGreaterThanOrEqual(HIT.gap);
+      }
+    }
+  });
+
+  it("shows the lock and the wins before 10 wins; a tap shows the look and the rule and saves nothing", () => {
+    const { s, texts, tap } = locker({ heroWins: { bonkle: 9 } });
+    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "9 / 10"]));
+    expect(texts()).not.toContain("OFF");
+    tap("glow");
+    expect(s.peek).toBe(true);
+    expect(texts()).toEqual(expect.arrayContaining(["BONKLE GLOW-UP", "LIGHT IT UP: WIN 10 DUELS WITH BONKLE", "9 / 10"]));
+    expect(loadProgress().glowUps).toEqual([]);
+    tap("glow");
+    expect(s.peek).toBe(false);
+    tap("item:lug");
+    expect([s.peek, loadProgress().equipped.hero]).toEqual([false, "lug"]);
+  });
+
+  it.each([["hat"], ["palette"]])("ends the preview of a locked %s on a tap of the locked switch: one look, one rule", (tab) => {
+    const { s, texts, tap } = locker({ heroWins: { bonkle: 7 } });
+    tap(`tab:${tab}`);
+    const locked = s.box.items.find((it) => it.id !== "default").id;
+    tap(`item:${locked}`);
+    expect(texts().some((t) => t.startsWith("UNLOCKS AT"))).toBe(true);
+    tap("glow");
+    expect([s.preview, s.peek]).toEqual([null, true]);
+    const frame = texts();
+    expect(frame.filter((t) => t.startsWith("UNLOCKS AT") || t.startsWith("LIGHT IT UP"))).toEqual(["LIGHT IT UP: WIN 10 DUELS WITH BONKLE"]);
+    expect(frame).toContain("BONKLE GLOW-UP");
+    expect(frame.filter((t) => t === "7 / 10")).toHaveLength(1); // the count shows in the switch only
+    expect(s.controls.find((c) => c.id === "glow").highlight).toBe(false); // a locked switch never looks ON
+  });
+
+  it.each([[5, false], [5, true], [20, false], [20, true]])("a second tap %i ticks into a trim (reduceFlashing %s) shows no look the rig did not show, and the light goes on smoothly", (at, reduce) => {
+    const def = CREATURES[0];
+    const rig = buildLantern(def);
+    const m = createMotion(def, { menu: true, reduce });
+    const state = createRigState();
+    for (let i = 0; i < 5; i += 1) m.step(state, DT);
+    m.apply(rig, 1);
+    const looks = [rig.state.glowUp];
+    const muls = [];
+    const tick = () => {
+      m.step(state, DT);
+      m.apply(rig, 1);
+      if (looks.at(-1) !== rig.state.glowUp) looks.push(rig.state.glowUp);
+      muls.push(m.out.mul);
+    };
+    m.trim(true); // the switch to ON
+    for (let i = 0; i < at; i += 1) tick();
+    m.trim(false); // and back to OFF
+    for (let i = 0; i < 60; i += 1) tick();
+    // before the swap the trim aims at OFF and never shows ON; after it the rig goes back once
+    expect(looks).toEqual(at < 15 ? [false] : [false, true, false]);
+    expect(m.trimming).toBe(false);
+    for (let i = 1; i < muls.length; i += 1) expect(Math.abs(muls[i] - muls[i - 1]), `tick ${i}`).toBeLessThanOrEqual(0.06);
+    rig.dispose();
+  });
+
+  it("switches it on and off at 10 wins, saved, with a trim moment each time", () => {
+    const { s, texts, tap } = locker({ heroWins: { bonkle: 10 } });
+    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "OFF"]));
+    tap("glow");
+    expect([loadProgress().glowUps, s.trimTo]).toEqual([["bonkle"], true]);
+    expect(texts()).toContain("ON");
+    expect(s.trimTo).toBe(null); // the frame handed it to the hero layer
+    tap("glow");
+    expect([loadProgress().glowUps, s.trimTo]).toEqual([[], false]);
+    expect(texts().join()).not.toMatch(/NOT SAVED|undefined|NaN/);
+  });
+
+  it("hides the switch while another creature is previewed", () => {
+    const { s, texts, tap } = locker({ heroWins: { bonkle: 10 } });
+    tap("item:fizz"); // not earned yet
+    expect(texts()).not.toContain("GLOW-UP");
+    expect(s.controls.find((c) => c.id === "glow").disabled).toBe(true);
+    tap("tab:hat");
+    expect(texts()).toContain("GLOW-UP");
+  });
+
+  it("says NOT SAVED ON THIS PHONE when the phone refuses the switch or a pick", () => {
+    const { texts, tap } = locker({ heroWins: { bonkle: 10 }, unlocked: ["hat:beanie"] });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    localStorage.setItem = () => {
+      throw new Error("full");
+    };
+    tap("glow");
+    expect(texts()).toContain("NOT SAVED ON THIS PHONE");
+    tap("tab:hat");
+    tap("item:beanie");
+    expect(texts()).toContain("NOT SAVED ON THIS PHONE");
+    localStorage.setItem = (k, v) => store.set(String(k), String(v));
+    tap("item:default");
+    expect(texts()).not.toContain("NOT SAVED ON THIS PHONE");
+    warn.mockRestore();
+  });
+
+  it.each(CREATURES.map((d) => [d.id, d]))("plays the trim moment of %s: 0.6 s, the look swaps at the low light, no flash", (_id, def) => {
+    for (const reduce of [false, true]) {
+      const rig = buildLantern(def);
+      const m = createMotion(def, { menu: true, reduce });
+      const state = createRigState();
+      for (let i = 0; i < 5; i += 1) m.step(state, DT);
+      m.apply(rig, 1);
+      m.trim(true);
+      wearGlowUp({ rig, motion: m }, true); // the Locker's call: the motion owns the look while it trims
+      m.apply(rig, 1);
+      expect(rig.state.glowUp).toBe(false);
+      const ticks = [];
+      for (let i = 0; i < 45; i += 1) {
+        m.step(state, DT);
+        m.apply(rig, 1);
+        ticks.push({ moment: m.out.moment, mul: m.out.mul, white: m.out.white, look: rig.state.glowUp });
+      }
+      const trim = ticks.filter((t) => t.moment === "trim");
+      const swap = ticks.findIndex((t) => t.look);
+      expect(trim).toHaveLength(36); // 0.6 s at 60 ticks a second
+      expect(swap).toBeGreaterThanOrEqual(13);
+      expect(swap).toBeLessThanOrEqual(16);
+      expect(ticks[swap].mul).toBeLessThanOrEqual(reduce ? 0.75 : 0.6); // the look swaps while the light is low
+      expect(Math.min(...ticks.map((t) => t.mul))).toBeGreaterThanOrEqual(0.5); // under half the range: never a flash
+      expect(ticks.every((t) => !t.white && t.mul <= 1)).toBe(true);
+      expect(ticks.slice(swap).every((t) => t.look)).toBe(true);
+      expect(m.trimming).toBe(false);
+      if (reduce) {
+        for (let i = 1; i < ticks.length; i += 1) expect(Math.abs(ticks[i].mul - ticks[i - 1].mul)).toBeLessThanOrEqual(0.05 + 1e-9);
+      }
+      rig.dispose();
+    }
+  });
+
+  it("changes no gameplay number: the same body zone, and the same match result with it on", () => {
+    for (const def of CREATURES) {
+      const rig = buildLantern(def);
+      const { zoneW, zoneH } = rig.stats();
+      rig.setGlowUp(true);
+      expect(rig.stats(), def.id).toMatchObject({ zoneW, zoneH });
+      rig.dispose();
+    }
+    const base = { ...createProgress(), heroWins: { bonkle: 12 } };
+    const plain = recordMatch(base, win(), DAY);
+    const glowing = recordMatch({ ...base, glowUps: ["bonkle"] }, win(), DAY);
+    expect(glowing.summary).toEqual(plain.summary);
+    expect({ ...glowing.state, glowUps: [] }).toEqual(plain.state);
   });
 });

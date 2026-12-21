@@ -1,0 +1,8 @@
+ RUN  v2.1.8 <repo>
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+ Test Files  23 passed (23)
+      Tests  714 passed (714)
+   Start at  00:59:54
+   Duration  32.20s (transform 1.39s, setup 0ms, collect 6.18s, tests 63.77s, environment 7ms, prepare 3.59s)
+test exit 0

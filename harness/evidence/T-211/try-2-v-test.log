@@ -1,0 +1,122 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90m[PATH]
+
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2msave version 2[2m > [22m[2mfalls back on garbage and can still record a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ [32m✓[39m tests/progress.test.js [2m([22m[2m139 tests[22m[2m)[22m[33m 3042[2mms[22m[39m
+   [33m[2m✓[22m[39m glow-up (DDC 7.9)[2m > [22mplays the trim moment of glint: 0.6 s, the look swaps at the low light, no flash [33m389[2mms[22m[39m
+   [33m[2m✓[22m[39m glow-up (DDC 7.9)[2m > [22mchanges no gameplay number: the same body zone, and the same match result with it on [33m623[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m71 tests[22m[2m)[22m[33m 12542[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps every text of every card at 11 px or more and inside the card, on both sides [33m543[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of taper inside the glass of the opened card [33m461[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of bonkle inside the glass of the opened card [33m364[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of tuft inside the glass of the opened card [33m534[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of dottle inside the glass of the opened card [33m964[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of poff inside the glass of the opened card [33m1456[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of taper inside the gold edge, alone and beside every prop [33m929[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of bonkle inside the gold edge, alone and beside every prop [33m946[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of lug inside the gold edge, alone and beside every prop [33m914[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of fizz inside the gold edge, alone and beside every prop [33m909[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of tuft inside the gold edge, alone and beside every prop [33m753[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of dottle inside the gold edge, alone and beside every prop [33m672[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of poff inside the gold edge, alone and beside every prop [33m577[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of glint inside the gold edge, alone and beside every prop [33m473[2mms[22m[39m
+ [32m✓[39m tests/versusDarkArena.test.js [2m([22m[2m20 tests[22m[2m)[22m[90m 76[2mms[22m[39m
+ [32m✓[39m tests/versusPause.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 74[2mms[22m[39m
+ [32m✓[39m tests/versusArena.test.js [2m([22m[2m9 tests[22m[2m)[22m[90m 60[2mms[22m[39m
+ [32m✓[39m tests/audioMusic.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 135[2mms[22m[39m
+ [32m✓[39m tests/versusBotController.test.js [2m([22m[2m12 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+ [32m✓[39m tests/playerRoster.test.js [2m([22m[2m14 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m tests/versusEffects.test.js [2m([22m[2m10 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m tests/versusShots.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m tests/versusInput.test.js [2m([22m[2m7 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m tests/versusCollisionSystem.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+ [32m✓[39m tests/gameCore.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/versusSceneSplit.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 45[2mms[22m[39m
+ [32m✓[39m tests/physicsSystem.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/audioPools.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m tests/settings.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m tests/storage.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m tests/versusMatchMode.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/camera.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js [2m([22m[2m96 tests[22m[2m)[22m[33m 31091[2mms[22m[39m
+   [33m[2m✓[22m[39m hero layer[2m > [22mkeeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets [33m1030[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mbuilds every creature inside the phone budget, also with a cap and the glow-up on [33m893[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mshows every creature's kin tint from the camera in both teams [33m2117[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mtell marks keep their ink when small: lines that cross would leave less than the plain ripple [33m521[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mpaints only the body colour of 'bonkle', never its chains [33m372[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mpaints only the body colour of 'tuft', never its chains [33m408[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mpaints only the body colour of 'dottle', never its chains [33m524[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mpaints only the body colour of 'poff', never its chains [33m489[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22m'taper' shows the eight moments, and a respawn puts the rig back at rest [33m1371[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22m'bonkle' shows the eight moments, and a respawn puts the rig back at rest [33m366[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22masks for dust in the tick of a shot and of a loud landing, and in no other tick [33m329[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mkeeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks [33m785[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose of 'taper' inside the hit box + 4 px and never in the floor [33m832[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose of 'bonkle' inside the hit box + 4 px and never in the floor [33m886[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose of 'lug' inside the hit box + 4 px and never in the floor [33m383[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose of 'fizz' inside the hit box + 4 px and never in the floor [33m658[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose of 'tuft' inside the hit box + 4 px and never in the floor [33m774[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose of 'dottle' inside the hit box + 4 px and never in the floor [33m977[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose of 'poff' inside the hit box + 4 px and never in the floor [33m884[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22msteps visibly on a run: 1.5 px or more of body bob or bare foot travel, and Lug keeps a lean of 0 [33m339[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mputs the front hand at the shared muzzle in the shot tick, also right after a turn or in a win [33m584[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22msquints for 8 ticks on a shot and opens wide on a win of 1.6 s or less [33m609[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mknocks out on the spot (6 px or less), on the floor, with one blink after it settles [33m951[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mnever flashes a light more than 3 times in a second [33m1735[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mflares in the shot tick, holds while revealed and fades in 6 ticks [33m340[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce, 'taper': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m604[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce, 'bonkle': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m627[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce, 'lug': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m388[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce, 'fizz': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m458[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce, 'tuft': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m517[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce, 'dottle': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m708[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce, 'poff': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m496[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mplays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed [33m1755[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mgives small seeds different first and second quirks, and the breathing does not pop around a quirk [33m321[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js [2m([22m[2m268 tests[22m[2m)[22m[33m 34720[2mms[22m[39m
+   [33m[2m✓[22m[39m seeded world options[2m > [22mdrives the bot from options.random: another seed gives another log [33m373[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing base shot [33m570[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing quiet shot [33m647[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing bouncer shot [33m1704[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing base shot [33m863[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing quiet shot [33m583[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing bouncer shot [33m633[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on spire[2m > [22mevery crate stack stops a standing base shot [33m375[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m813[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m524[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m488[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m1218[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m982[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m1094[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m329[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m317[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m964[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m887[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m1334[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m1463[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m339[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m349[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of tower[2m > [22mthe bot crosses each of them, both ways [33m898[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of warehouse[2m > [22mthe bot crosses each of them, both ways [33m430[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of spire[2m > [22mthe bot crosses each of them, both ways [33m628[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle) [33m385[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle) [33m342[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle) [33m348[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle) [33m575[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle) [33m498[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle) [33m430[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle) [33m462[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.8 from its middle [33m329[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0 from its middle [33m306[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.5 from its middle [33m345[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.8 from its middle [33m320[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m714 passed[39m[22m[90m (714)[39m
+[2m   Start at [22m 01:02:43
+[2m   Duration [22m 42.52s[2m (transform 1.90s, setup 0ms, collect 10.49s, tests 81.96s, environment 8ms, prepare 4.82s)[22m
+
+exit 0

@@ -643,7 +643,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: roster cases for 8 entries (fields, key, shapes, budgets); a save that meets each new rule kindles exactly that creature. Dev page: no red readout; IoU matrix of all 8; renders of the eight moments per new creature; a critic signs the four originality tables; in `harness/evidence/T-210/`. `npm run build`.
 
 ## T-211 Glow-up (10 wins, cosmetic only)
-- status: doing
+- status: done (2026-12-21; run wf_5896e57c-760 clean in round 2; the glow-up look shows in the Locker only until T-217)
 - depends: T-210, T-212
 - owns: `src/hero/lantern/glowups.js` (new), `src/hero/lantern/motion.js` (trim moment, after T-210), `src/scenes/LockerScene.js` (switch, after T-209), `src/config/progress.js` (shared file, small edit: `glowUps`, after T-212), `tests/progress.test.js` (after T-212)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -687,22 +687,35 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: layout at 891x411 and 844x390 with 0, 1 and 4 new cards. Frame timing log and screenshots in `harness/evidence/T-214/`. `npm run build`.
 
 ## T-215 Lantern Book
-- status: todo
+- status: doing
 - depends: T-211, T-213, T-214
 - owns: `src/scenes/LanternBookScene.js` (new), `src/scenes/LockerScene.js` (book button, after T-211), `src/main.js` (shared file, small edit: register the scene), `tests/menuLayout.test.js` (after T-214)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
 - risk: medium
-- handoff: move `chevron` from LockerScene.js to `src/ui/uiKit.js` as `chevronGlyph` and use it in both scenes (add uiKit.js to owns).
+- handoff: keep `chevron` in LockerScene.js for now and import it from there (T-216 may move it to uiKit.js).
+- handoff: the glow-up switch in the Locker takes x 532 to 675, y 335 to 383; keep the book button clear of it.
 - handoff: use `cardRect`, `drawCard`, `cardRig` (`live: true`, only when turn is 1) and `cardStills.clear()` in `onExit`. `px = transform.scale * game.dpr` without a press scale. At most 24 different stills on screen at once. Measure the cost of one new still; if slow, make the first page over several frames. No cards with `ready: false`.
 - handoff: register the book as scene "book" with payload `{ card: id }` (the Result faces open it so). When `payload.back` is set, BACK calls `switchScene(payload.back.scene, payload.back.payload)`; the Result then opens as it ended (`payload.seen`). A book opened from '+N' has no `card`.
-- handoff: on BACK to the Result (`seen`), make one still a frame, not all at once (GameOverScene.js warm-up). After the moment, the big Result card can open the book too.
-- handoff: optional `dim` option (alpha of the still) in `drawCard`; then remove `withDimPictures` from GameOverScene.js.
 - deliverables: DDC 7.10: CREATURES and MOMENTS tabs, shelves with counts and signs, cards as entries, detail card with live pose, USE, entry from the Locker and the Result card faces.
 - check: `npm test`: layout cases. Browser: draw calls on the book are one rig plus one quad per visible card; screenshots with a fresh, a mid and a full save at 891x411 and 844x390; in `harness/evidence/T-215/`. `npm run build`.
 
+## T-217 Glow-up everywhere, Result card fixes, the last road cap
+- status: doing
+- depends: T-211, T-214
+- owns: `src/scenes/versus/versusHeroLayer.js`, `src/ui/uiKit.js` (`renderHeroes` only), `src/tower/fighterView.js` (P1 glow-up only), `src/scenes/MenuScene.js` (P1 actor only), `src/scenes/GameOverScene.js`, `src/ui/lanternCard.js`, `src/hero/lantern/creatures.js` (glowUp data only), `src/hero/cosmetics.js`, `src/hero/lantern/buildLantern.js` (cap shape only), `src/hero/lantern/cards.js` (roadsEnd only), `src/config/progress.js` (ROAD only), `tests/versusHeroLayer.test.js`, `tests/towerMaps.test.js`, `tests/progress.test.js` (cases for these changes only)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium (shared files; T-215 runs at the same time in other files)
+- handoff: hero layer actor entries take `glowUp` and `trim`: in `#updateActor` call `actor.motion.trim(entry.trim)` when a new boolean arrives and `wearGlowUp(actor, Boolean(entry.glowUp))` before `applyPose`; `renderHeroes` passes both. Home and Result pass `glowUp: wearsGlowUp(progress, hero)` on the P1 actor. The match sets `rig.setGlowUp(wearsGlowUp(loadProgress(), id))` on the P1 rig only; the bot stays plain. The card still of a glow-up card (`glowUpOfCard`) uses `setGlowUp(true)`. Do not edit LockerScene.js (T-215 owns it; T-216 removes `dressHero`).
+- handoff: a trim that starts must take its start look from the rig, not from `!on` (two taps in one frame show the ON look for 15 ticks). `motion.trim(on, from)`.
+- handoff: glow-up data: Lug's lit frame 0.06 u thick or a lit door window; a stronger tint for Glint and Taper; 40 px IoU against the base 0.90 or more.
+- handoff: Star Road step 240 gives NO CAP, which looks like the free BARE cap: add a new cap id to HATS with its shape in `capGeometry`, point the 240 step and `roadsEnd.items` at it; keep `none` valid for old saves. The builder edit is in `harness/evidence/T-211/try-1-builder-notes.md` (Deferred).
+- handoff: Result screen: the guest's facing stays 1 (done); on BACK from the book (`seen`) make one still a frame, not all at once; after the moment the big card opens the book (`this.openBook`), disabled when there is no book scene; add a `dim` option to `drawCard` and remove `withDimPictures`; `' · VS BOT'` with no map has a leading separator.
+- deliverables: the glow-up look on Home, Result, the match (P1) and card stills; a real reward at road step 240; the Result fixes above.
+- check: `npm test`: Home, Result and match P1 rigs wear the glow-up when the switch is ON and the bot never does; road step 240 gives a cap that is not BARE; an old save with `hat:none` still loads. Browser: Home, Result and a match with the glow-up ON, and a glow-up card, at 891x411, in `harness/evidence/T-217/`. `npm run build`.
+
 ## T-216 Integration, cleanup, phone run (A-65)
 - status: todo
-- depends: T-205, T-206, T-215
+- depends: T-205, T-206, T-215, T-217
 - owns: `src/tower/towerWorld.js` and `src/tower/fighterView.js` (remove the legacy path), `src/scenes/TowerScene.js` (shared file, small edit), `src/scenes/versus/versusHeroLayer.js` (old imports), `src/scenes/LockerScene.js` (`wearableLayers`), `src/theme/playerRoster.js` (old sheets), old rig files in `src/hero/` (leave the game build, stay for `hero-lab.html`), `DESIGN.md` (Theme and Look lines), `docs/ARCHITECTURE.md`, `project overview/BUGS.md`, `harness/evidence/T-216/`
 - proves: A-63, A-64, A-65
 - risk: medium (the phone run needs the owner)
@@ -713,6 +726,7 @@ creature card is the book's shelf entry (DDC P-16).
 - handoff: dead code on the dev page: `ownMat`, `transparent`, `shape: "ring"`, `flicker`, `groupMats` in `src/hero/options/`.
 - handoff: the dev page readouts overlap with 8 lanes: a smaller font or two lines a column (`src/hero/options/page.js`).
 - handoff: phone run: time the warm-up frames of the Result card moment and one card still; if one is over about 50 ms, spread them over more frames. The guest's empty glass at the end of the moment: judge it on the phone.
+- handoff: remove `LockerScene.dressHero` once the hero layer takes `glowUp` (T-217); a tap on the switch during an idle quirk drops the quirk pose in one tick (optional blend over 0.08 s).
 - check: `npm test`, `npm run build`; copy lint (DDC P13) clean over `src/`; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures; the owner plays 3 matches or more and judges Q-2 (owner-assisted); evidence in `harness/evidence/T-216/`.
 
 # Phase C cutover: PR into `main_2`, only with the owner's yes

@@ -1,0 +1,13 @@
+PASS  glowups.js: opens at 10 wins with that creature, not at 9: []
+PASS  Locker switch in the free bottom row: {"x":532,"y":335,"width":143,"height":48}
+PASS  Locker switch at 9 wins does not switch: []
+PASS  Locker switch at 10 wins switches the glow-up on: ["bonkle"]
+PASS  trim moment (reduceFlashing off): 0.6 s, no white, no flare, dip under half the range: {"ticks":36,"white":false,"maxMul":1,"minMul":0.55}
+PASS  trim moment (reduceFlashing on): 0.6 s, no white, no flare, dip under half the range: {"ticks":36,"white":false,"maxMul":1,"minMul":0.7}
+PASS  gameplay files unchanged (src/tower, rules.js, creatures.js, rigState.js)
+PASS  renders: base vs glow-up IoU 0.90 or more for all 8: {"taper":0.992,"bonkle":1,"lug":1,"fizz":0.998,"tuft":1,"dottle":1,"poff":1,"glint":1}
+PASS  render glowup-40px.png
+PASS  render trim-strip.png
+PASS  render trim-strip-reduce.png
+0 failed
+exit 0

@@ -1,14 +1,16 @@
-import { FREE, ROAD, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress } from "../config/progress.js";
+import { FREE, ROAD, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp } from "../config/progress.js";
 import { HATS, PALETTES } from "../hero/cosmetics.js";
 import { cardProgress, makeCards } from "../hero/lantern/cards.js";
+import { glowUpCard, glowUpOpen, wearGlowUp, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
-import { getHeroDef, heroLookId } from "./versus/versusHeroLayer.js";
+import { getHeroDef, heroLayer, heroLookId } from "./versus/versusHeroLayer.js";
 import { ScreenBase, label, lockGlyph, panel, rect, star } from "../ui/uiKit.js";
 import { itemName } from "../ui/itemNames.js";
 import { COLORS, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
 // Locker: pick a creature, a cap and a colour (DDC 8.3). A locked creature shows its own earn rule, a locked cap or
-// colour the stars it needs on the Star Road. Nothing here is sold.
+// colour the stars it needs on the Star Road. Nothing here is sold. The GLOW-UP switch (DDC 7.9) puts the creature in
+// use in its glow-up look after 10 wins with it; before that a tap shows the look and its rule.
 
 const FIGHTER = { x: 176, feetY: 300, rig: 170 };
 const TABS = Object.freeze(["hero", "hat", "palette"]);
@@ -42,6 +44,7 @@ export function buildLockerLayout(kind, page = 0, items = itemsOf(kind)) {
     items: items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
       .map((id, i) => ({ id, rect: rect(x0 + (i % COLS) * (w + gap), 84 + Math.floor(i / COLS) * (h + gap), w, h) })),
     pager: pages > 1 ? { prev: rect(x0, 335, 48, 48), next: rect(x0 + 104, 335, 48, 48) } : null,
+    glow: rect(x0 + 160, 335, 143, 48), // between the pager and DONE, 8 px from each
   };
 }
 
@@ -53,11 +56,15 @@ export class LockerScene extends ScreenBase {
     this.tab = "hero";
     this.page = 0;
     this.preview = null;
+    this.peek = false; // the glow-up look of a creature that has not opened it yet
+    this.trimTo = null; // the look the next frame trims to, after a tap on the switch
+    this.notSaved = false;
   }
 
   onEnter(game) {
     this.enterBase(game);
     this.progress = loadProgress();
+    this.notSaved = false;
     this.setTab("hero");
   }
 
@@ -79,6 +86,7 @@ export class LockerScene extends ScreenBase {
       { id: "done", rect: box.done, kind: "primary", onPress: (g) => g?.switchScene?.("menu") },
       ...box.tabs.map((t) => ({ id: `tab:${t.id}`, rect: t.rect, onPress: () => this.setTab(t.id) })),
       ...box.items.map((it) => ({ id: `item:${it.id}`, rect: it.rect, itemId: it.id, onPress: () => this.pick(it.id) })),
+      { id: "glow", rect: box.glow, onPress: () => this.pressGlow() },
       ...(box.pager ? [
         { id: "prev", rect: box.pager.prev, onPress: () => this.turnPage(-1) },
         { id: "next", rect: box.pager.next, onPress: () => this.turnPage(1) },
@@ -91,6 +99,7 @@ export class LockerScene extends ScreenBase {
     this.tab = tab;
     this.page = Math.max(0, Math.floor(itemsOf(tab, this.roster).indexOf(this.progress.equipped[tab]) / PAGE_SIZE));
     this.preview = null;
+    this.peek = false;
     this.layout();
   }
 
@@ -98,17 +107,40 @@ export class LockerScene extends ScreenBase {
   turnPage(step) {
     this.page = (this.page + step + this.box.pages) % this.box.pages;
     this.preview = null;
+    this.peek = false;
     this.layout();
   }
 
   pick(id) {
     const kind = this.tab;
+    this.peek = false;
     if (!isUnlocked(this.progress, kind, id)) {
       this.preview = id; // show how it looks, and what it costs
       return;
     }
     this.preview = null;
     this.progress = saveProgress(equip(this.progress, kind, id));
+    this.notSaved = loadProgress().equipped[kind] !== this.progress.equipped[kind];
+  }
+
+  // The switch is for the creature in use. Shown when it has glow-up data and no other creature is previewed.
+  glowShown() {
+    return Boolean(glowUpCard(this.progress.equipped.hero)) && !(this.tab === "hero" && this.preview);
+  }
+
+  // The switch shows the creature in use, so it ends the preview of a cap or a colour: one look and one rule at a time.
+  pressGlow() {
+    const hero = this.progress.equipped.hero;
+    this.preview = null;
+    if (!glowUpOpen(this.progress, hero)) {
+      this.peek = !this.peek; // show how it looks, and its rule
+      return;
+    }
+    this.peek = false;
+    const on = !wearsGlowUp(this.progress, hero);
+    this.progress = saveProgress(switchGlowUp(this.progress, hero, on));
+    this.notSaved = wearsGlowUp(loadProgress(), hero) !== on;
+    this.trimTo = on;
   }
 
   update(dt) {
@@ -135,9 +167,15 @@ export class LockerScene extends ScreenBase {
       this.button(ctx, ctl, TAB_NAMES[t.id]);
     }
 
-    this.spotlight(ctx, FIGHTER.x, FIGHTER.feetY, FIGHTER.rig, this.preview ? COLORS.dim : COLORS.structure);
-    const lookName = this.preview ? itemName(this.tab, this.preview) : itemName("hero", p.equipped.hero);
+    const peekCard = this.peek ? glowUpCard(p.equipped.hero) : null;
+    this.spotlight(ctx, FIGHTER.x, FIGHTER.feetY, FIGHTER.rig, this.preview || peekCard ? COLORS.dim : COLORS.structure);
+    const lookName = this.preview ? itemName(this.tab, this.preview) : peekCard ? peekCard.title : itemName("hero", p.equipped.hero);
     label(ctx, lookName, FIGHTER.x, FIGHTER.feetY + 16, { size: 16, display: true, align: "center" });
+    if (peekCard) {
+      label(ctx, `LIGHT IT UP: ${peekCard.rule}`, FIGHTER.x, FIGHTER.feetY + 40, { size: 11, color: COLORS.muted, align: "center" });
+    } else if (this.notSaved && !this.preview) {
+      label(ctx, "NOT SAVED ON THIS PHONE", FIGHTER.x, FIGHTER.feetY + 40, { size: 11, color: COLORS.text, align: "center" });
+    }
     if (this.preview) {
       const card = this.tab === "hero" ? this.cards.get(this.preview) : null;
       const rule = card ? `LIGHT IT UP: ${card.rule}` : `UNLOCKS AT ${roadStep({ kind: this.tab, id: this.preview }).stars} STARS · YOU HAVE ${p.stars}`;
@@ -191,9 +229,43 @@ export class LockerScene extends ScreenBase {
       label(ctx, `${this.page + 1} / ${box.pages}`, (box.pager.prev.x + box.pager.next.x + 48) / 2, 360, { size: 12, color: COLORS.muted, align: "center" });
     }
 
+    this.drawGlowSwitch(ctx, c("glow"));
     this.button(ctx, c("done"), "DONE", "", "primary");
     this.endBox(ctx);
-    this.renderHeroes(game, FIGHTER.rig, [{ slot: "locker-p1", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, dim: this.preview ? 0.55 : 1 }]);
+    const heroId = this.look();
+    this.dressHero(heroId);
+    this.renderHeroes(game, FIGHTER.rig, [{ slot: "locker-p1", heroId, x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, dim: this.preview || this.peek ? 0.55 : 1 }]);
+  }
+
+  // GLOW-UP with ON or OFF once it is open; before that the lock and the wins so far.
+  drawGlowSwitch(ctx, ctl) {
+    ctl.disabled = !this.glowShown();
+    if (ctl.disabled) return;
+    const p = this.progress;
+    const hero = p.equipped.hero;
+    const open = glowUpOpen(p, hero);
+    const on = wearsGlowUp(p, hero);
+    ctl.highlight = on;
+    ctl.subColor = on ? COLORS.accent : COLORS.muted;
+    // a locked switch keeps the second row empty for the lock line (the sub text sits at y + 34)
+    this.button(ctx, ctl, "GLOW-UP", open ? (on ? "ON" : "OFF") : " ");
+    if (!open) this.withPress(ctx, ctl, () => lockLine(ctx, ctl.rect.x + ctl.rect.width / 2, ctl.rect.y + 34, this.countOf(glowUpCard(hero))));
+  }
+
+  // The hero layer draws the look id; the glow-up and its trim moment go on the layer's actor here, before it draws.
+  // A rig that fails to build leaves the fighter out, as the layer's own draw does.
+  dressHero(heroId) {
+    const trimTo = this.trimTo;
+    this.trimTo = null;
+    if (!heroLayer.isAvailable()) return;
+    try {
+      const actor = heroLayer.getActor("locker-p1", heroId);
+      if (trimTo !== null) actor.motion.trim(trimTo);
+      const other = this.tab === "hero" && this.preview; // a previewed creature shows its plain look
+      wearGlowUp(actor, !other && (this.peek || wearsGlowUp(this.progress, this.progress.equipped.hero)));
+    } catch (err) {
+      console.warn("Locker: the glow-up look was not put on", err);
+    }
   }
 
   countOf(card) {

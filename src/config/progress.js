@@ -4,6 +4,7 @@
 // Design: harness/design/come-back-loop.md. Nothing here is sold, and nothing punishes a missed day.
 
 import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
+import { glowUpOpen } from "../hero/lantern/glowups.js";
 import { ROSTER, creatureId, kindled } from "../hero/roster.js";
 import { load, save } from "../utils/storage.js";
 
@@ -434,6 +435,14 @@ export function seenTip(state, id) {
 export function equip(prev, kind, id) {
   if (!isUnlocked(prev, kind, id)) return prev;
   return { ...prev, equipped: { ...prev.equipped, [kind]: kind === "hero" ? creatureId(id) : id } };
+}
+
+// The glow-up switch of one creature (DDC 7.9). It opens at 10 wins with that creature; before that it changes nothing.
+export function switchGlowUp(prev, id, on) {
+  const hero = creatureId(id);
+  if (!glowUpOpen(prev, hero)) return prev;
+  const rest = prev.glowUps.filter((x) => x !== hero);
+  return { ...prev, glowUps: on ? [...rest, hero] : rest };
 }
 
 // ---------- share card ----------
