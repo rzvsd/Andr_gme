@@ -235,6 +235,19 @@ Direction doc: `harness/DESIGN-DIRECTION-MAPS.md` (written in phase D). Research
 | A-105 | Map rules still hold (every floor reachable, mirror-fair) and the frame time on each map is not more than 1.25x the Phase 7 value in the same browser | `tests/towerMaps.test.js` + frame-time log | pass (map rule tests; T-108 `try-1-probe.log` within 1.25 x on all three maps) |
 | A-106 | `npm test` and `npm run build` pass on the integration branch | logs | pass (T-108 `try-1-test.log` 205 tests, `try-1-build.log`) |
 
+## Landing page (2026-12-22, normal mode)
+
+Goal: a public web page that presents Blind Duel and lets a visitor play at once. Brief: `harness/design/landing-page.md`.
+Ids A-300+ and T-300+ belong to this thread.
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-300 | First screen at 1280x800 and 390x844 shows the name, what the game is and one main button, with no sideways scroll from 360 to 1440 px | renders + script log | pass (T-300) |
+| A-301 | PLAY NOW starts the real game from the built site | scripted browser run on `dist-site` | pass (T-300) |
+| A-302 | The dark tower works by touch, mouse and keyboard; reduced motion and no WebGL have their own state | renders + script log | pass (T-300) |
+| A-303 | No request leaves the page's own address; no cookie; the page text passes AA contrast | script log | pass (T-300) |
+| A-304 | The Android bundle does not change: `dist/` holds no landing file; `npm test` and `npm run build` pass | logs | pass (T-300) |
+
 ## Open questions
 - Phase 8 (default taken, we proceed): are the ceiling lamps allowed to burn in play? Default: no, a lamp lights only for a few seconds after a shot hits it.
 - Phase 8 (default taken, we proceed): rounds still light up at the intro, in the replay and after 60 s. These are not "the fight".

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blind Duel</title>
+  <meta name="claude:search" content="Landing page of Blind Duel, a free one-on-one shooting game in the dark. A visitor taps a dark tower to find seven hidden light creatures, watches a match clip, sees the eight creatures and three maps, and opens the browser game. Dark night look that ends in warm lamp light.">
+  <meta name="description" content="A one-on-one shootout in the dark. Every shot lights the room and gives you away. Play free in your browser.">
+  <meta name="theme-color" content="#05060a">
+  <meta property="og:title" content="Blind Duel">
+  <meta property="og:description" content="A one-on-one shootout in the dark. Every shot lights the room and gives you away.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./media/icon.png">
+  <link rel="stylesheet" href="./site.css">
+</head>
+<body>
+  <main>
+    <section class="hero" id="hero">
+      <canvas id="tower" aria-hidden="true"></canvas>
+      <div class="hero-text">
+        <h1>Blind Duel</h1>
+        <p class="lead">A shootout in the dark. Every shot lights the room and gives you away.</p>
+        <p class="go"><a class="play" href="./play/index.html">Play now</a></p>
+        <p class="small">Free in your browser. Coming to Google Play.</p>
+        <p class="small turn">Turn your phone sideways to play.</p>
+      </div>
+      <div class="hunt" id="hunt" hidden>
+        <p id="found" role="status">Seven are hiding. Tap a ripple.</p>
+        <button id="shoot" type="button">Shoot</button>
+      </div>
+    </section>
+
+    <header class="bar">
+      <a href="#hero">Blind Duel</a>
+      <a class="play compact" href="./play/index.html">Play now</a>
+    </header>
+
+    <section class="duel" aria-labelledby="duel-title">
+      <div class="duel-text">
+        <h2 id="duel-title">You hear them before you see them</h2>
+        <dl>
+          <div><dt>Listen</dt><dd>Footsteps and landings send out ripples. So do yours.</dd></div>
+          <div><dt>Shoot</dt><dd>The flash shows the room for a moment. Your rival sees you too.</dd></div>
+          <div><dt>Watch it back</dt><dd>After a knockout the lights come on and you see what really happened.</dd></div>
+        </dl>
+        <p class="small">First to 3 knockouts. About two minutes a match.</p>
+      </div>
+      <figure>
+        <div class="phone"><video id="clip" src="./media/duel.mp4" poster="./media/duel.webp" width="1266" height="584" muted loop playsinline preload="metadata" aria-label="Recorded match: two creatures trade shots in the dark, one is knocked out, and the replay runs with the lights on."></video></div>
+        <button id="clip-toggle" type="button">Play clip</button>
+      </figure>
+    </section>
+
+    <section class="folk" aria-labelledby="folk-title">
+      <h2 id="folk-title">Meet the Lantern Folk</h2>
+      <p class="lead">Eight small creatures that make their own light. None is stronger than another. Two are yours from the start, and you earn the rest by playing.</p>
+      <ul id="folk"></ul>
+    </section>
+
+    <section class="maps" aria-label="Three maps">
+      <article class="map tower">
+        <div class="view" data-map="tower"></div>
+        <div class="map-text">
+          <h2>Tower</h2>
+          <p>An office block after hours. Six floors, ladders and long drops.</p>
+          <p><strong>Bouncer</strong> shots come back off the walls. Shoot the red valve: the <strong>sprinklers</strong> open, and every step on the wet floor is loud.</p>
+        </div>
+      </article>
+      <article class="map warehouse">
+        <div class="view" data-map="warehouse"></div>
+        <div class="map-text">
+          <h2>Depot</h2>
+          <p>A low, wide warehouse. Long runs and plenty of crates to hide behind.</p>
+          <p><strong>Punch</strong> goes straight through a crate. The one with the star is full of <strong>fireworks</strong>.</p>
+        </div>
+      </article>
+      <article class="map spire">
+        <div class="view" data-map="spire"></div>
+        <div class="map-text">
+          <h2>Spire</h2>
+          <p>A tall, narrow clock tower. Eight floors, and someone is always above you.</p>
+          <p><strong>Plumb</strong> fires up and down. Ring the <strong>bell</strong> and nobody can hear a step.</p>
+        </div>
+      </article>
+    </section>
+
+    <section class="lit" aria-labelledby="lit-title">
+      <h2 id="lit-title">No ads. No purchases. No account.</h2>
+      <p class="lead">Your progress stays on your device. The Android app will also work offline.</p>
+      <p class="go"><a class="play" href="./play/index.html">Play now</a></p>
+      <div class="lineup" id="lineup" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Blind Duel</p>
+    <p><a href="./privacy/index.html">Privacy policy</a></p>
+  </footer>
+  <script type="module" src="./site.js"></script>
+</body>
+</html>

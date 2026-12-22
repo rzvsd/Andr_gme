@@ -822,3 +822,13 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - proves: A-101, A-105, A-106 (and the final run of A-100, A-102..A-104)
 - deliverables: final wiring; from the T-103 review: tip and secret line timers (draw the round-1 tip in the intro, clear lines at round start), the menu handoff for the twist label SHORT LAMPS; handoffs from the Home/Settings thread: H-8 left-handed controls (`loadSettings().leftHanded ?? false`, or `getSettings().leftHanded` once it exists: mirror STICK, BTN_SHOOT, BTN_JUMP centres x -> 891 - x and the stick zone `p.x < 330` -> `p.x > 561`; pills stay) and H-2 `reduceFlashing` (when on: no lamp or firework flicker, no firework sweep flashes, no screen shake); the DD 4 sound list, first-match tips and first-pickup lines, surprise and secret test cases from the T-106 and T-107 handoffs, the A-101 pixel script and run (today's build fails, new build passes), probe run (A-105), browser run of all three maps, panel review.
 - check: `npm test`, `npm run build`, A-101 log per map, probe log per map, screenshots lit and dark per map, scripted bot log per map (bot fires the map weapon).
+
+# Landing page (2026-12-22, normal mode)
+
+## T-300 Landing page, browser build of the game and privacy page
+- status: done
+- depends: none
+- owns: `site/`, `vite.site.config.js`, the `build:site` script in `package.json`, `harness/design/landing-page.md`, `harness/evidence/T-300/`
+- risk: low (new files only; the game source is read, never changed)
+- proves: A-300..A-304
+- check: `npm test`, `npm run build`, `npm run build:site`, then `node harness/evidence/T-300/check.mjs` (renders at 1280x800 and 390x844 of each state, overflow at 360 to 1440, PLAY run, request log, contrast); each rule of `~/.claude/design.md` answered in the report.
