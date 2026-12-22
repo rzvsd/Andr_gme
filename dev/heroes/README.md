@@ -1,12 +1,13 @@
 # Hero mockups
 
-Eight proposals for one new main hero. Razvan picks one; the winner is then branched into the game's cast.
+Nine proposals for one new main hero: eight animals and foods, and one of a kind (`gum`, a chewing gum with a new shoe
+on its head every day). Razvan picks one; the winner is then branched into the game's cast.
 Nothing here is part of the game: the game's characters live in `src/hero/`.
 
 | Look at them | Command |
 |---|---|
 | The page | `node dev/heroes/bake.mjs --out dev/heroes/baked`, then `npm run dev` and open `/dev/heroes/` |
-| Check sheets (PNG) | `node dev/heroes/shoot.mjs --out <dir> --views line,acts` or `--hero shark --views turn,big` |
+| Check sheets (PNG) | `node dev/heroes/shoot.mjs --out <dir> --views line,acts` or `--hero shark --views turn,big`; the gum also has `shoes` |
 
 `baked/` holds the finished meshes. It is made by `bake.mjs` and is not in git.
 
@@ -26,3 +27,14 @@ Units: feet on y = 0, about 1.9 tall, looks along +z. x < 0 is the side that hol
 | `pose` | Optional moves of its own, for example the ghost that melts when it is knocked out. |
 
 The moves (jump, shoot, hit, out, win, poke) are shared and live in `rig.js`.
+
+Used by the gum only:
+
+| Field | What it says |
+|---|---|
+| `days` | The names of the shoes, Monday first. The page then changes the shoe by itself and shows a "Next day" button. |
+| `only: n` on a part | Parts that take turns in one place. The bones `shoe0` to `shoe6` show one of them; `s.shoe` says which. |
+| act `swap` | A new day: the old shoe is pulled off, the next one lands. |
+| `hard` | Above this height the mesh rides on the body and hardly squashes. |
+| `ownWin` | The hero has its own winning move, without the shared hops. |
+| `s.flat` | How flat the body may go (0.55 when nothing is set). |

@@ -24,6 +24,7 @@ export function createActor(stage, hero, { seed = 0 } = {}) {
           reveal = 1;
         }
         if (e === "hit") { reveal = 1; for (let i = 0; i < 6; i++) fx.push({ kind: "spark", x: 0.1, y: 1, a: i * 1.05 + 0.4, t: 0, T: 0.35 }); }
+        if (e === "pop") for (let i = 0; i < 7; i++) fx.push({ kind: "spark", x: 0.75, y: 0.75 + body.s.y, a: i * 0.9, t: 0, T: 0.3 });
         if (e === "land") for (const d of [-1, 1]) for (let i = 0; i < 2; i++) fx.push({ kind: "dust", x: d * 0.35, y: 0.04, vx: d * (1.1 + i * 0.6), t: 0, T: 0.42 });
       }
       for (const f of fx) f.t += dt;

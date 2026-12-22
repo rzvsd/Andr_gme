@@ -12,7 +12,7 @@ try {
   const t0 = performance.now(), id = q.get("hero") ?? "shark";
   if (view === "poses") {
     const mk = await make(id), W = 330, H = 372; cv.width = W * 4; cv.height = H * 3;
-    const P = [["idle", "", 1.2], ["run A", "run", 1.0], ["run B", "run", 1.14], ["jump up", "jump", 0.3], ["fall", "jump", 0.62], ["landing", "jump", 0.9], ["shoot", "shoot", 0.04], ["hit", "hit", 0.09], ["out", "out", 1.4], ["win", "win", 0.45], ["win 2", "win", 1.75], ["poke", "poke", 0.1]];
+    const P = [["idle", "", 1.2], ["run A", "run", 1.0], ["run B", "run", 1.14], ["jump up", "jump", 0.3], ["fall", "jump", 0.62], ["landing", "jump", 0.9], ["shoot", "shoot", 0.04], ["hit", "hit", 0.09], ["out", "out", 1.4], ["win", "win", 0.45], ["win 2", "win", 1.75], ["poke", "poke", 0.1]]; if (id === "gum") P.splice(10, 2, ["win 2", "win", 1.3], ["bubble", "", 3.2]);
     P.forEach(([n, a, t], i) => { const x = (i % 4) * W, y = ((i / 4) | 0) * H, A = mk(); run(A, 1.2); if (a) A.act(a); run(A, t);
       c.save(); c.beginPath(); c.rect(x, y, W, H); c.clip(); cell(x, y, W, H, BG, n); const fx = x + W * (a === "out" ? 0.68 : 0.48), fy = y + H * 0.9; A.shadow(c, fx, fy, 100); A.paint(c, fx, fy, 100); A.effects(c, fx, fy, 100); c.restore(); });
   } else if (view === "acts") {
@@ -31,6 +31,10 @@ try {
     [["front", 0], ["menu", 0.66], ["side", 1.57], ["back", 3.6]].forEach(([n, yaw], i) => { const A = mk(); run(A, 1.2); cell(i * W, 0, W, H, i === 3 ? "#f5d27c" : BG, n); A.shadow(c, i * W + W / 2, H * 0.88, 170); A.paint(c, i * W + W / 2, H * 0.88, 170, { yaw }); });
   } else if (view === "big") {
     const mk = await make(id); cv.width = 1100; cv.height = 1100; const A = mk(); run(A, 1.2); cell(0, 0, 1100, 1100, BG, ""); A.shadow(c, 550, 980, 400); A.paint(c, 550, 980, 400);
+  } else if (view === "shoes") { // the seven days, and the change from one to the next
+    const mk = await make(id), W = 300, H = 380; cv.width = W * 7; cv.height = H * 2;
+    for (let i = 0; i < 7; i++) { const A = mk(); A.body.s.shoe = i; run(A, 1.2); cell(i * W, 0, W, H, i % 2 ? "#ffd166" : BG, A.def.days[i]); A.shadow(c, i * W + W / 2, H * 0.9, 130); A.paint(c, i * W + W / 2, H * 0.9, 130); }
+    [0.12, 0.26, 0.5, 0.66, 0.74, 0.9, 1.3].forEach((t, i) => { const A = mk(); run(A, 1.2); A.act("swap"); run(A, t); c.save(); c.beginPath(); c.rect(i * W, H, W, H); c.clip(); cell(i * W, H, W, H, i % 2 ? BG : "#ffd166", `${t} s`); A.shadow(c, i * W + W / 2, H * 1.9, 100); A.paint(c, i * W + W / 2, H * 1.9, 100); A.effects(c, i * W + W / 2, H * 1.9, 100); c.restore(); });
   } else if (view === "small") {
     const mk = await make(id); cv.width = 1200; cv.height = 640;
     ["shoot", "run", "jump"].forEach((a, i) => { const A = mk(); run(A, 1); if (a !== "shoot") { A.act(a); run(A, 0.35); } A.act("shoot"); run(A, 0.05); c.save(); c.translate(i * 400, 0); c.beginPath(); c.rect(0, 0, 396, 300); c.clip(); paintMatch(c, A, 396, 300, 21, { light: 1 }); c.restore();

@@ -3,11 +3,12 @@ import { prepare, createActor, paintMatch } from "./scene.js";
 import { IDS, loadHero } from "./roster.js";
 import { unpack } from "./pack.js";
 
-// The page the owner picks from: eight live heroes, one row of moves, lights on or off, and a close-up.
+// The page the owner picks from: eight live heroes and the one of a kind, one row of moves, lights on or off, and a close-up.
 const LOOK = { // backdrop, text
   shark: ["#ffd04f", "#1b1733"], dino: ["#a5e6c4", "#1b1733"], octopus: ["#ff9db0", "#1b1733"], ghost: ["#4b3fa8", "#ffffff"],
-  cat: ["#7fcdf7", "#1b1733"], burger: ["#c3b0ff", "#1b1733"], frog: ["#ffb45e", "#1b1733"], chicken: ["#5aa9ff", "#1b1733"],
+  cat: ["#7fcdf7", "#1b1733"], burger: ["#c3b0ff", "#1b1733"], frog: ["#ffb45e", "#1b1733"], chicken: ["#5aa9ff", "#1b1733"], gum: ["#2b1f6e", "#ffffff"],
 };
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const ACTS = [["run", "Run"], ["jump", "Jump"], ["shoot", "Shoot"], ["hit", "Hit"], ["out", "Knockout"], ["win", "Win"]];
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -33,7 +34,8 @@ function begin(host) {
 
 // one hero on its colour, feet on a floor; the view follows a jump part of the way
 function lit(card, actor, big, w, h, live) {
-  const ppu = Math.min(h / (big ? 2.75 : 2.95), w / 2.55), x = w * 0.5 - ppu * 0.06, s = actor.body.s;
+  // the gum with its shoe is taller; on a wide card it stands right of its name
+  const tall = !!card.def.days, ppu = Math.min(h / (big ? (tall ? 3.45 : 2.75) : 2.95), w / (tall && !big ? 2.3 : 2.55)), x = w * (tall && !big && w > h ? 0.7 : 0.5) - ppu * 0.06, s = actor.body.s;
   const y = h * (big ? 0.88 : 0.9) + s.y * ppu * 0.45, shift = s.act === "out" ? ppu * 0.42 : 0;
   under.fillStyle = card.floor; under.fillRect(0, y - ppu * 0.13, w, h);
   actor.shadow(under, x, y, ppu, "rgba(20,10,50,.24)"); actor.paint(under, x + shift, y, ppu, { live }); actor.effects(over, x + shift, y, ppu);
@@ -44,6 +46,14 @@ const dim = (card, actor, ppu, w, h, live) => {
   const now = performance.now(), lamp = Math.max(0, Math.min(1, Math.max(2200 - (now - touched), 1500 - (now - (actor.shotAt ?? -1e5))) / 400));
   paintMatch(under, actor, w, h, ppu, { live, over, light: lamp, rim: card.n % 2 ? "#ff5e57" : "#4ea3ff" });
 };
+
+// a new day: the old shoe is pulled off and the next one lands
+function nextDay(card) {
+  card.day = (card.day + 1) % 7; card.swap = 5;
+  for (const a of open ? [open.big, open.small] : [card.actor]) { a.body.s.shoe = (card.day + 6) % 7; a.act("swap"); }
+  setTimeout(sayDay, 320, card);
+}
+const sayDay = (card) => { const t = `${DAYS[card.day]}: ${card.def.days[card.day].toLowerCase()}`; card.pill.textContent = t; if (open === card) $("day").textContent = t; };
 
 function act(name) {
   touched = performance.now();
@@ -67,14 +77,16 @@ function show(card) {
   if (!card?.hero) return;
   open = card; card.big = createActor(stage, card.hero); card.small = createActor(stage, card.hero, { seed: 1 });
   if (running) { card.big.act("run"); card.small.act("run"); }
+  const days = !!card.def.days; $("grow").hidden = days; $("daily").hidden = !days;
+  if (days) { card.big.body.s.shoe = card.small.body.s.shoe = card.day; card.swap = 4; sayDay(card); }
   $("bn").textContent = `${card.n} ${card.def.name}`; $("bw").textContent = card.def.what;
-  $("fam").replaceChildren(...card.def.family.split(", ").map((f) => Object.assign(document.createElement("li"), { textContent: f })));
+  $("fam").replaceChildren(...(card.def.family ?? "").split(", ").map((f) => Object.assign(document.createElement("li"), { textContent: f })));
   $("stage").style.cssText = `--c:${card.look[0]};--t:${card.look[1]}`; $("big").hidden = false; card.big.act("poke"); fire(card.small); $("close").focus({ preventScroll: true });
   if (location.hash !== `#${card.def.id}`) history.replaceState(null, "", `#${card.def.id}`);
 }
-function hide() { const k = open; open = null; $("big").hidden = true; history.replaceState(null, "", "#all"); k?.el.focus({ preventScroll: true }); }
+function hide() { const k = open; open = null; if (k?.def.days) k.actor.body.s.shoe = k.day; $("big").hidden = true; history.replaceState(null, "", "#all"); k?.el.focus({ preventScroll: true }); }
 const step = (d) => show(cards[(cards.indexOf(open) + d + cards.length) % cards.length]);
-$("close").onclick = hide; $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+$("close").onclick = hide; $("next-day").onclick = () => open && nextDay(open); $("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
 $("stage").onpointerdown = () => open?.big.act("poke");
 $("match").onpointerdown = () => open && fire(open.small);
 addEventListener("keydown", (e) => { if (!open) return; if (e.key === "Escape") hide(); if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
@@ -84,11 +96,12 @@ const shade = (hex, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice
 
 async function add(id, i) {
   const el = document.createElement("button"), look = LOOK[id];
-  el.className = "card"; el.style.cssText = `--c:${look[0]};--t:${look[1]}`; $("grid").append(el);
+  el.className = "card"; el.style.cssText = `--c:${look[0]};--t:${look[1]}`; id === "gum" ? $("grid").prepend(el) : $("grid").append(el);
   const card = { el, look, floor: shade(look[0], 0.9), n: i + 1 }; cards.push(card);
   const def = (card.def = await loadHero(id)), name = document.createElement("span"), num = document.createElement("b");
   name.innerHTML = '<span class="n"></span><small></small>'; name.firstChild.textContent = def.name; name.lastChild.textContent = def.what; num.textContent = card.n;
   el.append(name, num);
+  if (def.days) { el.classList.add("star"); card.pill = document.createElement("i"); el.append(card.pill); card.day = 0; card.swap = 4; sayDay(card); }
   const r = await fetch(`baked/${id}.bin`); if (!r.ok) throw new Error(`${id}: ${r.status}`);
   card.hero = prepare(stage, def, unpack(def, await r.arrayBuffer()));
   card.actor = createActor(stage, card.hero, { seed: i * 0.7 }); card.next = 3 + i * 1.3;
@@ -98,7 +111,7 @@ async function add(id, i) {
 }
 
 if (!stage) {
-  $("grid").outerHTML = '<p id="msg">This browser cannot draw the live heroes. Here they are as a picture.<img src="lineup.jpg" alt="The eight heroes side by side"></p>'; $("acts").hidden = true;
+  $("grid").outerHTML = '<p id="msg">This browser cannot draw the live heroes. Here they are as a picture.<img src="lineup.jpg" alt="The nine heroes side by side"></p>'; $("acts").hidden = true;
 } else {
   Promise.all(IDS.map(add)).catch((e) => { console.error(e); });
   let last = performance.now(), tDark = 0, tOne = 0;
@@ -108,6 +121,7 @@ if (!stage) {
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (open) {
+      if (open.def.days && !dark && !calm.matches && open.big.body.s.act === "idle" && (open.swap -= dt) < 0) nextDay(open);
       tOne += dt; if (tOne > 2.2) { tOne = 0; fire(open.small); }
       open.big.tick(dt); open.small.tick(dt);
       const put = begin($("big"));
@@ -119,7 +133,8 @@ if (!stage) {
       for (const k of cards) {
         if (!k.actor || !seen.has(k.el)) continue;
         // left alone, they play by themselves
-        if (!dark && !calm.matches && now - touched > 5000 && (k.next -= dt) < 0) { k.next = 6 + Math.random() * 6; k.actor.act(["jump", "win", "shoot", "poke"][(Math.random() * 4) | 0]); }
+        if (k.def.days) { if (!dark && !calm.matches && k.actor.body.s.act === "idle" && (k.swap -= dt) < 0) nextDay(k); }
+        else if (!dark && !calm.matches && now - touched > 5000 && (k.next -= dt) < 0) { k.next = 6 + Math.random() * 6; k.actor.act(["jump", "win", "shoot", "poke"][(Math.random() * 4) | 0]); }
         k.actor.tick(dt);
         put(k.el, (w, h, v) => (dark ? dim(k, k.actor, 21, w, h, v) : lit(k, k.actor, false, w, h, v)));
       }

@@ -8,7 +8,7 @@ precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aMisc; layout(location=3) in vec4 aBone;
 uniform vec3 uPiv[${nb}],uRot[${nb}],uMov[${nb}]; uniform float uSca[${nb}];
 uniform mat3 uRoot; uniform vec3 uPos; uniform vec4 uBody; // squash, height, ripple, ripple time
-uniform vec2 uLag; uniform vec4 uView; // px per unit, w, h, hull px
+uniform vec2 uLag; uniform float uHard; uniform vec4 uView; // px per unit, w, h, hull px
 uniform vec3 uCam; // origin x px, origin y px, tilt
 out vec3 vQ,vN,vNr,vW; out float vAo; flat out int vId;
 vec3 rv(vec3 v,vec3 r){float a=length(r);if(a<1e-5)return v;vec3 k=r/a;float c=cos(a);return v*c+cross(k,v)*sin(a)+k*dot(k,v)*(1.-c);}
@@ -17,7 +17,8 @@ void main(){
   vec3 p=aPos,n=aNor; vQ=aPos; vNr=aNor; vId=int(aMisc.x+.5); vAo=aMisc.y;
   bone(p,n,aBone.x,aBone.y); bone(p,n,aBone.z,aBone.w);
   float s=uBody.x,H=uBody.y,h=clamp(p.y/H,0.,1.3),f=mix(1.,1./sqrt(s),mix(1.,.65,h));
-  p.xz*=f; p.y*=s; n=normalize(vec3(n.x/f,n.y/s,n.z/f));
+  float e=max(p.y-uHard,0.); f=mix(f,1.,.8*smoothstep(0.,.12,e)); // above uHard sits something stiff: it rides on the soft body
+  p.xz*=f; p.y=(p.y-e)*s+e*mix(1.,s,.3); n=normalize(vec3(n.x/f,n.y/s,n.z/f));
   p+=n*uBody.z*.035*sin(p.y*8.-uBody.w*24.);
   p=uRoot*p; n=normalize(uRoot*n);
   float k=max(p.y,0.)/H; k*=k; p.x+=uLag.x*k; p.y-=uLag.x*uLag.x*k*.5;
@@ -141,7 +142,7 @@ export function createStage(size = 1024) {
     mesh.bones.forEach((b, i) => { const q = s.B[b.name]; buf.piv.set(b.pivot, i * 3); buf.rot.set(q.rot, i * 3); buf.mov.set(q.move, i * 3); buf.sca[i] = q.scale; });
     gl.uniform3fv(U.uPiv, buf.piv); gl.uniform3fv(U.uRot, buf.rot); gl.uniform3fv(U.uMov, buf.mov); gl.uniform1fv(U.uSca, buf.sca);
     gl.uniformMatrix3fv(U.uRoot, false, rootMatrix(s, yaw)); gl.uniform3f(U.uPos, s.x, s.y + (s.bob ?? 0), 0);
-    gl.uniform4f(U.uBody, s.sq, s.height, s.ripple, s.ripT); gl.uniform2f(U.uLag, s.lag[0], 0);
+    gl.uniform4f(U.uBody, s.sq, s.height, s.ripple, s.ripT); gl.uniform2f(U.uLag, s.lag[0], 0); gl.uniform1f(U.uHard, hero.def.hard ?? 9);
     gl.uniform3f(U.uCam, ox, oy, tilt); gl.uniform1f(U.uAlpha, alpha); gl.uniform1f(U.uThru, light === "match" ? 0.06 : 0.34);
     gl.uniform3fv(U.uKey, L.key); gl.uniform3fv(U.uKeyCol, L.keyCol); gl.uniform3fv(U.uSky, L.sky); gl.uniform3fv(U.uGround, L.ground); gl.uniform3fv(U.uRim, L.rim);
     gl.uniform4f(U.uFace, s.eye, s.lid, s.open, s.smile); gl.uniform4f(U.uMood, s.look[0], s.look[1], s.wide, s.light * 0.8);

@@ -25,7 +25,8 @@ export const heroBones = (def) => Object.entries(def.bones).map(([name, b]) => (
 export function buildMesh(def, quality = 1) {
   const parts = heroParts(def), bones = heroBones(def);
   const bi = (name) => { const i = bones.findIndex((b) => b.name === name); if (i < 0) throw new Error(`${def.id}: no bone "${name}"`); return i; };
-  const all = (x, y, z) => { let d = 1e9; for (const p of parts) if (!p.noShade) d = Math.min(d, p.shape(x, y, z)); return d; };
+  // `only`: parts that take turns in one place (the shoes); each shades itself and the body, the body feels the first
+  const near = {}, all = (o = 1) => (near[o] ??= ((list) => (x, y, z) => { let d = 1e9; for (const p of list) d = Math.min(d, p.shape(x, y, z)); return d; })(parts.filter((p) => !p.noShade && (!p.only || p.only === o))));
   const pos = [], nor = [], misc = [], bone = [], idx = [];
   parts.forEach((p, pi) => {
     const m = polygonize(p.shape, (p.cell ?? 0.04) / quality);
@@ -34,7 +35,7 @@ export function buildMesh(def, quality = 1) {
       const [x, y, z] = [m.pos[i], m.pos[i + 1], m.pos[i + 2]];
       const [a, b, c] = [m.nor[i], m.nor[i + 1], m.nor[i + 2]];
       pos.push(x, y, z); nor.push(a, b, c);
-      misc.push(pi, p.noShade ? 1 : openness(all, x, y, z, a, b, c));
+      misc.push(pi, p.noShade ? 1 : openness(all(p.only), x, y, z, a, b, c));
       bone.push(...weights(p, x, y, z));
     }
     for (const i of m.idx) idx.push(base + i);
@@ -129,7 +130,7 @@ function swing(d, to, amount) {
   return n < 1e-4 ? v3() : c.map((v) => (v / n) * Math.atan2(n, d[0] * t[0] + d[1] * t[1] + d[2] * t[2]) * amount);
 }
 
-export const ACTS = { jump: 1.15, shoot: 0.5, hit: 0.75, out: 2.6, win: 2.2, poke: 0.6 };
+export const ACTS = { jump: 1.15, shoot: 0.5, hit: 0.75, out: 2.6, win: 2.2, poke: 0.6, swap: 1.7 };
 const GRAV = 21, JUMP = 7.6;
 
 export function createBody(def, bones, seed = 0) {
@@ -173,7 +174,7 @@ export function createBody(def, bones, seed = 0) {
     // jumps
     if (act === "jump" && s.at < 0.12) s.sqV -= 26 * dt * 4;
     if (act === "jump" && s.at >= 0.12 && s.at - dt < 0.12) { s.vy = JUMP * (feel.jump ?? 1); s.air = true; s.sq = 1.16; s.events.push("hop"); }
-    if (act === "win" && [0.1, 0.95].some((a) => s.at >= a && s.at - dt < a)) { s.vy = 5.6; s.air = true; s.sq = 1.14; s.events.push("hop"); }
+    if (act === "win" && !def.ownWin && [0.1, 0.95].some((a) => s.at >= a && s.at - dt < a)) { s.vy = 5.6; s.air = true; s.sq = 1.14; s.events.push("hop"); }
     if (s.air) {
       s.vy -= GRAV * dt; s.y += s.vy * dt;
       if (s.y <= 0) {
@@ -191,7 +192,7 @@ export function createBody(def, bones, seed = 0) {
     let sqTo = 1 + clamp(s.vy * 0.022, -0.08, 0.16) * (s.air ? 1 : 0);
     if (!s.air) sqTo += Math.sin(s.t * 2.6) * 0.014 * (1 - s.run) + s.run * (hop ? 0.09 : 0.045) * step2;
     s.sqV += ((sqTo - s.sq) * feel.k - s.sqV * feel.c) * dt;
-    s.sq = clamp(s.sq + s.sqV * dt, 0.55, 1.4);
+    s.sq = clamp(s.sq + s.sqV * dt, s.flat ?? 0.55, 1.4);
 
     // the top of the body trails behind the feet
     const lagTo = -s.run * 0.05;
@@ -240,7 +241,7 @@ export function createBody(def, bones, seed = 0) {
     if (act === "win") {
       eye = 1; open = 1; const up = ease(s.at / 0.2) * (1 - ease((s.at - 1.9) / 0.3)), wv = Math.sin(s.at * 15) * 0.25;
       add("armL", 0, 0, (2.0 + wv) * up); if (B.armR) add("armR", ...swing(B.armR.dir, [-0.85, 0.5 + wv, 0.15], up)); // out to the side, clear of the face
-      s.spin = ease((s.at - 0.95) / 0.62) * Math.PI * 2;
+      if (!def.ownWin) s.spin = ease((s.at - 0.95) / 0.62) * Math.PI * 2;
       roll = Math.sin(s.at * 7.5) * 0.08 * up;
     }
     def.pose?.({ s, B, act, at: s.at, u, add, run: s.run, phase: s.phase, t: s.t, dt, ease, hump, set: (o) => { if (o.pitch != null) pitch = o.pitch; if (o.roll != null) roll = o.roll; if (o.bob != null) bob = o.bob; if (o.eye != null) eye = o.eye; if (o.open != null) open = o.open; if (o.smile != null) smile = o.smile; if (o.lid != null) lid = o.lid; } });

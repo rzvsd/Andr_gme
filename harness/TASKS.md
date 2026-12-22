@@ -969,10 +969,11 @@ existing test files only.
 - risk: normal
 - check: `npm test`, both builds; the live landing, privacy and game pages load without errors; a live challenge link opens its card.
 
-## T-320 New main hero: eight mockups, the owner picks one
+## T-320 New main hero: nine mockups, the owner picks one
 - status: waiting for the owner's pick (2026-12-22)
 - depends: none
 - owns: `dev/heroes/`
 - risk: none for the game (nothing in `src/` changes before the pick)
 - check: `dev/heroes/README.md`; page https://claude.ai/artifact/9vMiasYjt7guUiPaA9KbHR; fresh reviewers name all eight right in colour, in the dark and as black shapes; 59 fps or more at 1280x760, 720x760 and 390x760; no sideways scroll, no console errors.
+- added 2026-12-22: the owner loves all eight and asked for one more, "unique, something that makes people get back to the game". Number 9 is Gumbo, a chewing gum with a shoe stuck on its head; a new shoe lands every day. Idea for the game, not built: everybody gets the same shoe that day, win one duel to keep it, missed shoes come round again. No streaks, no countdown, no purchases.
 - next: branch the picked hero into the cast, port it to the game renderer, keep the squishy moves.
