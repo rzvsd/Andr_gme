@@ -1,14 +1,18 @@
 // Challenge a friend: a link that carries one duel and one result. The friend opens it, plays the same map, the
 // same bot creature and rank (and the Daily twist, if it had one) and tries to beat the score. Everything is in
 // the link itself: no server, no account, no name. The part after "#" is never sent to a web server.
+// Two forms: version 1 is a free duel or a Daily, version 2 a level of the ladder (config/levels.js makes the whole
+// level from its number, so the number is enough). Links of version 1 are out there: never change how they are read.
 // Design: harness/design/challenge-friend.md.
 
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
+import { EASE_MAX, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank } from "./levels.js";
 import { ROSTER } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { itemName } from "../ui/itemNames.js";
 
 export const CHALLENGE_VERSION = 1;
+export const LEVEL_CHALLENGE_VERSION = 2;
 export const KILLS_TO_WIN = 3; // first to 3, as every match
 // The public address of the browser game (GitHub Pages, .github/workflows/pages.yml). When empty, the page's own
 // address stands in on the web, and the Android app has no link to send.
@@ -16,21 +20,44 @@ export const CHALLENGE_PAGE = "https://rzvsd.github.io/Andr_gme/play/";
 const HASH_KEY = "c";
 
 // A challenge: { map, botHero, botRank, twist (a DAILY_TWISTS id or null), score: [player, bot], rounds: [bool] }.
+// On a level it also has { level: its number, ease: how much weaker its rivals were, botHeroes: [creature ids] }.
 export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
-  return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", `${c.score[0]}${c.score[1]}`, rounds].join(".");
+  const score = `${c.score[0]}${c.score[1]}`;
+  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, c.ease, c.botHeroes.join("-"), score, rounds].join(".");
+  return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds].join(".");
 }
 
 // Returns a challenge, or null for anything that is not a whole, possible result. A link is typed by people and
 // read by chat apps, so nothing in it is trusted.
 export function decodeChallenge(code) {
   const parts = String(code ?? "").trim().split(".");
-  if (parts.length !== 7 || parts[0] !== String(CHALLENGE_VERSION)) return null;
+  if (parts.length !== 7) return null;
+  if (parts[0] === String(LEVEL_CHALLENGE_VERSION)) return decodeLevel(parts);
+  if (parts[0] !== String(CHALLENGE_VERSION)) return null;
   const [, map, botHero, rankText, twistText, scoreText, roundsText] = parts;
   if (!MAP_IDS.includes(map) || !ROSTER.some((c) => c.id === botHero)) return null;
   if (!/^\d$/.test(rankText) || Number(rankText) >= BOT_RANKS.length) return null;
   const twist = twistText === "x" ? null : twistText;
   if (twist !== null && !Object.hasOwn(DAILY_TWISTS, twist)) return null;
+  const played = decodeResult(scoreText, roundsText);
+  return played && Object.freeze({ map, botHero, botRank: Number(rankText), twist, ...played });
+}
+
+// Another LEVEL_RULES would make another duel from the same number, so such a link is not read.
+function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText]) {
+  if (rules !== String(LEVEL_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
+  if (!/^\d$/.test(easeText) || Number(easeText) > EASE_MAX) return null;
+  const level = easedLevel(Number(levelText), Number(easeText));
+  const botHeroes = heroesText.split("-");
+  if (botHeroes.length !== level.rivals.length || !botHeroes.every((id) => ROSTER.some((c) => c.id === id))) return null;
+  const played = decodeResult(scoreText, roundsText);
+  return played && Object.freeze({
+    level: level.n, ease: level.ease, botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
+  });
+}
+
+function decodeResult(scoreText, roundsText) {
   if (!/^\d\d$/.test(scoreText) || !/^[01]{3,5}$/.test(roundsText)) return null;
   const score = [Number(scoreText[0]), Number(scoreText[1])];
   const rounds = [...roundsText].map((r) => r === "1");
@@ -38,7 +65,7 @@ export function decodeChallenge(code) {
   // First to 3: one side has 3, the other less, the rounds add up, and the last round is the winner's.
   if (Math.max(...score) !== KILLS_TO_WIN || Math.min(...score) >= KILLS_TO_WIN) return null;
   if (won !== score[0] || rounds.length - won !== score[1] || rounds.at(-1) !== score[0] > score[1]) return null;
-  return Object.freeze({ map, botHero, botRank: Number(rankText), twist, score, rounds });
+  return { score, rounds };
 }
 
 // The challenge in a page address ("#c=..."), or null.
@@ -79,11 +106,12 @@ export function goalLine(c) {
   return `BEAT IT: SCORE ${p + 1} OR WIN`;
 }
 
-// "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist).
+// "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist), or "WON 3–1 · LEVEL 12 · TWO RIVALS".
 export function challengeSummary(c) {
-  const won = c.score[0] > c.score[1];
+  const result = `${c.score[0] > c.score[1] ? "WON" : "LOST"} ${dash(c.score)}`;
+  if (c.level) return [result, `LEVEL ${c.level}`, KINDS[levelFor(c.level).kind]].join(" · ");
   return [
-    `${won ? "WON" : "LOST"} ${dash(c.score)}`,
+    result,
     itemName("map", c.map),
     `VS ${BOT_RANKS[c.botRank]} ${itemName("hero", c.botHero)}`,
     c.twist ? DAILY_TWISTS[c.twist].label : null,

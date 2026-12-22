@@ -3,7 +3,12 @@
 
 // The maps (floors, ladders, lockers, crates, lamps, pickups, spawns) live in towerMaps.js.
 
-// revealMs: how long a shot shows the shooter. uses: shots per pickup (the base gun refills).
+// The base rules of a fighter (owner, 2026-12-22). One shot takes one hit point, whatever the weapon. Every weapon spends
+// the same clip; the clip is full again reloadSeconds after the last shot. A fighter copies them to maxHp, maxShots and
+// reloadSeconds, so a level can change one fighter.
+export const FIGHTER = Object.freeze({ hp: 5, shots: 3, reloadSeconds: 3 });
+
+// revealMs: how long a shot shows the shooter. uses: shots per pickup.
 export const WEAPONS = Object.freeze({
   base: { name: "BLASTER", uses: Infinity, revealMs: 300, speed: 22, range: 26, pellets: 1, spread: 0, color: "#c9d3e6" },
   wide: { name: "BOOMER", uses: 2, revealMs: 600, speed: 20, range: 9, pellets: 3, spread: 2.4, color: "#ff9d42" },

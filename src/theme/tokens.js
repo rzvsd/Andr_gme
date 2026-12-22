@@ -202,8 +202,9 @@ export function trackingPx(px) {
   return Math.round((Number(px) || TYPE.t1) * TYPE.trackCaps);
 }
 
-// One frame for every lantern card and one edge for GOLD and GLOW (DDC D-13, D-14).
-export const CARD_COLORS = Object.freeze({ frame: "#d8c9a3", edge: "#e8cf7a" });
+// One frame for every lantern card and one edge for GOLD and GLOW (DDC D-13, D-14). soft: the light in a lit lantern of
+// the level ladder.
+export const CARD_COLORS = Object.freeze({ frame: "#d8c9a3", edge: "#e8cf7a", soft: "rgba(232, 207, 122, 0.24)" });
 
 // "#rrggbb" -> "rgba(r, g, b, a)". Non-hex input is returned unchanged.
 export function withAlpha(hex, alpha) {

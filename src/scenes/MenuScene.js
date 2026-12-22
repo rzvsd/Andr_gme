@@ -1,5 +1,5 @@
 ﻿import {
-  BOT_RANKS, DAILY_TWISTS, GOALS, STARS, dailyFor, dayKey, equip, isUnlocked, loadProgress, openDay, roadProgress,
+  BOT_RANKS, DAILY_TWISTS, GOALS, STARS, dailyFor, dayKey, equip, isUnlocked, loadProgress, nextLevel, openDay, roadProgress,
   roadStep, saveProgress, shareText,
 } from "../config/progress.js";
 import { getSettings } from "../config/settings.js";
@@ -14,17 +14,20 @@ import { itemsOf } from "./LockerScene.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengePage, goalLine, withDailyLink } from "../config/challenge.js";
+import { KINDS, levelFor, playPayload, playsLevel } from "../config/levels.js";
 import { Capacitor } from "@capacitor/core";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, SPACE, STAR_R, TYPE, colX, span } from "../theme/tokens.js";
 
 // Home, option 2 "Corner PLAY" (harness/DESIGN-DIRECTION.md 5.1). Left: the fighter on its stage (tap: the creature screen).
-// Right: the Star Road line, today's goals, the map chips, then the Daily Duel and PLAY on the bottom line.
-// One tap on PLAY from a cold start starts a match. Nothing opens by itself, except the card of a friend's challenge
+// Right: the Star Road line, today's goals, what PLAY starts, then the Daily Duel and PLAY on the bottom line.
+// PLAY starts the next level of the ladder; LEVELS opens the ladder. A tap on a map chip makes PLAY a free duel on that
+// map. One tap on PLAY from a cold start starts a match. Nothing opens by itself, except the card of a friend's challenge
 // when the game was opened from a challenge link (main.js puts it in game.challenge).
 
 const RIGHT = { x: colX(5), width: span(7) }; // 388..840
 const CHECK_R = 7;
 const TILE_CHECK_R = 8; // the check before the Daily result
+const MAP_CHIP_W = 84;
 const PAD = SPACE.s4; // kit padding inside the plate and the tile
 // Daily tile text rows (centres, from the tile top): title, second line, third line, the lock line.
 const TILE_ROWS = Object.freeze({ title: 28, second: 54, third: 72, lock: 63 });
@@ -39,7 +42,7 @@ const FIGHTER_RIG = Math.floor(((FEET_Y - GRID.bandBottom) * HERO_RIG_HEIGHT_UNI
 export function buildMenuLayout() {
   const bottomLine = GRID.bottom - HIT.hero; // 296: Daily and PLAY
   const chipY = bottomLine - GRID.row - HIT.touch; // 228
-  const chipW = (RIGHT.width - (MAP_IDS.length - 1) * HIT.touchGap) / MAP_IDS.length; // 144 for three maps
+  const mapsX = RIGHT.x + RIGHT.width - MAP_IDS.length * MAP_CHIP_W - (MAP_IDS.length - 1) * HIT.touchGap;
   const stage = rect(colX(0), GRID.top, span(5), GRID.bottom - GRID.top);
   return {
     wordmark: { x: GRID.left, y: 40 },
@@ -56,7 +59,8 @@ export function buildMenuLayout() {
     prize: { x: RIGHT.x + RIGHT.width - PAD - 22, y: 110, r: 22 }, // the picture of the next unlock, at the end of the road
     today: { x: RIGHT.x + PAD, y: 146, width: RIGHT.width - PAD * 2 },
     goals: { checkX: RIGHT.x + PAD + CHECK_R, labelX: RIGHT.x + PAD + 22, rightX: RIGHT.x + RIGHT.width - PAD, ys: [166, 184, 202] },
-    maps: MAP_IDS.map((id, i) => ({ id, rect: rect(RIGHT.x + i * (chipW + HIT.touchGap), chipY, chipW, HIT.touch) })),
+    levels: rect(RIGHT.x, chipY, mapsX - HIT.touchGap - RIGHT.x, HIT.touch),
+    maps: MAP_IDS.map((id, i) => ({ id, rect: rect(mapsX + i * (MAP_CHIP_W + HIT.touchGap), chipY, MAP_CHIP_W, HIT.touch) })),
     daily: rect(colX(5), bottomLine, span(3), HIT.hero),
     play: rect(colX(8), bottomLine, span(4), HIT.hero),
   };
@@ -122,12 +126,13 @@ export class MenuScene extends ScreenBase {
     game.challenge = null; // offered once; the link opens it again
     const [p, b] = c.score;
     const bot = `${sentence(BOT_RANKS[c.botRank])} ${sentence(itemName("hero", c.botHero))}`;
+    const rivals = c.botHeroes?.map((id) => sentence(itemName("hero", id))).join(" and ");
     this.openDialog({
       title: "A FRIEND'S CHALLENGE",
       lines: [
-        { text: `They ${p > b ? "won" : "lost"} ${p}\u2013${b} on ${sentence(itemName("map", c.map))}.` },
+        { text: `They ${p > b ? "won" : "lost"} ${p}\u2013${b} on ${c.level ? `level ${c.level}` : sentence(itemName("map", c.map))}.` },
         // Three lines fit above the buttons: the bot and the twist share one.
-        { text: c.twist ? `${bot} bot, ${DAILY_TWISTS[c.twist].label.toLowerCase()}.` : `Same bot: ${bot}.`, color: COLORS.muted },
+        { text: c.level ? `${sentence(itemName("map", c.map))}, against ${rivals}.` : c.twist ? `${bot} bot, ${DAILY_TWISTS[c.twist].label.toLowerCase()}.` : `Same bot: ${bot}.`, color: COLORS.muted },
         { text: `${sentence(goalLine(c))}.` },
       ],
       buttons: [
@@ -166,6 +171,7 @@ export class MenuScene extends ScreenBase {
     this.controls = [
       { id: "settings", touch: box.settings.touch, visual: box.settings.visual, onPress: (g) => g?.switchScene?.("settings") },
       { id: "stage", touch: box.stage, visual: box.plate, onPress: (g) => g?.switchScene?.("locker") },
+      { id: "levels", kind: "chip", touch: box.levels, onPress: (g) => this.openLevels(g) },
       ...box.maps.map((m) => ({
         id: `map:${m.id}`,
         kind: "chip",
@@ -178,6 +184,7 @@ export class MenuScene extends ScreenBase {
       { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.startMatch(g, false) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
+    this.level = playsLevel(p) ? levelFor(playPayload(p).level) : null; // what PLAY starts; null: a free duel
     // The look changes only with the progress, which is reloaded here (the map pick does not touch it).
     const lookId = heroLookId(p.equipped.hero, p.equipped.hat, p.equipped.palette);
     const heroes = itemsOf("hero");
@@ -194,7 +201,13 @@ export class MenuScene extends ScreenBase {
 
   pickMap(id) {
     if (!isUnlocked(this.progress, "map", id)) return;
-    this.progress = saveProgress(equip(this.progress, "map", id));
+    this.progress = saveProgress({ ...equip(this.progress, "map", id), playMode: "duel" });
+    this.buildControls();
+  }
+
+  openLevels(game) {
+    this.progress = saveProgress({ ...this.progress, playMode: "levels" });
+    game?.switchScene?.("levels");
   }
 
   pressDaily(game) {
@@ -233,7 +246,7 @@ export class MenuScene extends ScreenBase {
 
   startMatch(game, daily) {
     if (!game) return;
-    game.switchScene("versus", { daily, map: this.progress.equipped.map, botRank: this.progress.botRank });
+    game.switchScene("versus", daily ? { daily } : playPayload(this.progress));
   }
 
   update(dt) {
@@ -251,7 +264,7 @@ export class MenuScene extends ScreenBase {
     const quiet = calm();
     const c = (id) => this.byId.get(id);
     this.px = this.transform.scale * (Number(game?.dpr) || 1);
-    this.beginScreen(ctx, { map: p.equipped.map, stage: LEDGE, ahead: true });
+    this.beginScreen(ctx, { map: this.level?.map ?? p.equipped.map, stage: LEDGE, ahead: true });
 
     // Top band: the wordmark, the days played, SETTINGS.
     this.kitLabel(ctx, "BLIND DUEL", box.wordmark.x, box.wordmark.y, { size: TYPE.d1, role: "display" });
@@ -281,14 +294,17 @@ export class MenuScene extends ScreenBase {
     glass(ctx, box.info, { stroke: COLORS.line, radius: RADII.panel });
     this.drawRoad(ctx, p, now, quiet);
     this.drawGoals(ctx, p, now, quiet);
+    const next = levelFor(nextLevel(p));
+    this.chip(ctx, c("levels"), "LEVELS", { selected: Boolean(this.level), picture: this.mapCard(next.map, box.levels) });
     for (const m of box.maps) {
       const step = roadStep({ kind: "map", id: m.id });
-      this.chip(ctx, c(`map:${m.id}`), itemName("map", m.id), { selected: p.equipped.map === m.id, lockAt: step?.stars, picture: this.mapCard(m.id, m.rect) });
+      this.chip(ctx, c(`map:${m.id}`), itemName("map", m.id), { selected: !this.level && p.equipped.map === m.id, lockAt: step?.stars, picture: this.mapCard(m.id, m.rect) });
     }
     this.tile(ctx, c("daily"), (r) => this.drawDaily(ctx, r, p));
     // Until the tutorial is done (first duel, or REPLAY TUTORIAL), the next PLAY is the tutorial at ROOKIE.
     const rank = p.tutorialDone ? (BOT_RANKS[p.botRank] ?? BOT_RANKS[0]) : BOT_RANKS[0];
-    this.primary(ctx, c("play"), "PLAY", { sub: p.matches < 3 || !p.tutorialDone ? `${rank} · FIRST TO 3` : `VS ${rank}`, hero: true });
+    const sub = this.level ? `LEVEL ${this.level.n} · ${KINDS[this.level.kind]}` : p.matches < 3 || !p.tutorialDone ? `${rank} · FIRST TO 3` : `VS ${rank}`;
+    this.primary(ctx, c("play"), "PLAY", { sub, hero: true });
     ctx.restore();
 
     this.dialog(ctx);

@@ -1,0 +1,184 @@
+// The level ladder: level 1, 2, 3, ... with no end. No level is written by hand: `levelFor(n)` makes level n from the
+// rules below, and the same number gives the same level on every phone. So a challenge link needs only the number, and
+// a save needs only the best result of each level beaten. Design: harness/design/level-ladder.md.
+//
+// Ten levels are one chapter. Each level changes one thing, and its `kind` says which one: a new map, better arms, a
+// stronger rival, more arms, two rivals, an old map again with more arms or two rivals, and a champion at the end.
+// Changing a rule here, a made map (tower/mapMaker.js), a weapon mark (tower/towerData.js) or a rival's skill
+// (tower/botRanks.js) changes levels that people have shared: raise LEVEL_RULES then.
+
+import { FIGHTER, MARK_MAX, weaponName } from "../tower/towerData.js";
+import { POWER_MAX } from "../tower/botRanks.js";
+import { MAP_IDS, getMap } from "../tower/towerMaps.js";
+import { ROSTER, creatureId } from "../hero/roster.js";
+import { createDice, hashString } from "../utils/seeded.js";
+import { BOT_RANKS, levelEase, nextLevel } from "./progress.js";
+
+export const LEVEL_RULES = 1;
+export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
+export const CHAPTER = 10;
+
+export const KINDS = Object.freeze({
+  map: "NEW MAP",
+  arms: "BETTER ARMS",
+  rival: "STRONGER RIVAL",
+  more: "MORE ARMS",
+  duo: "TWO RIVALS",
+  backArms: "MORE ARMS",
+  backDuo: "TWO RIVALS",
+  champion: "CHAMPION",
+});
+
+// The first chapter shows every kind once, in a fixed order. The next ones shuffle the middle.
+const FIRST_CHAPTER = ["map", "arms", "rival", "map", "more", "duo", "backArms", "map", "backDuo", "champion"];
+const FIRST_MAPS = [0, 0, 0, 1, 1, 1, 0, 2, 1, 2];
+
+// Arms come in this order, two with each BETTER ARMS level; the first two are there from level 1. Later the same levels
+// raise marks, two at a time, round and round this list up to mark V.
+const ARMS_ORDER = ["quiet", "wide", "bouncer", "twin", "flare", "popper", "punch", "trap", "lance", "plumb", "firefly"];
+const POINTS_MAX = ARMS_ORDER.length * (MARK_MAX - 1);
+
+// Every loss on the same level takes this much from its rivals, up to EASE_MAX times, until the level is beaten.
+const EASE_STEP = 0.35;
+export const EASE_MAX = 6;
+
+const known = (better) => Math.min(ARMS_ORDER.length, 2 + 2 * better);
+const points = (better) => Math.min(POINTS_MAX, Math.max(0, 2 + 2 * better - ARMS_ORDER.length)); // marks raised so far
+function markOf(id, better) {
+  const i = ARMS_ORDER.indexOf(id), p = points(better);
+  return p > i ? 2 + Math.floor((p - 1 - i) / ARMS_ORDER.length) : 1;
+}
+
+const diceFor = (what, n) => createDice(hashString(`level:${LEVEL_RULES}:${what}:${n}`));
+
+// The kinds of one chapter: a new map first, the champion last, and never the same name twice in a row.
+function chapterKinds(chapter) {
+  if (chapter === 0) return FIRST_CHAPTER;
+  const d = diceFor("chapter", chapter);
+  for (;;) {
+    const kinds = ["map", ...d.shuffle(FIRST_CHAPTER.slice(1, -1)), "champion"];
+    if (kinds.every((kind, i) => i === 0 || KINDS[kind] !== KINDS[kinds[i - 1]])) return kinds;
+  }
+}
+
+// A map number: 0..2 the hand-made maps, from 3 the made ones.
+export const mapIdOf = (index) => MAP_IDS[index] ?? `m${index}`;
+
+// The map of a level. Each chapter brings three new maps; a level stays on the newest one, or goes back to an old one.
+function mapIndex(chapter, at, kinds, d) {
+  if (chapter === 0) return FIRST_MAPS[at];
+  const newest = chapter * 3 + kinds.slice(0, at + 1).filter((kind) => kind === "map").length - 1;
+  if (!kinds[at].startsWith("back")) return newest;
+  // Half of the time one of the three first maps, else one of the last three chapters.
+  return d.chance(0.5) ? d.int(0, 2) : d.int(Math.max(0, chapter * 3 - 9), chapter * 3 - 1);
+}
+
+// How strong the rivals are: fast at first, then slower and slower, and never past POWER_MAX. A new map is a
+// breather: the player has to learn it. Two rivals are weaker, one by one, than a single one.
+const KIND_POWER = { map: -0.5, rival: 0.7, duo: -1.6, backDuo: -1.6, champion: 0.3 };
+const powerOf = (n, kind) => Math.max(0, (POWER_MAX * n) / (n + 60) + (KIND_POWER[kind] ?? 0));
+
+// Hearts of a champion above the ones everybody has.
+const extraHearts = (chapter) => (chapter >= 10 ? 3 : chapter >= 3 ? 2 : 1);
+
+function makeLevel(n) {
+  const chapter = Math.floor((n - 1) / CHAPTER);
+  const at = (n - 1) % CHAPTER;
+  const kinds = chapterKinds(chapter);
+  const kind = kinds[at];
+  const d = diceFor("level", n);
+  const index = mapIndex(chapter, at, kinds, d);
+
+  const before = chapter + (kinds.indexOf("arms") < at ? 1 : 0); // BETTER ARMS levels before this one
+  const better = before + (kind === "arms" ? 1 : 0);
+  const fresh = ARMS_ORDER.slice(known(before), known(better)); // weapons never seen before
+  const raised = ARMS_ORDER.filter((id) => markOf(id, better) > markOf(id, before));
+  const news = [...fresh, ...raised];
+  // When every weapon has its last mark, a BETTER ARMS level is about one of them.
+  const only = kind === "arms" && !news.length ? d.pick(ARMS_ORDER) : null;
+
+  const plenty = kind === "more" || kind === "backArms";
+  const spots = Math.min(8, Math.min(6, 2 + chapter) + (plenty ? 2 : 0) + (kinds.indexOf("more") < at ? 1 : 0) + (kind === "arms" ? 1 : 0));
+  const others = d.shuffle(ARMS_ORDER.slice(0, known(better)).filter((id) => !news.includes(id)));
+  const arms = only ? [only] : [...news, ...others].slice(0, spots);
+  const marks = Object.fromEntries(arms.map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
+
+  const two = kind === "duo" || kind === "backDuo";
+  const power = powerOf(n, kind);
+  const rival = { power, hp: FIGHTER.hp + (kind === "champion" ? extraHearts(chapter) : 0) };
+  return Object.freeze({
+    n, ease: 0, chapter, kind, map: mapIdOf(index), arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
+    rivals: two ? [rival, rival] : [rival],
+    creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
+  });
+}
+
+const cache = new Map();
+const CACHE_MAX = 200;
+
+export const isLevel = (n) => Number.isInteger(n) && n >= 1 && n <= LEVEL_MAX;
+
+export function levelFor(n) {
+  if (!cache.has(n)) {
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(n, makeLevel(n));
+  }
+  return cache.get(n);
+}
+
+// The level as a player who lost `losses` times on it gets it: the same, with rivals a little weaker.
+export function easedLevel(n, ease = 0) {
+  const level = levelFor(n);
+  const steps = Math.min(EASE_MAX, Math.max(0, ease));
+  if (!steps) return level;
+  return Object.freeze({ ...level, ease: steps, rivals: level.rivals.map((r) => ({ ...r, power: Math.max(0, r.power - steps * EASE_STEP) })) });
+}
+
+// The creatures of the rivals: never the player's own, never the same twice.
+export const rivalCreatures = (level, playerHero) =>
+  level.creatures.filter((id) => id !== creatureId(playerHero)).slice(0, level.rivals.length);
+
+// The rank of a level's rivals in BOT_RANKS.
+export const levelRank = (level) => Math.min(BOT_RANKS.length - 1, Math.floor(level.rivals[0].power));
+
+// ---------- words ----------
+const ROMAN = ["", " II", " III", " IV", " V"];
+// The rank name of a power: ROOKIE .. LEGEND, then LEGEND II and on.
+export function powerName(power) {
+  const top = BOT_RANKS.length - 1;
+  const p = Math.floor(power + 1e-9);
+  return p <= top ? BOT_RANKS[p] : `${BOT_RANKS[top]}${ROMAN[Math.min(ROMAN.length - 1, p - top)]}`;
+}
+
+// What is new in a level, in a few words, to go with the name of its kind.
+export function levelNews(level) {
+  const { kind, news, only, marks, arms, rivals } = level;
+  const map = getMap(level.map).name;
+  if (kind === "arms") return only ? `ONLY ${weaponName(only, marks[only])}` : news.map((id) => weaponName(id, marks[id])).join(" · ");
+  if (kind === "rival") return powerName(rivals[0].power);
+  if (kind === "more") return `${arms.length} WEAPONS`;
+  if (kind === "backArms") return `BACK TO ${map} · ${arms.length} WEAPONS`;
+  if (kind === "backDuo") return `BACK TO ${map}`;
+  if (kind === "duo") return `2 X ${powerName(rivals[0].power)}`;
+  if (kind === "champion") return `${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS`;
+  return map;
+}
+
+// The rest of the setup, in the same way: the map and who waits there, when the line above does not name them.
+export function levelSetup(level) {
+  const news = levelNews(level);
+  const map = getMap(level.map).name;
+  const rival = powerName(level.rivals[0].power);
+  return [
+    news.includes(map) ? "" : map,
+    news.includes(rival) ? "" : `VS ${level.rivals.length > 1 ? `${level.rivals.length} X ` : ""}${rival}`,
+  ].filter(Boolean).join(" · ");
+}
+
+// ---------- what PLAY starts ----------
+// The payload of the match scene for PLAY on Home and in the Locker: the next level, or a free duel. A replayed
+// tutorial (Settings) is a free duel.
+export const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || p.matches === 0);
+export const playPayload = (p) => (playsLevel(p) ? { level: nextLevel(p) } : { daily: false, map: p.equipped.map, botRank: p.botRank });
+// The level as this player gets it now.
+export const levelForPlayer = (p, n) => easedLevel(n, levelEase(p, n));

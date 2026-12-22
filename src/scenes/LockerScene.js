@@ -1,4 +1,5 @@
 import { FREE, ROAD, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp } from "../config/progress.js";
+import { playPayload } from "../config/levels.js";
 import { HATS, PALETTES } from "../hero/cosmetics.js";
 import { cardProgress, makeCards } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
@@ -136,8 +137,7 @@ export class LockerScene extends ScreenBase {
 
   // A match with the creature in use, also while a locked one is shown: PLAY names it.
   startMatch(game) {
-    const p = this.progress;
-    game?.switchScene?.("versus", { daily: false, map: p.equipped.map, botRank: p.botRank });
+    game?.switchScene?.("versus", playPayload(this.progress));
   }
 
   // A tab opens on the page of the item in use.
