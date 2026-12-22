@@ -1,11 +1,11 @@
-// Replay recorder: keeps the last few seconds of a round (both fighters and every shot in flight) so the match
+// Replay recorder: keeps the last few seconds of a round (every fighter and every shot in flight) so the match
 // can play them again with the lights on after a knockout. Plain data, no Three.js: the world applies frames.
 // The frames are made once and used again in a ring, so a recorded tick makes no garbage (DDC 8.1 item 5).
 
 import { FIXED_UPS } from "../config/constants.js";
 
 export const REPLAY_SECONDS = 4;
-export const SHOTS_MAX = 24; // more than two fighters can have in flight at their fire rate and shot ranges
+export const SHOTS_MAX = 36; // more than three fighters can have in flight at their fire rate and shot ranges
 export const SHOT_SIZE = 6; // x, y, color, stretch, radius, id (one shot has the same id in every frame)
 
 // The columns of a fighter row. `tilt` is the knockout tilt of an old rig; the lantern motion tips its rig itself.
@@ -23,7 +23,7 @@ export function writeRow(row, f, tilt) {
   row[ROW.onGround] = f.onGround ? 1 : 0;
   row[ROW.climbing] = f.climbing ? 1 : 0;
   row[ROW.ko] = f.ko > 0 ? 1 : 0;
-  row[ROW.locker] = f.locker ? 1 : 0;
+  row[ROW.locker] = f.locker || f.out ? 1 : 0; // out: a rival of a level that is down and gone, not drawn either
   row[ROW.reveal] = Math.max(0, f.reveal);
   row[ROW.hitDir] = f.hitDir;
   row[ROW.ev] = f.ev;
@@ -59,10 +59,10 @@ export function addShot(frame, x, y, color, stretch, radius, id) {
   frame.shotCount += 1;
 }
 
-export function createRecorder(seconds = REPLAY_SECONDS) {
+export function createRecorder(seconds = REPLAY_SECONDS, fighters = 2) {
   // extra: the map surprise state (mapEvents.replayState(), small plain data or null)
   const ring = Array.from({ length: Math.ceil(seconds * FIXED_UPS) + 2 }, () => ({
-    dt: 0, fighters: [new Float32Array(ROW_SIZE), new Float32Array(ROW_SIZE)],
+    dt: 0, fighters: Array.from({ length: fighters }, () => new Float32Array(ROW_SIZE)),
     shots: new Float32Array(SHOTS_MAX * SHOT_SIZE), shotCount: 0, extra: null,
   }));
   let start = 0; // the oldest frame
@@ -72,7 +72,7 @@ export function createRecorder(seconds = REPLAY_SECONDS) {
     clear() {
       start = count = span = 0;
     },
-    // The frame of a new tick, for the caller to fill: both fighter rows, the shots (addShot) and `extra`.
+    // The frame of a new tick, for the caller to fill: the fighter rows, the shots (addShot) and `extra`.
     push(dt) {
       span += dt;
       while (count > 0 && (count === ring.length || span - ring[start].dt >= seconds)) {
