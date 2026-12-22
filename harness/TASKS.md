@@ -968,3 +968,11 @@ existing test files only.
 - owns: `.github/workflows/pages.yml`, `site/public/`, `site/index.html`, `vite.site.config.js`, `src/config/challenge.js`, `docs/PRIVACY.md`, `docs/STORE.md`
 - risk: normal
 - check: `npm test`, both builds; the live landing, privacy and game pages load without errors; a live challenge link opens its card.
+
+## T-320 New main hero: eight mockups, the owner picks one
+- status: waiting for the owner's pick (2026-12-22)
+- depends: none
+- owns: `dev/heroes/`
+- risk: none for the game (nothing in `src/` changes before the pick)
+- check: `dev/heroes/README.md`; page https://claude.ai/artifact/9vMiasYjt7guUiPaA9KbHR; fresh reviewers name all eight right in colour, in the dark and as black shapes; 59 fps or more at 1280x760, 720x760 and 390x760; no sideways scroll, no console errors.
+- next: branch the picked hero into the cast, port it to the game renderer, keep the squishy moves.
