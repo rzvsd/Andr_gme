@@ -963,7 +963,7 @@ existing test files only.
 - check: brief `harness/design/challenge-friend.md`; `npm test`, build, lint 0; browser at 844x390: link opens the card, PLAY plays spire vs Stalker Fizz with flare night, Result shows the verdict, CHALLENGE shares a valid link back.
 
 ## T-301 Put the landing page and browser game online
-- status: doing (live check open, `harness/evidence/T-301/report.md`)
+- status: done (2026-12-22, `harness/evidence/T-301/report.md`); phone run open
 - depends: T-300, T-310
 - owns: `.github/workflows/pages.yml`, `site/public/`, `site/index.html`, `vite.site.config.js`, `src/config/challenge.js`, `docs/PRIVACY.md`, `docs/STORE.md`
 - risk: normal
