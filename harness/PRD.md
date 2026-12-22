@@ -269,7 +269,7 @@ free to make it production ready". Brief: `harness/design/dot-family.md`. Ids A-
 
 | Id | Check | How | Status |
 |---|---|---|---|
-| A-340 | Eight heroes, each named right from its picture by people who never saw them | blind test, `harness/evidence/T-340/report.md` | pass (T-340) |
+| A-340 | Eight heroes, each named right from its picture by people who never saw them | blind test, `harness/evidence/T-340/report.md` | seven of eight; Gulp, the black hole, is a guess (T-340) |
 | A-341 | An old save keeps its heroes, wins, stars and unlocks; an old link still opens | `tests/progress.test.js`, browser run with an old save | pass (T-340) |
 | A-342 | A player can put, move, grow and take off toys, change colour and design, and sees it in the menu, the match, the result and on the cards | browser runs with pictures | pass (T-340), phone run open |
 | A-343 | Looks never change the match | seeded test in `tests/towerMaps.test.js` | pass (T-340) |
