@@ -27,26 +27,28 @@ Bullet Dodge Arena uses a **custom HTML5 Canvas engine** with an Entity-Componen
 ## The game build today (updated in T-216, 2026-12-22)
 
 The game no longer follows the first ECS design (see the history part below). `src/main.js` registers five scenes on one
-`Game` (fixed 60 Hz update, a draw between two ticks). Every fighter is a lantern creature. The usage map of the game
+`Game` (fixed 60 Hz update, a draw between two ticks). Every fighter is a hero of the Dot family. The usage map of the game
 build is `harness/evidence/T-216/usage-map.md`: 51 modules, each one used.
 
 ```
 main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   |
-  +-- scenes/MenuScene.js        Home: the player's creature, PLAY, map and rank
+  +-- scenes/MenuScene.js        Home: the player's hero, PLAY, map and rank
   +-- scenes/TowerScene.js       the match ("versus"): rules, HUD, input, pause
   |     +-- tower/towerWorld.js  arena, fighter state, weapons, bot, replay (WebGL, own canvas)
-  |           +-- tower/fighterView.js   one creature rig per fighter (hero/lantern)
+  |           +-- tower/fighterView.js   one hero rig per fighter (hero/dots)
   |           +-- tower/movement.js, lamps.js, lightPool.js, mapThemes.js, mapArms.js, mapEvents.js, eggs.js,
   |               towerMaps.js, mapMaker.js (maps from a number), levelArms.js, towerData.js, botRanks.js, towerReplay.js
   +-- scenes/LevelsScene.js      the level ladder: path, one level's panel, PLAY
   +-- scenes/GameOverScene.js    Result: stars, road, the card moment
-  +-- scenes/LockerScene.js      creatures, caps, paints, the glow-up switch
+  +-- scenes/LockerScene.js      heroes, toys, colours, designs, the night lights switch
   +-- scenes/LanternBookScene.js every card, on shelves
   |
-  +-- hero/lantern/*      the creatures: data (creatures.js), rig (buildLantern.js), motion, voices, cards, glow-ups
-  +-- hero/roster.js, hero/cosmetics.js   the cast and the caps and paints
-  +-- scenes/versus/versusHeroLayer.js    Three.js creatures on #hero-canvas for the 2D screens
+  +-- hero/dots/*         the Dot family: one file per hero (family/), rig (buildDot.js), motion, paint (one shader per hero),
+  |                       the world a player builds (world.js, things.js), weapon models (arms.js), baked meshes (scripts/bake-dots.mjs)
+  +-- hero/lantern/*      what all heroes share: cards, night lights (glowups.js), voices, the state of a rig (rigState.js), rules
+  +-- hero/roster.js, hero/cosmetics.js   the cast with the old ids, and the old caps and paints for old saves
+  +-- scenes/versus/versusHeroLayer.js    Three.js heroes on #hero-canvas for the 2D screens
   +-- ui/uiKit.js, ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
   +-- config/levels.js (level n from rules: map, arms, rivals, words), config/challenge.js (links)
   +-- config/progress.js (save v2), config/settings.js, theme/tokens.js, theme/fonts.js
@@ -58,7 +60,7 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
 MENU --PLAY--> VERSUS (TowerScene) --match end--> GAME_OVER --REMATCH--> VERSUS
   |                 | pause overlay inside the scene       |--card--> BOOK
   +--LEVELS--> LEVELS --PLAY--> VERSUS                     |--NEXT LEVEL--> VERSUS
-  +--LOCKER--> LOCKER --LANTERN BOOK--> BOOK               +--MENU--> MENU
+  +--LOCKER--> LOCKER --STAR BOOK--> BOOK                  +--MENU--> MENU
 Android Back (platform/back.js): in a match it pauses, on Home it puts the app away, in the book it closes the
 open card or goes back, anywhere else it goes Home.
 ```
@@ -66,7 +68,7 @@ open card or goes back, anywhere else it goes Home.
 ### Rules that hold the build together
 - Scene contract: `onEnter`, `onExit`, `update(dt, game)`, `render(ctx, alpha, game)`, `onResize`.
 - The world owns fighter state and rules. `fighterView.js` only draws: the world sets the `ev` bits of a fighter in a
-  step and calls `endStep`; the view never writes back. Looks (caps, paints, the glow-up) never change gameplay
+  step and calls `endStep`; the view never writes back. Looks (toys, colours, designs, night lights) never change gameplay
   numbers; a seeded test in `tests/towerMaps.test.js` compares the states.
 - The save is read by scenes, never in a game tick. TowerScene passes `glowUp` to `createTowerWorld` once.
 - One light set per hero layer preset; the match has a fixed light pool (5 point lights).

@@ -1,6 +1,6 @@
 // Cosmetic layers that sit on top of a body. Nothing here may touch physics: hats change the look, not the hitbox.
-// On a lantern creature a hat is a small cap and a palette recolours the body only (DDC 6.8). The hero lab merges them
-// into an old fighter's def itself (heroLab.js).
+// The game has toys and planet colours now (dots/world.js); these are for old saves, whose caps become toys, and for the
+// old fighters of the hero lab (heroLab.js).
 
 const hats = {
   bucket: {

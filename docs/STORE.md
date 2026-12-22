@@ -22,34 +22,36 @@ A shootout in the dark. Every shot lights the room and gives you away.
 **Full description (4000 max):**
 The lights go out. Your rival is somewhere in the building.
 
-Blind Duel is a one-on-one shootout in the dark. You can't see the other creature, only the clues it leaves:
+Blind Duel is a one-on-one shootout in the dark. You can't see your rival, only the clues it leaves:
 ripples from its footsteps, the thud of a landing, the flash of a shot. Every shot you fire gives you away too.
 Listen, sneak, hide in a locker, then strike.
 
 • Quick duels: first to 3 knockouts, about two minutes a match.
-• Meet the Lantern Folk: eight small creatures that make their own light. None is stronger than another.
+• Meet Dot, a small planet, and its family: a meteor, a comet, a ringed planet, a star, a moon, a sun and a black hole. None is stronger than another.
+• Build a world on your hero: houses, trees, rockets, a volcano. Move them, make them grow, and your rival sees them.
+• Levels that never end: new maps, new weapons, stronger rivals, two rivals at once.
 • Watch the replay: after every knockout the lights come on and you see what really happened.
 • Three maps with their own surprise: open the sprinklers in Tower, set off the fireworks in Depot, ring the bell in Spire.
 • Pick up a weapon: a flare that lights the room, a quiet shot, a snare and more.
 • The Daily Duel: one new challenge every day, the same for every player.
-• Win stars and earn cards, maps, caps and colours by playing. Losing earns stars too.
+• Win stars and earn heroes, toys, colours, maps and cards by playing. Losing earns stars too.
 • The rival gets better as you win, from Rookie to Legend.
 • No ads. No purchases. No account. Works offline.
 
 You play against the computer.
 
-## Graphics (all in `docs/store/`, made 2026-12-22 from the current game)
+## Graphics (all in `docs/store/`, pictures made 2026-12-23 from the current game; **the video is older and still shows the old heroes: do not upload it, record a new one first**)
 | Play Console field | File | Size | Alt text |
 |---|---|---|---|
-| App icon | `icon-512.png` | 512x512 PNG | Bonkle, a light bulb creature, in front of a big orange moon |
-| Feature graphic | `feature-1024x500.png` | 1024x500 PNG, no transparency | Blind Duel: a light bulb creature and a candle creature face each other at night |
-| Phone screenshot 1 | `1-every-shot.jpg` | 1920x1080 | Two creatures in a dark tower, lit by the flash of a shot |
-| Phone screenshot 2 | `2-pick-your-creature.jpg` | 1920x1080 | The creature screen with all eight Lantern Folk |
-| Phone screenshot 3 | `3-flare.jpg` | 1920x1080 | A flare lights the clock tower and the player scores |
-| Phone screenshot 4 | `4-fireworks.jpg` | 1920x1080 | Fireworks light the warehouse as the player scores |
-| Phone screenshot 5 | `5-replay.jpg` | 1920x1080 | The replay with the lights on shows both creatures |
-| Phone screenshot 6 | `6-three-maps.jpg` | 1920x1080 | The home screen with the three maps |
-| Phone screenshot 7 | `7-stars-and-cards.jpg` | 1920x1080 | The win screen with a new gold card |
+| App icon | `icon-512.png` | 512x512 PNG | Dot, a small planet with a house and a tree on its head, in front of a big orange moon |
+| Feature graphic | `feature-1024x500.png` | 1024x500 PNG, no transparency | Blind Duel: Dot, a small planet with a house on its head, faces Clunk, a green meteor, at night |
+| Phone screenshot 1 | `1-every-shot.jpg` | 1920x1080 | Dot jumps over Zip, a comet, in the dark tower |
+| Phone screenshot 2 | `2-pick-your-hero.jpg` | 1920x1080 | The hero screen with all eight heroes |
+| Phone screenshot 3 | `3-build-a-world.jpg` | 1920x1080 | Dot with a house, a tree, a rocket and a windmill, and the toys to choose from |
+| Phone screenshot 4 | `4-fireworks.jpg` | 1920x1080 | Fireworks light the warehouse and show Clunk and Gulp |
+| Phone screenshot 5 | `5-replay.jpg` | 1920x1080 | The replay with the lights on shows Dot and Zip |
+| Phone screenshot 6 | `6-endless-levels.jpg` | 1920x1080 | The road of levels, with level 33 open |
+| Phone screenshot 7 | `7-stars-and-cards.jpg` | 1920x1080 | The win screen with Dot and a new gold card |
 | Preview video | `promo.mp4` | 1920x1080, 26 s, game sound | - |
 
 - The video goes on YouTube first (public or unlisted, ads off, no age limit). Then paste the YouTube link in Play Console.

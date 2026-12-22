@@ -460,7 +460,7 @@ export async function liveFighter(browser, helper, opts) {
     const d = new Date();
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     localStorage.setItem(`${P}progress_v1`, JSON.stringify({
-      version: 1, stars: 12, matches: 4, wins: 2, tutorialDone: true, unlocked: ["hat:beanie", "palette:mint"], seen: ["hat:beanie", "palette:mint"],
+      version: 1, stars: 12, matches: 4, wins: 2, tutorialDone: true, unlocked: ["thing:moon", "palette:mint"], seen: ["thing:moon", "palette:mint"],
       daily: { day, played: true, won: true, score: [3, 1], rounds: [true, false, true, true] },
     }));
     if (reduce) localStorage.setItem(`${P}settings`, JSON.stringify({ reduceFlashing: true }));

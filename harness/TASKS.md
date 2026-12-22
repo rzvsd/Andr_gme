@@ -994,3 +994,11 @@ existing test files only.
 - proves: A-330..A-335
 - check: brief `harness/design/level-ladder.md`; `npm test`, build, lint 0; scan of maps 3 to 10009; simulated matches; browser runs at 844x390, 891x411, 800x360; an independent review.
 - note: the first commits say T-320 and T-321; T-320 is the hero mockups of another thread.
+
+## T-340 The Dot family: eight heroes, a world to build, weapon models
+- status: done (2026-12-23, `harness/evidence/T-340/report.md`); the owner's yes to publish, the play verdict and the phone run open
+- depends: T-320, T-330
+- owns: `src/hero/**`, `src/scenes/versus/versusHeroLayer.js`, `src/tower/fighterView.js`, `src/scenes/LockerScene.js`, `src/scenes/LanternBookScene.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`, `src/ui/lanternCard.js`, `src/ui/itemNames.js`, `src/config/progress.js`, `src/config/challenge.js`, `scripts/bake-dots.mjs`, `site/`, `docs/store/`, `docs/STORE.md`, app icons, the tests of these files
+- risk: normal
+- proves: A-340..A-344
+- check: brief `harness/design/dot-family.md`; `npm test`, both builds, lint 0; browser runs at 844x390 of every screen and of a match in the dark and in the light; the web page at 1280x800 and 390x844; an old save.
