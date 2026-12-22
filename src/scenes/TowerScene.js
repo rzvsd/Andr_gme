@@ -8,6 +8,7 @@ import { getCreature } from "../hero/lantern/creatures.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { TELL_MARKS } from "../hero/lantern/voices.js";
 import { pickBotCreature } from "../hero/roster.js";
+import { goalLine } from "../config/challenge.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -99,17 +100,24 @@ export class TowerScene {
     this.height = Math.max(1, Number(game?.viewHeight) || 1);
     const progress = loadProgress();
     const today = dayKey();
+    // A friend's challenge (config/challenge.js) sets the map, the bot and the twist, as the Daily does.
+    this.challenge = !payload.daily && payload.challenge ? payload.challenge : null;
     this.daily = payload.daily ? dailyFor(today) : null;
-    this.twist = this.daily ? DAILY_TWISTS[this.daily.twist] : null;
-    this.mapId = this.daily ? this.daily.map : payload.map ?? progress.equipped.map;
-    this.botRank = this.daily ? this.daily.rank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
-    this.tutorial = !progress.tutorialDone && !this.daily;
+    const setup = this.daily ?? this.challenge;
+    const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
+    this.twist = twistId ? DAILY_TWISTS[twistId] : null;
+    this.twistId = twistId ?? null;
+    this.mapId = setup ? setup.map : payload.map ?? progress.equipped.map;
+    this.botRank = this.daily ? this.daily.rank : this.challenge ? this.challenge.botRank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
+    this.tutorial = !progress.tutorialDone && !setup;
     if (this.tutorial) this.botRank = 0;
+    // A friend who opens a challenge before any duel still gets the control hints.
+    this.hints = this.tutorial || (Boolean(this.challenge) && progress.matches === 0);
     this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
     const { hero, hat, palette } = progress.equipped;
     this.playerKey = hero;
     this.playerLook = heroLookId(hero, hat, palette);
-    this.botKey = this.daily ? this.daily.botHero : pickBotCreature(this.botRank, this.playerKey);
+    this.botKey = setup ? setup.botHero : pickBotCreature(this.botRank, this.playerKey);
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
     // Small HUD lines under the round clock: a secret found, a tip. { text, t } with t in seconds left.
     this.secretLine = null;
@@ -357,12 +365,16 @@ export class TowerScene {
       cleanRounds: this.stats.cleanRounds,
       flares: this.stats.flares,
       botHero: this.botKey,
+      challenge: Boolean(this.challenge),
+      map: this.mapId,
     });
     saveProgress(state);
     const result = {
       mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
       progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
       playerLook: this.playerLook, botKey: this.botKey,
+      // What a challenge link needs (GameOverScene): the twist, the rounds, and the challenge played, if any.
+      twist: this.twistId, rounds: [...this.stats.rounds], challenge: this.challenge,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     game.switchScene("game_over", { ...result, versus });
@@ -679,15 +691,17 @@ export class TowerScene {
       if (this.round === 0) {
         const head = this.daily
           ? `DAILY #${this.daily.number} · ${this.twist.label}`
-          : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
+          : this.challenge
+            ? `CHALLENGE · ${goalLine(this.challenge)}`
+            : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         label(head, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
         // The first match ever teaches the controls; later matches show no hints.
-        if (this.tutorial) {
+        if (this.hints) {
           ["FIND THE BOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
             label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
         }
       }
-      if (this.tipLine) label(this.tipLine.text, CENTER_X, this.tutorial && this.round === 0 ? 288 : 214, textFont(11, 600), COLORS.text, "center", trackingPx(11));
+      if (this.tipLine) label(this.tipLine.text, CENTER_X, this.hints && this.round === 0 ? 288 : 214, textFont(11, 600), COLORS.text, "center", trackingPx(11));
     } else if (this.phase === "replay") {
       label("REPLAY", CENTER_X, 128, displayFont(24), COLORS.text, "center", trackingPx(24));
       const won = this.lastWinner === 0;

@@ -943,3 +943,10 @@ existing test files only.
 - check: brief `harness/design/menu-world.md`; `npm test`, build, lint 0, render rig; pictures of the three maps; frame rate against the version before; still with REDUCE FLASHING.
 
 # Phase 8 cutover: PR into `main_2` on the owner's yes
+
+## T-310 Challenge a friend: a link that carries one duel and its score
+- status: done (2026-12-22, `harness/evidence/T-310/`); needs a public address for friends (brief, "Needs")
+- depends: T-55 (Daily Duel and share card), T-99
+- owns: `src/config/challenge.js`, `src/config/progress.js` (recordMatch), `src/scenes/TowerScene.js`, `src/scenes/GameOverScene.js`, `src/scenes/MenuScene.js`, `src/main.js`, `docs/PRIVACY.md`, `tests/progress.test.js`, `tests/menuLayout.test.js`
+- risk: normal
+- check: brief `harness/design/challenge-friend.md`; `npm test`, build, lint 0; browser at 844x390: link opens the card, PLAY plays spire vs Stalker Fizz with flare night, Result shows the verdict, CHALLENGE shares a valid link back.

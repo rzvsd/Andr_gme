@@ -11,6 +11,7 @@ import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
 import { bindAndroidBack } from "./platform/back.js";
 import * as haptics from "./platform/haptics.js";
+import { challengeFromHash } from "./config/challenge.js";
 
 function boot() {
   const canvas = document.getElementById("game-canvas");
@@ -39,6 +40,17 @@ function boot() {
   game.audioManager = audioManager;
   game.musicManager = musicManager;
   game.sceneData = {};
+  // A friend's challenge link ("#c=..."): Home offers it. The hash is cleared so a reload does not offer it again.
+  const takeChallenge = () => {
+    const challenge = challengeFromHash(window.location.hash);
+    if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+    return challenge;
+  };
+  game.challenge = takeChallenge();
+  window.addEventListener("hashchange", () => {
+    game.challenge = takeChallenge();
+    if (game.challenge && game.currentSceneName === "menu") game.currentScene?.offerChallenge?.(game);
+  });
   // Dev handle for checks from the browser console.
   if (import.meta.env.DEV) window.__game = game;
 
