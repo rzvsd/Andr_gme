@@ -60,7 +60,8 @@ function reach(edges, start) {
   return seen;
 }
 
-describe.each(MAP_IDS)("map %s", (id) => {
+// The three hand-made maps, and some of the made ones (mapMaker.js): the same rules.
+describe.each([...MAP_IDS, "m3", "m4", "m5", "m57", "m300", "m2321", "m9999"])("map %s", (id) => {
   const map = getMap(id);
 
   it("reaches every floor from every floor", () => {

@@ -157,7 +157,11 @@ export function placeArms(map, arms, spots) {
 }
 
 const cache = new Map();
+const CACHE_MAX = 40; // the ladder can show many made maps
 export function getMap(id) {
-  if (!cache.has(id)) cache.set(id, buildMap(id));
+  if (!cache.has(id)) {
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(id, buildMap(id));
+  }
   return cache.get(id);
 }

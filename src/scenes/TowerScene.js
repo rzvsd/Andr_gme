@@ -1,5 +1,4 @@
 import { createTowerWorld } from "../tower/towerWorld.js";
-import { WEAPONS } from "../tower/towerData.js";
 import { bufferShot } from "../tower/movement.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
@@ -9,14 +8,16 @@ import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { TELL_MARKS } from "../hero/lantern/voices.js";
 import { pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
+import { KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
-// The match: one player against the bot on one map. A round ends with a knockout; the first to
-// KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the round intro,
-// after a knockout (with a replay of the last seconds), and when a round runs longer than LIGHTS_ON_AFTER seconds.
-// Payload: { daily: bool, map, botRank } from the Home screen. The result goes into progress.js.
+// The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
+// ends with a knockout; the first to KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the
+// round intro, after a knockout (with a replay of the last seconds), and when a round runs longer than LIGHTS_ON_AFTER
+// seconds. Payload from the Home screen: { level: n }, or { daily: true }, or { map, botRank } for a free duel.
+// The result goes into progress.js.
 
 const KILLS_TO_WIN = 3;
 const REPLAY_SPEED = 0.7;
@@ -48,7 +49,10 @@ const SECRET_SECONDS = 1.5;
 const TIP_SECONDS = 2;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
 const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
-const WEAPON_TIPS = { bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN" };
+const WEAPON_TIPS = {
+  bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN", twin: "TWIN: BOTH WAYS AT ONCE",
+  popper: "POPPER: HOPS, THEN BURSTS", lance: "LANCE: THROUGH ALL CRATES", firefly: "FIREFLY: FLIES AFTER THEM",
+};
 // Left-handed controls (H-8): the stick and the two buttons swap sides; the pills stay.
 const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
 const STICK_ZONE_X = 330;
@@ -104,24 +108,29 @@ export class TowerScene {
     this.challenge = !payload.daily && payload.challenge ? payload.challenge : null;
     this.daily = payload.daily ? dailyFor(today) : null;
     const setup = this.daily ?? this.challenge;
+    const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
+    this.level = !n ? null : this.challenge ? easedLevel(n, this.challenge.ease) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
-    this.mapId = setup ? setup.map : payload.map ?? progress.equipped.map;
+    this.mapId = this.level ? this.level.map : setup ? setup.map : payload.map ?? progress.equipped.map;
     this.botRank = this.daily ? this.daily.rank : this.challenge ? this.challenge.botRank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
     this.tutorial = !progress.tutorialDone && !setup;
-    if (this.tutorial) this.botRank = 0;
+    if (this.level) this.botRank = levelRank(this.level);
+    else if (this.tutorial) this.botRank = 0;
     // A friend who opens a challenge before any duel still gets the control hints.
     this.hints = this.tutorial || (Boolean(this.challenge) && progress.matches === 0);
     this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
     const { hero, hat, palette } = progress.equipped;
     this.playerKey = hero;
     this.playerLook = heroLookId(hero, hat, palette);
-    this.botKey = setup ? setup.botHero : pickBotCreature(this.botRank, this.playerKey);
+    this.botKeys = setup?.botHeroes ?? (this.level ? rivalCreatures(this.level, hero) : [setup ? setup.botHero : pickBotCreature(this.botRank, this.playerKey)]);
+    [this.botKey] = this.botKeys;
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
     // Small HUD lines under the round clock: a secret found, a tip. { text, t } with t in seconds left.
     this.secretLine = null;
     this.tipLine = null;
+    this.downLine = null;
     game.sceneData = {
       ...game.sceneData,
       playerCharacterKey: this.playerKey,
@@ -140,12 +149,13 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    const menuDefs = [getHeroDef(this.playerLook), getHeroDef(this.botKey)];
+    const menuDefs = [this.playerLook, ...this.botKeys].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
       botRank: this.botRank,
+      level: this.level,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
       progress: { eggs: progress.eggs, seenTips: progress.seenTips },
@@ -193,7 +203,9 @@ export class TowerScene {
     // Lines from the last round go; the first round of a player's first match on this map gets its tip.
     this.secretLine = null;
     this.tipLine = null;
+    this.downLine = null;
     if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
+    if (this.level?.start) this.onTip({ id: `weapon.${this.level.start}`, line: WEAPON_TIPS[this.level.start] });
     this.world.resetRound(this.round);
     this.world.setLit(true);
     this.setPhase("intro");
@@ -235,6 +247,9 @@ export class TowerScene {
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
       this.world.setWinner(data.winner);
+    } else if (kind === "down") { // one of two bots is out
+      bus?.emit("versus:kill", data);
+      this.downLine = { text: "ONE DOWN, ONE TO GO", t: TIP_SECONDS };
     } else if (kind === "round_end") this.roundEnded = true;
     else if (kind === "pickup" && data.team === 0 && WEAPON_TIPS[data.weapon]) {
       this.onTip({ id: `weapon.${data.weapon}`, line: WEAPON_TIPS[data.weapon] });
@@ -285,7 +300,7 @@ export class TowerScene {
     this.elapsed += dt;
     // The lines run out only while they are drawn (play and ko), so an intro tip or a knockout secret still shows.
     if (this.phase === "play" || this.phase === "ko") {
-      for (const key of ["secretLine", "tipLine"]) {
+      for (const key of ["downLine", "secretLine", "tipLine"]) {
         if (this[key] && (this[key].t -= dt) <= 0) this[key] = null;
       }
     }
@@ -365,6 +380,8 @@ export class TowerScene {
       cleanRounds: this.stats.cleanRounds,
       flares: this.stats.flares,
       botHero: this.botKey,
+      botHeroes: this.botKeys,
+      level: this.level && { n: this.level.n, rank: this.botRank },
       challenge: Boolean(this.challenge),
       map: this.mapId,
     });
@@ -375,6 +392,8 @@ export class TowerScene {
       playerLook: this.playerLook, botKey: this.botKey,
       // What a challenge link needs (GameOverScene): the twist, the rounds, and the challenge played, if any.
       twist: this.twistId, rounds: [...this.stats.rounds], challenge: this.challenge,
+      // A match on a level: its number, how much weaker its rivals were, and their creatures.
+      level: this.level && { n: this.level.n, ease: this.level.ease }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     game.switchScene("game_over", { ...result, versus });
@@ -524,7 +543,7 @@ export class TowerScene {
 
   drawHud(ctx) {
     const world = this.world;
-    const { p1, p2, events, pickups, cam, view } = world;
+    const { p1, p2, bots, events, pickups, cam, view, weapons: WEAPONS } = world;
     const { scale, offsetX, offsetY } = designBoxTransform(this.width, this.height);
     const lit = world.isLit();
 
@@ -555,18 +574,22 @@ export class TowerScene {
       ctx.stroke();
       if (text) label(text, b.x, b.y + 1, textFont(11, 600), COLORS.text, "center", trackingPx(11));
     };
-    const scorePill = (f, x, name) => {
+    const scorePill = (team, x, name) => {
+      const [f] = team;
       pill(x, 10, 150, 28);
       ctx.fillStyle = TEAM[f.team];
       ctx.beginPath();
       ctx.arc(x + 16, 24, 5, 0, Math.PI * 2);
       ctx.fill();
       label(name, x + 28, 24.5, textFont(12, 600));
-      const pip = 40 / f.maxHp; // all hit points in the same width
-      for (let i = 0; i < f.maxHp; i += 1) {
-        ctx.fillStyle = i < f.hp ? TEAM[f.team] : COLORS.line;
-        ctx.fillRect(x + 72 + i * pip, 20, pip - 2, 8);
-      }
+      team.forEach((g, row) => { // one row of hit points for each fighter
+        const pip = 40 / g.maxHp; // all hit points in the same width
+        const [y, h] = team.length > 1 ? [16.5 + row * 9, 6] : [20, 8];
+        for (let i = 0; i < g.maxHp; i += 1) {
+          ctx.fillStyle = i < g.hp ? TEAM[g.team] : COLORS.line;
+          ctx.fillRect(x + 72 + i * pip, y, pip - 2, h);
+        }
+      });
       label(String(f.score), x + 136, 25, displayFont(16), COLORS.text, "right");
     };
 
@@ -576,7 +599,8 @@ export class TowerScene {
       if (e.t > 0.8) continue;
       const [sx, sy] = world.toScreen(e.x, e.y);
       const fade = 1 - e.t / 0.8;
-      ctx.strokeStyle = withAlpha(e.who === p2 ? COLORS.p2 : COLORS.text, fade * (e.who === p2 ? 0.85 : 0.35));
+      const theirs = bots.includes(e.who);
+      ctx.strokeStyle = withAlpha(theirs ? COLORS.p2 : COLORS.text, fade * (theirs ? 0.85 : 0.35));
       ctx.lineWidth = (e.loud ? 2 : 1.2) * scale;
       const r = ((e.loud ? 10 : 4) + e.t * (e.loud ? 46 : 16)) * scale;
       ctx.beginPath();
@@ -594,7 +618,7 @@ export class TowerScene {
     }
     // LIT pip: a fighter under a burning lamp (own fighter included) knows why it was found.
     if (this.phase === "play" && !lit) {
-      for (const f of [p1, p2]) {
+      for (const f of [p1, ...bots]) {
         if (!f.lit || !f.rig.root.visible) continue;
         const [sx, sy] = world.toScreen(f.drawX, f.drawY + 3.2); // above a pickup name (p.y + 2.2)
         pill(sx - 17 * scale, sy - 9 * scale, 34 * scale, 18 * scale, withAlpha(COLORS.bg, 0.7), COLORS.lineStrong);
@@ -640,7 +664,7 @@ export class TowerScene {
     ctx.strokeStyle = withAlpha(COLORS.text, 0.45);
     ctx.strokeRect(mx(cam.x - view.w / 2), my(cam.y + view.h / 2), mx(view.w) - mx(0), my(0) - my(view.h));
     for (const e of events) {
-      if (e.who !== p2 || !e.loud) continue;
+      if (!bots.includes(e.who) || !e.loud) continue;
       ctx.strokeStyle = withAlpha(COLORS.p2, 1 - e.t / 2.5);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -674,13 +698,13 @@ export class TowerScene {
     // Small lines under the clock in play and ko: who started a surprise, a secret found, a tip, a wet floor underfoot.
     if (this.phase === "play" || this.phase === "ko") {
       const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
-      [fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null]
+      [this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null]
         .filter(Boolean)
         .forEach((text, i) => label(text, CENTER_X, 118 + i * 16, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
     }
 
-    scorePill(p1, 28, "YOU");
-    scorePill(p2, DESIGN_BOX.width - 28 - 150, "BOT");
+    scorePill([p1], 28, "YOU");
+    scorePill(bots, DESIGN_BOX.width - 28 - 150, bots.length > 1 ? "BOTS" : "BOT");
     circleButton(BTN_PAUSE, "", false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
@@ -694,15 +718,20 @@ export class TowerScene {
           ? `DAILY #${this.daily.number} · ${this.twist.label}`
           : this.challenge
             ? `CHALLENGE · ${goalLine(this.challenge)}`
-            : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
+            : this.level
+              ? `LEVEL ${this.level.n} · ${KINDS[this.level.kind]}`
+              : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         label(head, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
+        if (this.level && !this.hints) {
+          [levelNews(this.level), levelSetup(this.level)].forEach((text, i) => label(text, CENTER_X, 216 + i * 18, textFont(11, 600), i ? COLORS.muted : COLORS.text, "center", trackingPx(11)));
+        }
         // The first match ever teaches the controls; later matches show no hints.
         if (this.hints) {
           ["FIND THE BOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
             label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
         }
       }
-      if (this.tipLine) label(this.tipLine.text, CENTER_X, this.hints && this.round === 0 ? 288 : 214, textFont(11, 600), COLORS.text, "center", trackingPx(11));
+      if (this.tipLine) label(this.tipLine.text, CENTER_X, this.round === 0 && this.hints ? 288 : this.round === 0 && this.level ? 258 : 214, textFont(11, 600), COLORS.text, "center", trackingPx(11));
     } else if (this.phase === "replay") {
       label("REPLAY", CENTER_X, 128, displayFont(24), COLORS.text, "center", trackingPx(24));
       const won = this.lastWinner === 0;

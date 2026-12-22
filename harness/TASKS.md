@@ -975,3 +975,12 @@ existing test files only.
 - owns: `src/tower/towerWorld.js`, `src/tower/botRanks.js`, `src/tower/towerData.js`, `src/scenes/TowerScene.js`, `tests/towerMaps.test.js`
 - risk: normal
 - check: `npm test`, build, lint 0; the robot reaches a still player on every floor of every map; simulated matches per rank; HUD picture at 891x411.
+
+## T-330 The level ladder: levels without end, made by rules
+- status: done (2026-12-22, `harness/evidence/T-330/report.md`); the owner's play verdict and the phone run open
+- depends: T-311, T-310
+- owns: `src/config/levels.js`, `src/tower/mapMaker.js`, `src/tower/levelArms.js`, `src/utils/seeded.js`, `src/scenes/LevelsScene.js`, `src/ui/levelGlyphs.js`, `src/config/progress.js`, `src/config/challenge.js`, `src/tower/towerWorld.js`, `src/tower/movement.js`, `src/scenes/MenuScene.js`, `src/scenes/TowerScene.js`, `src/scenes/GameOverScene.js`, `src/scenes/LockerScene.js`, `dev/screens.html`, `tests/progress.test.js`, `tests/towerMaps.test.js`, `tests/menuLayout.test.js`
+- risk: normal
+- proves: A-330..A-335
+- check: brief `harness/design/level-ladder.md`; `npm test`, build, lint 0; scan of maps 3 to 10009; simulated matches; browser runs at 844x390, 891x411, 800x360; an independent review.
+- note: the first commits say T-320 and T-321; T-320 is the hero mockups of another thread.

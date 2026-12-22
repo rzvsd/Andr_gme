@@ -92,6 +92,9 @@
       });
     }
 
+    // On the ladder: n - 1 levels beaten.
+    const atLevel = (n) => ({ ...mid(), levels: Array.from({ length: n - 1 }, (_, i) => "3231332"[i % 7]).join("") });
+
     const wearing = (map, hero) => { const p = allUnlocked(); return { ...p, equipped: { ...p.equipped, map, hero } }; };
 
     // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering) }
@@ -101,8 +104,9 @@
         mid: { fixture: mid, scene: "menu" },
         daily: { fixture: dailyDone, scene: "menu" },
         all: { fixture: allUnlocked, scene: "menu" },
-        depot: { fixture: () => wearing("warehouse", "taper"), scene: "menu" },
-        spire: { fixture: () => wearing("spire", "poff"), scene: "menu" },
+        depot: { fixture: () => ({ ...wearing("warehouse", "taper"), playMode: "duel" }), scene: "menu" },
+        spire: { fixture: () => ({ ...wearing("spire", "poff"), playMode: "duel" }), scene: "menu" },
+        level: { fixture: () => atLevel(26), scene: "menu" },
       },
       // Rects from DESIGN-DIRECTION.md 5.2 (until T-96 lands buildSettingsLayout()). RESET PROGRESS needs a save
       // that is not fresh. tap() checks that the point hits a control and that a dialog opens.
@@ -120,6 +124,13 @@
         all: { fixture: allUnlocked, scene: "locker" },
         locked: { fixture: mid, scene: "locker", payload: { preview: "taper" } },
       },
+      levels: {
+        first: { fixture: null, scene: "levels" },
+        mid: { fixture: () => atLevel(13), scene: "levels" },
+        far: { fixture: () => atLevel(100), scene: "levels" },
+        locked: { fixture: () => atLevel(26), scene: "levels", payload: { level: 30 } },
+        thousands: { fixture: () => atLevel(10000), scene: "levels" },
+      },
       book: {
         creatures: { fixture: mid, scene: "book" },
         detail: { fixture: mid, scene: "book", payload: { card: "creature.lug" } },
@@ -130,6 +141,8 @@
         win: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 2, rounds: [true, false, true, false, true], botHero: "lug" } },
         loss: { fixture: mid, scene: "game_over", match: { won: false, playerScore: 1, botScore: 3, rounds: [true, false, false, false], botHero: "lug" } },
         daily: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "lug", daily: true } },
+        level: { fixture: () => atLevel(12), scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "lug", level: { n: 12, rank: 1 }, map: "spire" } },
+        levelLost: { fixture: () => atLevel(12), scene: "game_over", match: { won: false, playerScore: 2, botScore: 3, rounds: [true, false, false, true, false], botHero: "lug", level: { n: 12, rank: 1 }, map: "spire" } },
       },
     };
 
@@ -216,8 +229,9 @@
         const r = recordMatch(before, spec.match, today());
         saveProgress(r.state);
         payload = {
-          progress: r.summary, map: before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
+          progress: r.summary, map: spec.match.map ?? before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
           stats: { p1Kills: spec.match.playerScore, p2Kills: spec.match.botScore }, playerLook: before.equipped.hero,
+          botKey: spec.match.botHero, botKeys: [spec.match.botHero], rounds: spec.match.rounds, level: spec.match.level && { n: spec.match.level.n, ease: 0 },
         };
       }
       if (spec.scene !== "menu") window.__game.switchScene(spec.scene, payload);

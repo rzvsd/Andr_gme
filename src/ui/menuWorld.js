@@ -6,7 +6,7 @@
 // The colours live here and not in tokens.js: they are the paint of three pictures, no UI part uses them.
 
 import { KIN, withAlpha } from "../theme/tokens.js";
-import { MAP_IDS } from "../tower/towerMaps.js";
+import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 
 const PAINT = Object.freeze({
   tower: {
@@ -246,7 +246,7 @@ function paint(box, px, draw) {
 }
 const put = (ctx, p) => ctx.drawImage(p.canvas, p.left, p.top, p.width, p.height);
 
-const worldId = (id) => (PAINT[id] ? id : MAP_IDS[0]);
+const worldId = (id) => (PAINT[id] ? id : getMap(id).look); // a made map has the world of its look
 
 const layerKey = (id, stage, at, veil) => `${id}:${stage?.y}:${at.x},${at.y}:${veil}`;
 

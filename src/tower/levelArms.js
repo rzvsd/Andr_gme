@@ -12,7 +12,8 @@ const POPPER_UP = 7, POPPER_GRAVITY = 20;
 
 // LANCE flies more than a body width per tick: the whole way of this tick counts.
 export function sweptHit(b, g) {
-  return g !== b.owner && Math.min(b.x0, b.x) < g.x + BODY_HALF && Math.max(b.x0, b.x) > g.x - BODY_HALF && b.y > g.y && b.y < g.y + BODY_H;
+  const x0 = b.from ?? b.x0;
+  return g !== b.owner && Math.min(x0, b.x) < g.x + BODY_HALF && Math.max(x0, b.x) > g.x - BODY_HALF && b.y > g.y && b.y < g.y + BODY_H;
 }
 
 // The velocity (vx, vy) turned toward (dx, dy) by at most `most` radians, same speed.
@@ -49,7 +50,8 @@ export const LEVEL_ARMS = {
     },
     fire(ctx, f, w, muzzle) {
       const ahead = muzzle.x - f.x;
-      for (const s of [1, -1]) ctx.spawnBullet(f, s * f.facing * w.speed, 0, f.x + s * ahead, muzzle.y);
+      const volley = new Set(); // one shot is one hit on a fighter, also with two bullets
+      for (const s of [1, -1]) ctx.spawnBullet(f, s * f.facing * w.speed, 0, f.x + s * ahead, muzzle.y).volley = volley;
       return true;
     },
     bot: { mode: "aim", maxRange: 18, minRank: 0 },
@@ -79,7 +81,7 @@ export const LEVEL_ARMS = {
         b.y = floor.y + 0.01;
         b.vy = Math.abs(b.vy) * 0.55;
         ctx.sound(b.x, b.y, "step", null, false);
-      } else bounce(b, x0, ctx.map.half, ctx.crates);
+      } else bounce(b, x0, ctx.map.half, ctx.crates.filter((c) => y0 < c.top)); // it hops on over a crate it landed on
       b.mesh.position.set(b.x, b.y, 0.4);
       b.fuse -= dt;
       const touch = ctx.rivalsOf(b.owner).some((g) => bodyHit(b, g));
@@ -89,7 +91,7 @@ export const LEVEL_ARMS = {
     bot: { mode: "aim", maxRange: 11, minRank: 0, over: true },
   },
 
-  // A ray through every crate, to the wall. It takes 2 hearts and shows its shooter for a long time.
+  // A ray through every crate, to the wall. It shows its shooter for a long time.
   lance: {
     model(group, { box, barrel, color, metal }) {
       box(0.1, 0.2, 0.1, metal, -0.16, -0.1, 0, group);

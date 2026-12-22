@@ -17,9 +17,11 @@ const BODY_HALF = 0.55, BODY_H = 1.9;
 export const COLUMN = 0.75;
 const SHAKE_S = 0.25;
 
-// The default fighter hit test, but never the owner (P7: a BOUNCER shot that comes back passes its owner).
+// The default fighter hit test, but never the owner (P7: a BOUNCER shot that comes back passes its owner). `b.from` is
+// set on the first step of a shot: it meets everybody between there and b.x.
 export function bodyHit(b, g) {
-  return g !== b.owner && Math.abs(b.x - g.x) < BODY_HALF && b.y > g.y && b.y < g.y + BODY_H;
+  const meets = Math.abs(b.x - g.x) < BODY_HALF || (b.from != null && (g.x - b.from) * (b.x - g.x) >= 0);
+  return g !== b.owner && meets && b.y > g.y && b.y < g.y + BODY_H;
 }
 
 // The crate stacks the bullet's path from x0 to b.x went into this frame, nearest first.

@@ -249,6 +249,20 @@ Ids A-300+ and T-300+ belong to this thread.
 | A-303 | No request leaves the page's own address; no cookie; the page text passes AA contrast | script log | pass (T-300) |
 | A-304 | The Android bundle does not change: `dist/` holds no landing file; `npm test` and `npm run build` pass | logs | pass (T-300) |
 
+## Level ladder (2026-12-22, normal mode)
+
+Goal: levels without end, made by rules, each with one clear change: a new map, better arms, a stronger rival, more
+arms, two rivals, or an old map again with more of them. Brief: `harness/design/level-ladder.md`. Ids A-330+ and T-330+.
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-330 | Any level from 1 to 999999 is a whole level: a map that keeps the map rules, weapons that exist, one or two rivals, true words | `tests/progress.test.js`, `tests/towerMaps.test.js`, scan of 10,007 maps | pass (T-330) |
+| A-331 | Two levels in a row never have the same change, and every chapter of ten has all of them | `tests/progress.test.js` | pass (T-330) |
+| A-332 | The robots find and beat a player who stands still, on made maps too | simulated matches on 336 levels | pass (T-330) |
+| A-333 | Levels stay winnable: a player as good as the robot wins on every kind of level | simulated matches | pass (T-330), the owner's play decides |
+| A-334 | Home, LEVELS, match, result and NEXT LEVEL work by touch at 844x390, 891x411 and 800x360 | browser runs with pictures | pass (T-330), phone run open |
+| A-335 | A level link gives a friend the same level; a version 1 link still opens its duel | browser runs, `tests/progress.test.js` | pass (T-330) |
+
 ## Open questions
 - Phase 8 (default taken, we proceed): are the ceiling lamps allowed to burn in play? Default: no, a lamp lights only for a few seconds after a shot hits it.
 - Phase 8 (default taken, we proceed): rounds still light up at the intro, in the replay and after 60 s. These are not "the fight".
