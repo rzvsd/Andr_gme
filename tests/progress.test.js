@@ -1270,8 +1270,8 @@ describe("challenge a friend", () => {
 
   it("has a link only where there is a page to open", () => {
     const location = { origin: "http://localhost:5173", pathname: "/" };
-    expect(challengePage({ location })).toBe("http://localhost:5173/");
-    expect(challengePage({ native: true, location })).toBe("");
+    expect(challengePage({ page: "", location })).toBe("http://localhost:5173/");
+    expect(challengePage({ page: "", native: true, location })).toBe("");
     expect(challengePage({ page: "https://example.test/play/", native: true })).toBe("https://example.test/play/");
   });
 

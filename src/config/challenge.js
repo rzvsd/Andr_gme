@@ -10,9 +10,9 @@ import { itemName } from "../ui/itemNames.js";
 
 export const CHALLENGE_VERSION = 1;
 export const KILLS_TO_WIN = 3; // first to 3, as every match
-// The public address of the browser game, such as "https://example.com/play/". Empty until the game is online.
-// On the web the page's own address stands in; in the Android app, without it, there is no link to send.
-export const CHALLENGE_PAGE = "";
+// The public address of the browser game (GitHub Pages, .github/workflows/pages.yml). When empty, the page's own
+// address stands in on the web, and the Android app has no link to send.
+export const CHALLENGE_PAGE = "https://rzvsd.github.io/Andr_gme/play/";
 const HASH_KEY = "c";
 
 // A challenge: { map, botHero, botRank, twist (a DAILY_TWISTS id or null), score: [player, bot], rounds: [bool] }.
