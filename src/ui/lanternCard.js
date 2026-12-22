@@ -34,7 +34,7 @@ export const isCardLit = (state, card) =>
   card.ready && (state.cards.includes(card.id) || (card.kind === "creature" && kindled(state).includes(card.creature)));
 
 // ---------- stills ----------
-const STILL_UNITS = { creature: STILL_BOX.w, prop: 4.4, h: STILL_BOX.h }; // what a still shows
+const STILL_UNITS = { creature: STILL_BOX.w, prop: 4.8, h: STILL_BOX.h }; // what a still shows
 // The room a picture needs, in units: the win of every creature, live or still, then stays inside the gold edge, under the
 // arch too (tests/menuLayout.test.js measures it).
 const ROOM = { creature: { w: 2.5, h: 3 }, prop: { w: 3.6, h: 3.1 } };
@@ -92,14 +92,15 @@ export const cardStills = new StillCache();
 function snapshot(look, prop, lit, w, h, glowUp) {
   const def = getHeroDef(look);
   const pose = lit ? "win" : "unlit";
-  if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, pose, w, h, { glowUp });
+  if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, pose, w, h, { glowUp, rim: COLORS.text });
+  if (!heroLayer.isBuilt("prop", () => buildProp(prop, true, 1).root)) return null;
   // The hero layer draws its whole scene, so a prop that stands in it for this call is in the picture too. It stands
   // above the top edge of the live view (y is up from 0), so the live picture does not show it.
   const rig = buildProp(prop, lit, (RULES.rimPx * Math.max(1, heroLayer.size.dpr) * STILL_UNITS.h) / h);
   rig.root.position.set(...PROP_AT);
   heroLayer.scene.add(rig.root);
   try {
-    return heroLayer.snapshot(def, pose, w, h, { glowUp });
+    return heroLayer.snapshot(def, pose, w, h, { glowUp, rim: COLORS.text });
   } finally {
     rig.dispose();
   }

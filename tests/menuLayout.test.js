@@ -1190,9 +1190,9 @@ describe("star book", () => {
     const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
     expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["clunk", "dot", "hoop", "zip"]);
     const words = frame().words;
-    expect(words).toEqual(expect.arrayContaining(["STAR BOOK", `${lit.length} / ${all.length}`, "ROCKY", "SHINY", "3 / 4", "1 / 4", "HEROES", "MOMENTS", "BACK"]));
+    expect(words).toEqual(expect.arrayContaining(["STAR BOOK", `${lit.length} / ${all.length}`, "ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "MOMENTS", "BACK"]));
     tap("tab:moments");
-    expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", `2 / ${10 + 8 + 2}`]));
+    expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", `2 / ${10 + 2}`]));
     expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);
     const later = new LanternBookScene(ROSTER.map((c) => (c.id === "ray" ? { ...c, ready: false } : c)));
     const ids = Object.values(later.shelfLists).flatMap((list) => list.flatMap((sh) => sh.cards.map((c) => c.id)));

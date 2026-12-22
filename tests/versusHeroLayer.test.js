@@ -253,7 +253,7 @@ describe("hero layer", () => {
       layer.renderer.lost = true; // an empty still must not be kept
       expect(layer.snapshot(getHeroDef("hoop"), "win", 264, 352)).toBeNull();
       layer.renderer.lost = false;
-      expect(copies[0]).toEqual([0, 800 - 352, 264, 352, 0, 0, 264, 352]);
+      expect(copies[0]).toEqual([0, 800 - 704, 528, 704, 0, 0, 264, 352]); // drawn at twice its size, for smooth edges
       expect(copies[3]).toEqual([0, 0, 600, 900, 0, 0, 600, 900]); // the canvas grew for this one
       const last = layer.leaving.at(-1);
       expect(last.state.disposed).toBe(false); // the last still keeps the shaders until the next draw

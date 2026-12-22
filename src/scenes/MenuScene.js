@@ -5,7 +5,8 @@
 import { getSettings } from "../config/settings.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
-import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
+import { getHeroDef, heroLayer, lookOf } from "./versus/versusHeroLayer.js";
+import { ROSTER } from "../hero/roster.js";
 import { ScreenBase, checkGlyph, glass, rect } from "../ui/uiKit.js";
 import { StillCache } from "../ui/lanternCard.js";
 import { LEDGE, mapPicture } from "../ui/menuWorld.js";
@@ -112,6 +113,7 @@ export class MenuScene extends ScreenBase {
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
     if (game?.challenge) this.offerChallenge(game);
+    heroLayer.prepare(ROSTER.map((c) => c.id)); // any of them can be the next rival
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.

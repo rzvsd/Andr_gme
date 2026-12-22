@@ -41,21 +41,22 @@ function paintCode(def) {
       s += "k=9.;";
       for (let i = 0; i < m.line.length - 1; i += 1) s += `k=min(k,seg(r,${V(m.line[i].slice(0, 3))},${V(m.line[i + 1].slice(0, 3))},${F(m.line[i][3] ?? m.width)},${F(m.line[i + 1][3] ?? m.width)}));`;
     } else s += `k=${m.glsl};`; // k < 1 is painted; q is the place at rest
-    s += `e=max(fwidth(k),1e-4)*.75;float a=1.-smoothstep(1.-e-${F(m.soft ?? 0)},1.+e,k);${m.front === false ? "" : "a*=step(-.15,nr.z);"}`;
+    s += `e=clamp(fwidth(k),1e-4,1.2)*.75;float a=1.-smoothstep(1.-e-${F(m.soft ?? 0)},1.+e,k);${m.front === false ? "" : "a*=step(-.15,nr.z);"}`;
     s += `col=mix(col,${P(m)},a*${F(m.alpha ?? 1)});${m.gloss != null ? `gloss=mix(gloss,${F(m.gloss)},a);` : ""}${m.glow != null ? `glow=mix(glow,${F(m.glow)},a);` : ""}}\n`;
   }
   if (ground.length) {
-    s += `if(${on(ground)}){vec3 d=normalize(q-${V(def.centre)});if(uDesign>0)col=mix(col,uPal[1],design(d));`;
-    s += "if(uNight>0.){col=mix(col,col*col*.35+vec3(.008,.012,.05),uNight*.85);night=uNight*lamps(d);}}\n";
+    s += `if(${on(ground)}){vec3 d=normalize(q-${V(def.centre)});float px=max(length(fwidth(d))*.7,1e-4);if(uDesign>0)col=mix(col,uPal[1],design(d,px));`;
+    s += "if(uNight>0.){col=mix(col,col*col*.35+vec3(.008,.012,.05),uNight*.85);night=uNight*lamps(d,px);}}\n";
   }
+  const e = def.eyes;
+  if (e) s += "vec2 ep=vec2(0.);float es=0.,ea=1.;vec3 em=vec3(0.);\n"; // both eyes share one call: a shader is quicker to build so
   parts.forEach((p, i) => {
     if (!p.eye) return;
-    const e = def.eyes;
     const side = p.eye < 0 ? 0 : 1;
     const lid = Array.isArray(e.lids) ? e.lids[side] : e.lids ?? 0;
-    s += `if(id==${i}){eyeOn=1.;vec3 l=q-${V(p.c)};${inFrame(p.m)}l/=${V(p.r)};
-eye(col,gloss,l.xy,${F(p.eye)},${C(e.pupil ?? "#1a1626")},${e.lidPal != null ? `uPal[${e.lidPal}]` : C(e.lid)},${F(e.pupilSize ?? 0.55)},${F(p.r[0] / p.r[1])},${V([lid, e.slant ?? 0, e.cross ?? 0])});}\n`;
+    s += `if(id==${i}){vec3 l=q-${V(p.c)};${inFrame(p.m)}ep=(l/${V(p.r)}).xy;es=${F(p.eye)};ea=${F(p.r[0] / p.r[1])};em=${V([lid, e.slant ?? 0, e.cross ?? 0])};}\n`;
   });
+  if (e) s += `if(es!=0.){eyeOn=1.;eye(col,gloss,ep,es,${C(e.pupil ?? "#1a1626")},${e.lidPal != null ? `uPal[${e.lidPal}]` : C(e.lid)},${F(e.pupilSize ?? 0.55)},ea,em);}\n`;
   for (const m of [].concat(def.mouth ?? [])) {
     s += `if((${on(m.on)})&&q.z>${F(m.minZ ?? 0)}&&nr.z>-.1){mouth(col,gloss,vec2(q.x,q.y)-${V(m.at)},${F(m.width)},${F(m.smile ?? 0.06)},${F(m.open ?? 0.16)},${F(m.line ?? 0.018)},${C(m.ink ?? "#3a1420")},${C(m.inside ?? "#7a1f35")},${C(m.tongue ?? "#ff7f93")},${F(m.teeth ?? 0)},${F(m.tooth ?? 0.036)});}\n`;
   }
@@ -98,21 +99,25 @@ uniform vec2 uFlash; // white, flat dark shape
 uniform vec3 uKeyCol,uSky,uGround,uRim;
 float seg(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t)/mix(ra,rb,t);}
 float aa(float d){return clamp(.5-d/max(fwidth(d),1e-5),0.,1.);}
-vec3 spot14(int i){float y=1.-(float(i)+.5)/7.,a=float(i)*2.39996+.6,r=sqrt(1.-y*y);return vec3(r*sin(a),y,r*cos(a));}
-float design(vec3 d){ // d: the way from the middle of the planet
-  float a=atan(d.x,d.z);
-  if(uDesign==1)return aa(-sin(d.y*7.5+.6)-.05);
-  if(uDesign==2){float k=-1.;for(int i=0;i<14;i++)k=max(k,dot(d,spot14(i)));return aa(.945-k);}
-  if(uDesign==3)return aa(-sin(a*2.+d.y*7.));
-  if(uDesign==4)return aa(-sin(d.y*9.+abs(fract(a*1.2732)*2.-1.)*4.));
-  if(uDesign==5)return aa(-sin(a*4.)*sin(d.y*5.5));
-  float s=9.;for(int i=0;i<14;i++){vec3 c=spot14(i);if(dot(c,d)<.6)continue;vec3 u=normalize(cross(vec3(0.,1.,0.),c)),w=cross(c,u);vec2 p=vec2(dot(d,u),dot(d,w));float t=atan(p.x,p.y),b=abs(fract(t*.79577+.5)-.5)*2.;s=min(s,length(p)-mix(.36,.16,b));}
-  return aa(s);
+vec4 spotNear(vec3 d,float rows,float many){ // spots in rows round the planet: the middle of the nearest one, and a number of its own
+  float row=min(floor(acos(clamp(d.y,-1.,1.))*rows/3.14159),rows-1.),up=(row+.5)*3.14159/rows,n=max(1.,floor(sin(up)*many)),x=mod(floor((atan(d.x,d.z)*.15915+.5)*n+row*.37),n),a=((x+.5-row*.37)/n-.5)*6.28318;
+  return vec4(sin(up)*sin(a),cos(up),sin(up)*cos(a),fract(sin(dot(vec2(x,row),vec2(12.9898,78.233)))*43758.5));}
+float design(vec3 d,float px){ // d: the way from the middle of the planet; px: how far the next pixel is
+  float o=0.;
+  if(uDesign==2||uDesign==6){
+    vec3 c=spotNear(d,4.,7.).xyz;float r=length(d-c),edge=.33;
+    if(uDesign==6){vec3 u=normalize(vec3(c.z,0.,-c.x));vec2 p=vec2(dot(d,u),dot(d,cross(c,u)));edge=mix(.36,.16,abs(fract(atan(p.x,p.y)*.79577+.5)-.5)*2.);}
+    o=clamp(.5+(edge-r)/px,0.,1.);
+  }else{
+    float a=atan(d.x,d.z),k=sin(a*4.)*sin(d.y*5.5);
+    if(uDesign==1)k=sin(d.y*7.5+.6)+.05;
+    if(uDesign==3)k=sin(a*2.+d.y*7.);
+    if(uDesign==4)k=sin(d.y*9.+abs(fract(a*1.2732)*2.-1.)*4.);
+    o=aa(-k);
+  }
+  return o;
 }
-float lamps(vec3 d){ // small lights in rows round the planet
-  float y=acos(clamp(d.y,-1.,1.))*2.5465,row=floor(y),around=sin((row+.5)*.3927),n=max(1.,floor(around*13.)),x=(atan(d.x,d.z)*.15915+.5)*n+row*.37;
-  vec2 f=vec2((fract(x)-.5)*around*16./n,fract(y)-.5);float h=fract(sin(dot(vec2(mod(floor(x),n),row),vec2(12.9898,78.233)))*43758.5);
-  return h>.3?1.-smoothstep(.16+.1*h,.24+.1*h,length(f)):0.;}
+float lamps(vec3 d,float px){vec4 c=spotNear(d,8.,13.);float r=.065+.04*c.w;return c.w>.3?1.-smoothstep(r,r+max(.03,px),length(d-c.xyz)):0.;} // small lights
 void eye(inout vec3 c,inout float g,vec2 p,float side,vec3 pup,vec3 lid,float ps,float asp,vec3 md){ // md: lid at rest, slant (+ fierce), pupils to the nose
   float mode=uFace.x;vec2 q=p;q.x*=asp;
   if(mode<.5){

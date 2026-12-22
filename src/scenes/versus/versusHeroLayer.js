@@ -51,13 +51,13 @@ export function getHeroDef(heroId) {
 // light count never changes and no shader is built again (DDC E-01).
 export const LIGHT_PRESETS = Object.freeze({
   match: { sky: "#dfe8ff", ground: "#3a3f4a", hemi: 0.9, sun: 1.4 },
-  menu: { sky: COLORS.text, ground: "#3a3f4a", hemi: 0.8, sun: 1.5 },
+  menu: { sky: COLORS.text, ground: "#3a3f4a", hemi: 1.7, sun: 2.2 },
 });
 
 const TICK = 1 / 60; // the motion steps on its own 60 Hz clock at any frame rate (DDC 4.5)
 const MAX_FRAME = 0.1; // seconds one frame can catch up
 const WIN_STILL = 55; // ticks into the win: at rest between the two hops, both arms up
-export const STILL_BOX = Object.freeze({ w: 2.25, h: 3, floor: 0.1 }); // units a still shows, and the room under the feet: the tallest look is 2.85
+export const STILL_BOX = Object.freeze({ w: 2.5, h: 3, floor: 0.1 }); // units a still shows, and the room under the feet: the tallest look is 2.85
 export const TOY_BOX = Object.freeze({ w: 0.8, h: 0.8, floor: 0.1 }); // the same for a still of one toy
 
 const toNumber = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -104,6 +104,7 @@ export class HeroLayer {
     this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, 50);
     this.camera.position.set(0, 0, 10);
     this.actors = new Map();
+    this.kept = new Map(); // key -> { ready, done }: the shaders built so far
     this.leaving = []; // rigs to free after the next draw: until then the new rig can take over their shaders
     this.built = 0;
     this.clock = 0; // seconds since the last tick
@@ -125,7 +126,7 @@ export class HeroLayer {
       return false;
     }
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+      this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: (window.devicePixelRatio || 1) < 2 });
     } catch {
       this.available = false;
       return false;
@@ -187,6 +188,34 @@ export class HeroLayer {
     const actor = { slot, heroId, def, rig, motion, place, state: createRigState(), stepped: false, won: false };
     this.actors.set(slot, actor);
     return actor;
+  }
+
+  // A shader takes up to a second to build, and a draw that needs it waits. So it is built beside the game loop, and until
+  // it is ready the hero is not drawn. root(): an object that uses it; it is kept, so the shader is built once.
+  // False until then.
+  isBuilt(key, root) {
+    let kept = this.kept.get(key);
+    if (!kept) {
+      const { renderer } = this;
+      kept = { ready: !renderer?.compileAsync, root: root(), done: null };
+      this.kept.set(key, kept);
+      if (!kept.ready) kept.done = renderer.compileAsync(kept.root, this.camera, this.scene).then(() => { kept.ready = true; });
+    }
+    return kept.ready;
+  }
+
+  // The small size: the same shader as the big one, and it loads the shapes a match needs.
+  #canDraw(def) {
+    return this.isBuilt(def.id, () => buildDot(def.member, { size: "small", light: "match" }).root);
+  }
+
+  // Gets heroes ready one after the other while a menu is on, so a match starts without a stop.
+  async prepare(ids) {
+    if (!this.isAvailable()) return;
+    for (const id of ids) {
+      this.#canDraw(getHeroDef(id));
+      await this.kept.get(id).done;
+    }
   }
 
   removeActor(actor) {
@@ -274,7 +303,7 @@ export class HeroLayer {
   #updateActor(actor, entry, ticks, unitPx) {
     const { rig, motion, state, place } = actor;
     place.position.set(toNumber(entry.x) / unitPx, -toNumber(entry.y) / unitPx, 0);
-    place.visible = entry.visible !== false;
+    place.visible = entry.visible !== false && this.#canDraw(actor.def);
     state.facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
     if (typeof entry.trim === "boolean") trimFromRig(actor, entry.trim);
     for (let i = actor.stepped ? 0 : Math.min(0, ticks - 1); i < ticks; i += 1) {
@@ -298,9 +327,8 @@ export class HeroLayer {
   // glowUp: the night lights (the still of the "AT NIGHT" card). rim: hex colour, or null for the red of the player.
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
   snapshot(def, pose, w, h, { glowUp = false, rim = null } = {}) {
-    if (!this.isAvailable() || !meshesReady(def) || this.renderer.getContext().isContextLost()) { // a lost context draws nothing
-      return null;
-    }
+    if (!this.isAvailable() || this.renderer.getContext().isContextLost()) return null; // a lost context draws nothing
+    if (![meshesReady(def), this.#canDraw(def)].every(Boolean)) return null; // asks for both at once
     const { rig, motion } = buildActor(def);
     rig.setGlowUp(glowUp);
     rig.setArm(null);
@@ -321,7 +349,7 @@ export class HeroLayer {
   // A still of one toy without a planet. Null as above.
   toy(id, w, h) {
     const def = getHeroDef("dot");
-    if (!this.isAvailable() || !readyMesh("things", "big") || this.renderer.getContext().isContextLost()) {
+    if (!this.isAvailable() || !readyMesh("things", "big") || !this.#canDraw(def) || this.renderer.getContext().isContextLost()) {
       loadMesh("things", "big");
       return null;
     }
@@ -332,26 +360,29 @@ export class HeroLayer {
     return this.#still(rig, TOY_BOX, w, h);
   }
 
-  #still(rig, box, w, h) {
+  // The picture is drawn at twice its size where the canvas has room for it, so its edges are smooth.
+  #still(rig, box, width, height) {
     const { renderer, canvas, size } = this;
+    const fine = 2 * width <= canvas.width && 2 * height <= canvas.height ? 2 : 1;
+    const [w, h] = [width * fine, height * fine];
     const unitPx = Math.min(w / box.w, h / box.h);
     const half = w / unitPx / 2;
     const camera = new THREE.OrthographicCamera(-half, half, h / unitPx - box.floor, -box.floor, 0.1, 50);
     camera.position.z = 10;
-    rig.setRimPx(RULES.rimPx * Math.max(1, size.dpr), unitPx);
+    rig.setRimPx(RULES.rimPx * fine * Math.max(1, size.dpr), unitPx);
 
     const preset = this.lightPreset;
     const grow = canvas.width < w || canvas.height < h;
     if (grow) renderer.setDrawingBufferSize(Math.max(canvas.width, w), Math.max(canvas.height, h), 1);
     const ratio = renderer.getPixelRatio();
-    const copy = new OffscreenCanvas(w, h);
+    const copy = new OffscreenCanvas(width, height);
     this.stage.visible = false;
     this.scene.add(rig.root);
     this.setLightPreset("menu");
     try {
       renderer.setViewport(0, 0, w / ratio, h / ratio); // bottom left corner
       renderer.render(this.scene, camera);
-      copy.getContext("2d").drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
+      copy.getContext("2d").drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, width, height);
     } finally {
       rig.root.removeFromParent();
       this.#freeLeaving();

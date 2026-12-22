@@ -82,11 +82,12 @@ export class LanternBookScene extends ScreenBase {
     const cards = makeCards(roster).filter((c) => c.ready);
     const kinOf = new Map(roster.map((c) => [c.id, c.kin]));
     this.cards = cards;
+    const ofHero = [...cards.filter((c) => c.kind === "creature"), ...cards.filter((c) => c.kind !== "creature" && c.creature)]; // the heroes, then the same heroes at night
     this.shelfLists = {
       creatures: FAMILIES
-        .map(([kin, tint]) => ({ name: kin.toUpperCase(), kin, tint, cards: cards.filter((c) => c.kind === "creature" && kinOf.get(c.creature) === kin) }))
+        .map(([kin, tint]) => ({ name: kin.toUpperCase(), kin, tint, cards: ofHero.filter((c) => kinOf.get(c.creature) === kin) }))
         .filter((s) => s.cards.length),
-      moments: SHELF_KINDS.map(([kind, name]) => ({ name, kin: null, cards: cards.filter((c) => c.kind === kind) })).filter((s) => s.cards.length),
+      moments: SHELF_KINDS.map(([kind, name]) => ({ name, kin: null, cards: cards.filter((c) => c.kind === kind && !c.creature) })).filter((s) => s.cards.length),
     };
   }
 
@@ -101,7 +102,7 @@ export class LanternBookScene extends ScreenBase {
     this.drag = null;
     this.made = new Set(); // the pictures drawn so far, the last used at the end, as the still cache keeps them
     const card = this.cards.find((c) => c.id === payload.card);
-    this.setTab(card && card.kind !== "creature" ? "moments" : "creatures");
+    this.setTab(card && !card.creature ? "moments" : "creatures");
     if (card) {
       this.showCard(card);
       this.openCard(card);
