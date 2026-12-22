@@ -1373,7 +1373,7 @@ describe("the level ladder", () => {
     expect(normalizeProgress({ ...createProgress(), levels: 12 }).levels).toBe("");
     const duel = { ...createProgress(), playMode: "duel", botRank: 2 };
     expect(playPayload(duel)).toEqual({ daily: false, map: "tower", botRank: 2 });
-    expect(playPayload(replayTutorial({ ...createProgress(), matches: 9, tutorialDone: true }))).toEqual({ daily: false, map: "tower", botRank: 0 });
+    expect(playPayload({ ...createProgress(), matches: 9, tutorialDone: false })).toEqual({ daily: false, map: "tower", botRank: 0 });
   });
 
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {

@@ -205,6 +205,7 @@ export class TowerScene {
     this.tipLine = null;
     this.downLine = null;
     if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
+    if (this.level?.start) this.onTip({ id: `weapon.${this.level.start}`, line: WEAPON_TIPS[this.level.start] });
     this.world.resetRound(this.round);
     this.world.setLit(true);
     this.setPhase("intro");

@@ -36,6 +36,7 @@ const FIRST_MAPS = [0, 0, 0, 1, 1, 1, 0, 2, 1, 2];
 // Arms come in this order, two with each BETTER ARMS level; the first two are there from level 1. Later the same levels
 // raise marks, two at a time, round and round this list up to mark V.
 const ARMS_ORDER = ["quiet", "wide", "bouncer", "twin", "flare", "popper", "punch", "trap", "lance", "plumb", "firefly"];
+const NOT_IN_HAND = ["flare", "trap", "plumb"]; // no weapon to start a round with: they do not shoot ahead
 const POINTS_MAX = ARMS_ORDER.length * (MARK_MAX - 1);
 
 // Every loss on the same level takes this much from its rivals, up to EASE_MAX times, until the level is beaten.
@@ -75,11 +76,16 @@ function mapIndex(chapter, at, kinds, d) {
 
 // How strong the rivals are: fast at first, then slower and slower, and never past POWER_MAX. A new map is a
 // breather: the player has to learn it. Two rivals are weaker, one by one, than a single one.
-const KIND_POWER = { map: -0.5, rival: 0.7, duo: -1.6, backDuo: -1.6, champion: 0.3 };
-const powerOf = (n, kind) => Math.max(0, (POWER_MAX * n) / (n + 60) + (KIND_POWER[kind] ?? 0));
+const KIND_POWER = { map: -0.4, rival: 0.7, duo: -1, backDuo: -1, champion: -0.3 };
+const powerOf = (n, kind) => Math.max(0, (POWER_MAX * n) / (n + 100) + (KIND_POWER[kind] ?? 0));
 
-// Hearts of a champion above the ones everybody has.
-const extraHearts = (chapter) => (chapter >= 10 ? 3 : chapter >= 3 ? 2 : 1);
+// Hearts: a champion has more than everybody else, and two rivals have fewer. Two with all their hearts cannot be beaten:
+// automatic matches (harness/evidence/T-320/) ended 0 to 40, also for a much better player.
+function heartsOf(kind, chapter) {
+  if (kind === "champion") return FIGHTER.hp + (chapter >= 10 ? 3 : chapter >= 3 ? 2 : 1);
+  return isTwo(kind) ? (chapter >= 3 ? 3 : 2) : FIGHTER.hp;
+}
+const isTwo = (kind) => kind === "duo" || kind === "backDuo";
 
 function makeLevel(n) {
   const chapter = Math.floor((n - 1) / CHAPTER);
@@ -103,12 +109,12 @@ function makeLevel(n) {
   const arms = only ? [only] : [...news, ...others].slice(0, spots);
   const marks = Object.fromEntries(arms.map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
 
-  const two = kind === "duo" || kind === "backDuo";
-  const power = powerOf(n, kind);
-  const rival = { power, hp: FIGHTER.hp + (kind === "champion" ? extraHearts(chapter) : 0) };
+  const rival = { power: powerOf(n, kind), hp: heartsOf(kind, chapter) };
   return Object.freeze({
     n, ease: 0, chapter, kind, map: mapIdOf(index), arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
-    rivals: two ? [rival, rival] : [rival],
+    // BETTER ARMS: everybody starts each round with a new weapon in hand.
+    start: (kind === "arms" && [...news, only].find((id) => id && !NOT_IN_HAND.includes(id))) || null,
+    rivals: isTwo(kind) ? [rival, rival] : [rival],
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
   });
 }
@@ -159,7 +165,7 @@ export function levelNews(level) {
   if (kind === "more") return `${arms.length} WEAPONS`;
   if (kind === "backArms") return `BACK TO ${map} · ${arms.length} WEAPONS`;
   if (kind === "backDuo") return `BACK TO ${map}`;
-  if (kind === "duo") return `2 X ${powerName(rivals[0].power)}`;
+  if (kind === "duo") return `2 X ${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS EACH`;
   if (kind === "champion") return `${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS`;
   return map;
 }

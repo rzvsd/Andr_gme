@@ -214,7 +214,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   });
 
   // ---------- fighters ----------
-  const freshBot = () => ({ goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0, trackT: 0, dodged: 0, way: null, tx: null });
+  const freshBot = () => ({ goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0, trackT: 0, dodged: 0, way: null, tx: null, leap: false });
   // The start of fighter `index` in a round: the player left, its rival at the mirror point, a second rival at the
   // right side of the next start.
   const spawnOf = (round, index) => SPAWNS[(round + Math.max(0, index - 1)) % SPAWNS.length][index === 0 ? 0 : 1];
@@ -374,7 +374,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       ev: 0, evNext: EV.respawn, hitDir: 0,
     });
     f.view.respawn(f);
-    equip(f, "base");
+    equip(f, level?.start ?? "base");
   }
   function leaveLocker(f) {
     f.locker.occupant = null;
@@ -566,6 +566,15 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     // Behind a crate: no shot. It goes to the rival as to a sound, over the crate.
     const cover = sees && !vertical && covered(f, foe);
+    // A jump over a hole is never broken off, and a run too fast to stop at the hole becomes one, also when it sees the
+    // rival on the way.
+    if (f.onGround) bot.leap = false;
+    const slips = f.onGround && bot.way?.jump && Math.abs(f.vx) > 3 && !hasRoom(f, f.x + f.vx * 0.06);
+    if (sees && !cover && slips) {
+      input.moveX = Math.sign(f.vx);
+      input.jumpEdge = bot.leap = !hasRoom(f, f.x + f.vx * dt);
+      return input;
+    }
     if (cover) Object.assign(bot, { goal: { x: foe.x, y: foe.y }, goalT: 5, slow: false });
     if (sees && !cover) {
       if (!bot.saw) bot.shootT = Math.max(bot.shootT, BOT.reaction);
@@ -586,8 +595,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         bot.aside = 0;
         if (!aimed && dyFoe < 0) input.moveX = f.facing * 0.5;
         // It closes in while it fights, but does not walk off its floor.
-        else if (aimed && Math.abs(dx) > BOT_NEAR && !f.blocked && hasRoom(f, f.x + f.facing * 0.3)) input.moveX = f.facing * 0.8;
+        else if (aimed && Math.abs(dx) > BOT_NEAR && !f.blocked && hasRoom(f, f.x + f.facing * (0.3 + Math.abs(f.vx) * 0.06))) input.moveX = f.facing * 0.8;
       }
+      if (bot.leap) input.moveX = Math.sign(bot.tx - f.x);
       if (aimed && bot.shootT <= 0) {
         // A lower rank sometimes hesitates and lets the moment pass.
         input.shootEdge = random() >= BOT.hesitate;
@@ -601,6 +611,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     bot.saw = false;
     bot.aside = 0;
     if (f.weapon === "trap") input.shootEdge = true;
+    // PLUMB hits nobody on its own floor: beside the rival the bot shoots it empty and goes on with the BLASTER.
+    if (vertical && !foe.locker && Math.abs(dyFoe) <= 1.5 && Math.abs(dx) < BOT.sight) input.shootEdge = true;
     if (f.climbing) {
       input.up = bot.climbDir > 0;
       input.down = bot.climbDir < 0;
@@ -635,9 +647,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     input.moveX = dir * (bot.slow ? 0.5 : 1);
     // The last tick on the floor: a jump from further back falls short of a 6 u gap.
     const lead = EDGE_HELP - RUN * dt;
-    const atEdge = seg && (dir > 0 ? f.x > seg.x1 + lead : f.x < seg.x0 - lead);
+    const atEdge = seg && FLOORS.includes(seg) && (dir > 0 ? f.x > seg.x1 + lead : f.x < seg.x0 - lead);
     // Jump over a crate, and over a hole when its way leads to the other side.
-    if (f.onGround && (f.blocked || (atEdge && bot.way?.jump))) input.jumpEdge = true;
+    if (f.onGround && atEdge && bot.way?.jump) input.jumpEdge = bot.leap = true;
+    else if (f.onGround && f.blocked) input.jumpEdge = true;
+    // A jump over a crate comes down before the hole, not in it: the next jump starts at the edge.
+    else if (!f.onGround && !bot.leap && bot.way?.jump && !hasRoom(f, f.x + dir)) input.moveX = 0;
     return input;
   }
 

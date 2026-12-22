@@ -31,9 +31,9 @@ const over = (s, x) => x >= s.x0 - EDGE_HELP && x <= s.x1 + EDGE_HELP;
 export const floorUnder = (surfaces, x, y) => surfaces.stand.find((s) => Math.abs(s.y - y) < 0.02 && over(s, x));
 export const landing = (surfaces, x, prevY, y) => surfaces.stand.find((s) => prevY >= s.y && y <= s.y && over(s, x));
 
-// Crate sides are solid.
+// Crate sides are solid. The 0.05: a head at the top of a jump does not catch on a crate that stands on the floor above.
 function crateStop(f, prevX, crates) {
-  const c = crates.find((b) => f.y < b.y1 - 0.05 && f.y + BODY_H > b.y0 && f.x > b.x0 - CRATE_PAD && f.x < b.x1 + CRATE_PAD);
+  const c = crates.find((b) => f.y < b.y1 - 0.05 && f.y + BODY_H > b.y0 + 0.05 && f.x > b.x0 - CRATE_PAD && f.x < b.x1 + CRATE_PAD);
   if (!c) return false;
   f.x = prevX < (c.x0 + c.x1) / 2 ? c.x0 - CRATE_PAD : c.x1 + CRATE_PAD;
   f.vx = 0;
