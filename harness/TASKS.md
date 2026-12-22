@@ -968,3 +968,10 @@ existing test files only.
 - owns: `.github/workflows/pages.yml`, `site/public/`, `site/index.html`, `vite.site.config.js`, `src/config/challenge.js`, `docs/PRIVACY.md`, `docs/STORE.md`
 - risk: normal
 - check: `npm test`, both builds; the live landing, privacy and game pages load without errors; a live challenge link opens its card.
+
+## T-311 A robot that hunts and shoots; 3 shots then a pause; 5 hits
+- status: done (2026-12-22, `harness/evidence/T-311/report.md`); the owner's play verdict open
+- depends: T-99
+- owns: `src/tower/towerWorld.js`, `src/tower/botRanks.js`, `src/tower/towerData.js`, `src/scenes/TowerScene.js`, `tests/towerMaps.test.js`
+- risk: normal
+- check: `npm test`, build, lint 0; the robot reaches a still player on every floor of every map; simulated matches per rank; HUD picture at 891x411.

@@ -562,9 +562,10 @@ export class TowerScene {
       ctx.arc(x + 16, 24, 5, 0, Math.PI * 2);
       ctx.fill();
       label(name, x + 28, 24.5, textFont(12, 600));
-      for (let i = 0; i < 3; i += 1) {
+      const pip = 40 / f.maxHp; // all hit points in the same width
+      for (let i = 0; i < f.maxHp; i += 1) {
         ctx.fillStyle = i < f.hp ? TEAM[f.team] : COLORS.line;
-        ctx.fillRect(x + 76 + i * 12, 20, 9, 8);
+        ctx.fillRect(x + 72 + i * pip, 20, pip - 2, 8);
       }
       label(String(f.score), x + 136, 25, displayFont(16), COLORS.text, "right");
     };
@@ -734,12 +735,20 @@ export class TowerScene {
     ctx.fillStyle = COLORS.surface2;
     ctx.fill();
     ctx.stroke();
-    circleButton(shoot, "SHOOT", touch.shoot);
+    const reloading = p1.shots <= 0;
+    circleButton(shoot, reloading ? "RELOAD" : "SHOOT", touch.shoot);
     circleButton(jump, "JUMP", touch.jump);
-    // Shots left on the SHOOT ring; a picked-up weapon shows its name and uses.
+    // Shots left on the SHOOT ring; while the clip is empty the ring fills again. A picked-up weapon shows its name and uses.
     const base = p1.weapon === "base";
-    const left = base ? p1.shots : p1.uses;
-    const total = base ? 3 : WEAPONS[p1.weapon].uses;
+    const left = p1.shots;
+    const total = p1.maxShots;
+    if (reloading) {
+      ctx.strokeStyle = COLORS.muted;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(shoot.x, shoot.y, shoot.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - p1.refill / p1.reloadSeconds));
+      ctx.stroke();
+    }
     ctx.strokeStyle = base ? COLORS.text : WEAPONS[p1.weapon].color;
     ctx.lineWidth = 3;
     for (let i = 0; i < left; i += 1) {
@@ -748,7 +757,7 @@ export class TowerScene {
       ctx.arc(shoot.x, shoot.y, shoot.r, a0, a0 + (Math.PI * 2) / total - 0.24);
       ctx.stroke();
     }
-    label(WEAPONS[p1.weapon].name, shoot.x, shoot.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
+    label(base ? WEAPONS.base.name : `${WEAPONS[p1.weapon].name} ×${p1.uses}`, shoot.x, shoot.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
     ctx.restore();
   }
 }

@@ -21,12 +21,12 @@ export const SURPRISES = Object.freeze({
 // Trigger boxes { x0, y0, x1, y1 } of the map's surprise. map: a built map (towerMaps.js getMap).
 export function surpriseZones(map) {
   const gap = map.floorGap;
-  if (map.id === "tower") return [{ x0: -0.6, y0: 2 * gap, x1: 0.6, y1: 2 * gap + ZONE_HEIGHT }];
-  if (map.id === "warehouse") {
+  if (map.look === "tower") return [{ x0: -0.6, y0: 2 * gap, x1: 0.6, y1: 2 * gap + ZONE_HEIGHT }];
+  if (map.look === "warehouse") {
     return map.crates.filter((c) => c.kind === "firework")
       .map((c) => ({ x0: c.x - 0.55, y0: c.y, x1: c.x + 0.55, y1: c.y + c.stack * 1.1 }));
   }
-  if (map.id === "spire") {
+  if (map.look === "spire") {
     const top = (map.levels - 1) * gap;
     return [
       { x0: -0.6, y0: gap, x1: 0.6, y1: gap + ZONE_HEIGHT }, // the rope end

@@ -65,6 +65,23 @@ function mix(a, b, t) {
   for (const s of [16, 8, 0]) out |= Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t) << s;
   return `#${out.toString(16).padStart(6, "0")}`;
 }
+// The colour with its hue turned by `deg`; lightness and saturation stay, so the value rule above still holds.
+function turnHue(hex, deg) {
+  const [r, g, b] = [16, 8, 0].map((s) => ((parseInt(hex.slice(1), 16) >> s) & 255) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), c = max - min;
+  if (c === 0) return hex;
+  const h = max === r ? ((g - b) / c + 6) % 6 : max === g ? (b - r) / c + 2 : (r - g) / c + 4;
+  const turned = (h + deg / 60) % 6;
+  const x = c * (1 - Math.abs((turned % 2) - 1));
+  const rgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][Math.floor(turned)];
+  return `#${rgb.map((v) => Math.round((v + min) * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+// Every colour of a theme, turned.
+function turnColors(value, deg) {
+  if (typeof value === "string") return turnHue(value, deg);
+  if (Array.isArray(value)) return value.map((v) => turnColors(v, deg));
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, turnColors(v, deg)]));
+}
 // A fixed pseudo-random number in 0..1 for n (the same set every match).
 function hash(n) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -185,6 +202,7 @@ function gear(kit, x, y, r, teeth, turn, z, P) {
 }
 
 // ---------- the three sets ----------
+// A made map (map.made, mapMaker.js) gets the same sets on its own floors, without the props of the map secrets.
 const BUILD = {
   // Night shift: window grid with a skyline, desk rows, lifts with floor numbers, a sprinkler pipe and its valve.
   tower(set, part, map, P, G, add) {
@@ -203,7 +221,7 @@ const BUILD = {
       }
     }
     // The secrets' places stay free: the mug desk (L5) and the chair's roll (L0).
-    const reserved = [{ level: 5, x: -24.5, half: 2.2 }, { level: 0, x: -30, half: 3.5 }];
+    const reserved = map.made ? [] : [{ level: 5, x: -24.5, half: 2.2 }, { level: 0, x: -30, half: 3.5 }];
     for (let level = 0; level < map.levels; level += 1) {
       const [x] = spots(map, level, 1.4, 0, reserved);
       if (x === undefined) continue;
@@ -224,7 +242,7 @@ const BUILD = {
     set.rect(map.half * 2 - 10, 0.14, 0, pipeY, -1.2, P.pipe);
     for (let x = -map.half + 6; x <= map.half - 6; x += 3.5) set.rect(0.1, 0.2, x, pipeY - 0.15, -1.195, P.pipe);
     set.rect(0.2, pipeY - (2 * gap + 1.4), 0, (pipeY + 2 * gap + 1.4) / 2, -1.2, P.pipe);
-    for (const s of [-1, 1]) {
+    for (const s of map.made ? [] : [-1, 1]) {
       desk(set, s * 24.5, 5 * gap, s, P); // the mug's desk; its chair sits on the inner side
       part.cylinder(0.15, 0.28, 0, 0.14, 0, P.mug);
       part.box(0.07, 0.17, 0.05, 0.19, 0.15, 0, P.mug);
@@ -243,9 +261,12 @@ const BUILD = {
   // Last delivery: container rows, roller doors, pallet stacks, a parked forklift.
   warehouse(set, part, map, P, G, add) {
     const gap = map.floorGap;
-    const reserved = [{ level: 0, x: -34, half: 2.4 }, { level: 2, x: -28, half: 1.0 }];
-    for (const [level, x] of [[0, -12.5], [1, -41]]) {
-      if (!clearSpot(map, level, x, 2.0, reserved)) continue;
+    const reserved = map.made ? [] : [{ level: 0, x: -34, half: 2.4 }, { level: 2, x: -28, half: 1.0 }];
+    const forkX = map.made ? -(spots(map, 0, 2.4, 0, reserved)[0] ?? 0) : 34; // 0: no room for it
+    if (map.made && forkX) reserved.push({ level: 0, x: -forkX, half: 2.4 });
+    const firstSpot = (level, half) => [level, spots(map, level, half, 0, reserved)[0] ?? 0]; // 0: no room
+    for (const [level, x] of map.made ? [firstSpot(0, 2.0), firstSpot(1, 2.0)] : [[0, -12.5], [1, -41]]) {
+      if (!x || !clearSpot(map, level, x, 2.0, reserved)) continue;
       reserved.push({ level, x, half: 2.0 });
       for (const sx of [x, -x]) {
         const y = level * gap;
@@ -254,8 +275,8 @@ const BUILD = {
         for (let i = 0; i < 11; i += 1) set.rect(3.5, 0.05, sx, y + 0.3 + i * 0.3, -1.24, P.slat);
       }
     }
-    for (const [level, x] of [[1, -20], [3, -32]]) {
-      if (!clearSpot(map, level, x, 0.8, reserved)) continue;
+    for (const [level, x] of map.made ? [firstSpot(1, 0.8), firstSpot(map.levels - 1, 0.8)] : [[1, -20], [3, -32]]) {
+      if (!x || !clearSpot(map, level, x, 0.8, reserved)) continue;
       reserved.push({ level, x, half: 0.8 });
       for (const sx of [x, -x]) for (let i = 0; i < 2; i += 1) pallet(set, sx, level * gap + i * 0.24, -1.1, P);
     }
@@ -275,9 +296,12 @@ const BUILD = {
     }
     for (const s of [-1, 1]) {
       // THE CHICKEN's pallet stack: three static pallets and the top one as a prop.
-      for (let i = 0; i < 3; i += 1) pallet(set, s * 28, 2 * gap + i * 0.24, -1.1, P);
-      pallet(part, 0, 0, 0, P);
-      add("palletTop", part.mesh("moving", s * 28, 2 * gap + 0.72, -1.1));
+      if (!map.made) {
+        for (let i = 0; i < 3; i += 1) pallet(set, s * 28, 2 * gap + i * 0.24, -1.1, P);
+        pallet(part, 0, 0, 0, P);
+        add("palletTop", part.mesh("moving", s * 28, 2 * gap + 0.72, -1.1));
+      }
+      if (!forkX) continue;
       // THE FORKLIFT, forks toward the centre.
       const d = -s;
       part.rect(0.85, 0.07, 1.55 * d, 0.12, 0, P.forkDark);
@@ -293,7 +317,7 @@ const BUILD = {
         part.disc(0.32, wx * d, 0.32, 0.004, P.forkDark, 14);
         part.disc(0.12, wx * d, 0.32, 0.006, P.mast, 10);
       }
-      add("forklift", part.mesh("moving", s * 34, 0, -1.05));
+      add("forklift", part.mesh("moving", s * forkX, 0, -1.05));
     }
   },
 
@@ -340,8 +364,9 @@ const BUILD = {
     minute.rotation.z = -(50 / 60) * Math.PI * 2;
     add("clockHands", { hour, minute }, [hour, minute]);
     // The pendulum hangs from the clock through levels 5 to 2.
-    part.rect(0.12, 14, 0, -7, 0, P.shaft);
-    part.disc(0.6, 0, -14.4, 0.002, P.bob);
+    const swing = Math.min(14, cy - 2.3 - gap - 1);
+    part.rect(0.12, swing, 0, -swing / 2, 0, P.shaft);
+    part.disc(0.6, 0, -swing - 0.4, 0.002, P.bob);
     add("pendulum", part.mesh("moving", 0, cy - 2.3, -1.2));
     // The bell on its yoke at the top, the rope from it down the centre to level 1 (THE BELL, mapEvents.js).
     const pivot = top + 3.2;
@@ -361,9 +386,8 @@ const BUILD = {
 };
 
 export function getTheme(mapId) {
-  const id = THEMES[mapId] ? mapId : "tower";
-  const def = THEMES[id];
-  const levels = getMap(id).levels;
+  const { look: id, hue, levels } = getMap(mapId);
+  const def = hue ? turnColors(THEMES[id], hue) : THEMES[id];
   const { trim: T, prop: P, given: G } = def.colors;
   const trim = {
     tower: (level) => mix(T.low, T.high, Math.min(1, Math.max(0, level / (levels - 1)))),
