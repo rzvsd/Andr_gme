@@ -22,6 +22,9 @@ import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../src/theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "../src/config/versusMatchMode.js";
+import {
+  challengeFromHash, challengeLink, challengePage, challengeText, dailyChallenge, decodeChallenge, encodeChallenge, goalLine, verdict, withDailyLink,
+} from "../src/config/challenge.js";
 
 const DAY = "2026-12-09";
 const win = (extra = {}) => ({ won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], ...extra });
@@ -1221,5 +1224,64 @@ describe("the last Star Road step (T-217)", () => {
       expect(out).toContain("CROWN");
       expect(out).not.toContain("NO CAP");
     }
+  });
+});
+
+describe("challenge a friend", () => {
+  const duel = { map: "spire", botHero: "fizz", botRank: 3, twist: "flares", score: [3, 1], rounds: [true, false, true, true] };
+
+  it("round-trips a duel through its link and reads it from the page address", () => {
+    const code = encodeChallenge(duel);
+    expect(code).toBe("1.spire.fizz.3.flares.31.1011");
+    expect(decodeChallenge(code)).toEqual(duel);
+    const link = challengeLink(duel, "https://example.test/play/");
+    expect(link).toBe(`https://example.test/play/#c=${code}`);
+    expect(challengeFromHash(new URL(link).hash)).toEqual(duel);
+    expect(decodeChallenge(encodeChallenge({ ...duel, twist: null }))?.twist).toBe(null);
+  });
+
+  it("refuses a link that is not a whole first-to-3 result", () => {
+    for (const bad of [
+      "", "2.spire.fizz.3.flares.31.1011", "1.moon.fizz.3.x.31.1011", "1.spire.nobody.3.x.31.1011", "1.spire.fizz.9.x.31.1011",
+      "1.spire.fizz.3.party.31.1011", "1.spire.fizz.3.x.21.101", "1.spire.fizz.3.x.13.1011", "1.spire.fizz.3.x.31.1110", "1.spire.fizz.3.x.33.111000",
+    ]) expect(decodeChallenge(bad), bad).toBe(null);
+  });
+
+  it("says what beats it and judges the result by the margin", () => {
+    expect(goalLine(duel)).toBe("BEAT IT: WIN 3\u20130");
+    expect(goalLine({ ...duel, score: [3, 0] })).toBe("MATCH IT: WIN 3\u20130");
+    expect(goalLine({ ...duel, score: [3, 2] })).toBe("BEAT IT: WIN 3\u20131 OR BETTER");
+    expect(goalLine({ ...duel, score: [2, 3] })).toBe("BEAT IT: WIN THE DUEL");
+    expect(goalLine({ ...duel, score: [0, 3] })).toBe("BEAT IT: SCORE 1 OR WIN");
+    expect(verdict(duel, 3, 0)).toBe("YOU BEAT IT");
+    expect(verdict(duel, 3, 1)).toBe("YOU MATCHED IT");
+    expect(verdict(duel, 3, 2)).toBe("NOT BEATEN YET");
+  });
+
+  it("shares no personal data, and the Daily card carries its duel as a link", () => {
+    const text = challengeText(duel, "https://example.test/play/#c=x");
+    expect(text.split("\n")).toEqual(["BLIND DUEL · CHALLENGE", "WON 3-1 · SPIRE · VS STALKER FIZZ · FLARE NIGHT", "🟥🟦🟥🟥", "Can you beat it? https://example.test/play/#c=x"]);
+    const s = recordMatch(openDay(createProgress(), DAY), win({ daily: true }), DAY).state;
+    const daily = dailyFor(DAY);
+    const card = withDailyLink(shareText(s), daily, s.daily, "https://example.test/play/");
+    expect(challengeFromHash(new URL(card.split(" ").at(-1)).hash)).toEqual({ ...dailyChallenge(daily, s.daily) });
+    expect(withDailyLink(shareText(s), daily, s.daily, "")).toBe(shareText(s)); // no page (the app before the site is online): no link
+  });
+
+  it("has a link only where there is a page to open", () => {
+    const location = { origin: "http://localhost:5173", pathname: "/" };
+    expect(challengePage({ location })).toBe("http://localhost:5173/");
+    expect(challengePage({ native: true, location })).toBe("");
+    expect(challengePage({ page: "https://example.test/play/", native: true })).toBe("https://example.test/play/");
+  });
+
+  it("counts a challenge as a match on its own map that never moves the bot rank or ends the tutorial", () => {
+    const s = createProgress();
+    const { state, summary } = recordMatch(s, win({ challenge: true, map: "spire" }), DAY);
+    expect(summary.earned).toBeGreaterThan(0);
+    expect(state.botRank).toBe(s.botRank);
+    expect(state.mapMatches.spire).toBe(1);
+    expect(state.tutorialDone).toBe(false);
+    expect(summary.dailyCounted).toBe(false);
   });
 });
