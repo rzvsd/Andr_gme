@@ -17,29 +17,45 @@ What is left needs a person: build and sign on the owner's PC, the Play Console 
 
 ## Store text
 **Short description (80 max):**
-Duel in the dark. Read the ripples, hide in lockers, land the shot first.
+A shootout in the dark. Every shot lights the room and gives you away.
 
-**Full description:**
-The lights go out. Your rival is somewhere in the tower.
+**Full description (4000 max):**
+The lights go out. Your rival is somewhere in the building.
 
-BLIND DUEL is a one-on-one shootout in the dark. You can't see the other fighter, only the clues they leave:
-footstep ripples, a landing thud, the flash of a shot. Every shot you fire gives you away too. Sneak, listen,
-hide in a locker, grab a FLARE to light the room, then strike.
+Blind Duel is a one-on-one shootout in the dark. You can't see the other creature, only the clues it leaves:
+ripples from its footsteps, the thud of a landing, the flash of a shot. Every shot you fire gives you away too.
+Listen, sneak, hide in a locker, then strike.
 
 • Quick duels: first to 3 knockouts, about two minutes a match.
-• A rival that grows with you: the bot climbs from ROOKIE to LEGEND as you win.
+• Meet the Lantern Folk: eight small creatures that make their own light. None is stronger than another.
 • Watch the replay: after every knockout the lights come on and you see what really happened.
-• The Daily Duel: one new challenge every day, the same for every player. One try counts. Share your result card.
-• Three daily goals for bonus stars.
-• The Star Road: every match earns stars, win or lose. Unlock heroes, maps, hats and colours.
-• Three maps: TOWER, DEPOT and SPIRE.
-• Five weapons: BLASTER, BOOMER, WHISPER, FLARE and SNARE.
+• Three maps with their own surprise: open the sprinklers in Tower, set off the fireworks in Depot, ring the bell in Spire.
+• Pick up a weapon: a flare that lights the room, a quiet shot, a snare and more.
+• The Daily Duel: one new challenge every day, the same for every player.
+• Win stars and earn cards, maps, caps and colours by playing. Losing earns stars too.
+• The rival gets better as you win, from Rookie to Legend.
 • No ads. No purchases. No account. Works offline.
 
-## Graphics
-- Icon 512x512: export from `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` source art (upscale or redraw at 512).
-- Feature graphic 1024x500: still needed (a person or a design task).
-- Phone screenshots (16:9, 1920x1080): `docs/store/` — Home, match in the dark, replay, result with unlock, Locker.
+You play against the computer.
+
+## Graphics (all in `docs/store/`, made 2026-12-22 from the current game)
+| Play Console field | File | Size | Alt text |
+|---|---|---|---|
+| App icon | `icon-512.png` | 512x512 PNG | Bonkle, a light bulb creature, in front of a big orange moon |
+| Feature graphic | `feature-1024x500.png` | 1024x500 PNG, no transparency | Blind Duel: a light bulb creature and a candle creature face each other at night |
+| Phone screenshot 1 | `1-every-shot.jpg` | 1920x1080 | Two creatures in a dark tower, lit by the flash of a shot |
+| Phone screenshot 2 | `2-pick-your-creature.jpg` | 1920x1080 | The creature screen with all eight Lantern Folk |
+| Phone screenshot 3 | `3-flare.jpg` | 1920x1080 | A flare lights the clock tower and the player scores |
+| Phone screenshot 4 | `4-fireworks.jpg` | 1920x1080 | Fireworks light the warehouse as the player scores |
+| Phone screenshot 5 | `5-replay.jpg` | 1920x1080 | The replay with the lights on shows both creatures |
+| Phone screenshot 6 | `6-three-maps.jpg` | 1920x1080 | The home screen with the three maps |
+| Phone screenshot 7 | `7-stars-and-cards.jpg` | 1920x1080 | The win screen with a new gold card |
+| Preview video | `promo.mp4` | 1920x1080, 26 s, game sound | - |
+
+- The video goes on YouTube first (public or unlisted, ads off, no age limit). Then paste the YouTube link in Play Console.
+- The pictures and the video are real frames of the game. The matches are staged: start places and rival health were set by a script.
+- The save in the menu pictures is an example save with everything unlocked.
+- The app icon (`android/app/src/main/res/mipmap-*`) shows the same picture as the store icon.
 
 ## Content rating and policy answers (Play Console)
 - Violence: cartoon fighters with blasters, no blood, no death shown (a fighter falls over and stands up next round).
