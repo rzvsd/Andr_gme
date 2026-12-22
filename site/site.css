@@ -81,7 +81,7 @@ figure { display: grid; gap: 16px; justify-items: end; }
 /* The lantern window of the game's cards (src/ui/lanternCard.js): an arch, 3 : 4. */
 .window {
   position: relative; aspect-ratio: 3 / 4; border: 3px solid var(--frame); border-radius: 999px 999px 0 0; overflow: hidden;
-  background: radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--kin) 38%, #10131c), #07090f 74%);
+  background: radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--tint) 34%, #10131c), #07090f 74%);
 }
 .window img { position: absolute; left: 9%; bottom: 5%; width: 82%; height: auto; }
 .window img + img { opacity: 0; }
@@ -89,6 +89,11 @@ figure { display: grid; gap: 16px; justify-items: end; }
 .folk li:hover .window img + img { opacity: 1; }
 .folk h3 { font-size: 24px; margin-top: 14px; }
 .folk li p { font-size: 15px; line-height: 1.45; color: var(--soft); margin-top: 4px; }
+
+.build { background: #1b2452; padding: clamp(56px, 8vw, 110px) var(--gutter) 0; }
+.build .lead { margin-top: 16px; }
+.worlds { display: flex; justify-content: center; margin: 12px auto 0; max-width: 1240px; border-bottom: 10px solid #0c1230; }
+.worlds img { display: block; width: 25%; height: auto; margin-bottom: -0.7%; }
 
 .map { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); align-items: center; }
 .map.tower { background: #16203a; }
@@ -134,6 +139,8 @@ footer a { display: inline-block; padding: 10px 0; }
   .phone { padding: 8px; border-radius: 24px; }
   .phone video { border-radius: 17px; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 100%; }
   .folk ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+  .worlds { flex-wrap: wrap; border: 0; padding-bottom: 28px; }
+  .worlds img { width: 50%; margin: 0 0 12px; border-bottom: 8px solid #0c1230; }
   .map, .map.warehouse { grid-template-columns: minmax(0, 1fr); }
   .map.warehouse .view { order: 0; }
   .map-text, .map.warehouse .map-text { padding: 28px var(--gutter) 48px; justify-self: start; }

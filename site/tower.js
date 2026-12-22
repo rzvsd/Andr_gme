@@ -1,22 +1,22 @@
 import * as THREE from "three";
-import { buildLantern } from "../src/hero/lantern/buildLantern.js";
-import { getCreature } from "../src/hero/lantern/creatures.js";
-import { createMotion } from "../src/hero/lantern/motion.js";
+import { buildDot } from "../src/hero/dots/buildDot.js";
+import { getMember } from "../src/hero/dots/family/index.js";
+import { createDotMotion } from "../src/hero/dots/motion.js";
+import { firstWorld } from "../src/hero/dots/world.js";
 import { EV, createRigState } from "../src/hero/lantern/rigState.js";
 import { RULES } from "../src/hero/lantern/rules.js";
-import { COLORS, KIN } from "../src/theme/tokens.js";
+import { COLORS, TINTS } from "../src/theme/tokens.js";
 import { THEMES } from "../src/tower/mapThemes.js";
-import { limitLight } from "../src/tower/fighterView.js";
 
-// The first screen: a slice of the dark tower with the game's own creatures. A tap fires a shot, the shot carries the
-// light, and a creature that the light finds keeps its own light on. With all of them found the lights come on.
-// Units are the game's units (a creature is 1.9 tall), feet of the ground floor at y = 0.
+// The first screen: a slice of the dark tower with the game's own heroes. A tap fires a shot, the shot carries the
+// light, and a hero that the light finds keeps its own light on. With all of them found the lights come on.
+// Units are the game's units (a hero is 1.9 tall), feet of the ground floor at y = 0.
 
 const TICK = 1 / 60;
-const HIDDEN = ["tuft", "lug", "poff", "taper", "glint", "dottle", "fizz"];
+const HIDDEN = ["nap", "clunk", "gulp", "hoop", "ray", "nova", "zip"];
 const SHOT_GAP = 0.45; // seconds between two shots: under 3 light changes a second (DESIGN.md)
 const SPEED = 26;
-const FIND = 2.3; // a creature this close to the end of a shot is found
+const FIND = 2.3; // a hero this close to the end of a shot is found
 const GLIMPSE = 1.5; // ... and one this close to its path shows for a moment
 const BURST = 1.3; // seconds the light at the end of a shot takes to go out
 
@@ -47,7 +47,7 @@ export function startTower({ hero, canvas, hunt, found, shoot, calm }) {
   const hemi = new THREE.HemisphereLight("#fff1d6", "#4a4658", 0);
   const sun = new THREE.DirectionalLight("#ffe9c4", 0);
   sun.position.set(-4, 10, 12);
-  const own = new THREE.PointLight("#dfe8ff", 9, 6, 1.4); // the player always sees the own creature
+  const own = new THREE.PointLight("#dfe8ff", 9, 6, 1.4); // the player always sees the own hero
   const shotLight = new THREE.PointLight("#fff2cf", 0, 11, 1.1);
   scene.add(hemi, sun, own, shotLight);
 
@@ -115,7 +115,7 @@ export function startTower({ hero, canvas, hunt, found, shoot, calm }) {
     }
   }
 
-  // ---------- creatures ----------
+  // ---------- heroes ----------
   const halo = new THREE.CanvasTexture((() => {
     const c = document.createElement("canvas");
     c.width = c.height = 128;
@@ -128,20 +128,29 @@ export function startTower({ hero, canvas, hunt, found, shoot, calm }) {
     g.fillRect(0, 0, 128, 128);
     return c;
   })());
-  const bodyCap = { value: RULES.bodyLift }; // how bright room light may make a body; it opens as the lights come on
-  function makeCreature(id, team, seed) {
-    const def = getCreature(id);
-    const rig = buildLantern(def);
+  function makeHero(id, team, seed) {
+    const def = getMember(id);
+    const rig = buildDot(def, { size: "small", light: "match" });
+    const motion = createDotMotion(def, { menu: true, reduce: calm, seed });
+    rig.setWorld(firstWorld(id));
+    motion.setWorld(firstWorld(id));
     rig.setTeam(team);
-    for (const m of rig.materials.owned) if (m.isMeshToonMaterial) limitLight(m, bodyCap);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: KIN[def.kin], blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: TINTS[id], blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
     glow.scale.set(6.4, 6.4, 1);
     scene.add(rig.root, glow);
-    return { id, rig, glow, motion: createMotion(def, { menu: true, reduce: calm, seed }), state: createRigState(), shown: 0, on: false, light: 0, target: 0 };
+    return { id, rig, glow, motion, state: createRigState(), shown: 0, on: false, light: 0, ready: false };
   }
-  const me = makeCreature("bonkle", 0, 3);
-  const hidden = HIDDEN.map((id, i) => makeCreature(id, 1, 20 + i * 7));
+  const me = makeHero("dot", 0, 3);
+  const hidden = HIDDEN.map((id, i) => makeHero(id, 1, 20 + i * 7));
   const all = [me, ...hidden];
+  // The shader of a hero is built beside the page, one after the other; until then the hero is not drawn.
+  (async () => {
+    for (const c of all) {
+      await Promise.all([c.rig.loaded, renderer.compileAsync(c.rig.root, camera, scene)]);
+      c.ready = true;
+      if (calm) draw(1);
+    }
+  })();
 
   // ---------- shot and ripples ----------
   const bullet = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), new THREE.MeshBasicMaterial({ color: COLORS.p1 }));
@@ -163,7 +172,7 @@ export function startTower({ hero, canvas, hunt, found, shoot, calm }) {
   let burst = 0;
   let room = calm ? 1 : 0; // light of the room, 0..1
   let rippleT = 0.4;
-  let heard = hidden[0]; // the creature that made the last sound
+  let heard = hidden[0]; // the hero that made the last sound
   let auto = calm ? Infinity : 0.35; // seconds to the page's own next shot
   let autoShots = 2;
   let played = false; // the visitor has shot once and needs the hint no more
@@ -268,7 +277,6 @@ export function startTower({ hero, canvas, hunt, found, shoot, calm }) {
   function draw(alpha) {
     hemi.intensity = 2.4 * room;
     sun.intensity = 2.8 * room;
-    bodyCap.value = RULES.bodyLift + 0.24 * room;
     own.position.set(me.state.x + 0.3, me.state.y + 1.4, 2.4);
     if (shot) {
       bullet.position.set(shot.x, shot.y, 1);
@@ -284,7 +292,7 @@ export function startTower({ hero, canvas, hunt, found, shoot, calm }) {
       ring.mesh.material.opacity = 0.9 * (1 - u);
     }
     for (const c of all) {
-      const visible = c === me || c.on || c.shown > 0 || calm;
+      const visible = c.ready && (c === me || c.on || c.shown > 0 || calm);
       c.rig.root.visible = visible;
       c.glow.material.opacity = c.light;
       if (!visible) continue;
