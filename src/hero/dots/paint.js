@@ -1,0 +1,169 @@
+import { rotMatrix } from "./sdf.js";
+import { partsOf } from "./body.js";
+
+// The look of the Dot family: one soft, glossy toy shader. Colours and markings are written straight into the shader of
+// a definition, so every edge stays sharp at any size. Pure text: no three.js.
+
+export const toLinear = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255].map((v) => (v / 255) ** 2.2);
+};
+const F = (v) => { const s = Number(v).toFixed(5); return s.includes(".") ? s : `${s}.0`; };
+const V = (a) => `vec${a.length}(${a.map(F).join(",")})`;
+const C = (hex) => V(toLinear(hex));
+// `pal: n` in place of a colour: the colour comes from the player's world at draw time.
+const P = (o, hex = o.color) => (o.pal != null ? `uPal[${o.pal}]` : C(hex));
+const inFrame = (m) => (m ? `l=l*mat3(${V([m[0], m[3], m[6]])},${V([m[1], m[4], m[7]])},${V([m[2], m[5], m[8]])});` : "");
+
+// Designs a player can choose for the ground (world.js names them). 0 is the character's own.
+export const DESIGN_COUNT = 7;
+
+function paintCode(def) {
+  const parts = partsOf(def);
+  const names = parts.map((p) => p.name);
+  const idOf = (n) => {
+    const i = names.indexOf(n);
+    if (i < 0) throw new Error(`${def.id}: paint on unknown part "${n}"`);
+    return i;
+  };
+  const on = (list) => [].concat(list).map((n) => `id==${idOf(n)}`).join("||");
+  let s = "";
+  parts.forEach((p, i) => {
+    const a = P(p);
+    const b = C(p.color2 ?? p.color ?? "#ffffff");
+    s += `${i ? "else " : ""}if(id==${i}){col=${p.color2 ? `mix(${b},${a},smoothstep(${F(p.fade?.[0] ?? 0.2)},${F(p.fade?.[1] ?? 1.4)},q.y))` : a};gloss=${F(p.gloss ?? 0.35)};glow=${F(p.glow ?? 0)};}\n`;
+  });
+  const ground = parts.filter((p) => p.ground).map((p) => p.name); // the parts a design is painted on
+  for (const m of def.paint ?? []) {
+    s += `if(${m.ground ? "uDesign==0&&" : ""}(${on(m.on)})){vec3 r=${m.mirror === false ? "q" : "vec3(abs(q.x),q.yz)"};float k,e;`;
+    if (m.oval) s += `vec3 l=r-${V(m.oval)};${inFrame(rotMatrix(m.rot))}k=length(l/${V(m.size)});`;
+    else if (m.line) {
+      s += "k=9.;";
+      for (let i = 0; i < m.line.length - 1; i += 1) s += `k=min(k,seg(r,${V(m.line[i].slice(0, 3))},${V(m.line[i + 1].slice(0, 3))},${F(m.line[i][3] ?? m.width)},${F(m.line[i + 1][3] ?? m.width)}));`;
+    } else s += `k=${m.glsl};`; // k < 1 is painted; q is the place at rest
+    s += `e=max(fwidth(k),1e-4)*.75;float a=1.-smoothstep(1.-e-${F(m.soft ?? 0)},1.+e,k);${m.front === false ? "" : "a*=step(-.15,nr.z);"}`;
+    s += `col=mix(col,${P(m)},a*${F(m.alpha ?? 1)});${m.gloss != null ? `gloss=mix(gloss,${F(m.gloss)},a);` : ""}${m.glow != null ? `glow=mix(glow,${F(m.glow)},a);` : ""}}\n`;
+  }
+  if (ground.length) {
+    s += `if(${on(ground)}){vec3 d=normalize(q-${V(def.centre)});if(uDesign>0)col=mix(col,uPal[1],design(d));`;
+    s += "if(uNight>0.){col=mix(col,col*col*.35+vec3(.008,.012,.05),uNight*.85);night=uNight*lamps(d);}}\n";
+  }
+  parts.forEach((p, i) => {
+    if (!p.eye) return;
+    const e = def.eyes;
+    const side = p.eye < 0 ? 0 : 1;
+    const lid = Array.isArray(e.lids) ? e.lids[side] : e.lids ?? 0;
+    s += `if(id==${i}){eyeOn=1.;vec3 l=q-${V(p.c)};${inFrame(p.m)}l/=${V(p.r)};
+eye(col,gloss,l.xy,${F(p.eye)},${C(e.pupil ?? "#1a1626")},${e.lidPal != null ? `uPal[${e.lidPal}]` : C(e.lid)},${F(e.pupilSize ?? 0.55)},${F(p.r[0] / p.r[1])},${V([lid, e.slant ?? 0, e.cross ?? 0])});}\n`;
+  });
+  for (const m of [].concat(def.mouth ?? [])) {
+    s += `if((${on(m.on)})&&q.z>${F(m.minZ ?? 0)}&&nr.z>-.1){mouth(col,gloss,vec2(q.x,q.y)-${V(m.at)},${F(m.width)},${F(m.smile ?? 0.06)},${F(m.open ?? 0.16)},${F(m.line ?? 0.018)},${C(m.ink ?? "#3a1420")},${C(m.inside ?? "#7a1f35")},${C(m.tongue ?? "#ff7f93")},${F(m.teeth ?? 0)},${F(m.tooth ?? 0.036)});}\n`;
+  }
+  return s;
+}
+
+const head = (bones) => `precision highp float;precision highp int;\n#define NB ${bones}\n`;
+
+export const vertexShader = (bones) => `${head(bones)}
+in vec3 position,normal;in vec2 misc;in vec4 bone;
+uniform mat4 modelViewMatrix,projectionMatrix;uniform float uHull;
+#if NB>0
+uniform vec3 uPiv[NB],uRot[NB],uMov[NB];uniform float uSca[NB];
+uniform mat3 uRoot;uniform vec4 uBody;uniform vec2 uLift; // squash, height, ripple, ripple time | lag, bob
+#endif
+out vec3 vQ,vN,vNr;out float vAo;flat out int vId;
+vec3 rv(vec3 v,vec3 r){float a=length(r);if(a<1e-5)return v;vec3 k=r/a;float c=cos(a);return v*c+cross(k,v)*sin(a)+k*dot(k,v)*(1.-c);}
+#if NB>0
+void hang(inout vec3 p,inout vec3 n,float b,float w){if(b<-.5)return;int i=int(b+.5);vec3 r=uRot[i]*w;p=uPiv[i]+rv(p-uPiv[i],r)*mix(1.,uSca[i],min(w,1.))+uMov[i]*w;n=rv(n,r);}
+#endif
+void main(){
+  vec3 p=position,n=normal;vQ=p;vNr=n;vId=int(misc.x+.5);vAo=misc.y;
+#if NB>0
+  hang(p,n,bone.x,bone.y);hang(p,n,bone.z,bone.w);
+  float s=uBody.x,H=uBody.y,h=clamp(p.y/H,0.,1.3),f=mix(1.,1./sqrt(s),mix(1.,.65,h));
+  p.xz*=f;p.y*=s;n=normalize(vec3(n.x/f,n.y/s,n.z/f));
+  p+=n*uBody.z*.035*sin(p.y*8.-uBody.w*24.);
+  p=uRoot*p;n=normalize(uRoot*n);
+  float k=max(p.y,0.)/H;k*=k;p.x+=uLift.x*k;p.y-=uLift.x*uLift.x*k*.5;p.y+=uLift.y;
+#endif
+  vec4 v=modelViewMatrix*vec4(p,1.);vN=normalize(mat3(modelViewMatrix)*n);
+  v.xy+=normalize(vN.xy+1e-5)*uHull;
+  gl_Position=projectionMatrix*v;
+}`;
+
+export const fragmentShader = (def) => `${head(1)}
+in vec3 vQ,vN,vNr;in float vAo;flat in int vId;out vec4 o;
+uniform vec3 uPal[4];uniform vec3 uHullCol;uniform float uHull,uLit,uDim,uNight;uniform int uDesign;uniform vec4 uFace,uMood; // eyes, lid, open, smile | look x, y, wide, light
+uniform vec2 uFlash; // white, flat dark shape
+uniform vec3 uKeyCol,uSky,uGround,uRim;
+float seg(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t)/mix(ra,rb,t);}
+float aa(float d){return clamp(.5-d/max(fwidth(d),1e-5),0.,1.);}
+vec3 spot14(int i){float y=1.-(float(i)+.5)/7.,a=float(i)*2.39996+.6,r=sqrt(1.-y*y);return vec3(r*sin(a),y,r*cos(a));}
+float design(vec3 d){ // d: the way from the middle of the planet
+  float a=atan(d.x,d.z);
+  if(uDesign==1)return aa(-sin(d.y*7.5+.6)-.05);
+  if(uDesign==2){float k=-1.;for(int i=0;i<14;i++)k=max(k,dot(d,spot14(i)));return aa(.945-k);}
+  if(uDesign==3)return aa(-sin(a*2.+d.y*7.));
+  if(uDesign==4)return aa(-sin(d.y*9.+abs(fract(a*1.2732)*2.-1.)*4.));
+  if(uDesign==5)return aa(-sin(a*4.)*sin(d.y*5.5));
+  float s=9.;for(int i=0;i<14;i++){vec3 c=spot14(i);if(dot(c,d)<.6)continue;vec3 u=normalize(cross(vec3(0.,1.,0.),c)),w=cross(c,u);vec2 p=vec2(dot(d,u),dot(d,w));float t=atan(p.x,p.y),b=abs(fract(t*.79577+.5)-.5)*2.;s=min(s,length(p)-mix(.36,.16,b));}
+  return aa(s);
+}
+float lamps(vec3 d){ // small lights in rows round the planet
+  float y=acos(clamp(d.y,-1.,1.))*2.5465,row=floor(y),around=sin((row+.5)*.3927),n=max(1.,floor(around*13.)),x=(atan(d.x,d.z)*.15915+.5)*n+row*.37;
+  vec2 f=vec2((fract(x)-.5)*around*16./n,fract(y)-.5);float h=fract(sin(dot(vec2(mod(floor(x),n),row),vec2(12.9898,78.233)))*43758.5);
+  return h>.3?1.-smoothstep(.16+.1*h,.24+.1*h,length(f)):0.;}
+void eye(inout vec3 c,inout float g,vec2 p,float side,vec3 pup,vec3 lid,float ps,float asp,vec3 md){ // md: lid at rest, slant (+ fierce), pupils to the nose
+  float mode=uFace.x;vec2 q=p;q.x*=asp;
+  if(mode<.5){
+    vec2 l=(q-uMood.xy*(1.-min(ps,.9))+vec2(md.z*side,0.))/(1.+uMood.z);
+    c=mix(c,pup,aa(length(l/vec2(1.,1.08))-ps));
+    c=mix(c,vec3(1.),aa(length(l-vec2(-.34,.40)*max(ps,.5)*1.05)-.30*max(ps,.45)));
+    c=mix(c,vec3(1.),aa(length(l-vec2(.36,-.34)*max(ps,.5))-.13*max(ps,.5)));
+    float L=max(md.x*(1.-clamp(uMood.z*7.,0.,1.)),uFace.y),t=1.-L*1.6+md.y*p.x*side*min(1.,L*4.),k=aa(t-p.y);c=mix(c,lid,k);g=mix(g,.3,k);eyeOn*=1.-k;
+    c=mix(c,lid*lid*.35,aa(abs(p.y-t)-.05)*step(.03,L));
+  }else{
+    float d;vec2 e=p;
+    if(mode<1.5)d=abs(e.y-.38+1.05*e.x*e.x)-.2;                  // happy
+    else if(mode<2.5)d=min(abs(e.x-e.y),abs(e.x+e.y))*.707-.17;  // out
+    else if(mode<3.5)d=abs(e.y+.12-.35*e.x*e.x)-.16;             // blink
+    else d=abs(abs(e.y)-.55*(e.x*side+.55))-.18;                 // squeezed: > <
+    float inside=step(length(e),mode<2.5&&mode>1.5?.85:.92);
+    c=mode>1.5&&mode<2.5?mix(c,pup,aa(d)*inside):mix(lid,pup,aa(d)*inside);g=.3;if(mode<1.5||mode>2.5)eyeOn=0.;
+  }
+}
+void mouth(inout vec3 c,inout float g,vec2 p,float w,float smile,float open,float line,vec3 ink,vec3 ins,vec3 ton,float teeth,float ts){ // teeth: 1 zigzag rows, 2 one flat row
+  float u=p.x/w;if(abs(u)>1.25)return;
+  float par=1.-u*u,cv=smile*uFace.w,op=open*uFace.z;
+  float top=-cv*par,bot=-cv*par-op*sqrt(max(par,0.));
+  float cap=length(vec2(max(abs(p.x)-w,0.),p.y-clamp(p.y,min(bot,top),max(top,bot))));
+  float d=abs(u)<1.?max(p.y-top,bot-p.y):cap;
+  float edge=aa(d-line);
+  vec3 m=mix(ink,ins,aa(d+line*.2));
+  m=mix(m,ton,aa(length((p-vec2(0.,bot+op*.12))/vec2(w*.62,max(op*.5,1e-3)))-1.)*step(.02,op)*aa(d+line*.2));
+  if(teeth>0.){
+    float zig=1.-abs(fract(u*3.+.5)*2.-1.),z=teeth>1.5?op*.38:op*.12+ts*zig,white=aa(top-p.y-z);
+    if(teeth<1.5&&ts>.05)white=max(white,aa(p.y-bot-ts*.75*(1.-zig)));
+    m=mix(m,vec3(1.),white*step(.03,op)*aa(d+line*.2));
+  }
+  c=mix(c,m,edge);g=mix(g,.25,edge);
+}
+void main(){
+  if(uHull>0.){o=vec4(uHullCol*uDim,1.);return;}
+  vec3 q=vQ,nr=vNr,col=vec3(1.);float gloss=.3,glow=0.,night=0.;int id=vId;
+  ${paintCode(def)}
+  vec3 n=normalize(vN),l=vec3(-.42,.7,.58);
+  float wrap=smoothstep(0.,1.,clamp(dot(n,l)*.62+.42,0.,1.)),ao=mix(.42,1.,vAo),nv=clamp(n.z,0.,1.),fr=pow(1.-nv,3.);
+  vec3 deep=col*col*(3.-2.*col)*.55+col*.12;                   // shadows stay colourful, never grey
+  vec3 c=mix(deep*1.05,col,wrap*ao)*uKeyCol+col*mix(uGround,uSky,n.y*.5+.5)*ao;
+  vec3 hv=normalize(l+vec3(0.,0.,1.));float sp=pow(max(dot(n,hv),0.),mix(14.,130.,gloss));
+  c+=vec3(1.)*sp*gloss*mix(.25,.95,gloss)*length(uKeyCol)*.58;
+  c+=uRim*fr*clamp(n.y*.6+.55,0.,1.)*ao*(.5+gloss*.6);
+  c+=col*glow+col*uMood.w*.25;
+  c*=mix(mix(.2,.75,max(eyeOn,min(glow*1.6,1.))),1.,uLit);     // the own fighter in the dark: the eyes and the lamps stay
+  c+=vec3(1.,.78,.36)*night*(1.25-.55*wrap);
+  c=mix(c,vec3(1.),uFlash.x);
+  c=c/(1.+max(max(c.r,max(c.g,c.b))-1.,0.)*.55);
+  c=mix(c,vec3(.018,.02,.035)+.03*fr,uFlash.y);
+  o=vec4(pow(clamp(c*uDim,0.,1.),vec3(1./2.2)),1.);
+}`.replace("float seg(", "float eyeOn=0.;\nfloat seg(");
