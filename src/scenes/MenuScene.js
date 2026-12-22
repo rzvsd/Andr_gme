@@ -8,7 +8,7 @@ import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId } from "./versus/versusHe
 import { ScreenBase, checkGlyph, rect } from "../ui/uiKit.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
-import { COLORS, EASE, GRID, HIT, MOTION, SPACE, TYPE, colX, span } from "../theme/tokens.js";
+import { COLORS, EASE, GRID, HIT, MOTION, SPACE, STAR_R, TYPE, colX, span } from "../theme/tokens.js";
 
 // Home, option 2 "Corner PLAY" (harness/DESIGN-DIRECTION.md 5.1). Left: the fighter on its stage (tap: STYLE).
 // Right: the Star Road line, today's goals, the map chips, then the Daily Duel and PLAY on the bottom line.
@@ -16,7 +16,6 @@ import { COLORS, EASE, GRID, HIT, MOTION, SPACE, TYPE, colX, span } from "../the
 
 const RIGHT = { x: colX(5), width: span(7) }; // 388..840
 const CHECK_R = 7;
-const SMALL_STAR_R = 5; // the TODAY reward star
 const TILE_CHECK_R = 8; // the check before the Daily result
 const PAD = SPACE.s4; // kit padding inside the plate and the tile
 // Daily tile text rows (centres, from the tile top): title, second line, third line, the lock line.
@@ -66,6 +65,7 @@ export class MenuScene extends ScreenBase {
     this.step = null; // after a match: { fromStars, fromDone, atMs }
     this.heroGone = false; // the rig left for a dialog
     this.heroBackAtMs = null; // when it came back
+    this.heroFade = 1; // fighter canvas opacity this frame (reveal and come-back), read by Game.renderSceneFade
     // Tab and the arrows move the kit focus; Enter and Space press the focused control (a dialog's own buttons
     // while it is up), else start a match when no dialog owns input (open or in its close fade).
     this.onKeyDown = (event) => {
@@ -175,7 +175,7 @@ export class MenuScene extends ScreenBase {
     this.openDialog({
       title: `DAILY #${d.number}`,
       lines: [
-        { text: `${p.daily.won ? "Won" : "Lost"} ${score[0]}-${score[1]} on ${sentence(itemName("map", d.map))}.` },
+        { text: `${p.daily.won ? "Won" : "Lost"} ${score[0]}\u2013${score[1]} on ${sentence(itemName("map", d.map))}.` },
         { text: `Twist: ${DAILY_TWISTS[d.twist].label.toLowerCase()}.`, color: COLORS.muted },
       ],
       buttons: [
@@ -249,18 +249,22 @@ export class MenuScene extends ScreenBase {
       this.chip(ctx, c(`map:${m.id}`), itemName("map", m.id), { selected: p.equipped.map === m.id, lockAt: step?.stars });
     }
     this.tile(ctx, c("daily"), (r) => this.drawDaily(ctx, r, p));
-    const rank = BOT_RANKS[p.botRank] ?? BOT_RANKS[0];
-    this.primary(ctx, c("play"), "PLAY", { sub: p.matches < 3 ? `${rank} · FIRST TO 3` : `VS ${rank}`, hero: true });
+    // Until the tutorial is done (first duel, or REPLAY TUTORIAL), the next PLAY is the tutorial at ROOKIE.
+    const rank = p.tutorialDone ? (BOT_RANKS[p.botRank] ?? BOT_RANKS[0]) : BOT_RANKS[0];
+    this.primary(ctx, c("play"), "PLAY", { sub: p.matches < 3 || !p.tutorialDone ? `${rank} · FIRST TO 3` : `VS ${rank}`, hero: true });
     ctx.restore();
 
     this.dialog(ctx);
     this.endBox(ctx);
 
     // The rig sits on its own canvas over this one, so it would cover a dialog: it leaves while a dialog is up
-    // and comes back with a dim ramp (a fade in every mode), as it does on the entrance.
+    // and comes back with a fade (in every mode), as it does on the entrance. The fade is the fighter canvas
+    // opacity: Game.renderSceneFade reads this.heroFade. Never the rig dim: a dim ramp leaves the rig black
+    // (versusHeroLayer #setDim keeps the original colour per mesh, but the meshes share materials).
     const f = box.fighter;
     if (this.activeDialog()) {
       this.heroGone = true;
+      this.heroFade = 1;
       this.renderHeroes(game, f.rig, []);
       return;
     }
@@ -270,8 +274,9 @@ export class MenuScene extends ScreenBase {
     }
     const reveal = this.enterAtMs == null ? 1 : EASE.outQuad((now - this.enterAtMs) / MOTION.revealMs);
     const back = this.heroBackAtMs == null ? 1 : EASE.outQuad((now - this.heroBackAtMs) / MOTION.fadeMs);
+    this.heroFade = Math.min(reveal, back);
     this.renderHeroes(game, f.rig, [
-      { slot: "home-p1", heroId: this.look.lookId, x: f.x, feetY: f.feetY, facing: 1, rim: COLORS.text, dim: Math.min(reveal, back) },
+      { slot: "home-p1", heroId: this.look.lookId, x: f.x, feetY: f.feetY, facing: 1, rim: COLORS.text, dim: 1 },
     ]);
   }
 
@@ -293,8 +298,8 @@ export class MenuScene extends ScreenBase {
       { text: String(shownStars), size: TYPE.t1, role: "display", color: COLORS.text },
     ];
     const right = road.done
-      ? [{ text: "ROAD DONE", color: COLORS.muted }, { text: `BEST STREAK ${p.bestStreak}`, color: COLORS.text }]
-      : [{ text: `${KIND_NAMES[road.next.kind]} ${itemName(road.next.kind, road.next.id)}`, color: COLORS.text }, { text: `AT ${road.next.stars}`, color: COLORS.muted }];
+      ? [{ text: "ROAD DONE ·", color: COLORS.muted }, { text: `BEST STREAK ${p.bestStreak}`, color: COLORS.text }]
+      : [{ text: `${KIND_NAMES[road.next.kind]} ${itemName(road.next.kind, road.next.id)}`, color: COLORS.text }, { text: `AT ${road.next.stars}`, color: COLORS.muted }, { glyph: "star", r: STAR_R.small, color: COLORS.muted }];
     this.block(ctx, r, { left, right, fraction: road.done ? 1 : roadProgress(barStars).fraction });
   }
 
@@ -304,7 +309,7 @@ export class MenuScene extends ScreenBase {
     const g = this.layoutBox.goals;
     this.block(ctx, t, {
       left: "TODAY",
-      right: [{ text: `+${STARS.goal}`, color: COLORS.muted }, { glyph: "star", r: SMALL_STAR_R, color: COLORS.muted }],
+      right: [{ text: `+${STARS.goal}`, color: COLORS.muted }, { glyph: "star", r: STAR_R.small, color: COLORS.muted }],
       rule: false,
     });
     p.goals.ids.slice(0, g.ys.length).forEach((id, i) => {
@@ -339,8 +344,9 @@ export class MenuScene extends ScreenBase {
     } else if (p.daily.played) {
       const score = p.daily.score ?? [0, 0];
       this.kitLine(ctx, [
-        { glyph: "check", r: TILE_CHECK_R, color: COLORS.accent },
-        { text: `${p.daily.won ? "WON" : "LOST"} ${score[0]}-${score[1]}`, size: TYPE.t1 },
+        // Accent means success: a lost Daily keeps the check, in muted.
+        { glyph: "check", r: TILE_CHECK_R, color: p.daily.won ? COLORS.accent : COLORS.muted },
+        { text: `${p.daily.won ? "WON" : "LOST"} ${score[0]}\u2013${score[1]}`, size: TYPE.t1 },
       ], x, r.y + TILE_ROWS.title, { ...o, color: COLORS.text });
       this.kitLabel(ctx, `DAILY #${d.number}`, x, r.y + TILE_ROWS.second, { ...o, color: COLORS.muted });
       this.kitLabel(ctx, "NEW TOMORROW", x, r.y + TILE_ROWS.third, { ...o, color: COLORS.muted });

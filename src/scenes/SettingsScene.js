@@ -144,14 +144,32 @@ export class SettingsScene extends ScreenBase {
     else if (key === "vibration" && on) haptics.impactLight();
   }
 
+  // Storage refused the save: stay here and say so; else TowerScene would start a ranked match, not the tutorial.
   startTutorial(game) {
-    replayTutorial();
-    game?.switchScene?.("versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
+    if (replayTutorial()) {
+      game?.switchScene?.("versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
+      return;
+    }
+    this.openDialog({
+      title: "NOT SAVED",
+      lines: [{ text: "This phone did not save it. Try again." }],
+      buttons: [{ id: "tutorial:failed", text: "CLOSE", kind: "primary" }],
+      safeId: "tutorial:failed",
+    });
   }
 
+  // Storage refused a key: stay here and say so in one line; the player must not think the reset happened.
   startOver(game) {
-    resetProgress();
-    game?.switchScene?.("menu");
+    if (resetProgress()) {
+      game?.switchScene?.("menu");
+      return;
+    }
+    this.openDialog({
+      title: "NOT RESET",
+      lines: [{ text: "This phone kept your progress. Try again." }],
+      buttons: [{ id: "reset:failed", text: "CLOSE", kind: "primary" }],
+      safeId: "reset:failed",
+    });
   }
 
   update(dt) {

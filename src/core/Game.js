@@ -235,7 +235,7 @@ export class Game {
 
     const interpolationAlpha = this.accumulator / this.fixedStepMs;
     try {
-      this.render(interpolationAlpha);
+      this.render(interpolationAlpha, now);
     } catch (error) {
       this.handleLoopError(error, "render");
       return;
@@ -279,7 +279,8 @@ export class Game {
     this.camera.update();
   }
 
-  render(interpolationAlpha) {
+  // frameMs: the frame's requestAnimationFrame time; the scene fade keys on it, not on the clock after the scene drew.
+  render(interpolationAlpha, frameMs = clockMs()) {
     this.ctx.imageSmoothingEnabled = true;
     this.ctx.fillStyle = CANVAS_BACKGROUND_COLOR;
     this.ctx.fillRect(0, 0, this.viewWidth, this.viewHeight);
@@ -287,7 +288,7 @@ export class Game {
     if (this.currentScene && typeof this.currentScene.render === "function") {
       this.currentScene.render(this.ctx, interpolationAlpha, this);
     }
-    this.renderSceneFade();
+    this.renderSceneFade(frameMs);
 
     if (this.debugOverlayVisible) {
       this.renderDebugOverlay();
@@ -312,10 +313,12 @@ export class Game {
   }
 
   // Drawn after the scene, under the dev overlays. The fighter canvas sits over this canvas, so it fades in with
-  // the same curve through its CSS opacity (1 - overlay alpha).
-  renderSceneFade() {
-    const alpha = this.sceneFadeAlpha();
-    this.setHeroOpacity(1 - alpha);
+  // the same curve through its CSS opacity (1 - overlay alpha), times the scene's own fighter fade (scene.heroFade,
+  // 0..1, the Home reveal; 1 when the scene has none).
+  renderSceneFade(frameMs = clockMs()) {
+    const alpha = this.sceneFadeAlpha(frameMs);
+    const own = Number(this.currentScene?.heroFade ?? 1);
+    this.setHeroOpacity((1 - alpha) * (Number.isFinite(own) ? Math.min(1, Math.max(0, own)) : 1));
     if (alpha <= 0) return;
     const ctx = this.ctx;
     ctx.save();

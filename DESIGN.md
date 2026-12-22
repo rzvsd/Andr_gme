@@ -43,6 +43,8 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   discs); team colours come from `TEAM_COLORS` in `src/theme/tokens.js`.
 - Fighters are Three.js rigs on the `#hero-canvas` overlay. Anything that must sit above a fighter
   (HUD, dialogs) is drawn on the 2D canvas, so keep fighters out of the HUD band.
+- To fade a menu fighter in or out, set the scene's `heroFade` (canvas opacity). Never ramp the rig
+  `dim` for a fade: a dim ramp leaves the rig black.
 - The arena is black (`ARENA_BLACK`). Nothing is drawn that the rules say is hidden: no sky,
   no scenery, no divider line, no fighter without a running reveal timer.
 - Platforms are faint outlines (`PLATFORM_OUTLINE_COLOR`). They must stay visible on a phone

@@ -94,6 +94,8 @@ export function span(k) {
 }
 
 export const RADII = Object.freeze({ panel: 14, control: 12 });
+// Star glyph radii: small (lock chips, Result rows, Home TODAY and road lines) and count (the Star Road count).
+export const STAR_R = Object.freeze({ small: 5, count: 7 });
 
 export const HIT = Object.freeze({
   min: 48, // every tap target, including padding

@@ -6,6 +6,7 @@
 import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
+import { getMap } from "../tower/towerMaps.js";
 
 export const PROGRESS_STORAGE_KEY = "progress_v1";
 
@@ -17,7 +18,7 @@ export const RANK_DOWN_AFTER_LOSSES = 2;
 export const FREE = Object.freeze({
   hero: Object.freeze(["pudd", "chonk"]),
   map: Object.freeze(["tower"]),
-  hat: Object.freeze(["default"]),
+  hat: Object.freeze(["default", "none"]),
   palette: Object.freeze(["default"]),
 });
 
@@ -38,7 +39,6 @@ export const ROAD = Object.freeze([
   { stars: 156, kind: "hat", id: "bucket" },
   { stars: 180, kind: "palette", id: "lavender" },
   { stars: 210, kind: "palette", id: "bone" },
-  { stars: 240, kind: "hat", id: "none" },
 ].map(Object.freeze));
 
 // Daily goals. `stat` names the match stat that moves the goal.
@@ -165,9 +165,17 @@ export function loadProgress() {
   return normalizeProgress(load(PROGRESS_STORAGE_KEY, null));
 }
 
+// Returns the state (callers keep using it); progressSaved() then says whether storage took it.
+let lastSaveOk = true;
 export function saveProgress(state) {
-  save(PROGRESS_STORAGE_KEY, state);
+  lastSaveOk = save(PROGRESS_STORAGE_KEY, state);
   return state;
+}
+
+// False when storage refused the last saveProgress. Result reads it on enter: TowerScene saves the match just
+// before it opens Result, so a refused match save shows NOT SAVED there.
+export function progressSaved() {
+  return lastSaveOk;
 }
 
 // A save with nothing to lose: RESET PROGRESS is disabled while this is true (DESIGN-DIRECTION.md 5.3).
@@ -183,13 +191,18 @@ export const RESET_STORAGE_KEYS = Object.freeze([
   VERSUS_MATCH_MODE_STORAGE_KEY,
 ]);
 
+// True when every key went; false when storage refused one (Settings then stays and says so). The progress key goes
+// last and only when the others went, so a false always means the stars are still there.
 export function resetProgress() {
-  for (const key of RESET_STORAGE_KEYS) remove(key);
+  const [progress, ...rest] = RESET_STORAGE_KEYS;
+  return rest.map((key) => remove(key)).every(Boolean) && remove(progress);
 }
 
 // REPLAY TUTORIAL: the next match is the tutorial (TowerScene reads tutorialDone); recordMatch sets it back.
+// True when the save went; false when storage refused it (Settings then stays and says so).
 export function replayTutorial() {
-  return saveProgress({ ...loadProgress(), tutorialDone: false });
+  saveProgress({ ...loadProgress(), tutorialDone: false });
+  return progressSaved();
 }
 
 // ---------- unlocks ----------
@@ -265,9 +278,12 @@ export function recordMatch(prev, result, key = dayKey()) {
   markDayPlayed(state, key);
   const won = Boolean(result.won);
   const breakdown = [];
-  const add = (label, n) => {
-    if (n > 0) breakdown.push({ label, stars: n });
+  const add = (label, n, goal = false) => {
+    if (n > 0) breakdown.push(goal ? { label, stars: n, goal: true } : { label, stars: n });
   };
+  // REPLAY TUTORIAL (Settings): the tutorial always plays ROOKIE, so, like the Daily, it never moves the bot rank.
+  const replay = !state.tutorialDone && state.matches > 0;
+  const ranked = !result.daily && !replay;
 
   add(won ? "WIN" : "PLAYED", won ? STARS.win : STARS.loss);
   if (won && Number(result.botScore) === 0) add("FLAWLESS", STARS.flawless);
@@ -279,10 +295,10 @@ export function recordMatch(prev, result, key = dayKey()) {
     state.streak += 1;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
     state.lossRun = 0;
-    if (!result.daily) state.botRank = Math.min(BOT_RANKS.length - 1, state.botRank + 1);
+    if (ranked) state.botRank = Math.min(BOT_RANKS.length - 1, state.botRank + 1);
   } else {
     state.streak = 0;
-    if (!result.daily) {
+    if (ranked) {
       state.lossRun += 1;
       if (state.lossRun >= RANK_DOWN_AFTER_LOSSES) {
         state.botRank = Math.max(0, state.botRank - 1);
@@ -315,17 +331,18 @@ export function recordMatch(prev, result, key = dayKey()) {
     flares: result.flares,
     daily: dailyCounted ? 1 : 0,
   });
-  for (const id of goalsDone) add(GOALS[id].label, STARS.goal);
+  for (const id of goalsDone) add(GOALS[id].label, STARS.goal, true);
 
   const earned = breakdown.reduce((sum, b) => sum + b.stars, 0);
   const starsFrom = state.stars;
   state.stars += earned;
   const unlocked = applyUnlocks(state);
-  if (!state.tutorialDone) state.tutorialDone = true;
+  // A Daily is never the tutorial (TowerScene), so it does not use up a pending REPLAY TUTORIAL.
+  if (!state.tutorialDone && !result.daily) state.tutorialDone = true;
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null },
   };
 }
 
@@ -342,7 +359,7 @@ export function shareText(state, daily = dailyFor(state.daily.day ?? dayKey()), 
   const grid = d.rounds.map((r) => (r ? "🟥" : "🟦")).join("");
   return [
     `BLIND DUEL · Daily #${daily.number}`,
-    `${d.won ? "WON" : "LOST"} ${d.score[0]}-${d.score[1]} · ${daily.map.toUpperCase()} · ${twistLabel ?? ""}`.trim(),
+    `${d.won ? "WON" : "LOST"} ${d.score[0]}-${d.score[1]} · ${getMap(daily.map).name} · ${twistLabel ?? ""}`.trim(),
     grid,
   ].join("\n");
 }

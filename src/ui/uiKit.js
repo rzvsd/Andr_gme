@@ -17,7 +17,7 @@
 //   ("primary" once per primary control, "sub" for its sub line, "label" for free labels).
 
 import {
-  COLORS, DESIGN_BOX, EASE, FONTS, GRID, HIT, MOTION, RADII, TYPE, colX, designBoxTransform, displayFont, fontPx, span,
+  COLORS, DESIGN_BOX, EASE, FONTS, GRID, HIT, MOTION, RADII, STAR_R, TYPE, colX, designBoxTransform, displayFont, fontPx, span,
   textFont, trackingPx, withAlpha,
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
@@ -763,7 +763,7 @@ export class ScreenBase {
       const cx = r.x + r.width / 2;
       if (c.locked) {
         this.kitLabel(ctx, text, cx, r.y + 19, { color: COLORS.muted, align: "center", kind: "chip", owner: r });
-        const segs = [{ glyph: "lock" }, { text: `AT ${lockAt ?? "?"}` }, { glyph: "star", r: 5 }];
+        const segs = [{ glyph: "lock" }, { text: `AT ${lockAt ?? "?"}` }, { glyph: "star", r: STAR_R.small }];
         this.kitLine(ctx, segs, cx, r.y + 38, { align: "center", color: COLORS.muted, owner: r, kind: "chip" });
         return;
       }

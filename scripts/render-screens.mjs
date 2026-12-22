@@ -45,6 +45,9 @@
 //   copy       copy lint (scripts/design-lint.mjs) on the drawn strings; only the sub line of the primary control
 //              (a "sub" entry with the owner of a "primary" entry) has no word limit (gate C1)
 //   overlap    700x330 smoke only: no two texts overlap
+// Live fighter (not with --before; --only live runs it alone): the real game at "/" with no fixed clock, 844x390,
+// after the cold start, the way back from a lost Result and the Daily card closing: at least 50% of the fighter's
+// body box must be bright (luminance >= 70). PNGs live-<case>-844x390[-reduce].png.
 // Kit log entry contract (src/ui/uiKit.js): { text, realPx, kind, rect, owner }. rect and owner are design px
 // ({ x, y, width, height }); owner may also be a control id. kind "primary" once per primary control, "sub" for its
 // sub line. A missing or empty kit log fails every check that reads it.
@@ -420,6 +423,112 @@ export async function renderShot(browser, helper, shot, opts) {
   }
 }
 
+// ---------- live fighter ----------
+// The shots above freeze the clock, so they never run the real Home entrance. This check boots the real game at "/"
+// (no fixed clock) and looks at the fighter after the three Home entries that run the reveal: the cold start, the
+// way back from a Result, and the Daily card closing. It fails when the fighter's body is near black.
+export const LIVE_CASES = ["cold-start", "after-match", "daily-card-close"];
+const LIVE_SIZE = [844, 390];
+const LIVE_WAIT_MS = 900; // past MOTION.revealMs (300) and the entrance (250), with headroom
+export const LIVE_BRIGHT_MIN = 0.5; // share of body-box pixels with luminance >= LIVE_LUMA
+
+// Share of bright pixels in a box (CSS px) of a screenshot (RGBA bytes). Self-contained: it runs in the browser.
+export const LIVE_LUMA = 70;
+export function brightShare(data, width, viewW, box, luma) {
+  const dpr = width / viewW;
+  const [x0, y0, x1, y1] = [box.x, box.y, box.x + box.width, box.y + box.height].map((v) => Math.round(v * dpr));
+  let bright = 0;
+  let all = 0;
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      const i = (y * width + x) * 4;
+      all += 1;
+      if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] >= luma) bright += 1;
+    }
+  }
+  return all ? bright / all : 0;
+}
+
+export async function liveFighter(browser, helper, opts) {
+  const [w, h] = LIVE_SIZE;
+  const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: DPR });
+  await context.routeWebSocket(/./, () => {});
+  // A played save with today's Daily done, so the Daily card can open. Written before the game boots.
+  await context.addInitScript((reduce) => {
+    const P = "bullet-dodge-arena:";
+    for (const key of Object.keys(localStorage)) if (key.startsWith(P)) localStorage.removeItem(key);
+    const d = new Date();
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    localStorage.setItem(`${P}progress_v1`, JSON.stringify({
+      version: 1, stars: 12, matches: 4, wins: 2, tutorialDone: true, unlocked: ["hat:beanie", "palette:mint"], seen: ["hat:beanie", "palette:mint"],
+      daily: { day, played: true, won: true, score: [3, 1], rounds: [true, false, true, true] },
+    }));
+    if (reduce) localStorage.setItem(`${P}settings`, JSON.stringify({ reduceFlashing: true }));
+  }, Boolean(opts.reduce));
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  const rows = [];
+  try {
+    await page.goto(`${opts.url}/`);
+    await page.waitForFunction(() => window.__game?.currentSceneName === "menu", null, { timeout: 30000 });
+    const steps = {
+      "cold-start": async () => {},
+      "after-match": async () => {
+        await page.evaluate(() => {
+          // A loss: Result dims its fighter (dim 0.45), the case most likely to leave a dark rig behind.
+          const progress = { won: false, breakdown: [{ label: "PLAYED", stars: 1 }], starsFrom: 12, starsTo: 13, rankFrom: 0, rankTo: 0, unlocked: [] };
+          window.__game.switchScene("game_over", { daily: false, map: "tower", botRank: 0, stats: { p1Kills: 1, p2Kills: 3 }, progress });
+        });
+        await page.waitForTimeout(600);
+        await page.evaluate(() => window.__game.switchScene("menu"));
+      },
+      "daily-card-close": async () => {
+        await page.evaluate(() => window.__game.currentScene.openDailyCard());
+        await page.waitForTimeout(400);
+        await page.evaluate(() => window.__game.currentScene.closeDialog());
+      },
+    };
+    for (const name of LIVE_CASES) {
+      await steps[name]();
+      await page.waitForTimeout(LIVE_WAIT_MS);
+      // The body box: the middle of the rig, from the feet up, in CSS px (the kit transform of the page).
+      const box = await page.evaluate(() => {
+        const s = window.__game.currentScene;
+        const f = s.layoutBox.fighter;
+        const t = s.transform;
+        const px = (x, y) => [t.offsetX + x * t.scale, t.offsetY + y * t.scale];
+        const [x0, y0] = px(f.x - f.rig * 0.25, f.feetY - f.rig * 0.85);
+        const [x1, y1] = px(f.x + f.rig * 0.25, f.feetY - f.rig * 0.1);
+        return { x: x0, y: y0, width: x1 - x0, height: y1 - y0, dialog: Boolean(s.activeDialog?.()), scene: window.__game.currentSceneName };
+      });
+      const file = join(opts.out, `live-${name}-${w}x${h}${opts.reduce ? "-reduce" : ""}.png`);
+      const png = await page.screenshot({ path: file });
+      const share = await helper.evaluate(
+        async ({ b64, src, args }) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${b64}`;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = img.width;
+          c.height = img.height;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+          return new Function(`return (${src})`)()(ctx.getImageData(0, 0, c.width, c.height).data, c.width, ...args);
+        },
+        { b64: png.toString("base64"), src: brightShare.toString(), args: [w, box, LIVE_LUMA] }
+      );
+      const ok = box.scene === "menu" && !box.dialog && share >= LIVE_BRIGHT_MIN && errors.length === 0;
+      rows.push(result(`live ${name}`, ok, `${(share * 100).toFixed(1)}% bright body pixels (min ${LIVE_BRIGHT_MIN * 100}%), scene ${box.scene}${box.dialog ? ", dialog open" : ""}${errors.length ? ` | ${list(errors, 2)}` : ""}`));
+    }
+  } catch (error) {
+    rows.push(result("live", false, String(error.message ?? error).split("\n")[0]));
+  } finally {
+    await context.close();
+  }
+  return rows;
+}
+
 // ---------- self-test ----------
 
 export function selfTest() {
@@ -642,7 +751,8 @@ async function main(argv) {
   }
   if (!opts.out) throw new Error("--out <dir> is required (for example harness/evidence/T-xx)");
   const shots = planShots(opts);
-  if (shots.length === 0) {
+  const live = !opts.before && (opts.only.length === 0 || opts.only.some((o) => "live-fighter".includes(o)));
+  if (shots.length === 0 && !live) {
     console.error(`no shots match --only ${opts.only.join(",")}; nothing rendered, no report written`);
     return 2;
   }
@@ -658,7 +768,7 @@ async function main(argv) {
   }
   // Only after Playwright loads, so a bad --pw leaves no empty out folder behind.
   mkdirSync(opts.out, { recursive: true });
-  console.log(`RENDER ${shots.length} shots from ${opts.url} (${servedCount} files match the disk) into ${shownPath(opts.out)}`);
+  console.log(`RENDER ${shots.length} shots${live ? " + live fighter" : ""} from ${opts.url} (${servedCount} files match the disk) into ${shownPath(opts.out)}`);
   const browser = await chromium.launch();
   const helper = await (await browser.newContext()).newPage();
   const report = { url: opts.url, date: new Date(FIXED_TIME).toString(), dpr: DPR, reduce: opts.reduce, source, shots: [] };
@@ -679,6 +789,14 @@ async function main(argv) {
       failed += bad;
       report.shots.push({ name: shot.name, file: `${shot.name}.png`, checks: rows, strings });
       console.log(`${bad ? "FAIL" : "PASS"}  ${shot.name}`);
+      for (const r of rows) console.log(`      ${r.ok ? "ok  " : "FAIL"} ${r.name}: ${r.note}`);
+    }
+    if (live) {
+      const rows = await liveFighter(browser, helper, opts);
+      const bad = rows.filter((r) => !r.ok).length;
+      failed += bad;
+      report.shots.push({ name: `live-fighter${opts.reduce ? "-reduce" : ""}`, checks: rows, strings: [] });
+      console.log(`${bad ? "FAIL" : "PASS"}  live-fighter${opts.reduce ? "-reduce" : ""}`);
       for (const r of rows) console.log(`      ${r.ok ? "ok  " : "FAIL"} ${r.name}: ${r.note}`);
     }
   } finally {

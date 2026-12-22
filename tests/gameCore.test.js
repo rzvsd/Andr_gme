@@ -247,6 +247,20 @@ describe("scene fade", () => {
     expect(hero.style.opacity).toBe("");
   });
 
+  it("keys the fade on the frame time, not on the clock after the scene drew", () => {
+    const fills = [];
+    const game = startGame(fills);
+    game.switchScene("menu");
+    const frame = clock;
+    clock += 40; // the scene's first draw was slow
+    game.render(0, frame);
+    expect(overlay(fills)).toEqual([{ alpha: 1, color: COLORS.bg }]);
+    fills.length = 0;
+    game.render(0, frame + MOTION.fadeMs);
+    expect(overlay(fills)).toEqual([]);
+    expect(hero.style.opacity).toBe("");
+  });
+
   it("cuts without an overlay when REDUCE FLASHING is on, even when it is switched on mid-fade", () => {
     const fills = [];
     const game = startGame(fills);
@@ -266,6 +280,25 @@ describe("scene fade", () => {
     game.switchScene("settings");
     game.render(0);
     expect(overlay(fills)).toEqual([]);
+    expect(hero.style.opacity).toBe("");
+  });
+
+  it("multiplies the fighter canvas opacity by the scene's own fade (the Home reveal), in every mode", () => {
+    const fills = [];
+    const game = startGame(fills);
+    game.switchScene("menu");
+    game.render(0);
+    clock += MOTION.fadeMs; // the scene fade is over
+    game.render(0);
+    expect(hero.style.opacity).toBe("");
+    game.currentScene.heroFade = 0.25;
+    game.render(0);
+    expect(hero.style.opacity).toBe("0.25");
+    loadSettings({ systemReduce: true }); // REDUCE FLASHING cuts the scene fade, not the scene's own fade
+    game.render(0);
+    expect(hero.style.opacity).toBe("0.25");
+    game.currentScene.heroFade = 1;
+    game.render(0);
     expect(hero.style.opacity).toBe("");
   });
 
@@ -307,6 +340,37 @@ describe("result haptics", () => {
     scene.onEnter(game, { payload: { daily: false, map: "tower", botRank: 0, stats: {}, progress } });
     expect(win).toHaveBeenCalledTimes(calls);
     scene.onExit();
+  });
+});
+
+// Result STARS panel: 4 rows at most; goal rows fold into one row so the sum matches the road.
+describe("result star rows", () => {
+  beforeEach(() => installDomMocks());
+
+  it("shows up to 4 rows as they are and folds the goals of a longer list into one row", async () => {
+    const { starRows } = await import("../src/scenes/GameOverScene.js");
+    const goal = (label) => ({ label, stars: 2, goal: true });
+    const four = [{ label: "PLAYED", stars: 1 }, goal("PLAY 3 DUELS"), goal("WIN 5 ROUNDS"), goal("FIRE A FLARE")];
+    expect(starRows(four)).toEqual(four);
+    const six = [{ label: "WIN", stars: 3 }, { label: "FLAWLESS", stars: 1 }, { label: "DAILY DUEL", stars: 5 }, ...four.slice(1)];
+    const rows = starRows(six);
+    expect(rows.map((r) => r.label)).toEqual(["WIN", "FLAWLESS", "DAILY DUEL", "3 GOALS"]);
+    const sum = (list) => list.reduce((n, r) => n + r.stars, 0);
+    expect(sum(rows)).toBe(sum(six));
+    expect(sum(rows)).toBe(15);
+    // The Daily goal adds its stars to the DAILY DUEL row, so the Daily does not seem to pay twice.
+    const daily = [{ label: "PLAYED", stars: 1 }, { label: "DAILY DUEL", stars: 2 }, goal("PLAY THE DAILY DUEL")];
+    expect(starRows(daily)).toEqual([{ label: "PLAYED", stars: 1 }, { label: "DAILY DUEL", stars: 4 }]);
+    // Any other goal keeps its own row when it fits: the player sees which goal paid.
+    const flare = [{ label: "PLAYED", stars: 1 }, { label: "DAILY DUEL", stars: 2 }, goal("FIRE A FLARE")];
+    expect(starRows(flare)).toEqual(flare);
+    const both = [...daily, goal("FIRE A FLARE")];
+    expect(starRows(both)).toEqual([{ label: "PLAYED", stars: 1 }, { label: "DAILY DUEL", stars: 4 }, goal("FIRE A FLARE")]);
+    expect(sum(starRows(both))).toBe(sum(both));
+    // With the Daily goal merged, the rest still fold only when they overflow.
+    const many = [{ label: "WIN", stars: 3 }, { label: "FLAWLESS", stars: 1 }, ...both.slice(1), goal("WIN 5 ROUNDS")];
+    expect(starRows(many).map((r) => r.label)).toEqual(["WIN", "FLAWLESS", "DAILY DUEL", "2 GOALS"]);
+    expect(sum(starRows(many))).toBe(sum(many));
   });
 });
 

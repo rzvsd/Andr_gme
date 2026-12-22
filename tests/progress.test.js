@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   BASIC_GOALS, BOT_RANKS, GOALS, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor, dailyNumber, dayKey, equip,
   goalsFor, isFreshProgress, isUnlocked, loadProgress, normalizeProgress, openDay, recordMatch, replayTutorial,
-  resetProgress, roadProgress, saveProgress, shareText,
+  progressSaved, resetProgress, roadProgress, saveProgress, shareText,
 } from "../src/config/progress.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../src/theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "../src/config/versusMatchMode.js";
@@ -56,6 +56,12 @@ describe("progress", () => {
     }
     expect(seen).toEqual(ROAD.map((u) => `${u.kind}:${u.id}`));
     expect(isUnlocked(s, "hero", "vector")).toBe(true);
+  });
+
+  it("ends the road on a real item; No hat is free from the start", () => {
+    expect(ROAD.at(-1)).toMatchObject({ kind: "palette", id: "bone" });
+    expect(ROAD.some((u) => u.id === "none")).toBe(false);
+    expect(isUnlocked(createProgress(), "hat", "none")).toBe(true);
   });
 
   it("reports road progress to the next step", () => {
@@ -124,8 +130,11 @@ describe("progress", () => {
     let s = openDay(createProgress(), DAY);
     const first = recordMatch(s, win({ daily: true }), DAY);
     expect(first.summary.dailyCounted).toBe(true);
+    // The summary carries the counted Daily, so Result can share it even when the save is refused.
+    expect(shareText({ daily: first.summary.dailyResult }, dailyFor(first.summary.dailyDay))).toBe(shareText(first.state));
     const second = recordMatch(first.state, loss({ daily: true }), DAY);
     expect(second.summary.dailyCounted).toBe(false);
+    expect(second.summary.dailyResult).toBe(null);
     expect(second.state.daily.won).toBe(true);
     // A daily never moves the bot rank.
     expect(second.state.botRank).toBe(0);
@@ -136,6 +145,10 @@ describe("progress", () => {
     const text = shareText(s);
     expect(text).toContain("Daily #9");
     expect(text).toContain("WON 3-1");
+    // The map by the name the screens show (DEPOT), never its id (warehouse).
+    const depot = { ...dailyFor(DAY), map: "warehouse" };
+    expect(shareText(s, depot)).toContain("· DEPOT ·");
+    expect(shareText(s, depot)).not.toContain("WAREHOUSE");
     expect(text.split("\n")[2]).toBe("🟥🟦🟥🟥");
   });
 
@@ -205,11 +218,63 @@ describe("start over and replay (DESIGN-DIRECTION.md 5.2, 5.3)", () => {
   it("replays the tutorial without touching anything else", () => {
     const played = saveProgress(recordMatch(createProgress(), win(), DAY).state);
     expect(played.tutorialDone).toBe(true);
-    const after = replayTutorial();
-    expect(after).toEqual({ ...played, tutorialDone: false });
-    expect(loadProgress().tutorialDone).toBe(false);
+    expect(replayTutorial()).toBe(true);
+    expect(loadProgress()).toEqual({ ...played, tutorialDone: false });
+    // A Daily is not the tutorial: it leaves the replay pending.
+    expect(recordMatch(loadProgress(), win({ daily: true }), DAY).state.tutorialDone).toBe(false);
     // The next match counts as a normal duel and ends the tutorial again.
     expect(recordMatch(loadProgress(), win(), DAY).state.tutorialDone).toBe(true);
+  });
+
+  it("never moves the bot rank in a replayed tutorial (it always plays ROOKIE)", () => {
+    const hunter = { ...recordMatch(createProgress(), win(), DAY).state, botRank: 2, lossRun: 1, tutorialDone: false };
+    const up = recordMatch(hunter, win(), DAY);
+    expect(up.state.botRank).toBe(2);
+    expect(up.summary.rankTo).toBe(up.summary.rankFrom);
+    expect(up.state.tutorialDone).toBe(true);
+    const down = recordMatch(hunter, loss(), DAY);
+    expect(down.state.botRank).toBe(2);
+    expect(down.state.lossRun).toBe(1);
+    // The first duel ever is the tutorial too, and it still counts for the rank.
+    expect(recordMatch(createProgress(), win(), DAY).state.botRank).toBe(1);
+  });
+
+  it("reports a reset that storage refused", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(resetProgress()).toBe(true);
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    localStorage.removeItem = () => {
+      throw new Error("refused");
+    };
+    expect(resetProgress()).toBe(false);
+    expect(loadProgress().stars).toBeGreaterThan(0);
+  });
+
+  it("reports a refused save on REPLAY TUTORIAL and on a match (progressSaved)", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(progressSaved()).toBe(true);
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error("refused");
+    };
+    expect(replayTutorial()).toBe(false);
+    expect(loadProgress().tutorialDone).toBe(true);
+    saveProgress(recordMatch(loadProgress(), win(), DAY).state);
+    expect(progressSaved()).toBe(false);
+    localStorage.setItem = setItem;
+    saveProgress(loadProgress());
+    expect(progressSaved()).toBe(true);
+  });
+
+  it("keeps the stars when storage refuses only a later key (progress goes last)", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    const removeItem = localStorage.removeItem.bind(localStorage);
+    localStorage.removeItem = (k) => {
+      if (k.endsWith(PLAYER2_CHARACTER_STORAGE_KEY)) throw new Error("refused");
+      return removeItem(k);
+    };
+    expect(resetProgress()).toBe(false);
+    expect(loadProgress().stars).toBeGreaterThan(0);
   });
 
   it("gives only the basic goals before the first duel", () => {
