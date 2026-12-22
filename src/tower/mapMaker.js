@@ -187,7 +187,7 @@ function furnish(d, look, half, floors, ladders) {
   const crates = look === "warehouse" ? [{ x: 0, level: 0, stack: 1, kind: "firework" }] : [];
   if (crates.length) taken.push({ x: 0, level: 0, r: 1.5 });
   // Starts: far enough from the middle that no one sees the other at once.
-  const spawns = spread(4, (level) => place(level, ROOM.spawn, { limit: -9 }));
+  const spawns = spread(4, (level) => place(level, ROOM.spawn, { limit: -12 }));
   const pickups = [];
   const mid = floors.map((list, level) => level).filter((level) => level > 0 && floors[level].at(-1)[1] === 0 && floors[level].at(-1)[0] <= -3);
   if (mid.length) {

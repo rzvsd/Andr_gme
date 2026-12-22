@@ -331,7 +331,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         const volley = new Set(); // whom this shot hit: one shot is one hit on a fighter, also with more pellets
         for (let i = 0; i < w.pellets; i += 1) {
           const vy = f.weapon === "flare" ? 6.5 : (i - (w.pellets - 1) / 2) * w.spread;
-          spawnBullet(f, f.facing * w.speed, vy, muzzle.x, muzzle.y).volley = volley;
+          Object.assign(spawnBullet(f, f.facing * w.speed, vy, muzzle.x, muzzle.y), { volley, from: f.x });
         }
       }
       flash(muzzle.x, muzzle.y, w.revealMs >= 500 ? 60 : w.revealMs >= 200 ? 30 : 5);
@@ -582,9 +582,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (!vertical) f.facing = Math.sign(dx) || 1; // turning would swing the PLUMB muzzle off the column
       // From a crate top the shot flies over a rival on the floor, so the bot steps off on the rival's side first. At
       // point blank the bullet is past the body after its first tick, so the bot walks on, through the rival, until it
-      // has room. It turns round at a crate, an arena wall or a floor end.
+      // has room. It turns round at a crate, an arena wall or a floor end. A crate that stops it is reason enough to
+      // shoot: in the pit between two crates there never is room.
       const pointBlank = MUZZLE.x + (WEAPONS[f.weapon].speed ?? 0) * dt - BODY_HALF + 0.01; // past the box edge
-      const aimed = vertical || (level && Math.abs(dx) > pointBlank);
+      const aimed = vertical || (level && (Math.abs(dx) > pointBlank || (f.blocked && Boolean(bot.aside))));
       if (!aimed && level) {
         // It keeps its side until it has room. A side chosen on this tick is not turned by an old crate stop.
         if (!bot.aside) bot.aside = Math.sign(f.vx) || f.facing;
@@ -783,8 +784,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (rule !== "stop") rule = eggs.onBullet(b, x0, y0) ?? rule;
     if (rule === "stop") return true;
+    // `from`: the first step of a shot starts at the shooter's middle, not at the muzzle, so it also meets a rival who
+    // stands inside the shooter.
+    const { from = null } = b;
+    b.from = null;
+    const meets = (g) => Math.abs(b.x - g.x) < BODY_HALF || (from !== null && (g.x - from) * (b.x - g.x) >= 0);
     const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 &&
-      (arm?.hits ? arm.hits(b, g) : Math.abs(b.x - g.x) < BODY_HALF && b.y > g.y && b.y < g.y + BODY_H));
+      (arm?.hits ? arm.hits(b, g) : meets(g) && b.y > g.y && b.y < g.y + BODY_H));
     if (target) {
       if (b.volley?.has(target)) return true;
       b.volley?.add(target);

@@ -24,7 +24,7 @@ const AHEAD = 100; // levels after the next one that can be looked at
 const DRAG_PX = 8; // a finger that moves this far scrolls and taps nothing
 const FRICTION = 3.2; // per second: how fast a flick dies out
 const GLIDE = 3000 / MOTION.baseMs; // per second: the path is at 95% of its way after baseMs
-const RIVALS = { x: 584, gap: 58, feetY: 368, rig: 84 };
+const RIVALS = { x: [584, 577], rig: [84, 60], gap: 50, feetY: 368 }; // for one and for two
 const ARM_LINE = 16; // pitch of the weapon lines
 const ARM_DOT = 11; // the coloured dot before a weapon and its gap
 
@@ -236,8 +236,9 @@ export class LevelsScene extends ScreenBase {
 
     // The rivals stand in the panel; behind a lock they stay in the dark.
     const heroes = rivalCreatures(level, this.progress.equipped.hero);
-    this.renderHeroes(game, RIVALS.rig, heroes.map((heroId, i) => ({
-      slot: `levels-${i}`, heroId, x: RIVALS.x + (i - (heroes.length - 1) / 2) * RIVALS.gap, feetY: RIVALS.feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.25,
+    const two = heroes.length - 1;
+    this.renderHeroes(game, RIVALS.rig[two], heroes.map((heroId, i) => ({
+      slot: `levels-${i}`, heroId, x: RIVALS.x[two] + (i - two / 2) * RIVALS.gap, feetY: RIVALS.feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.25,
     })));
   }
 

@@ -76,11 +76,11 @@ function mapIndex(chapter, at, kinds, d) {
 
 // How strong the rivals are: fast at first, then slower and slower, and never past POWER_MAX. A new map is a
 // breather: the player has to learn it. Two rivals are weaker, one by one, than a single one.
-const KIND_POWER = { map: -0.4, rival: 0.7, duo: -1, backDuo: -1, champion: -0.3 };
+const KIND_POWER = { map: -0.4, rival: 0.8, duo: -1, backDuo: -1, champion: -0.3 };
 const powerOf = (n, kind) => Math.max(0, (POWER_MAX * n) / (n + 100) + (KIND_POWER[kind] ?? 0));
 
 // Hearts: a champion has more than everybody else, and two rivals have fewer. Two with all their hearts cannot be beaten:
-// automatic matches (harness/evidence/T-320/) ended 0 to 40, also for a much better player.
+// automatic matches (harness/evidence/T-330/) ended 0 to 40, also for a much better player.
 function heartsOf(kind, chapter) {
   if (kind === "champion") return FIGHTER.hp + (chapter >= 10 ? 3 : chapter >= 3 ? 2 : 1);
   return isTwo(kind) ? (chapter >= 3 ? 3 : 2) : FIGHTER.hp;

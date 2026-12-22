@@ -1346,7 +1346,7 @@ describe("the level ladder", () => {
       const { floors, ladders, crates, lockers, lamps, spawns } = getMap(l.map);
       return JSON.stringify([{ ...l, rivals: l.rivals.map((r) => [r.power.toFixed(4), r.hp]) }, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([1, 0]);
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([1, 4133773524]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
