@@ -6,6 +6,18 @@ const FILES = import.meta.glob("./baked/*.bin", { query: "?url", import: "defaul
 const meshes = new Map(); // "dot.big" -> mesh
 const waiting = new Map(); // "dot.big" -> promise
 
+// Shapes made of these meshes stay in memory, and each renderer keeps a copy of what it drew. Every match has its own
+// renderer, so at its end the match lets go of the copies (`letGo("small")`); the next draw makes them again.
+const shapes = { big: new Set(), small: new Set() };
+export function keep(geometry, size) {
+  geometry.userData.shared = true; // the sweep at the end of a match leaves it alone (towerWorld.js)
+  shapes[size].add(geometry);
+  return geometry;
+}
+export function letGo(size) {
+  for (const geometry of shapes[size]) geometry.dispose();
+}
+
 export const readyMesh = (id, size) => meshes.get(`${id}.${size}`) ?? null;
 
 export function loadMesh(id, size) {

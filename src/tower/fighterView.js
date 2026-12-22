@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { buildDot } from "../hero/dots/buildDot.js";
 import { createDotMotion } from "../hero/dots/motion.js";
-import { shared } from "../hero/lantern/buildLantern.js";
 import { createRigState, rigStateOf } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { COLORS } from "../theme/tokens.js";
@@ -38,8 +37,8 @@ const DUST_SECONDS = 0.35;
 
 // The puffs of one hero (DDC 4.1): one draw call, made once. Lit, so the dark hides them like the floor.
 function createDust(scene) {
-  const material = limitLight(new THREE.MeshToonMaterial({ color: COLORS.text, gradientMap: shared.gradient }));
-  const mesh = new THREE.InstancedMesh(shared.bead, material, DUST_MAX);
+  const material = limitLight(new THREE.MeshToonMaterial({ color: COLORS.text }));
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), material, DUST_MAX);
   const at = new THREE.Matrix4();
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -87,6 +86,7 @@ function createDust(scene) {
     dispose() {
       scene.remove(mesh);
       mesh.dispose();
+      mesh.geometry.dispose();
       material.dispose();
     },
   };

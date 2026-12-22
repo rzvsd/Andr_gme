@@ -611,8 +611,8 @@ export class TowerScene {
       const r = ((e.loud ? 10 : 4) + e.t * (e.loud ? 46 : 16)) * scale;
       ctx.beginPath();
       const onFloor = e.kind === "step" || e.kind === "land";
-      const mark = onFloor && TELL_MARKS[e.who?.def.tellMark];
-      if (mark) mark(ctx, sx, sy, r); // a creature's own shape, with the same ink
+      const mark = onFloor && TELL_MARKS[e.who?.def.member.tellMark];
+      if (mark) mark(ctx, sx, sy, r); // a hero's own shape, with the same ink
       else ctx.ellipse(sx, sy, r, onFloor ? r * 0.35 : r, 0, 0, Math.PI * 2);
       ctx.stroke();
     }

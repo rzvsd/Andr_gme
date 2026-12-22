@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { COLORS } from "../../theme/tokens.js";
 import { ARMS_DEF, ARM_IDS } from "./arms.js";
 import { bonesOf, partsOf, standInMesh } from "./body.js";
-import { loadMesh, readyMesh } from "./load.js";
+import { keep, loadMesh, readyMesh } from "./load.js";
 import { BONE_FLOATS as BONE, POSE, bendPoint, rootMatrix } from "./motion.js";
 import { fragmentShader, toLinear, vertexShader } from "./paint.js";
 import { THINGS, THINGS_DEF } from "./things.js";
@@ -23,7 +23,7 @@ const ARM_SIZE = 1.05;
 
 // ---------- geometry ----------
 const geometries = new Map(); // mesh -> { all: BufferGeometry, cuts: Map(key -> geometry of some parts) }
-function geometryOf(mesh) {
+function geometryOf(mesh, size) {
   if (!geometries.has(mesh)) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(mesh.pos, 3));
@@ -31,14 +31,13 @@ function geometryOf(mesh) {
     g.setAttribute("misc", new THREE.BufferAttribute(mesh.misc, 2));
     g.setAttribute("bone", new THREE.BufferAttribute(mesh.bone, 4));
     g.setIndex(new THREE.BufferAttribute(mesh.idx, 1));
-    g.userData.shared = true; // a scene that ends leaves it alone (towerWorld.js dispose)
-    geometries.set(mesh, { all: g, cuts: new Map() });
+    geometries.set(mesh, { all: keep(g, size), cuts: new Map() });
   }
   return geometries.get(mesh);
 }
 // The same points with the triangles of some parts only.
-function cutOf(mesh, key, wanted) {
-  const { all, cuts } = geometryOf(mesh);
+function cutOf(mesh, size, key, wanted) {
+  const { all, cuts } = geometryOf(mesh, size);
   if (!cuts.has(key)) {
     const runs = mesh.runs.filter((_, part) => wanted(part));
     const idx = new Uint16Array(runs.reduce((n, [, count]) => n + count, 0));
@@ -47,13 +46,11 @@ function cutOf(mesh, key, wanted) {
     const g = new THREE.BufferGeometry();
     for (const [name, attribute] of Object.entries(all.attributes)) g.setAttribute(name, attribute);
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.userData.shared = true;
-    cuts.set(key, g);
+    cuts.set(key, keep(g, size));
   }
   return cuts.get(key);
 }
-const EMPTY = new THREE.BufferGeometry();
-EMPTY.userData.shared = true;
+const EMPTY = new THREE.BufferGeometry(); // never drawn
 
 // ---------- the rig ----------
 const sources = new Map(); // def id -> shader text
@@ -118,16 +115,16 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
   function showThings() {
     const mesh = readyMesh("things", size);
     const on = THINGS.map((t, i) => (state.world?.things.some((k) => k.id === t.id) ? i : -1)).filter((i) => i >= 0);
-    things.show(mesh && on.length ? cutOf(mesh, on.join(), (part) => on.includes(partsOf(THINGS_DEF)[part].thing)) : null);
+    things.show(mesh && on.length ? cutOf(mesh, size, on.join(), (part) => on.includes(partsOf(THINGS_DEF)[part].thing)) : null);
   }
   function showArm() {
     const mesh = readyMesh("arms", size);
-    arms.show(mesh && ARM_IDS.includes(state.arm) ? cutOf(mesh, state.arm, (part) => partsOf(ARMS_DEF)[part].arm === state.arm) : null);
+    arms.show(mesh && ARM_IDS.includes(state.arm) ? cutOf(mesh, size, state.arm, (part) => partsOf(ARMS_DEF)[part].arm === state.arm) : null);
   }
   function showBody() {
     const mesh = readyMesh(def.id, size);
     state.ready = Boolean(mesh);
-    body.show(geometryOf(mesh ?? (def.standIn ??= standInMesh(def))).all);
+    body.show(geometryOf(mesh ?? ((def.standIn ??= {})[size] ??= standInMesh(def)), size).all);
   }
   function show() {
     if (state.disposed) return;

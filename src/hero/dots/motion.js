@@ -55,7 +55,7 @@ const THING_BONES = THINGS.length * 2 + 1;
 
 const RUN_SPEED = 7; // movement.js RUN; the legs go as fast as the ground
 const YAW = [0.62, 0.85]; // the turn towards the player: in the menus, in a match
-const ACTS = { shoot: 0.45, hit: 0.5, win: 2.3, trim: 0.7, bounce: 0.9, spin: 1.1, yawn: 2.2, shades: 1.1, stomp: 1, gulp: 1.2 };
+const ACTS = { shoot: 0.45, hit: 0.5, win: 1.6, trim: 0.7, bounce: 0.9, spin: 1.1, yawn: 2.2, shades: 1.1, stomp: 1, gulp: 1.2 };
 const QUIRKS = new Set(["bounce", "spin", "yawn", "shades", "stomp", "gulp"]);
 
 // The place on a body a thing stands on: walk in from outside until the shape begins.
@@ -91,7 +91,7 @@ export function topOf(def, world) {
 export const yawOf = (def, menu) => (def.yaw ?? YAW)[menu ? 0 : 1];
 
 export function createDotMotion(def, { menu = false, seed = 0, reduce = false } = {}) {
-  const feel = { k: 230, c: 8.5, lagK: 150, lagC: 7, stride: 11, bounce: 1, lean: 0.16, waddle: 0.08, ...def.feel };
+  const feel = { k: 230, c: 8.5, lagK: 150, lagC: 7, stride: 11, bounce: 1, lean: 0.16, waddle: 0.08, twirl: true, ...def.feel };
   const bones = bonesOf(def);
   const yaw = yawOf(def, menu);
   const B = {};
@@ -270,7 +270,7 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
         bob = 0.62 * hop;
         if (hop > 0 && s.at < 0.12) s.sqV += 2;
         for (const at of [0.62, 1.5]) if (s.at >= at && s.at - dt < at) { s.sqV -= 6 * feel.bounce; s.ripple = 0.9; s.ripT = 0; out.dust = 3; out.dustKind = "side"; }
-        s.spin = ease((s.at - 0.95) / 0.55) * Math.PI * 2;
+        if (feel.twirl) s.spin = ease((s.at - 0.95) / 0.55) * Math.PI * 2;
       }
       roll = Math.sin(s.t * 6) * 0.07;
     }
@@ -370,12 +370,12 @@ export function orbit(def, t) {
   return [def.centre[0] + Math.cos(a) * r, def.centre[1] + MOON_HIGH - 0.54 * (1 + Math.sin(a)), def.centre[2] + Math.sin(a) * r];
 }
 
-// The same bend as the vertex shader for one point of the body, from a pose.
-export function bendPoint(def, pose, point, boneIndex, yaw) {
+// The same bend as the vertex shader for one point of the body, from a pose. w: how much it follows its bone.
+export function bendPoint(def, pose, point, boneIndex, yaw, w = 1) {
   const b = bonesOf(def)[boneIndex];
   const o = HEAD + boneIndex * BONE;
-  const r = rotVec([0, 1, 2].map((i) => point[i] - b.pivot[i]), [pose[o], pose[o + 1], pose[o + 2]]);
-  let p = [0, 1, 2].map((i) => b.pivot[i] + r[i] + pose[o + 3 + i]);
+  const r = rotVec([0, 1, 2].map((i) => point[i] - b.pivot[i]), [pose[o] * w, pose[o + 1] * w, pose[o + 2] * w]);
+  let p = [0, 1, 2].map((i) => b.pivot[i] + r[i] + pose[o + 3 + i] * w);
   const sq = pose[P.sq];
   const h = clamp(p[1] / def.height, 0, 1.3);
   const f = mix(1, 1 / Math.sqrt(sq), mix(1, 0.65, h));

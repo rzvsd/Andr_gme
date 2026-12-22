@@ -55,7 +55,7 @@ export function buildLockerLayout(kind, items = itemsOf(kind)) {
   const size = 58;
   return {
     back: BACK_RECT,
-    book: rect(170, GRID.bandTop, 154, HIT.touch), // the Star Book, next to BACK: away from the tabs, so it does not read as one more tab
+    book: rect(170, GRID.bandTop, 144, HIT.touch), // the Star Book, next to BACK: away from the tabs, so it does not read as one more tab
     tabs: TABS.map(([id], i) => ({ id, rect: rect(ITEMS_X + i * (tabW + gap), GRID.bandTop, tabW, HIT.touch) })),
     items: items.map((id, i) => ({ id, rect: rect(ITEMS_X + (i % cols) * (w + gap), GRID.top + Math.floor(i / cols) * (h + gap), w, h) })),
     glow: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary),

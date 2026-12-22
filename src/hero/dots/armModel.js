@@ -1,14 +1,13 @@
 import * as THREE from "three";
 import { ARMS_DEF } from "./arms.js";
 import { partsOf } from "./body.js";
-import { loadMesh, readyMesh } from "./load.js";
+import { keep, loadMesh, readyMesh } from "./load.js";
 
 // A weapon that lies in the arena: the same shape as in a hand, but in the materials of the scene, so the dark hides it.
 // toon(color) -> material. The geometry is shared and stays in memory; the materials are the caller's.
 
 const LONGEST = 0.66; // every weapon has this size on its longest side
-const EMPTY = new THREE.BufferGeometry();
-EMPTY.userData.shared = true;
+const EMPTY = keep(new THREE.BufferGeometry(), "small");
 
 let shapes = null; // part index -> geometry
 const frames = new Map(); // weapon id -> { middle, scale }
@@ -20,8 +19,7 @@ function cut(mesh) {
     g.setAttribute("position", position);
     g.setAttribute("normal", normal);
     g.setIndex(attribute(mesh.idx.slice(from, from + count), 1));
-    g.userData.shared = true;
-    return g;
+    return keep(g, "small");
   });
 }
 function frameOf(id, parts) {

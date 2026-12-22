@@ -3,12 +3,12 @@
 // comes from src/hero/lantern/cards.js. The pictures are stills from the hero layer, kept in one small cache.
 import { cardFinish, cardHints, cardProgress } from "../hero/lantern/cards.js";
 import { EMPTY_WORLD, addThing, sizeThing } from "../hero/dots/world.js";
-import { buildLantern } from "../hero/lantern/buildLantern.js";
 import { glowUpOfCard, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { kindled } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId, lookOf } from "../scenes/versus/versusHeroLayer.js";
 import { CARD_COLORS, COLORS, TINTS, TYPE, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { buildProp } from "./cardProps.js";
 import { bar, label, rect } from "./uiKit.js";
 
 export const GRID_CARD_W = 88; // 88 x 117 in the Lantern Book
@@ -33,117 +33,11 @@ export function cardPath(ctx, r, inset = 0) {
 export const isCardLit = (state, card) =>
   card.ready && (state.cards.includes(card.id) || (card.kind === "creature" && kindled(state).includes(card.creature)));
 
-// ---------- props (D-19) ----------
-// One small thing per id in CARD_PROPS, in the part format of buildLantern.js: a toon look and an outline.
-// Feet at 0, about one unit wide. Only token colours.
-const PROP_COLORS = {
-  brass: CARD_COLORS.frame, gold: CARD_COLORS.edge, steel: COLORS.structure, dark: COLORS.dim, pale: COLORS.text,
-  amber: TINTS.ray, peach: CARD_COLORS.peach, rose: TINTS.hoop, lemon: TINTS.nova, light: TINTS.nova,
-};
-const Q = Math.PI / 2;
-const part = (prim, d, p, c, r, sc) => ({ role: "body", prim, d, p, c, r, sc });
-const wheels = (xs, z) => xs.map((x) => part("cyl", [0.15, 0.15, 0.12, 14], [x, 0.15, z], "dark", [Q, 0, 0]));
-
-export const PROPS = Object.freeze({
-  cup: [ // a trophy cup that holds light
-    part("cyl", [0.26, 0.32, 0.14, 18], [0, 0.07, 0], "brass"),
-    part("cyl", [0.07, 0.12, 0.3, 12], [0, 0.28, 0], "brass"),
-    part("cyl", [0.42, 0.17, 0.52, 20], [0, 0.68, 0], "gold"),
-    part("torus", [0.17, 0.045, 6, 16], [-0.43, 0.72, 0], "brass"),
-    part("torus", [0.17, 0.045, 6, 16], [0.43, 0.72, 0], "brass"),
-    part("sphere", [0.36], [0, 0.96, 0], "light", undefined, [1, 0.72, 1]),
-  ],
-  lamp: [ // a desk lamp that is on
-    part("cyl", [0.28, 0.32, 0.1, 18], [0, 0.05, 0], "steel"),
-    part("cyl", [0.045, 0.045, 0.72, 8], [0, 0.42, 0], "steel"),
-    part("sphere", [0.2], [0, 0.74, 0], "light"),
-    part("cyl", [0.2, 0.46, 0.4, 20], [0, 0.98, 0], "brass"),
-  ],
-  crate: [
-    part("box", [0.72, 0.74, 0.72], [0, 0.4, 0], "peach"),
-    ...[0.08, 0.72].map((y) => part("box", [0.82, 0.14, 0.82], [0, y, 0], "brass")),
-    part("box", [0.1, 0.72, 0.04], [0, 0.4, 0.37], "brass", [0, 0, 0.84]),
-  ],
-  bell: [
-    part("torus", [0.11, 0.04, 6, 16], [0, 1.02, 0], "steel"),
-    part("sphere", [0.27], [0, 0.72, 0], "gold"),
-    part("cyl", [0.27, 0.42, 0.48, 20], [0, 0.48, 0], "gold"),
-    part("cyl", [0.5, 0.5, 0.09, 22], [0, 0.23, 0], "brass"),
-    part("sphere", [0.11], [0, 0.12, 0], "dark"),
-  ],
-  mug: [
-    part("cyl", [0.36, 0.33, 0.72, 20], [-0.08, 0.36, 0], "pale"),
-    part("cyl", [0.37, 0.37, 0.1, 20], [-0.08, 0.4, 0], "peach"),
-    part("torus", [0.19, 0.055, 6, 16], [0.34, 0.38, 0], "pale"),
-  ],
-  chair: [ // an office chair on wheels
-    ...[0, Math.PI / 3, (2 * Math.PI) / 3].map((a) => part("box", [0.74, 0.06, 0.09], [0, 0.12, 0], "dark", [0, a, 0])),
-    ...[-0.34, 0, 0.34].map((x) => part("sphere", [0.07], [x, 0.06, x ? 0 : 0.32], "dark")),
-    part("cyl", [0.05, 0.05, 0.34, 8], [0, 0.3, 0], "steel"),
-    part("rbox", [0.68, 0.15, 0.6, 0.06], [0, 0.5, 0], "peach"),
-    part("box", [0.08, 0.34, 0.08], [-0.34, 0.68, 0], "steel"),
-    part("rbox", [0.14, 0.58, 0.56, 0.06], [-0.36, 0.96, 0], "peach", [0, 0, 0.12]),
-  ],
-  forklift: [
-    part("rbox", [0.62, 0.36, 0.5, 0.06], [-0.16, 0.36, 0], "amber"),
-    part("box", [0.2, 0.2, 0.46], [-0.36, 0.6, 0], "amber"),
-    ...[-0.42, 0.1].map((x) => part("box", [0.05, 0.56, 0.05], [x, 0.8, 0.2], "dark")),
-    part("box", [0.62, 0.06, 0.5], [-0.16, 1.08, 0], "dark"),
-    part("box", [0.08, 1.02, 0.4], [0.24, 0.58, 0], "steel"),
-    part("box", [0.3, 0.06, 0.4], [0.42, 0.2, 0], "steel"),
-    ...wheels([-0.36, 0.06], 0.24),
-  ],
-  chicken: [ // a rubber chicken that stands up straight
-    ...[-0.1, 0.1].map((x) => part("cyl", [0.03, 0.03, 0.26, 6], [x, 0.14, 0], "amber")),
-    ...[-0.07, 0.13].map((x) => part("box", [0.17, 0.05, 0.12], [x, 0.03, 0.03], "amber")),
-    part("sphere", [0.31], [0, 0.46, 0], "lemon", undefined, [1, 0.95, 0.85]),
-    part("cyl", [0.11, 0.18, 0.4, 12], [0.06, 0.82, 0], "lemon", [0, 0, -0.1]),
-    part("sphere", [0.17], [0.09, 1.04, 0], "lemon"),
-    part("cone", [0.075, 0.22, 10], [0.33, 1.02, 0], "amber", [0, 0, -Q]),
-    ...[[0, 1.2], [0.1, 1.24], [0.19, 1.19]].map(([x, y]) => part("sphere", [0.065], [x, y, 0], "rose")),
-    part("sphere", [0.035], [0.16, 1.09, 0.15], "dark"),
-    part("cone", [0.13, 0.3, 10], [-0.34, 0.58, 0], "lemon", [0, 0, 0.9]),
-  ],
-  cuckoo: [ // a clock house with its bird out
-    part("box", [0.66, 0.62, 0.36], [0, 0.46, 0], "peach"),
-    ...[-1, 1].map((s) => part("box", [0.58, 0.1, 0.48], [s * 0.2, 0.9, 0], "brass", [0, 0, s * -0.7])),
-    part("cyl", [0.2, 0.2, 0.06, 20], [0, 0.4, 0.2], "pale", [Q, 0, 0]),
-    part("box", [0.03, 0.15, 0.03], [0, 0.46, 0.25], "dark"),
-    part("box", [0.11, 0.03, 0.03], [0.05, 0.4, 0.25], "dark"),
-    part("sphere", [0.12], [0.02, 0.8, 0.32], "lemon"),
-    part("cone", [0.045, 0.12, 8], [0.17, 0.8, 0.34], "amber", [0, 0, -Q]),
-    ...[-0.14, 0.14].map((x) => part("capsule", [0.05, 0.1], [x, 0.11, 0.1], "brass")),
-  ],
-  clock: [ // a round clock whose hands hang down
-    part("cyl", [0.5, 0.5, 0.16, 26], [0, 0.6, 0], "pale", [Q, 0, 0]),
-    part("torus", [0.5, 0.06, 8, 28], [0, 0.6, 0.02], "brass"),
-    part("box", [0.05, 0.32, 0.04], [0.06, 0.46, 0.12], "dark", [0, 0, 0.35]),
-    part("box", [0.05, 0.24, 0.04], [-0.06, 0.5, 0.12], "dark", [0, 0, -0.5]),
-    part("sphere", [0.05], [0, 0.6, 0.12], "dark"),
-    ...[[0, 1], [0.4, 0.6], [0, 0.2], [-0.4, 0.6]].map(([x, y]) => part("box", [0.05, 0.05, 0.03], [x, y, 0.1], "steel")),
-    ...[-0.28, 0.28].map((x) => part("capsule", [0.06, 0.12], [x, 0.12, 0], "brass", [0, 0, x])),
-  ],
-});
-
-const propDefs = new Map(Object.entries(PROPS).map(([id, parts]) => [id, {
-  id: `prop-${id}`, colors: PROP_COLORS, groups: { body: { hull: true } }, parts: parts.map((p, i) => ({ id: String(i), ...p })),
-}]));
-
-// The prop in the light or in the dark, as `heroLayer.snapshot` shows a creature in its "win" and "unlit" poses. The
-// outline is neutral: the red one belongs to the player's creature.
-export function buildProp(id, lit) {
-  const rig = buildLantern(propDefs.get(id));
-  rig.materials.hull.color.set(lit ? COLORS.muted : COLORS.dim);
-  if (lit) rig.materials.body.emissiveIntensity = 0.1;
-  else for (const m of rig.materials.owned) if (m !== rig.materials.hull) m.color.set(COLORS.dim).multiplyScalar(0.25);
-  return rig;
-}
-
 // ---------- stills ----------
 const STILL_UNITS = { creature: STILL_BOX.w, prop: 4.4, h: STILL_BOX.h }; // what a still shows
 // The room a picture needs, in units: the win of every creature, live or still, then stays inside the gold edge, under the
 // arch too (tests/menuLayout.test.js measures it).
-const ROOM = { creature: { w: 2.3, h: 3 }, prop: { w: 3.3, h: 3.1 } };
+const ROOM = { creature: { w: 2.5, h: 3 }, prop: { w: 3.6, h: 3.1 } };
 const PROP_AT = [1.6, 0.1, -1.2]; // beside and behind the creature, so a little higher
 const PROP_SHIFT = 0.62; // the middle of creature and prop together
 
@@ -201,9 +95,8 @@ function snapshot(look, prop, lit, w, h, glowUp) {
   if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, pose, w, h, { glowUp });
   // The hero layer draws its whole scene, so a prop that stands in it for this call is in the picture too. It stands
   // above the top edge of the live view (y is up from 0), so the live picture does not show it.
-  const rig = buildProp(prop, lit);
+  const rig = buildProp(prop, lit, (RULES.rimPx * Math.max(1, heroLayer.size.dpr) * STILL_UNITS.h) / h);
   rig.root.position.set(...PROP_AT);
-  rig.setRimPx(RULES.rimPx * Math.max(1, heroLayer.size.dpr), h / STILL_UNITS.h);
   heroLayer.scene.add(rig.root);
   try {
     return heroLayer.snapshot(def, pose, w, h, { glowUp });

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { COLORS, designBoxTransform } from "../theme/tokens.js";
-import { ARENA_COLORS, FIGHTER, markedWeapons } from "./towerData.js";
+import { FIGHTER, markedWeapons } from "./towerData.js";
 import { getMap, placeArms } from "./towerMaps.js";
 import { botParams, powerParams } from "./botRanks.js";
 import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
@@ -13,6 +13,7 @@ import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
 import { createFighterView } from "./fighterView.js";
 import { armModel } from "../hero/dots/armModel.js";
+import { letGo } from "../hero/dots/load.js";
 import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, landing, stepMove, surfacesOf } from "./movement.js";
 import { EV } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
@@ -1079,12 +1080,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   function dispose() {
     for (const f of fighters) f.view.dispose();
-    // Resources that the menu uses too stay (DDC 3.1).
     const free = (resource) => resource?.userData.shared || resource?.dispose();
     scene.traverse((node) => {
       free(node.geometry);
       free(node.material);
     });
+    letGo("small"); // the baked shapes stay for the next match, without this renderer
     for (const value of cache.values()) value.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
