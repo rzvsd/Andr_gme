@@ -20,6 +20,15 @@ export const COLORS = Object.freeze({
   p2: "#4ea3ff", // player 2, always right
   p2Glow: "rgba(78, 163, 255, 0.55)",
   impact: "#ffffff",
+  // Phase 8 additions (harness/DESIGN-DIRECTION.md 2.1). Existing values above stay as they are.
+  surface3: "rgba(255, 255, 255, 0.10)", // pressed highlight, OFF pill
+  dialog: "#0d0f15", // dialog panel
+  scrim: "rgba(5, 6, 10, 0.82)", // behind a dialog
+  floorGlow: "rgba(255, 255, 255, 0.06)", // stage floor glow, never accent
+  accentSoft: "rgba(94, 240, 184, 0.12)", // selected chip fill, ON pill fill
+  accentTop: "#a9ffdd", // top of a primary: light from above
+  accentDeep: "#1fae7c", // the thick base under a primary
+  glass: "rgba(9, 11, 26, 0.72)", // every panel and button over the painted world (src/ui/menuWorld.js)
 });
 
 // Index 0 = P1, index 1 = P2.
@@ -57,6 +66,10 @@ export const TYPE = Object.freeze({
   t2: 12,
   min: 11,
   trackCaps: 0.1, // em, for all-caps labels
+  trackDisplay: 0.12, // em, for display labels
+  floorReal: 12, // smallest real px of any kit text at the three check sizes
+  kMax: 1.142, // 1 / 0.876: largest type factor (800 x 360)
+  bodyLine: 26, // line pitch of every dialog body
 });
 
 // 8 px spacing scale plus the phone safe insets.
@@ -74,7 +87,32 @@ export const SPACE = Object.freeze({
   insetBottom: 22, // gesture bar
 });
 
+// 12-column layout grid for Home and Settings, in design px (DESIGN-DIRECTION.md 2.3).
+export const GRID = Object.freeze({
+  left: 48, // content edges (right margin 51)
+  right: 840,
+  col: 44,
+  gutter: 24,
+  bandTop: 20, // top band = one 56 px touch row
+  bandBottom: 76,
+  top: 96, // content area
+  bottom: 384,
+  row: 12, // between stacked boxes
+});
+
+// Start x of column n (0..11).
+export function colX(n) {
+  return GRID.left + (GRID.col + GRID.gutter) * n;
+}
+
+// Width of a span of k columns.
+export function span(k) {
+  return (GRID.col + GRID.gutter) * k - GRID.gutter;
+}
+
 export const RADII = Object.freeze({ panel: 14, control: 12 });
+// Star glyph radii: small (lock chips, Result rows, Home TODAY and road lines) and count (the Star Road count).
+export const STAR_R = Object.freeze({ small: 5, count: 7 });
 
 export const HIT = Object.freeze({
   min: 48, // every tap target, including padding
@@ -82,6 +120,10 @@ export const HIT = Object.freeze({
   primary: 64,
   secondary: 48,
   compact: 40,
+  touch: 56, // smallest touch rect side on Home and Settings
+  touchGap: 10, // gap between touch rects on Home and Settings
+  row: 56, // Settings row, chip, secondary button
+  hero: 88, // Home PLAY minimum height
 });
 
 export const MOTION = Object.freeze({
@@ -90,6 +132,21 @@ export const MOTION = Object.freeze({
   revealMs: 300,
   fadeMs: 150,
   pressScale: 0.96,
+  baseMs: 250, // dialog in, Home entrance
+  slowMs: 400, // road bar step after a match
+  holdMs: 2000, // COPIED held in place of SHARE
+  risePx: 8, // entrance and dialog rise
+});
+
+// Easing curves for t in 0..1 (clamped).
+const unit = (t) => Math.min(1, Math.max(0, Number(t) || 0));
+export const EASE = Object.freeze({
+  outQuad: (t) => 1 - (1 - unit(t)) ** 2,
+  outQuart: (t) => 1 - (1 - unit(t)) ** 4,
+  inOutCubic: (t) => {
+    const u = unit(t);
+    return u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
+  },
 });
 
 // Screens are laid out in a fixed 891 x 411 design box (Galaxy S24 Ultra landscape) and scaled
@@ -128,6 +185,16 @@ export function displayFont(px, weight = 700) {
 
 export function textFont(px, weight = 600) {
   return font(weight, px, "text");
+}
+
+// Kit text size in real (CSS) px for a type token at a design-box scale (DESIGN-DIRECTION.md 2.2).
+// The ladder grows by k = min(kMax, max(1, 1 / scale)), so at 800x360 to 891x411 each token renders at its own
+// value in real px, and above 891x411 it grows with the box. Rounded to 0.5 real px: the only rounding.
+// font() keeps its whole-px rounding for match code.
+export function fontPx(token, scale) {
+  const s = Number(scale) > 0 ? Number(scale) : 1;
+  const k = Math.min(TYPE.kMax, Math.max(1, 1 / s));
+  return Math.round(Number(token) * k * s * 2) / 2;
 }
 
 // Canvas letter spacing for an all-caps label at the given size (ctx.letterSpacing = `${n}px`).

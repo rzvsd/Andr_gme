@@ -1,5 +1,6 @@
 {
   "name": "andr_gme",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",
+    "lint:design": "node scripts/design-lint.mjs",
+    "lint:design:self-test": "node scripts/design-lint.mjs --self-test",
+    "render:self-test": "node scripts/render-screens.mjs --self-test",
     "cap:sync": "cap sync",
     "cap:open": "cap open android"
   },

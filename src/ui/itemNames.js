@@ -9,6 +9,6 @@ export function itemName(kind, id) {
   if (kind === "hero") return (ROSTER.find((c) => c.id === creatureId(id))?.name ?? id).toUpperCase();
   if (kind === "map") return getMap(id).name;
   if (kind === "hat") return id === "default" ? "BARE" : (HATS[id]?.name ?? id).toUpperCase();
-  if (kind === "palette") return id === "default" ? "OWN COLOUR" : (PALETTES[id]?.name ?? id).toUpperCase();
+  if (kind === "palette") return id === "default" ? "OWN" : (PALETTES[id]?.name ?? id).toUpperCase();
   return String(id).toUpperCase();
 }

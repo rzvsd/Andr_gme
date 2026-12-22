@@ -1,7 +1,8 @@
 # Design — Bullet Dodge Arena
 
 Game-specific rules. They add to `~/.claude/design.md` and win where they are more specific.
-Full visual spec: `docs/GAME_DESIGN.md` §4.
+Full visual spec: `docs/GAME_DESIGN.md` §4. Home, Settings and the kit parts: `harness/DESIGN-DIRECTION.md`
+(it wins over this file for those screens).
 
 ## Platform
 - Landscape only, phone first. Design for a short screen (about 390 px tall).
@@ -14,16 +15,32 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   and motion. No hex colours, rgba strings or font strings in scenes or UI. Fonts are bundled
   (`src/theme/fonts.js`): Chakra Petch for display and big numbers, Inter for everything else.
 - Type: four sizes, `TYPE.d1 32 / d2 24 / t1 16 / t2 12` (d0 56 only for the result title). Caps
-  labels get `trackingPx()`. Nothing under 11 px.
+  labels get `trackingPx()`.
+- Text floor: menu screens (Home, Settings, Result, dialogs) draw text with the kit's `kitLabel()`, which
+  renders each token at its own value in real px at 800x360, 844x390 and 891x411 (`fontPx()`). So no menu
+  text is under 12 real px (`TYPE.floorReal`). Match code keeps `font()` and its 11 px floor (`TYPE.min`).
 - Layout: design in the 891x411 box and scale with `designBoxTransform()`; hit rects use the same
-  transform as drawing. Check 891x411 and 844x390.
-- Touch: targets at least 48 px with 8 px gaps, 16 px inside the insets, nothing tappable within
-  40 px of the left or right edge. One primary button per screen (64 px, accent, glow).
-- Colour roles: arena black, structure grey for outlines, one mint accent for the primary action and
-  selection, P1 red always left, P2 blue always right, white for impacts. Only bullets, hits and the
-  primary button reach full saturation.
-- Motion: press scale 0.96 for 90 ms; fighter switch and reveals flicker 300 ms; transitions through
-  black 150 ms; all timers from dt, never per frame.
+  transform as drawing. Check 891x411, 844x390 and 800x360 (the smallest supported viewport).
+  Home and Settings sit on a 12-column grid from x 48 to 840 (`colX(n)`, `span(k)` in `tokens.js`).
+- Touch, the 48/56/10 rule (Home and Settings): every touch rect is at least 56x56 (`HIT.touch`), touch rects
+  are at least 10 apart (`HIT.touchGap`), and every touch rect lies at x 48 or more from the box edge
+  (inside `GRID.left`..`GRID.right`). `SPACE.noTapX` 40 stays the hard floor. The creature screen and the Lantern
+  Book bar follow it too. Match, Pause and Result keep the old rule: 48 px targets with 8 px gaps. One primary button per screen (accent, glow).
+- The menu is a place, not a black page (owner, 2026-12-22: "too simple, too plain"). Behind every menu screen stands
+  the painted night world of the map in use (`src/ui/menuWorld.js`): moonlit city, depot with a turning fan, clock
+  tower with the real time. Panels and buttons over it are dark glass (`COLORS.glass`). The world stands still with
+  REDUCE FLASHING. Brief: `harness/design/menu-world.md`.
+- Colour roles: arena black (match), structure grey for outlines (match only; the menu screens carry
+  none), one mint accent for the primary action and selection, P1 red always left, P2 blue always right
+  (match and Result only), white for impacts. Only bullets, hits and the primary button reach full
+  saturation.
+- Motion: every tappable shows its press (scale 0.96) for at least 90 ms before the action fires. A scene
+  change is a cut plus one 150 ms fade-in from black (no "out" half); the fighter canvas fades in with it.
+  In the match, fighter reveals flicker 300 ms. Durations come from `MOTION`, curves from `EASE`. Match
+  timers run from dt; menu animations (Home, Settings, Result) from `performance.now()` in `render`.
+  REDUCE FLASHING (Settings) turns the scene fade into a cut on every scene change, and turns off movement
+  and scale on the menu screens. Fades of information stay on Home and in dialogs; after a match, the Home
+  road and the Result rows, road and unlock card show the new value at once. The match reads it too (DDC 4.4).
 - Theme: Lantern Folk, small light creatures in a dark tower (owner pick 2026-12-16). Rules and
   numbers: `harness/DESIGN-DIRECTION-CHARACTERS.md` (DDC). Creature data in
   `src/hero/lantern/creatures.js`; family tints (`KIN`), card colours (`CARD_COLORS`) and team
@@ -44,6 +61,8 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
 - No harmful flashing: 3 light changes a second at most; with reduceFlashing on, no white frame and
   no flicker (DDC P11, 4.4).
 - Words on screen follow DDC P13: FAMILY, LIT, GLOW-UP; never a banned word.
+- To fade a menu fighter in or out, set the scene's `heroFade` (canvas opacity). Never ramp the rig
+  `dim` for a fade: a dim ramp leaves the rig black.
 - Bullets and tracers must read against black. Keep the glow; never draw a bullet in a dark colour.
 - HUD panels never dim and never overlap the bridges.
 
@@ -52,15 +71,27 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   That button is the biggest and brightest thing on the screen.
 - No help text, control hints, taglines or meta text on any screen. If a screen needs them, fix the
   layout.
-- Menu: hero stage left under a spotlight, mode and roster right, PLAY at the bottom, one tap from
-  cold start to a match with the saved defaults. VS FRIEND shows two stages so both players pick.
+- Home: the fighter on its stage left (tap: the creature screen; the plate says how many creatures you have), the Star Road line, today's goals and the map chips
+  right, the Daily Duel and PLAY on the bottom line. One tap from cold start to a match with the saved
+  defaults. Settings: one page, every option one tap, applied and saved at once, no Save button.
+- Creature screen: a picture on every tile, the creature at the same place and size as on Home, PLAY at the
+  place it has on Home. A locked item shows dark with its count; a tap shows it on the stage with its rule.
 - Match: HUD is two pills under 8 percent of the height at the top corners; mute button bottom right.
   Reveals carry a team rim light and a floor spill; kills get a freeze frame with the bullet path.
-- Result: halves in team colours, winner spotlit, loser dimmed, three stat tiles, REMATCH primary.
+- Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the STARS
+  and STAR ROAD panels, REMATCH primary (SHARE after the Daily Duel). After a copy, COPIED shows in place of
+  SHARE; there is no toast.
+- Words: creatures are CREATURES everywhere (code name of the screen: `LockerScene`), with CAPS and COLOURS;
+  LOCKER is only the map object.
+- Back: Android back and desktop Escape always do something: a dialog closes with its safe answer,
+  Settings, the creature screen and Result go Home, the match pauses, Home goes to the background. Result first waits
+  out its 0.8 s input guard (`RESULT_INPUT_GUARD_SECONDS`), so a held key from the match does not skip it.
 - Every shown button works. No dead buttons (regression: BUG-023).
 - Every HUD label shows its value (regression: BUG-026).
 
 ## Check before you call UI work done
 1. Run the game in a landscape viewport.
 2. Compare with `project overview/game pictures/expectation.png`.
-3. Go through each rule above and in `~/.claude/design.md`. Say which rule fails, if any.
+3. `npm run lint:design` (no raw colour, size, weight, radius, duration or font string in the Home,
+   Settings and Result scenes) and, for Home and Settings, the render rig (`scripts/render-screens.mjs`).
+4. Go through each rule above and in `~/.claude/design.md`. Say which rule fails, if any.

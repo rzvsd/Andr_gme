@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Screens (dev only)</title>
+  <!--
+    Dev only (not in the build). Opens the real game in one fixed screen state, for the render rig
+    (scripts/render-screens.mjs) and for people.
+      /dev/screens.html                                  list of states
+      /dev/screens.html?screen=home&state=mid            Home with the "mid" fixture save
+      /dev/screens.html?screen=settings&state=reset      Settings, then a tap on RESET PROGRESS
+      add &reduce=1                                      REDUCE FLASHING on (stored true)
+    The fixture save is written to localStorage BEFORE the game boots, so the first switchScene sees it.
+    It replaces this browser's saved game on this origin.
+    Opened by hand (navigator.webdriver false), a state link asks before it replaces the save.
+    When the state is built, window.__screens = { ready: true, screen, state, error, freeze, reduceFlashing }
+    (reduceFlashing = getSettings().reduceFlashing, read as soon as the game is imported, before any tap, and
+    again when a step fails, so a failed tap does not also show up as a wrong seed).
+    A tap state fails (error set) when the tap point is in no control's rect or no dialog opens.
+    freeze() (the rig calls it on a paused clock) restarts the fighter rig with a seeded Math.random, so the
+    fighter's idle does not depend on how long the boot took.
+  -->
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #05060a; }
+    body { overflow: hidden; touch-action: none; position: fixed; inset: 0; user-select: none; }
+    #game-canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+    #hero-canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; pointer-events: none; }
+    #index { position: fixed; inset: 0; overflow: auto; padding: 16px 24px; color: #e8ecf4; font: 14px/1.5 system-ui, sans-serif; }
+    #index a { color: #5ef0b8; }
+    #index p { color: #8e97a8; }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <canvas id="hero-canvas"></canvas>
+  <script type="module">
+    import { createProgress, dayKey, goalsFor, GOALS, itemKey, loadProgress, PROGRESS_STORAGE_KEY, recordMatch, ROAD, saveProgress, seededRandom } from "/src/config/progress.js";
+    import { cardsEarned } from "/src/hero/lantern/cards.js";
+    import { heroLayer } from "/src/scenes/versus/versusHeroLayer.js";
+    import { save } from "/src/utils/storage.js";
+    import { designBoxTransform } from "/src/theme/tokens.js";
+    import { loadGameFonts } from "/src/theme/fonts.js";
+    import { getSettings } from "/src/config/settings.js";
+
+    const STORAGE_PREFIX = "bullet-dodge-arena:";
+    const DAY_MS = 86400000;
+
+    // Fixture saves. Dates come from new Date(), which the rig freezes with page.clock.install().
+    const today = () => dayKey();
+    const lastDays = (n) => Array.from({ length: n }, (_, i) => dayKey(new Date(Date.now() - (n - 1 - i) * DAY_MS)));
+    const unlockedAt = (stars) => ROAD.filter((s) => s.stars <= stars).map((s) => itemKey(s.kind, s.id));
+
+    function goalsState(doneCount) {
+      const ids = goalsFor(today());
+      const counts = {};
+      const done = ids.slice(0, doneCount);
+      for (const id of done) counts[id] = GOALS[id].target;
+      return { day: today(), ids, counts, done };
+    }
+
+    const withCards = (p) => ({ ...p, cards: cardsEarned(p) }); // as after real matches, so nothing old shows as NEW
+    function mid() {
+      const unlocked = unlockedAt(27); // next step: HAT HEADBAND at 30
+      return withCards({
+        ...createProgress(),
+        stars: 27, matches: 14, wins: 9, streak: 2, bestStreak: 4, botRank: 2,
+        days: lastDays(6), dayCount: 6, unlocked,
+        seen: unlocked.filter((k) => k !== "hat:beanie"), // one unseen unlock: the plate dot
+        goals: goalsState(1),
+        daily: { day: today(), played: false, won: false, score: null, rounds: [] },
+        tutorialDone: true, heroWins: { bonkle: 6, lug: 3 },
+      });
+    }
+
+    function dailyDone() {
+      const p = mid();
+      p.daily = { day: today(), played: true, won: true, score: [3, 1], rounds: [true, false, true, true] };
+      if (p.goals.ids.includes("daily") && !p.goals.done.includes("daily")) {
+        p.goals.done.push("daily");
+        p.goals.counts.daily = 1;
+      }
+      return p;
+    }
+
+    function allUnlocked() {
+      const unlocked = unlockedAt(Infinity);
+      return withCards({
+        ...mid(),
+        stars: 250, matches: 120, wins: 80, streak: 3, bestStreak: 7, botRank: 4,
+        days: lastDays(40), dayCount: 40, unlocked, seen: [...unlocked], goals: goalsState(2), heroWins: { bonkle: 40, lug: 12, taper: 9 }, dailyWins: 9, eggs: ["depot.chicken"],
+      });
+    }
+
+    const wearing = (map, hero) => { const p = allUnlocked(); return { ...p, equipped: { ...p.equipped, map, hero } }; };
+
+    // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering) }
+    const SCREENS = {
+      home: {
+        first: { fixture: null, scene: "menu" },
+        mid: { fixture: mid, scene: "menu" },
+        daily: { fixture: dailyDone, scene: "menu" },
+        all: { fixture: allUnlocked, scene: "menu" },
+        depot: { fixture: () => wearing("warehouse", "taper"), scene: "menu" },
+        spire: { fixture: () => wearing("spire", "poff"), scene: "menu" },
+      },
+      // Rects from DESIGN-DIRECTION.md 5.2 (until T-96 lands buildSettingsLayout()). RESET PROGRESS needs a save
+      // that is not fresh. tap() checks that the point hits a control and that a dialog opens.
+      settings: {
+        rest: { fixture: mid, scene: "settings" },
+        reset: { fixture: mid, scene: "settings", tap: { x: 48, y: 328, width: 384, height: 56 } },
+        privacy: { fixture: mid, scene: "settings", tap: { x: 456, y: 328, width: 180, height: 56 } },
+        about: { fixture: mid, scene: "settings", tap: { x: 660, y: 328, width: 180, height: 56 } },
+      },
+      locker: {
+        hero: { fixture: mid, scene: "locker" },
+        hat: { fixture: mid, scene: "locker", payload: { tab: "hat" } },
+        palette: { fixture: mid, scene: "locker", payload: { tab: "palette" } },
+        first: { fixture: null, scene: "locker" },
+        all: { fixture: allUnlocked, scene: "locker" },
+        locked: { fixture: mid, scene: "locker", payload: { preview: "taper" } },
+      },
+      book: {
+        creatures: { fixture: mid, scene: "book" },
+        detail: { fixture: mid, scene: "book", payload: { card: "creature.lug" } },
+        moments: { fixture: mid, scene: "book", payload: { card: "moment.firstWin" } },
+      },
+      result: {
+        first: { fixture: null, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "taper" } },
+        win: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 2, rounds: [true, false, true, false, true], botHero: "lug" } },
+        loss: { fixture: mid, scene: "game_over", match: { won: false, playerScore: 1, botScore: 3, rounds: [true, false, false, false], botHero: "lug" } },
+        daily: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "lug", daily: true } },
+      },
+    };
+
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    async function until(test, timeoutMs, what) {
+      const end = performance.now() + timeoutMs;
+      while (!test()) {
+        if (performance.now() > end) throw new Error(`timed out waiting for ${what}`);
+        await wait(25);
+      }
+    }
+
+    function seed(spec, reduce) {
+      for (const key of Object.keys(localStorage)) {
+        if (key.startsWith(STORAGE_PREFIX)) localStorage.removeItem(key);
+      }
+      // save() only warns when it fails; a lost fixture would render the first-run Home under another name.
+      if (spec.fixture && !save(PROGRESS_STORAGE_KEY, spec.fixture())) throw new Error("the progress fixture was not saved");
+      if (reduce && !save("settings", { reduceFlashing: true })) throw new Error("the reduce-flashing setting was not saved");
+    }
+
+    // A tap through the real pointer path: down, hold past MOTION.pressMs, up on the same spot.
+    // Throws when the point is in no control's touch (or old-API rect) of the current scene.
+    async function tap(r) {
+      const p = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      const scene = window.__game?.currentScene;
+      const hit = (scene?.controls ?? []).find((c) => {
+        const t = c && !c.hidden && (c.touch ?? c.rect);
+        return t && p.x >= t.x && p.x <= t.x + t.width && p.y >= t.y && p.y <= t.y + t.height;
+      });
+      if (!hit) throw new Error(`tap at (${p.x}, ${p.y}) hits no control of scene ${window.__game?.currentSceneName}`);
+      const canvas = document.getElementById("game-canvas");
+      const { scale, offsetX, offsetY } = designBoxTransform(window.innerWidth, window.innerHeight);
+      const box = canvas.getBoundingClientRect();
+      const clientX = box.left + offsetX + (r.x + r.width / 2) * scale;
+      const clientY = box.top + offsetY + (r.y + r.height / 2) * scale;
+      const init = { clientX, clientY, pointerId: 1, pointerType: "touch", isPrimary: true, bubbles: true, cancelable: true, button: 0 };
+      canvas.dispatchEvent(new PointerEvent("pointerdown", { ...init, buttons: 1 }));
+      await wait(160);
+      canvas.dispatchEvent(new PointerEvent("pointerup", { ...init, buttons: 0 }));
+    }
+
+    function freeze() {
+      Math.random = seededRandom(1);
+      heroLayer.clear();
+    }
+
+    function showIndex() {
+      const list = Object.entries(SCREENS)
+        .map(([screen, states]) => `<li>${screen}: ${Object.keys(states)
+          .map((s) => `<a href="?screen=${screen}&state=${s}">${s}</a>`).join(" · ")}</li>`)
+        .join("");
+      const div = document.createElement("div");
+      div.id = "index";
+      div.innerHTML = `<h1>Screens (dev only)</h1><p>Each link replaces this browser's saved game on this origin. ` +
+        `Add &amp;reduce=1 for REDUCE FLASHING. Renders: node scripts/render-screens.mjs --out &lt;dir&gt;.</p><ul>${list}</ul>`;
+      document.body.append(div);
+    }
+
+    async function run() {
+      const params = new URLSearchParams(location.search);
+      const screen = params.get("screen");
+      const state = params.get("state");
+      if (!screen) {
+        showIndex();
+        return;
+      }
+      window.__screens = { ready: false, screen, state, error: null, freeze };
+      const spec = SCREENS[screen]?.[state];
+      if (!spec) throw new Error(`unknown screen/state ${screen}/${state}`);
+      if (!navigator.webdriver && !confirm("This replaces the saved game on this origin (dev only). Continue?")) {
+        location.search = "";
+        return;
+      }
+      seed(spec, params.get("reduce") === "1");
+      // Load the faces first, without a short timeout, so no render falls back to a system font.
+      if (!(await loadGameFonts(10000))) throw new Error("game fonts did not load");
+      await import("/src/main.js");
+      window.__screens.reduceFlashing = Boolean(getSettings().reduceFlashing);
+      await until(() => window.__game?.currentSceneName === "menu", 15000, "the menu scene");
+      let payload = spec.payload;
+      if (spec.match) { // the Result of a real recordMatch on the fixture
+        const before = loadProgress();
+        const r = recordMatch(before, spec.match, today());
+        saveProgress(r.state);
+        payload = {
+          progress: r.summary, map: before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
+          stats: { p1Kills: spec.match.playerScore, p2Kills: spec.match.botScore }, playerLook: before.equipped.hero,
+        };
+      }
+      if (spec.scene !== "menu") window.__game.switchScene(spec.scene, payload);
+      if (payload?.preview) window.__game.currentScene.pick(payload.preview);
+      await wait(300);
+      if (spec.tap) {
+        await tap(spec.tap);
+        await wait(300);
+        if (!window.__game.currentScene?.dlg) throw new Error(`tap on ${state} opened no dialog`);
+      }
+      // Let entrances (MOTION.baseMs) and after-match steps (MOTION.slowMs) finish.
+      await wait(700);
+      window.__screens.reduceFlashing = Boolean(getSettings().reduceFlashing);
+      window.__screens.ready = true;
+    }
+
+    run().catch((error) => {
+      let reduceFlashing = null;
+      try {
+        reduceFlashing = Boolean(getSettings().reduceFlashing);
+      } catch {}
+      window.__screens = { ...(window.__screens ?? {}), reduceFlashing, ready: true, error: String(error?.stack ?? error) };
+      console.error(error);
+    });
+  </script>
+</body>
+</html>
