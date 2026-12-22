@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { COLORS, designBoxTransform } from "../theme/tokens.js";
-import { ARENA_COLORS, markedWeapons } from "./towerData.js";
+import { ARENA_COLORS, FIGHTER, markedWeapons } from "./towerData.js";
 import { getMap, placeArms } from "./towerMaps.js";
 import { botParams, powerParams } from "./botRanks.js";
 import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
@@ -34,6 +34,7 @@ const UNIT_PX = 21;
 const CLIMB = 5;
 const BODY_HALF = 0.55;
 const KO_SECONDS = 1.7;
+const BOT_NEAR = 4; // the bot walks at a rival it shoots at until it is this near
 // Shared muzzle: every shot starts here, x in front of the feet and y above them, whatever the drawn hand does.
 const MUZZLE = RULES.muzzle;
 const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
@@ -41,7 +42,6 @@ const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
 const HUD_HEADROOM = 3.6;
 const TEAM = [COLORS.p1, COLORS.p2];
 const ARMS = { ...MAP_ARMS, ...LEVEL_ARMS };
-const HEARTS = 3;
 const TAKE_TURNS = 0.5; // seconds between the shots of two bots, so two never fire as one
 // Guide lines (DD 2): the only unlit structure in the dark.
 const EDGE_OPACITY = 0.35, RAIL_OPACITY = 0.25, RUNG_OPACITY = 0.18;
@@ -214,7 +214,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   });
 
   // ---------- fighters ----------
-  const freshBot = () => ({ goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0 });
+  const freshBot = () => ({ goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0, trackT: 0, dodged: 0, way: null, tx: null });
   // The start of fighter `index` in a round: the player left, its rival at the mirror point, a second rival at the
   // right side of the next start.
   const spawnOf = (round, index) => SPAWNS[(round + Math.max(0, index - 1)) % SPAWNS.length][index === 0 ? 0 : 1];
@@ -224,8 +224,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const rank = level?.rivals[index - 1]?.power ?? options.botRank ?? 0;
     const f = {
       index, team, spawn, def, x: spawn.x, y: spawn.y, vx: 0, vy: 0, onGround: true, facing: spawn.facing, coyote: 0, turn: 0,
-      climbing: null, locker: null, hp: HEARTS, maxHp: (index === 0 ? level?.hp : level?.rivals[index - 1]?.hp) ?? HEARTS, shots: 3, refill: 0, weapon: "base", uses: Infinity,
+      climbing: null, locker: null, hp: FIGHTER.hp, shots: FIGHTER.shots, refill: 0, weapon: "base", uses: Infinity,
       reveal: 0, ko: 0, score: 0, stepT: 0, cool: 0, prevUp: false, blocked: false, lit: false,
+      maxHp: (index === 0 ? level?.hp : level?.rivals[index - 1]?.hp) ?? FIGHTER.hp, maxShots: FIGHTER.shots, reloadSeconds: FIGHTER.reloadSeconds,
       // What happened to the fighter in this step (EV bits, DDC 8.1 item 4), what the next step starts with, and the
       // way the last shot that hit it flew.
       ev: 0, evNext: 0, hitDir: 0,
@@ -308,13 +309,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   function fire(f) {
     const w = WEAPONS[f.weapon];
-    if (f.weapon === "base") {
-      if (f.shots <= 0) return;
-      f.shots -= 1;
-      f.refill = 3;
-    } else {
-      f.uses -= 1;
-    }
+    if (f.shots <= 0) return;
+    f.shots -= 1;
+    f.refill = f.reloadSeconds;
+    f.uses -= 1; // the base gun has no end of uses
     f.cool = 0.25;
     f.reveal = Math.max(f.reveal, w.revealMs / 1000);
     f.ev |= EV.shot;
@@ -330,9 +328,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     } else {
       const handled = ARMS[f.weapon]?.fire?.(ctx, f, w, muzzle);
       if (!handled) {
+        const volley = new Set(); // whom this shot hit: one shot is one hit on a fighter, also with more pellets
         for (let i = 0; i < w.pellets; i += 1) {
           const vy = f.weapon === "flare" ? 6.5 : (i - (w.pellets - 1) / 2) * w.spread;
-          spawnBullet(f, f.facing * w.speed, vy, muzzle.x, muzzle.y);
+          spawnBullet(f, f.facing * w.speed, vy, muzzle.x, muzzle.y).volley = volley;
         }
       }
       flash(muzzle.x, muzzle.y, w.revealMs >= 500 ? 60 : w.revealMs >= 200 ? 30 : 5);
@@ -344,7 +343,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let decidedBy = null; // the fighter whose knockout ended the round: after it, nobody is hurt
   function hit(g, dir, weapon = "base") {
     if (g.ko > 0 || decidedBy) return;
-    g.hp = Math.max(0, g.hp - (WEAPONS[weapon].damage ?? 1));
+    g.hp -= 1;
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
     g.hitDir = dir;
@@ -371,7 +370,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function respawn(f) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
-      hp: f.maxHp, shots: 3, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, blocked: false, lit: false, coyote: 0, turn: 0,
+      hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, blocked: false, lit: false, coyote: 0, turn: 0,
       ev: 0, evNext: EV.respawn, hitDir: 0,
     });
     f.view.respawn(f);
@@ -422,7 +421,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const eggs = createEggs(map.id, ctx);
 
   // ---------- bot ----------
-  // It walks to a goal: the last sound of the player it heard, or a random pickup or floor point.
+  // It hunts: it walks to the last sound of the player it heard or to about where the player is, and sometimes to a weapon.
+  // Only a player in a locker makes it search at random.
   // Each fighter has its own `bot` memory (freshBot) and `skill` (botRanks.js); the player's is used by autoInput only.
   // Room to walk to x, 0.3 ahead: over this level's floor (a crate top is over it too), and up to the arena wall,
   // where a fighter stops 0.6 from it.
@@ -441,11 +441,66 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     });
     return between.length > (WEAPONS[f.weapon].pierce ?? 0);
   }
-  function randomGoal(f) {
-    if (random() < f.skill.pickupChance) {
-      const p = pickups[Math.floor(random() * pickups.length)];
-      return { x: p.x, y: p.y };
+  // The floor a point belongs to: the highest one under it. A crate top and a jump belong to the floor below them.
+  const floorAt = (x, y) => FLOORS.filter((s) => s.y < y + 0.1 && x >= s.x0 - EDGE_HELP && x <= s.x1 + EDGE_HELP)
+    .reduce((a, b) => (!a || b.y > a.y ? b : a), null);
+  // The ways off each floor: { to, x: where to walk, climb: 1 up, -1 down, jump: over a hole }. A way without climb and
+  // jump is a drop through a hole.
+  const ways = new Map(FLOORS.map((s) => [s, []]));
+  for (const l of LADDERS) {
+    const low = floorAt(l.x, l.y0);
+    const high = floorAt(l.x, l.y1);
+    ways.get(low).push({ to: high, x: l.x, climb: 1 });
+    ways.get(high).push({ to: low, x: l.x, climb: -1 });
+  }
+  for (const s of FLOORS) {
+    for (const [edge, side] of [[s.x0, -1], [s.x1, 1]]) {
+      const x = edge + side;
+      if (Math.abs(x) >= TOWER.half - 1) continue;
+      const below = floorAt(x, s.y - 1);
+      if (below) ways.get(s).push({ to: below, x });
+      const over = FLOORS.find((o) => o.y === s.y && o !== s && (side > 0 ? o.x0 - s.x1 : s.x0 - o.x1) > 0 && (side > 0 ? o.x0 - s.x1 : s.x0 - o.x1) <= 6);
+      if (over) ways.get(s).push({ to: over, x: side > 0 ? over.x0 + 1 : over.x1 - 1, jump: true });
     }
+  }
+  // The first way on the shortest walk from one floor to another, starting at x (Dijkstra; a map has at most 24 floors).
+  function nextWay(from, to, x) {
+    const best = new Map([[from, { cost: 0, x, first: null }]]);
+    const open = new Set([from]);
+    while (open.size) {
+      const at = [...open].reduce((a, b) => (best.get(b).cost < best.get(a).cost ? b : a));
+      if (at === to) return best.get(at).first;
+      open.delete(at);
+      const here = best.get(at);
+      for (const w of ways.get(at)) {
+        const cost = here.cost + Math.abs(w.x - here.x) + (w.climb ? TOWER.floorGap * (RUN / CLIMB) : 2);
+        if (cost >= (best.get(w.to)?.cost ?? Infinity)) continue;
+        best.set(w.to, { cost, x: w.x, first: here.first ?? w });
+        open.add(w.to);
+      }
+    }
+    return null;
+  }
+  // About where the rival is.
+  function trackGoal(f, foe) {
+    const x = foe.x + (random() * 2 - 1) * f.skill.fuzz + (f.index > 1 ? 5 * Math.sign(f.x - foe.x) : 0);
+    return { x: THREE.MathUtils.clamp(x, 1 - TOWER.half, TOWER.half - 1), y: foe.y };
+  }
+  // A shot of the rival that comes at the body of a bot on the ground: it jumps over some of them, chosen once per shot.
+  function dodges(f) {
+    if (!f.onGround) return false;
+    const b = bullets.find((k) => k.owner.team !== f.team && k.id > f.bot.dodged && !k.flare && (f.x - k.x) * k.vx > 0 &&
+      Math.abs(f.x - k.x) < Math.abs(k.vx) * 0.3 && k.y > f.y && k.y < f.y + BODY_H);
+    if (!b) return false;
+    f.bot.dodged = b.id;
+    return random() < f.skill.dodge;
+  }
+  function randomGoal(f, foe) {
+    if (f.weapon === "base" && random() < f.skill.pickupChance) {
+      const p = pickups[Math.floor(random() * pickups.length)];
+      if (p.wait <= 0) return { x: p.x, y: p.y, pickup: true };
+    }
+    if (foe && !foe.locker) return trackGoal(f, foe);
     const s = FLOORS[Math.floor(random() * FLOORS.length)];
     return { x: s.x0 + 1 + random() * (s.x1 - s.x0 - 2), y: s.y };
   }
@@ -466,6 +521,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     bot.shootT -= dt;
     bot.goalT -= dt;
+    bot.trackT -= dt;
+    if (bot.trackT <= 0 && !foe.locker && foe.ko <= 0 && !(bot.goal?.pickup && f.weapon === "base")) {
+      Object.assign(bot, { goal: trackGoal(f, foe), goalT: 9, slow: false, trackT: BOT.track });
+    }
+    input.jumpEdge = dodges(f);
     const dx = foe.x - f.x;
     const dyFoe = foe.y - f.y;
     // Map weapon hints (mapArms.js `bot`): "aim" caps the range; "vertical" (PLUMB) fires at a rival straight above or
@@ -525,6 +585,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       } else if (!vertical) {
         bot.aside = 0;
         if (!aimed && dyFoe < 0) input.moveX = f.facing * 0.5;
+        // It closes in while it fights, but does not walk off its floor.
+        else if (aimed && Math.abs(dx) > BOT_NEAR && !f.blocked && hasRoom(f, f.x + f.facing * 0.3)) input.moveX = f.facing * 0.8;
       }
       if (aimed && bot.shootT <= 0) {
         // A lower rank sometimes hesitates and lets the moment pass.
@@ -545,46 +607,37 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       return input;
     }
     if (!bot.goal || bot.goalT <= 0) {
-      bot.goal = randomGoal(f);
+      bot.goal = randomGoal(f, foe);
       bot.goalT = 9;
-      bot.slow = random() < 0.35;
+      bot.slow = Boolean(foe.locker) && random() < 0.35;
     }
     const goal = bot.goal;
     const seg = floorUnder(surfaces, f.x, f.y);
-    const dy = goal.y - f.y;
-    let tx = goal.x;
-    if (seg && Math.abs(dy) > 2.5) {
-      const up = dy > 0;
-      const ladder = LADDERS
-        .filter((l) => Math.abs((up ? l.y0 : l.y1) - f.y) < 0.1 && l.x >= seg.x0 - 0.3 && l.x <= seg.x1 + 0.3)
-        .sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x))[0];
-      if (ladder) {
-        tx = ladder.x;
-        if (Math.abs(f.x - ladder.x) < 0.5) {
-          bot.climbDir = up ? 1 : -1;
-          input.up = up;
-          input.down = !up;
-          return input;
-        }
-      } else if (!up) {
-        // No ladder down from here: walk off the nearest hole edge.
-        const edges = [seg.x0 - 1, seg.x1 + 1].filter((x) => Math.abs(x) < TOWER.half - 1);
-        tx = edges.sort((a, b) => Math.abs(a - goal.x) - Math.abs(b - goal.x))[0] ?? goal.x;
-      } else {
+    if (f.onGround) { // in the air it keeps its way
+      const from = floorAt(f.x, f.y);
+      const to = floorAt(goal.x, goal.y);
+      bot.way = from === to ? null : nextWay(from, to, f.x);
+      bot.tx = bot.way ? bot.way.x : goal.x;
+      if (!bot.way && (from !== to || Math.abs(goal.x - f.x) < 0.6)) {
         bot.goal = null;
         return input;
       }
-    } else if (Math.abs(tx - f.x) < 0.6 && !(dy < -1 && (!seg || tx > seg.x1 + EDGE_HELP || tx < seg.x0 - EDGE_HELP))) {
-      bot.goal = null;
-      return input;
+      const climb = bot.way?.climb;
+      if (climb && Math.abs(f.x - bot.tx) < 0.5 && Math.abs(f.y - from.y) < 0.1) {
+        bot.climbDir = climb;
+        input.up = climb > 0;
+        input.down = climb < 0;
+        return input;
+      }
     }
+    const tx = bot.tx ?? goal.x;
     const dir = Math.sign(tx - f.x);
     input.moveX = dir * (bot.slow ? 0.5 : 1);
     // The last tick on the floor: a jump from further back falls short of a 6 u gap.
     const lead = EDGE_HELP - RUN * dt;
     const atEdge = seg && (dir > 0 ? f.x > seg.x1 + lead : f.x < seg.x0 - lead);
-    // Jump over a crate, and over a hole when the goal is on this level. From a crate top down to its floor: walk off.
-    if (f.onGround && (f.blocked || (atEdge && dy > -1 && dy <= 2.5))) input.jumpEdge = true;
+    // Jump over a crate, and over a hole when its way leads to the other side.
+    if (f.onGround && (f.blocked || (atEdge && bot.way?.jump))) input.jumpEdge = true;
     return input;
   }
 
@@ -593,9 +646,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function updateFighter(f, input, dt) {
     f.cool -= dt;
     f.reveal -= dt;
-    if (f.shots < 3) {
+    if (f.shots < f.maxShots) {
       f.refill -= dt;
-      if (f.refill <= 0) f.shots = 3;
+      if (f.refill <= 0) f.shots = f.maxShots;
     }
     if (f.ko > 0) {
       f.ko -= dt;
@@ -718,6 +771,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 &&
       (arm?.hits ? arm.hits(b, g) : Math.abs(b.x - g.x) < BODY_HALF && b.y > g.y && b.y < g.y + BODY_H));
     if (target) {
+      if (b.volley?.has(target)) return true;
+      b.volley?.add(target);
       hit(target, Math.sign(b.vx), b.weapon);
       return true;
     }

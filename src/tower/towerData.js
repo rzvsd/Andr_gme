@@ -22,7 +22,7 @@ export const WEAPONS = Object.freeze({
   // Level weapons (only in the levels, shared rose). Their models and rules live in levelArms.js.
   twin: { name: "TWIN", uses: 3, revealMs: 350, speed: 24, range: 18, pellets: 2, spread: 0, color: "#ff9ee0" },
   popper: { name: "POPPER", uses: 2, revealMs: 250, speed: 10, range: 40, pellets: 1, spread: 0, color: "#ff9ee0", blast: 2.4, fuse: 1.3 },
-  lance: { name: "LANCE", uses: 1, revealMs: 900, speed: 66, range: 90, pellets: 1, spread: 0, color: "#ff9ee0", damage: 2 },
+  lance: { name: "LANCE", uses: 2, revealMs: 900, speed: 66, range: 90, pellets: 1, spread: 0, color: "#ff9ee0" },
   firefly: { name: "FIREFLY", uses: 1, revealMs: 350, speed: 7.5, range: 36, pellets: 1, spread: 0, color: "#ff9ee0", turn: 2.6 },
 });
 

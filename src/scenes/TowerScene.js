@@ -13,10 +13,11 @@ import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, reco
 import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
-// The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round ends with a knockout; the first to
-// KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the round intro,
-// after a knockout (with a replay of the last seconds), and when a round runs longer than LIGHTS_ON_AFTER seconds.
-// Payload from the Home screen: { level: n }, or { daily: true }, or { map, botRank } for a free duel. The result goes into progress.js.
+// The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
+// ends with a knockout; the first to KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the
+// round intro, after a knockout (with a replay of the last seconds), and when a round runs longer than LIGHTS_ON_AFTER
+// seconds. Payload from the Home screen: { level: n }, or { daily: true }, or { map, botRank } for a free duel.
+// The result goes into progress.js.
 
 const KILLS_TO_WIN = 3;
 const REPLAY_SPEED = 0.7;
@@ -572,17 +573,22 @@ export class TowerScene {
       ctx.stroke();
       if (text) label(text, b.x, b.y + 1, textFont(11, 600), COLORS.text, "center", trackingPx(11));
     };
-    const scorePill = (f, x, name) => {
+    const scorePill = (team, x, name) => {
+      const [f] = team;
       pill(x, 10, 150, 28);
       ctx.fillStyle = TEAM[f.team];
       ctx.beginPath();
       ctx.arc(x + 16, 24, 5, 0, Math.PI * 2);
       ctx.fill();
       label(name, x + 28, 24.5, textFont(12, 600));
-      for (let i = 0; i < 3; i += 1) {
-        ctx.fillStyle = i < f.hp ? TEAM[f.team] : COLORS.line;
-        ctx.fillRect(x + 76 + i * 12, 20, 9, 8);
-      }
+      team.forEach((g, row) => { // one row of hit points for each fighter
+        const pip = 40 / g.maxHp; // all hit points in the same width
+        const [y, h] = team.length > 1 ? [16.5 + row * 9, 6] : [20, 8];
+        for (let i = 0; i < g.maxHp; i += 1) {
+          ctx.fillStyle = i < g.hp ? TEAM[g.team] : COLORS.line;
+          ctx.fillRect(x + 72 + i * pip, y, pip - 2, h);
+        }
+      });
       label(String(f.score), x + 136, 25, displayFont(16), COLORS.text, "right");
     };
 
@@ -696,8 +702,8 @@ export class TowerScene {
         .forEach((text, i) => label(text, CENTER_X, 118 + i * 16, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
     }
 
-    scorePill(p1, 28, "YOU");
-    scorePill(p2, DESIGN_BOX.width - 28 - 150, "BOT");
+    scorePill([p1], 28, "YOU");
+    scorePill(bots, DESIGN_BOX.width - 28 - 150, bots.length > 1 ? "BOTS" : "BOT");
     circleButton(BTN_PAUSE, "", false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
@@ -757,12 +763,20 @@ export class TowerScene {
     ctx.fillStyle = COLORS.surface2;
     ctx.fill();
     ctx.stroke();
-    circleButton(shoot, "SHOOT", touch.shoot);
+    const reloading = p1.shots <= 0;
+    circleButton(shoot, reloading ? "RELOAD" : "SHOOT", touch.shoot);
     circleButton(jump, "JUMP", touch.jump);
-    // Shots left on the SHOOT ring; a picked-up weapon shows its name and uses.
+    // Shots left on the SHOOT ring; while the clip is empty the ring fills again. A picked-up weapon shows its name and uses.
     const base = p1.weapon === "base";
-    const left = base ? p1.shots : p1.uses;
-    const total = base ? 3 : WEAPONS[p1.weapon].uses;
+    const left = p1.shots;
+    const total = p1.maxShots;
+    if (reloading) {
+      ctx.strokeStyle = COLORS.muted;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(shoot.x, shoot.y, shoot.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - p1.refill / p1.reloadSeconds));
+      ctx.stroke();
+    }
     ctx.strokeStyle = base ? COLORS.text : WEAPONS[p1.weapon].color;
     ctx.lineWidth = 3;
     for (let i = 0; i < left; i += 1) {
@@ -771,7 +785,7 @@ export class TowerScene {
       ctx.arc(shoot.x, shoot.y, shoot.r, a0, a0 + (Math.PI * 2) / total - 0.24);
       ctx.stroke();
     }
-    label(WEAPONS[p1.weapon].name, shoot.x, shoot.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
+    label(base ? WEAPONS.base.name : `${WEAPONS[p1.weapon].name} ×${p1.uses}`, shoot.x, shoot.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
     ctx.restore();
   }
 }

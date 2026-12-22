@@ -89,7 +89,7 @@ export const LEVEL_ARMS = {
     bot: { mode: "aim", maxRange: 11, minRank: 0, over: true },
   },
 
-  // A ray through every crate, to the wall. It takes 2 hearts and shows its shooter for a long time.
+  // A ray through every crate, to the wall. It shows its shooter for a long time.
   lance: {
     model(group, { box, barrel, color, metal }) {
       box(0.1, 0.2, 0.1, metal, -0.16, -0.1, 0, group);

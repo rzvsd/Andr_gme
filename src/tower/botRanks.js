@@ -1,14 +1,17 @@
-// Bot ranks: the bot gets sharper as the player wins (progress.js moves the rank). Each rank differs in how fast
-// it shoots after it sees the player, how often it hesitates, how far it hears quiet steps and how far it sees
-// in the dark. Index = rank (ROOKIE .. LEGEND in src/config/progress.js).
+// Bot ranks: the bot gets sharper as the player wins (progress.js moves the rank). Index = rank (ROOKIE .. LEGEND in
+// src/config/progress.js). Every rank hunts: it always knows about where the player is, unless the player hides in a locker.
+// reaction: seconds from seeing the player to the first shot. shootEvery: seconds between shots. hesitate: chance to let
+// a shot pass. hear: how far it hears quiet steps. sight: how far it sees in the dark. range: how far it shoots.
+// pickupChance: chance to go for a weapon. track: seconds between two looks at where the player is. fuzz: how far that
+// look can be wrong. dodge: chance to jump over a shot.
 
 const RANKS = [
-  { reaction: 1.0, shootEvery: 1.8, hesitate: 0.45, hear: 6, sight: 3, range: 10, pickupChance: 0.2 },
-  { reaction: 0.8, shootEvery: 1.5, hesitate: 0.3, hear: 9, sight: 4, range: 12, pickupChance: 0.3 },
-  { reaction: 0.62, shootEvery: 1.25, hesitate: 0.2, hear: 12, sight: 5, range: 14, pickupChance: 0.4 },
-  { reaction: 0.5, shootEvery: 1.1, hesitate: 0.12, hear: 14, sight: 5, range: 16, pickupChance: 0.45 },
-  { reaction: 0.4, shootEvery: 0.95, hesitate: 0.06, hear: 17, sight: 6, range: 17, pickupChance: 0.5 },
-  { reaction: 0.3, shootEvery: 0.8, hesitate: 0, hear: 20, sight: 6, range: 18, pickupChance: 0.55 },
+  { reaction: 0.55, shootEvery: 0.7, hesitate: 0.15, hear: 14, sight: 8, range: 14, pickupChance: 0.2, track: 2.2, fuzz: 2.2, dodge: 0.15 },
+  { reaction: 0.5, shootEvery: 0.66, hesitate: 0.13, hear: 15, sight: 8.5, range: 15, pickupChance: 0.25, track: 2, fuzz: 2, dodge: 0.24 },
+  { reaction: 0.45, shootEvery: 0.62, hesitate: 0.12, hear: 16, sight: 9, range: 16, pickupChance: 0.3, track: 1.8, fuzz: 2, dodge: 0.32 },
+  { reaction: 0.35, shootEvery: 0.52, hesitate: 0.07, hear: 18, sight: 10, range: 18, pickupChance: 0.35, track: 1.3, fuzz: 1.2, dodge: 0.45 },
+  { reaction: 0.28, shootEvery: 0.44, hesitate: 0.03, hear: 21, sight: 11, range: 20, pickupChance: 0.4, track: 0.9, fuzz: 0.6, dodge: 0.58 },
+  { reaction: 0.2, shootEvery: 0.36, hesitate: 0, hear: 24, sight: 12, range: 22, pickupChance: 0.45, track: 0.5, fuzz: 0, dodge: 0.7 },
 ].map(Object.freeze);
 
 export const BOT_RANK_COUNT = RANKS.length;
@@ -19,8 +22,8 @@ export function botParams(rank = 0) {
 }
 
 // The levels (config/levels.js) grow a rival in small steps: `power` 0..5 lies between two ranks, and above 5 (LEGEND)
-// it goes on toward MASTER at 9, which is still slower than a good player's first shot.
-const MASTER = { reaction: 0.22, shootEvery: 0.62, hesitate: 0, hear: 26, sight: 7, range: 22, pickupChance: 0.75 };
+// it goes on toward MASTER at 9.
+const MASTER = { reaction: 0.15, shootEvery: 0.3, hesitate: 0, hear: 28, sight: 13, range: 24, pickupChance: 0.5, track: 0.3, fuzz: 0, dodge: 0.8 };
 export const POWER_MAX = 9;
 
 export function powerParams(power = 0) {
