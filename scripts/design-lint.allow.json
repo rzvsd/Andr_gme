@@ -1,0 +1,44 @@
+{
+  "_doc": "Allowed design-lint findings (scripts/design-lint.mjs). files: path -> reason; the whole file is skipped. entries: { file, rule, match, reason }; allows a finding of that rule in that file whose snippet contains match. Every item needs a reason. Remove an item when its reason is gone.",
+  "files": {
+    "src/scenes/LockerScene.js": "Old kit API until the characters thread adopts the new parts (H-1, DESIGN-DIRECTION.md 3 and 5.5)."
+  },
+  "entries": [
+    {
+      "file": "src/scenes/GameOverScene.js",
+      "rule": "duration",
+      "match": "INTRO_SECONDS",
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+    },
+    {
+      "file": "src/scenes/GameOverScene.js",
+      "rule": "duration",
+      "match": "SKIP_GUARD_SECONDS",
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+    },
+    {
+      "file": "src/scenes/GameOverScene.js",
+      "rule": "duration",
+      "match": "SLIDE_MS",
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+    },
+    {
+      "file": "src/scenes/GameOverScene.js",
+      "rule": "duration",
+      "match": "STEP_MS",
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+    },
+    {
+      "file": "src/scenes/GameOverScene.js",
+      "rule": "duration",
+      "match": "CREATURE_MS",
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+    },
+    {
+      "file": "src/scenes/GameOverScene.js",
+      "rule": "duration",
+      "match": "REDUCE_FADE_MS",
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+    }
+  ]
+}

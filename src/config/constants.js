@@ -1,6 +1,12 @@
-export const CANVAS_BACKGROUND_COLOR = "#0b1020";
+import { COLORS } from "../theme/tokens.js";
+
+// The clear colour under every scene is the arena black (DESIGN-DIRECTION.md 2.1).
+export const CANVAS_BACKGROUND_COLOR = COLORS.bg;
 
 export const FIXED_UPS = 60;
+// Result ignores input this long after it opens: a finger still hammering SHOOT when the match ends must not press
+// REMATCH or SHARE. An input guard, not motion (so not a MOTION token).
+export const RESULT_INPUT_GUARD_SECONDS = 0.8;
 export const GRAVITY = 1600;
 
 export const PLAYER_MAX_SPEED = 360;

@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BOT_RANKS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
-  dailyNumber, dayKey, equip, foundEgg, goalsFor, isUnlocked, loadProgress, normalizeProgress, openDay, recordMatch,
-  roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp,
+  BASIC_GOALS, BOT_RANKS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
+  dailyNumber, dayKey, equip, foundEgg, goalsFor, isFreshProgress, isUnlocked, loadProgress, normalizeProgress, openDay, progressSaved, recordMatch,
+  replayTutorial, resetProgress, roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp,
 } from "../src/config/progress.js";
 import {
   CARDS, CARD_PROPS, FINISHES, RANK_NAMES, ROAD_CARDS, cardDef, cardFinish, cardHints, cardProgress, cardsEarned, makeCards,
@@ -20,6 +20,8 @@ import { itemName } from "../src/ui/itemNames.js";
 import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
+import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../src/theme/playerRoster.js";
+import { VERSUS_MATCH_MODE_STORAGE_KEY } from "../src/config/versusMatchMode.js";
 
 const DAY = "2026-12-09";
 const win = (extra = {}) => ({ won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], ...extra });
@@ -151,8 +153,11 @@ describe("progress", () => {
     let s = openDay(createProgress(), DAY);
     const first = recordMatch(s, win({ daily: true }), DAY);
     expect(first.summary.dailyCounted).toBe(true);
+    // The summary carries the counted Daily, so Result can share it even when the save is refused.
+    expect(shareText({ daily: first.summary.dailyResult }, dailyFor(first.summary.dailyDay))).toBe(shareText(first.state));
     const second = recordMatch(first.state, loss({ daily: true }), DAY);
     expect(second.summary.dailyCounted).toBe(false);
+    expect(second.summary.dailyResult).toBe(null);
     expect(second.state.daily.won).toBe(true);
     // A daily never moves the bot rank.
     expect(second.state.botRank).toBe(0);
@@ -163,6 +168,10 @@ describe("progress", () => {
     const text = shareText(s);
     expect(text).toContain("Daily #9");
     expect(text).toContain("WON 3-1");
+    // The map by the name the screens show (DEPOT), never its id (warehouse).
+    const depot = { ...dailyFor(DAY), map: "warehouse" };
+    expect(shareText(s, depot)).toContain("· DEPOT ·");
+    expect(shareText(s, depot)).not.toContain("WAREHOUSE");
     expect(text.split("\n")[2]).toBe("🟥🟦🟥🟥");
   });
 
@@ -179,6 +188,124 @@ describe("progress", () => {
 
   it("formats local day keys", () => {
     expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  });
+});
+
+describe("start over and replay (DESIGN-DIRECTION.md 5.2, 5.3)", () => {
+  const PREFIX = "bullet-dodge-arena:";
+  let saved;
+  beforeEach(() => {
+    saved = globalThis.localStorage;
+    const store = new Map();
+    globalThis.localStorage = {
+      setItem: (k, v) => store.set(String(k), String(v)),
+      getItem: (k) => (store.has(String(k)) ? store.get(String(k)) : null),
+      removeItem: (k) => store.delete(String(k)),
+      clear: () => {
+        throw new Error("resetProgress must never clear all storage");
+      },
+      keys: () => [...store.keys()],
+    };
+  });
+  afterEach(() => {
+    globalThis.localStorage = saved;
+  });
+
+  it("knows a fresh save", () => {
+    expect(isFreshProgress(createProgress())).toBe(true);
+    expect(isFreshProgress({ ...createProgress(), stars: 1 })).toBe(false);
+    expect(isFreshProgress({ ...createProgress(), matches: 1 })).toBe(false);
+    expect(isFreshProgress({ ...createProgress(), unlocked: ["hat:beanie"] })).toBe(false);
+    expect(isFreshProgress({ ...createProgress(), tutorialDone: true })).toBe(false);
+  });
+
+  it("removes exactly the four game keys and keeps settings byte for byte", () => {
+    const settings = JSON.stringify({ soundEnabled: false, musicEnabled: true, reduceFlashing: null, vibration: false });
+    localStorage.setItem(`${PREFIX}settings`, settings);
+    localStorage.setItem(`${PREFIX}other`, "1");
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    for (const key of [PLAYER_CHARACTER_STORAGE_KEY, PLAYER2_CHARACTER_STORAGE_KEY, VERSUS_MATCH_MODE_STORAGE_KEY]) {
+      localStorage.setItem(`${PREFIX}${key}`, JSON.stringify("x"));
+    }
+    resetProgress();
+    for (const key of [PROGRESS_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY, PLAYER2_CHARACTER_STORAGE_KEY, VERSUS_MATCH_MODE_STORAGE_KEY]) {
+      expect(localStorage.getItem(`${PREFIX}${key}`)).toBeNull();
+    }
+    expect(localStorage.getItem(`${PREFIX}settings`)).toBe(settings);
+    expect(localStorage.getItem(`${PREFIX}other`)).toBe("1");
+    const fresh = loadProgress();
+    expect(isFreshProgress(fresh)).toBe(true);
+    expect(fresh.dayCount).toBe(0);
+  });
+
+  it("replays the tutorial without touching anything else", () => {
+    const played = saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(played.tutorialDone).toBe(true);
+    expect(replayTutorial()).toBe(true);
+    expect(loadProgress()).toEqual({ ...played, tutorialDone: false });
+    // A Daily is not the tutorial: it leaves the replay pending.
+    expect(recordMatch(loadProgress(), win({ daily: true }), DAY).state.tutorialDone).toBe(false);
+    // The next match counts as a normal duel and ends the tutorial again.
+    expect(recordMatch(loadProgress(), win(), DAY).state.tutorialDone).toBe(true);
+  });
+
+  it("never moves the bot rank in a replayed tutorial (it always plays ROOKIE)", () => {
+    const hunter = { ...recordMatch(createProgress(), win(), DAY).state, botRank: 2, lossRun: 1, tutorialDone: false };
+    const up = recordMatch(hunter, win(), DAY);
+    expect(up.state.botRank).toBe(2);
+    expect(up.summary.rankTo).toBe(up.summary.rankFrom);
+    expect(up.state.tutorialDone).toBe(true);
+    const down = recordMatch(hunter, loss(), DAY);
+    expect(down.state.botRank).toBe(2);
+    expect(down.state.lossRun).toBe(1);
+    // The first duel ever is the tutorial too, and it still counts for the rank.
+    expect(recordMatch(createProgress(), win(), DAY).state.botRank).toBe(1);
+  });
+
+  it("reports a reset that storage refused", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(resetProgress()).toBe(true);
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    localStorage.removeItem = () => {
+      throw new Error("refused");
+    };
+    expect(resetProgress()).toBe(false);
+    expect(loadProgress().stars).toBeGreaterThan(0);
+  });
+
+  it("reports a refused save on REPLAY TUTORIAL and on a match (progressSaved)", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(progressSaved()).toBe(true);
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error("refused");
+    };
+    expect(replayTutorial()).toBe(false);
+    expect(loadProgress().tutorialDone).toBe(true);
+    saveProgress(recordMatch(loadProgress(), win(), DAY).state);
+    expect(progressSaved()).toBe(false);
+    localStorage.setItem = setItem;
+    saveProgress(loadProgress());
+    expect(progressSaved()).toBe(true);
+  });
+
+  it("keeps the stars when storage refuses only a later key (progress goes last)", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    const removeItem = localStorage.removeItem.bind(localStorage);
+    localStorage.removeItem = (k) => {
+      if (k.endsWith(PLAYER2_CHARACTER_STORAGE_KEY)) throw new Error("refused");
+      return removeItem(k);
+    };
+    expect(resetProgress()).toBe(false);
+    expect(loadProgress().stars).toBeGreaterThan(0);
+  });
+
+  it("gives only the basic goals before the first duel", () => {
+    expect(BASIC_GOALS.map((id) => GOALS[id].label)).toEqual(["PLAY 3 DUELS", "WIN 2 DUELS", "PLAY THE DAILY DUEL"]);
+    expect(openDay(createProgress(), DAY).goals.ids).toEqual([...BASIC_GOALS]);
+    expect(recordMatch(createProgress(), win(), DAY).state.goals.ids).toEqual([...BASIC_GOALS]);
+    expect(openDay({ ...createProgress(), tutorialDone: true }, DAY).goals.ids).toEqual(goalsFor(DAY));
+    expect(GOALS.clean.label).toBe("WIN A ROUND, NO HITS");
   });
 });
 

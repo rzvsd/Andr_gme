@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind Duel: Home and Settings mockups (direction v1.0)</title>
+<style>
+/*FONTS*/
+html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Mockups for harness/DESIGN-DIRECTION.md v1.0 (T-91). Everything is drawn in the 891x411 design box and scaled
+// like designBoxTransform() in src/theme/tokens.js. Values mirror tokens.js plus the names the direction adds.
+// URL: ?screen=home1|home2|settings|reset|privacy&state=first|mid|daily|all[&left=1][&grid=1]
+// Option 1 (home1) is kept for reference only; its PNGs are the v0.1 renders and were not re-rendered.
+const COLORS = {
+  bg: "#05060a", surface: "rgba(255,255,255,0.03)", surface2: "rgba(255,255,255,0.06)", surface3: "rgba(255,255,255,0.10)",
+  line: "rgba(255,255,255,0.12)", lineStrong: "rgba(255,255,255,0.22)",
+  text: "#e8ecf4", muted: "#8e97a8", dim: "#5d6577",
+  accent: "#5ef0b8", accentInk: "#06110d", accentGlow: "rgba(94,240,184,0.45)", accentSoft: "rgba(94,240,184,0.12)",
+  accentBase: "rgba(6,17,13,0.30)", scrim: "rgba(5,6,10,0.82)", dialog: "#0d0f15", floorGlow: "rgba(255,255,255,0.06)",
+};
+// One weight per role (Inter 600 caps, Inter 500 body, Chakra Petch 700 display); fixed tracking tokens.
+const TYPE = { d0: 56, d1: 32, d2: 24, t1: 16, t2: 12, trackDisplay: 0.12, trackCaps: 0.10, bodyLine: 26, kMax: 1 / 0.876 };
+const FONTS = { display: '"Chakra Petch", sans-serif', text: 'Inter, sans-serif' };
+// 12-column grid: content 48..840, columns 44, gutters 24. colX(n) = 48 + 68n; span(k) = 68k - 24.
+const GRID = { left: 48, right: 840, col: 44, gutter: 24, bandTop: 20, bandBottom: 76, top: 96, bottom: 384, row: 12 };
+const colX = (n) => GRID.left + n * (GRID.col + GRID.gutter);
+const span = (k) => k * (GRID.col + GRID.gutter) - GRID.gutter;
+const HIT = { touch: 56, touchGap: 10, hero: 88, pill: 48 };
+const BOX = { w: 891, h: 411 };
+
+const q = new URLSearchParams(location.search);
+const screen = q.get("screen") || "home2";
+const stateName = q.get("state") || "mid";
+
+const STATES = {
+  first: { stars: 0, day: 0, rank: "ROOKIE", matches: 0, maps: { tower: true, depot: false, spire: false }, map: "tower",
+    next: { kind: "HAT", name: "BEANIE", at: 4, from: 0 }, goals: [["PLAY 3 DUELS", 0, 3], ["WIN 2 DUELS", 0, 2], ["WIN 5 ROUNDS", 0, 5]], // basic pool before tutorialDone
+    daily: "locked", newItem: false },
+  mid: { stars: 34, day: 12, rank: "HUNTER", matches: 40, maps: { tower: true, depot: true, spire: false }, map: "depot",
+    next: { kind: "COLOUR", name: "CORAL", at: 40, from: 30 }, goals: [["PLAY 3 DUELS", 3, 3], ["HIDE IN A LOCKER", 0, 1], ["WIN 5 ROUNDS", 2, 5]],
+    daily: "open", newItem: true },
+  daily: { stars: 41, day: 13, rank: "STALKER", matches: 44, maps: { tower: true, depot: true, spire: false }, map: "tower",
+    next: { kind: "MAP", name: "SPIRE", at: 52, from: 40 }, goals: [["PLAY THE DAILY DUEL", 1, 1], ["WIN 2 DUELS", 1, 2], ["FIRE A FLARE", 0, 1]],
+    daily: "done", newItem: false },
+  all: { stars: 251, day: 64, rank: "LEGEND", matches: 230, bestStreak: 7, maps: { tower: true, depot: true, spire: true }, map: "spire",
+    next: null, goals: [["WIN A ROUND, NO HITS", 1, 1], ["PLAY 3 DUELS", 3, 3], ["WIN 2 DUELS", 2, 2]],
+    daily: "open", newItem: false },
+};
+const S = STATES[stateName] || STATES.mid;
+const DAILY = { number: 11, map: "SPIRE", twist: "NO LAMPS" };
+
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+let scale = 1;
+
+function setup() {
+  const dpr = window.devicePixelRatio || 1;
+  const W = window.innerWidth, H = window.innerHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  scale = Math.min(W / BOX.w, H / BOX.h);
+  const ox = (W - BOX.w * scale) / 2, oy = (H - BOX.h * scale) / 2;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = COLORS.bg; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
+}
+
+// Type in real px: below box scale 1 the whole ladder grows by k, so each token renders at its own value in
+// real px (t2 = 12, t1 = 16 ...). k stops at kMax (800x360); below that, text shrinks with the box.
+const typeK = () => Math.min(TYPE.kMax, Math.max(1, 1 / scale));
+const sizeFor = (px) => Math.round(px * typeK() * scale * 2) / 2 / scale; // snap to 0.5 real px
+
+function label(text, x, y, o = {}) {
+  const { size = TYPE.t2, family = "text", color = COLORS.text, align = "left", caps = true } = o;
+  const weight = o.weight ?? (family === "display" ? 700 : caps ? 600 : 500);
+  const px = sizeFor(size);
+  ctx.font = `${weight} ${px}px ${FONTS[family]}`;
+  const t = caps ? (family === "display" ? TYPE.trackDisplay : TYPE.trackCaps) * px : 0;
+  ctx.letterSpacing = `${t}px`;
+  ctx.fillStyle = color; ctx.textBaseline = "middle"; ctx.textAlign = align;
+  const dx = align === "center" ? t / 2 : align === "right" ? t : 0; // trailing letter space
+  ctx.fillText(text, x + dx, y);
+  const w = ctx.measureText(text).width - t;
+  ctx.letterSpacing = "0px";
+  return w;
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function box(x, y, w, h, { fill = COLORS.surface, stroke = COLORS.line, r = 12, lw = 1 } = {}) {
+  rr(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function hline(x1, x2, y, c = COLORS.line) { ctx.fillStyle = c; ctx.fillRect(x1, y - 0.5, x2 - x1, 1); }
+function star(cx, cy, r, color = COLORS.accent) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2); }
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+function lock(cx, cy, color = COLORS.muted) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(cx, cy - 3, 3.6, Math.PI, 0); ctx.stroke(); ctx.fillRect(cx - 5, cy - 3, 10, 8);
+}
+function check(cx, cy, r, done) {
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  if (done) {
+    ctx.fillStyle = COLORS.accent; ctx.fill();
+    ctx.strokeStyle = COLORS.accentInk; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx - r * 0.1, cy + r * 0.38); ctx.lineTo(cx + r * 0.5, cy - r * 0.38); ctx.stroke();
+  } else { ctx.strokeStyle = COLORS.lineStrong; ctx.lineWidth = 1; ctx.stroke(); }
+}
+function gear(cx, cy, r, color = COLORS.text) {
+  ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = color;
+  for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.fillRect(-2.2, -r, 4.4, 5); ctx.restore(); }
+  ctx.beginPath(); ctx.arc(0, 0, r - 3, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = "destination-out"; ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function backArrow(cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(cx + 6, cy); ctx.lineTo(cx - 6, cy); ctx.moveTo(cx - 1, cy - 5); ctx.lineTo(cx - 6, cy); ctx.lineTo(cx - 1, cy + 5); ctx.stroke();
+}
+function arrowRight(cx, cy, color = COLORS.muted) {
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(cx - 3, cy - 5); ctx.lineTo(cx + 2, cy); ctx.lineTo(cx - 3, cy + 5); ctx.stroke();
+}
+function shareGlyph(cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+  const p = [[cx + 5, cy - 6], [cx - 5, cy], [cx + 5, cy + 6]];
+  ctx.beginPath(); ctx.moveTo(...p[0]); ctx.lineTo(...p[1]); ctx.lineTo(...p[2]); ctx.stroke();
+  for (const [x, y] of p) { ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+}
+// Hand diagram for LEFT-HANDED: stick ring on one side, two button dots on the other. Mirrors with the toggle.
+function handsGlyph(x, cy, left, color = COLORS.muted) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+  rr(x, cy - 12, 40, 24, 6); ctx.stroke();
+  const sx = left ? x + 30 : x + 10, bx = left ? x + 9 : x + 31;
+  ctx.beginPath(); ctx.arc(sx, cy + 2, 5, 0, Math.PI * 2); ctx.stroke();
+  for (const [dx, dy] of [[0, -4], [-1, 5]]) { ctx.beginPath(); ctx.arc(bx + dx * (left ? -1 : 1) * 4, cy + dy, 2.6, 0, Math.PI * 2); ctx.fill(); }
+}
+function bar(x, y, w, h, f) {
+  box(x, y, w, h, { fill: COLORS.surface2, stroke: null, r: h / 2 });
+  if (f > 0) box(x, y, Math.max(h, w * Math.min(1, f)), h, { fill: COLORS.accent, stroke: null, r: h / 2 });
+}
+
+// ---------- kit parts (new names; the old uiKit API stays for the Locker until H-1) ----------
+function primary(x, y, w, h, text, sub, big) {
+  ctx.save(); ctx.shadowColor = COLORS.accentGlow; ctx.shadowBlur = 28; // cached sprite in the real kit
+  box(x, y, w, h, { fill: COLORS.accent, stroke: null, r: 12 }); ctx.restore();
+  ctx.save(); rr(x, y, w, h, 12); ctx.clip(); ctx.fillStyle = COLORS.accentBase; ctx.fillRect(x, y + h - 4, w, 4); ctx.restore();
+  const cy = y + (h - 4) / 2;
+  const size = big ? TYPE.d1 : TYPE.d2;
+  if (sub) {
+    label(text, x + w / 2, cy - (big ? 10 : 8), { size, family: "display", color: COLORS.accentInk, align: "center" });
+    label(sub, x + w / 2, cy + (big ? 20 : 15), { size: TYPE.t2, color: COLORS.accentInk, align: "center" });
+  } else label(text, x + w / 2, cy + 1, { size, family: "display", color: COLORS.accentInk, align: "center" });
+}
+function secondary(x, y, w, h, text, { outline = false, disabled = false, trailing } = {}) {
+  box(x, y, w, h, { fill: outline ? null : COLORS.surface2, stroke: COLORS.lineStrong });
+  label(text, x + w / 2, y + h / 2 + 1, { size: TYPE.t1, color: disabled ? COLORS.dim : COLORS.text, align: "center" });
+  trailing?.(x + w - 16, y + h / 2);
+}
+// Icon pill: touch rect (x, y, w, 56); visual 48 tall (HIT.min), surface2 fill, radius h/2; glyph + label centred.
+function iconPill(x, y, w, glyph, text) {
+  const vy = y + (HIT.touch - HIT.pill) / 2;
+  box(x, vy, w, HIT.pill, { fill: COLORS.surface2, stroke: COLORS.lineStrong, r: HIT.pill / 2 });
+  ctx.font = `600 ${sizeFor(TYPE.t2)}px ${FONTS.text}`; ctx.letterSpacing = `${TYPE.trackCaps * sizeFor(TYPE.t2)}px`;
+  const tw = ctx.measureText(text).width; ctx.letterSpacing = "0px";
+  const gx = x + (w - (20 + 10 + tw)) / 2;
+  glyph(gx + 10, vy + HIT.pill / 2);
+  label(text, gx + 30, vy + HIT.pill / 2 + 1, { size: TYPE.t2 });
+}
+function chip(x, y, w, h, name, { selected, locked, stars }) {
+  if (selected) box(x, y, w, h, { fill: COLORS.accentSoft, stroke: COLORS.accent, lw: 2 });
+  else box(x, y, w, h, { fill: COLORS.surface2, stroke: COLORS.line });
+  const cx = x + w / 2;
+  if (locked) {
+    label(name, cx, y + 19, { size: TYPE.t2, color: COLORS.muted, align: "center" });
+    // condition, never a price: lock + "AT 52" + star
+    ctx.font = `600 ${sizeFor(TYPE.t2)}px ${FONTS.text}`; ctx.letterSpacing = `${TYPE.trackCaps * sizeFor(TYPE.t2)}px`;
+    const tw = ctx.measureText(`AT ${stars}`).width; ctx.letterSpacing = "0px";
+    const gw = 10 + 6 + tw + 4 + 10, gx = cx - gw / 2;
+    lock(gx + 5, y + 39, COLORS.muted);
+    label(`AT ${stars}`, gx + 16, y + 39, { size: TYPE.t2, color: COLORS.muted });
+    star(gx + gw - 5, y + 38.5, 5, COLORS.muted);
+  } else label(name, cx, y + h / 2 + 1, { size: TYPE.t2, color: selected ? COLORS.text : COLORS.muted, align: "center" });
+}
+// Toggle: track 104x36 radius h/2; ON pill accentSoft + 2 px accent (the only outlined state); OFF pill surface3, no stroke.
+function toggle(x, y, on, words = ["OFF", "ON"]) {
+  box(x, y, 104, 36, { fill: COLORS.surface2, stroke: null, r: 18 });
+  const ax = on ? x + 52 : x;
+  box(ax + 3, y + 3, 46, 30, on ? { fill: COLORS.accentSoft, stroke: COLORS.accent, r: 15, lw: 2 } : { fill: COLORS.surface3, stroke: null, r: 15 });
+  label(words[0], x + 26, y + 19, { size: TYPE.t2, color: on ? COLORS.muted : COLORS.text, align: "center" });
+  label(words[1], x + 78, y + 19, { size: TYPE.t2, color: on ? COLORS.text : COLORS.muted, align: "center" });
+}
+function row(x, y, w, h, text, trailing) {
+  box(x, y, w, h, { fill: COLORS.surface, stroke: COLORS.line });
+  label(text, x + 16, y + h / 2 + 1, { size: TYPE.t1 });
+  trailing?.(x + w - 16, y + h / 2);
+}
+
+// ---------- fighter (stand-in for the Three.js rig) ----------
+function spotlight(x, feetY, h) {
+  const top = GRID.bandBottom; // cone starts under the top band (never behind the wordmark)
+  const g = ctx.createLinearGradient(0, top, 0, feetY);
+  g.addColorStop(0, "rgba(232,236,244,0.02)"); g.addColorStop(1, "rgba(232,236,244,0.10)");
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(x - 22, top); ctx.lineTo(x + 22, top); ctx.lineTo(x + h * 0.6, feetY); ctx.lineTo(x - h * 0.6, feetY); ctx.closePath(); ctx.fill();
+  // floor glow: neutral grey, never accent (the only mint glow on Home is under PLAY)
+  const e = ctx.createRadialGradient(x, feetY, 4, x, feetY, h * 0.6);
+  e.addColorStop(0, COLORS.floorGlow); e.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.save(); ctx.translate(x, feetY); ctx.scale(1, 0.12); ctx.translate(-x, -feetY);
+  ctx.fillStyle = e; ctx.beginPath(); ctx.arc(x, feetY, h * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function fighter(x, feetY, rig, { dim = 1 } = {}) {
+  const u = rig / 226;
+  ctx.save(); ctx.globalAlpha = dim;
+  const P = (dx, dy) => [x + dx * u, feetY + dy * u];
+  ctx.fillStyle = "#6cd4bc";
+  for (const s of [-1, 1]) { const [lx, ly] = P(s * 22 - 9, -40); rr(lx, ly, 18 * u, 40 * u, 8 * u); ctx.fill(); }
+  const beads = (side, pts) => { for (const [dx, dy] of pts) { const [bx, by] = P(side * dx, dy); ctx.beginPath(); ctx.arc(bx, by, 8.5 * u, 0, Math.PI * 2); ctx.fillStyle = "#7fe0c8"; ctx.fill(); } };
+  beads(-1, [[62, -118], [72, -102], [78, -86], [80, -70], [76, -55]]);
+  beads(1, [[62, -118], [74, -108], [86, -100], [100, -96], [114, -96]]);
+  ctx.fillStyle = "#2a3038"; { const [gx, gy] = P(112, -104); rr(gx, gy, 26 * u, 12 * u, 3 * u); ctx.fill(); }
+  { const [bx, by] = P(-60, -190); const g = ctx.createLinearGradient(0, by, 0, by + 156 * u);
+    g.addColorStop(0, "#c9fbef"); g.addColorStop(1, "#7fe0c8");
+    rr(bx, by, 120 * u, 156 * u, 52 * u); ctx.fillStyle = g; ctx.fill(); } // no accent glow on the stage
+  ctx.fillStyle = "#14191f";
+  for (const s of [-1, 1]) { const [ex, ey] = P(s * 20, -140); ctx.beginPath(); ctx.arc(ex, ey, 5.5 * u, 0, Math.PI * 2); ctx.fill(); }
+  { const [mx, my] = P(-8, -122); ctx.fillRect(mx, my, 16 * u, 2.5 * u); }
+  { const [hx, hy] = P(-46, -226); ctx.fillStyle = "#f2a073";
+    ctx.beginPath(); ctx.moveTo(hx + 14 * u, hy); ctx.lineTo(hx + 78 * u, hy); ctx.lineTo(hx + 92 * u, hy + 30 * u); ctx.lineTo(hx, hy + 30 * u); ctx.closePath(); ctx.fill();
+    const [bx, by] = P(-74, -198); ctx.fillStyle = "#e07f4f"; rr(bx, by, 148 * u, 9 * u, 4 * u); ctx.fill(); }
+  ctx.restore();
+}
+
+// ---------- Home option 1 (reference only, v0.1 geometry) ----------
+function home1() {
+  if (S.day > 0) label(`DAY ${S.day}`, 48, 48, { color: COLORS.muted });
+  label("BLIND DUEL", 445.5, 48, { size: TYPE.d2, family: "display", align: "center" });
+  iconPill(715, 20, 128, (cx, cy) => gear(cx, cy, 9), "SETTINGS");
+  spotlight(168, 316, 226); fighter(168, 316, 226);
+  box(88, 328, 160, 56, { fill: COLORS.surface2, stroke: COLORS.lineStrong });
+  label("PUDD", 108, 357, { size: TYPE.t1, family: "display" });
+  primary(312, 96, 267, 120, "PLAY", `VS ${S.rank}`, true);
+}
+
+// ---------- Home option 2 "Corner PLAY" (v1.0) ----------
+const H2 = {
+  stage: { x: colX(0), y: 96, w: span(5), h: 288 },            // 48..364
+  plate: { x: colX(1), y: 328, w: span(3), h: 56 },            // 116..296
+  right: { x: colX(5), w: span(7) },                           // 388..840
+  settings: { x: colX(9), y: 20, w: span(3) },                 // 660..840
+  chips: { x: colX(5), y: 228, w: span(7), h: 56 },            // 3 x 144, gaps 10
+  daily: { x: colX(5), y: 296, w: span(3), h: 88 },            // 388..568
+  play: { x: colX(8), y: 296, w: span(4), h: 88 },             // 592..840
+};
+function home2() {
+  // top band: wordmark always at y 38 (no jump); DAY row empty on day 0
+  label("BLIND DUEL", GRID.left, 38, { size: TYPE.t1, family: "display" });
+  if (S.day > 0) label(`DAY ${S.day}`, GRID.left, 62, { color: COLORS.muted });
+  iconPill(H2.settings.x, H2.settings.y, H2.settings.w, (cx, cy) => gear(cx, cy, 9), "SETTINGS");
+  // stage: one touch rect; the fighter is second in the order, PLAY first
+  const fx = H2.stage.x + H2.stage.w / 2; // 206
+  spotlight(fx, 316, 226); fighter(fx, 316, 226);
+  const pl = H2.plate;
+  box(pl.x, pl.y, pl.w, pl.h, { fill: COLORS.surface2, stroke: COLORS.lineStrong });
+  label("PUDD", pl.x + 16, pl.y + 29, { size: TYPE.d2, family: "display" });
+  label("STYLE", pl.x + pl.w - 16, pl.y + 29, { color: COLORS.muted, align: "right" });
+  if (S.newItem) { ctx.beginPath(); ctx.arc(pl.x + pl.w - 8, pl.y + 8, 4.5, 0, Math.PI * 2); ctx.fillStyle = COLORS.accent; ctx.fill(); }
+  // road block: header line (count left, next item right), then the bar as its rule
+  const rx = H2.right.x, rw = H2.right.w, rEnd = rx + rw;
+  star(rx + 7, 104, 7);
+  label(String(S.stars), rx + 20, 105, { size: TYPE.t1, family: "display" });
+  if (S.next) {
+    const w = label(`AT ${S.next.at}`, rEnd, 105, { color: COLORS.muted, align: "right" });
+    label(`${S.next.kind} ${S.next.name}`, rEnd - w - 8, 105, { align: "right" });
+    bar(rx, 116, rw, 4, (S.stars - S.next.from) / (S.next.at - S.next.from));
+  } else {
+    const w = label(`BEST STREAK ${S.bestStreak}`, rEnd, 105, { align: "right" });
+    label("ROAD DONE", rEnd - w - 12, 105, { color: COLORS.muted, align: "right" });
+    bar(rx, 116, rw, 4, 1);
+  }
+  // TODAY block: header with the reward, then rows (done = check + whole row muted)
+  label("TODAY", rx, 140, { color: COLORS.muted });
+  star(rEnd - 5, 139.5, 5, COLORS.muted);
+  label("+2", rEnd - 14, 140, { color: COLORS.muted, align: "right", caps: false, weight: 600 });
+  S.goals.forEach(([text, n, of], i) => {
+    const cy = 164 + i * 22, done = n >= of, c = done ? COLORS.muted : COLORS.text;
+    check(rx + 7, cy, 7, done);
+    label(text, rx + 22, cy + 1, { color: c });
+    label(`${Math.min(n, of)}/${of}`, rEnd, cy + 1, { color: c, align: "right", caps: false, weight: 600 });
+  });
+  // map chips: full right width, 3 x 144, gaps HIT.touchGap
+  const ch = H2.chips, cw = (ch.w - 2 * HIT.touchGap) / 3;
+  [["TOWER", "tower", 0], ["DEPOT", "depot", 15], ["SPIRE", "spire", 52]].forEach(([name, id, stars], i) =>
+    chip(ch.x + i * (cw + HIT.touchGap), ch.y, cw, ch.h, name, { selected: S.map === id, locked: !S.maps[id], stars }));
+  // Daily tile (second action) and PLAY (first)
+  const d = H2.daily;
+  box(d.x, d.y, d.w, d.h, { fill: COLORS.surface2, stroke: COLORS.lineStrong });
+  if (S.daily === "locked") {
+    // locked = same fill as open (grid and look do not change), name muted, lock + condition below
+    label("DAILY DUEL", d.x + 16, d.y + 29, { size: TYPE.t1, color: COLORS.muted });
+    lock(d.x + 21, d.y + 63, COLORS.muted);
+    label("AFTER 1 DUEL", d.x + 32, d.y + 63, { color: COLORS.muted });
+  } else if (S.daily === "done") {
+    check(d.x + 24, d.y + 28, 8, true);
+    label("WON 3-1", d.x + 40, d.y + 29, { size: TYPE.t1 });
+    label(`DAILY #${DAILY.number}`, d.x + 16, d.y + 54, { color: COLORS.muted });
+    label("NEW TOMORROW", d.x + 16, d.y + 72, { color: COLORS.muted });
+  } else {
+    label("DAILY DUEL", d.x + 16, d.y + 29, { size: TYPE.t1 });
+    label(`#${DAILY.number} · ${DAILY.map}`, d.x + 16, d.y + 54, { color: COLORS.muted });
+    label(DAILY.twist, d.x + 16, d.y + 72, { color: COLORS.muted });
+  }
+  const p = H2.play;
+  primary(p.x, p.y, p.w, p.h, "PLAY", S.matches < 3 ? `${S.rank} · FIRST TO 3` : `VS ${S.rank}`, true);
+}
+
+// ---------- Settings (v1.0) ----------
+const SET = { sfx: true, music: true, vibration: true, left: false, reduce: false };
+const showLeft = q.get("left") === "1"; // LEFT-HANDED row is hidden until the maps thread lands T-108
+function settings() {
+  iconPill(colX(0), 20, span(2), (cx, cy) => backArrow(cx, cy), "BACK");
+  label("SETTINGS", colX(2), 48, { size: TYPE.d2, family: "display" });
+  const c1 = colX(0), c2 = colX(6), w = span(6), ys = [96, 164, 232];
+  const t = (on) => (rx, cy) => toggle(rx - 104, cy - 18, on);
+  row(c1, ys[0], w, 56, "SOUND EFFECTS", t(SET.sfx));
+  row(c1, ys[1], w, 56, "MUSIC", t(SET.music));
+  row(c1, ys[2], w, 56, "VIBRATION", t(SET.vibration));
+  row(c2, ys[0], w, 56, "REDUCE FLASHING", t(SET.reduce));
+  row(c2, ys[1], w, 56, "REPLAY TUTORIAL", (rx, cy) => arrowRight(rx - 6, cy));
+  if (showLeft) row(c2, ys[2], w, 56, "LEFT-HANDED", (rx, cy) => { toggle(rx - 104, cy - 18, SET.left); handsGlyph(rx - 104 - 16 - 40, cy, SET.left); });
+  // bottom line: destructive bottom left (outline, centred), rare dialogs bottom right
+  secondary(c1, 328, w, 56, "RESET PROGRESS", { outline: true });
+  secondary(colX(6), 328, span(3), 56, "PRIVACY");
+  secondary(colX(9), 328, span(3), 56, "ABOUT");
+}
+const DLG = { x: colX(2), w: span(8), pad: 32 }; // 184..704
+function dialog(y, h, title) {
+  ctx.fillStyle = COLORS.scrim; ctx.fillRect(-200, -200, BOX.w + 400, BOX.h + 400);
+  box(DLG.x, y, DLG.w, h, { fill: COLORS.dialog, stroke: COLORS.lineStrong, r: 12 });
+  label(title, DLG.x + DLG.pad, y + 48, { size: TYPE.d2, family: "display" });
+}
+function body(lines, y) {
+  lines.forEach(([s, c], i) => label(s, DLG.x + DLG.pad, y + i * TYPE.bodyLine, { size: TYPE.t1, color: c, caps: false }));
+}
+function resetConfirm() {
+  settings();
+  const y = 96, h = 264; // dialogs sit inside 76..384, centred in it
+  dialog(y, h, "START OVER?");
+  body([["You lose 34 stars, 5 unlocks and 12 days.", COLORS.text], ["Settings stay. This cannot be undone.", COLORS.muted]], y + 100);
+  const by = y + h - DLG.pad - 64, inner = DLG.x + DLG.pad, innerEnd = DLG.x + DLG.w - DLG.pad;
+  secondary(inner, by, 128, 64, "RESET", { outline: true });
+  primary(inner + 128 + 12, by, innerEnd - (inner + 128 + 12), 64, "KEEP PROGRESS");
+}
+function privacy() {
+  settings();
+  const y = 76, h = 308;
+  dialog(y, h, "PRIVACY");
+  body([["No ads, and nothing to buy.", COLORS.text], ["No account. The game collects nothing.", COLORS.text],
+    ["Your progress is saved on this phone only.", COLORS.text], ["Share sends only the result text you see.", COLORS.text]], y + 96);
+  const innerEnd = DLG.x + DLG.w - DLG.pad;
+  primary(innerEnd - span(3), y + h - DLG.pad - 64, span(3), 64, "CLOSE");
+}
+
+function gridOverlay() {
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#ff00ff";
+  for (let n = 0; n < 12; n++) { ctx.fillRect(colX(n), 0, 0.5, BOX.h); ctx.fillRect(colX(n) + GRID.col - 0.5, 0, 0.5, BOX.h); }
+  for (const y of [20, 76, 96, 384]) ctx.fillRect(0, y, BOX.w, 0.5);
+  ctx.restore();
+}
+
+function draw() {
+  setup();
+  ({ home1, home2, settings, reset: resetConfirm, privacy })[screen]();
+  if (q.get("grid") === "1") gridOverlay();
+  window.__done = true;
+}
+document.fonts.ready.then(() => Promise.all([
+  document.fonts.load('700 24px "Chakra Petch"'), document.fonts.load("600 16px Inter"), document.fonts.load("500 16px Inter")]))
+  .then(draw, draw);
+window.addEventListener("resize", () => window.__done && draw());
+</script>
+</body>
+</html>
