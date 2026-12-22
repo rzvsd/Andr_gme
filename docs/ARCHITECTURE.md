@@ -38,7 +38,8 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   |     +-- tower/towerWorld.js  arena, fighter state, weapons, bot, replay (WebGL, own canvas)
   |           +-- tower/fighterView.js   one creature rig per fighter (hero/lantern)
   |           +-- tower/movement.js, lamps.js, lightPool.js, mapThemes.js, mapArms.js, mapEvents.js, eggs.js,
-  |               towerMaps.js, towerData.js, botRanks.js, towerReplay.js
+  |               towerMaps.js, mapMaker.js (maps from a number), levelArms.js, towerData.js, botRanks.js, towerReplay.js
+  +-- scenes/LevelsScene.js      the level ladder: path, one level's panel, PLAY
   +-- scenes/GameOverScene.js    Result: stars, road, the card moment
   +-- scenes/LockerScene.js      creatures, caps, paints, the glow-up switch
   +-- scenes/LanternBookScene.js every card, on shelves
@@ -47,6 +48,7 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   +-- hero/roster.js, hero/cosmetics.js   the cast and the caps and paints
   +-- scenes/versus/versusHeroLayer.js    Three.js creatures on #hero-canvas for the 2D screens
   +-- ui/uiKit.js, ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
+  +-- config/levels.js (level n from rules: map, arms, rivals, words), config/challenge.js (links)
   +-- config/progress.js (save v2), config/settings.js, theme/tokens.js, theme/fonts.js
   +-- audio/*, platform/back.js (Android back), platform/share.js
 ```
@@ -55,6 +57,7 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
 ```
 MENU --PLAY--> VERSUS (TowerScene) --match end--> GAME_OVER --REMATCH--> VERSUS
   |                 | pause overlay inside the scene       |--card--> BOOK
+  +--LEVELS--> LEVELS --PLAY--> VERSUS                     |--NEXT LEVEL--> VERSUS
   +--LOCKER--> LOCKER --LANTERN BOOK--> BOOK               +--MENU--> MENU
 Android Back (platform/back.js): in a match it pauses, on Home it puts the app away, in the book it closes the
 open card or goes back, anywhere else it goes Home.

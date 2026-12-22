@@ -21,8 +21,8 @@ holds only the best result of each level beaten, and a challenge link holds only
 | BETTER ARMS | Both sides start every round with the first new weapon in hand | Else most rounds end before anybody finds it |
 | Rival strength | Grows fast at first, then slower, and never past `POWER_MAX`. A NEW MAP level is a little easier | Level 10000 must stay possible |
 | Two rivals | 2 hits each, 3 each from chapter 4 on | With 5 hits each nobody wins (numbers in `harness/evidence/T-330/report.md`) |
-| Champion | 6 hits, 7 from chapter 4, 8 from chapter 11 | The only place where a rival has more than the player |
-| Losing | Each loss on a level makes its rivals a little weaker, up to 6 times, until it is beaten | Nobody is stuck for ever |
+| Champion | 6 hits, 7 from chapter 6 on | The only place where a rival has more than the player. Each extra hit counts a lot |
+| Losing | Each loss on a level makes its rivals a little weaker, up to 6 times, until it is beaten. A champion also loses its extra hits, and two rivals go down to 2 each | Nobody is stuck for ever |
 | Result | Flames: 3 for 3-0, 2 for 3-1, 1 for 3-2 | The star already is the Star Road currency |
 | Home | PLAY goes to the next level. LEVELS opens the ladder; a map chip chooses a free duel | One main action, as before |
 | Links | Version 2: `2.<rules>.<level>.<ease>.<creatures>.<score>.<rounds>`. Version 1 links stay as they are | Links already sent must keep working |

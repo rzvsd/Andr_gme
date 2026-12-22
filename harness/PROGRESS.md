@@ -4,6 +4,7 @@ Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-22
+- **Level ladder (T-330, 2026-12-22):** owner: a change with each level, up to 10000, "in an automated way". Levels, maps and rivals come from rules (`src/config/levels.js`, `src/tower/mapMaker.js`); new LEVELS screen, 4 new weapons, matches against two robots, level links. Branch `claude/project-thread-c0crfq`, PR into `main_2`. Report: `harness/evidence/T-330/report.md`. Open: the owner's play verdict, phone run.
 - **Robot and fight rules (T-311, 2026-12-22):** owner: "too easy". The robot now finds its way to the player on every floor and shoots from the first match; 3 shots then 3 s pause for every weapon; 5 hits. Report: `harness/evidence/T-311/report.md`. Open: the owner's play verdict.
 - **Landing page online (T-301, 2026-12-22):** https://rzvsd.github.io/Andr_gme/ (GitHub Pages, `.github/workflows/pages.yml`, republished on every push to `main_2`). Owner said yes. Open: phone run, YouTube upload of `docs/store/promo.mp4`.
 - **Challenge a friend (T-310, 2026-12-22):** a link carries one duel and its score; the friend plays the same duel and tries to beat it. No server. Branch `claude/project-thread-lcm5af`, PR into `main_2`. `CHALLENGE_PAGE` is set (T-301). Open: phone run.

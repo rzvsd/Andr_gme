@@ -39,7 +39,8 @@ const ARMS_ORDER = ["quiet", "wide", "bouncer", "twin", "flare", "popper", "punc
 const NOT_IN_HAND = ["flare", "trap", "plumb"]; // no weapon to start a round with: they do not shoot ahead
 const POINTS_MAX = ARMS_ORDER.length * (MARK_MAX - 1);
 
-// Every loss on the same level takes this much from its rivals, up to EASE_MAX times, until the level is beaten.
+// Every loss on the same level takes this much power and one heart (`leastHearts`) from its rivals, up to EASE_MAX times,
+// until the level is beaten.
 const EASE_STEP = 0.35;
 export const EASE_MAX = 6;
 
@@ -79,13 +80,15 @@ function mapIndex(chapter, at, kinds, d) {
 const KIND_POWER = { map: -0.4, rival: 0.8, duo: -1, backDuo: -1, champion: -0.3 };
 const powerOf = (n, kind) => Math.max(0, (POWER_MAX * n) / (n + 100) + (KIND_POWER[kind] ?? 0));
 
-// Hearts: a champion has more than everybody else, and two rivals have fewer. Two with all their hearts cannot be beaten:
-// automatic matches (harness/evidence/T-330/) ended 0 to 40, also for a much better player.
-function heartsOf(kind, chapter) {
-  if (kind === "champion") return FIGHTER.hp + (chapter >= 10 ? 3 : chapter >= 3 ? 2 : 1);
-  return isTwo(kind) ? (chapter >= 3 ? 3 : 2) : FIGHTER.hp;
-}
+// Hearts: a champion has more than everybody else, and two rivals have fewer. Hearts count more than power: automatic
+// matches (harness/evidence/T-330/) ended 0 to 40 against two rivals with all their hearts, and one round in ten was won
+// against a champion with 7 or 8.
 const isTwo = (kind) => kind === "duo" || kind === "backDuo";
+const leastHearts = (kind) => (isTwo(kind) ? 2 : FIGHTER.hp);
+function heartsOf(kind, chapter) {
+  if (kind === "champion") return FIGHTER.hp + (chapter >= 5 ? 2 : 1);
+  return leastHearts(kind) + (isTwo(kind) && chapter >= 3 ? 1 : 0);
+}
 
 function makeLevel(n) {
   const chapter = Math.floor((n - 1) / CHAPTER);
@@ -137,7 +140,11 @@ export function easedLevel(n, ease = 0) {
   const level = levelFor(n);
   const steps = Math.min(EASE_MAX, Math.max(0, ease));
   if (!steps) return level;
-  return Object.freeze({ ...level, ease: steps, rivals: level.rivals.map((r) => ({ ...r, power: Math.max(0, r.power - steps * EASE_STEP) })) });
+  const least = leastHearts(level.kind);
+  return Object.freeze({
+    ...level, ease: steps,
+    rivals: level.rivals.map((r) => ({ power: Math.max(0, r.power - steps * EASE_STEP), hp: Math.max(least, r.hp - steps) })),
+  });
 }
 
 // The creatures of the rivals: never the player's own, never the same twice.
