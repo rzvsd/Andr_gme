@@ -46,6 +46,7 @@ describe("settings hardening", () => {
       musicVolume: 1,
       sfxVolume: 0,
       controlScheme: "keyboard",
+      reduceFlashing: false,
     });
     expect(loaded).not.toHaveProperty("ignored");
   });
@@ -68,9 +69,19 @@ describe("settings hardening", () => {
       musicVolume: 0.7,
       sfxVolume: 0.8,
       controlScheme: "touch",
+      reduceFlashing: false,
     });
 
     const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY));
     expect(persisted).toEqual(updated);
+  });
+
+  it("keeps reduceFlashing (DDC 4.4): off by default, a saved ON loads ON, a later partial save keeps it", async () => {
+    const { loadSettings, saveSettings } = await import("../src/config/settings.js");
+    expect(loadSettings().reduceFlashing).toBe(false);
+    expect(saveSettings({ reduceFlashing: "true" }).reduceFlashing).toBe(true);
+    expect(loadSettings().reduceFlashing).toBe(true);
+    expect(saveSettings({ musicVolume: 0.2 }).reduceFlashing).toBe(true);
+    expect(saveSettings({ reduceFlashing: 0 }).reduceFlashing).toBe(false);
   });
 });

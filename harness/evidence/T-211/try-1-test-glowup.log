@@ -1,0 +1,32 @@
+
+ RUN  v2.1.8 [PATH]
+
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of taper at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of bonkle at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of lug at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of fizz at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of tuft at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of dottle at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of poff at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens the glow-up of glint at 10 wins with it, not at 9 and not with other wins
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > opens with the 10th win in a match with that creature, with its card
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > puts the switch in the free bottom row with the touch rules, on every tab and with a pager
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > shows the lock and the wins before 10 wins; a tap shows the look and the rule and saves nothing
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > switches it on and off at 10 wins, saved, with a trim moment each time
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > hides the switch while another creature is previewed
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > says NOT SAVED ON THIS PHONE when the phone refuses the switch or a pick
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of taper: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of bonkle: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of lug: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of fizz: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of tuft: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of dottle: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of poff: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > plays the trim moment of glint: 0.6 s, the look swaps at the low light, no flash
+ ✓ tests/progress.test.js > glow-up (DDC 7.9) > changes no gameplay number: the same body zone, and the same match result with it on
+
+ Test Files  1 passed (1)
+      Tests  23 passed | 110 skipped (133)
+   Start at  00:50:11
+   Duration  970ms (transform 176ms, setup 0ms, collect 327ms, tests 271ms, environment 0ms, prepare 123ms)
+

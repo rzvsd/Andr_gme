@@ -1,0 +1,252 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mdark arena reveal timers[2m > [22mkeeps both fighters hidden by default
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mdark arena reveal timers[2m > [22mreveals the shooter for 0.3 s after firing
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mdark arena reveal timers[2m > [22mreveals the victim for 0.5 s after a hit
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mdark arena reveal timers[2m > [22mfades out over the last 0.1 s and never extends a longer reveal with a shorter one
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mshot line[2m > [22mcentres the bullet on the shot line, inside the body, 16.8 design px above the feet
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mbullet trails[2m > [22mkeeps the last ten positions in a ring buffer, newest first
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mbullet trails[2m > [22mgives every fired bullet a fresh trail and records its centre each step
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mdesign-box arena geometry[2m > [22mfits the world into the 891 x 411 box like the mockup (scale 0.54, x offset 56)
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mdesign-box arena geometry[2m > [22mscales uniformly to 844 x 390 and centres the box on wider screens
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mmatch HUD layout[2m > [22mputs the mute button in the top band right of the goal label, with a 48 px hit area clear of the pills
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mmatch HUD layout[2m > [22mplaces the 60 px SHOOT button bottom right inside the insets, clear of every ledge and ground
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mmatch HUD layout[2m > [22mdraws the SHOOT ring: a lit team arc per shot left, spent arcs outlined and refilling, the label dim when empty
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mmatch HUD layout[2m > [22mdraws kills as the big display number, the muted goal label centred, all inside the top band
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mmatch HUD layout[2m > [22mkeeps both pills under 8 percent of the height, inside the side insets and clear of the bridges
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mshots-left pips[2m > [22mdraws one pip per shot under each pill: full in team colour, spent outlined, refilling partly filled
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mscene feedback wiring[2m > [22mgives a non-fatal hit a hit stop, a slab flash under the victim and a three-dot dust puff
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mscene feedback wiring[2m > [22mlights the slab a bullet hits and keeps the simulation running
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mkill frame[2m > [22mends the path on the bullet's line, no deeper than the victim's near edge
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mkill frame[2m > [22mdims the arena under the HUD and draws a level path from the muzzle to the victim's near edge
+ [32m✓[39m tests/versusDarkArena.test.js[2m > [22mscene time gate[2m > [22mfreezes the simulation during a kill, not the match clock, and resumes after the freeze
+ [32m✓[39m tests/versusPause.test.js[2m > [22mpause layout (891 x 411 design box)[2m > [22mkeeps every control 48 px, inside the tap zone, off the edge strips and 8 px apart
+ [32m✓[39m tests/versusPause.test.js[2m > [22mpause layout (891 x 411 design box)[2m > [22mmatches the approved mockup geometry
+ [32m✓[39m tests/versusPause.test.js[2m > [22mpause overlay presses[2m > [22mfires a tap on pointer-up inside the control the finger pressed, per pointer
+ [32m✓[39m tests/versusPause.test.js[2m > [22mpause overlay presses[2m > [22mscales a pressed control for pressMs and eases back; the screen fades in over fadeMs
+ [32m✓[39m tests/versusPause.test.js[2m > [22mversus pause state[2m > [22mtoggles on Escape, KeyP and Backspace, ignores key repeat and swaps the music loop
+ [32m✓[39m tests/versusPause.test.js[2m > [22mversus pause state[2m > [22mholds the simulation, its clock and the match timer while paused; the overlay still animates
+ [32m✓[39m tests/versusPause.test.js[2m > [22mversus pause state[2m > [22mforgets held input on resume so a finger that was holding fire does not shoot
+ [32m✓[39m tests/versusPause.test.js[2m > [22mversus pause state[2m > [22mgives the pause screen every touch: neither the mute button nor the fighters react
+ [32m✓[39m tests/versusPause.test.js[2m > [22mversus pause state[2m > [22mwrites the SFX and MUSIC toggles to the settings, applies them at once and keeps mute in step
+ [32m✓[39m tests/versusPause.test.js[2m > [22mversus pause state[2m > [22mRESUME continues play; QUIT TO MENU leaves through the exit path and the exit clears the pause
+ [32m✓[39m tests/versusPause.test.js[2m > [22mversus pause state[2m > [22mrecolours the whole frame after the HUD, draws the pause screen and dims the hero rigs
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mmaps every roster key to a hero-lab definition of the same id
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mderives shoot, hit, jump and land events from fighter state changes
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mkeeps game speeds in the range the alive layer was tuned for
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mreports unavailable without a DOM and renders nothing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mbuilds every starter inside the phone budget, also with a cap and the glow-up on
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mputs every face light within 0.15 u of the shared muzzle height, and def.face inside the built lights
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mshows every creature's kin tint from the camera in both teams
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps the team band off a tint accent bead when the bead count allows it
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfollows the template: enums, roles, unique part ids, kin tint from the tokens
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps the uniqueness key (body class, signature side, personality) and 6 per class at most
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdispose fires for every resource the rig owns and never for a shared one
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfrees cached geometry only when the last rig of a creature goes
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mtwo Bonkles: a reveal on one leaves the other's emissive at 0
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mmeasureRig leaves the rig and the renderer as it found them (stub renderer)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps hidden parts hidden after setCap and setGlowUp, and ignores setters after dispose
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mmirrors the chain rest pose with setFacing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mnames the problem for a missing def or an unknown group
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdims the own face in the dark, paints only the shell, and hides glow-up parts until on[33m 596[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern measure helpers (DDC 2.2)[2m > [22mcomputes contrast, median, mask boxes and IoU
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay recorder[2m > [22mkeeps only the last seconds and finds frames by time
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mgives every pickup weapon a full row (the SNARE is placed, not fired)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mputs each map weapon on its own map as a mirrored pair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mplaces one firework crate on the DEPOT centre line, on a floor and off ladders
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a level shot through the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a vertical bolt from the floor below and not one beside it
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mdoes not let a fast WHISPER step over the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mignores a shot on the wrong floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mkeeps the scene light count after many claims and releases
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mtakes a free light first, then a lower priority, then the same priority with the least time left
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mnever lets a flash take a lamp or flare light, and a stolen handle goes dead
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mfades a light in the last part of its life and frees it at the end
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mgives each map weapon a model, its own fire and the DD bot hints
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot once: vx flips and it is pushed out of the crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot off the outer wall to the wall line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mnever hits the owner with a BOUNCER shot that comes back, then hits the rival behind
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mlets a PUNCH shot pass one crate stack, counted per crate, and stop at the next
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mkeeps a PUNCH shot going for every frame inside the pierced crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PUNCH crate shake at the round reset: base x and the old callback come back
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits with a PLUMB bolt within 0.75 of its x and not at 1
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mfires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PLUMB bolt below the floor and above the top
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter on the floor below with the down bolt, not the owner
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter at point-blank range once per PLUMB shot, not with both bolts
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mevery map has a trigger on the centre line (mirror-fair)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mtrigger boxes sit where the direction doc puts them
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwind-up, effect, cooldown, ready; no restart while busy
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mthe HUD line says who started it, short and plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwet floor makes steps loud only on its level; the bell drops every other sound
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mHUD data per map while on
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22msecret boxes come in mirror pairs; the cuckoo sits on the centre line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma shot finds a box only on its own level, and a rolled chair moves its box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe forklift honks on the third hit and counts again
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe clock gives up on the second ring only
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma hit chair rolls along the bullet and stays inside the walls
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22monly the player's bullets count
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig and the ko tilt in the bot's rows
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig and the ko tilt in the bot's rows
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig and the ko tilt in the bot's rows
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world options[2m > [22mdrives the bot from options.random: another seed gives another log
+ [32m✓[39m tests/versusArena.test.js[2m > [22mversus arena layout[2m > [22mkeeps a fixed duel stage: per side a ground, five ledges and three blocks (layout C)
+ [32m✓[39m tests/versusArena.test.js[2m > [22mversus arena layout[2m > [22mplaces spawn points over the two bridges
+ [32m✓[39m tests/versusArena.test.js[2m > [22mversus arena layout[2m > [22mkeeps duel spacing inside bullet range, every next level in jump reach and the HUD band clear
+ [32m✓[39m tests/versusArena.test.js[2m > [22mversus arena layout[2m > [22mmirrors the right side and leaves room for a drawn fighter under every ledge and on every block
+ [32m✓[39m tests/versusArena.test.js[2m > [22mversus bridge edge walls[2m > [22mstops a fighter at the end of its own bridge instead of letting it fall
+ [32m✓[39m tests/versusArena.test.js[2m > [22marena v3 movement (layout C)[2m > [22mlands a jump on the ledge above, but not when only the head gets through
+ [32m✓[39m tests/versusArena.test.js[2m > [22marena v3 movement (layout C)[2m > [22mdrops through a ledge on request and lands on the surface below; the ground never drops
+ [32m✓[39m tests/versusArena.test.js[2m > [22marena v3 movement (layout C)[2m > [22mmakes blocks solid: a walking fighter stops at the side, a falling one stands on top
+ [32m✓[39m tests/versusArena.test.js[2m > [22marena v3 movement (layout C)[2m > [22mstops a standing shot on a block; a shot fired from on top of a block passes over it
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mstarts with two free heroes and the tower
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives stars for every match, more for a win and a flawless win
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmoves the bot rank up on a win and down after two losses in a row
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22munlocks road steps in order and never twice
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mreports road progress to the next step
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcounts days played without ever resetting them
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mkeeps counting days past the stored history
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mdoes not let yesterday's Daily Duel use up today's try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mpicks three different goals per day, the same on every phone
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcompletes a goal once and pays its stars
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives a new set of goals the next day without any loss
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmakes the same Daily Duel for a date and counts only the first try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mwrites a share card with no personal data
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mequips only unlocked items
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mrepairs a broken save
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mformats local day keys
+ [32m✓[39m tests/progress.test.js[2m > [22mandroid back[2m > [22mpauses a match, leaves sub screens for Home, and minimizes on Home
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22madds empty lists to an old save and repairs garbage
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a secret once: the second find gives the same state
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a tip once
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mhas two secrets per map with the saved ids and short lines
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mcounts the saved secrets of one map for the SECRET n/2 line
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves all six secrets and none twice, in any order
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mkeeps secrets and tips through a match result
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22mreturns neutral actions for invalid combat state
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22mrecenters on its own bridge when idle
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22manchors toward the opponent instead of drifting deeper into its own bridge
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22mfires when the opponent is in lane and the bot is already facing them
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22mmoves away from slower incoming fire when there is bridge room
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22mjumps when an incoming bullet is too close to dodge horizontally
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22mdetects only bullets that are actually moving into the bot
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mVersusBotController[2m > [22mfires in short bursts and repositions between them
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mbot routes on the arena v3 course (layout C)[2m > [22msplits each surface at its blocks, with a covered stretch behind every block
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mbot routes on the arena v3 course (layout C)[2m > [22mcan reach every stretch of its side, the top ledges too, from the ground
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mbot routes on the arena v3 course (layout C)[2m > [22mclimbs toward an opponent standing one level higher
+ [32m✓[39m tests/versusBotController.test.js[2m > [22mbot routes on the arena v3 course (layout C)[2m > [22mhides behind a block while it has no shots, and never fires from there
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mMusicManager synth loops[2m > [22mstarts bgm_menu then bgm_battle on scene switches
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mMusicManager synth loops[2m > [22mstops the loop when disabled and restarts it when re-enabled
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mMusicManager synth loops[2m > [22mwaits for unlock before starting and scales pause gain to half
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mAudioManager synth SFX[2m > [22mplays bullet_fired only after unlock and not when disabled
+ [32m✓[39m tests/audioMusic.test.js[2m > [22mmenu sound family (A-17)[2m > [22mmaps confirm and back sources and leaves the rest to the tick
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mfeedback timing (pure)[2m > [22mfreezes the simulation clock only until the freeze ends
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mfeedback timing (pure)[2m > [22mcaps feedback at five triggers per second
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mfeedback timing (pure)[2m > [22mkicks along the shot direction, stays inside the amplitude and decays to zero
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mfeedback timing (pure)[2m > [22mbrightens a slab fully on contact and fades it out over the flash window
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mVersusEffects state[2m > [22mapplies the tuned hit stop and kill freeze
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mVersusEffects state[2m > [22mdrops the sixth trigger inside one second and accepts again later
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mVersusEffects state[2m > [22mruns the kill frame for the freeze window
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mVersusEffects state[2m > [22mkeeps the killing bullet's centre and direction for the path
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mVersusEffects state[2m > [22mflashes the supporting slab once per landing
+ [32m✓[39m tests/versusEffects.test.js[2m > [22mVersusEffects state[2m > [22mpuffs three grey dots at the feet
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshot clip[2m > [22mgives three shots, then refuses until 3 s after the last one
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshot clip[2m > [22mrefills a partly used clip 3 s after the last shot
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshot clip[2m > [22mdoes not delay the refill when an empty fighter keeps trying
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshot clip[2m > [22mreports refill progress for the HUD
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshot clip[2m > [22mdoes not refill while the match is paused
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshooting in a match[2m > [22ma fighter holding fire for 10 s shoots in bursts of three and is visible under half the time
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshooting in a match[2m > [22mthree hits kill and two do not
+ [32m✓[39m tests/versusShots.test.js[2m > [22mshooting in a match[2m > [22ma respawned fighter has all three shots again
+ [32m✓[39m tests/versusInput.test.js[2m > [22mVersusInput[2m > [22mmaps keyboards to separate players without overlap
+ [32m✓[39m tests/versusInput.test.js[2m > [22mVersusInput[2m > [22maccepts two fingers per player and rejects a third
+ [32m✓[39m tests/versusInput.test.js[2m > [22mVersusInput[2m > [22msteers with the first finger and promotes the second on release
+ [32m✓[39m tests/versusInput.test.js[2m > [22mVersusInput[2m > [22mfires on tap and jumps on swipe up
+ [32m✓[39m tests/versusInput.test.js[2m > [22mVersusInput[2m > [22mdrops on swipe down and on S / ArrowDown, and a swipe down is not a tap shot
+ [32m✓[39m tests/versusInput.test.js[2m > [22mVersusInput[2m > [22mwith a SHOOT button, the right zone fires player 1 at once and while held; the left zone never fires
+ [32m✓[39m tests/versusInput.test.js[2m > [22mVersusInput[2m > [22mignores the center dead zone
+ [32m✓[39m tests/versusCollisionSystem.test.js[2m > [22mVersusCollisionSystem[2m > [22mkeeps PlayerA grounded on the left bridge top strip and exposes support metadata
+ [32m✓[39m tests/versusCollisionSystem.test.js[2m > [22mVersusCollisionSystem[2m > [22mkeeps each fighter on its own bridge: a fighter over the other bridge is pulled back to its own end
+ [32m✓[39m tests/versusCollisionSystem.test.js[2m > [22mVersusCollisionSystem[2m > [22mclamps each fighter inside its own bridge so nobody can walk off the end
+ [32m✓[39m tests/versusCollisionSystem.test.js[2m > [22mVersusCollisionSystem[2m > [22mstill blocks bullets on the full bridge body below the top support strip
+ [32m✓[39m tests/gameCore.test.js[2m > [22mGame core lifecycle[2m > [22mconstructs on a canvas and emits game:start
+ [32m✓[39m tests/gameCore.test.js[2m > [22mGame core lifecycle[2m > [22mroutes Menu -> game -> pause -> game with resume payload intact
+ [32m✓[39m tests/gameCore.test.js[2m > [22mGame core lifecycle[2m > [22mrejects unknown scenes and keeps the current one
+ [32m✓[39m tests/gameCore.test.js[2m > [22mGame core lifecycle[2m > [22mreal EventBus decouples publishers from subscribers
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mdefines every colour as hex or rgba
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mkeeps the type scale descending and never below the 11 px floor
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mbuilds canvas font strings from the two families
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mmeets the touch rules: 48 px targets, 8 px gaps, 40 px edge strips
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mscales type with the viewport height inside a legible band
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mconverts hex to rgba and leaves other strings alone
+ [32m✓[39m tests/tokens.test.js[2m > [22mkin tints[2m > [22mlists the nine kins in shelf order as hex
+ [32m✓[39m tests/tokens.test.js[2m > [22mkin tints[2m > [22mkeeps delta E 12 or more between any two kins
+ [32m✓[39m tests/tokens.test.js[2m > [22mkin tints[2m > [22mkeeps every kin 20 or more from the accent and both team colours
+ [32m✓[39m tests/tokens.test.js[2m > [22mkin tints[2m > [22mgives every kin 7 : 1 or more on the arena black
+ [32m✓[39m tests/tokens.test.js[2m > [22mkin tints[2m > [22mmeasures delta E symmetrically and 0 for one colour
+ [32m✓[39m tests/versusSceneSplit.test.js[2m > [22mVersusGameScene split (M11)[2m > [22mstays a thin conductor with instruments wired
+ [32m✓[39m tests/versusSceneSplit.test.js[2m > [22mVersusGameScene split (M11)[2m > [22mruns enter -> update -> render -> exit end to end
+ [32m✓[39m tests/versusSceneSplit.test.js[2m > [22mVersusGameScene split (M11)[2m > [22mreaches a terminal versus result through the match module
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mexposes the four hero-lab fighters
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mpersists and restores the selected character key
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mgives P2 a different default fighter than P1 and persists P2's own pick separately
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mfalls back to Pudd for a key from the retired fruit roster
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mbuilds a data URL sprite sheet for any roster entry
+ [32m✓[39m tests/playerRoster.test.js[2m > [22mplayer roster[2m > [22mcan pick a random roster entry that excludes the selected character
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mkeeps every tap target to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mhome layout[2m > [22mmakes PLAY the biggest button
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hero tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the hat tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker layout[2m > [22mkeeps the palette tab to the touch rules
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mresult layout[2m > [22mkeeps both buttons to the touch rules
+ [32m✓[39m tests/physicsSystem.test.js[2m > [22mPhysicsSystem jump boost[2m > [22mapplies a stronger second jump tap shortly after takeoff
+ [32m✓[39m tests/physicsSystem.test.js[2m > [22mPhysicsSystem jump boost[2m > [22mallows only one boost and expires the window
+ [32m✓[39m tests/audioPools.test.js[2m > [22mAudioManager safety guards[2m > [22mnever throws without AudioContext or HTML Audio
+ [32m✓[39m tests/audioPools.test.js[2m > [22mAudioManager safety guards[2m > [22mblocks playback while muted and survives event storms
+ [32m✓[39m tests/audioPools.test.js[2m > [22mObjectPool gameplay recycling[2m > [22mreuses released bullets instead of allocating
+ [32m✓[39m tests/audioPools.test.js[2m > [22mObjectPool gameplay recycling[2m > [22mtolerates double release without corrupting the pool
+ [32m✓[39m tests/settings.test.js[2m > [22msettings hardening[2m > [22mcoerces loaded settings to expected types and ranges
+ [32m✓[39m tests/settings.test.js[2m > [22msettings hardening[2m > [22msanitizes partial saves and preserves previous valid values
+ [32m✓[39m tests/storage.test.js[2m > [22mstorage utility[2m > [22msaves, loads, and removes values
+ [32m✓[39m tests/storage.test.js[2m > [22mstorage utility[2m > [22mwarns and returns fallback when load parsing fails
+ [32m✓[39m tests/storage.test.js[2m > [22mstorage utility[2m > [22mwarns and returns false when save/remove fail
+ [32m✓[39m tests/versusMatchMode.test.js[2m > [22mversus match mode[2m > [22mexposes the supported local versus modes
+ [32m✓[39m tests/versusMatchMode.test.js[2m > [22mversus match mode[2m > [22mpersists and restores the selected mode
+ [32m✓[39m tests/versusMatchMode.test.js[2m > [22mversus match mode[2m > [22mcycles cleanly through the roster
+ [32m✓[39m tests/camera.test.js[2m > [22mCamera pixel snapping[2m > [22mkeeps raw camera scroll while snapping rendered scroll to whole pixels
+ [32m✓[39m tests/camera.test.js[2m > [22mCamera pixel snapping[2m > [22mrounds world-to-screen coordinates and syncs setPosition
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m242 passed[39m[22m[90m (242)[39m
+[2m   Start at [22m 19:07:35
+[2m   Duration [22m 6.68s[2m (transform 1.15s, setup 0ms, collect 4.56s, tests 2.79s, environment 8ms, prepare 4.07s)[22m
+
+exit 0

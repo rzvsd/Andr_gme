@@ -3,14 +3,8 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-17
-- **Mode:** swarm
-- **Swarm state:** built; waits for the owner (play the three maps, then cutover PR into `main_2` on the owner's yes)
-- **Phase 8 result:** T-103..T-108 done; A-100..A-106 pass (`harness/evidence/T-108/`). Wave 1 commit e3b88a4, integration 51e2756. Tests 205 pass, build passes. Not yet played on a phone.
-- **Integration branch:** `claude/project-thread-rmr32w` (the only pushed branch; phase and WP branches are local)
-- **Base commit:** b1386fd
-- **Run ids:** wave 0 wf_14e186b7-5b0, wave 1 wf_e6000b9c-a31 (stopped by the usage limit 2026-12-13; T-107 check and T-108 done by hand 2026-12-16/17)
-- **Phase 8 (2026-12-11, swarm, owner: maps 1, 2 and 3 with own backgrounds, arms, surprises, easter eggs; the fight stays dark):** plan in `harness/PRD.md` Phase 8, tasks from T-100.
+- **Updated:** 2026-12-21
+- **Phase 8 (maps, 2026-12-11, swarm):** T-100..T-108 done, A-100..A-106 pass (`harness/evidence/T-108/`); merged into `main_2` as PR 5 on 2026-12-16. Not yet played on a phone.
 - **Current task:** T-56 launch readiness (doing): the Android build on API 36 waits for CI and the owner PC.
 - **Phase 7 (2026-12-09, owner: "u decide", make it launch ready):** brief `harness/design/come-back-loop.md`. Built T-49..T-55: progress save, Star Road, bot ranks ROOKIE..LEGEND, maps TOWER/DEPOT/SPIRE, replay after each knockout, new Home, Locker and Result, Daily Duel with share card, 3 daily goals, first to 3. Tests 161 pass, build passes. Store kit: `docs/STORE.md`, `docs/PRIVACY.md`, `docs/store/`. Branch `claude/project-thread-puxozh` (from main_2), PR into main_2.
 - **Done today:** T-20 shot limit (3 shots, refill 3 s after the last shot, 3 hits kill, bot included): tests 25 files / 151 pass, build passes, real-scene sim and browser check in `harness/evidence/T-20/`. BUG-037 solved.
@@ -31,4 +25,12 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
-- **Next action:** owner plays TOWER, DEPOT and SPIRE (dev server or phone build); then a PR from `claude/project-thread-rmr32w` into `main_2`. Merge with the Home/Settings branch gives `leftHanded` and `reduceFlashing` their switches (this branch reads them with defaults).
+- **Mode:** swarm (Phase C characters, 2026-12-11; the launch work of T-22, T-43 and T-56 runs in other threads in normal mode)
+- **Phase:** C-1 build (T-66 done 2026-12-17: `harness/DESIGN-DIRECTION-CHARACTERS.md` v2 after 69 critic points; A-62 pass). Owner added a big creature collection and earned cards on 2026-12-16.
+- **Swarm state:** running
+- **Integration branch:** `claude/project-thread-axop0g` (worked from worktree `.claude/worktrees/festive-wiles-c20464` since 2026-12-16; push with `git push origin HEAD:claude/project-thread-axop0g`)
+- **Base commit:** b1386fd
+- **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
+- **Greenfield:** no
+- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
+- **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.

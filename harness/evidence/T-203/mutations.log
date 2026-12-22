@@ -1,0 +1,17 @@
+CAUGHT towerWorld.js | g.ev |= EV.hit; -> 
+CAUGHT towerWorld.js | g.ev |= EV.ko; -> 
+CAUGHT towerWorld.js | g.hitDir = dir; -> 
+CAUGHT towerWorld.js | f.ev = f.evNext; -> f.ev |= f.evNext;
+CAUGHT towerWorld.js | evNext: EV.respawn, -> evNext: 0,
+CAUGHT towerWorld.js | if (!jumped) f.ev |= EV.land; -> f.ev |= EV.land;
+CAUGHT towerWorld.js | f === p1 && !lit && !f.lit -> false
+CAUGHT towerWorld.js | f.view.setRim(view.px) -> f.view.setRim(21)
+CAUGHT TowerScene.js | this.world.setWinner(data.winner); -> this.world.setWinner(1 - data.winner);
+CAUGHT fighterView.js | { reduce: reduceFlashing } -> {}
+CAUGHT fighterView.js | mesh.visible = visible && t -> mesh.visible = t
+CAUGHT fighterView.js | rig.root.visible = !state.locker; -> 
+CAUGHT fighterView.js | held?.traverse((node) => node.geometry?.dispose()); // its materials a -> 
+CAUGHT towerWorld.js | g.hp -= 1; -> g.hp -= g.def.rig === "lantern" ? 2 : 1;
+CAUGHT towerWorld.js | resource?.userData.shared || -> 
+CAUGHT fighterView.js | dust.dispose(); -> 
+CAUGHT fighterView.js | rig.dispose(); -> 

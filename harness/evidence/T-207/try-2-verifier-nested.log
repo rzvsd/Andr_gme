@@ -1,0 +1,11 @@
+goals.ids null       | HEAD: THROWS state.goals.ids is not iterable | T-207: THROWS state.goals.ids is not iterable
+goals.ids unknown    | HEAD: THROWS Cannot read properties of undefined (reading 'stat') | T-207: THROWS Cannot read properties of undefined (reading 'stat')
+goals.counts null    | HEAD: THROWS Cannot read properties of null (reading 'play3') | T-207: THROWS Cannot read properties of null (reading 'play3')
+goals.done null      | HEAD: THROWS Cannot read properties of null (reading 'includes') | T-207: THROWS Cannot read properties of null (reading 'includes')
+daily.rounds null    | HEAD: THROWS Cannot read properties of null (reading 'map') | T-207: THROWS Cannot read properties of null (reading 'map')
+days junk            | HEAD: ok | T-207: ok
+equipped.map junk    | HEAD: ok | T-207: ok
+unlocked deep        | HEAD: ok | T-207: ok
+cardDates junk       | HEAD: ok | T-207: ok
+version 99           | HEAD: ok | T-207: ok
+huge                 | HEAD: ok | T-207: ok

@@ -1,0 +1,4 @@
+$ npx vite build --outDir <scratch dir> --emptyOutDir
+[32m✓[39m 75 modules transformed.
+[32m✓ built in 3.40s[39m
+exit 0

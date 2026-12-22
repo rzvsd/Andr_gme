@@ -1,0 +1,46 @@
+{
+ "fighters": "none",
+ "menuProgramsBefore": 5,
+ "menuMemoryBefore": {
+  "geometries": 8,
+  "textures": 1
+ },
+ "drawn": [
+  "pudd",
+  "vector"
+ ],
+ "matchAtStart": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 180,
+  "triangles": 13520,
+  "programs": 11
+ },
+ "rivalHiddenInDark": true,
+ "shotEv": 1,
+ "hitEv": 2,
+ "winFrom": null,
+ "loserStillDown": 0.3500000000000009,
+ "nextRound": null,
+ "matchAfterRound1": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 127,
+  "triangles": 7930,
+  "programs": 11
+ },
+ "matchAtEnd": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 245,
+  "triangles": 11909,
+  "programs": 11
+ },
+ "sceneAfter": "game_over",
+ "menuProgramsAfter": 5,
+ "menuMemoryAfter": {
+  "geometries": 24,
+  "textures": 3
+ },
+ "pageErrors": []
+}

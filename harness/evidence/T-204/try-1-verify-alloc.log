@@ -1,0 +1,41 @@
+1000000 ticks: heapUsed grew 609488 bytes, arrayBuffers grew 0 bytes, frames 241
+       42 ms: Scavenge 5.0 (7.0) -> 4.3 (8.0) MB, pooled: 0 MB, 0.69 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+       56 ms: Scavenge 5.0 (8.0) -> 4.3 (8.0) MB, pooled: 0 MB, 0.54 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+       61 ms: Scavenge 5.3 (8.0) -> 4.3 (8.0) MB, pooled: 0 MB, 0.19 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+       67 ms: Scavenge 5.3 (8.0) -> 4.3 (8.0) MB, pooled: 0 MB, 0.14 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+       71 ms: Scavenge 5.3 (8.0) -> 4.3 (8.0) MB, pooled: 0 MB, 0.07 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+       76 ms: Scavenge 5.3 (8.0) -> 4.3 (8.0) MB, pooled: 0 MB, 0.10 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+       82 ms: Scavenge 5.3 (8.0) -> 4.3 (8.0) MB, pooled: 0 MB, 0.11 / 0.00 ms  (average mu = 1.000, current mu = 1.000) allocation failure; 
+       90 ms: Mark-Compact 5.1 (8.0) -> 4.2 (7.5) MB, pooled: 0 MB, 3.09 / 0.00 ms  (average mu = 0.963, current mu = 0.963) testing; GC in old space requested
+       93 ms: Mark-Compact 4.2 (7.5) -> 4.2 (7.0) MB, pooled: 0 MB, 2.88 / 0.00 ms  (average mu = 0.931, current mu = 0.019) testing; GC in old space requested
+      100 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.21 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      105 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.12 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      109 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.15 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      115 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.12 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      120 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.12 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      125 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.15 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      130 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.14 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      133 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.07 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      136 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.07 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      139 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.05 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      142 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.11 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      147 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.11 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      151 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.12 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      156 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.15 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      162 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.14 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      165 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, po1000000 ticks: heapUsed grew 592256 bytes, arrayBuffers grew 0 bytes, frames 241
+oled: 0 MB, 0.08 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      169 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.09 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      172 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.10 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      176 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.12 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      180 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.08 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      183 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.12 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      187 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.07 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      189 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.06 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      192 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.05 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      195 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.07 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      198 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.07 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      201 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.06 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      206 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.12 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      212 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.10 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 
+      216 ms: Scavenge 5.2 (7.0) -> 4.2 (7.0) MB, pooled: 0 MB, 0.15 / 0.00 ms  (average mu = 0.931, current mu = 0.019) allocation failure; 

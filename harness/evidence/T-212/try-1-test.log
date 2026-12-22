@@ -1,0 +1,56 @@
+
+> test
+> vitest run
+
+
+ RUN  v2.1.8 
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (110 tests) 146ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 48ms
+ ✓ tests/versusPause.test.js (11 tests) 48ms
+ ✓ tests/versusArena.test.js (9 tests) 45ms
+ ✓ tests/versusBotController.test.js (12 tests) 16ms
+ ✓ tests/playerRoster.test.js (14 tests) 14ms
+ ✓ tests/audioMusic.test.js (5 tests) 16ms
+ ✓ tests/versusEffects.test.js (10 tests) 15ms
+ ✓ tests/versusShots.test.js (8 tests) 7ms
+ ✓ tests/versusInput.test.js (7 tests) 7ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 9ms
+ ✓ tests/tokens.test.js (11 tests) 10ms
+ ✓ tests/gameCore.test.js (4 tests) 8ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 35ms
+ ✓ tests/menuLayout.test.js (6 tests) 15ms
+ ✓ tests/physicsSystem.test.js (2 tests) 4ms
+ ✓ tests/versusHeroLayer.test.js (50 tests) 7335ms
+   ✓ lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 476ms
+   ✓ lantern motion > shows the eight moments, and a respawn puts the rig back at rest 392ms
+   ✓ lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 1566ms
+   ✓ lantern motion > never flashes a light more than 3 times in a second 472ms
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 1305ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 632ms
+ ✓ tests/audioPools.test.js (4 tests) 7ms
+ ✓ tests/settings.test.js (2 tests) 13ms
+ ✓ tests/storage.test.js (3 tests) 6ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 4ms
+ ✓ tests/camera.test.js (2 tests) 4ms
+ ✓ tests/towerMaps.test.js (141 tests) 10390ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 341ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 336ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 363ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 377ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 303ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 779ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 787ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 694ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (base) 397ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 498ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 563ms
+
+ Test Files  23 passed (23)
+      Tests  441 passed (441)
+   Start at  22:40:52
+   Duration  11.86s (transform 771ms, setup 0ms, collect 3.52s, tests 18.20s, environment 6ms, prepare 2.73s)
+

@@ -1,0 +1,22 @@
+# T-211 check on the code before any change (HEAD a2f5934)
+$ node harness/evidence/T-211/check.mjs
+FAIL  glowups.js: opens at 10 wins with that creature, not at 9: "Cannot find module '.\\src\\hero\\lantern\\glowups.js' imported from .\\harness\\evidence\\T-211\\check.mjs"
+FAIL  Locker switch in the free bottom row: null
+PASS  Locker switch at 9 wins does not switch: []
+FAIL  Locker switch at 10 wins switches the glow-up on: []
+FAIL  trim moment: "m.trim is not a function"
+PASS  gameplay files unchanged (src/tower, rules.js, creatures.js, rigState.js)
+FAIL  renders: base vs glow-up IoU readout: "iou.json missing"
+FAIL  render glowup-40px.png
+FAIL  render trim-strip.png
+FAIL  render trim-strip-reduce.png
+8 failed
+exit 1
+$ npm test
+ Test Files  23 passed (23)
+      Tests  685 passed (685)
+exit 0
+$ npx vite build --outDir <scratch> --emptyOutDir
+✓ built in 8.85s
+exit 0
+baseline: red (8 parts fail; tests and build only guard existing behaviour)

@@ -64,6 +64,10 @@ Each check must be provable. "How to prove" names a command, a screenshot, or a 
 | 2026-11-02 | Online server: Cloudflare Workers with Durable Objects (one object per match room, one for the quick-match queue), on the owner's own Cloudflare account. The owner creates the account and logs in; agents write, test and deploy the code. The free plan covers the start (about 100,000 billed requests a day, 20 incoming WebSocket messages per request). | Owner asked the agent to choose ("dai tu"); global edge network, no server machine to run, WebSockets built in. |
 | 2026-11-02 | Online netcode: each phone moves its own fighter and sends its state and shots about 20 times a second; the phone that is hit decides the hit; the other fighter is drawn about 100 ms in the past and smoothed. Fighters never touch in layout C, so no shared physics is needed. | Simple, fair to the dodger, works at intercontinental delay. |
 | 2026-11-03 | Delete old, unused code and files (T-28): the retired single-player wave mode (12 modules), 2 unused HUD modules, the 3 tests of that code, the unused sprites folder, and the `design-hero-character` worktree (all its work is already in the main folder; its branch stays as a backup). This replaces "code stays" for the wave mode. | Owner: "delete what is old - no longer used, like tests, worktrees, etc" and "i need the space" |
+| 2026-12-11 | Mode switch normal to swarm for Phase C (characters). The goal is extended, not replaced. T-22 and T-56 stay with the launch thread; this run does not touch them. | Owner typed `/harness:swarm`; three threads run at the same time, so "extend" is the only reading |
+| 2026-12-11 | Phase C integration branch: `claude/project-thread-axop0g`, base commit b1386fd (main_2 plus Phase 7). WP and phase branches stay local and merge with `git merge --no-ff` after a clean review; only the integration branch is pushed. Cutover is a PR into `main_2` and needs the owner's yes. | The session may push only this branch; `main` and `main_2` stay untouched |
+| 2026-12-11 | Phase C order in phase D: draft directions, three critics, options page, owner pick, then the final doc | The owner asked for several options to choose from |
+| 2026-12-11 | Raw research notes (`harness/research/`) stay out of git; the direction doc is committed | The repo is public; same rule as `reports/` and `research_notes/` |
 
 ## Phase 2 (proposed 2026-10-30): 5-star look
 Goal: a player who installs the game rates the menu and the match as polished, not as a prototype.
@@ -173,6 +177,35 @@ This phase replaces A-42, A-43 and A-45 of Phase 6 (the same goals, larger).
 | A-53 | Daily Duel is the same for everyone on a date and counts once; goals reset daily without loss | tests | pass (T-55) |
 | A-54 | Android targets API 36; name, version, store text, privacy note ready | `docs/STORE.md` | open (T-56) |
 
+## Phase C (2026-12-11): characters (swarm)
+
+Owner command 2026-12-11: `/harness:swarm` "characters how they look move feel - multiple characters options to
+design, looks etc". This extends the goal; nothing of the earlier phases is replaced.
+Goal: a player (a teenager on a phone) meets a small cast of fighters and wants one of them. Each fighter is
+different in three ways: how it looks (silhouette, face, colours, outfit), how it moves (run, jump, land, turn,
+idle) and how it feels (response of the controls, weight, sounds, tells in the dark, win and knockout moments).
+The owner chooses between several character directions before anything is built into the match.
+Quality bar: the best thing the game has now, the hero lab rig (`hero-lab.html`, Pudd with its jelly arms, hat
+spring and deadpan win). Every new fighter must be at least that alive.
+Ids A-60 to A-69 and T-60 to T-69 belong to this phase, then 200 and up (the menu swarm has 55 to 59 and 90 up, the maps swarm 70 to 89 and 100 up).
+
+| Decision (Phase C) | Why |
+|---|---|
+| 2026-12-16 owner picked direction 1 **Lantern Folk** (Taper, Bulb, Lug, Fizz) from the options page https://claude.ai/artifact/8JVzZWrAGM5QUEyd9Y5HzW; owner: "Ok agreed" to Claude's recommendation | The look explains the game: they keep their light shut and flare it only on a shot or a hit |
+| 2026-12-16 owner: "think something like digimon, pokemon direction. A lot of characters interesting and unique". Lantern Folk becomes a large collection of original light creatures in 7 kin; Taper, Bulb, Lug, Fizz are the starters; 12 at launch (default), 30 or more by updates; Phase C builds 8. Strictly original: no look, name, icon, evolution visual or UI of Pokemon or Digimon | Owner message; design in `harness/DESIGN-DIRECTION-CHARACTERS.md` sections 6 and 7 |
+| 2026-12-16 owner: "collectible cards when winning and advancing and things". Lantern cards: one per creature (earning it adds the creature) plus moment, road, daily and secret cards; each has one known rule; finish shows how hard the rule is, never power; no packs, no sale, no trade; a short reveal on the Result screen | Owner message; design in `harness/DESIGN-DIRECTION-CHARACTERS.md` section 7.8; WPs T-208 to T-210 |
+| 2026-12-17 T-66: direction doc v1 written (`harness/DESIGN-DIRECTION-CHARACTERS.md`) and build plan T-67..T-69, T-200..T-211 added to `TASKS.md`; A-62 stays open until three critics have run | Swarm design step: critics before code |
+| 2026-12-17 T-66 v2 after the critic panel (69 points: 64 adopted, 5 partly, 0 rejected; every blocker resolved). Coordinator calls: more living kin (9 kin, measured tints), Bulb renamed **Bonkle**, glow-up inside Phase C at 10 wins (cosmetic), pace ladder with secret hints, on-screen words FAMILY / LIT / GOLD, 3 : 4 arched card with one frame colour, cached stills in the Lantern Book, fixed menu lights, first match WP moves fighter code to `fighterView.js`, idempotent save migration with a backup. Plan v2: T-67..T-69, T-200..T-216 | Critique log in `harness/DESIGN-DIRECTION-CHARACTERS.md` section 12; critic files in `harness/evidence/T-66/` |
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-60 | Research is written: audit of the present fighters, a sweep of at least 10 reference games or sites, what makes a character wanted by players of 10 to 16, movement-feel numbers, what the phone can draw | files in `harness/research/` | pass (T-60..T-64, evidence in `harness/evidence/T-60/` to `T-64/`) |
+| A-61 | Options page: at least 3 character directions, each with at least 3 fighters, shown moving (idle, run, jump, land, shoot, hit, knockout, win) at match size (about 48 px) and large, in the dark arena and with lights on; the owner picks one | options page + the owner's pick in `Decisions` | pass (T-65; Lantern Folk, 2026-12-16) |
+| A-62 | `harness/DESIGN-DIRECTION-CHARACTERS.md` (characters) is final after three critics; every rule can be checked by a reviewer | the doc with its critique log | pass (T-66 v2, 2026-12-17: 69 critic points logged, all 9 blockers resolved) |
+| A-63 | The chosen cast is in the game: each fighter passes the black-fill silhouette test against every other at 40 px (DDC 2.3), has its own motion numbers, tells, sounds, knockout and win moment; the Locker shows and equips them | renders + tests | open (T-67..T-69, T-202..T-204, T-206..T-216) |
+| A-64 | Movement feel follows the numbers of the direction doc (acceleration, jump arc, coyote time, jump buffer, landing, turn) and is the same on 60 Hz and 120 Hz | unit tests + headless sim | open (T-67, T-69, T-200, T-201, T-205) |
+| A-65 | Two fighters in a match keep 55 fps or more on the owner's phone; `npm test` and `npm run build` pass | phone run + command output | open (T-203, T-216) |
+
 ## Phase 8 (2026-12-11): three worlds (swarm)
 
 Owner command 2026-12-11: "/harness:swarm map 1, 2 and 3 (atm just 3). lets have different backgrounds, arms,
@@ -210,3 +243,11 @@ Direction doc: `harness/DESIGN-DIRECTION-MAPS.md` (written in phase D). Research
 - Phase 4: the owner needs a Cloudflare account (free) before T-26; agents cannot create accounts.
 - Resolved: owner phone is a Samsung Galaxy S24 Ultra (SM-S928B), Android 17, 1440x3120 at dpr 3.5, 120 Hz (seen over adb 2026-10-30 23:00).
 - Phase 2: accent colour, team colours and display font are defaults in the mockups until the owner confirms them.
+- Phase C default: `AGENTS.md` has no `### Modes` part yet. We proceed with the default: `AGENTS.md` is not edited (other threads work in it); every swarm agent is told that `steps/swarm.md` replaces the one-task loop.
+- Phase C default: fighters stay cosmetic. No fighter gets different speed, health or damage; "feel" is animation, response, sound and tells. The owner can overrule after the options page.
+- Phase C default (superseded 2026-12-16 by the owner's collection message: 12 creatures at launch, 8 built in Phase C): the cast is 4 to 6 fighters at launch; hats and palettes of the Locker stay and fit every new body.
+- Phase C default: nothing sold and no real brands or look-alikes of known game characters.
+- Phase C resolved (Q-1, 2026-12-17): `Bulb` is renamed `Bonkle` (player critic P-03, coordinator call).
+- Phase C default (Q-2, we proceed): the fall gets faster (42 u/s² down, 30 up), which changes the jump players know. Default: adopt it; the owner judges it on the phone in T-216 and can return to 30.
+- Phase C default (Q-3, we proceed): old hats become small caps on a side anchor of each creature, ids kept; old palettes become pale shell paints (coral shifts to peach, sky to pale steel). Default: yes; the other choice is to retire hats.
+- Phase C default (Q-4, we proceed): Taper and Lug keep the names the owner saw on the options page, though the player critic finds them weak (P-03). Default: keep; the owner can ask for new names.

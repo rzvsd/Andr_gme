@@ -1,0 +1,24 @@
+reduce menu=false dark=false win bonkle: one-tick face change over 50 % of 0.3 range: t5 1.00->0.81 (win); t102 0.76->1.25 (idle)
+reduce menu=false dark=false winAfterShot bonkle: one-tick face change over 50 % of 0.3 range: t8 1.30->1.00 (win); t105 0.76->1.25 (idle)
+reduce menu=false dark=false koThenRespawn taper: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=false dark=false koThenRespawn bonkle: one-tick face change over 50 % of 0.3 range: t107 0.65->1.00 (idle)
+reduce menu=false dark=false koThenRespawn lug: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=false dark=false koThenRespawn fizz: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=false dark=false winThenKo bonkle: one-tick face change over 50 % of 0.3 range: t5 1.00->0.81 (win); t40 0.61->1.30 (knockout)
+   taper body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47
+   bonkle body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47
+   lug body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47
+   fizz body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.47 0.47 0.47 0.47 0.47
+reduce menu=false dark=true win bonkle: one-tick face change over 50 % of 0.7 range: t102 0.76->1.18 (idle)
+reduce menu=false dark=true winAfterShot bonkle: one-tick face change over 50 % of 0.7 range: t105 0.76->1.18 (idle)
+reduce menu=false dark=true winThenKo bonkle: one-tick face change over 50 % of 0.7 range: t40 0.61->1.30 (knockout)
+reduce menu=true dark=false win bonkle: one-tick face change over 50 % of 0.3 range: t5 1.00->0.81 (win); t102 0.76->1.30 (win)
+reduce menu=true dark=false winAfterShot bonkle: one-tick face change over 50 % of 0.3 range: t8 1.30->1.00 (win); t105 0.76->1.30 (win)
+reduce menu=true dark=false koThenRespawn taper: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=true dark=false koThenRespawn bonkle: one-tick face change over 50 % of 0.3 range: t107 0.65->1.00 (idle)
+reduce menu=true dark=false koThenRespawn lug: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=true dark=false koThenRespawn fizz: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=true dark=false winThenKo bonkle: one-tick face change over 50 % of 0.3 range: t5 1.00->0.81 (win); t40 0.61->1.30 (knockout)
+reduce menu=true dark=true win bonkle: one-tick face change over 50 % of 0.7 range: t102 0.76->1.30 (win)
+reduce menu=true dark=true winAfterShot bonkle: one-tick face change over 50 % of 0.7 range: t105 0.76->1.30 (win)
+reduce menu=true dark=true winThenKo bonkle: one-tick face change over 50 % of 0.7 range: t40 0.61->1.30 (knockout)

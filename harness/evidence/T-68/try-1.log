@@ -1,0 +1,44 @@
+# T-68 try 1 2026-12-17T10:11:58+02:00
+## part 1: required files
+present src/hero/lantern/buildLantern.js
+present src/hero/lantern/creatures.js
+present src/hero/lantern/rules.js
+present harness/evidence/T-68/measures.json
+## part 2: KIN tokens
+34:export const KIN = Object.freeze({
+## part 3: npm test (verbose for the two owned files)
+ ✓ tests/tokens.test.js > design tokens > defines every colour as hex or rgba
+ ✓ tests/tokens.test.js > design tokens > keeps the type scale descending and never below the 11 px floor
+ ✓ tests/tokens.test.js > design tokens > builds canvas font strings from the two families
+ ✓ tests/tokens.test.js > design tokens > meets the touch rules: 48 px targets, 8 px gaps, 40 px edge strips
+ ✓ tests/tokens.test.js > design tokens > scales type with the viewport height inside a legible band
+ ✓ tests/tokens.test.js > design tokens > converts hex to rgba and leaves other strings alone
+ ✓ tests/tokens.test.js > kin tints > lists the nine kins in shelf order as hex
+ ✓ tests/tokens.test.js > kin tints > keeps delta E 12 or more between any two kins
+ ✓ tests/tokens.test.js > kin tints > keeps every kin 20 or more from the accent and both team colours
+ ✓ tests/tokens.test.js > kin tints > gives every kin 7 : 1 or more on the arena black
+ ✓ tests/tokens.test.js > kin tints > measures delta E symmetrically and 0 for one colour
+ ✓ tests/versusHeroLayer.test.js > hero layer > maps every roster key to a hero-lab definition of the same id
+ ✓ tests/versusHeroLayer.test.js > hero layer > derives shoot, hit, jump and land events from fighter state changes
+ ✓ tests/versusHeroLayer.test.js > hero layer > keeps game speeds in the range the alive layer was tuned for
+ ✓ tests/versusHeroLayer.test.js > hero layer > reports unavailable without a DOM and renders nothing
+ ✓ tests/versusHeroLayer.test.js > lantern rig > builds every starter inside the phone budget, also with a cap and the glow-up on
+ ✓ tests/versusHeroLayer.test.js > lantern rig > puts every face light within 0.15 u of the shared muzzle height
+ ✓ tests/versusHeroLayer.test.js > lantern rig > follows the template: enums, roles, unique part ids, kin tint from the tokens
+ ✓ tests/versusHeroLayer.test.js > lantern rig > keeps the uniqueness key (body class, signature side, personality) and 6 per class at most
+ ✓ tests/versusHeroLayer.test.js > lantern rig > dispose fires for every resource the rig owns and never for a shared one
+ ✓ tests/versusHeroLayer.test.js > lantern rig > frees cached geometry only when the last rig of a creature goes
+ ✓ tests/versusHeroLayer.test.js > lantern rig > two Bonkles: a reveal on one leaves the other's emissive at 0
+ ✓ tests/versusHeroLayer.test.js > lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on
+ ✓ tests/versusHeroLayer.test.js > lantern measure helpers (DDC 2.2) > computes contrast, median, mask boxes and IoU
+ Test Files  2 passed (2)
+      Tests  24 passed (24)
+## full suite
+ Test Files  23 passed (23)
+      Tests  227 passed (227)
+## part 4: npm run build
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.18s
+build exit 0
+## lint: the repo has no linter config or lint script; vite build parses every owned module. Browser measure: measure-in-browser.js -> measures.json (all DDC 2.1 rows in range).

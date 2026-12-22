@@ -1,0 +1,42 @@
+{
+ "taps": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "shots": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  1
+ ],
+ "buffered": {
+  "pressedInAir": true,
+  "jumps": 1,
+  "y": 6.29
+ },
+ "shotBuffer": {
+  "coolTicksAtPress": 3,
+  "shotsAtPress": 1,
+  "shotsAfter": 2
+ },
+ "afterReplay": {
+  "winner": [
+   true
+  ],
+  "jumps": 0,
+  "shots": 0,
+  "round": 2
+ },
+ "ticks": 1322
+}
+page errors: 0 

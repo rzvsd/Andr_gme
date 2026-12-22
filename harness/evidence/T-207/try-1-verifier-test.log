@@ -1,0 +1,54 @@
+
+> test
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/versusDarkArena.test.js [2m([22m[2m20 tests[22m[2m)[22m[90m 93[2mms[22m[39m
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2msave version 2[2m > [22m[2mfalls back on garbage and can still record a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ [32m✓[39m tests/progress.test.js [2m([22m[2m44 tests[22m[2m)[22m[90m 77[2mms[22m[39m
+ [32m✓[39m tests/versusPause.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 79[2mms[22m[39m
+ [32m✓[39m tests/versusArena.test.js [2m([22m[2m9 tests[22m[2m)[22m[90m 61[2mms[22m[39m
+ [32m✓[39m tests/versusBotController.test.js [2m([22m[2m12 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+ [32m✓[39m tests/playerRoster.test.js [2m([22m[2m14 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+ [32m✓[39m tests/audioMusic.test.js [2m([22m[2m5 tests[22m[2m)[22m[90m 24[2mms[22m[39m
+ [32m✓[39m tests/versusEffects.test.js [2m([22m[2m10 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m tests/versusShots.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js [2m([22m[2m90 tests[22m[2m)[22m[33m 5133[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing base shot [33m321[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing quiet shot [33m335[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing bouncer shot [33m336[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing base shot [33m555[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing quiet shot [33m561[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing bouncer shot [33m532[2mms[22m[39m
+ [32m✓[39m tests/versusInput.test.js [2m([22m[2m7 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m tests/versusCollisionSystem.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+ [32m✓[39m tests/gameCore.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js [2m([22m[2m36 tests[22m[2m)[22m[33m 7839[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mdims the own face in the dark, paints only the shell, and hides glow-up parts until on [33m711[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mshows the eight moments, and a respawn puts the rig back at rest [33m585[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mkeeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks [33m315[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose inside the hit box + 4 px and never in the floor [33m1409[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mknocks out on the spot (6 px or less), on the floor, with one blink after it settles [33m431[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mnever flashes a light more than 3 times in a second [33m751[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m779[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mplays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed [33m1011[2mms[22m[39m
+ [32m✓[39m tests/versusSceneSplit.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 53[2mms[22m[39m
+ [32m✓[39m tests/physicsSystem.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m tests/audioPools.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/settings.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m tests/storage.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m tests/versusMatchMode.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/camera.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m310 passed[39m[22m[90m (310)[39m
+[2m   Start at [22m 18:37:31
+[2m   Duration [22m 10.80s[2m (transform 1.04s, setup 0ms, collect 5.17s, tests 13.58s, environment 8ms, prepare 4.29s)[22m
+
+exit 0

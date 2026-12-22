@@ -1,0 +1,41 @@
+# T-67 try 1, after the move, 2026-12-17T10:04:45+02:00
+## npm test
+
+ ✓ tests/versusPause.test.js (11 tests) 45ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 50ms
+ ✓ tests/progress.test.js (24 tests) 24ms
+ ✓ tests/versusArena.test.js (9 tests) 50ms
+ ✓ tests/towerMaps.test.js (58 tests) 799ms
+ ✓ tests/versusBotController.test.js (12 tests) 16ms
+ ✓ tests/audioMusic.test.js (5 tests) 20ms
+ ✓ tests/versusEffects.test.js (10 tests) 13ms
+ ✓ tests/versusShots.test.js (8 tests) 10ms
+ ✓ tests/versusInput.test.js (7 tests) 9ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 9ms
+ ✓ tests/gameCore.test.js (4 tests) 9ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 37ms
+ ✓ tests/playerRoster.test.js (6 tests) 7ms
+ ✓ tests/menuLayout.test.js (6 tests) 16ms
+ ✓ tests/physicsSystem.test.js (2 tests) 5ms
+ ✓ tests/audioPools.test.js (4 tests) 8ms
+ ✓ tests/tokens.test.js (6 tests) 7ms
+ ✓ tests/versusHeroLayer.test.js (4 tests) 7ms
+ ✓ tests/settings.test.js (2 tests) 13ms
+ ✓ tests/storage.test.js (3 tests) 8ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 5ms
+ ✓ tests/camera.test.js (2 tests) 6ms
+
+ Test Files  23 passed (23)
+      Tests  213 passed (213)
+   Start at  10:04:46
+   Duration  4.93s (transform 627ms, setup 0ms, collect 3.09s, tests 1.17s, environment 6ms, prepare 3.17s)
+
+exit: 0
+## npm run build
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.80s
+exit: 0

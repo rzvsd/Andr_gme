@@ -1,0 +1,177 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m68 tests[22m[2m)[22m[33m 15772[2mms[22m[39m
+   [33m[2m✓[22m[39m result card moment[2m > [22mplays with 0, 1 and 4 new cards at 891 x 411 and keeps every text in the design box [33m527[2mms[22m[39m
+   [33m[2m✓[22m[39m result card moment[2m > [22mmakes one picture a frame before the moment starts, and none in it [33m826[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps every text of every card at 11 px or more and inside the card, on both sides [33m1332[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of taper inside the glass of the opened card [33m441[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of bonkle inside the glass of the opened card [33m498[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of fizz inside the glass of the opened card [33m368[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of tuft inside the glass of the opened card [33m484[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the whole live win of dottle inside the glass of the opened card [33m664[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of taper inside the gold edge, alone and beside every prop [33m1407[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of bonkle inside the gold edge, alone and beside every prop [33m1302[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of lug inside the gold edge, alone and beside every prop [33m1016[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of fizz inside the gold edge, alone and beside every prop [33m1284[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of tuft inside the gold edge, alone and beside every prop [33m1039[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of dottle inside the gold edge, alone and beside every prop [33m888[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of poff inside the gold edge, alone and beside every prop [33m757[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of glint inside the gold edge, alone and beside every prop [33m814[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mhas one prop per id of the card table, of creature size and cheap to draw [33m337[2mms[22m[39m
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2msave version 2[2m > [22m[2mfalls back on garbage and can still record a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ [32m✓[39m tests/progress.test.js [2m([22m[2m110 tests[22m[2m)[22m[90m 205[2mms[22m[39m
+ [32m✓[39m tests/versusDarkArena.test.js [2m([22m[2m20 tests[22m[2m)[22m[90m 146[2mms[22m[39m
+ [32m✓[39m tests/versusPause.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 92[2mms[22m[39m
+ [32m✓[39m tests/versusArena.test.js [2m([22m[2m9 tests[22m[2m)[22m[90m 90[2mms[22m[39m
+ [32m✓[39m tests/versusBotController.test.js [2m([22m[2m12 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+ [32m✓[39m tests/audioMusic.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 77[2mms[22m[39m
+ [32m✓[39m tests/playerRoster.test.js [2m([22m[2m14 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m tests/versusEffects.test.js [2m([22m[2m10 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+ [32m✓[39m tests/versusShots.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m tests/versusInput.test.js [2m([22m[2m7 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/versusCollisionSystem.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m tests/gameCore.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 11[2mms[22m[39m
+ [32m✓[39m tests/versusSceneSplit.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 75[2mms[22m[39m
+ [32m✓[39m tests/physicsSystem.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/audioPools.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m tests/settings.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m tests/storage.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [31m❯[39m tests/versusHeroLayer.test.js [2m([22m[2m65 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 33489[2mms[22m[39m
+   [33m[2m✓[22m[39m hero layer[2m > [22mkeeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets [33m1892[2mms[22m[39m
+   [33m[2m✓[22m[39m hero layer[2m > [22msteps the motion 60 times a second at 120 frames a second [33m456[2mms[22m[39m
+[31m   [31m×[31m lantern rig[2m > [22mbuilds every starter inside the phone budget, also with a cap and the glow-up on[33m 542[2mms[22m[31m[39m
+[31m     → expected [ 'taper', 'bonkle', 'lug', …(5) ] to deeply equal [ 'taper', 'bonkle', 'lug', 'fizz' ][39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mshows every creature's kin tint from the camera in both teams [33m1709[2mms[22m[39m
+[31m   [31m×[31m lantern rig[2m > [22mfrees a shared resource when the last rig that uses it goes; with no rig left, at the next build[90m 62[2mms[22m[31m[39m
+[31m     → expected { gradient: 1, bead: 1, ring: 2, …(1) } to deeply equal { gradient: 1, bead: 1, ring: 2 }[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mmeasureRig leaves the rig and the renderer as it found them (stub renderer) [33m352[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern rig[2m > [22mdims the own face in the dark, paints only the shell, and hides glow-up parts until on [33m2067[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mshows the eight moments, and a respawn puts the rig back at rest [33m2012[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22masks for dust in the tick of a shot and of a loud landing, and in no other tick [33m658[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mkeeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks [33m982[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mmakes every pair of personalities differ by 3 px or more in two of lean, recoil, trail and hit [33m316[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mdraws every fighting pose inside the hit box + 4 px and never in the floor [33m7252[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22msteps visibly on a run: 1.5 px or more of body bob or bare foot travel, and Lug keeps a lean of 0 [33m589[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mleans away from a shot from behind, also while it brakes or turns hard [33m334[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mreset puts the rest pose back at once, with the lights down [33m373[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mputs the front hand at the shared muzzle in the shot tick, also right after a turn or in a win [33m582[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22msquints for 8 ticks on a shot and opens wide on a win of 1.6 s or less [33m669[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mknocks out on the spot (6 px or less), on the floor, with one blink after it settles [33m981[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mnever flashes a light more than 3 times in a second [33m1842[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mwith reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz [33m4255[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mplays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed [33m2229[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern motion[2m > [22mgives small seeds different first and second quirks, and the breathing does not pop around a quirk [33m370[2mms[22m[39m
+ [32m✓[39m tests/versusMatchMode.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/camera.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js [2m([22m[2m268 tests[22m[2m)[22m[33m 43676[2mms[22m[39m
+   [33m[2m✓[22m[39m seeded world options[2m > [22mdrives the bot from options.random: another seed gives another log [33m543[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing base shot [33m548[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing quiet shot [33m496[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing bouncer shot [33m578[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing base shot [33m791[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing quiet shot [33m847[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing bouncer shot [33m1061[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on spire[2m > [22mevery crate stack stops a standing base shot [33m302[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on spire[2m > [22mevery crate stack stops a standing quiet shot [33m345[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on spire[2m > [22mevery crate stack stops a standing bouncer shot [33m395[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m739[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m545[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m552[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m1976[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m1450[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m1484[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m590[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m456[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m343[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m987[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m847[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m1682[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m1283[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m396[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m409[2mms[22m[39m
+   [33m[2m✓[22m[39m DEPOT firework crate[2m > [22ma standing base shot starts the surprise from both sides [33m343[2mms[22m[39m
+   [33m[2m✓[22m[39m DEPOT firework crate[2m > [22ma standing wide shot starts the surprise from both sides [33m359[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of tower[2m > [22mthe bot crosses each of them, both ways [33m1283[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of warehouse[2m > [22mthe bot crosses each of them, both ways [33m486[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of spire[2m > [22mthe bot crosses each of them, both ways [33m883[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle) [33m387[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle) [33m480[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle) [33m472[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle) [33m392[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.8 from its middle [33m496[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.5 from its middle [33m589[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0 from its middle [33m413[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0.5 from its middle [33m384[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0.8 from its middle [33m337[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle) [33m873[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle) [33m725[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle) [33m782[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle) [33m563[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.8 from its middle [33m503[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.5 from its middle [33m476[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0 from its middle [33m496[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.5 from its middle [33m459[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.8 from its middle [33m488[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 2 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mbuilds every starter inside the phone budget, also with a cap and the glow-up on
+[31m[1mAssertionError[22m: expected [ 'taper', 'bonkle', 'lug', …(5) ] to deeply equal [ 'taper', 'bonkle', 'lug', 'fizz' ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  Array [[22m
+[2m    "taper",[22m
+[2m    "bonkle",[22m
+[2m    "lug",[22m
+[2m    "fizz",[22m
+[31m+   "tuft",[39m
+[31m+   "dottle",[39m
+[31m+   "poff",[39m
+[31m+   "glint",[39m
+[2m  ][22m
+
+[36m [2m❯[22m tests/versusHeroLayer.test.js:[2m275:40[22m[39m
+    [90m273| [39m
+    [90m274| [39m  [34mit[39m([32m"builds every starter inside the phone budget, also with a cap an[39m…
+    [90m275| [39m    [34mexpect[39m([33mCREATURES[39m[33m.[39m[34mmap[39m((c) [33m=>[39m c[33m.[39mid))[33m.[39m[34mtoEqual[39m([[32m"taper"[39m[33m,[39m [32m"bonkle"[39m[33m,[39m [32m"lu[39m…
+    [90m   | [39m                                       [31m^[39m
+    [90m276| [39m    [35mfor[39m ([35mconst[39m def [35mof[39m [33mCREATURES[39m) {
+    [90m277| [39m      [35mconst[39m rig [33m=[39m [34mbuildLantern[39m(def)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfrees a shared resource when the last rig that uses it goes; with no rig left, at the next build
+[31m[1mAssertionError[22m: expected { gradient: 1, bead: 1, ring: 2, …(1) } to deeply equal { gradient: 1, bead: 1, ring: 2 }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  Object {[22m
+[2m    "bead": 1,[22m
+[31m+   "cut": NaN,[39m
+[2m    "gradient": 1,[22m
+[2m    "ring": 2,[22m
+[2m  }[22m
+
+[36m [2m❯[22m tests/versusHeroLayer.test.js:[2m543:19[22m[39m
+    [90m541| [39m    [34mexpect[39m(count)[33m.[39m[34mtoEqual[39m({ gradient[33m:[39m [34m0[39m[33m,[39m bead[33m:[39m [34m0[39m[33m,[39m ring[33m:[39m [34m1[39m })[33m;[39m
+    [90m542| [39m    [35mconst[39m next [33m=[39m [34mbuildLantern[39m([34mgetCreature[39m([32m"bonkle"[39m))[33m;[39m [90m// ... the next [39m…
+    [90m543| [39m    [34mexpect[39m(count)[33m.[39m[34mtoEqual[39m({ gradient[33m:[39m [34m1[39m[33m,[39m bead[33m:[39m [34m1[39m[33m,[39m ring[33m:[39m [34m2[39m })[33m;[39m
+    [90m   | [39m                  [31m^[39m
+    [90m544| [39m    [35mfor[39m ([35mconst[39m [r[33m,[39m fn] [35mof[39m listeners) r[33m.[39m[34mremoveEventListener[39m([32m"dispose"[39m[33m,[39m …
+    [90m545| [39m    next[33m.[39m[34mdispose[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m22 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m646 passed[39m[22m[90m (648)[39m
+[2m   Start at [22m 22:34:44
+[2m   Duration [22m 54.42s[2m (transform 6.07s, setup 0ms, collect 21.57s, tests 93.81s, environment 7ms, prepare 5.08s)[22m
+
+exit 1

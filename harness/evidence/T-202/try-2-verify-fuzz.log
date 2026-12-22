@@ -1,0 +1,9 @@
+OK   reduce=false taper worst rises per 60 ticks {"face":2,"r":2,"g":2,"b":2,"glass":3} smallest gap in ticks {"face":24,"r":32,"g":32,"b":32,"glass":19}
+OK   reduce=false bonkle worst rises per 60 ticks {"face":3,"r":3,"g":3,"b":3} smallest gap in ticks {"face":13,"r":20,"g":20,"b":20}
+OK   reduce=false lug worst rises per 60 ticks {"face":3,"r":2,"g":2,"b":2} smallest gap in ticks {"face":24,"r":32,"g":32,"b":32}
+OK   reduce=false fizz worst rises per 60 ticks {"face":2,"r":2,"g":2,"b":2} smallest gap in ticks {"face":24,"r":32,"g":32,"b":32}
+OK   reduce=true taper worst rises per 60 ticks {"face":1,"r":1,"g":1,"b":1,"glass":2,"tint":1} smallest gap in ticks {"face":81,"r":75,"g":82,"b":75,"glass":38,"tint":75}
+OK   reduce=true bonkle worst rises per 60 ticks {"face":1,"r":1,"g":1,"b":1,"tint":1} smallest gap in ticks {"face":78,"r":71,"g":82,"b":75,"tint":75}
+OK   reduce=true lug worst rises per 60 ticks {"face":1,"r":1,"g":1,"b":1,"tint":1} smallest gap in ticks {"face":81,"r":75,"g":82,"b":75,"tint":75}
+OK   reduce=true fizz worst rises per 60 ticks {"face":1,"r":1,"g":1,"b":1,"tint":1} smallest gap in ticks {"face":81,"r":75,"g":82,"b":75,"tint":75}
+fuzz: 0 failed

@@ -1,0 +1,60 @@
+== none
+      Tests  26 passed | 19 skipped (45)
+== writesState
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > only reads the state and returns one readout object
+TypeError: Cannot assign to read only property 'ev' of object '#<Object>'
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+== newObjectStep
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > only reads the state and returns one readout object
+AssertionError: expected { moment: 'run', marks: 'idle', …(7) } to be { moment: 'run', marks: 'idle', …(7) } // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+== newObjectState
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > rigStateOf fills and returns the given object and never writes to the fighter
+AssertionError: expected { x: 3, y: 4.5, vx: -7, vy: 2, …(8) } to be { x: 3, y: 4.5, vx: -7, vy: 2, …(8) } // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+== squashLimit
+      Tests  26 passed | 19 skipped (45)
+== squashPersonality
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > keeps the jump, landing and recoil numbers of each personality
+AssertionError: slab land: expected 0.75 to be close to 0.78, received difference is 0.030000000000000027, but expected 0.005
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+== koTravel
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles
+AssertionError: taper: expected 7.35 to be less than or equal to 6
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+== noWhiteGap
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > never flashes a light more than 3 times in a second
+AssertionError: taper hits bodyR 5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,155,160,165,170,175,180,185,190,195,200,205,210,215,220,225,230,235: expected 12 to be less than or equal to 3
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+== noTintGap
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+AssertionError: taper hits11 tint team 0 11,22,33,44,55,66,77,88,99,110,121,132,143,154,165,176,187,198,209,220,231,242,253,264,275,286,297: expected 11 to be greater than or equal to 75
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+== whiteWithReduce
+      Tests  3 failed | 23 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > flares in the shot tick, holds while revealed and fades in 6 ticks
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > follows the setting when it changes in a match
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+AssertionError: expected [] to deeply equal [ 5, 6 ]
+AssertionError: expected true to be false // Object.is equality
+AssertionError: taper hits: expected true to be false // Object.is equality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+== noRamp
+      Tests  2 failed | 24 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > follows the setting when it changes in a match
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+AssertionError: expected 1 to be close to 0.16666666666666666, received difference is 0.8333333333333334, but expected 0.005
+AssertionError: taper ramp 1: expected 1.3 to be close to 1.05, received difference is 0.25, but expected 0.005
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+== shapes3
+      Tests  1 failed | 25 passed | 19 skipped (45)
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > uses every joke shape at most twice, and never twice in one kin or body class
+AssertionError: expected [] to have a length of 2 but got +0
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

@@ -1,0 +1,4 @@
+empty loop      : 0.0 heap bytes per tick, 0 new buffer bytes
+one {} per tick : 40.0 heap bytes per tick, 0 new buffer bytes
+push            : 32.0 heap bytes per tick, -116160 new buffer bytes
+push, rows, shot: 32.0 heap bytes per tick, 0 new buffer bytes

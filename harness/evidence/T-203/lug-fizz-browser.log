@@ -1,0 +1,98 @@
+{
+ "fighters": "lug,fizz",
+ "menuProgramsBefore": 5,
+ "menuMemoryBefore": {
+  "geometries": 8,
+  "textures": 1
+ },
+ "drawn": [
+  "lug",
+  "fizz"
+ ],
+ "matchAtStart": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 179,
+  "triangles": 8300,
+  "programs": 12
+ },
+ "rivalHiddenInDark": true,
+ "shotEv": 1,
+ "shooter": {
+  "creature": "lug",
+  "contrast": 6.83,
+  "faceOverBody": 3.29,
+  "calls": 9,
+  "tris": 1876,
+  "match": {
+   "light": 1,
+   "white": false,
+   "visible": true,
+   "face": 1.7,
+   "bodyLift": 0.5,
+   "rimPxAtMatch": 2
+  }
+ },
+ "hitEv": 2,
+ "hit": {
+  "creature": "fizz",
+  "contrast": 8.33,
+  "faceOverBody": 2.62,
+  "calls": 9,
+  "tris": 3544,
+  "match": {
+   "light": 1,
+   "white": false,
+   "visible": true,
+   "face": 1.7,
+   "bodyLift": 0.5,
+   "rimPxAtMatch": 2
+  }
+ },
+ "rivalShooter": {
+  "creature": "fizz",
+  "contrast": 8.33,
+  "faceOverBody": 2.62,
+  "calls": 9,
+  "tris": 3544,
+  "match": {
+   "light": 1,
+   "white": false,
+   "visible": true,
+   "face": 1.7,
+   "bodyLift": 0.5,
+   "rimPxAtMatch": 2
+  }
+ },
+ "winFrom": [
+  "win",
+  1.6666666666666667
+ ],
+ "winTicks": 98,
+ "loserStillDown": 0.06666666666666765,
+ "nextRound": [
+  "idle",
+  "idle"
+ ],
+ "matchAfterRound1": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 129,
+  "triangles": 7042,
+  "programs": 12
+ },
+ "matchAtEnd": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 220,
+  "triangles": 11708,
+  "programs": 12
+ },
+ "sceneAfter": "game_over",
+ "menuProgramsAfter": 5,
+ "menuMemoryAfter": {
+  "geometries": 24,
+  "textures": 3
+ },
+ "pageErrors": []
+}

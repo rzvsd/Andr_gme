@@ -1,0 +1,9 @@
+{"shot":"try-5-verifier-after-tower-lit.png","changedPixels":0,"comparedWith":"before-tower-lit.png"}
+{"shot":"try-5-verifier-after-tower-dark.png","changedPixels":0,"comparedWith":"before-tower-dark.png"}
+{"shot":"try-5-verifier-after-warehouse-lit.png","changedPixels":0,"comparedWith":"before-warehouse-lit.png"}
+{"shot":"try-5-verifier-after-warehouse-dark.png","changedPixels":0,"comparedWith":"before-warehouse-dark.png"}
+{"shot":"try-5-verifier-after-spire-lit.png","changedPixels":0,"comparedWith":"before-spire-lit.png"}
+{"shot":"try-5-verifier-after-spire-dark.png","changedPixels":0,"comparedWith":"before-spire-dark.png"}
+{"shot":"try-5-verifier-after-spire-replay.png"}
+page errors: 0 []
+exit 0

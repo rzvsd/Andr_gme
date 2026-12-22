@@ -1,0 +1,46 @@
+constants {"AIR_ACCEL":45,"BODY_H":1.9,"COYOTE_TICKS":5,"EDGE_HELP":0.35,"FALL_GRAVITY":42,"GROUND_ACCEL":70,"GROUND_DECEL":90,"GROUND_TURN":110,"JUMP":12.5,"MAX_FALL":22,"RISE_GRAVITY":30,"RUN":7,"WALK":2.6}
+full speed tick 6 (want 6)
+slide 0.2750 (want 0.24..0.30)
+turn ticks 8 (want <= 8)
+apex 2.6042 (want 2.55..2.65) air ticks 47 (want 45..47)
+lowest vy -22 (want -22)
+coyote press tick 4 true
+coyote press tick 5 true
+coyote press tick 6 false
+edge help at 0.34 true
+edge help at 0.35 true
+edge help at 0.36 false
+tower same set: true
+   {"gap":5,"y":4.5,"from":-27,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":10,"y":4.5,"from":-5,"oldCross":false,"newCross":false,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"0/40"}
+   {"gap":5,"y":4.5,"from":22,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":9,"from":-13,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":9,"from":8,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":13.5,"from":-24,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":6,"y":13.5,"from":-3,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"40/40"}
+   {"gap":5,"y":13.5,"from":19,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":18,"from":-11,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":18,"from":6,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":6,"y":22.5,"from":-16,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"40/40"}
+   {"gap":6,"y":22.5,"from":10,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"40/40"}
+warehouse same set: true
+   {"gap":5,"y":4.5,"from":-30,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":16,"y":4.5,"from":-8,"oldCross":false,"newCross":false,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"0/40"}
+   {"gap":5,"y":4.5,"from":25,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":9,"from":-18,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":9,"from":13,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":6,"y":13.5,"from":-26,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"40/40"}
+   {"gap":8,"y":13.5,"from":-4,"oldCross":false,"newCross":false,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"0/40"}
+   {"gap":6,"y":13.5,"from":20,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"40/40"}
+spire same set: true
+   {"gap":4,"y":4.5,"from":-12,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":4,"y":4.5,"from":8,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":8,"y":9,"from":-4,"oldCross":false,"newCross":false,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"0/40"}
+   {"gap":5,"y":13.5,"from":-14,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":13.5,"from":9,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":10,"y":18,"from":-5,"oldCross":false,"newCross":false,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"0/40"}
+   {"gap":5,"y":22.5,"from":-11,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":22.5,"from":6,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":6,"y":27,"from":-3,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"0/40","jump at built point":"40/40"}
+   {"gap":5,"y":31.5,"from":-10,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}
+   {"gap":5,"y":31.5,"from":5,"oldCross":true,"newCross":true,"jump at x1-0.05 (DDC)":"40/40","jump at built point":"40/40"}

@@ -1,0 +1,11 @@
+PASS  home shows the equipped lantern creature: {"scene":"menu","ids":["taper/lantern"]}
+PASS  light count with 1, 4, 12 actors (menu preset), then 12 (match preset): [2,2,2,2]
+PASS  light count and renderer.info.memory after 20 swaps, baseline = first drawn creature: {"before":{"lights":2,"geometries":10,"textures":1,"programs":6},"after":{"lights":2,"geometries":10,"textures":1,"programs":6},"geometriesPerSwap":[7,10,9,11,8,7,10,9,11,8,7,10,9,11,8,7,10,9,11,10]}
+PASS  the same with 4 actors at once, 20 swaps of all four: {"before":{"lights":2,"geometries":33,"textures":1,"programs":7},"after":{"lights":2,"geometries":33,"textures":1,"programs":7}}
+FAIL  tap PLAY on home: match with two starters, lit: "TypeError: Cannot read properties of undefined (reading 'traverse') |     at Object.lights (<anonymous>:15:38) |     at <anonymous>:1:302"
+PASS  the same match, dark: the far rival is not drawn: {"phase":"play","rivalDrawn":false}
+PASS  Locker visit by taps: home fighter, 4 items, done: ["locker","taper","taper","taper","taper"]
+FAIL  match rim width after the Locker visit: "Cannot read properties of undefined (reading '0')"
+PASS  snapshot returns an ImageBitmap of the size asked for: {"kind":"[object ImageBitmap]","w":123,"h":177}
+PASS  page errors, warnings and shader errors: []
+2 failed

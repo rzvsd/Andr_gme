@@ -1,0 +1,38 @@
+
+> test
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/versusPause.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 65[2mms[22m[39m
+ [32m✓[39m tests/versusDarkArena.test.js [2m([22m[2m20 tests[22m[2m)[22m[90m 63[2mms[22m[39m
+ [32m✓[39m tests/versusArena.test.js [2m([22m[2m9 tests[22m[2m)[22m[90m 86[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js [2m([22m[2m13 tests[22m[2m)[22m[33m 536[2mms[22m[39m
+ [32m✓[39m tests/progress.test.js [2m([22m[2m24 tests[22m[2m)[22m[90m 30[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js [2m([22m[2m67 tests[22m[2m)[22m[33m 1322[2mms[22m[39m
+   [33m[2m✓[22m[39m seeded world on tower (stub renderer)[2m > [22mgives the same state log twice for the same seed and input [33m372[2mms[22m[39m
+ [32m✓[39m tests/versusBotController.test.js [2m([22m[2m12 tests[22m[2m)[22m[90m 22[2mms[22m[39m
+ [32m✓[39m tests/audioMusic.test.js [2m([22m[2m5 tests[22m[2m)[22m[90m 23[2mms[22m[39m
+ [32m✓[39m tests/versusEffects.test.js [2m([22m[2m10 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m tests/versusShots.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+ [32m✓[39m tests/versusInput.test.js [2m([22m[2m7 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m tests/versusCollisionSystem.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+ [32m✓[39m tests/gameCore.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m tests/playerRoster.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m tests/versusSceneSplit.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 57[2mms[22m[39m
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m tests/physicsSystem.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/audioPools.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m tests/settings.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+ [32m✓[39m tests/storage.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m tests/versusMatchMode.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/camera.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m236 passed[39m[22m[90m (236)[39m
+[2m   Start at [22m 10:30:46
+[2m   Duration [22m 6.57s[2m (transform 981ms, setup 0ms, collect 4.72s, tests 2.36s, environment 9ms, prepare 3.62s)[22m
+
+exit 0

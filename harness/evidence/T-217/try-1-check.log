@@ -1,0 +1,29 @@
+PASS  Home P1 actor wears the glow-up: ON: true
+PASS  Home P1 actor wears the glow-up: OFF: false
+PASS  Result P1 actor wears the glow-up: ON: true
+PASS  Result P1 actor wears the glow-up: OFF: false
+PASS  hero layer: an actor with glowUp true wears the look: true
+PASS  hero layer: trim starts the trim moment: true
+PASS  hero layer: the trim ends on the new look: false
+PASS  hero layer: a trim starts from the look of the rig (two taps in one frame never show ON): [false]
+PASS  match: P1 rig wears the glow-up ON, the bot (same creature) never: [true,false]
+PASS  match: P1 rig wears the glow-up OFF, the bot (same creature) never: [false,false]
+PASS  card: the still of a glow-up card wears the glow-up: {"id":"lug","pose":"win","glowUp":true}
+PASS  card: the creature card keeps the plain look: {"id":"lug","pose":"win","glowUp":false}
+PASS  card: drawCard takes a dim option for the picture: [0.5]
+PASS  road step 240 is a cap that is not BARE or NO CAP: {"stars":240,"kind":"hat","id":"crown"}
+PASS  road step 240: the cap has a shape on the rig: "crown"
+PASS  road step 240: its name: "CROWN"
+PASS  road end card names the new cap: ["palette:bone","hat:crown"]
+PASS  an old save with hat:none loads and keeps it: {"hero":"bonkle","hat":"none","palette":"default","map":"tower"}
+PASS  the Locker CAPS tab draws for a new save: null
+PASS  Result: no leading separator without a map: "VS ROOKIE"
+PASS  Result: after the moment the big card opens the book: ["book"]
+PASS  Result: the big card is disabled with no book scene
+PASS  Result: back from the book makes one still a frame: [1,1,1,0,0,0]
+PASS  render home-891-glow.png
+PASS  render result-891-glow.png
+PASS  render match-891-glow.png
+PASS  render card-glowup.png
+0 failed
+exit 0

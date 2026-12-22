@@ -1,0 +1,31 @@
+Re-optimizing dependencies because lockfile has changed
+
+  [32m[1mVITE[22m v5.4.21[39m  [2mready in [0m[1m667[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5188[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://[REDACTED]:[1m5188[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://[REDACTED]:[1m5188[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://[REDACTED]:[1m5188[22m/[39m
+  [32m➜[39m  [1mNetwork[22m: [36mhttp://[REDACTED]:[1m5188[22m/[39m
+[2m6:21:43 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:21:43 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:21:43 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2mharness/evidence/T-202/sheet.html[22m
+[2m6:23:50 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:25:14 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:25:28 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:25:50 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:26:37 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:26:37 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:26:44 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:26:49 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:26:50 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:26:56 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:26:56 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:27:04 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:27:04 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:27:13 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:27:21 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:27:21 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:28:04 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:28:04 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m
+[2m6:28:14 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/hero/lantern/motion.js[22m

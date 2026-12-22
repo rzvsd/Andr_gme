@@ -1,0 +1,23 @@
+PASS  891x411 grid: creature cards PLAIN, GOLD, GLOW, unlit, met, counted; moments lit: {"n":48,"bad":[],"odd":[]}
+PASS  891x411 grid: road and secret cards with their props: {"n":27,"bad":[],"odd":[]}
+PASS  891x411 nothing in the grid moves: 0
+PASS  891x411 opened GLOW card: front, and the detail side with the live win: {"n":8,"bad":[],"odd":[],"rigs":1}
+PASS  891x411 GLOW light: most change of one colour step at a point over one turn, by setting: {"off":27,"on":0}
+PASS  891x411 opened GLOW card with reduceFlashing, beside an opened GOLD one: {"n":8,"bad":[],"odd":[]}
+PASS  891x411 opened unlit cards: met and counted, a secret with both hints: {"n":13,"bad":[],"odd":[]}
+PASS  891x411 the turn at 100, 200 and 300 ms, and the picture-only faces: 6
+PASS  891x411 every card, both sides, 225 px and 88 px: texts stay in the card: {"n":1264,"bad":[],"odd":[]}
+PASS  891x411 cache after opening 40 cards, front and detail side at 264 px: {"opened":40,"stills":18,"mostStills":22,"MB":23.84,"mostMB":23.84,"counted":true}
+PASS  891x411 the same 40 cards at 88 px: {"stills":21,"MB":1.71}
+PASS  891x411 time of one still at 88 px (software WebGL), ms: {"median":502.3,"most":1048.7}
+PASS  891x411 a prop still leaves nothing on the live layer, in the scene or in GPU memory: {"before":{"geometries":1,"textures":1},"after":{"geometries":1,"textures":1},"kids":3,"kidsAfter":3,"strayPixels":0}
+PASS  891x411 leaving the scene empties the cache: [0,0]
+PASS  844x390 grid: creature cards PLAIN, GOLD, GLOW, unlit, met, counted; moments lit: {"n":48,"bad":[],"odd":[]}
+PASS  844x390 nothing in the grid moves: 0
+PASS  844x390 opened GLOW card: front, and the detail side with the live win: {"n":8,"bad":[],"odd":[],"rigs":1}
+PASS  844x390 opened GLOW card with reduceFlashing, beside an opened GOLD one: {"n":8,"bad":[],"odd":[]}
+PASS  844x390 opened unlit cards: met and counted, a secret with both hints: {"n":13,"bad":[],"odd":[]}
+PASS  844x390 every card, both sides, 225 px and 88 px: texts stay in the card: {"n":1264,"bad":[],"odd":[]}
+PASS  844x390 leaving the scene empties the cache: [0,0]
+PASS  page errors and warnings: 0 []
+0 failed

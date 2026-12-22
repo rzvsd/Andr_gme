@@ -1,0 +1,28 @@
+# T-68 fix round 1: re-measure after the review fixes
+# Server: vite on :5187 (this worktree). Page: character-options.html, Claude Browser pane, WebGL 2.0 (OpenGL ES 3.0 Chromium).
+# Script: measure-in-browser.js (same rows and pairs), plus a tint probe.
+
+Rows: all 74 measured fields are the same as measures.json (taper, bonkle, lug, fizz).
+Pairs: all six cross-class pairs pass (highest idle IoU bonkle-lug 0.623, ratio gap 0.229).
+
+Tint probe (the reviewer's method): a copy of each def with tint = #ff00ff, rendered at 4 x match size
+(84 px per unit), magenta pixels counted (r > 120, b > 120, g < 0.6 x min(r, b)).
+Lit = hemi 1.2 + sun 1.5. Reveal = setReveal(1), no lights. Rim 2 px at 21 px per unit.
+
+| creature | P1 lit | P1 reveal | P2 lit | P2 reveal |
+|---|---|---|---|---|
+| taper  |   35 |   35 |  10 |  10 |
+| bonkle |  331 |  355 | 331 | 355 |
+| lug    | 1051 | 1113 | 520 | 520 |
+| fizz   |   85 |   85 |  96 |  96 |
+
+Round 1 had lug at 0 in all four cells. Now the slotFrame (tint, on the door) shows round the window slot,
+and the P1 band moves off the tint ring (teamBand). P2 on a 3-bead trail has no other choice of two
+separate beads, so the ring takes the team colour there; the slot frame still shows the tint.
+Bonkle P2 keeps the plug bead now (band [0, 2] of 4 beads).
+
+coloursOverChroma15 (unchanged; DDC hexes, handoff raised):
+taper: holder #e8d79c C 31.4 (tint and light are the kin tint)
+bonkle: cap #e6d9a2 C 29.0, cord #ddd3a8 C 22.8, light/lightCore #fff7d6 C 17.0
+lug: light #fff3c8 C 22.4
+fizz: body #efe2bc C 20.3, head #f1e0a2 C 32.7 (tint is white)

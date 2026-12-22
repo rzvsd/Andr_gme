@@ -1,0 +1,18 @@
+PASS  home draws a creature of the roster: {"id":"bonkle","rig":"lantern"}
+PASS  light count with 1, 4 and 12 actors: [2,2,2]
+PASS  light count and memory after 20 swaps: {"before":{"lights":2,"geometries":10,"textures":1,"programs":6},"after":{"lights":2,"geometries":10,"textures":1,"programs":6}}
+PASS  a swap frame in ms (build, draw, free): 85.5
+PASS  a dimmed creature and back, a win, painted: 5
+PASS  light order: the face is 1.5 x the body or more, idle and in the win: {"taper idle":[0.52,0.98,1.89],"taper win":[0.61,1,1.65],"bonkle idle":[0.46,0.93,2],"bonkle win":[0.53,1,1.87],"lug idle":[0.37,0.95,2.54],"lug win":[0.43,1,2.33],"fizz idle":[0.45,0.94,2.09],"fizz win":[0.52,1,1.91]}
+PASS  rim in the menu is 2 css px: [2,2,2,2,2]
+PASS  match from the menu, lit, before a Locker visit: {"defs":["bonkle","taper"],"rimUniformPx":2,"rimPixels":2,"programs":13}
+PASS  the same match, dark: {"rivalHidden":true}
+PASS  the same match, a shot and its hit: 2
+PASS  Locker visit: {"id":"fizz~beanie~mint","cap":"beanie","paint":"mint"}
+PASS  match rim after the Locker visit: {"before":{"defs":["bonkle","taper"],"rimUniformPx":2,"rimPixels":2,"programs":13},"after":{"defs":["bonkle","taper"],"rimUniformPx":2,"rimPixels":2,"programs":13}}
+PASS  menu memory and shared listeners over 3 matches: [{"geometries":7,"textures":1,"gradient":1,"bead":1,"ring":0},{"geometries":7,"textures":1,"gradient":1,"bead":1,"ring":0},{"geometries":7,"textures":1,"gradient":1,"bead":1,"ring":0},{"geometries":7,"textures":1,"gradient":1,"bead":1,"ring":0}]
+PASS  still size, kind and time: {"kind":"ImageBitmap","sizes":["264x352"],"big":"600x900","kept":true,"msEach":132.6,"before":{"geometries":7,"textures":1},"after":{"geometries":7,"textures":1}}
+PASS  a still leaves the live picture as it was: {"drawn":145904,"diff":0}
+PASS  result of a win and of a loss: 1
+PASS  page errors, warnings and shader errors: 0 []
+0 failed

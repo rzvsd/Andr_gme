@@ -1,0 +1,283 @@
+T-203 baseline: the new cases on the code before the change
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ❯ tests/towerMaps.test.js (233 tests | 19 failed) 13353ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 348ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 304ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 323ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 674ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 492ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 350ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 462ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 475ms
+   ✓ run jumps over the gaps of tower > the bot crosses each of them, both ways 408ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 308ms
+   × lantern rig in the match > on tower > taper and bonkle give the same gameplay states as the old fighters 44ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on tower > lug and fizz give the same gameplay states as the old fighters 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on tower > hides in a locker, is knocked out and replays both 4ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on warehouse > taper and bonkle give the same gameplay states as the old fighters 3ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on warehouse > lug and fizz give the same gameplay states as the old fighters 4ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both 3ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on spire > taper and bonkle give the same gameplay states as the old fighters 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on spire > lug and fizz give the same gameplay states as the old fighters 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > on spire > hides in a locker, is knocked out and replays both 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > sets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one 18ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > a loud landing sets the land bit; a jump on the landing tick sets the jump bit only and keeps the sound 9ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > names the creature in the shot, jump, hit and knockout events 16ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > the winner plays its win inside the knockout time and starts the next round idle 7ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px 7ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > passes reduceFlashing on: no white frame on a hit and a slow flare 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > landing dust shows for a seen creature only, then goes away 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > holds a pickup weapon at the shared muzzle anchor and frees its model 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > dispose frees what the match owns and no shared resource 5ms
+     → Cannot read properties of undefined (reading 'bodyLength')
+   × lantern rig in the match > ?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu 12ms
+     → fighterDefs is not a function
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 19 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on tower > taper and bonkle give the same gameplay states as the old fighters
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on tower > lug and fizz give the same gameplay states as the old fighters
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on warehouse > taper and bonkle give the same gameplay states as the old fighters
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on warehouse > lug and fizz give the same gameplay states as the old fighters
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on spire > taper and bonkle give the same gameplay states as the old fighters
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on spire > lug and fizz give the same gameplay states as the old fighters
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ play tests/towerMaps.test.js:1546:33
+ ❯ tests/towerMaps.test.js:1566:39
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on tower > hides in a locker, is knocked out and replays both
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on spire > hides in a locker, is knocked out and replays both
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ runKoScript tests/towerMaps.test.js:661:17
+ ❯ tests/towerMaps.test.js:1576:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > sets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1584:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > a loud landing sets the land bit; a jump on the landing tick sets the jump bit only and keeps the sound
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1612:33
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > names the creature in the shot, jump, hit and knockout events
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1624:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > the winner plays its win inside the knockout time and starts the next round idle
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ tests/towerMaps.test.js:1640:20
+ ❯ tests/towerMaps.test.js:1642:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1679:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > passes reduceFlashing on: no white frame on a hit and a slow flare
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1707:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > landing dust shows for a seen creature only, then goes away
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1720:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > holds a pickup weapon at the shared muzzle anchor and frees its model
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1736:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > dispose frees what the match owns and no shared resource
+TypeError: Cannot read properties of undefined (reading 'bodyLength')
+ ❯ Module.buildCharacter src/hero/buildCharacter.js:120:28
+    118| 
+    119|   // --- body: capsule + legs (+ optional separate head) merged, color…
+    120|   const bodyHeight = shape.bodyLength + shape.bodyRadius * 2;
+       |                            ^
+    121|   const bodyCenterY = shape.legLength + shape.legRadius + bodyHeight *…
+    122|   const bodyGeo = paint(
+ ❯ Module.createFighterView src/tower/fighterView.js:11:15
+ ❯ makeFighter src/tower/towerWorld.js:214:14
+ ❯ Module.createTowerWorld src/tower/towerWorld.js:223:14
+ ❯ muzzleWorld tests/towerMaps.test.js:746:17
+ ❯ lanternWorld tests/towerMaps.test.js:1525:50
+ ❯ tests/towerMaps.test.js:1753:30
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/19]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > ?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu
+TypeError: fighterDefs is not a function
+ ❯ tests/towerMaps.test.js:1775:12
+    1773|   it("?fighters= picks creatures for the two sides; an unknown or miss…
+    1774|     const menu = [PUDD, NINJA];
+    1775|     expect(fighterDefs("?fighters=taper,bonkle", menu)).toEqual(PAIR);
+       |            ^
+    1776|     expect(fighterDefs("?fps=1&fighters=lug", menu)).toEqual([getCreat…
+    1777|     expect(fighterDefs("?fighters=nobody,fizz", menu)).toEqual([PUDD, …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ Test Files  1 failed (1)
+      Tests  19 failed | 214 passed (233)
+   Start at  00:35:26
+   Duration  15.21s (transform 300ms, setup 0ms, collect 1.31s, tests 13.35s, environment 0ms, prepare 130ms)
+
+--- npm run build
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 2.21s[39m
+--- ?fighters= in src:
+none: the query does not exist (FAIL)

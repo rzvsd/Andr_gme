@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { RULES, UI_COLORS, contrastOnBg, deltaE2000, relLumHex } from "../src/hero/lantern/rules.js";
 import {
   COLORS,
   HIT,
+  KIN,
   SPACE,
   TEAM_COLORS,
   TYPE,
@@ -58,5 +60,47 @@ describe("design tokens", () => {
   it("converts hex to rgba and leaves other strings alone", () => {
     expect(withAlpha("#5ef0b8", 0.5)).toBe("rgba(94, 240, 184, 0.5)");
     expect(withAlpha("rgba(1, 2, 3, 0.4)", 0.9)).toBe("rgba(1, 2, 3, 0.4)");
+  });
+});
+
+// DDC 2.1 and 7.3: kin tints measured with CIEDE2000 and contrast on the arena black.
+describe("kin tints", () => {
+  const kins = Object.entries(KIN);
+
+  it("lists the nine kins in shelf order as hex", () => {
+    expect(Object.keys(KIN)).toEqual(["wick", "filament", "oil", "strike", "moss", "glowbug", "spore", "paper", "prism"]);
+    for (const [name, hex] of kins) expect(HEX.test(hex), name).toBe(true);
+  });
+
+  it("keeps delta E 12 or more between any two kins", () => {
+    let min = Infinity;
+    for (let i = 0; i < kins.length; i += 1) {
+      for (let j = i + 1; j < kins.length; j += 1) {
+        const d = deltaE2000(kins[i][1], kins[j][1]);
+        expect(d, `${kins[i][0]}-${kins[j][0]}`).toBeGreaterThanOrEqual(RULES.kinDeltaE);
+        min = Math.min(min, d);
+      }
+    }
+    // the T-66 script measured 12.3
+    expect(min).toBeCloseTo(12.3, 1);
+  });
+
+  it("keeps every kin 20 or more from the accent and both team colours", () => {
+    for (const [name, hex] of kins) {
+      for (const [ui, uiHex] of Object.entries(UI_COLORS)) {
+        expect(deltaE2000(hex, uiHex), `${name}-${ui}`).toBeGreaterThanOrEqual(RULES.uiDeltaE);
+      }
+    }
+  });
+
+  it("gives every kin 7 : 1 or more on the arena black", () => {
+    for (const [name, hex] of kins) {
+      expect(contrastOnBg(relLumHex(hex)), name).toBeGreaterThanOrEqual(RULES.contrastMin);
+    }
+  });
+
+  it("measures delta E symmetrically and 0 for one colour", () => {
+    expect(deltaE2000(COLORS.accent, COLORS.accent)).toBe(0);
+    expect(deltaE2000(COLORS.p1, COLORS.p2)).toBeCloseTo(deltaE2000(COLORS.p2, COLORS.p1), 6);
   });
 });

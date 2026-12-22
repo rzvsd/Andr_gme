@@ -1,0 +1,72 @@
+
+> test
+> vitest run
+
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ✓ tests/versusDarkArena.test.js (20 tests) 173ms
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (48 tests) 131ms
+ ✓ tests/versusPause.test.js (11 tests) 93ms
+ ✓ tests/versusArena.test.js (9 tests) 77ms
+ ✓ tests/versusBotController.test.js (12 tests) 28ms
+ ✓ tests/playerRoster.test.js (14 tests) 27ms
+ ✓ tests/audioMusic.test.js (5 tests) 31ms
+ ✓ tests/versusEffects.test.js (10 tests) 22ms
+ ✓ tests/versusShots.test.js (8 tests) 16ms
+ ✓ tests/versusInput.test.js (7 tests) 13ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 15ms
+ ✓ tests/tokens.test.js (11 tests) 20ms
+ ✓ tests/gameCore.test.js (4 tests) 11ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 323ms
+ ✓ tests/versusHeroLayer.test.js (43 tests) 15227ms
+   ✓ lantern rig > builds every starter inside the phone budget, also with a cap and the glow-up on 449ms
+   ✓ lantern rig > shows every creature's kin tint from the camera in both teams 582ms
+   ✓ lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 1056ms
+   ✓ lantern motion > shows the eight moments, and a respawn puts the rig back at rest 868ms
+   ✓ lantern motion > keeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks 368ms
+   ✓ lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 2642ms
+   ✓ lantern motion > squints for 8 ticks on a shot and opens wide on a win of 1.6 s or less 410ms
+   ✓ lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles 606ms
+   ✓ lantern motion > never flashes a light more than 3 times in a second 1236ms
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 2858ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 1942ms
+ ✓ tests/menuLayout.test.js (6 tests) 26ms
+ ✓ tests/physicsSystem.test.js (2 tests) 8ms
+ ✓ tests/audioPools.test.js (4 tests) 14ms
+ ✓ tests/settings.test.js (2 tests) 22ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 13ms
+ ✓ tests/storage.test.js (3 tests) 17ms
+ ✓ tests/camera.test.js (2 tests) 8ms
+ ✓ tests/towerMaps.test.js (132 tests) 19131ms
+   ✓ seeded world on tower (stub renderer) > gives the same state log twice for the same seed and input 332ms
+   ✓ seeded world on spire (stub renderer) > gives the same state log twice for the same seed and input 309ms
+   ✓ seeded world options > drives the bot from options.random: another seed gives another log 438ms
+   ✓ crate cover on tower > every crate stack stops a standing base shot 423ms
+   ✓ crate cover on tower > every crate stack stops a standing quiet shot 444ms
+   ✓ crate cover on tower > every crate stack stops a standing bouncer shot 414ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 672ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 645ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 742ms
+   ✓ crate cover on spire > every crate stack stops a standing base shot 320ms
+   ✓ crate cover on spire > every crate stack stops a standing bouncer shot 301ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 773ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 734ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5) 655ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 2166ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 2290ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 1397ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 0) 410ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 3) 535ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 5) 362ms
+   ✓ DEPOT firework crate > a standing quiet shot starts the surprise from both sides 319ms
+
+ Test Files  23 passed (23)
+      Tests  363 passed (363)
+   Start at  20:01:10
+   Duration  23.49s (transform 1.95s, setup 0ms, collect 7.83s, tests 35.45s, environment 10ms, prepare 5.82s)
+
+exit 0

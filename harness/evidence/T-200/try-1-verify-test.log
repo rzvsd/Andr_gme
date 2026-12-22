@@ -1,0 +1,84 @@
+
+> test
+> vitest run
+
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (110 tests) 489ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 175ms
+ ✓ tests/versusPause.test.js (11 tests) 182ms
+ ✓ tests/versusArena.test.js (9 tests) 104ms
+ ✓ tests/versusBotController.test.js (12 tests) 29ms
+ ✓ tests/playerRoster.test.js (14 tests) 27ms
+ ✓ tests/audioMusic.test.js (5 tests) 28ms
+ ✓ tests/versusEffects.test.js (10 tests) 45ms
+ ✓ tests/versusShots.test.js (8 tests) 19ms
+ ✓ tests/versusInput.test.js (7 tests) 29ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 15ms
+ ✓ tests/tokens.test.js (11 tests) 93ms
+ ✓ tests/gameCore.test.js (4 tests) 18ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 104ms
+ ✓ tests/menuLayout.test.js (6 tests) 30ms
+ ✓ tests/versusHeroLayer.test.js (50 tests) 19160ms
+   ✓ lantern rig > shows every creature's kin tint from the camera in both teams 536ms
+   ✓ lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 1074ms
+   ✓ lantern motion > shows the eight moments, and a respawn puts the rig back at rest 948ms
+   ✓ lantern motion > keeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks 439ms
+   ✓ lantern motion > makes every pair of personalities differ by 3 px or more in two of lean, recoil, trail and hit 301ms
+   ✓ lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 3319ms
+   ✓ lantern motion > reset puts the rest pose back at once, with the lights down 592ms
+   ✓ lantern motion > takes the trail along when the fighter is put in a new place 301ms
+   ✓ lantern motion > puts the front hand at the shared muzzle in the shot tick, also right after a turn or in a win 835ms
+   ✓ lantern motion > squints for 8 ticks on a shot and opens wide on a win of 1.6 s or less 831ms
+   ✓ lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles 684ms
+   ✓ lantern motion > never flashes a light more than 3 times in a second 1350ms
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 3637ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 1407ms
+   ✓ lantern motion > gives small seeds different first and second quirks, and the breathing does not pop around a quirk 523ms
+ ✓ tests/physicsSystem.test.js (2 tests) 8ms
+ ✓ tests/audioPools.test.js (4 tests) 13ms
+ ✓ tests/settings.test.js (2 tests) 27ms
+ ✓ tests/storage.test.js (3 tests) 11ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 8ms
+ ✓ tests/camera.test.js (2 tests) 9ms
+ ✓ tests/towerMaps.test.js (194 tests) 33017ms
+   ✓ seeded world on tower (stub renderer) > gives the same state log twice for the same seed and input 372ms
+   ✓ seeded world options > drives the bot from options.random: another seed gives another log 378ms
+   ✓ crate cover on tower > every crate stack stops a standing base shot 476ms
+   ✓ crate cover on tower > every crate stack stops a standing quiet shot 458ms
+   ✓ crate cover on tower > every crate stack stops a standing bouncer shot 477ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 853ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 708ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 717ms
+   ✓ crate cover on spire > every crate stack stops a standing bouncer shot 729ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 2117ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 835ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5) 875ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 2500ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 1759ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 1534ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 0) 450ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 3) 473ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 5) 415ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (base) 952ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (quiet) 943ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 1352ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 1239ms
+   ✓ run jumps over the gaps of tower > the bot crosses each of them, both ways 639ms
+   ✓ run jumps over the gaps of spire > the bot crosses each of them, both ways 516ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (quiet) 314ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base) 326ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (quiet) 301ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (bouncer) 306ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.8 from its middle 348ms
+
+ Test Files  23 passed (23)
+      Tests  494 passed (494)
+   Start at  23:25:12
+   Duration  36.17s (transform 1.51s, setup 0ms, collect 6.90s, tests 53.64s, environment 19ms, prepare 6.13s)
+
+exit 0

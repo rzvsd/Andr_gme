@@ -1,0 +1,27 @@
+# T-213 check on the code before any change
+$ ls src/ui/lanternCard.js
+ls: cannot access 'src/ui/lanternCard.js': No such file or directory
+exit 2
+$ grep -c lanternCard tests/menuLayout.test.js
+0
+$ npm test
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 929ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 783ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 743ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 575ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 433ms
+   ✓ run jumps over the gaps of tower > the bot crosses each of them, both ways 348ms
+
+ Test Files  23 passed (23)
+      Tests  590 passed (590)
+   Start at  20:55:37
+   Duration  19.19s (transform 965ms, setup 0ms, collect 4.10s, tests 25.79s, environment 6ms, prepare 2.71s)
+
+$ npm run build
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.10s
+RED: the card file, its test cases and its renders do not exist.

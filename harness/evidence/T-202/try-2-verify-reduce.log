@@ -1,0 +1,13 @@
+reduce menu=false dark=false koThenRespawn taper: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=false dark=false koThenRespawn bonkle: one-tick face change over 50 % of 0.3 range: t107 0.65->1.00 (idle)
+reduce menu=false dark=false koThenRespawn lug: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=false dark=false koThenRespawn fizz: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+   taper body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21
+   bonkle body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21
+   lug body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21
+   fizz body emissive max channel, hits every 15 ticks: 0.00 0.00 0.00 0.00 0.00 0.29 0.33 0.36 0.40 0.43 0.47 0.47 0.47 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21 0.21
+reduce menu=true dark=false koThenRespawn taper: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=true dark=false koThenRespawn bonkle: one-tick face change over 50 % of 0.3 range: t107 0.65->1.00 (idle)
+reduce menu=true dark=false koThenRespawn lug: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+reduce menu=true dark=false koThenRespawn fizz: one-tick face change over 50 % of 0.3 range: t107 0.70->1.00 (idle)
+exit 0

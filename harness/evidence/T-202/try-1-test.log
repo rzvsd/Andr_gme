@@ -1,0 +1,55 @@
+
+> test
+> vitest run
+
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ✓ tests/versusDarkArena.test.js (20 tests) 123ms
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (44 tests) 98ms
+ ✓ tests/versusPause.test.js (11 tests) 78ms
+ ✓ tests/versusArena.test.js (9 tests) 69ms
+ ✓ tests/versusBotController.test.js (12 tests) 27ms
+ ✓ tests/playerRoster.test.js (14 tests) 25ms
+ ✓ tests/audioMusic.test.js (5 tests) 28ms
+ ✓ tests/versusEffects.test.js (10 tests) 20ms
+ ✓ tests/versusShots.test.js (8 tests) 16ms
+ ✓ tests/towerMaps.test.js (90 tests) 5751ms
+   ✓ crate cover on tower > every crate stack stops a standing base shot 464ms
+   ✓ crate cover on tower > every crate stack stops a standing quiet shot 417ms
+   ✓ crate cover on tower > every crate stack stops a standing bouncer shot 402ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 581ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 579ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 558ms
+ ✓ tests/versusInput.test.js (7 tests) 12ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 14ms
+ ✓ tests/tokens.test.js (11 tests) 18ms
+ ✓ tests/gameCore.test.js (4 tests) 13ms
+ ✓ tests/versusHeroLayer.test.js (36 tests) 8536ms
+   ✓ lantern rig > shows every creature's kin tint from the camera in both teams 374ms
+   ✓ lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 799ms
+   ✓ lantern motion > shows the eight moments, and a respawn puts the rig back at rest 675ms
+   ✓ lantern motion > keeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks 397ms
+   ✓ lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 1677ms
+   ✓ lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles 419ms
+   ✓ lantern motion > never flashes a light more than 3 times in a second 758ms
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 914ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 1023ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 66ms
+ ✓ tests/menuLayout.test.js (6 tests) 24ms
+ ✓ tests/physicsSystem.test.js (2 tests) 8ms
+ ✓ tests/audioPools.test.js (4 tests) 13ms
+ ✓ tests/settings.test.js (2 tests) 20ms
+ ✓ tests/storage.test.js (3 tests) 9ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 8ms
+ ✓ tests/camera.test.js (2 tests) 7ms
+
+ Test Files  23 passed (23)
+      Tests  310 passed (310)
+   Start at  18:29:11
+   Duration  11.69s (transform 1.37s, setup 0ms, collect 5.71s, tests 14.98s, environment 9ms, prepare 4.30s)
+
+exit 0

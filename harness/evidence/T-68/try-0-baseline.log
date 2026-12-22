@@ -1,0 +1,35 @@
+# T-68 baseline 2026-12-17T10:00:39+02:00 on 0d101ed
+## part 1: required files
+MISSING src/hero/lantern/buildLantern.js (fail)
+MISSING src/hero/lantern/creatures.js (fail)
+MISSING src/hero/lantern/rules.js (fail)
+MISSING harness/evidence/T-68/measures.json (fail)
+## part 2: KIN tokens in src/theme/tokens.js
+0
+KIN missing (fail)
+## part 3: npm test
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m tests/physicsSystem.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/audioPools.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js [2m([22m[2m6 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m tests/settings.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+ [32m✓[39m tests/storage.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+ [32m✓[39m tests/versusMatchMode.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+ [32m✓[39m tests/camera.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m      Tests [22m [1m[32m206 passed[39m[22m[90m (206)[39m
+[2m   Start at [22m 10:00:49
+[2m   Duration [22m 5.74s[2m (transform 756ms, setup 0ms, collect 3.12s, tests 535ms, environment 8ms, prepare 4.49s)[22m
+
+exit 0
+## part 4: npm run build
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 4.00s[39m
+build exit 0
+## verdict: RED (rig files, KIN tokens, new test cases and measures.json missing; existing tests and build pass)

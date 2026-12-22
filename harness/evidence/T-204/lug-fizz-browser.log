@@ -1,0 +1,15 @@
+{
+ "fighters": "lug,fizz",
+ "replayDraws": {
+  "draws": 248,
+  "shootStarts": 2
+ },
+ "compare": {
+  "recordedFrames": 175,
+  "checked": 240,
+  "same": 240,
+  "diff": []
+ },
+ "programs": 12,
+ "pageErrors": []
+}

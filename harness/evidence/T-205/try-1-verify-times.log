@@ -1,0 +1,57 @@
+Frame times, code before (HEAD 7135662) and after. Paired runs, try-1-verify-times.mjs:
+before draws with alpha: 0 false | after: 0 true | angle d3d11
+whole frame (picture done): 60 pairs of 60 frames | median ms before 7.900 after 8.613 ratio 1.090 | median of pair ratios 1.094 | fastest before 6.197 after 7.135
+before draws with alpha: 0 false | after: 0 true | angle swiftshader
+whole frame (picture done): 30 pairs of 4 frames | median ms before 120.125 after 117.725 ratio 0.980 | median of pair ratios 0.984 | fastest before 114.600 after 114.700
+script only (WebGL draw off): 30 pairs of 600 frames | median ms before 0.223 after 0.226 ratio 1.011 | median of pair ratios 1.001 | fastest before 0.169 after 0.168
+at the end, draws with alpha: before false after true
+order swap
+before draws with alpha: 0 false | after: 0 true | angle d3d11
+whole frame (picture done): 70 pairs of 60 frames | median ms before 8.027 after 8.637 ratio 1.076 | median of pair ratios 1.079 | fastest before 7.483 after 8.173
+at the end, draws with alpha: before false after true
+order same
+before draws with alpha: 0 false | after: 0 false | angle d3d11
+whole frame (picture done): 70 pairs of 60 frames | median ms before 8.112 after 8.143 ratio 1.004 | median of pair ratios 1.002 | fastest before 7.763 after 7.772
+at the end, draws with alpha: before false after false
+file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/harness/evidence/T-205/try-1-verify-times.mjs:18
+  const get = async (f) => { for (let i = 0; i < 150; i += 1) { const v = await f().catch(() => null); if (v) return v; await wait(200); } throw new Error("timeout"); };
+                                                                                                                                                 ^
+
+Error: timeout
+    at get (file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/harness/evidence/T-205/try-1-verify-times.mjs:18:146)
+    at async open (file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/harness/evidence/T-205/try-1-verify-times.mjs:20:15)
+    at async file:///D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464/harness/evidence/T-205/try-1-verify-times.mjs:44:17
+
+Node.js v24.22.1
+order normal
+before draws with alpha: 0 false | after: 0 true | angle d3d11
+whole frame (picture done): 70 pairs of 60 frames | median ms before 8.115 after 8.750 ratio 1.078 | median of pair ratios 1.083 | fastest before 7.628 after 8.282
+order swap
+before draws with alpha: 0 false | after: 0 true | angle d3d11
+whole frame (picture done): 70 pairs of 60 frames | median ms before 8.197 after 8.808 ratio 1.075 | median of pair ratios 1.078 | fastest before 7.702 after 8.085
+
+Single alternating runs, builder method (all = whole frame, js = script only, ms); the machine was at 100% CPU, so they are noisy:
+software WebGL:
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":144.95,"js":0.2245},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":145.4,"js":0.238},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":156.4,"js":0.254},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":146.35,"js":0.238},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":143.65,"js":0.217},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":142.55,"js":0.2365},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":144.7,"js":0.233},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":145.5,"js":0.232},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":119.15,"js":0.17},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":127.2,"js":0.2335},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":130.2,"js":0.256},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":134.2,"js":0.9745},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":116.25,"js":0.3615},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":116.2,"js":0.253},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":150.9,"js":0.218},"pageErrors":[]}
+hardware GPU:
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":8.25,"js":0.225,"gpu":"hardware"},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":8.8,"js":0.227,"gpu":"hardware"},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":8.1,"js":0.216,"gpu":"hardware"},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":7.4,"js":0.19,"gpu":"hardware"},"pageErrors":[]}
+{"label":"before","fighters":"taper,bonkle","frameMs":{"all":7.5,"js":0.208,"gpu":"hardware"},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":8.5,"js":0.468,"gpu":"hardware"},"pageErrors":[]}
+{"label":"after","fighters":"taper,bonkle","frameMs":{"all":9,"js":1.8085,"gpu":"hardware"},"pageErrors":[]}

@@ -1,0 +1,23 @@
+# critic sign-off search, try 4 verify
+## signer (round-2-rubric.md)
+3:Reviewer: visual rubric (gates.md section 2). I did not build this WP. I edited no project file.
+73:- [x] Tuft: pass. It reads as a jar of glow moss. No cap, no stalk, no eyes. Morelull, Bulbasaur and soot sprites
+75:- [x] Lumbit, and the name: pass. A pale curled larva with a lit hooked tail; it is not any larva I know (Caterpie,
+78:- [x] Poff: pass on the renders. Add the Shroomish row (m-2).
+79:- [x] Glint: pass. A cut ice block with one shard on its back and a light line for a face. Not Carbink or Diancie.
+## round 3 rubric on originality
+85:| V3 | Density and restraint | 3 | One signature, face, trailing part and trait each. Lumbit's tail no longer competes with the face. |
+100:| O1 | Originality (DDC 6.6, 6.9, owner wish) | 3 | All four pass on the renders. Poff's table now names Shroomish, its closest known look. |
+106:## Originality, round 3
+108:The countersign in round-2-rubric.md still holds on the try 3 renders: Tuft, Lumbit (and the name), Poff and Glint
+## Shroomish row in code
+361:    ["Shroomish (Pokemon)", "no cap and no spotted top", "lilac with violet 
+## originality tables in code
+78:  originality: [
+115:  originality: [
+165:  originality: [
+212:  originality: [
+263:  originality: [
+314:  originality: [
+358:  originality: [
+409:  originality: [

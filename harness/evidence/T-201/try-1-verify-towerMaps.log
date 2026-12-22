@@ -1,0 +1,223 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay recorder[2m > [22mkeeps only the last seconds and finds frames by time
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mgives every pickup weapon a full row (the SNARE is placed, not fired)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mputs each map weapon on its own map as a mirrored pair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mplaces one firework crate on the DEPOT centre line, on a floor and off ladders
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a level shot through the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a vertical bolt from the floor below and not one beside it
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mdoes not let a fast WHISPER step over the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mignores a shot on the wrong floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mkeeps the scene light count after many claims and releases
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mtakes a free light first, then a lower priority, then the same priority with the least time left
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mnever lets a flash take a lamp or flare light, and a stolen handle goes dead
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mfades a light in the last part of its life and frees it at the end
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mgives each map weapon a model, its own fire and the DD bot hints
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot once: vx flips and it is pushed out of the crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot off the outer wall to the wall line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mnever hits the owner with a BOUNCER shot that comes back, then hits the rival behind
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mlets a PUNCH shot pass one crate stack, counted per crate, and stop at the next
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mkeeps a PUNCH shot going for every frame inside the pierced crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PUNCH crate shake at the round reset: base x and the old callback come back
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits with a PLUMB bolt within 0.75 of its x and not at 1
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mfires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PLUMB bolt below the floor and above the top
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter on the floor below with the down bolt, not the owner
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter at point-blank range once per PLUMB shot, not with both bolts
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mevery map has a trigger on the centre line (mirror-fair)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mtrigger boxes sit where the direction doc puts them
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwind-up, effect, cooldown, ready; no restart while busy
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mthe HUD line says who started it, short and plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwet floor makes steps loud only on its level; the bell drops every other sound
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mHUD data per map while on
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22msecret boxes come in mirror pairs; the cuckoo sits on the centre line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma shot finds a box only on its own level, and a rolled chair moves its box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe forklift honks on the third hit and counts again
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe clock gives up on the second ring only
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma hit chair rolls along the bullet and stays inside the walls
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22monly the player's bullets count
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world options[2m > [22mdrives the bot from options.random: another seed gives another log
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on tower[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on warehouse[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on spire[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle standing[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle standing[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle mid-jump[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle mid-jump[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle on the landing tick[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle on the landing tick[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on tower[2m > [22mevery crate stack stops a standing base shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on tower[2m > [22mevery crate stack stops a standing quiet shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on tower[2m > [22mevery crate stack stops a standing bouncer shot[33m 309[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on warehouse[2m > [22mevery crate stack stops a standing base shot[33m 464[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on warehouse[2m > [22mevery crate stack stops a standing quiet shot[33m 439[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on warehouse[2m > [22mevery crate stack stops a standing bouncer shot[33m 436[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on spire[2m > [22mevery crate stack stops a standing base shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on spire[2m > [22mevery crate stack stops a standing quiet shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on spire[2m > [22mevery crate stack stops a standing bouncer shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 0)[33m 489[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 3)[33m 460[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 5)[33m 374[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 0)[33m 1100[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 3)[33m 807[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 5)[33m 715[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 0)[33m 303[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 3)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 5)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mhits a still rival at the arena wall from 0 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mhits a still rival at the arena wall from 0.2 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mhits a still rival at the arena wall from 0.4 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mstays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.65 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.7 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.78 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.8 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (base)[33m 513[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (quiet)[33m 582[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mhits a still rival at the arena wall from 0 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mhits a still rival at the arena wall from 0.2 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mhits a still rival at the arena wall from 0.4 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mstays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.65 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.7 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.78 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.8 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (base)[33m 953[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (quiet)[33m 1036[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mhits a still rival at the arena wall from 0 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mhits a still rival at the arena wall from 0.2 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mhits a still rival at the arena wall from 0.4 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mstays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.65 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.7 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.78 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.8 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (base)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (quiet)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing base shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing quiet shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing punch shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing bouncer shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing wide shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma shot the other way does not start it
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mfires without a step when the rival stands over its muzzle column
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mwalks until the muzzle, not the feet, is under a rival 4 units away, then fires
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival -0.3 from its feet
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival 0 from its feet
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival 0.3 from its feet
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mrun 7 and quiet walk 2.6
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mground acceleration: full speed at tick 6
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mground deceleration: a run slides 0.27 (0.03 each way) with no input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mturn: full left to full right in 8 ticks or less, on the ground only
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma turn that is let go brakes, and the next start has the normal acceleration
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mair acceleration 45: the same speeds as before and the same arc within 0.06
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mjump: apex 2.55 to 2.65, then 46 ticks (1 each way) in the air on a flat floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma run jump clears the 2-crate stack
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mmax fall speed: vy reaches -22 and never goes below
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22medge help 0.35: stands and lands at 0.34 past an end, not at 0.36
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mcoyote time 5 ticks: a jump 4 or 5 ticks after the edge works, 6 ticks does not
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mgives one jump only: no second press in the air, after a ground jump or a coyote jump
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mjump buffer 6 ticks: a press 5 or 6 ticks before landing jumps on the landing tick, 7 ticks does not
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma buffered press gives one jump, and a late one is gone after the landing
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma buffered press does not survive a respawn or a ladder (both set coyote to 0)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mshoot buffer 6 ticks: a press 3 ticks before the cool-down ends shoots when it ends, 7 ticks does not
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of tower[2m > [22mthe reach from the constants crosses the same set as before
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of tower[2m > [22ma run jump on the last tick of the floor crosses the same set
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of tower[2m > [22mthe bot crosses each of them, both ways[33m 604[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of warehouse[2m > [22mthe reach from the constants crosses the same set as before
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of warehouse[2m > [22ma run jump on the last tick of the floor crosses the same set
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of warehouse[2m > [22mthe bot crosses each of them, both ways
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of spire[2m > [22mthe reach from the constants crosses the same set as before
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of spire[2m > [22ma run jump on the last tick of the floor crosses the same set
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of spire[2m > [22mthe bot crosses each of them, both ways[33m 320[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement in the world[2m > [22ma jump off a ladder gives no second jump in the air
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement in the world[2m > [22mthe player keeps 5 ticks of coyote time at a floor end, and the jump event fires once
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle)[33m 363[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle)[33m 434[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle)[33m 480[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.8 from its middle[33m 408[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.5 from its middle[33m 762[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0 from its middle[33m 629[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.5 from its middle[33m 532[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.8 from its middle[33m 337[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, -0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, -0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on tower[2m > [22mgoes on when the rival hangs -1.33 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on tower[2m > [22mgoes on when the rival hangs 1.3 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on warehouse[2m > [22mgoes on when the rival hangs -1.33 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on warehouse[2m > [22mgoes on when the rival hangs 1.3 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on spire[2m > [22mgoes on when the rival hangs -1.33 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on spire[2m > [22mgoes on when the rival hangs 1.3 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (60 Hz, frame offset 0)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (120 Hz, frame offset 0)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (120 Hz, frame offset 1)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma key pressed and let go between two ticks counts too
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma held button gives one jump and one shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap or a key in the replay does nothing in the next round (the replay ends by itself)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap or a key in the replay does nothing in the next round (SKIP ends it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma press right before the round starts or before a pause is dropped
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma press in the air at the end of a round does not jump in the next one
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma shot pressed 3 ticks before the cool-down ends leaves when it ends: true
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma shot pressed 6 ticks before the cool-down ends leaves when it ends: true
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma shot pressed 7 ticks before the cool-down ends leaves when it ends: false
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m213 passed[39m[22m[90m (213)[39m
+[2m   Start at [22m 00:08:32
+[2m   Duration [22m 25.82s[2m (transform 376ms, setup 0ms, collect 1.31s, tests 23.71s, environment 0ms, prepare 163ms)[22m
+
+exit 0

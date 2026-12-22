@@ -1,0 +1,6 @@
+PASS  Home: the player's Lug wears the glow-up and the crown: {"id":"lug","glowUp":true,"cap":"crown","extras":1}
+PASS  Result: the 10th win with Lug gives its glow-up card; the player's Lug wears the glow-up: {"cards":["moment.glowup.lug"],"big":"moment.glowup.lug","p1":{"id":"lug","glowUp":true,"cap":"crown","extras":1}}
+PASS  match: the player's Lug wears the glow-up, the bot's Lug plays plain: {"phase":"intro","looks":[{"id":"lug","glowUp":true,"extras":1},{"id":"lug","glowUp":false,"extras":0}]}
+PASS  base vs glow-up IoU at 40 px, 0.90 or more: {"taper":0.992,"bonkle":1,"lug":1,"fizz":0.998,"tuft":1,"dottle":1,"poff":1,"glint":1}
+PASS  page errors and warnings: []
+0 failed

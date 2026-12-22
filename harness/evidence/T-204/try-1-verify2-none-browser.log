@@ -1,0 +1,58 @@
+{
+ "fighters": "none",
+ "replayDraws": {
+  "draws": 248,
+  "shootStarts": 2,
+  "drawsWithShotBit": [
+   105,
+   190
+  ],
+  "drawnSquashYAroundShots": [
+   [
+    1,
+    1,
+    0.925,
+    0.85,
+    0.85,
+    0.85,
+    0.919,
+    1.08,
+    1.08,
+    1.08,
+    1.08,
+    1.08,
+    1.066,
+    1.048,
+    1.036
+   ],
+   [
+    1,
+    1,
+    1,
+    0.895,
+    0.85,
+    0.85,
+    0.85,
+    0.965,
+    1.08,
+    1.08,
+    1.08,
+    1.08,
+    1.08,
+    1.06,
+    1.045
+   ]
+  ]
+ },
+ "programs": 13,
+ "shader": {
+  "linksSeen": 18,
+  "linkedLive": 14,
+  "freed": 4,
+  "failed": 0,
+  "failedAtLink": 0,
+  "errs": [],
+  "worldGlError": 0
+ },
+ "pageErrors": []
+}

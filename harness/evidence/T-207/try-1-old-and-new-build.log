@@ -1,0 +1,6 @@
+v1 build, 12 wins       {"v":1,"stars":38,"wins":12,"hero":"ninja","heroes":["hero:ninja"],"items":5}
+v2 build, 1 win         {"v":2,"stars":41,"wins":13,"hero":"fizz","heroes":["hero:fizz","hero:taper"],"items":7,"heroWins":{"fizz":1},"bestRank":5}
+backup is the v1 save, byte for byte: true
+v1 build again, 12 wins {"v":2,"stars":79,"wins":25,"hero":"chonk","heroes":["hero:fizz","hero:taper","hero:ninja","hero:vector"],"items":11,"heroWins":{"fizz":1},"bestRank":5}
+v2 build again          {"v":2,"stars":79,"wins":25,"hero":"lug","heroes":["hero:fizz","hero:taper"],"items":9,"heroWins":{"fizz":1},"bestRank":5}
+owned: taper bonkle lug fizz | backup unchanged: true

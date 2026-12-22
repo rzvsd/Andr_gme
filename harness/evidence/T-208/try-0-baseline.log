@@ -1,0 +1,28 @@
+T-208 baseline, code as it is (commit fa9df64). baseline = red
+== browser.mjs
+FAIL  home draws a creature of the roster: {"id":"pudd","rig":"old"}
+FAIL  light count with 1, 4 and 12 actors: [4,10,26]
+FAIL  light count and memory after 20 swaps: {"before":{"lights":4,"geometries":207,"textures":11,"programs":17},"after":{"lights":4,"geometries":511,"textures":27,"programs":17}}
+PASS  a swap frame in ms (build, draw, free): 4.5
+PASS  a dimmed creature and back, a win, painted: 5
+FAIL  rim in the menu is 2 css px: "TypeError: Cannot read properties of undefined (reading 'hullWidth')"
+FAIL  match from the menu, lit, before a Locker visit: "Error: the match draws pudd with the old rig"
+PASS  the same match, dark: {"rivalHidden":true}
+PASS  the same match, a shot and its hit: 2
+FAIL  Locker visit: {"id":"fizz~beanie~mint"}
+FAIL  match rim after the Locker visit: "Error: the match draws pudd with the old rig"
+FAIL  menu memory and shared listeners over 3 matches: [{"geometries":963,"textures":46,"gradient":0,"bead":0,"ring":0},{"geometries":971,"textures":47,"gradient":0,"bead":0,"ring":0},{"geometries":979,"textures":48,"gradient":0,"bead":0,"ring":0},{"geometries":987,"textures":49,"gradient":0,"bead":0,"ring":0}]
+FAIL  still size, kind and time: "TypeError: T.L.snapshot is not a function"
+FAIL  a still leaves the live picture as it was: "TypeError: L.snapshot is not a function"
+PASS  result of a win and of a loss: 1
+PASS  page errors, warnings and shader errors: 0 []
+10 failed
+== npx vitest run tests/versusHeroLayer.test.js (guards present behaviour)
+   ✓ lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 1948ms
+   ✓ lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 674ms
+
+ Test Files  1 passed (1)
+      Tests  50 passed (50)
+   Start at  10:00:55
+   Duration  24.56s (transform 966ms, setup 0ms, collect 1.54s, tests 16.12s, environment 0ms, prepare 3.47s)
+

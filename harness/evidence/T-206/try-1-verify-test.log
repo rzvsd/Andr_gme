@@ -1,0 +1,628 @@
+Sun Dec 20 21:30:14 GTBST 2026
+0a73488
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js > progress > starts with two free heroes and the tower
+ ✓ tests/progress.test.js > progress > gives stars for every match, more for a win and a flawless win
+ ✓ tests/progress.test.js > progress > moves the bot rank up on a win and down after two losses in a row
+ ✓ tests/progress.test.js > progress > unlocks road steps in order and never twice
+ ✓ tests/progress.test.js > progress > reports road progress to the next step
+ ✓ tests/progress.test.js > progress > never names a creature that cannot be drawn yet as the next step
+ ✓ tests/progress.test.js > progress > counts days played without ever resetting them
+ ✓ tests/progress.test.js > progress > keeps counting days past the stored history
+ ✓ tests/progress.test.js > progress > does not let yesterday's Daily Duel use up today's try
+ ✓ tests/progress.test.js > progress > picks three different goals per day, the same on every phone
+ ✓ tests/progress.test.js > progress > completes a goal once and pays its stars
+ ✓ tests/progress.test.js > progress > gives a new set of goals the next day without any loss
+ ✓ tests/progress.test.js > progress > makes the same Daily Duel for a date and counts only the first try
+ ✓ tests/progress.test.js > progress > writes a share card with no personal data
+ ✓ tests/progress.test.js > progress > equips only unlocked items
+ ✓ tests/progress.test.js > progress > repairs a broken save
+ ✓ tests/progress.test.js > progress > formats local day keys
+ ✓ tests/progress.test.js > android back > pauses a match, leaves sub screens for Home, and minimizes on Home
+ ✓ tests/progress.test.js > secrets and tips in progress > adds empty lists to an old save and repairs garbage
+ ✓ tests/progress.test.js > secrets and tips in progress > saves a secret once: the second find gives the same state
+ ✓ tests/progress.test.js > secrets and tips in progress > saves a tip once
+ ✓ tests/progress.test.js > secrets and tips in progress > has two secrets per map with the saved ids and short lines
+ ✓ tests/progress.test.js > secrets and tips in progress > counts the saved secrets of one map for the SECRET n/2 line
+ ✓ tests/progress.test.js > secrets and tips in progress > saves all six secrets and none twice, in any order
+ ✓ tests/progress.test.js > secrets and tips in progress > keeps secrets and tips through a match result
+ ✓ tests/progress.test.js > save version 2 > turns a v1 save into v2 and loses nothing
+ ✓ tests/progress.test.js > save version 2 > maps hero pudd to bonkle
+ ✓ tests/progress.test.js > save version 2 > maps hero chonk to lug
+ ✓ tests/progress.test.js > save version 2 > maps hero ninja to fizz
+ ✓ tests/progress.test.js > save version 2 > maps hero vector to taper
+ ✓ tests/progress.test.js > save version 2 > maps hero original to bonkle
+ ✓ tests/progress.test.js > save version 2 > keeps an owned creature whose rule is not met
+ ✓ tests/progress.test.js > save version 2 > gives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen
+ ✓ tests/progress.test.js > save version 2 > gives the same save when it loads a second time
+ ✓ tests/progress.test.js > save version 2 > cleans a v2 save that an older build wrote old ids into
+ ✓ tests/progress.test.js > save version 2 > copies the v1 save to the backup once, before the first v2 write
+ ✓ tests/progress.test.js > save version 2 > keeps the v1 save when the backup cannot be written, and tries again at the next save
+ ✓ tests/progress.test.js > save version 2 > writes no backup for a new player
+ ✓ tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+ ✓ tests/progress.test.js > creature counters > counts wins per creature, flawless wins and the best rank
+ ✓ tests/progress.test.js > creature counters > counts a Daily Duel once a day, and its win
+ ✓ tests/progress.test.js > creature counters > adds up the goals done over days
+ ✓ tests/progress.test.js > creature counters > remembers each creature the player met, once
+ ✓ tests/progress.test.js > creature counters > equips an earned creature only when it can be drawn
+ ✓ tests/progress.test.js > creature counters > shows a kindled creature once in the match summary
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > has the two road creatures at 40 and 80 stars and keeps every other item
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > finds the road step of a creature by its old id too
+ ✓ tests/progress.test.js > creatures on the road and in the Daily Duel > keeps the bot of every past Daily Duel at its index
+ ✓ tests/progress.test.js > pace of new creatures and cards (DDC 7.4) > gives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7, and a new card in each of the first 5 sessions
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > has the cards of the table, each with one rule, a finish and a prop
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > keeps the road cards and rank names equal to the road and the bot ranks
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > has a rule case for every card
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.fizz by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.taper by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.dottle by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.poff by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.glint by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns creature.tuft by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.firstWin by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.flawless by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.wins10 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.wins50 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.wins100 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank2 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank3 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank4 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank5 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.rank6 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.taper by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.bonkle by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.lug by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.fizz by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.tuft by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.dottle by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.poff by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns moment.glowup.glint by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.firstSteps by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.depot by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.capStand by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.spire by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.freshPaint by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.fezNight by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.fullBucket by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns road.roadsEnd by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.duels1 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.duels7 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.duels30 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.goals10 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns daily.goals50 by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.tower.mug by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.tower.chair by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.depot.forklift by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.depot.chicken by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.spire.cuckoo by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.spire.clock by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.tower.all by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.depot.all by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > earns secret.spire.all by its rule and not before
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives the same cards for the same state, and changes nothing in it
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > lets the creature card follow kindled() and nothing else
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives each card its finish; a creature card turns gold at 10 wins and glows at 50
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > has a full family card (glow) only for a family of two or more
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > returns the new cards of a match once, with their date
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives a road card with its last step, and only the creature card for a creature step
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives the cards of a secret when it is found, and shows them on the next result
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > holds back the card of a creature that cannot be drawn yet
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives a full v1 save exactly the cards its kept fields prove
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > gives a v1 save ranks only up to its present bot rank
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > shows the hints of a secret after 5 and 15 matches on its map
+ ✓ tests/progress.test.js > lantern cards (DDC 7.7) > counts matches per map: the equipped map, or the map of the Daily Duel
+ ✓ tests/versusDarkArena.test.js > dark arena reveal timers > keeps both fighters hidden by default
+ ✓ tests/versusDarkArena.test.js > dark arena reveal timers > reveals the shooter for 0.3 s after firing
+ ✓ tests/versusDarkArena.test.js > dark arena reveal timers > reveals the victim for 0.5 s after a hit
+ ✓ tests/versusDarkArena.test.js > dark arena reveal timers > fades out over the last 0.1 s and never extends a longer reveal with a shorter one
+ ✓ tests/versusDarkArena.test.js > shot line > centres the bullet on the shot line, inside the body, 16.8 design px above the feet
+ ✓ tests/versusDarkArena.test.js > bullet trails > keeps the last ten positions in a ring buffer, newest first
+ ✓ tests/versusDarkArena.test.js > bullet trails > gives every fired bullet a fresh trail and records its centre each step
+ ✓ tests/versusDarkArena.test.js > design-box arena geometry > fits the world into the 891 x 411 box like the mockup (scale 0.54, x offset 56)
+ ✓ tests/versusDarkArena.test.js > design-box arena geometry > scales uniformly to 844 x 390 and centres the box on wider screens
+ ✓ tests/versusDarkArena.test.js > match HUD layout > puts the mute button in the top band right of the goal label, with a 48 px hit area clear of the pills
+ ✓ tests/versusDarkArena.test.js > match HUD layout > places the 60 px SHOOT button bottom right inside the insets, clear of every ledge and ground
+ ✓ tests/versusDarkArena.test.js > match HUD layout > draws the SHOOT ring: a lit team arc per shot left, spent arcs outlined and refilling, the label dim when empty
+ ✓ tests/versusDarkArena.test.js > match HUD layout > draws kills as the big display number, the muted goal label centred, all inside the top band
+ ✓ tests/versusDarkArena.test.js > match HUD layout > keeps both pills under 8 percent of the height, inside the side insets and clear of the bridges
+ ✓ tests/versusDarkArena.test.js > shots-left pips > draws one pip per shot under each pill: full in team colour, spent outlined, refilling partly filled
+ ✓ tests/versusDarkArena.test.js > scene feedback wiring > gives a non-fatal hit a hit stop, a slab flash under the victim and a three-dot dust puff
+ ✓ tests/versusDarkArena.test.js > scene feedback wiring > lights the slab a bullet hits and keeps the simulation running
+ ✓ tests/versusDarkArena.test.js > kill frame > ends the path on the bullet's line, no deeper than the victim's near edge
+ ✓ tests/versusDarkArena.test.js > kill frame > dims the arena under the HUD and draws a level path from the muzzle to the victim's near edge
+ ✓ tests/versusDarkArena.test.js > scene time gate > freezes the simulation during a kill, not the match clock, and resumes after the freeze
+ ✓ tests/menuLayout.test.js > home layout > keeps every tap target to the touch rules
+ ✓ tests/menuLayout.test.js > home layout > makes PLAY the biggest button
+ ✓ tests/menuLayout.test.js > locker layout > keeps the hero tab to the touch rules
+ ✓ tests/menuLayout.test.js > locker layout > keeps the hat tab to the touch rules
+ ✓ tests/menuLayout.test.js > locker layout > keeps the palette tab to the touch rules
+ ✓ tests/menuLayout.test.js > locker layout > puts 30 creatures on 3 pages, each with the touch rules
+ ✓ tests/menuLayout.test.js > locker > lists every creature that can be drawn, and no other
+ ✓ tests/menuLayout.test.js > locker > turns the pages by tap at 891 x 411 and goes round
+ ✓ tests/menuLayout.test.js > locker > turns the pages by tap at 844 x 390 and goes round
+ ✓ tests/menuLayout.test.js > locker > opens on the page of the creature in use
+ ✓ tests/menuLayout.test.js > locker > shows the wins with each creature and the earn rule of a locked one
+ ✓ tests/menuLayout.test.js > locker > keeps the name of a locked item readable on a normal and on a tapped tile
+ ✓ tests/menuLayout.test.js > locker > drops the preview when the page turns
+ ✓ tests/menuLayout.test.js > locker > marks a creature as seen when its rule is met but the save does not list it, and no creature that cannot be drawn
+ ✓ tests/menuLayout.test.js > locker > puts a cap and a paint on any creature
+ ✓ tests/menuLayout.test.js > paints > keeps the hexes of the direction doc
+ ✓ tests/menuLayout.test.js > paints > keeps the paints apart from each other and from the accent and team colours
+ ✓ tests/menuLayout.test.js > paints > keeps the selection ring 3 : 1 against every paint and every own body colour
+ ✓ tests/menuLayout.test.js > result layout > keeps both buttons to the touch rules
+ ✓ tests/menuLayout.test.js > lantern card > is a 3 : 4 lantern window with a round top and a flat base at 48 px
+ ✓ tests/menuLayout.test.js > lantern card > is a 3 : 4 lantern window with a round top and a flat base at 88 px
+ ✓ tests/menuLayout.test.js > lantern card > is a 3 : 4 lantern window with a round top and a flat base at 225 px
+ ✓ tests/menuLayout.test.js > lantern card > is a 3 : 4 lantern window with a round top and a flat base at 264 px
+ ✓ tests/menuLayout.test.js > lantern card > keeps every text of every card at 11 px or more and inside the card, on both sides 475ms
+ ✓ tests/menuLayout.test.js > lantern card > shows the name and the family on the front, the bio, wins and date on the detail side
+ ✓ tests/menuLayout.test.js > lantern card > shows an unlit card with its one rule, the count, MET and the hints it has earned
+ ✓ tests/menuLayout.test.js > lantern card > is lit as soon as the creature is, also when the save does not list the card yet
+ ✓ tests/menuLayout.test.js > lantern card > has one brass frame, and the gold edge only on a lit GOLD or GLOW card
+ ✓ tests/menuLayout.test.js > lantern card > moves the light of an opened GLOW card slowly, and not at all with reduceFlashing
+ ✓ tests/menuLayout.test.js > lantern card > asks the hero layer for a still in whole px, with the prop beside the creature only for that call
+ ✓ tests/menuLayout.test.js > lantern card > stands the live creature inside the glass of the opened card
+ ✓ tests/menuLayout.test.js > lantern card > has one prop per id of the card table, of creature size and cheap to draw 333ms
+ ✓ tests/menuLayout.test.js > lantern card > keeps 24 stills and 24 MB at most, drops the oldest and closes it
+ ✓ tests/versusPause.test.js > pause layout (891 x 411 design box) > keeps every control 48 px, inside the tap zone, off the edge strips and 8 px apart
+ ✓ tests/versusPause.test.js > pause layout (891 x 411 design box) > matches the approved mockup geometry
+ ✓ tests/versusPause.test.js > pause overlay presses > fires a tap on pointer-up inside the control the finger pressed, per pointer
+ ✓ tests/versusPause.test.js > pause overlay presses > scales a pressed control for pressMs and eases back; the screen fades in over fadeMs
+ ✓ tests/versusPause.test.js > versus pause state > toggles on Escape, KeyP and Backspace, ignores key repeat and swaps the music loop
+ ✓ tests/versusPause.test.js > versus pause state > holds the simulation, its clock and the match timer while paused; the overlay still animates
+ ✓ tests/versusPause.test.js > versus pause state > forgets held input on resume so a finger that was holding fire does not shoot
+ ✓ tests/versusPause.test.js > versus pause state > gives the pause screen every touch: neither the mute button nor the fighters react
+ ✓ tests/versusPause.test.js > versus pause state > writes the SFX and MUSIC toggles to the settings, applies them at once and keeps mute in step
+ ✓ tests/versusPause.test.js > versus pause state > RESUME continues play; QUIT TO MENU leaves through the exit path and the exit clears the pause
+ ✓ tests/versusPause.test.js > versus pause state > recolours the whole frame after the HUD, draws the pause screen and dims the hero rigs
+ ✓ tests/versusArena.test.js > versus arena layout > keeps a fixed duel stage: per side a ground, five ledges and three blocks (layout C)
+ ✓ tests/versusArena.test.js > versus arena layout > places spawn points over the two bridges
+ ✓ tests/versusArena.test.js > versus arena layout > keeps duel spacing inside bullet range, every next level in jump reach and the HUD band clear
+ ✓ tests/versusArena.test.js > versus arena layout > mirrors the right side and leaves room for a drawn fighter under every ledge and on every block
+ ✓ tests/versusArena.test.js > versus bridge edge walls > stops a fighter at the end of its own bridge instead of letting it fall
+ ✓ tests/versusArena.test.js > arena v3 movement (layout C) > lands a jump on the ledge above, but not when only the head gets through
+ ✓ tests/versusArena.test.js > arena v3 movement (layout C) > drops through a ledge on request and lands on the surface below; the ground never drops
+ ✓ tests/versusArena.test.js > arena v3 movement (layout C) > makes blocks solid: a walking fighter stops at the side, a falling one stands on top
+ ✓ tests/versusArena.test.js > arena v3 movement (layout C) > stops a standing shot on a block; a shot fired from on top of a block passes over it
+ ✓ tests/versusBotController.test.js > VersusBotController > returns neutral actions for invalid combat state
+ ✓ tests/versusBotController.test.js > VersusBotController > recenters on its own bridge when idle
+ ✓ tests/versusBotController.test.js > VersusBotController > anchors toward the opponent instead of drifting deeper into its own bridge
+ ✓ tests/versusBotController.test.js > VersusBotController > fires when the opponent is in lane and the bot is already facing them
+ ✓ tests/versusBotController.test.js > VersusBotController > moves away from slower incoming fire when there is bridge room
+ ✓ tests/versusBotController.test.js > VersusBotController > jumps when an incoming bullet is too close to dodge horizontally
+ ✓ tests/versusBotController.test.js > VersusBotController > detects only bullets that are actually moving into the bot
+ ✓ tests/versusBotController.test.js > VersusBotController > fires in short bursts and repositions between them
+ ✓ tests/versusBotController.test.js > bot routes on the arena v3 course (layout C) > splits each surface at its blocks, with a covered stretch behind every block
+ ✓ tests/versusBotController.test.js > bot routes on the arena v3 course (layout C) > can reach every stretch of its side, the top ledges too, from the ground
+ ✓ tests/versusBotController.test.js > bot routes on the arena v3 course (layout C) > climbs toward an opponent standing one level higher
+ ✓ tests/versusBotController.test.js > bot routes on the arena v3 course (layout C) > hides behind a block while it has no shots, and never fires from there
+ ✓ tests/audioMusic.test.js > MusicManager synth loops > starts bgm_menu then bgm_battle on scene switches
+ ✓ tests/audioMusic.test.js > MusicManager synth loops > stops the loop when disabled and restarts it when re-enabled
+ ✓ tests/audioMusic.test.js > MusicManager synth loops > waits for unlock before starting and scales pause gain to half
+ ✓ tests/audioMusic.test.js > AudioManager synth SFX > plays bullet_fired only after unlock and not when disabled
+ ✓ tests/audioMusic.test.js > menu sound family (A-17) > maps confirm and back sources and leaves the rest to the tick
+ ✓ tests/audioMusic.test.js > creature voices (T-206) > has a sound for every preset of every creature, all with the same peak gain
+ ✓ tests/audioMusic.test.js > creature voices (T-206) > a creature sounds like itself; a hit and a knockout add its voice to the shared blow; other fighters keep theirs
+ ✓ tests/audioMusic.test.js > creature voices (T-206) > the voice of a hit starts after the blow
+ ✓ tests/playerRoster.test.js > player roster > exposes the four hero-lab fighters
+ ✓ tests/playerRoster.test.js > player roster > persists and restores the selected character key as a creature id
+ ✓ tests/playerRoster.test.js > player roster > maps a stored old key to its creature, for P1 and P2
+ ✓ tests/playerRoster.test.js > player roster > finds the old sheet of a starter creature until the old sheets go
+ ✓ tests/playerRoster.test.js > player roster > gives P2 a different default fighter than P1 and persists P2's own pick separately
+ ✓ tests/playerRoster.test.js > player roster > falls back to the default for a key from the retired fruit roster
+ ✓ tests/playerRoster.test.js > player roster > builds a data URL sprite sheet for any roster entry
+ ✓ tests/playerRoster.test.js > player roster > can pick a random roster entry that excludes the selected character
+ ✓ tests/playerRoster.test.js > creature roster > lists the four starters, then the factory four, each once
+ ✓ tests/playerRoster.test.js > creature roster > gives every entry one earn rule, the same as its creature def
+ ✓ tests/playerRoster.test.js > creature roster > kindles exactly one creature per rule, at the value and not before
+ ✓ tests/playerRoster.test.js > creature roster > keeps an owned creature and does not change the state
+ ✓ tests/playerRoster.test.js > creature roster > maps old hero ids once and leaves every other id alone
+ ✓ tests/playerRoster.test.js > creature roster > picks the bot by rank: starters for the first two ranks, then any creature that can be drawn
+ ✓ tests/versusEffects.test.js > feedback timing (pure) > freezes the simulation clock only until the freeze ends
+ ✓ tests/versusEffects.test.js > feedback timing (pure) > caps feedback at five triggers per second
+ ✓ tests/versusEffects.test.js > feedback timing (pure) > kicks along the shot direction, stays inside the amplitude and decays to zero
+ ✓ tests/versusEffects.test.js > feedback timing (pure) > brightens a slab fully on contact and fades it out over the flash window
+ ✓ tests/versusEffects.test.js > VersusEffects state > applies the tuned hit stop and kill freeze
+ ✓ tests/versusEffects.test.js > VersusEffects state > drops the sixth trigger inside one second and accepts again later
+ ✓ tests/versusEffects.test.js > VersusEffects state > runs the kill frame for the freeze window
+ ✓ tests/versusEffects.test.js > VersusEffects state > keeps the killing bullet's centre and direction for the path
+ ✓ tests/versusEffects.test.js > VersusEffects state > flashes the supporting slab once per landing
+ ✓ tests/versusEffects.test.js > VersusEffects state > puffs three grey dots at the feet
+ ✓ tests/versusShots.test.js > shot clip > gives three shots, then refuses until 3 s after the last one
+ ✓ tests/versusShots.test.js > shot clip > refills a partly used clip 3 s after the last shot
+ ✓ tests/versusShots.test.js > shot clip > does not delay the refill when an empty fighter keeps trying
+ ✓ tests/versusShots.test.js > shot clip > reports refill progress for the HUD
+ ✓ tests/versusShots.test.js > shot clip > does not refill while the match is paused
+ ✓ tests/versusShots.test.js > shooting in a match > a fighter holding fire for 10 s shoots in bursts of three and is visible under half the time
+ ✓ tests/versusShots.test.js > shooting in a match > three hits kill and two do not
+ ✓ tests/versusShots.test.js > shooting in a match > a respawned fighter has all three shots again
+ ✓ tests/versusInput.test.js > VersusInput > maps keyboards to separate players without overlap
+ ✓ tests/versusInput.test.js > VersusInput > accepts two fingers per player and rejects a third
+ ✓ tests/versusInput.test.js > VersusInput > steers with the first finger and promotes the second on release
+ ✓ tests/versusInput.test.js > VersusInput > fires on tap and jumps on swipe up
+ ✓ tests/versusInput.test.js > VersusInput > drops on swipe down and on S / ArrowDown, and a swipe down is not a tap shot
+ ✓ tests/versusInput.test.js > VersusInput > with a SHOOT button, the right zone fires player 1 at once and while held; the left zone never fires
+ ✓ tests/versusInput.test.js > VersusInput > ignores the center dead zone
+ ✓ tests/versusCollisionSystem.test.js > VersusCollisionSystem > keeps PlayerA grounded on the left bridge top strip and exposes support metadata
+ ✓ tests/versusCollisionSystem.test.js > VersusCollisionSystem > keeps each fighter on its own bridge: a fighter over the other bridge is pulled back to its own end
+ ✓ tests/versusCollisionSystem.test.js > VersusCollisionSystem > clamps each fighter inside its own bridge so nobody can walk off the end
+ ✓ tests/versusCollisionSystem.test.js > VersusCollisionSystem > still blocks bullets on the full bridge body below the top support strip
+ ✓ tests/tokens.test.js > design tokens > defines every colour as hex or rgba
+ ✓ tests/tokens.test.js > design tokens > keeps the type scale descending and never below the 11 px floor
+ ✓ tests/tokens.test.js > design tokens > builds canvas font strings from the two families
+ ✓ tests/tokens.test.js > design tokens > meets the touch rules: 48 px targets, 8 px gaps, 40 px edge strips
+ ✓ tests/tokens.test.js > design tokens > scales type with the viewport height inside a legible band
+ ✓ tests/tokens.test.js > design tokens > converts hex to rgba and leaves other strings alone
+ ✓ tests/tokens.test.js > kin tints > lists the nine kins in shelf order as hex
+ ✓ tests/tokens.test.js > kin tints > keeps delta E 12 or more between any two kins
+ ✓ tests/tokens.test.js > kin tints > keeps every kin 20 or more from the accent and both team colours
+ ✓ tests/tokens.test.js > kin tints > gives every kin 7 : 1 or more on the arena black
+ ✓ tests/tokens.test.js > kin tints > measures delta E symmetrically and 0 for one colour
+ ✓ tests/gameCore.test.js > Game core lifecycle > constructs on a canvas and emits game:start
+ ✓ tests/gameCore.test.js > Game core lifecycle > routes Menu -> game -> pause -> game with resume payload intact
+ ✓ tests/gameCore.test.js > Game core lifecycle > rejects unknown scenes and keeps the current one
+ ✓ tests/gameCore.test.js > Game core lifecycle > real EventBus decouples publishers from subscribers
+ ✓ tests/versusSceneSplit.test.js > VersusGameScene split (M11) > stays a thin conductor with instruments wired
+ ✓ tests/versusSceneSplit.test.js > VersusGameScene split (M11) > runs enter -> update -> render -> exit end to end
+ ✓ tests/versusSceneSplit.test.js > VersusGameScene split (M11) > reaches a terminal versus result through the match module
+ ✓ tests/physicsSystem.test.js > PhysicsSystem jump boost > applies a stronger second jump tap shortly after takeoff
+ ✓ tests/physicsSystem.test.js > PhysicsSystem jump boost > allows only one boost and expires the window
+ ✓ tests/versusHeroLayer.test.js > hero layer > maps creature ids, old hero ids and looks to creature defs; an unknown id gives Bonkle
+ ✓ tests/versusHeroLayer.test.js > hero layer > names every creature of the roster, also one that has no def yet
+ ✓ tests/versusHeroLayer.test.js > hero layer > reports unavailable without a DOM and renders nothing
+ ✓ tests/versusHeroLayer.test.js > hero layer > keeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets 520ms
+ ✓ tests/versusHeroLayer.test.js > hero layer > frees a rig on every swap, after the draw that shows the new one, and all of them on clear
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 50 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 60 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 90 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 120 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 144 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > sets the rim of every actor right before each draw, from the px per unit of that draw
+ ✓ tests/versusHeroLayer.test.js > hero layer > puts the feet at the given screen point, wears the cap and the paint, and dims all of it without drift
+ ✓ tests/versusHeroLayer.test.js > hero layer > plays the win once per rise of the flag, also when it rises in a frame without a tick
+ ✓ tests/versusHeroLayer.test.js > hero layer > passes the reduce flashing setting of each frame on to the motion
+ ✓ tests/versusHeroLayer.test.js > hero layer > snapshot draws the still alone, gives its bitmap, and puts the live picture back
+ ✓ tests/versusHeroLayer.test.js > lantern rig > builds every starter inside the phone budget, also with a cap and the glow-up on
+ ✓ tests/versusHeroLayer.test.js > lantern rig > puts every face light within 0.15 u of the shared muzzle height, and def.face inside the built lights
+ ✓ tests/versusHeroLayer.test.js > lantern rig > shows every creature's kin tint from the camera in both teams
+ ✓ tests/versusHeroLayer.test.js > lantern rig > keeps the team band off a tint accent bead when the bead count allows it
+ ✓ tests/versusHeroLayer.test.js > lantern rig > follows the template: enums, roles, unique part ids, kin tint from the tokens
+ ✓ tests/versusHeroLayer.test.js > lantern rig > keeps the uniqueness key (body class, signature side, personality) and 6 per class at most
+ ✓ tests/versusHeroLayer.test.js > lantern rig > keeps each body apart from every paint and team colour, pale, and 7 : 1 in its own glow (DDC 2.1, A-5)
+ ✓ tests/versusHeroLayer.test.js > lantern rig > draws the team rim round the outline only: no hull on the door of Lug or the shine of Bonkle
+ ✓ tests/versusHeroLayer.test.js > lantern rig > tell marks differ in shape only: the same length of line inside the same ripple
+ ✓ tests/versusHeroLayer.test.js > lantern rig > dispose fires for every resource the rig owns and never for a shared one
+ ✓ tests/versusHeroLayer.test.js > lantern rig > frees cached geometry only when the last rig of a creature goes
+ ✓ tests/versusHeroLayer.test.js > lantern rig > frees a shared resource when the last rig that uses it goes; with no rig left, at the next build
+ ✓ tests/versusHeroLayer.test.js > lantern rig > two Bonkles: a reveal on one leaves the other's emissive at 0
+ ✓ tests/versusHeroLayer.test.js > lantern rig > measureRig leaves the rig and the renderer as it found them (stub renderer)
+ ✓ tests/versusHeroLayer.test.js > lantern rig > keeps hidden parts hidden after setCap and setGlowUp, and ignores setters after dispose
+ ✓ tests/versusHeroLayer.test.js > lantern rig > mirrors the chain rest pose with setFacing
+ ✓ tests/versusHeroLayer.test.js > lantern rig > names the problem for a missing def or an unknown group
+ ✓ tests/versusHeroLayer.test.js > lantern rig > dims the own face in the dark, paints only the shell, and hides glow-up parts until on 687ms
+ ✓ tests/versusHeroLayer.test.js > lantern measure helpers (DDC 2.2) > computes contrast, median, mask boxes and IoU
+ ✓ tests/versusHeroLayer.test.js > lantern motion > rigStateOf fills and returns the given object and never writes to the fighter
+ ✓ tests/versusHeroLayer.test.js > lantern motion > only reads the state and returns one readout object
+ ✓ tests/versusHeroLayer.test.js > lantern motion > shows the eight moments, and a respawn puts the rig back at rest 710ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > a respawn ends a win too: the winner of a round starts the next one at rest
+ ✓ tests/versusHeroLayer.test.js > lantern motion > asks for dust in the tick of a shot and of a loud landing, and in no other tick
+ ✓ tests/versusHeroLayer.test.js > lantern motion > blends between two ticks with alpha
+ ✓ tests/versusHeroLayer.test.js > lantern motion > keeps the jump, landing and recoil numbers of each personality
+ ✓ tests/versusHeroLayer.test.js > lantern motion > keeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks 372ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > stops the squash at 0.75 and 1.25 when a shot meets a landing or a jump
+ ✓ tests/versusHeroLayer.test.js > lantern motion > makes every pair of personalities differ by 3 px or more in two of lean, recoil, trail and hit
+ ✓ tests/versusHeroLayer.test.js > lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 2423ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > steps visibly on a run: 1.5 px or more of body bob or bare foot travel, and Lug keeps a lean of 0
+ ✓ tests/versusHeroLayer.test.js > lantern motion > leans away from a shot from behind, also while it brakes or turns hard
+ ✓ tests/versusHeroLayer.test.js > lantern motion > leans the way the world says the shot flies, also when a wall stops the run in the same tick
+ ✓ tests/versusHeroLayer.test.js > lantern motion > stands at rest before the first step, and a step of 0 seconds changes nothing
+ ✓ tests/versusHeroLayer.test.js > lantern motion > reset puts the rest pose back at once, with the lights down
+ ✓ tests/versusHeroLayer.test.js > lantern motion > takes the trail along when the fighter is put in a new place
+ ✓ tests/versusHeroLayer.test.js > lantern motion > puts the front hand at the shared muzzle in the shot tick, also right after a turn or in a win 396ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > squints for 8 ticks on a shot and opens wide on a win of 1.6 s or less 447ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > Bonkle lands the last bounce of its light show: the body never drops more than 0.02 u in a tick at the end
+ ✓ tests/versusHeroLayer.test.js > lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles 421ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > leaves pale smoke in a knockout and gives the trail its colours back after it
+ ✓ tests/versusHeroLayer.test.js > lantern motion > puffs a closed smoke ring that is wider than tall, with a hole in it
+ ✓ tests/versusHeroLayer.test.js > lantern motion > never flashes a light more than 3 times in a second 1031ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > flares in the shot tick, holds while revealed and fades in 6 ticks
+ ✓ tests/versusHeroLayer.test.js > lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz 3885ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > follows the setting when it changes in a match
+ ✓ tests/versusHeroLayer.test.js > lantern motion > plays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed 1218ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > gives small seeds different first and second quirks, and the breathing does not pop around a quirk 352ms
+ ✓ tests/versusHeroLayer.test.js > lantern motion > Bonkle taps its own glass twice with the front hand, and the body answers each tap
+ ✓ tests/versusHeroLayer.test.js > lantern motion > uses every joke shape at most twice, and never twice in one kin or body class
+ ✓ tests/audioPools.test.js > AudioManager safety guards > never throws without AudioContext or HTML Audio
+ ✓ tests/audioPools.test.js > AudioManager safety guards > blocks playback while muted and survives event storms
+ ✓ tests/audioPools.test.js > ObjectPool gameplay recycling > reuses released bullets instead of allocating
+ ✓ tests/audioPools.test.js > ObjectPool gameplay recycling > tolerates double release without corrupting the pool
+ ✓ tests/settings.test.js > settings hardening > coerces loaded settings to expected types and ranges
+ ✓ tests/settings.test.js > settings hardening > sanitizes partial saves and preserves previous valid values
+ ✓ tests/storage.test.js > storage utility > saves, loads, and removes values
+ ✓ tests/storage.test.js > storage utility > warns and returns fallback when load parsing fails
+ ✓ tests/storage.test.js > storage utility > warns and returns false when save/remove fail
+ ✓ tests/versusMatchMode.test.js > versus match mode > exposes the supported local versus modes
+ ✓ tests/versusMatchMode.test.js > versus match mode > persists and restores the selected mode
+ ✓ tests/versusMatchMode.test.js > versus match mode > cycles cleanly through the roster
+ ✓ tests/camera.test.js > Camera pixel snapping > keeps raw camera scroll while snapping rendered scroll to whole pixels
+ ✓ tests/camera.test.js > Camera pixel snapping > rounds world-to-screen coordinates and syncs setPosition
+ ✓ tests/towerMaps.test.js > map tower > reaches every floor from every floor
+ ✓ tests/towerMaps.test.js > map tower > puts every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ ✓ tests/towerMaps.test.js > map tower > is a mirror image, so both sides are fair
+ ✓ tests/towerMaps.test.js > map tower > keeps everything inside the walls and under the ceiling
+ ✓ tests/towerMaps.test.js > map tower > keeps crates off ladders so climbers are never stuck
+ ✓ tests/towerMaps.test.js > map warehouse > reaches every floor from every floor
+ ✓ tests/towerMaps.test.js > map warehouse > puts every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ ✓ tests/towerMaps.test.js > map warehouse > is a mirror image, so both sides are fair
+ ✓ tests/towerMaps.test.js > map warehouse > keeps everything inside the walls and under the ceiling
+ ✓ tests/towerMaps.test.js > map warehouse > keeps crates off ladders so climbers are never stuck
+ ✓ tests/towerMaps.test.js > map spire > reaches every floor from every floor
+ ✓ tests/towerMaps.test.js > map spire > puts every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ ✓ tests/towerMaps.test.js > map spire > is a mirror image, so both sides are fair
+ ✓ tests/towerMaps.test.js > map spire > keeps everything inside the walls and under the ceiling
+ ✓ tests/towerMaps.test.js > map spire > keeps crates off ladders so climbers are never stuck
+ ✓ tests/towerMaps.test.js > replay recorder > keeps only the last seconds, oldest frame first
+ ✓ tests/towerMaps.test.js > replay recorder > push makes nothing: every frame and buffer comes from the first ones
+ ✓ tests/towerMaps.test.js > replay recorder > a used frame starts with no shots, and a full one takes no more
+ ✓ tests/towerMaps.test.js > replay recorder > a row gives the motion back all that it reads
+ ✓ tests/towerMaps.test.js > map weapons and pickups > gives every pickup weapon a full row (the SNARE is placed, not fired)
+ ✓ tests/towerMaps.test.js > map weapons and pickups > puts each map weapon on its own map as a mirrored pair
+ ✓ tests/towerMaps.test.js > map weapons and pickups > places one firework crate on the DEPOT centre line, on a floor and off ladders
+ ✓ tests/towerMaps.test.js > lamp zone > wakes on a level shot through the box
+ ✓ tests/towerMaps.test.js > lamp zone > wakes on a vertical bolt from the floor below and not one beside it
+ ✓ tests/towerMaps.test.js > lamp zone > does not let a fast WHISPER step over the box
+ ✓ tests/towerMaps.test.js > lamp zone > ignores a shot on the wrong floor
+ ✓ tests/towerMaps.test.js > light pool > keeps the scene light count after many claims and releases
+ ✓ tests/towerMaps.test.js > light pool > takes a free light first, then a lower priority, then the same priority with the least time left
+ ✓ tests/towerMaps.test.js > light pool > never lets a flash take a lamp or flare light, and a stolen handle goes dead
+ ✓ tests/towerMaps.test.js > light pool > fades a light in the last part of its life and frees it at the end
+ ✓ tests/towerMaps.test.js > map weapon rules > gives each map weapon a model, its own fire and the DD bot hints
+ ✓ tests/towerMaps.test.js > map weapon rules > bounces a BOUNCER shot once: vx flips and it is pushed out of the crate
+ ✓ tests/towerMaps.test.js > map weapon rules > bounces a BOUNCER shot off the outer wall to the wall line
+ ✓ tests/towerMaps.test.js > map weapon rules > never hits the owner with a BOUNCER shot that comes back, then hits the rival behind
+ ✓ tests/towerMaps.test.js > map weapon rules > lets a PUNCH shot pass one crate stack, counted per crate, and stop at the next
+ ✓ tests/towerMaps.test.js > map weapon rules > keeps a PUNCH shot going for every frame inside the pierced crate
+ ✓ tests/towerMaps.test.js > map weapon rules > ends a PUNCH crate shake at the round reset: base x and the old callback come back
+ ✓ tests/towerMaps.test.js > map weapon rules > hits with a PLUMB bolt within 0.75 of its x and not at 1
+ ✓ tests/towerMaps.test.js > map weapon rules > fires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates
+ ✓ tests/towerMaps.test.js > map weapon rules > ends a PLUMB bolt below the floor and above the top
+ ✓ tests/towerMaps.test.js > map weapon rules > hits a fighter on the floor below with the down bolt, not the owner
+ ✓ tests/towerMaps.test.js > map weapon rules > hits a fighter at point-blank range once per PLUMB shot, not with both bolts
+ ✓ tests/towerMaps.test.js > map surprises > every map has a trigger on the centre line (mirror-fair)
+ ✓ tests/towerMaps.test.js > map surprises > trigger boxes sit where the direction doc puts them
+ ✓ tests/towerMaps.test.js > map surprises > wind-up, effect, cooldown, ready; no restart while busy
+ ✓ tests/towerMaps.test.js > map surprises > the HUD line says who started it, short and plain
+ ✓ tests/towerMaps.test.js > map surprises > wet floor makes steps loud only on its level; the bell drops every other sound
+ ✓ tests/towerMaps.test.js > map surprises > HUD data per map while on
+ ✓ tests/towerMaps.test.js > map secrets > secret boxes come in mirror pairs; the cuckoo sits on the centre line
+ ✓ tests/towerMaps.test.js > map secrets > a shot finds a box only on its own level, and a rolled chair moves its box
+ ✓ tests/towerMaps.test.js > map secrets > the forklift honks on the third hit and counts again
+ ✓ tests/towerMaps.test.js > map secrets > the clock gives up on the second ring only
+ ✓ tests/towerMaps.test.js > map secrets > a hit chair rolls along the bullet and stays inside the walls
+ ✓ tests/towerMaps.test.js > map secrets > only the player's bullets count
+ ✓ tests/towerMaps.test.js > seeded world on tower (stub renderer) > gives the same state log twice for the same seed and input
+ ✓ tests/towerMaps.test.js > seeded world on tower (stub renderer) > keeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ ✓ tests/towerMaps.test.js > seeded world on warehouse (stub renderer) > gives the same state log twice for the same seed and input
+ ✓ tests/towerMaps.test.js > seeded world on warehouse (stub renderer) > keeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ ✓ tests/towerMaps.test.js > seeded world on spire (stub renderer) > gives the same state log twice for the same seed and input
+ ✓ tests/towerMaps.test.js > seeded world on spire (stub renderer) > keeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > hides the player in a locker and knocks the bot out
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > hides the player in a locker and knocks the bot out
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > hides the player in a locker and knocks the bot out
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded world options > drives the bot from options.random: another seed gives another log 306ms
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle standing > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > shared muzzle mid-jump > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > shared muzzle on the landing tick > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > crate cover on tower > every crate stack stops a standing base shot 435ms
+ ✓ tests/towerMaps.test.js > crate cover on tower > every crate stack stops a standing quiet shot 329ms
+ ✓ tests/towerMaps.test.js > crate cover on tower > every crate stack stops a standing bouncer shot 405ms
+ ✓ tests/towerMaps.test.js > crate cover on warehouse > every crate stack stops a standing base shot 646ms
+ ✓ tests/towerMaps.test.js > crate cover on warehouse > every crate stack stops a standing quiet shot 558ms
+ ✓ tests/towerMaps.test.js > crate cover on warehouse > every crate stack stops a standing bouncer shot 595ms
+ ✓ tests/towerMaps.test.js > crate cover on spire > every crate stack stops a standing base shot
+ ✓ tests/towerMaps.test.js > crate cover on spire > every crate stack stops a standing quiet shot
+ ✓ tests/towerMaps.test.js > crate cover on spire > every crate stack stops a standing bouncer shot
+ ✓ tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 719ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 557ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5) 500ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 1503ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 2692ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 1266ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 0) 454ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 3) 309ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 5) 354ms
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0.2 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0.4 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > stays on the floor and hits a still rival at a floor end (bot 0 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > stays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.65 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.7 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.78 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.8 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not freeze against a crate beside a still rival (base) 748ms
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not freeze against a crate beside a still rival (quiet) 661ms
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0.2 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0.4 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > stays on the floor and hits a still rival at a floor end (bot 0 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > stays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.65 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.7 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.78 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.8 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 1092ms
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 1068ms
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0.2 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0.4 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > stays on the floor and hits a still rival at a floor end (bot 0 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > stays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.65 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.7 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.78 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.8 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not freeze against a crate beside a still rival (base) 325ms
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not freeze against a crate beside a still rival (quiet)
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing base shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing quiet shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing punch shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing bouncer shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing wide shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a shot the other way does not start it
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > fires without a step when the rival stands over its muzzle column
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival -0.3 from its feet
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0 from its feet
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0.3 from its feet
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > run 7 and quiet walk 2.6
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > ground acceleration: full speed at tick 6
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > ground deceleration: a run slides 0.27 (0.03 each way) with no input
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > turn: full left to full right in 8 ticks or less, on the ground only
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > a turn that is let go brakes, and the next start has the normal acceleration
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > air acceleration 45: the same speeds as before and the same arc within 0.06
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > jump: apex 2.55 to 2.65, then 46 ticks (1 each way) in the air on a flat floor
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > a run jump clears the 2-crate stack
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > max fall speed: vy reaches -22 and never goes below
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > edge help 0.35: stands and lands at 0.34 past an end, not at 0.36
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > coyote time 5 ticks: a jump 4 or 5 ticks after the edge works, 6 ticks does not
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > gives one jump only: no second press in the air, after a ground jump or a coyote jump
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > jump buffer 6 ticks: a press 5 or 6 ticks before landing jumps on the landing tick, 7 ticks does not
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > a buffered press gives one jump, and a late one is gone after the landing
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > a buffered press does not survive a respawn or a ladder (both set coyote to 0)
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > shoot buffer 6 ticks: a press 3 ticks before the cool-down ends shoots when it ends, 7 ticks does not
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of tower > the reach from the constants crosses the same set as before
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of tower > a run jump on the last tick of the floor crosses the same set
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of tower > the bot crosses each of them, both ways 741ms
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of warehouse > the reach from the constants crosses the same set as before
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of warehouse > a run jump on the last tick of the floor crosses the same set
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of warehouse > the bot crosses each of them, both ways
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of spire > the reach from the constants crosses the same set as before
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of spire > a run jump on the last tick of the floor crosses the same set
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of spire > the bot crosses each of them, both ways 503ms
+ ✓ tests/towerMaps.test.js > movement in the world > a jump off a ladder gives no second jump in the air
+ ✓ tests/towerMaps.test.js > movement in the world > the player keeps 5 ticks of coyote time at a floor end, and the jump event fires once
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > goes over the crate and hits it (base, rival 1.5 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > goes over the crate and hits it (quiet, rival 1.5 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > goes over the crate and hits it (bouncer, rival 1.5 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > goes over the crate and hits it (base, rival 1 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, -0.8 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, -0.5 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0.5 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0.8 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1.5 from its middle) 489ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > goes over the crate and hits it (quiet, rival 1.5 from its middle) 503ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 571ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1 from its middle) 632ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.8 from its middle 502ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.5 from its middle 543ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0 from its middle 525ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.5 from its middle 486ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.8 from its middle 438ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > goes over the crate and hits it (base, rival 1.5 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > goes over the crate and hits it (quiet, rival 1.5 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > goes over the crate and hits it (bouncer, rival 1.5 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > goes over the crate and hits it (base, rival 1 from its middle)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, -0.8 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, -0.5 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, 0 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, 0.5 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, 0.8 from its middle
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on tower > goes on when the rival hangs -1.33 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on tower > goes on when the rival hangs 1.3 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on warehouse > goes on when the rival hangs -1.33 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on warehouse > goes on when the rival hangs 1.3 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on spire > goes on when the rival hangs -1.33 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on spire > goes on when the rival hangs 1.3 from its floor
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap between two ticks gives one jump and one shot (60 Hz, frame offset 0)
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap between two ticks gives one jump and one shot (120 Hz, frame offset 0)
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap between two ticks gives one jump and one shot (120 Hz, frame offset 1)
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a key pressed and let go between two ticks counts too
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a held button gives one jump and one shot
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap or a key in the replay does nothing in the next round (the replay ends by itself)
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap or a key in the replay does nothing in the next round (SKIP ends it)
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a press right before the round starts or before a pause is dropped
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a press in the air before a pause does not jump on the landing
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a press in the air at the end of a round does not jump in the next one
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a shot pressed 3 ticks before the cool-down ends leaves when it ends: true
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a shot pressed 6 ticks before the cool-down ends leaves when it ends: true
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a shot pressed 7 ticks before the cool-down ends leaves when it ends: false
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > taper and bonkle give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > lug and fizz give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > taper and bonkle give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > lug and fizz give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > taper and bonkle give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > lug and fizz give the same gameplay states as the old fighters
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > sets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one
+ ✓ tests/towerMaps.test.js > lantern rig in the match > a loud landing sets the land bit; a jump on the landing tick sets the jump bit only and keeps the sound
+ ✓ tests/towerMaps.test.js > lantern rig in the match > names the creature in the shot, jump, hit and knockout events
+ ✓ tests/towerMaps.test.js > lantern rig in the match > the winner plays its win inside the knockout time and starts the next round idle
+ ✓ tests/towerMaps.test.js > lantern rig in the match > a fighter wears the cap and the paint of its look
+ ✓ tests/towerMaps.test.js > lantern rig in the match > the light limit finds its line in the toon shader of three.js
+ ✓ tests/towerMaps.test.js > lantern rig in the match > the own face stays 1.5 x over the lit body in the dark, and the body is at its full level in any light
+ ✓ tests/towerMaps.test.js > lantern rig in the match > a landing of either side goes out on the event bus with its voice
+ ✓ tests/towerMaps.test.js > lantern rig in the match > draws the tell mark of a creature with the line and the alpha of a plain ripple
+ ✓ tests/towerMaps.test.js > lantern rig in the match > lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px
+ ✓ tests/towerMaps.test.js > lantern rig in the match > passes reduceFlashing on: no white frame on a hit and a slow flare
+ ✓ tests/towerMaps.test.js > lantern rig in the match > landing dust shows for a seen creature only, then goes away
+ ✓ tests/towerMaps.test.js > lantern rig in the match > holds a pickup weapon at the shared muzzle anchor and frees its model
+ ✓ tests/towerMaps.test.js > lantern rig in the match > dispose frees what the match owns and no shared resource
+ ✓ tests/towerMaps.test.js > lantern rig in the match > ?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu
+ ✓ tests/towerMaps.test.js > replay with moments > the rows carry the bits of their tick: shot, hit, jump, knockout, win, and the side and the light
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 0.7 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 3 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 0.7 (reduceFlashing true) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > draws between two recorded frames
+ ✓ tests/towerMaps.test.js > replay with moments > starts from rest: no win, knockout, light or dust of the live round is left
+ ✓ tests/towerMaps.test.js > replay with moments > dust of a replay that is skipped does not show in the next round
+ ✓ tests/towerMaps.test.js > replay with moments > the old fighters replay with the recorded dt too
+ ✓ tests/towerMaps.test.js > replay with moments > a bot that wins stands still for its win: no walk and no shot during the knockout
+ ✓ tests/towerMaps.test.js > draw between ticks > alpha 0, 0.5 and 1: fighter, own light, shot and camera (lantern creatures)
+ ✓ tests/towerMaps.test.js > draw between ticks > alpha 0, 0.5 and 1: fighter, own light, shot and camera (old fighters)
+ ✓ tests/towerMaps.test.js > draw between ticks > drawing changes no state of the game
+ ✓ tests/towerMaps.test.js > draw between ticks > a shot starts at the muzzle and a new round starts at its own place
+ ✓ tests/towerMaps.test.js > draw between ticks > toScreen uses the drawn camera: a running player keeps its place on the screen between two ticks
+ ✓ tests/towerMaps.test.js > draw between ticks > the light of a flare in flight stays on the drawn flare
+ ✓ tests/towerMaps.test.js > draw between ticks > a swinging lamp and its light draw between ticks too
+ ✓ tests/towerMaps.test.js > draw between ticks > the arms and the blaster of an old fighter go along with its body
+ ✓ tests/towerMaps.test.js > draw between ticks > at 60 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ ✓ tests/towerMaps.test.js > draw between ticks > at 120 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ ✓ tests/towerMaps.test.js > draw between ticks > at 144 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ ✓ tests/towerMaps.test.js > draw between ticks > a pause holds the picture still at 120 Hz
+ ✓ tests/towerMaps.test.js > draw between ticks > the picture never steps back after a pause at 144 Hz
+ ✓ tests/towerMaps.test.js > draw between ticks > the replay at 60 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+ ✓ tests/towerMaps.test.js > draw between ticks > the replay at 120 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+ ✓ tests/towerMaps.test.js > draw between ticks > the replay at 60 Hz and at 120 Hz shows the same recorded frames
+ ✓ tests/towerMaps.test.js > draw between ticks > two shots in the replay keep their own path when the first one ends
+ ✓ tests/towerMaps.test.js > draw between ticks > the first drawn frame of a replay shows its first recorded place
+
+ Test Files  23 passed (23)
+      Tests  613 passed (613)
+   Start at  21:30:15
+   Duration  36.59s (transform 1.41s, setup 0ms, collect 6.47s, tests 50.67s, environment 8ms, prepare 4.20s)
+
+exit 0

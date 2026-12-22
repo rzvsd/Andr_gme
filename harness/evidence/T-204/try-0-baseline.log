@@ -1,0 +1,152 @@
+T-204 baseline: the check on the code before the change (new cases of tests/towerMaps.test.js)
+
+ RUN  v2.1.8 <repo>
+
+ ❯ tests/towerMaps.test.js (245 tests | 18 failed) 14488ms
+   × replay recorder > keeps only the last seconds, oldest frame first 13ms
+     → Cannot read properties of undefined (reading 'fighters')
+   × replay recorder > push makes nothing: every frame and buffer comes from the first ones 1ms
+     → Cannot read properties of undefined (reading 'fighters')
+   × replay recorder > a used frame starts with no shots, and a full one takes no more 1ms
+     → Cannot read properties of undefined (reading 'shotCount')
+   × replay recorder > a row gives the motion back all that it reads 0ms
+     → Cannot convert undefined or null to object
+   × seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040) 0ms
+     → Cannot read properties of undefined (reading 'ko')
+   × seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040) 0ms
+     → Cannot read properties of undefined (reading 'ko')
+   × seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040) 0ms
+     → Cannot read properties of undefined (reading 'ko')
+   × lantern rig in the match > on tower > hides in a locker, is knocked out and replays both 82ms
+     → Cannot read properties of undefined (reading 'ko')
+   × lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both 59ms
+     → Cannot read properties of undefined (reading 'ko')
+   × lantern rig in the match > on spire > hides in a locker, is knocked out and replays both 58ms
+     → Cannot read properties of undefined (reading 'ko')
+   × replay with moments > the rows carry the bits of their tick: shot, hit, jump, knockout, win, and the side and the light 37ms
+     → readRow is not a function
+   × replay with moments > at speed 0.7 each recorded frame shows what its tick showed, and a shot recoils once 21ms
+     → expected Set{ '0.011667' } to deeply equal Set{ '0.001000', '0.016667' }
+   × replay with moments > at speed 3 each recorded frame shows what its tick showed, and a shot recoils once 13ms
+     → expected Set{ '0.050000' } to deeply equal Set{ '0.001000', '0.016667' }
+   × replay with moments > draws between two recorded frames 14ms
+     → expected 0 to be greater than 30
+   × replay with moments > starts from rest: no win, knockout, light or dust of the live round is left 24ms
+     → expected true to be false // Object.is equality
+   × replay with moments > dust of a replay that is skipped does not show in the next round 13ms
+     → expected true to be false // Object.is equality
+   × replay with moments > the old fighters replay with the recorded dt too 18ms
+     → expected Set{ '0.011667' } to deeply equal Set{ '0.001000', '0.016667' }
+   × replay with moments > a bot that wins stands still for its win: no walk and no shot during the knockout 18ms
+     → expected [ 17.3, -7, 'win' ] to deeply equal [ 17.416666666666668, +0, 'win' ]
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/towerMaps.test.js > replay recorder > keeps only the last seconds, oldest frame first
+TypeError: Cannot read properties of undefined (reading 'fighters')
+ ❯ fill tests/towerMaps.test.js:100:52
+     98|   const DT = 1 / 60;
+     99|   const fill = (rec, from, to) => {
+    100|     for (let i = from; i < to; i += 1) rec.push(DT).fighters[0][ROW.x]…
+       |                                                    ^
+    101|   };
+    102| 
+ ❯ tests/towerMaps.test.js:105:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+ FAIL  tests/towerMaps.test.js > replay recorder > push makes nothing: every frame and buffer comes from the first ones
+TypeError: Cannot read properties of undefined (reading 'fighters')
+ ❯ parts tests/towerMaps.test.js:119:47
+    117|   it("push makes nothing: every frame and buffer comes from the first …
+    118|     const rec = createRecorder(1);
+    119|     const parts = (frame) => [frame, ...frame.fighters, frame.shots];
+       |                                               ^
+    120|     const made = new Set();
+    121|     for (let i = 0; i < 100; i += 1) for (const part of parts(rec.push…
+ ❯ tests/towerMaps.test.js:121:57
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL  tests/towerMaps.test.js > replay recorder > a used frame starts with no shots, and a full one takes no more
+TypeError: Cannot read properties of undefined (reading 'shotCount')
+ ❯ tests/towerMaps.test.js:140:20
+    138|     for (let i = 0; i < 200; i += 1) {
+    139|       const frame = rec.push(DT);
+    140|       expect(frame.shotCount).toBe(0);
+       |                    ^
+    141|       for (let n = 0; n < SHOTS_MAX + 3; n += 1) addShot(frame, n, 2, …
+    142|       expect(frame.shotCount).toBe(SHOTS_MAX);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL  tests/towerMaps.test.js > replay recorder > a row gives the motion back all that it reads
+TypeError: Cannot convert undefined or null to object
+ ❯ tests/towerMaps.test.js:152:41
+    150|       reveal: 0.25, team: 1, hitDir: -1, ev: EV.shot | EV.hit | EV.ko …
+    151|     };
+    152|     const row = new Float32Array(Object.keys(ROW).length);
+       |                                         ^
+    153|     writeRow(row, f, 0.75);
+    154|     expect(row[ROW.tilt]).toBe(0.75);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL  tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ FAIL  tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ FAIL  tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+TypeError: Cannot read properties of undefined (reading 'ko')
+ ❯ tests/towerMaps.test.js:768:54
+    766|   it("replays the locker and the knockout: hidden rig, and the bot's r…
+    767|     expect(first.replay.some((r) => r[0] === false)).toBe(true);
+    768|     const koTilts = first.p2Rows.filter((r) => r[ROW.ko]).map((r) => M…
+       |                                                      ^
+    769|     expect(koTilts.length).toBeGreaterThan(0);
+    770|     expect(Math.max(...koTilts)).toBeGreaterThan(1);
+ ❯ tests/towerMaps.test.js:768:34
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on tower > hides in a locker, is knocked out and replays both
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both
+ FAIL  tests/towerMaps.test.js > lantern rig in the match > on spire > hides in a locker, is knocked out and replays both
+TypeError: Cannot read properties of undefined (reading 'ko')
+ ❯ tests/towerMaps.test.js:1629:47
+    1627|       expect(lantern.log.map((r) => r.map(pose))).toEqual(runKoScript(…
+    1628|       expect(lantern.replay.some((r) => r[0] === false)).toBe(true);
+    1629|       expect(lantern.p2Rows.some((r) => r[ROW.ko])).toBe(true);
+       |                                               ^
+    1630|     });
+    1631|   });
+ ❯ tests/towerMaps.test.js:1629:29
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL  tests/towerMaps.test.js > replay with moments > the rows carry the bits of their tick: shot, hit, jump, knockout, win, and the side and the light
+TypeError: readRow is not a function
+ ❯ tests/towerMaps.test.js:1898:69
+    1896|     const { frames } = replayOf(world, REPLAY_DT);
+    1897|     for (const team of [0, 1]) {
+    1898|       const rows = frames[team].slice(-log.length).map(({ row }) => re…
+       |                                                                     ^
+    1899|       expect(rows.map((r) => r.ev)).toEqual(log.map((t) => t.bits[team…
+    1900|       expect(rows.map((r) => r.hitDir)).toEqual(log.map((t) => t.bits[…
+ ❯ tests/towerMaps.test.js:1898:52
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL  tests/towerMaps.test.js > replay with moments > at speed 0.7 each recorded frame shows what its tick showed, and a shot recoils once
+AssertionError: expected Set{ '0.011667' } to deeply equal Set{ '0.001000', '0.016667' }
+
+- Expected
++ Received
+
+  Set {
+-   "0.001000",
+-   "0.016667",
++   "0.011667",
+  }
+
+ ❯ tests/towerMaps.test.js:1916:65
+    1914|     const live = log.map((t) => t.shown);
+ls: cannot access 'harness/evidence/T-204/*.png': No such file or directory

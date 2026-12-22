@@ -1,0 +1,30 @@
+# T-215 browser check (headless Chrome, software WebGL, scripted 60 Hz clock)
+PASS  891x411 fresh save, CREATURES: draw readout: {"shown":3,"open":0,"quads":3,"sceneQuads":3,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0}
+PASS  891x411 fresh save, CREATURES: texts: {"n":17,"texts":["LANTERN BOOK 2 / 48","BACK","CREATURES","MOMENTS","WICK","0 / 1","0 / 40","TAPER","WICK","FILAMENT","1 / 1","BONKLE","FILAMENT","OIL","1 / 1"],"bad":[]}
+PASS  891x411 fresh save, MOMENTS: draw readout and texts: {"shown":19,"open":0,"quads":19,"sceneQuads":19,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0,"n":50,"texts":["LANTERN BOOK 2 / 48","BACK","CREATURES","MOMENTS","MOMENTS","0 / 18","FIRST WIN","FLAWLESS","0 / 10","10 WINS","0 / 50","50 WINS","0 / 100","100 WINS","SCOUT","0 / 2","HUNTER","ROAD","0 / 8","0 / 9","FIRST","STEPS","0 / 15","DEPOT","0 / 30","CAP","STAND","0 / 52","SPIRE","0 / 96","FRESH","PAINT","0 / 134","FEZ NIGHT","0 / 180","FULL","BUCKET","DAILY","0 / 5","0 / 7","0 / 30","0 / 10","0 / 50"],"bad":[]}
+PASS  891x411 mid save, CREATURES: draw readout: {"shown":3,"open":0,"quads":3,"sceneQuads":3,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0}
+PASS  891x411 mid save, CREATURES: texts: {"n":16,"texts":["LANTERN BOOK 10 / 48","BACK","CREATURES","MOMENTS","WICK","1 / 1","TAPER","WICK","FILAMENT","1 / 1","BONKLE","FILAMENT","OIL","1 / 1"],"bad":[]}
+PASS  891x411 mid save, MOMENTS: draw readout and texts: {"shown":19,"open":0,"quads":19,"sceneQuads":19,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0,"n":47,"texts":["LANTERN BOOK 10 / 48","BACK","CREATURES","MOMENTS","MOMENTS","2 / 18","FIRST WIN","FLAWLESS","4 / 10","10 WINS","4 / 50","50 WINS","4 / 100","100 WINS","SCOUT","1 / 2","HUNTER","ROAD","3 / 8","FIRST","STEPS","DEPOT","CAP","STAND","45 / 52","SPIRE","45 / 96","FRESH","PAINT","45 / 134","FEZ NIGHT","45 / 180","FULL","BUCKET","DAILY","1 / 5","2 / 7","2 / 30","0 / 10","0 / 50"],"bad":[]}
+PASS  891x411 full save, CREATURES: draw readout: {"shown":3,"open":0,"quads":3,"sceneQuads":3,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0}
+PASS  891x411 full save, CREATURES: texts: {"n":16,"texts":["LANTERN BOOK 42 / 48","BACK","CREATURES","MOMENTS","WICK","1 / 1","TAPER","WICK","FILAMENT","1 / 1","BONKLE","FILAMENT","OIL","1 / 1"],"bad":[]}
+PASS  891x411 full save, MOMENTS: draw readout and texts: {"shown":19,"open":0,"quads":19,"sceneQuads":19,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0,"n":35,"texts":["LANTERN BOOK 42 / 48","BACK","CREATURES","MOMENTS","MOMENTS","12 / 18","FIRST WIN","FLAWLESS","10 WINS","50 WINS","100 WINS","SCOUT","HUNTER","ROAD","8 / 8","FIRST","STEPS","DEPOT","CAP","STAND","SPIRE","FRESH","PAINT","FEZ NIGHT","FULL","BUCKET","DAILY","5 / 5"],"bad":[]}
+PASS  891x411 full save, Bonkle open (GLOW): one rig plus one quad per card: {"shown":3,"open":1,"quads":3,"sceneQuads":3,"rigs":1,"rigOnStage":true,"webgl":8,"rigCalls":8}
+PASS  891x411 full save, Bonkle open: texts: {"n":24,"texts":["BACK","BONKLE","FILAMENT FAMILY","LIKES: thunderstorms","HIDES FROM: dusters","HABIT: hums when it thinks","GLOW · 60 WINS","USE"],"bad":[]}
+PASS  891x411 full save, USE on Bonkle: ["bonkle",true]
+PASS  891x411 the card turns back to its front: the rig leaves the stage: {"shown":3,"open":1,"quads":4,"sceneQuads":4,"rigs":1,"rigOnStage":false,"webgl":2,"rigCalls":8}
+PASS  891x411 a tap beside the card closes it: [null,0]
+PASS  891x411 mid save, an unlit card open: no rig, no USE: {"shown":4,"open":1,"quads":5,"sceneQuads":5,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0,"n":28,"texts":["BACK","LUMBIT","GLOWBUG FAMILY","LIGHT IT UP: REACH 80 STARS","45 / 80"],"bad":[]}
+PASS  891x411 full save, MOMENTS: a shelf scrolls sideways and snaps to a card: [200,{"shown":19,"open":0,"quads":19,"sceneQuads":19,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0}]
+PASS  891x411 Locker: LANTERN BOOK opens the book, BACK comes back: ["book","locker"]
+PASS  891x411 Locker with the book button: texts: {"n":25,"texts":["BACK","LANTERN BOOK","HEROES","CAPS","COLOURS","BONKLE","TAPER","0 WINS","BONKLE","ON · 3 WINS","LUG","0 WINS","FIZZ","1 WIN","TUFT","LUMBIT","45 / 80","POFF","0 / 3","GLINT","2 / 3","GLOW-UP","3 / 10","DONE"],"bad":[]}
+PASS  891x411 Result: a small card opens the book at it, BACK goes back to the Result as it ended: {"inBook":["book","moment.firstWin"],"shown":19,"open":1,"quads":20,"sceneQuads":20,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0,"back":["game_over",true]}
+PASS  891x411 the cost of one still, median of 5 (ms, software WebGL): {"grid":2.5,"open":2,"unlit":1.9}
+PASS  891x411 the first frames of the full MOMENTS page (real ms each, one new picture a frame): [245.6,215.2,219.6,209.8,212.2,213.1,1.3,0.9,1,2.1,1,1.1,1,1.1,1.5,1.6]
+PASS  844x390 fresh save, CREATURES: draw readout: {"shown":3,"open":0,"quads":3,"sceneQuads":3,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0}
+PASS  844x390 fresh save, CREATURES: texts: {"n":17,"texts":["LANTERN BOOK 2 / 48","BACK","CREATURES","MOMENTS","WICK","0 / 1","0 / 40","TAPER","WICK","FILAMENT","1 / 1","BONKLE","FILAMENT","OIL","1 / 1"],"bad":[]}
+PASS  844x390 mid save, CREATURES: draw readout: {"shown":3,"open":0,"quads":3,"sceneQuads":3,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0}
+PASS  844x390 mid save, CREATURES: texts: {"n":16,"texts":["LANTERN BOOK 10 / 48","BACK","CREATURES","MOMENTS","WICK","1 / 1","TAPER","WICK","FILAMENT","1 / 1","BONKLE","FILAMENT","OIL","1 / 1"],"bad":[]}
+PASS  844x390 full save, CREATURES: draw readout: {"shown":3,"open":0,"quads":3,"sceneQuads":3,"rigs":0,"rigOnStage":false,"webgl":0,"rigCalls":0}
+PASS  844x390 full save, CREATURES: texts: {"n":16,"texts":["LANTERN BOOK 42 / 48","BACK","CREATURES","MOMENTS","WICK","1 / 1","TAPER","WICK","FILAMENT","1 / 1","BONKLE","FILAMENT","OIL","1 / 1"],"bad":[]}
+PASS  no page errors: []
+ALL PASS

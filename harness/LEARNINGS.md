@@ -7,6 +7,8 @@ Approved by the owner. Agents follow these. Keep under 30 items.
 Agents add here. These are NOT rules until the owner keeps them.
 Format:
 - [date] Mistake: ... | Evidence: harness/evidence/T-xx/... | Suggest: ... | Scope: project or global
+- [2026-12-17] Mistake: an enabler WP (T-67) listed `proves: A-63, A-64`, so the verifier marked a blocker every round and the WP hit the round-5 cap with 0 majors | Evidence: harness/evidence/T-67/round-*-behaviour.md | Suggest: a WP that only makes a check possible says `proves: none (enables A-xx)` | Scope: global
+- [2026-12-17] Mistake: the evidence folder is git-ignored except report, plan and review, so WP logs need `git add -f` | Evidence: .gitignore line 19 | Suggest: the orchestrator adds `-f` for evidence at each commit | Scope: project
 - [2026-10-30] Mistake: three multi-line Bash heredocs failed to parse because the text held an unbalanced apostrophe (owner's, shooter's) | Evidence: harness/evidence/T-01 session log, the `unexpected EOF while looking for matching` errors | Suggest: write any edit script longer than a few lines to the scratchpad with the Write tool and run it with `python -I <file>`; keep heredocs for short, quote-free text | Scope: global
 - [2026-10-30] Mistake: emulator frames came back pure black or the app got ANR-killed while the host had under 1 GB RAM free, a browser tab ran the game loop, and the guest had 4 GB | Evidence: harness/evidence/T-04/match-60s.png (0,0,0), logcat "ANR in com.andr.gme" | Suggest: on this host run `emulator -avd GafferApi36 -no-window -no-audio -no-snapshot -memory 2048 -cores 2 -gpu swiftshader_indirect`, set `wm size 1280x720` + `wm density 213`, close the browser game tab, wait for a non-trivial screencap before tapping, and expect Android's "Viewing full screen" hint after every reinstall (tap Got it at 893,255) | Scope: project
 - [2026-10-30] Mistake: probing a live singleton with `await import('/src/...')` in the dev page returned a fresh module instance after HMR, so the probe lied (camera null) | Evidence: harness/evidence/T-12/state.log vs the first probe | Suggest: expose a `window.__name` debug handle in dev-visible singletons (the hero lab does the same) and read that | Scope: global
@@ -34,3 +36,4 @@ Format:
   (`Get-CimInstance Win32_Process | Where-Object CommandLine -match ...`), confirm zero left, and make
   any phone input driver stop itself when the game is not the focused window. Evidence:
   harness/evidence/T-11/soak-run2/s03.png, T-11 report run 3.
+- [2026-12-19] Mistake: the orchestrator force-added raw dev server logs with local network addresses to the public repo | Evidence: commit 15d79e6 | Suggest: redact private addresses in evidence before each `git add -f` | Scope: global

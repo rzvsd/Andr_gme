@@ -1,0 +1,9 @@
+step taper extent:327 40.2B  step:673 25.4B  lowest:554 21.0B  zoneEdge:544 19.4B  invert:10743 1.0B  post:115 0.4B
+step bonkle step:673 101.0B  extent:327 36.5B  lowest:554 17.9B  max:0 8.8B  zoneEdge:544 5.7B  min:0 2.5B
+step lug step:673 96.1B  lowest:554 15.8B  zoneEdge:544 1.2B  stepBeads:585 0.0B  (anon):1 0.0B  post:115 0.0B
+step fizz step:673 152.7B  extent:327 32.3B  lowest:554 15.5B  post:8 0.0B  (anon):1 0.0B  delete:0 0.0B
+apply taper post:115 0.1B  (anon):8 0.0B  #onMessage:84 0.0B  delete:0 0.0B  run:12 0.0B
+apply bonkle apply:1010 47.7B  set z:11437 0.1B  (anon):1 0.0B  (anon):8 0.0B
+apply lug apply:1010 48.9B  (anon):1 0.0B  Promise:0 0.0B  delete:0 0.0B  wrappedFn:538 0.0B  post:8 0.0B
+apply fizz apply:1010 47.8B  post:115 0.0B  (anon):1 0.0B  delete:0 0.0B  post:8 0.0B  Promise:0 0.0B
+exit 0

@@ -1,0 +1,77 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay recorder[2m > [22mkeeps only the last seconds and finds frames by time
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mgives every pickup weapon a full row (the SNARE is placed, not fired)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mputs each map weapon on its own map as a mirrored pair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mplaces one firework crate on the DEPOT centre line, on a floor and off ladders
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a level shot through the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a vertical bolt from the floor below and not one beside it
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mdoes not let a fast WHISPER step over the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mignores a shot on the wrong floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mkeeps the scene light count after many claims and releases
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mtakes a free light first, then a lower priority, then the same priority with the least time left
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mnever lets a flash take a lamp or flare light, and a stolen handle goes dead
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mfades a light in the last part of its life and frees it at the end
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mgives each map weapon a model, its own fire and the DD bot hints
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot once: vx flips and it is pushed out of the crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot off the outer wall to the wall line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mnever hits the owner with a BOUNCER shot that comes back, then hits the rival behind
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mlets a PUNCH shot pass one crate stack, counted per crate, and stop at the next
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mkeeps a PUNCH shot going for every frame inside the pierced crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PUNCH crate shake at the round reset: base x and the old callback come back
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits with a PLUMB bolt within 0.75 of its x and not at 1
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mfires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PLUMB bolt below the floor and above the top
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter on the floor below with the down bolt, not the owner
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter at point-blank range once per PLUMB shot, not with both bolts
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mevery map has a trigger on the centre line (mirror-fair)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mtrigger boxes sit where the direction doc puts them
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwind-up, effect, cooldown, ready; no restart while busy
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mthe HUD line says who started it, short and plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwet floor makes steps loud only on its level; the bell drops every other sound
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mHUD data per map while on
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22msecret boxes come in mirror pairs; the cuckoo sits on the centre line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma shot finds a box only on its own level, and a rolled chair moves its box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe forklift honks on the third hit and counts again
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe clock gives up on the second ring only
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma hit chair rolls along the bullet and stays inside the walls
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22monly the player's bullets count
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig and the ko tilt in the bot's rows
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig and the ko tilt in the bot's rows
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig and the ko tilt in the bot's rows
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world options[2m > [22mdrives the bot from options.random: another seed gives another log
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m
+[2m   Start at [22m 19:19:33
+[2m   Duration [22m 1.44s[2m (transform 128ms, setup 0ms, collect 623ms, tests 422ms, environment 0ms, prepare 116ms)[22m
+
+exit 0

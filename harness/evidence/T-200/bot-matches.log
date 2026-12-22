@@ -1,0 +1,16 @@
+{"map":"tower","seed":1,"rank":1,"score":"1:3","finished":true,"playSeconds":95,"botJumps":24,"lowestVy":-22,"still":9.9,"pace":10.1,"stillAt":{"botShots":3,"playerHits":2,"x":-31.24,"y":0,"weapon":"base","rival":[-35.05,0],"round":1,"roundT":44.1},"paceAt":{"botShots":3,"playerHits":2,"x":-31.24,"y":0,"weapon":"base","rival":[-35.05,0],"round":1,"roundT":44.1}}
+{"map":"tower","seed":2,"rank":2,"score":"1:3","finished":true,"playSeconds":117,"botJumps":31,"lowestVy":-22,"still":6.8,"pace":6.8,"stillAt":{"botShots":3,"playerHits":2,"x":-24.27,"y":9,"weapon":"base","rival":[-22.3,9],"round":3,"roundT":55.4}}
+{"map":"tower","seed":3,"rank":3,"score":"0:3","finished":true,"playSeconds":94,"botJumps":33,"lowestVy":-18.9,"still":3,"pace":3.5}
+{"map":"tower","seed":4,"rank":4,"score":"0:3","finished":true,"playSeconds":160,"botJumps":51,"lowestVy":-22,"still":1.7,"pace":3.2}
+{"map":"tower","seed":5,"rank":5,"score":"0:3","finished":true,"playSeconds":52,"botJumps":16,"lowestVy":-18.9,"still":2.1,"pace":2.1}
+{"map":"warehouse","seed":1,"rank":1,"score":"2:3","finished":true,"playSeconds":146,"botJumps":47,"lowestVy":-22,"still":8.3,"pace":8.3,"stillAt":{"botShots":2,"playerHits":2,"x":-21.13,"y":4.5,"weapon":"quiet","rival":[-22.1,4.5],"round":4,"roundT":29.9}}
+{"map":"warehouse","seed":2,"rank":2,"score":"2:3","finished":true,"playSeconds":234,"botJumps":101,"lowestVy":-22,"still":4.6,"pace":6}
+{"map":"warehouse","seed":3,"rank":3,"score":"1:3","finished":true,"playSeconds":131,"botJumps":43,"lowestVy":-22,"still":3.7,"pace":3.7}
+{"map":"warehouse","seed":4,"rank":4,"score":"2:3","finished":true,"playSeconds":76,"botJumps":28,"lowestVy":-22,"still":3.1,"pace":3.1}
+{"map":"warehouse","seed":5,"rank":5,"score":"0:3","finished":true,"playSeconds":101,"botJumps":47,"lowestVy":-22,"still":1.9,"pace":2.4}
+{"map":"spire","seed":1,"rank":1,"score":"2:3","finished":true,"playSeconds":180,"botJumps":18,"lowestVy":-22,"still":8.5,"pace":8.5,"stillAt":{"botShots":4,"playerHits":2,"x":17.71,"y":0,"weapon":"base","rival":[21.4,0],"round":5,"roundT":48.3}}
+{"map":"spire","seed":2,"rank":2,"score":"0:3","finished":true,"playSeconds":43,"botJumps":8,"lowestVy":-22,"still":3.3,"pace":3.3}
+{"map":"spire","seed":3,"rank":3,"score":"0:3","finished":true,"playSeconds":50,"botJumps":9,"lowestVy":-22,"still":3.9,"pace":3.9}
+{"map":"spire","seed":4,"rank":4,"score":"0:3","finished":true,"playSeconds":35,"botJumps":6,"lowestVy":-22,"still":3.5,"pace":3.7}
+{"map":"spire","seed":5,"rank":5,"score":"0:3","finished":true,"playSeconds":54,"botJumps":7,"lowestVy":-22,"still":2.2,"pace":2.2}
+matches 15, finished 15, longest still 9.9 s, longest pace 10.1 s, stalls over 10 s: 0, page errors: 0

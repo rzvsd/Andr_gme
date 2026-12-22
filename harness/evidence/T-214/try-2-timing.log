@@ -1,0 +1,15 @@
+PASS  891x411 a tap on REMATCH at 0, 250, 700, 1000, 1250, 1600, 2100 ms: ["versus","versus","versus","versus","versus","versus","versus"]
+PASS  a tap on the card at 700 ms goes to the end: [2000,"game_over"]
+PASS  frame log, reduceFlashing false: ms at which each part ends: {"slideEnd":250,"lightEnd":550,"turnEnd":850,"settleEnd":1000,"onStage":1266.7,"stepEnd":1500}
+PASS  light of the card only rises in the light-up, reduceFlashing false: from, to, largest drop: [0.025,0.062,0.002]
+PASS  the guest never stands over the middle column, reduceFlashing false: frames there: []
+      real ms per frame in the moment, software WebGL: middle 1.3, most 23.3; before it: most 224.6
+PASS  frame log, reduceFlashing true: ms at which each part ends: {"shown":400}
+PASS  light of the card only rises in the fade, reduceFlashing true: from, to, largest drop: [0.004,0.052,0]
+PASS  the guest never stands over the middle column, reduceFlashing true: frames there: []
+      real ms per frame in the moment, software WebGL: middle 1.7, most 65.2; before it: most 1996.4
+PASS  luminance of the 2D canvas, most over the moment (every 4th frame): the glass of the card against REMATCH; the card peak is its text: {"most":{"card":0.837,"glass":0.663,"mean":0.066},"rematch":{"mean":0.631,"p99":0.682,"most":0.682,"least":0.005}}
+PASS  GPU memory after 1 and after 5 Result screens: [{"geometries":8,"textures":1},{"geometries":8,"textures":1}]
+PASS  844x390 a tap on REMATCH at 0, 1250 ms: ["versus","versus"]
+PASS  page errors and warnings: []
+0 failed

@@ -1,9 +1,13 @@
 import { createTowerWorld } from "../tower/towerWorld.js";
 import { WEAPONS } from "../tower/towerData.js";
+import { bufferShot } from "../tower/movement.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
-import { pickRandomPlayerCharacterKey } from "../theme/playerRoster.js";
+import { getCreature } from "../hero/lantern/creatures.js";
+import { wearsGlowUp } from "../hero/lantern/glowups.js";
+import { TELL_MARKS } from "../hero/lantern/voices.js";
+import { pickBotCreature } from "../hero/roster.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -47,8 +51,16 @@ const WEAPON_TIPS = { bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRA
 // Left-handed controls (H-8): the stick and the two buttons swap sides; the pills stay.
 const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
 const STICK_ZONE_X = 330;
+const KEY_PRESS = { Space: "jump", KeyF: "shoot", KeyK: "shoot", Enter: "shoot" };
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
+
+// Dev query: ?fighters=taper,bonkle draws the player and the bot with these lantern creatures. Only the drawing: the
+// result still counts for the fighter of the menu. A missing or unknown id keeps that fighter.
+export function fighterDefs(search, defs) {
+  const ids = new URLSearchParams(search).get("fighters")?.split(",") ?? [];
+  return defs.map((def, i) => getCreature(ids[i]) ?? def);
+}
 
 export class TowerScene {
   constructor() {
@@ -57,8 +69,11 @@ export class TowerScene {
     this.keys = new Set();
     this.pointers = new Map();
     this.touch = { stickX: 0, stickY: 0, jump: false, shoot: false };
-    this.prev = { jump: false, shoot: false };
+    // A press sets its latch; the next tick reads and clears it, so a tap between two ticks is not lost (DDC 5).
+    this.latch = { jump: false, shoot: false };
+    this.shotBuffer = { ticks: 0 };
     this.paused = false;
+    this.alpha = 1; // where the last draw was between two ticks
     this.exitRequested = false;
     this.settings = loadSettings();
     this.setControls(false);
@@ -71,6 +86,7 @@ export class TowerScene {
         return;
       }
       this.keys.add(event.code);
+      if (KEY_PRESS[event.code]) this.latch[KEY_PRESS[event.code]] = true;
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
     };
     this.onKeyUp = (event) => this.keys.delete(event.code);
@@ -93,7 +109,7 @@ export class TowerScene {
     const { hero, hat, palette } = progress.equipped;
     this.playerKey = hero;
     this.playerLook = heroLookId(hero, hat, palette);
-    this.botKey = this.daily ? this.daily.botHero : pickRandomPlayerCharacterKey(this.playerKey);
+    this.botKey = this.daily ? this.daily.botHero : pickBotCreature(this.botRank, this.playerKey);
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
     // Small HUD lines under the round clock: a secret found, a tip. { text, t } with t in seconds left.
     this.secretLine = null;
@@ -116,8 +132,11 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    this.world = createTowerWorld([getHeroDef(this.playerLook), getHeroDef(this.botKey)], (kind, data) => this.onWorldEvent(kind, data), {
+    const menuDefs = [getHeroDef(this.playerLook), getHeroDef(this.botKey)];
+    const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
+    this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
+      glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
       botRank: this.botRank,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
@@ -169,12 +188,18 @@ export class TowerScene {
     if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
     this.world.resetRound(this.round);
     this.world.setLit(true);
-    this.phase = "intro";
+    this.setPhase("intro");
     this.phaseT = INTRO_SECONDS;
     this.roundT = 0;
     this.roundEnded = false;
     this.lastWinner = -1;
     this.playerHitThisRound = false;
+  }
+
+  // A press never carries over into the next phase.
+  setPhase(phase) {
+    this.phase = phase;
+    this.clearPresses();
   }
 
   onWorldEvent(kind, data) {
@@ -190,14 +215,18 @@ export class TowerScene {
       if (data.team === 0) this.stats.lockers += 1;
     }
     else if (kind === "jump" && data.team === 0) bus?.emit("jump", data);
+    else if (kind === "land") { // only a creature has a landing sound; the SPIRE bell covers the rival's
+      if (data.team === 0 || !(this.world.hud().bellT > 0)) bus?.emit("land", data);
+    }
     else if (kind === "ko") {
       bus?.emit("versus:kill", data);
-      this.phase = "ko";
+      this.setPhase("ko");
       this.lastWinner = data.winner;
       this.stats.rounds.push(data.winner === 0);
       if (data.winner === 0 && data.weapon && data.weapon !== "base") this.stats.pickupKos += 1;
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
+      this.world.setWinner(data.winner);
     } else if (kind === "round_end") this.roundEnded = true;
     else if (kind === "pickup" && data.team === 0 && WEAPON_TIPS[data.weapon]) {
       this.onTip({ id: `weapon.${data.weapon}`, line: WEAPON_TIPS[data.weapon] });
@@ -244,6 +273,7 @@ export class TowerScene {
       this.pauseOverlay.update(dt);
       return;
     }
+    this.alpha = 0;
     this.elapsed += dt;
     // The lines run out only while they are drawn (play and ko), so an intro tip or a knockout secret still shows.
     if (this.phase === "play" || this.phase === "ko") {
@@ -258,17 +288,17 @@ export class TowerScene {
     if (this.phase === "intro") {
       this.phaseT -= dt;
       if (this.phaseT <= 0) {
-        this.phase = "play";
+        this.setPhase("play");
         this.world.setLit(false);
       }
     } else if (this.phase === "play") {
       this.roundT += dt;
       if (this.roundT >= this.lightsOnAfter && !this.world.isLit()) this.world.setLit(true);
     }
-    this.world.step(dt, this.readInput(), this.phase !== "intro");
+    this.world.step(dt, this.readInput(dt), this.phase !== "intro");
     if (this.roundEnded) {
       this.roundEnded = false;
-      this.phase = "replay";
+      this.setPhase("replay");
       this.world.startReplay(1.1, Math.max(0, this.lastWinner));
     }
   }
@@ -326,6 +356,7 @@ export class TowerScene {
       lockers: this.stats.lockers,
       cleanRounds: this.stats.cleanRounds,
       flares: this.stats.flares,
+      botHero: this.botKey,
     });
     saveProgress(state);
     const result = {
@@ -342,24 +373,30 @@ export class TowerScene {
     this.keys.clear();
     this.pointers.clear();
     Object.assign(this.touch, { stickX: 0, stickY: 0, jump: false, shoot: false });
+    this.clearPresses();
   }
 
-  readInput() {
-    const { keys, touch, prev } = this;
+  clearPresses() {
+    this.latch.jump = this.latch.shoot = false;
+    this.shotBuffer.ticks = 0;
+    if (this.world?.p1.coyote < 0) this.world.p1.coyote = 0; // a jump that waits for the landing
+  }
+
+  // The input of one tick. It reads and clears the latch, so call it once per tick.
+  readInput(dt) {
+    const { keys, touch, latch } = this;
     const keyX = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0) - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
     const slow = keys.has("ShiftLeft") || keys.has("ShiftRight");
     const stickX = Math.abs(touch.stickX) > 0.25 ? touch.stickX : 0;
-    const jump = keys.has("Space") || touch.jump;
-    const shoot = keys.has("KeyF") || keys.has("KeyK") || keys.has("Enter") || touch.shoot;
     const input = {
       moveX: keyX !== 0 ? keyX * (slow ? 0.5 : 1) : stickX,
       up: keys.has("ArrowUp") || keys.has("KeyW") || touch.stickY < -0.6,
       down: keys.has("ArrowDown") || keys.has("KeyS") || touch.stickY > 0.6,
-      jumpEdge: jump && !prev.jump,
-      shootEdge: shoot && !prev.shoot,
+      jumpEdge: latch.jump,
+      // The world takes dt off the cool-down before it shoots.
+      shootEdge: bufferShot(this.shotBuffer, latch.shoot, this.world.p1.cool - dt <= 0),
     };
-    prev.jump = jump;
-    prev.shoot = shoot;
+    latch.jump = latch.shoot = false;
     return input;
   }
 
@@ -395,7 +432,7 @@ export class TowerScene {
     if (!role) return true;
     this.pointers.set(pointer.id, role);
     if (role === "stick") this.moveStick(p);
-    else this.touch[role] = true;
+    else this.touch[role] = this.latch[role] = true;
     return true;
   }
 
@@ -461,10 +498,13 @@ export class TowerScene {
   }
 
   // ---------- drawing ----------
-  render(ctx) {
+  render(ctx, alpha) {
     const world = this.world;
     if (!world) return;
-    world.render();
+    // In a pause the clock of the loop runs on and the world does not: the picture keeps its place.
+    // The loop clock runs on in a pause, so the first frame after it can come with a smaller alpha and no tick.
+    if (!this.paused) this.alpha = Math.max(this.alpha, alpha);
+    world.render(this.alpha);
     ctx.drawImage(world.canvas, 0, 0, this.width, this.height);
     this.drawHud(ctx);
     if (this.paused) this.pauseOverlay.render(ctx, this.width, this.height, this.settings);
@@ -527,7 +567,10 @@ export class TowerScene {
       ctx.lineWidth = (e.loud ? 2 : 1.2) * scale;
       const r = ((e.loud ? 10 : 4) + e.t * (e.loud ? 46 : 16)) * scale;
       ctx.beginPath();
-      ctx.ellipse(sx, sy, r, e.kind === "step" || e.kind === "land" ? r * 0.35 : r, 0, 0, Math.PI * 2);
+      const onFloor = e.kind === "step" || e.kind === "land";
+      const mark = onFloor && TELL_MARKS[e.who?.def.tellMark];
+      if (mark) mark(ctx, sx, sy, r); // a creature's own shape, with the same ink
+      else ctx.ellipse(sx, sy, r, onFloor ? r * 0.35 : r, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     // The name of a pickup shows with the lights on, or when the player is near it.
@@ -540,7 +583,7 @@ export class TowerScene {
     if (this.phase === "play" && !lit) {
       for (const f of [p1, p2]) {
         if (!f.lit || !f.rig.root.visible) continue;
-        const [sx, sy] = world.toScreen(f.x, f.y + 3.2); // above a pickup name (p.y + 2.2)
+        const [sx, sy] = world.toScreen(f.drawX, f.drawY + 3.2); // above a pickup name (p.y + 2.2)
         pill(sx - 17 * scale, sy - 9 * scale, 34 * scale, 18 * scale, withAlpha(COLORS.bg, 0.7), COLORS.lineStrong);
         label("LIT", sx, sy + 0.5 * scale, textFont(11 * scale, 600), COLORS.text, "center", trackingPx(11) * scale);
       }
@@ -606,7 +649,7 @@ export class TowerScene {
     }
     ctx.fillStyle = COLORS.p1;
     ctx.beginPath();
-    ctx.arc(mx(p1.x), my(p1.y) - 2.5, 3, 0, Math.PI * 2);
+    ctx.arc(mx(p1.drawX), my(p1.drawY) - 2.5, 3, 0, Math.PI * 2);
     ctx.fill();
 
     // Round clock: the time until the lights come on.

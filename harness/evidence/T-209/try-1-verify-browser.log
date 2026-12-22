@@ -1,0 +1,23 @@
+INFO  roster [id, ready, earn]: [["taper",true,"road"],["bonkle",true,"free"],["lug",true,"free"],["fizz",true,"firstWin"],["tuft",false,"secret"],["dottle",false,"road"],["poff",false,"daily"],["glint",false,"variety"]]
+PASS  891x411 30 entries on the pages, the not-ready one is not listed, round to page 1: {"n":30,"later":false,"page":0}
+PASS  891x411 page 1: targets (design px): {"targets":19,"items":12,"pages":3,"minSize":48,"minGap":8,"pair":"tab:hero/tab:hat","overDone":[],"edge":[],"scale":1,"cssMinSize":48,"cssMinGap":8}
+PASS  891x411 page 1: the same in css px of the view: [48,8]
+PASS  891x411 page 2: targets (design px): {"targets":19,"items":12,"pages":3,"minSize":48,"minGap":8,"pair":"tab:hero/tab:hat","overDone":[],"edge":[],"scale":1,"cssMinSize":48,"cssMinGap":8}
+PASS  891x411 page 2: the same in css px of the view: [48,8]
+PASS  891x411 page 3: targets (design px): {"targets":13,"items":6,"pages":3,"minSize":48,"minGap":8,"pair":"tab:hero/tab:hat","overDone":[],"edge":[],"scale":1,"cssMinSize":48,"cssMinGap":8}
+PASS  891x411 page 3: the same in css px of the view: [48,8]
+PASS  891x411 taps at the 4 corners of all items and DONE hit the right target: []
+PASS  891x411 locked text comes from the earn rule: {"taper":["LIGHT IT UP: REACH 40 STARS"],"bonkle":[],"lug":[],"fizz":["LIGHT IT UP: WIN A DUEL"]}
+PASS  891x411 cap and paint are saved and drawn: {"saved":["lug","beanie","coral"],"drawn":["lug~beanie~coral","beanie","coral"],"tabs":["BACK","HEROES","CAPS","COLOURS"]}
+PASS  844x390 30 entries on the pages, the not-ready one is not listed, round to page 1: {"n":30,"later":false,"page":0}
+PASS  844x390 page 1: targets (design px): {"targets":19,"items":12,"pages":3,"minSize":48,"minGap":8,"pair":"tab:hero/tab:hat","overDone":[],"edge":[],"scale":0.9473,"cssMinSize":45.47,"cssMinGap":7.58}
+FAIL  844x390 page 1: the same in css px of the view: [45.47,7.58]
+PASS  844x390 page 2: targets (design px): {"targets":19,"items":12,"pages":3,"minSize":48,"minGap":8,"pair":"tab:hero/tab:hat","overDone":[],"edge":[],"scale":0.9473,"cssMinSize":45.47,"cssMinGap":7.58}
+FAIL  844x390 page 2: the same in css px of the view: [45.47,7.58]
+PASS  844x390 page 3: targets (design px): {"targets":13,"items":6,"pages":3,"minSize":48,"minGap":8,"pair":"tab:hero/tab:hat","overDone":[],"edge":[],"scale":0.9473,"cssMinSize":45.47,"cssMinGap":7.58}
+FAIL  844x390 page 3: the same in css px of the view: [45.47,7.58]
+PASS  844x390 taps at the 4 corners of all items and DONE hit the right target: []
+PASS  844x390 locked text comes from the earn rule: {"taper":["LIGHT IT UP: REACH 40 STARS"],"bonkle":[],"lug":[],"fizz":["LIGHT IT UP: WIN A DUEL"]}
+PASS  844x390 cap and paint are saved and drawn: {"saved":["lug","beanie","coral"],"drawn":["lug~beanie~coral","beanie","coral"],"tabs":["BACK","HEROES","CAPS","COLOURS"]}
+PASS  page errors and warnings: []
+3 failed

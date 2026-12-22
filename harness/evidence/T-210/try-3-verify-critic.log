@@ -1,0 +1,12 @@
+# critic sign-off search, try 3 verify
+harness/evidence/T-210/round-2-behaviour.md
+harness/evidence/T-210/round-2-code.md
+harness/evidence/T-210/round-2-rubric.md
+## who signed (round-2-rubric.md)
+3:Reviewer: visual rubric (gates.md section 2). I did not build this WP. I edited no project file.
+73:- [x] Tuft: pass. It reads as a jar of glow moss. No cap, no stalk, no eyes. Morelull, Bulbasaur and soot sprites
+75:- [x] Lumbit, and the name: pass. A pale curled larva with a lit hooked tail; it is not any larva I know (Caterpie,
+78:- [x] Poff: pass on the renders. Add the Shroomish row (m-2).
+79:- [x] Glint: pass. A cut ice block with one shard on its back and a light line for a face. Not Carbink or Diancie.
+## Shroomish row in code (m-2)
+361:    ["Shroomish (Pokemon)", "no cap and no spotted top", "lilac with violet sacs on the back, not tan and green", "two light dots, no eyes or mouth"],

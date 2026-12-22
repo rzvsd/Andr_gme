@@ -1,3 +1,4 @@
+import { creatureId } from "../hero/roster.js";
 import { load, save } from "../utils/storage.js";
 
 export const PLAYER_CHARACTER_STORAGE_KEY = "selected_character";
@@ -8,8 +9,10 @@ export const PLAYER_CHARACTER_FEET_Y = 46.8;
 export const PLAYER_CHARACTER_FEET_RATIO = PLAYER_CHARACTER_FEET_Y / PLAYER_CHARACTER_FRAME_SIZE;
 
 export const PLAYER_CHARACTER_ROSTER = Object.freeze([
-  // Hero-lab roster (src/hero/characterDef.js). `key` is the hero id the WebGL layer builds.
-  // The colour fields feed the 2D fallback sprite and the menu emblems.
+  // Hero-lab roster (src/hero/characterDef.js). `key` is the old hero id that names the sheet. Saved picks are creature
+  // ids (src/hero/roster.js); every lookup here takes both. The sheets are not in the game build since T-216: only the
+  // old match scene (VersusGameScene, versusAssets.js) draws them, and its tests load it, so they go with that scene
+  // (T-42). The colour fields feed that scene's 2D sprite.
   Object.freeze({
     key: "pudd",
     name: "Pudd",
@@ -101,7 +104,7 @@ export const PLAYER_CHARACTER_ROSTER = Object.freeze([
 ]);
 
 const PLAYER_CHARACTER_MAP = new Map(
-  PLAYER_CHARACTER_ROSTER.map((character, index) => [character.key, { ...character, index }])
+  PLAYER_CHARACTER_ROSTER.map((character, index) => [creatureId(character.key), { ...character, index }])
 );
 
 function buildVariantSprig(character) {
@@ -328,7 +331,7 @@ function encodeSvgDataUrl(svg) {
 }
 
 export function getPlayerCharacterByKey(key = DEFAULT_PLAYER_CHARACTER_KEY) {
-  return PLAYER_CHARACTER_MAP.get(key) ?? PLAYER_CHARACTER_MAP.get(DEFAULT_PLAYER_CHARACTER_KEY);
+  return PLAYER_CHARACTER_MAP.get(creatureId(key)) ?? PLAYER_CHARACTER_MAP.get(creatureId(DEFAULT_PLAYER_CHARACTER_KEY));
 }
 
 export function getPlayerCharacterIndexByKey(key = DEFAULT_PLAYER_CHARACTER_KEY) {
@@ -377,28 +380,30 @@ export function buildPlayerCharacterSheetDataUrl(characterOrKey) {
   return encodeSvgDataUrl(buildPlayerCharacterSheetSvg(characterOrKey));
 }
 
+// Saved picks: an old hero id in storage is read as its creature id, on every load (DDC 8.4).
+const pickId = (key) => creatureId(getPlayerCharacterByKey(key).key);
+
 export function loadSelectedPlayerCharacterKey() {
-  const stored = load(PLAYER_CHARACTER_STORAGE_KEY, DEFAULT_PLAYER_CHARACTER_KEY);
-  return getPlayerCharacterByKey(typeof stored === "string" ? stored : DEFAULT_PLAYER_CHARACTER_KEY).key;
+  return pickId(load(PLAYER_CHARACTER_STORAGE_KEY, DEFAULT_PLAYER_CHARACTER_KEY));
 }
 
 export function saveSelectedPlayerCharacterKey(key) {
-  const selectedKey = getPlayerCharacterByKey(key).key;
+  const selectedKey = pickId(key);
   save(PLAYER_CHARACTER_STORAGE_KEY, selectedKey);
   return selectedKey;
 }
 
 // P2's own pick (VS FRIEND). Without a saved pick, the fighter after P1 so the two differ.
 export function loadSelectedPlayer2CharacterKey(player1Key = loadSelectedPlayerCharacterKey()) {
-  const stored = load(PLAYER2_CHARACTER_STORAGE_KEY, null);
-  if (typeof stored === "string" && PLAYER_CHARACTER_MAP.has(stored)) {
+  const stored = creatureId(load(PLAYER2_CHARACTER_STORAGE_KEY, null));
+  if (PLAYER_CHARACTER_MAP.has(stored)) {
     return stored;
   }
-  return cyclePlayerCharacterKey(player1Key, 1);
+  return pickId(cyclePlayerCharacterKey(player1Key, 1));
 }
 
 export function saveSelectedPlayer2CharacterKey(key) {
-  const selectedKey = getPlayerCharacterByKey(key).key;
+  const selectedKey = pickId(key);
   save(PLAYER2_CHARACTER_STORAGE_KEY, selectedKey);
   return selectedKey;
 }

@@ -1,0 +1,123 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464[39m
+
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2msave version 2[2m > [22m[2mfalls back on garbage and can still record a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mstarts with two free heroes and the tower
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives stars for every match, more for a win and a flawless win
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmoves the bot rank up on a win and down after two losses in a row
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22munlocks road steps in order and never twice
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mreports road progress to the next step
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mnever names a creature that cannot be drawn yet as the next step
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcounts days played without ever resetting them
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mkeeps counting days past the stored history
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mdoes not let yesterday's Daily Duel use up today's try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mpicks three different goals per day, the same on every phone
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcompletes a goal once and pays its stars
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives a new set of goals the next day without any loss
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmakes the same Daily Duel for a date and counts only the first try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mwrites a share card with no personal data
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mequips only unlocked items
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mrepairs a broken save
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mformats local day keys
+ [32m✓[39m tests/progress.test.js[2m > [22mandroid back[2m > [22mpauses a match, leaves sub screens for Home, and minimizes on Home
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22madds empty lists to an old save and repairs garbage
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a secret once: the second find gives the same state
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a tip once
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mhas two secrets per map with the saved ids and short lines
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mcounts the saved secrets of one map for the SECRET n/2 line
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves all six secrets and none twice, in any order
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mkeeps secrets and tips through a match result
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mturns a v1 save into v2 and loses nothing
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero pudd to bonkle
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero chonk to lug
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero ninja to fizz
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero vector to taper
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero original to bonkle
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mkeeps an owned creature whose rule is not met
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mgives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mgives the same save when it loads a second time
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mcleans a v2 save that an older build wrote old ids into
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mcopies the v1 save to the backup once, before the first v2 write
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mkeeps the v1 save when the backup cannot be written, and tries again at the next save
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mwrites no backup for a new player
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mfalls back on garbage and can still record a match
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mcounts wins per creature, flawless wins and the best rank
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mcounts a Daily Duel once a day, and its win
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22madds up the goals done over days
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mremembers each creature the player met, once
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mequips an earned creature only when it can be drawn
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mshows a kindled creature once in the match summary
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mhas the two road creatures at 40 and 80 stars and keeps every other item
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mfinds the road step of a creature by its old id too
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mkeeps the bot of every past Daily Duel at its index
+ [32m✓[39m tests/progress.test.js[2m > [22mpace of new creatures and cards (DDC 7.4)[2m > [22mgives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7, and a new card in each of the first 5 sessions
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mhas the cards of the table, each with one rule, a finish and a prop
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mkeeps the road cards and rank names equal to the road and the bot ranks
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mhas a rule case for every card
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.fizz by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.taper by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.dottle by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.poff by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.glint by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.tuft by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.firstWin by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.flawless by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.wins10 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.wins50 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.wins100 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank2 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank3 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank4 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank5 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank6 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.taper by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.bonkle by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.lug by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.fizz by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.tuft by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.dottle by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.poff by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.glint by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.firstSteps by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.depot by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.capStand by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.spire by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.freshPaint by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.fezNight by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.fullBucket by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.roadsEnd by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.duels1 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.duels7 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.duels30 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.goals10 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.goals50 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.tower.mug by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.tower.chair by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.depot.forklift by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.depot.chicken by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.spire.cuckoo by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.spire.clock by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.tower.all by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.depot.all by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.spire.all by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives the same cards for the same state, and changes nothing in it
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mlets the creature card follow kindled() and nothing else
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives each card its finish; a creature card turns gold at 10 wins and glows at 50
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mhas a full family card (glow) only for a family of two or more
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mreturns the new cards of a match once, with their date
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives a road card with its last step, and only the creature card for a creature step
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives the cards of a secret when it is found, and shows them on the next result
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mholds back the card of a creature that cannot be drawn yet
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives a full v1 save exactly the cards its kept fields prove
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives a v1 save ranks only up to its present bot rank
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mshows the hints of a secret after 5 and 15 matches on its map
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mcounts matches per map: the equipped map, or the map of the Daily Duel
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m110 passed[39m[22m[90m (110)[39m
+[2m   Start at [22m 22:42:04
+[2m   Duration [22m 677ms[2m (transform 105ms, setup 0ms, collect 158ms, tests 69ms, environment 0ms, prepare 121ms)[22m
+
+exit 0

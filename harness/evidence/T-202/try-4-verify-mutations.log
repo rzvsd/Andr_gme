@@ -1,0 +1,90 @@
+== none
+      Tests  31 passed | 19 skipped (50)
+== writesState
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > only reads the state and returns one readout object
+TypeError: Cannot assign to read only property 'ev' of object '#<Object>'
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > asks for dust in the tick of a shot and of a loud landing, and in no other tick
+AssertionError: expected -1 to be greater than 5
+      Tests  2 failed | 29 passed | 19 skipped (50)
+== newObjectStep
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > only reads the state and returns one readout object
+AssertionError: expected { moment: 'run', marks: 'idle', …(7) } to be { moment: 'run', marks: 'idle', …(7) } // Object.is equality
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== newObjectState
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > rigStateOf fills and returns the given object and never writes to the fighter
+AssertionError: expected { x: 3, y: 4.5, vx: -7, vy: 2, …(9) } to be { x: 3, y: 4.5, vx: -7, vy: 2, …(9) } // Object.is equality
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== squashLimit
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > stops the squash at 0.75 and 1.25 when a shot meets a landing or a jump
+AssertionError: expected 0.68 to be 0.75 // Object.is equality
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== squashPersonality
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > keeps the jump, landing and recoil numbers of each personality
+AssertionError: slab land: expected 0.75 to be close to 0.78, received difference is 0.030000000000000027, but expected 0.005
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== koTravel
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > knocks out on the spot (6 px or less), on the floor, with one blink after it settles
+AssertionError: taper: expected 7.35 to be less than or equal to 6
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== noWhiteGap
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > never flashes a light more than 3 times in a second
+AssertionError: taper hits bodyR 5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,150,155,160,165,170,175,180,185,190,195,200,205,210,215,220,225,230,235: expected 12 to be less than or equal to 3
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== noTintGap
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+AssertionError: taper hits11 tint team 0 11,22,33,44,55,66,77,88,99,110,121,132,143,154,165,176,187,198,209,220,231,242,253,264,275,286,297: expected 11 to be greater than or equal to 75
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== whiteWithReduce
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > flares in the shot tick, holds while revealed and fades in 6 ticks
+AssertionError: expected [] to deeply equal [ 5, 6 ]
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+AssertionError: taper hits: expected true to be false // Object.is equality
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > follows the setting when it changes in a match
+AssertionError: expected true to be false // Object.is equality
+      Tests  3 failed | 28 passed | 19 skipped (50)
+== noRamp
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > with reduce: no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+AssertionError: taper ramp 1: expected 1.3 to be close to 1.05, received difference is 0.25, but expected 0.005
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > follows the setting when it changes in a match
+AssertionError: expected 1 to be close to 0.16666666666666666, received difference is 0.8333333333333334, but expected 0.005
+      Tests  2 failed | 29 passed | 19 skipped (50)
+== shapes3
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > uses every joke shape at most twice, and never twice in one kin or body class
+AssertionError: expected [] to have a length of 2 but got +0
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== noRespawnBit
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > a respawn ends a win too: the winner of a round starts the next one at rest
+AssertionError: taper: expected [ 'win', 'wide', 1 ] to deeply equal [ 'idle', 'idle', +0 ]
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== noRecoilDust
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > asks for dust in the tick of a shot and of a loud landing, and in no other tick
+AssertionError: lug: expected [] to deeply equal [ [ 5, 7 ] ]
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== noLandDust
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > asks for dust in the tick of a shot and of a loud landing, and in no other tick
+AssertionError: taper: expected [] to deeply equal [ [ 50, 2 ] ]
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== noHitDir
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > leans the way the world says the shot flies, also when a wall stops the run in the same tick
+AssertionError: taper 1: expected 0.31027927838269387 to be less than -0.03
+      Tests  1 failed | 30 passed | 19 skipped (50)
+== showDrop
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > Bonkle lands the last bounce of its light show: the body never drops more than 0.02 u in a tick at the end
+AssertionError: tick 102: expected 0.05877852522924685 to be less than 0.02
+      Tests  1 failed | 30 passed | 19 skipped (50)

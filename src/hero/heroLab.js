@@ -1,11 +1,37 @@
 import * as THREE from "three";
 import { PUDD, ROSTER } from "./characterDef.js";
-import { HATS, PALETTES, composeDef, wearableLayers } from "./cosmetics.js";
+import { HATS, PALETTES } from "./cosmetics.js";
 import { buildCharacter } from "./buildCharacter.js";
 import { AliveLayer } from "./aliveLayer.js";
 import { TellSystem } from "./tells.js";
 import { playSound } from "./sounds.js";
 import { renderBible } from "./bible.js";
+
+// Equipping an old fighter is a data merge, never new geometry code: body x hat x palette -> one def. Moved here from
+// cosmetics.js in T-216: only the hero lab draws the old fighters.
+// Which layers a body can wear. Flat art (sprite, vector) draws its own clothes.
+function wearableLayers(def) {
+  const flat = Boolean(def.sprite) || def.art === "vectorFighter";
+  return { hat: !flat, palette: !flat };
+}
+
+function composeDef(base, { hat, palette } = {}) {
+  const layers = wearableLayers(base);
+  const hatDef = layers.hat && hat ? HATS[hat] : null;
+  const pal = layers.palette && palette ? PALETTES[palette] : null;
+  if (!hatDef && !pal) return base;
+  const nextPalette = pal
+    ? { ...base.palette, body: pal.body, bodyShade: pal.bodyShade, accent: pal.accent, accentShade: pal.accentShade, glow: pal.glow }
+    : base.palette;
+  return Object.freeze({
+    ...base,
+    palette: nextPalette,
+    shape: hatDef ? { ...base.shape, hat: hatDef.shape } : base.shape,
+    // the bullet is the identity in the dark, so it follows the body color
+    bullet: pal ? { ...base.bullet, color: pal.body } : base.bullet,
+    cosmetics: { hat: hat ?? null, palette: palette ?? null },
+  });
+}
 
 const VIEW_W = 800;
 const VIEW_H = 360;

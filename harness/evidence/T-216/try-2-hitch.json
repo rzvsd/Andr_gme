@@ -1,0 +1,33 @@
+{
+ "note": "headless Chrome, software WebGL, scripted 60 Hz clock, 891x411. i counts frames after a 60-frame warm-up. The input schedule differs a little from the try-1 probe, so the first landing falls at i 0 here (i 47 in try 1). Rows list only frames over 250 ms or with a first program use. enterMs = switchScene into the match (world made, warm-up). Relative numbers only.",
+ "before_fix_tower": {
+  "enterMs": 1199,
+  "slowOrFirstUseFrames": [
+   {
+    "i": 0,
+    "ms": 5405,
+    "worldRender": 5403,
+    "newly": [
+     "I ? count 4 col false vc false MeshToonMaterial"
+    ],
+    "firstUse": [
+     "?|SHADER_TYPE,SHADER_NAME,TOON,USE_INSTANCING,HAS_NORMAL,TOON || ?|SHADER_TYPE,SHADER_NAME,TOON,USE_GRADIENTMAP,OPAQUE,TOON,RE_D,RE_I,SUN_LIGHT_CASCADES"
+    ],
+    "ev": [
+     8,
+     0
+    ],
+    "poolUsed": 1
+   }
+  ]
+ },
+ "after_fix_tower": {
+  "enterMs": 570,
+  "slowOrFirstUseFrames": []
+ },
+ "after_fix_depot": {
+  "enterMs": 475,
+  "slowOrFirstUseFrames": []
+ },
+ "cause": "first draw of the landing dust InstancedMesh (fighterView.js createDust: MeshToonMaterial, gradient map, instanced, no instance colour), hidden until the first landing (EV.land). Its program was compiled at warm-up (renderer.compile) but first drawn here."
+}

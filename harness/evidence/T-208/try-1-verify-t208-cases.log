@@ -1,0 +1,33 @@
+ ✓ tests/versusHeroLayer.test.js > hero layer > maps creature ids, old hero ids and looks to creature defs; an unknown id gives Bonkle
+ ✓ tests/versusHeroLayer.test.js > hero layer > names every creature of the roster, also one that has no def yet
+ ✓ tests/versusHeroLayer.test.js > hero layer > reports unavailable without a DOM and renders nothing
+ ✓ tests/versusHeroLayer.test.js > hero layer > keeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets 581ms
+ ✓ tests/versusHeroLayer.test.js > hero layer > frees a rig on every swap, after the draw that shows the new one, and all of them on clear
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 50 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 60 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 90 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 120 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > steps the motion 60 times a second at 144 frames a second
+ ✓ tests/versusHeroLayer.test.js > hero layer > sets the rim of every actor right before each draw, from the px per unit of that draw
+ ✓ tests/versusHeroLayer.test.js > hero layer > puts the feet at the given screen point, wears the cap and the paint, and dims all of it without drift
+ ✓ tests/versusHeroLayer.test.js > hero layer > plays the win once per rise of the flag, also when it rises in a frame without a tick
+ ✓ tests/versusHeroLayer.test.js > hero layer > snapshot draws the still alone, gives its bitmap, and puts the live picture back
+ ✓ tests/versusHeroLayer.test.js > lantern rig > puts every face light within 0.15 u of the shared muzzle height, and def.face inside the built lights
+ ✓ tests/versusHeroLayer.test.js > lantern rig > dispose fires for every resource the rig owns and never for a shared one
+ ✓ tests/versusHeroLayer.test.js > lantern rig > frees a shared resource when the last rig that uses it goes; with no rig left, at the next build
+ ✓ tests/versusHeroLayer.test.js > lantern rig > keeps hidden parts hidden after setCap and setGlowUp, and ignores setters after dispose
+ ✓ tests/versusHeroLayer.test.js > lantern motion > puts the front hand at the shared muzzle in the shot tick, also right after a turn or in a win
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle standing > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > shared muzzle mid-jump > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > shared muzzle on the landing tick > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > lantern rig in the match > holds a pickup weapon at the shared muzzle anchor and frees its model
+ ✓ tests/towerMaps.test.js > lantern rig in the match > dispose frees what the match owns and no shared resource
+ Test Files  2 passed (2)
+      Tests  307 passed (307)
+   Duration  38.49s (transform 805ms, setup 0ms, collect 2.95s, tests 48.05s, environment 2ms, prepare 382ms)

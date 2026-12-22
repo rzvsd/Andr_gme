@@ -1,0 +1,133 @@
+{
+ "fighters": "taper,bonkle",
+ "menuProgramsBefore": 5,
+ "menuMemoryBefore": {
+  "geometries": 8,
+  "textures": 1
+ },
+ "drawn": [
+  "taper",
+  "bonkle"
+ ],
+ "matchAtStart": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 180,
+  "triangles": 9684,
+  "programs": 13
+ },
+ "rivalHiddenInDark": true,
+ "shotEv": 1,
+ "shooterPixelsInMatch": {
+  "creature": "taper",
+  "facePx": 40,
+  "bodyPx": 1292,
+  "bodyLum": 0.438,
+  "faceLum": 1,
+  "contrastOnBg": 9.41,
+  "faceOverBody": 2.28
+ },
+ "shooter": {
+  "creature": "taper",
+  "contrast": 9.4,
+  "faceOverBody": 2.29,
+  "calls": 10,
+  "tris": 3084,
+  "match": {
+   "light": 1,
+   "white": false,
+   "visible": true,
+   "face": 1.7,
+   "bodyLift": 0.5,
+   "rimPxAtMatch": 2
+  }
+ },
+ "hitEv": 2,
+ "hitPixelsInMatch": {
+  "creature": "bonkle",
+  "facePx": 0,
+  "bodyPx": 1401,
+  "covered": true
+ },
+ "hitFaceSeen": {
+  "ticksAfterHit": 6,
+  "revealLeft": 0.4,
+  "creature": "bonkle",
+  "facePx": 168,
+  "bodyPx": 1788,
+  "bodyLum": 0.453,
+  "faceLum": 1,
+  "contrastOnBg": 9.69,
+  "faceOverBody": 2.21
+ },
+ "hit": {
+  "creature": "bonkle",
+  "contrast": 9.7,
+  "faceOverBody": 2.21,
+  "calls": 7,
+  "tris": 4224,
+  "match": {
+   "light": 1,
+   "white": false,
+   "visible": true,
+   "face": 1.7,
+   "bodyLift": 0.5,
+   "rimPxAtMatch": 2
+  }
+ },
+ "rivalShooterPixelsInMatch": {
+  "creature": "bonkle",
+  "facePx": 87,
+  "bodyPx": 1754,
+  "bodyLum": 0.453,
+  "faceLum": 1,
+  "contrastOnBg": 9.69,
+  "faceOverBody": 2.21
+ },
+ "rivalShooter": {
+  "creature": "bonkle",
+  "contrast": 9.7,
+  "faceOverBody": 2.21,
+  "calls": 7,
+  "tris": 4224,
+  "match": {
+   "light": 1,
+   "white": false,
+   "visible": true,
+   "face": 1.7,
+   "bodyLift": 0.5,
+   "rimPxAtMatch": 2
+  }
+ },
+ "winFrom": [
+  "win",
+  1.6666666666666667
+ ],
+ "winTicks": 98,
+ "loserStillDown": 0.06666666666666765,
+ "nextRound": [
+  "idle",
+  "idle"
+ ],
+ "matchAfterRound1": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 130,
+  "triangles": 8426,
+  "programs": 13
+ },
+ "matchAtEnd": {
+  "pointLights": 5,
+  "poolUsed": 0,
+  "calls": 219,
+  "triangles": 13596,
+  "programs": 13
+ },
+ "sceneAfter": "game_over",
+ "menuProgramsAfter": 5,
+ "menuMemoryAfter": {
+  "geometries": 24,
+  "textures": 3
+ },
+ "pageErrors": []
+}

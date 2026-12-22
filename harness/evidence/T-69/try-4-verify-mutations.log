@@ -1,0 +1,94 @@
+=== mutation none (in memory, no file changed)
+      Tests  141 passed (141)
+=== mutation baseY (in memory, no file changed)
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+AssertionError: expected 5.550000000000001 to be close to 5.65, received difference is 0.09999999999999964, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+AssertionError: expected 5.550000000000001 to be close to 5.65, received difference is 0.09999999999999964, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+AssertionError: expected 7.5 to be close to 7.6, received difference is 0.09999999999999964, but expected 5e-10
+      Tests  6 failed | 135 passed (141)
+=== mutation baseX (in memory, no file changed)
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -29.337500000000002 to be close to -29.2375, received difference is 0.10000000000000142, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -37.3375 to be close to -37.2375, received difference is 0.10000000000000142, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -17.337500000000002 to be close to -17.2375, received difference is 0.10000000000000142, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+AssertionError: expected -29.35 to be close to -29.25, received difference is 0.10000000000000142, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0)
+ FAIL  tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3)
+ FAIL  tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5)
+AssertionError: crate -17, 4.5, rival at 1: expected 3 to be less than 3
+ FAIL  tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0)
+ FAIL  tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3)
+ FAIL  tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5)
+AssertionError: crate -36, 0, rival at 1: expected 3 to be less than 3
+ FAIL  tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 0)
+ FAIL  tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 3)
+ FAIL  tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 5)
+AssertionError: crate -19, 13.5, rival at 1: expected 3 to be less than 3
+ FAIL  tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0.2 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0.4 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0.2 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0.4 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0.2 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0.4 away
+AssertionError: side -1: expected 3 to be less than 3
+ FAIL  tests/towerMaps.test.js > bot at point blank on tower > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ FAIL  tests/towerMaps.test.js > bot at point blank on warehouse > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ FAIL  tests/towerMaps.test.js > bot at point blank on spire > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+AssertionError: expected 3 to be less than 3
+ FAIL  tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.65 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.78 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.8 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.65 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.78 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.8 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.65 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.78 away
+ FAIL  tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.8 away
+AssertionError: expected 4 to be 1 // Object.is equality
+      Tests  36 failed | 105 passed (141)
+=== mutation armsX (in memory, no file changed)
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected -29.15 to be close to -29.25, received difference is 0.10000000000000142, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > fires without a step when the rival stands over its muzzle column
+AssertionError: expected { x: -16.15, y: 1.15 } to deeply equal { x: -16.25, y: 1.15 }
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires
+AssertionError: expected { x: -13.213333333333328, y: 1.15 } to deeply equal { x: -13.313333333333327, y: 1.15 }
+      Tests  5 failed | 136 passed (141)
+=== mutation armsY (in memory, no file changed)
+ FAIL  tests/towerMaps.test.js > shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there
+ FAIL  tests/towerMaps.test.js > shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected 5.550000000000001 to be close to 5.65, received difference is 0.09999999999999964, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there
+AssertionError: expected 7.5 to be close to 7.6, received difference is 0.09999999999999964, but expected 5e-10
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > fires without a step when the rival stands over its muzzle column
+AssertionError: expected { x: -16.25, y: 1.0499999999999998 } to deeply equal { x: -16.25, y: 1.15 }
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires
+AssertionError: expected { x: -13.313333333333327, …(1) } to deeply equal { x: -13.313333333333327, y: 1.15 }
+      Tests  5 failed | 136 passed (141)
+=== mutation colDxFeet (in memory, no file changed)
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > fires without a step when the rival stands over its muzzle column
+AssertionError: expected Set{ -16.9875, …(19) } to deeply equal Set{ -17 }
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires
+AssertionError: expected 0.4300000000000086 to be less than 0.4
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival -0.3 from its feet
+AssertionError: expected 1.0500000000000007 to be less than 0.4
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0 from its feet
+AssertionError: expected 0.75 to be less than 0.4
+ FAIL  tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0.3 from its feet
+AssertionError: expected 0.4499999999999993 to be less than 0.4
+      Tests  5 failed | 136 passed (141)

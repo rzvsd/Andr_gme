@@ -1,0 +1,13 @@
+PASS  891x411 every kind x finish in the card table, lit and unlit, plain drawing state: {"n":20,"bad":[],"odd":[],"seen":{"moment plain":"moment.firstWin","moment gold":"moment.wins10","moment glow":"moment.wins100","road plain":"road.firstSteps","daily plain":"daily.duels1","daily gold":"daily.duels7","daily glow":"daily.duels30","secret plain":"secret.tower.mug","secret gold":"secret.tower.all","creature plain":"creature.taper","creature glow":"creature.bonkle","creature gold":"creature.lug"}}
+PASS  891x411 the same cards unlit: {"n":27,"bad":[],"odd":[]}
+PASS  891x411 grid with reduceFlashing on equals off: most pixel difference: 0
+PASS  891x411 opened daily PLAIN, GOLD, GLOW detail side, reduceFlashing on: {"n":9,"bad":[],"odd":[]}
+PASS  891x411 arch: pixels outside the arch corners are page, inside the arch are card (88 px card, 2 x): {"same":true,"top":"216,201,163","left":"216,201,163","right":"216,201,163","bottom":"216,201,163"}
+PASS  891x411 real bitmaps alive while 40 different card states open at 264 px, both sides (counted outside the cache): {"ready":40,"peakMB":23.91,"peakStills":20,"end":17,"aliveAfterClear":0}
+PASS  844x390 every kind x finish in the card table, lit and unlit, plain drawing state: {"n":20,"bad":[],"odd":[],"seen":{"moment plain":"moment.firstWin","moment gold":"moment.wins10","moment glow":"moment.wins100","road plain":"road.firstSteps","daily plain":"daily.duels1","daily gold":"daily.duels7","daily glow":"daily.duels30","secret plain":"secret.tower.mug","secret gold":"secret.tower.all","creature plain":"creature.taper","creature glow":"creature.bonkle","creature gold":"creature.lug"}}
+PASS  844x390 the same cards unlit: {"n":27,"bad":[],"odd":[]}
+PASS  844x390 grid with reduceFlashing on equals off: most pixel difference: 0
+PASS  844x390 opened daily PLAIN, GOLD, GLOW detail side, reduceFlashing on: {"n":9,"bad":[],"odd":[]}
+PASS  844x390 arch: pixels outside the arch corners are page, inside the arch are card (88 px card, 2 x): {"same":true,"top":"216,201,163","left":"216,201,163","right":"216,201,163","bottom":"216,201,163"}
+PASS  page errors and warnings: 0 []
+0 failed

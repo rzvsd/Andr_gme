@@ -1,0 +1,51 @@
+creature.taper | by wins | 40 | - | TAPER | REACH 40 STARS | - | 
+creature.bonkle | by wins | 1 | - | BONKLE | YOURS FROM THE START | - | 
+creature.lug | by wins | 1 | - | LUG | YOURS FROM THE START | - | 
+creature.fizz | by wins | 1 | - | FIZZ | WIN A DUEL | - | 
+creature.tuft | by wins | 1 | - | TUFT | FIND A SECRET IN DEPOT | LOOK ON THE GROUND FLOOR / SHOOT ONE FORKLIFT 3 TIMES IN A ROUND | (no def yet)
+creature.dottle | by wins | 80 | - | DOTTLE | REACH 80 STARS | - | (no def yet)
+creature.poff | by wins | 3 | - | POFF | WIN 3 DAILY DUELS | - | (no def yet)
+creature.glint | by wins | 3 | - | GLINT | WIN WITH 3 CREATURES | - | (no def yet)
+moment.firstWin | plain | 1 | cup | FIRST WIN | WIN A DUEL | - | 
+moment.flawless | plain | 1 | cup | FLAWLESS | WIN A DUEL 3-0 | - | 
+moment.wins10 | gold | 10 | cup | 10 WINS | WIN 10 DUELS | - | 
+moment.wins50 | gold | 50 | cup | 50 WINS | WIN 50 DUELS | - | 
+moment.wins100 | glow | 100 | cup | 100 WINS | WIN 100 DUELS | - | 
+moment.rank2 | plain | 1 | lamp | SCOUT | REACH BOT RANK SCOUT | - | 
+moment.rank3 | plain | 2 | lamp | HUNTER | REACH BOT RANK HUNTER | - | 
+moment.rank4 | gold | 3 | lamp | STALKER | REACH BOT RANK STALKER | - | 
+moment.rank5 | gold | 4 | lamp | SHADOW | REACH BOT RANK SHADOW | - | 
+moment.rank6 | glow | 5 | lamp | LEGEND | REACH BOT RANK LEGEND | - | 
+moment.glowup.taper | gold | 10 | lamp | TAPER GLOW-UP | WIN 10 DUELS WITH TAPER | - | 
+moment.glowup.bonkle | gold | 10 | lamp | BONKLE GLOW-UP | WIN 10 DUELS WITH BONKLE | - | 
+moment.glowup.lug | gold | 10 | lamp | LUG GLOW-UP | WIN 10 DUELS WITH LUG | - | 
+moment.glowup.fizz | gold | 10 | lamp | FIZZ GLOW-UP | WIN 10 DUELS WITH FIZZ | - | 
+moment.glowup.tuft | gold | 10 | lamp | TUFT GLOW-UP | WIN 10 DUELS WITH TUFT | - | (no def yet)
+moment.glowup.dottle | gold | 10 | lamp | DOTTLE GLOW-UP | WIN 10 DUELS WITH DOTTLE | - | (no def yet)
+moment.glowup.poff | gold | 10 | lamp | POFF GLOW-UP | WIN 10 DUELS WITH POFF | - | (no def yet)
+moment.glowup.glint | gold | 10 | lamp | GLINT GLOW-UP | WIN 10 DUELS WITH GLINT | - | (no def yet)
+road.firstSteps | plain | 9 | cap | FIRST STEPS | REACH 9 STARS | - | 
+road.depot | plain | 15 | crate | DEPOT | REACH 15 STARS | - | 
+road.capStand | plain | 30 | cap | CAP STAND | REACH 30 STARS | - | 
+road.spire | plain | 52 | bell | SPIRE | REACH 52 STARS | - | 
+road.freshPaint | plain | 96 | paint | FRESH PAINT | REACH 96 STARS | - | 
+road.fezNight | plain | 134 | cap | FEZ NIGHT | REACH 134 STARS | - | 
+road.fullBucket | plain | 180 | cap | FULL BUCKET | REACH 180 STARS | - | 
+road.roadsEnd | plain | 240 | lamp | ROAD END | REACH 240 STARS | - | 
+daily.duels1 | plain | 1 | lamp | DAILY DUEL | PLAY A DAILY DUEL | - | 
+daily.duels7 | gold | 7 | lamp | 7 DAILIES | PLAY 7 DAILY DUELS | - | 
+daily.duels30 | glow | 30 | lamp | 30 DAILIES | PLAY 30 DAILY DUELS | - | 
+daily.goals10 | plain | 10 | cup | 10 GOALS | FINISH 10 DAILY GOALS | - | 
+daily.goals50 | gold | 50 | cup | 50 GOALS | FINISH 50 DAILY GOALS | - | 
+secret.tower.mug | plain | 1 | mug | NIGHT MUG | FIND NIGHT MUG IN TOWER | LOOK ON THE TOP FLOOR / SHOOT THE MUG ON THE TOP FLOOR | 
+secret.tower.chair | plain | 1 | chair | CHAIR RIDE | FIND CHAIR RIDE IN TOWER | LOOK ON THE GROUND FLOOR / SHOOT A CHAIR ON THE GROUND FLOOR | 
+secret.tower.all | gold | 2 | lamp | TOWER SECRETS | FIND BOTH SECRETS IN TOWER | - | 
+secret.depot.forklift | plain | 1 | forklift | BIG HONK | FIND BIG HONK IN DEPOT | LOOK ON THE GROUND FLOOR / SHOOT ONE FORKLIFT 3 TIMES IN A ROUND | 
+secret.depot.chicken | plain | 1 | chicken | RUBBER CHICKEN | FIND RUBBER CHICKEN IN DEPOT | LOOK TWO FLOORS UP / SHOOT THE PALLETS TWO FLOORS UP | 
+secret.depot.all | gold | 2 | lamp | DEPOT SECRETS | FIND BOTH SECRETS IN DEPOT | - | 
+secret.spire.cuckoo | plain | 1 | cuckoo | CUCKOO | FIND CUCKOO IN SPIRE | LOOK AT THE BIG CLOCK / SHOOT THE CLOCK, ONE FLOOR UNDER THE TOP | 
+secret.spire.clock | plain | 1 | clock | TIRED CLOCK | FIND TIRED CLOCK IN SPIRE | IT GETS TIRED OF THE BELL / RING THE BELL TWICE IN ONE MATCH | 
+secret.spire.all | gold | 2 | lamp | SPIRE SECRETS | FIND BOTH SECRETS IN SPIRE | - | 
+
+cards in the table: 48
+full v1 save (30 cards): creature.bonkle, creature.lug, creature.taper, creature.fizz, moment.firstWin, moment.wins10, moment.wins50, moment.wins100, moment.rank2, moment.rank3, moment.rank4, moment.rank5, moment.rank6, road.firstSteps, road.depot, road.capStand, road.spire, road.freshPaint, road.fezNight, road.fullBucket, road.roadsEnd, secret.tower.mug, secret.tower.chair, secret.tower.all, secret.depot.forklift, secret.depot.chicken, secret.depot.all, secret.spire.cuckoo, secret.spire.clock, secret.spire.all

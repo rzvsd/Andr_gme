@@ -1,0 +1,45 @@
+# independent copy lint (DDC P13 list) over src/: rg -n -i -w, every raw hit
+src/utils\storage.js:30:  } catch (error) {
+src/utils\storage.js:45:  } catch (error) {
+src/utils\storage.js:56:  } catch (error) {
+src/audio\synthAudio.js:92:    } catch {
+src/audio\MusicManager.js:92:      } catch {
+src/audio\MusicManager.js:156:    } catch {
+src/audio\MusicManager.js:171:      } catch {
+src/audio\MusicManager.js:179:      } catch {
+src/audio\MusicManager.js:218:      } catch {
+src/audio\MusicManager.js:270:    } catch {
+src/audio\audioUtils.js:37:    } catch {
+src/audio\audioUtils.js:46:      promise.then(() => finish(true)).catch(() => finish(false));
+src/audio\audioUtils.js:50:  } catch {
+src/audio\audioUtils.js:73:  } catch {
+src/audio\audioUtils.js:83:      if (result && typeof result.catch === "function") {
+src/audio\audioUtils.js:84:        result.catch(() => {});
+src/audio\audioUtils.js:86:    } catch {
+src/audio\AudioManager.js:145:      } catch {
+src/audio\AudioManager.js:192:    } catch {
+src/audio\AudioManager.js:227:      } catch {
+src/audio\AudioManager.js:244:    } catch {
+src/core\Game.js:92:      if (maybePromise && typeof maybePromise.catch === "function") {
+src/core\Game.js:93:        maybePromise.catch((error) => {
+src/core\Game.js:204:    // M5: cap catch-up steps — slow frames drop time instead of spiralling (max 5 x 16.6ms).
+src/core\Game.js:209:      } catch (error) {
+src/core\Game.js:223:    } catch (error) {
+src/core\Game.js:243:    } catch {
+src/core\Game.js:249:    } catch {
+src/core\EventBus.js:36:      } catch (error) {
+src/core\EventBus.js:66:        } catch (nestedError) {
+src/scenes\versus\versusHeroLayer.js:40:const MAX_FRAME = 0.1; // seconds one frame can catch up
+src/scenes\versus\versusHeroLayer.js:117:    } catch {
+src/scenes\versus\versusHeroLayer.js:232:    } catch (error) {
+src/ui\lanternCard.js:183:    } catch (error) {
+src/scenes\versus\versusAssets.js:87:    } catch (error) {
+src/rendering\SpriteSheet.js:100:      } catch (error) {
+src/rendering\SpriteSheet.js:230:      } catch (_error) {
+src/platform\share.js:22:  } catch {
+src/platform\back.js:26:  } catch {
+src/scenes\scenePointerUtils.js:54:      } catch (error) {
+src/hero\lantern\motion.js:767:      if (!s.lit) s.sinceRise = 0; // a rise also starts a new hold when it catches a fade
+src/hero\options\directions.js:333:  winText: "catches a fly with its tongue", koText: "bounces once, lands on its back, legs kick",
+# 'type' as a creature category
+# end

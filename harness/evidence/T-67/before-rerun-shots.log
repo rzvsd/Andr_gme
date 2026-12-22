@@ -1,0 +1,86 @@
+{
+ "log": [
+  {
+   "shot": "before-rerun-tower-lit.png",
+   "changedPixels": 0,
+   "comparedWith": "before-tower-lit.png"
+  },
+  {
+   "shot": "before-rerun-tower-dark.png",
+   "changedPixels": 0,
+   "comparedWith": "before-tower-dark.png"
+  },
+  {
+   "map": "tower",
+   "lit": {
+    "pointLights": 5,
+    "poolUsed": 0,
+    "calls": 180,
+    "triangles": 13520,
+    "programs": 10
+   },
+   "dark": {
+    "pointLights": 5,
+    "poolUsed": 0,
+    "calls": 180,
+    "triangles": 12592,
+    "programs": 10
+   }
+  },
+  {
+   "shot": "before-rerun-warehouse-lit.png",
+   "changedPixels": 0,
+   "comparedWith": "before-warehouse-lit.png"
+  },
+  {
+   "shot": "before-rerun-warehouse-dark.png",
+   "changedPixels": 0,
+   "comparedWith": "before-warehouse-dark.png"
+  },
+  {
+   "map": "warehouse",
+   "lit": {
+    "pointLights": 5,
+    "poolUsed": 0,
+    "calls": 158,
+    "triangles": 12894,
+    "programs": 10
+   },
+   "dark": {
+    "pointLights": 5,
+    "poolUsed": 0,
+    "calls": 158,
+    "triangles": 11966,
+    "programs": 10
+   }
+  },
+  {
+   "shot": "before-rerun-spire-lit.png",
+   "changedPixels": 0,
+   "comparedWith": "before-spire-lit.png"
+  },
+  {
+   "shot": "before-rerun-spire-dark.png",
+   "changedPixels": 0,
+   "comparedWith": "before-spire-dark.png"
+  },
+  {
+   "map": "spire",
+   "lit": {
+    "pointLights": 5,
+    "poolUsed": 0,
+    "calls": 283,
+    "triangles": 22520,
+    "programs": 9
+   },
+   "dark": {
+    "pointLights": 5,
+    "poolUsed": 0,
+    "calls": 271,
+    "triangles": 13080,
+    "programs": 9
+   }
+  }
+ ],
+ "pageErrors": []
+}

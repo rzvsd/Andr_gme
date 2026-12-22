@@ -417,6 +417,325 @@ Brief: `harness/design/come-back-loop.md`. Checks A-47 to A-54 in `PRD.md`. Each
 - proves: A-54
 - check: `npm run build`; Android build on the owner PC (`./gradlew bundleRelease` needs the owner's key); store text and screenshots in `docs/STORE.md`.
 
+# Phase C-R: characters, research (swarm, planned 2026-12-11)
+
+Checks A-60 to A-65 in `PRD.md`. Research tasks change no code and write one file each in `harness/research/`.
+A research task is `done` when the verifier finds its file with the listed content.
+
+## T-60 Audit of the present fighters
+- status: done (2026-12-11)
+- depends: none
+- owns: `harness/research/audit-characters.md`
+- proves: A-60
+- risk: low
+- check: the file lists, with file:line: the five fighters and their data, the rig and its parts, every motion and its numbers, tells, sounds, cosmetics and Locker, how the tower match draws and moves a fighter (speed, jump, gravity, input to motion delay), cost per fighter (draw calls, triangles), what looks or feels weak and why, the tests that must keep passing.
+
+## T-61 Reference sweep (at least 10 games or sites)
+- status: done (2026-12-11)
+- depends: none
+- owns: `harness/research/browse-reference-sites.md`
+- proves: A-60
+- risk: low
+- check: at least 10 references seen in a real browser, at least 4 of them phone action games with small characters; per reference: look, best ideas, port verdict for this rig; a ranked top 10 to 15 and a "not doing, and why" list; sources cited.
+
+## T-62 What makes a fighter wanted (players of 10 to 16)
+- status: done (2026-12-11)
+- depends: none
+- owns: `harness/research/character-appeal.md`
+- proves: A-60
+- risk: low
+- check: shape language, silhouette at 48 px, faces, colour on black, personality through motion, cast variety, cosmetics that players value; ends in a list of rules a reviewer can test; sources cited, unverified claims marked.
+
+## T-63 Movement feel in numbers
+- status: done (2026-12-11)
+- depends: none
+- owns: `harness/research/movement-feel.md`
+- proves: A-60
+- risk: low
+- check: numbers from known platform and arena games and from talks or articles (acceleration, top speed, jump height and time, gravity up and down, coyote time, jump buffer, squash and stretch, anticipation and recoil, hit stop, screen shake), next to the present numbers of this game, with a proposal per number; sources cited.
+
+## T-64 What the phone can draw
+- status: done (2026-12-11)
+- depends: none
+- owns: `harness/research/webview-character-playbook.md`
+- proves: A-60
+- risk: low
+- check: three.js r186 in an Android WebView: budget per fighter (draw calls, triangles, materials), procedural rig against skinned mesh against 2D canvas, outline and glow methods, 120 Hz timing, each idea tagged `[now]` or `[needs change]`; sources cited.
+
+# Phase C-D: characters, direction (swarm)
+
+## T-65 Character directions and the owner's pick
+- status: done (2026-12-16, owner picked Lantern Folk)
+- depends: T-60, T-61, T-62, T-63, T-64
+- owns: `harness/design/character-directions.md`, `character-options.html`, `src/hero/options/`
+- proves: A-61
+- risk: medium
+- check: at least 3 directions with at least 3 fighters each run on the real rig in a dev page (not in the game build); every listed motion plays; shown at 48 px and large, dark and lit; three critics read the draft before the page is shown; the owner's pick is written in `Decisions`.
+
+## T-66 Direction doc for the chosen cast
+- status: done (2026-12-17, v2 after 69 critic points: 64 adopted, 5 partly, 0 rejected; every blocker resolved)
+- depends: T-65
+- owns: `harness/DESIGN-DIRECTION-CHARACTERS.md`
+- proves: A-62
+- risk: medium
+- check: the doc has the headings of the swarm design step that fit a character cast (principles, tokens per fighter, motion system, per-fighter plan, review rubric, decisions log, critique log) and the build plan as WP tasks in this file.
+
+# Phase C-1: characters, foundation
+
+Plan v2 (after 69 critic points). Every WP follows `harness/DESIGN-DIRECTION-CHARACTERS.md` v2 (cited DDC, with section
+numbers) and runs `npm test` and `npm run build`. No new test files (DDC D-13): extend the named test files. "Shared
+file, small edit" = a file other threads built (merged into `main_2`): change only what the WP needs and list the
+changed line ranges in the evidence. A WP that touches `src/tower/towerWorld.js` first merges `main_2`. Evidence goes
+to `harness/evidence/<own id>/`.
+Waves (by depends, disjoint `owns` inside a wave): 1 = T-67, T-68; 2 = T-69, T-202, T-207; 3 = T-200, T-212;
+4 = T-201; 5 = T-203; 6 = T-204, T-208; 7 = T-205, T-209; 8 = T-206, T-213; 9 = T-210, T-214; 10 = T-211; 11 = T-215;
+12 = T-216. Card data (T-212) runs early because it is pure; the card render comes before the book because the
+creature card is the book's shelf entry (DDC P-16).
+
+## T-67 Move the fighter code to fighterView.js (no change of behaviour); test options
+- status: done (2026-12-17; run wf_a4b429a7-6e9 ended at the round cap only on the `proves` row, because A-63/A-64 need later WPs; 0 majors; orchestrator accepted it as an enabler)
+- depends: T-66
+- owns: `src/tower/towerWorld.js` (shared file, small edit), `src/tower/fighterView.js` (new), `tests/towerMaps.test.js`
+- proves: A-63, A-64 (makes their checks possible)
+- risk: medium (the hottest file of the match; replay and visibility must not change)
+- deliverables: DDC 8.1 item 1: fighter build, drive, visibility, replay apply and dispose move to `fighterView.js`; `createTowerWorld` takes `options.makeRenderer` and `options.random` (default `Math.random`; the bot uses it); no other change.
+- check: `npm test` with new cases: a world made with a stub renderer and a seed runs a scripted 10 s input twice and gives the same state log both times; the scene light count is unchanged. `npm run build`. Browser: lit and dark screenshots per map at 844x390 before and after (same look), in `harness/evidence/T-67/`.
+
+## T-68 Lantern rig in game code (builder, defs, rules, measure method)
+- status: done (2026-12-17; run wf_a4b429a7-6e9 clean in round 2)
+- depends: T-66
+- owns: `src/hero/lantern/buildLantern.js`, `src/hero/lantern/creatures.js`, `src/hero/lantern/rules.js` (all new), `src/theme/tokens.js` (shared file, small edit: `KIN` tints), `tests/versusHeroLayer.test.js`, `tests/tokens.test.js`
+- proves: A-63
+- risk: medium (geometry must build in Node without WebGL)
+- deliverables: DDC 3.1 rig contract with roles, refcounted geometry cache, per-rig materials, `userData.shared`, `setRimPx`, `stats`, `dispose`; the four starter defs in the template schema (DDC 6.7) with Bonkle in place of Bulb; `RULES` and the measure method of DDC 2.2; `KIN` tokens of DDC 7.3.
+- check: `npm test` with new cases: each starter builds; `stats()` 16 calls or less, 6,000 triangles or less; face y within 0.15 of 1.15; dispose listeners fire for every owned resource and for no shared one; two Bonkles: `setReveal(1)` on one leaves the other's emissive at 0; the uniqueness key holds; kin tints pass the delta E and contrast rules (DDC 2.1). `npm run build`. Measured values of DDC 2.1 rows with the 2.2 method in `harness/evidence/T-68/measures.json`.
+
+## T-69 Shared muzzle
+- status: done (2026-12-19; run wf_4abfed56-8bf clean in round 4; 380 tests, build pass)
+- depends: T-67
+- owns: `src/tower/fighterView.js` (after T-67), `src/tower/towerWorld.js` (shared file, small edit), `project overview/BUGS.md`, `tests/towerMaps.test.js`
+- proves: part of A-63, A-64 (this WP's check only; the A rows close in T-216)
+- risk: low
+- handoff from T-67: log the old bug in BUGS.md: in a replay, `alive.update` (src/hero/aliveLayer.js:108) overwrites the knockout tilt that `applyReplayRow` sets, so the replayed loser does not tip over. Fix it here or in T-204.
+- deliverables: DDC 8.1 item 2: `MUZZLE` for bullet, flash, `ARMS[...].fire` start and the bot's PLUMB column check; BUGS.md entries for the legacy hand gap and the known match allocations (DDC 8.1 item 9).
+- check: `npm test` with new cases through the seeded world: the start point `ARMS.plumb.fire` receives and every base bullet start are feet + 1.15 and x + facing x 0.75, standing, mid-jump and on the landing tick; the bot's `colDx` uses the constant. `npm run build`. Screenshot per hero firing in `harness/evidence/T-69/`.
+
+## T-200 Movement numbers (A-64)
+- status: done (2026-12-19; run wf_5b733b77-d44 clean in round 1; the orchestrator applied the proved minors; 497 tests, build pass)
+- depends: T-69
+- owns: `src/tower/movement.js` (new, pure), `src/tower/towerWorld.js` (shared file, small edit: call `stepMove`, bot jump point), `tests/towerMaps.test.js`
+- proves: part of A-64 (this WP's check only; the A rows close in T-216)
+- risk: high (fall gravity changes reach; bot paths)
+- handoff: BUG-046 (the bot shoots into a crate between it and a still rival): fix it with the bot jump point if the edit stays small.
+- deliverables: DDC 5 rows except the latch and buffers: accel 70, decel 90, turn 110, air 45, fall gravity 42, max fall 22, edge help 0.35, coyote 5 ticks; the bot jumps on its last tick on the floor (DDC A-9).
+- check: `npm test`: one pure case per DDC 5 row within its tolerance; the crossable gap set per map is the same as today, with reach derived from the constants (no hard-coded `JUMP_GAP`). Browser, seeded dev query: 5 bot matches per map, no stall over 10 s, log in `harness/evidence/T-200/`. `npm run build`.
+
+## T-201 Press latch and buffers
+- status: done (2026-12-20; run wf_fd55b979-9b1 clean in round 1; the orchestrator fixed the waiting jump at a pause; 514 tests, build pass)
+- depends: T-200
+- owns: `src/scenes/TowerScene.js` (shared file, small edit: latch, cleared in `resetInput` and on every phase change), `src/tower/movement.js` (after T-200: jump and shoot buffers), `tests/towerMaps.test.js`
+- proves: part of A-64 (this WP's check only; the A rows close in T-216)
+- risk: medium
+- handoff: put the jump and shoot buffers beside `stepMove` (it takes `{ moveX, jumpEdge }`, returns `{ jumped, landVy }`; the coyote counter is `f.coyote`).
+- deliverables: DDC 5: press latch, jump buffer 6 ticks, shoot buffer 6 ticks.
+- check: `npm test`: pointer down and up between two ticks at 60 Hz and 120 Hz frame schedules give one jump; a tap during the replay does not jump at the round start; buffer cases of DDC 5. `npm run build`.
+
+# Phase C-2: characters, motion and feel
+
+## T-202 Lantern motion: personalities, moments, faces, quirks, rigStateOf
+- status: done (2026-12-19; run wf_4abfed56-8bf clean in round 4; DDC A-7, A-8)
+- depends: T-68
+- owns: `src/hero/lantern/motion.js`, `src/hero/lantern/rigState.js` (both new), `tests/versusHeroLayer.test.js` (after T-68)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium
+- deliverables: DDC 4.1 to 4.4: four personalities, eight moments, 3 face states, idle quirks, the starters' jokes with the shape table, reveal timing, flashing and reduceFlashing rows, `rigStateOf(f, out)`; no page physics, no allocation in `step`.
+- check: `npm test`: motion never writes to a frozen state; `step` and `rigStateOf` return the same object each call; squash limits per personality; knockout travel 6 px or less; no light term changes over 50 % more than 3 times per second; with `reduce: true` no white flag and the shot flare rises by a fixed step per tick to 1.3 x; at most 2 creatures per joke shape. `npm run build`.
+
+## T-203 The match drives the lantern rig (legacy path kept)
+- status: done (2026-12-20; run wf_cc9a6ee2-01f clean in round 1; minors applied by the orchestrator)
+- depends: T-201, T-202
+- owns: `src/tower/fighterView.js` (after T-69), `src/tower/towerWorld.js` (shared file, small edit: `ev` clear at the top of `step()`, `setWinner`, dispose skip), `src/scenes/TowerScene.js` (shared file, small edit: dev query `?fighters=`, `setWinner` call), `tests/towerMaps.test.js`
+- proves: part of A-63, A-65 (this WP's check only; the A rows close in T-216)
+- risk: high
+- handoff: set `hitDir` in `hit(g, dir)` (DDC A-8); set the respawn bit for both fighters at a new round, after `resetRound`, or the winner keeps its win pose; check Bonkle's face in a lit room.
+- handoff: `stepMove` can return `jumped` and `landVy` on the same tick, and the lantern motion reads `EV.land` first: on a tick with `jumped` set `EV.jump` and leave out `EV.land`, but keep the landing sound.
+- deliverables: DDC 8.1 items 3, 4, 6, 7: lantern path in `fighterView.js`, `ev` rule, win 1.6 s or less during the knockout, body emissive lift, team rim and band with `setRimPx`, shared resources skipped on dispose, event payloads name the creature (`voice`).
+- check: `npm test` (seeded world, stub renderer): a bullet hit in tick N sets `ev & 2` in tick N; lantern and old fighters give the same gameplay states for the same input and seed; the scene light count is the same. Browser with `?fighters=taper,bonkle`: reveal screenshots with the DDC 2.2 readout (body 7 : 1 or more, face 1.5 x) and, after a match, the menu `renderer.info.programs.length` unchanged; in `harness/evidence/T-203/`. `npm run build`.
+
+## T-204 Replay with moments
+- status: done (2026-12-20; run wf_04f68275-b37 clean in round 1; minors applied by the orchestrator, incl. cap and paint in the match)
+- depends: T-203
+- owns: `src/tower/towerReplay.js` (shared file, small edit), `src/tower/fighterView.js` (after T-203), `src/tower/towerWorld.js` (shared file, small edit), `tests/towerMaps.test.js`
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium
+- handoff: `applyFrame` passes the slowed dt, so the replay motion runs at 0.7 speed per recorded frame: pass the recorded `frame.dt`. Rows need `ev`, `reveal`, `hitDir`, `climbing`. Fix the replay knockout tilt of old fighters (T-67 handoff) if it is still open. Decision: the winning bot gets empty input during the knockout, so that its win shows.
+- deliverables: DDC 8.1 item 5: ring-buffer recorder with `Float32Array` rows and `ev`; replay motion steps once per recorded frame; alpha between frames; motion reset at `startReplay`; legacy rows keep `tilt`.
+- check: `npm test`: recorder `push` allocates nothing after warm-up (same buffers); replay rows carry the bits; a recorded shot replays the recoil once. `npm run build`. Replay screenshots of a shot and a knockout in `harness/evidence/T-204/`.
+
+## T-205 Draw between ticks (60 Hz and 120 Hz)
+- status: done (2026-12-20; runs wf_524d5201-8b3 and wf_fcbd58b9-e87, clean; the orchestrator fixed the step back after a pause; 590 tests, build pass)
+- depends: T-204
+- owns: `src/scenes/TowerScene.js` (shared file, small edit), `src/tower/towerWorld.js` (shared file, small edit), `src/tower/fighterView.js` (after T-204), `src/tower/towerReplay.js` (shot id only), `tests/towerMaps.test.js`
+- proves: part of A-64 (this WP's check only; the A rows close in T-216)
+- risk: medium
+- handoff: in the replay only the lantern creature blends between frames. Bullets, the camera and old fighters step per frame: use `replay.index`, `replay.end` and `alpha` in `replayStep`. Shots have no id in a recorded frame, so blending them needs one (add `src/tower/towerReplay.js` to owns).
+- deliverables: DDC 4.5: `render(ctx, alpha)` and `world.render(alpha)`; `prev` and `cur` for fighters, bullets, pool lights that follow meshes, `selfLight` and the camera; `toScreen()` uses the drawn camera; replay interpolation.
+- check: `npm test`: interpolation cases (alpha 0, 0.5, 1). Browser frame log at a 120 Hz schedule: camera x, one bullet x and one fighter x change every frame; frame time within 1.1 x of before; in `harness/evidence/T-205/`. `npm run build`.
+
+## T-206 The four starters finished: voices, tells, proof renders
+- status: done (2026-12-20; run wf_8a5a9f37-cbc clean; the orchestrator applied the proved minors)
+- depends: T-205 (TowerScene for the tell mark), T-202
+- owns: `src/hero/lantern/creatures.js` (after T-68), `src/hero/lantern/voices.js` (new), `src/tower/fighterView.js` (body light level in the dark only), `tests/versusHeroLayer.test.js`, `tests/towerMaps.test.js` (cases for these changes only), `src/hero/options/`, `character-options.html`, `src/audio/synthAudio.js` (shared file, small edit), `src/audio/AudioManager.js` (shared file, small edit: read the `voice` payload), `src/scenes/TowerScene.js` (shared file, small edit: tell mark shape at the ripple draw), `tests/audioMusic.test.js`
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium (Fizz contrast near 7 : 1)
+- handoff: finish Fizz's smoke ring (thicker corner puffs, one fade for the whole ring).
+- handoff: Lug trim #b9c7b5 to about #ccd8c8 (now 6.83 : 1 two ticks after a shot, needs 7 : 1); take Lug's inner door and frame and Bonkle's shine out of the hull groups; own face in the dark is faint (1.3 x the body): try a lower body cap in `fighterView.js` while `rig.state.dark` (add the file to owns); put `land` on the event bus; events carry `voice`.
+- handoff: move Bonkle's face ring a little off the glass (a notch shows at hero size); take Lug's slot and knob out of the hull groups too.
+- handoff: the paint MINT and the own body colour of Bonkle (delta E 3.0) and Lug (2.95) look the same, and LEMON is close to Fizz (4.8): change the body colours, not the paints, to delta E 6 or more from every paint. Keep 7 : 1 and the kin tint rules.
+- deliverables: DDC 6.1 to 6.4: sound presets per starter at one loudness; tell mark shapes; bios; cap anchors; the dev page reads the game defs and motion.
+- check: `npm test`: every preset has the same peak gain; tell marks differ only in shape. Dev page: no red readout for the four; IoU matrix (idle, run phase 0.25); renders of the eight moments at 40 px and large, dark and lit, with and without reduceFlashing; in `harness/evidence/T-206/`. `npm run build`.
+
+# Phase C-3: characters, the cast, Locker, cards and match
+
+## T-207 Roster, kindling and save version 2
+- status: done (2026-12-19; run wf_4abfed56-8bf hit the round cap on one major outside its owned files; the orchestrator applied the handoff edits in versusHeroLayer.js, LockerScene.js and TowerScene.js; 380 tests, build and browser run pass: `harness/evidence/T-207/fixed-*.png`)
+- depends: T-68
+- owns: `src/hero/roster.js` (new), `src/theme/playerRoster.js`, `src/config/progress.js` (shared file, small edit), `tests/progress.test.js`, `tests/playerRoster.test.js`
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: high (a broken migration loses unlocks)
+- deliverables: DDC 7.5, 7.6, 8.4: `ROSTER` with `earn`; pure `kindled(state)`; idempotent id map on every load; `progress_v1_backup` written once; new counters; `FREE`, `ROAD` hero steps and `DAILY_HEROES` changed; `recordMatch` counts `heroWins`, `dailyPlays`, `flawless`, `goalsDone`, `bestRank`; bot pick by rank from the whole roster; `met` list.
+- check: `npm test`: v1 to v2; a v2 save with old ids written in again loads clean; the backup is written once; garbage falls back; every roster entry has one earn rule; `DAILY_HEROES` ids are all in `ROSTER`; past daily seeds keep their bot index; the pace test of DDC 7.4 for the 8 creatures. `npm run build`.
+
+## T-208 Hero layer: creature defs, fixed lights, dispose, snapshot
+- status: done (2026-12-20; run wf_04f68275-b37 clean in round 1; minors applied by the orchestrator, incl. cap and paint in the match)
+- depends: T-203, T-207
+- owns: `src/scenes/versus/versusHeroLayer.js`, `src/hero/lantern/buildLantern.js` (dispose of shared parts only), `src/ui/uiKit.js` (shared file, small edit), `src/ui/itemNames.js` (shared file, small edit), `tests/versusHeroLayer.test.js` (after T-202)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium
+- handoff: `removeActor` does not dispose (menu geometries go from 8 to 24 over one match); refcount the shared bead, ring and gradient of buildLantern.js so old renderers leave no dispose listener.
+- deliverables: DDC 8.2: `getHeroDef` returns creature defs (the match now gets lantern defs from the menu); rig height per def; fixed lights per preset; dispose on swap; fixed 60 Hz motion clock; `setRimPx` before each render; `snapshot(def, pose, w, h)` returning an `ImageBitmap`.
+- check: `npm test` (def mapping, no per-actor light for lantern rigs). Browser: scene light count the same with 1, 4 and 12 actors and after 20 swaps; `renderer.info.memory` back to baseline after 20 swaps; match rim width in px the same after a Locker visit; a match from the menu with two starters, dark and lit; in `harness/evidence/T-208/`. `npm run build`.
+
+## T-209 Locker: roster pages, caps, paints
+- status: done (2026-12-20; runs wf_524d5201-8b3 and wf_fcbd58b9-e87, clean; the orchestrator fixed the step back after a pause; 590 tests, build pass)
+- depends: T-208
+- owns: `src/scenes/LockerScene.js`, `src/hero/cosmetics.js`, `src/scenes/versus/versusHeroLayer.js` (the `palette` helper field only), `tests/menuLayout.test.js`
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: low
+- handoff: write the locked text from the creature's `earn` rule (today Fizz reads 'UNLOCKS AT ? STARS') and list only ROSTER entries with `ready: true`.
+- handoff: replace `getHeroDef(it.id).palette.body` with `getHeroDef(it.id).colors.tint`, then remove the `palette` helper field from `HERO_DEFS` in `versusHeroLayer.js`.
+- deliverables: DDC 8.3 and 6.8: hero tab from `ROSTER` with pages and wins; CAPS tab; COLOURS tab with the paint hexes.
+- check: `npm test`: layout with 30 fake roster entries at 891x411 and 844x390 (48 px targets, 8 px gaps, nothing over DONE); paint delta E and ring contrast rules. `npm run build`. Screenshots in `harness/evidence/T-209/`.
+
+## T-210 Creature factory: Tuft, Lumbit, Poff, Glint (to 8)
+- status: done (2026-12-21; run wf_e0bc1b5f-08a clean; the orchestrator applied the proved minors)
+- depends: T-206, T-207, T-209
+- owns: `src/hero/lantern/creatures.js` (after T-206), `src/hero/lantern/motion.js` (new jokes and quirks, after T-202), `src/hero/lantern/voices.js` (after T-206), `src/hero/roster.js` (after T-207), `src/audio/synthAudio.js` (new presets, after T-206), `tests/playerRoster.test.js` (after T-207), `src/hero/lantern/buildLantern.js` (hull normals, new part shapes only if needed), `tests/versusHeroLayer.test.js`, `tests/audioMusic.test.js` (cases for these changes only), `src/ui/lanternCard.js` (`ROOM` only)
+- proves: part of A-63 (and the template of DDC 6.7) (this WP's check only; the A rows close in T-216)
+- risk: medium (class E is new; IoU against 7 others)
+- handoff: a creature with the earn kind `rounds` or `rank` needs a row in `EARN` (cards.js) and in `RULES` (roster.js).
+- handoff: Fizz's smoke ring in `stepBeads` (motion.js): the tried edit is in T-206 run notes: `close = 1 - smooth(u, 0.8, 1)`, `r = (0.16 + 0.14 * u) * close`, `long = r * 1.2 * Math.tan(Math.PI / b.n)`, `thick = (0.07 + 0.05 * u) * close`, and `fade = 1` for a ring.
+- handoff: the spark tell mark overlaps itself when small (drawn area 0.75 to 0.89 of the plain ring): use ticks that do not cross and test the drawn area at r = 4 and r = 10 for every mark. New marks (dot, leaf, drop) go in `TELL_MARKS`.
+- handoff: voices: raise the boost of `puff` from 2.8 to about 3.6; measured loudness of all presets inside 3 dB; new presets `thud` (Lug land) and `click` (Fizz land), so a landing never sounds like another creature's shot.
+- handoff: the hull of a flat box hardly grows to the side (Lug lid and foot have no team rim at hero size): give each face direction one equal weight in `hullGeometry`.
+- handoff: the card tests run over every creature; if one is larger than the room, change `ROOM` in lanternCard.js or make it smaller.
+- deliverables: DDC 6.5: the four through the template, each with earn rule, bio, glow-up data, originality table and name test.
+- check: `npm test`: roster cases for 8 entries (fields, key, shapes, budgets); a save that meets each new rule kindles exactly that creature. Dev page: no red readout; IoU matrix of all 8; renders of the eight moments per new creature; a critic signs the four originality tables; in `harness/evidence/T-210/`. `npm run build`.
+
+## T-211 Glow-up (10 wins, cosmetic only)
+- status: done (2026-12-21; run wf_5896e57c-760 clean in round 2; the glow-up look shows in the Locker only until T-217)
+- depends: T-210, T-212
+- owns: `src/hero/lantern/glowups.js` (new), `src/hero/lantern/motion.js` (trim moment, after T-210), `src/scenes/LockerScene.js` (switch, after T-209), `src/config/progress.js` (shared file, small edit: `glowUps`, after T-212), `tests/progress.test.js` (after T-212)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: low
+- handoff: the last Star Road step (240 stars, `hat:none`, NO CAP) looks the same as the free default cap BARE: give another visible reward there and keep the id valid in old saves. The Locker bottom row x 524 to 675, y 335 to 383 is free for the switch.
+- handoff: in the Locker `pick()`, after `saveProgress`, compare `loadProgress().equipped[kind]` with the pick; if they differ show NOT SAVED ON THIS PHONE (same line and colour as the Result screen).
+- deliverables: DDC 7.9 for all 8 creatures: glow-up tint and extra light detail, the Locker switch after 10 wins, the 0.6 s trim moment, the glow-up moment card hook.
+- check: `npm test`: the switch unlocks at 10 wins with that creature and not before; gameplay numbers unchanged. Renders base vs glow-up at 40 px with the IoU readout (0.90 or more) and the trim moment with reduceFlashing on and off, in `harness/evidence/T-211/`. `npm run build`.
+
+## T-212 Card data and earn rules
+- status: done (2026-12-19; run wf_5b733b77-d44 clean in round 1; the orchestrator applied the proved minors; 497 tests, build pass)
+- depends: T-207
+- owns: `src/hero/lantern/cards.js` (new, pure), `src/config/progress.js` (shared file, small edit, after T-207), `tests/progress.test.js` (after T-207)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium
+- deliverables: DDC 7.7: the card table (kinds, rules, finishes, props, hint lines); pure `cardsEarned(state)`; the summary of `recordMatch`, `foundEgg` and the road returns new card ids; the creature card follows `kindled(state)`; creature finish by wins; v1 back-fill from kept fields only.
+- check: `npm test`: each rule earns its card once; same input gives the same cards; finishes follow the table; a full v1 save gets exactly the listed cards; the pace test (DDC 7.4) passes with cards. `npm run build`.
+
+## T-213 Card render
+- status: done (2026-12-20; run wf_8a5a9f37-cbc clean; the orchestrator applied the proved minors)
+- depends: T-208, T-209, T-212
+- owns: `src/ui/lanternCard.js` (new), `tests/menuLayout.test.js` (after T-209)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium (memory on the phone)
+- handoff: one mesh per id in `CARD_PROPS`; rule text 'LIGHT IT UP: ' + `card.rule`; `cardProgress`, `cardHints`, `cardFinish`; no `cardDates` entry means no date shown.
+- handoff: stills: `heroLayer.snapshot(getHeroDef(id), 'idle' | 'win' | 'unlit', w, h)` in whole device px returns an ImageBitmap or null without WebGL; the caller must `close()` it.
+- deliverables: DDC 7.7: 3 : 4 arched card, one brass frame, front and detail sides, PLAIN, GOLD and GLOW finishes, unlit cards with rule, bar, MET and hints, non-creature card template; stills from `heroLayer.snapshot`, LRU 24.
+- check: `npm test`: card ratio 3 : 4 and the arch; text 11 px or more. Renders of each kind and finish, earned and unlit, reduceFlashing on and off; a critic checks the banned card parts; cache bytes after opening 40 cards (24 MB or less); in `harness/evidence/T-213/`. `npm run build`.
+
+## T-214 Result-screen card moment
+- status: done (2026-12-21; run wf_e0bc1b5f-08a clean; the orchestrator applied the proved minors)
+- depends: T-212, T-213
+- owns: `src/scenes/GameOverScene.js` (shared file, small edit), `tests/menuLayout.test.js` (after T-213)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: low
+- handoff: read `summary.cards`; let `saveProgress` report a failed write and show NOT SAVED on the Result screen.
+- handoff: add `win: won` to the `result-p1` actor in `renderHeroes` (DDC D-21): the layer already plays the full win.
+- handoff: the Locker also shows a pick as ON when the save was refused: use the same NOT SAVED line there if it is a small edit.
+- handoff: small card faces: `drawCard` at 48 px wide (picture only under 72 px); `lit: false` then the default for the light-up; `turn` 0 to 1 for the turn. Skip cards with `ready: false`.
+- deliverables: DDC 7.8: moment card 1,000 ms; creature card 2,000 ms with step-out and PLAY IT; REMATCH always works; card faces row; next-up line; reduceFlashing fade.
+- check: `npm test`: layout at 891x411 and 844x390 with 0, 1 and 4 new cards. Frame timing log and screenshots in `harness/evidence/T-214/`. `npm run build`.
+
+## T-215 Lantern Book
+- status: done (2026-12-21; run wf_97f98f8b-678 clean in round 2; the orchestrator applied the proved minors)
+- depends: T-211, T-213, T-214
+- owns: `src/scenes/LanternBookScene.js` (new), `src/scenes/LockerScene.js` (book button, after T-211), `src/main.js` (shared file, small edit: register the scene), `tests/menuLayout.test.js` (after T-214)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium
+- handoff: keep `chevron` in LockerScene.js for now and import it from there (T-216 may move it to uiKit.js).
+- handoff: the glow-up switch in the Locker takes x 532 to 675, y 335 to 383; keep the book button clear of it.
+- handoff: use `cardRect`, `drawCard`, `cardRig` (`live: true`, only when turn is 1) and `cardStills.clear()` in `onExit`. `px = transform.scale * game.dpr` without a press scale. At most 24 different stills on screen at once. Measure the cost of one new still; if slow, make the first page over several frames. No cards with `ready: false`.
+- handoff: register the book as scene "book" with payload `{ card: id }` (the Result faces open it so). When `payload.back` is set, BACK calls `switchScene(payload.back.scene, payload.back.payload)`; the Result then opens as it ended (`payload.seen`). A book opened from '+N' has no `card`.
+- deliverables: DDC 7.10: CREATURES and MOMENTS tabs, shelves with counts and signs, cards as entries, detail card with live pose, USE, entry from the Locker and the Result card faces.
+- check: `npm test`: layout cases. Browser: draw calls on the book are one rig plus one quad per visible card; screenshots with a fresh, a mid and a full save at 891x411 and 844x390; in `harness/evidence/T-215/`. `npm run build`.
+
+## T-217 Glow-up everywhere, Result card fixes, the last road cap
+- status: done (2026-12-21; run wf_97f98f8b-678 clean in round 1; the orchestrator applied the proved minors)
+- depends: T-211, T-214
+- owns: `src/scenes/versus/versusHeroLayer.js`, `src/ui/uiKit.js` (`renderHeroes` only), `src/tower/fighterView.js` (P1 glow-up only), `src/scenes/MenuScene.js` (P1 actor only), `src/scenes/GameOverScene.js`, `src/ui/lanternCard.js`, `src/hero/lantern/creatures.js` (glowUp data only), `src/hero/cosmetics.js`, `src/hero/lantern/buildLantern.js` (cap shape only), `src/hero/lantern/cards.js` (roadsEnd only), `src/config/progress.js` (ROAD only), `tests/versusHeroLayer.test.js`, `tests/towerMaps.test.js`, `tests/progress.test.js` (cases for these changes only)
+- proves: part of A-63 (this WP's check only; the A rows close in T-216)
+- risk: medium (shared files; T-215 runs at the same time in other files)
+- handoff: hero layer actor entries take `glowUp` and `trim`: in `#updateActor` call `actor.motion.trim(entry.trim)` when a new boolean arrives and `wearGlowUp(actor, Boolean(entry.glowUp))` before `applyPose`; `renderHeroes` passes both. Home and Result pass `glowUp: wearsGlowUp(progress, hero)` on the P1 actor. The match sets `rig.setGlowUp(wearsGlowUp(loadProgress(), id))` on the P1 rig only; the bot stays plain. The card still of a glow-up card (`glowUpOfCard`) uses `setGlowUp(true)`. Do not edit LockerScene.js (T-215 owns it; T-216 removes `dressHero`).
+- handoff: a trim that starts must take its start look from the rig, not from `!on` (two taps in one frame show the ON look for 15 ticks). `motion.trim(on, from)`.
+- handoff: glow-up data: Lug's lit frame 0.06 u thick or a lit door window; a stronger tint for Glint and Taper; 40 px IoU against the base 0.90 or more.
+- handoff: Star Road step 240 gives NO CAP, which looks like the free BARE cap: add a new cap id to HATS with its shape in `capGeometry`, point the 240 step and `roadsEnd.items` at it; keep `none` valid for old saves. The builder edit is in `harness/evidence/T-211/try-1-builder-notes.md` (Deferred).
+- handoff: Result screen: the guest's facing stays 1 (done); on BACK from the book (`seen`) make one still a frame, not all at once; after the moment the big card opens the book (`this.openBook`), disabled when there is no book scene; add a `dim` option to `drawCard` and remove `withDimPictures`; `' · VS BOT'` with no map has a leading separator.
+- deliverables: the glow-up look on Home, Result, the match (P1) and card stills; a real reward at road step 240; the Result fixes above.
+- check: `npm test`: Home, Result and match P1 rigs wear the glow-up when the switch is ON and the bot never does; road step 240 gives a cap that is not BARE; an old save with `hat:none` still loads. Browser: Home, Result and a match with the glow-up ON, and a glow-up card, at 891x411, in `harness/evidence/T-217/`. `npm run build`.
+
+## T-216 Integration, cleanup, phone run (A-65)
+- status: done (2026-12-22: 782 tests, build, browser checks pass, 3 review rounds with no major. The owner skipped the phone run; it stays a follow-up in `harness/evidence/T-216/phone-run.md`. Open handoffs: tri-state `reduceFlashing` when the Home and Settings branch merges, drop `ROW.tilt` in `towerReplay.js`, remove `scenePointerUtils.js` with T-42, book re-check when a kin has a second creature)
+- depends: T-205, T-206, T-215, T-217
+- owns: `src/tower/towerWorld.js` and `src/tower/fighterView.js` (remove the legacy path), `src/scenes/TowerScene.js` (shared file, small edit), `src/scenes/versus/versusHeroLayer.js` (old imports), `src/scenes/LockerScene.js` (`wearableLayers`), `src/theme/playerRoster.js` (old sheets), old rig files in `src/hero/` (leave the game build, stay for `hero-lab.html`), `DESIGN.md` (Theme and Look lines), `docs/ARCHITECTURE.md`, `project overview/BUGS.md`, `harness/evidence/T-216/`
+- proves: A-63, A-64, A-65
+- risk: medium (the phone run needs the owner)
+- handoff: play check of the bot at every rank, ROOKIE first: since T-200 it hits more often (rank 0: 3.2 to 4.0 per minute, rank 5: 4.9 to 7.3); owner decides BUG-044 and BUG-045.
+- handoff: `normalizeSettings` drops `reduceFlashing`, so nobody can turn it on here; the Home and Settings branch adds it: check after that merge, else add it.
+- handoff: the unused old match scene (`VersusGameScene`, `versusRenderer`) still imports `heroLayer` and `HERO_RIG_HEIGHT_UNITS`.
+- deliverables: the old path out; a usage map with no unused module in the game build; DESIGN.md and ARCHITECTURE updated; the full rubric (DDC 9) scored; a release build for the phone.
+- handoff: dead code on the dev page: `ownMat`, `transparent`, `shape: "ring"`, `flicker`, `groupMats` in `src/hero/options/`.
+- handoff: the dev page readouts overlap with 8 lanes: a smaller font or two lines a column (`src/hero/options/page.js`).
+- handoff: phone run: time the warm-up frames of the Result card moment and one card still; if one is over about 50 ms, spread them over more frames. The guest's empty glass at the end of the moment: judge it on the phone.
+- handoff: remove `LockerScene.dressHero` once the hero layer takes `glowUp` (T-217); a tap on the switch during an idle quirk drops the quirk pose in one tick (optional blend over 0.08 s).
+- handoff: Lantern Book CREATURES tab: one card per kin shelf leaves the screen mostly empty and repeats the kin on the card face: put the creatures in one grid (or two kins a row) and drop the kin line on book faces. The LANTERN BOOK button in the Locker reads as a fourth tab: move it next to BACK.
+- handoff: one `stillKey` in lanternCard.js that `drawStill` and the book's `picture()` both use; a `picture: false` option on `drawCard` in place of `{ ...card, ready: false }` in the book.
+- handoff: the match glow-up: pass `wearsGlowUp` from TowerScene through `createTowerWorld` to the team 0 view when the view is made (no `loadProgress()` in a game tick, no plain first frame). Lug's and Glint's glow-ups are faint at match size: judge on the phone.
+- handoff: an old save that wears `none` shows no ON chip on the CAPS tab: show BARE as ON. A fast double tap on the big Result card skips the moment and opens the book: open it only 0.3 s after a skip.
+- handoff: time the first frames of the full MOMENTS page on the phone (one new still a frame, about 230 ms each in software WebGL).
+- check: `npm test`, `npm run build`; copy lint (DDC P13) clean over `src/`; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures; the owner plays 3 matches or more and judges Q-2 (owner-assisted); evidence in `harness/evidence/T-216/`.
+
+# Phase C cutover: PR into `main_2`, only with the owner's yes
+
 # Phase 8 (2026-12-11): three worlds (swarm)
 
 Swarm mode: `harness/PRD.md` Phase 8. Ids start at T-100. WP tasks of the build phase are added when phase D ends.

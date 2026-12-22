@@ -1,0 +1,3 @@
+FAIL  891x411 every ready card, lit (full save) and unlit (fresh save), grid and opened on both sides: pixel difference of reduceFlashing on and off, and over 1 s of time with it on: {"cards":12,"states":72,"glowOpened":6,"otherMaxDiff":6,"glowMinDiff":7,"moveWithReduce":92}
+PASS  page errors and warnings: 0 []
+1 failed

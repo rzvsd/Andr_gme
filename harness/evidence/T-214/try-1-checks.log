@@ -1,0 +1,27 @@
+$ npx vitest run tests/menuLayout.test.js
+ Test Files  1 passed (1)
+      Tests  68 passed (68)
+$ npm test
+   × lantern rig > builds every starter inside the phone budget, also with a cap and the glow-up on 44ms
+   × lantern rig > frees a shared resource when the last rig that uses it goes; with no rig left, at the next build 37ms
+   × lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 4281ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern rig > builds every starter inside the phone budget, also with a cap and the glow-up on
+ FAIL  tests/versusHeroLayer.test.js > lantern rig > frees a shared resource when the last rig that uses it goes; with no rig left, at the next build
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor
+ Test Files  1 failed | 22 passed (23)
+      Tests  3 failed | 645 passed (648)
+$ npm run build
+✓ built in 4.95s
+The project has no lint script.
+$ npm test (rerun once)
+   × lantern rig > builds every starter inside the phone budget, also with a cap and the glow-up on 47ms
+   × lantern rig > frees a shared resource when the last rig that uses it goes; with no rig left, at the next build 69ms
+   × lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor 3735ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/versusHeroLayer.test.js > lantern rig > builds every starter inside the phone budget, also with a cap and the glow-up on
+ FAIL  tests/versusHeroLayer.test.js > lantern rig > frees a shared resource when the last rig that uses it goes; with no rig left, at the next build
+ FAIL  tests/versusHeroLayer.test.js > lantern motion > draws every fighting pose inside the hit box + 4 px and never in the floor
+ Test Files  1 failed | 22 passed (23)
+      Tests  3 failed | 645 passed (648)
+The failures, if any, are in tests/versusHeroLayer.test.js, which T-210 edits at the same time (lantern rig and motion of the new creatures). tests/menuLayout.test.js (T-214) passes: 68 of 68.

@@ -1,0 +1,17 @@
+CAUGHT  old ids are not mapped: 1 failed
+CAUGHT  a light per actor: 2 failed
+CAUGHT  no dispose on a swap: 3 failed
+CAUGHT  dispose before the draw: 2 failed
+CAUGHT  one tick per frame: 6 failed
+CAUGHT  no limit on the catch-up: 6 failed
+CAUGHT  rim from a fixed px per unit: 3 failed
+CAUGHT  no cap: 2 failed
+CAUGHT  dim adds up: 2 failed
+CAUGHT  paint is not dimmed: 2 failed
+CAUGHT  win is lost in a frame without a tick: 2 failed
+CAUGHT  the live actors are in the still: 2 failed
+CAUGHT  the viewport stays small after a still: 2 failed
+CAUGHT  the canvas stays big after a still: 2 failed
+CAUGHT  shared parts are never freed: 1 failed
+CAUGHT  shared parts are freed at the end of a match: 1 failed
+CAUGHT  a swap keeps a shared part nobody uses: 1 failed

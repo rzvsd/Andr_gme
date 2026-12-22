@@ -1,0 +1,204 @@
+
+ RUN  v2.1.8 D:/Games/Bullet-Dodge-Arena/.claude/worktrees/festive-wiles-c20464
+
+ ✓ tests/towerMaps.test.js > map tower > reaches every floor from every floor
+ ✓ tests/towerMaps.test.js > map tower > puts every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ ✓ tests/towerMaps.test.js > map tower > is a mirror image, so both sides are fair
+ ✓ tests/towerMaps.test.js > map tower > keeps everything inside the walls and under the ceiling
+ ✓ tests/towerMaps.test.js > map tower > keeps crates off ladders so climbers are never stuck
+ ✓ tests/towerMaps.test.js > map warehouse > reaches every floor from every floor
+ ✓ tests/towerMaps.test.js > map warehouse > puts every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ ✓ tests/towerMaps.test.js > map warehouse > is a mirror image, so both sides are fair
+ ✓ tests/towerMaps.test.js > map warehouse > keeps everything inside the walls and under the ceiling
+ ✓ tests/towerMaps.test.js > map warehouse > keeps crates off ladders so climbers are never stuck
+ ✓ tests/towerMaps.test.js > map spire > reaches every floor from every floor
+ ✓ tests/towerMaps.test.js > map spire > puts every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ ✓ tests/towerMaps.test.js > map spire > is a mirror image, so both sides are fair
+ ✓ tests/towerMaps.test.js > map spire > keeps everything inside the walls and under the ceiling
+ ✓ tests/towerMaps.test.js > map spire > keeps crates off ladders so climbers are never stuck
+ ✓ tests/towerMaps.test.js > replay recorder > keeps only the last seconds and finds frames by time
+ ✓ tests/towerMaps.test.js > map weapons and pickups > gives every pickup weapon a full row (the SNARE is placed, not fired)
+ ✓ tests/towerMaps.test.js > map weapons and pickups > puts each map weapon on its own map as a mirrored pair
+ ✓ tests/towerMaps.test.js > map weapons and pickups > places one firework crate on the DEPOT centre line, on a floor and off ladders
+ ✓ tests/towerMaps.test.js > lamp zone > wakes on a level shot through the box
+ ✓ tests/towerMaps.test.js > lamp zone > wakes on a vertical bolt from the floor below and not one beside it
+ ✓ tests/towerMaps.test.js > lamp zone > does not let a fast WHISPER step over the box
+ ✓ tests/towerMaps.test.js > lamp zone > ignores a shot on the wrong floor
+ ✓ tests/towerMaps.test.js > light pool > keeps the scene light count after many claims and releases
+ ✓ tests/towerMaps.test.js > light pool > takes a free light first, then a lower priority, then the same priority with the least time left
+ ✓ tests/towerMaps.test.js > light pool > never lets a flash take a lamp or flare light, and a stolen handle goes dead
+ ✓ tests/towerMaps.test.js > light pool > fades a light in the last part of its life and frees it at the end
+ ✓ tests/towerMaps.test.js > map weapon rules > gives each map weapon a model, its own fire and the DD bot hints
+ ✓ tests/towerMaps.test.js > map weapon rules > bounces a BOUNCER shot once: vx flips and it is pushed out of the crate
+ ✓ tests/towerMaps.test.js > map weapon rules > bounces a BOUNCER shot off the outer wall to the wall line
+ ✓ tests/towerMaps.test.js > map weapon rules > never hits the owner with a BOUNCER shot that comes back, then hits the rival behind
+ ✓ tests/towerMaps.test.js > map weapon rules > lets a PUNCH shot pass one crate stack, counted per crate, and stop at the next
+ ✓ tests/towerMaps.test.js > map weapon rules > keeps a PUNCH shot going for every frame inside the pierced crate
+ ✓ tests/towerMaps.test.js > map weapon rules > ends a PUNCH crate shake at the round reset: base x and the old callback come back
+ ✓ tests/towerMaps.test.js > map weapon rules > hits with a PLUMB bolt within 0.75 of its x and not at 1
+ ✓ tests/towerMaps.test.js > map weapon rules > fires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates
+ ✓ tests/towerMaps.test.js > map weapon rules > ends a PLUMB bolt below the floor and above the top
+ ✓ tests/towerMaps.test.js > map weapon rules > hits a fighter on the floor below with the down bolt, not the owner
+ ✓ tests/towerMaps.test.js > map weapon rules > hits a fighter at point-blank range once per PLUMB shot, not with both bolts
+ ✓ tests/towerMaps.test.js > map surprises > every map has a trigger on the centre line (mirror-fair)
+ ✓ tests/towerMaps.test.js > map surprises > trigger boxes sit where the direction doc puts them
+ ✓ tests/towerMaps.test.js > map surprises > wind-up, effect, cooldown, ready; no restart while busy
+ ✓ tests/towerMaps.test.js > map surprises > the HUD line says who started it, short and plain
+ ✓ tests/towerMaps.test.js > map surprises > wet floor makes steps loud only on its level; the bell drops every other sound
+ ✓ tests/towerMaps.test.js > map surprises > HUD data per map while on
+ ✓ tests/towerMaps.test.js > map secrets > secret boxes come in mirror pairs; the cuckoo sits on the centre line
+ ✓ tests/towerMaps.test.js > map secrets > a shot finds a box only on its own level, and a rolled chair moves its box
+ ✓ tests/towerMaps.test.js > map secrets > the forklift honks on the third hit and counts again
+ ✓ tests/towerMaps.test.js > map secrets > the clock gives up on the second ring only
+ ✓ tests/towerMaps.test.js > map secrets > a hit chair rolls along the bullet and stays inside the walls
+ ✓ tests/towerMaps.test.js > map secrets > only the player's bullets count
+ ✓ tests/towerMaps.test.js > seeded world on tower (stub renderer) > gives the same state log twice for the same seed and input
+ ✓ tests/towerMaps.test.js > seeded world on tower (stub renderer) > keeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ ✓ tests/towerMaps.test.js > seeded world on warehouse (stub renderer) > gives the same state log twice for the same seed and input
+ ✓ tests/towerMaps.test.js > seeded world on warehouse (stub renderer) > keeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ ✓ tests/towerMaps.test.js > seeded world on spire (stub renderer) > gives the same state log twice for the same seed and input
+ ✓ tests/towerMaps.test.js > seeded world on spire (stub renderer) > keeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > hides the player in a locker and knocks the bot out
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > hides the player in a locker and knocks the bot out
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > hides the player in a locker and knocks the bot out
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded world options > drives the bot from options.random: another seed gives another log
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on warehouse > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle in the seeded run on spire > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle standing > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle standing > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > shared muzzle mid-jump > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle mid-jump > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > shared muzzle on the landing tick > a base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ ✓ tests/towerMaps.test.js > shared muzzle on the landing tick > ARMS.plumb.fire receives that start point, and both bolts start there
+ ✓ tests/towerMaps.test.js > crate cover on tower > every crate stack stops a standing base shot
+ ✓ tests/towerMaps.test.js > crate cover on tower > every crate stack stops a standing quiet shot
+ ✓ tests/towerMaps.test.js > crate cover on tower > every crate stack stops a standing bouncer shot
+ ✓ tests/towerMaps.test.js > crate cover on warehouse > every crate stack stops a standing base shot 420ms
+ ✓ tests/towerMaps.test.js > crate cover on warehouse > every crate stack stops a standing quiet shot 351ms
+ ✓ tests/towerMaps.test.js > crate cover on warehouse > every crate stack stops a standing bouncer shot 455ms
+ ✓ tests/towerMaps.test.js > crate cover on spire > every crate stack stops a standing base shot
+ ✓ tests/towerMaps.test.js > crate cover on spire > every crate stack stops a standing quiet shot
+ ✓ tests/towerMaps.test.js > crate cover on spire > every crate stack stops a standing bouncer shot
+ ✓ tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 525ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 455ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5) 391ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 1004ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 1018ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 882ms
+ ✓ tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 0)
+ ✓ tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 3)
+ ✓ tests/towerMaps.test.js > bot on a crate top on spire > steps off and hits a still rival on the floor (rank 5)
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0.2 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > hits a still rival at the arena wall from 0.4 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > stays on the floor and hits a still rival at a floor end (bot 0 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > stays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.65 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.7 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.78 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not waste a WHISPER shot on a rival 0.8 away
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not freeze against a crate beside a still rival (base) 388ms
+ ✓ tests/towerMaps.test.js > bot at point blank on tower > does not freeze against a crate beside a still rival (quiet) 451ms
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0.2 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > hits a still rival at the arena wall from 0.4 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > stays on the floor and hits a still rival at a floor end (bot 0 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > stays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.65 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.7 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.78 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.8 away
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 911ms
+ ✓ tests/towerMaps.test.js > bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 1205ms
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0.2 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > hits a still rival at the arena wall from 0.4 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > stays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > stays on the floor and hits a still rival at a floor end (bot 0 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > stays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.65 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.7 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.78 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not waste a WHISPER shot on a rival 0.8 away
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not freeze against a crate beside a still rival (base)
+ ✓ tests/towerMaps.test.js > bot at point blank on spire > does not freeze against a crate beside a still rival (quiet)
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing base shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing quiet shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing punch shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing bouncer shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a standing wide shot starts the surprise from both sides
+ ✓ tests/towerMaps.test.js > DEPOT firework crate > a shot the other way does not start it
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > fires without a step when the rival stands over its muzzle column
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > walks until the muzzle, not the feet, is under a rival 4 units away, then fires
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival -0.3 from its feet
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0 from its feet
+ ✓ tests/towerMaps.test.js > bot PLUMB column check > does not turn back and forth under a rival 0.3 from its feet
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > run 7 and quiet walk 2.6
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > ground acceleration: full speed at tick 6
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > ground deceleration: a run slides 0.27 (0.03 each way) with no input
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > turn: full left to full right in 8 ticks or less, on the ground only
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > a turn that is let go brakes, and the next start has the normal acceleration
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > air acceleration 45: the same speeds as before and the same arc within 0.06
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > jump: apex 2.55 to 2.65, then 46 ticks (1 each way) in the air on a flat floor
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > a run jump clears the 2-crate stack
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > max fall speed: vy reaches -22 and never goes below
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > edge help 0.35: stands and lands at 0.34 past an end, not at 0.36
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > coyote time 5 ticks: a jump 4 or 5 ticks after the edge works, 6 ticks does not
+ ✓ tests/towerMaps.test.js > movement numbers (stepMove) > gives one jump only: no second press in the air, after a ground jump or a coyote jump
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of tower > the reach from the constants crosses the same set as before
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of tower > a run jump on the last tick of the floor crosses the same set
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of tower > the bot crosses each of them, both ways 1309ms
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of warehouse > the reach from the constants crosses the same set as before
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of warehouse > a run jump on the last tick of the floor crosses the same set
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of warehouse > the bot crosses each of them, both ways 666ms
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of spire > the reach from the constants crosses the same set as before
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of spire > a run jump on the last tick of the floor crosses the same set
+ ✓ tests/towerMaps.test.js > run jumps over the gaps of spire > the bot crosses each of them, both ways 1186ms
+ ✓ tests/towerMaps.test.js > movement in the world > a jump off a ladder gives no second jump in the air
+ ✓ tests/towerMaps.test.js > movement in the world > the player keeps 5 ticks of coyote time at a floor end, and the jump event fires once
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > goes over the crate and hits it (base) 427ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > goes over the crate and hits it (quiet) 469ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > goes over the crate and hits it (bouncer) 491ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, -0.8 from its middle 335ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, -0.5 from its middle 448ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0 from its middle 351ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0.5 from its middle 376ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0.8 from its middle 409ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base) 1568ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > goes over the crate and hits it (quiet) 789ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > goes over the crate and hits it (bouncer) 820ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.8 from its middle 845ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.5 from its middle 862ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0 from its middle 778ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.5 from its middle 782ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.8 from its middle 1340ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > goes over the crate and hits it (base)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > goes over the crate and hits it (quiet)
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > goes over the crate and hits it (bouncer) 354ms
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, -0.8 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, -0.5 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, 0 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, 0.5 from its middle
+ ✓ tests/towerMaps.test.js > bot and a still rival behind a crate on spire > hits a still rival on a single crate top, 0.8 from its middle
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on tower > goes on when the rival hangs -1.33 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on tower > goes on when the rival hangs 1.3 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on warehouse > goes on when the rival hangs -1.33 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on warehouse > goes on when the rival hangs 1.3 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on spire > goes on when the rival hangs -1.33 from its floor
+ ✓ tests/towerMaps.test.js > bot and a rival on a ladder on spire > goes on when the rival hangs 1.3 from its floor
+
+ Test Files  1 passed (1)
+      Tests  194 passed (194)
+   Start at  23:24:35
+   Duration  32.79s (transform 249ms, setup 0ms, collect 964ms, tests 31.13s, environment 0ms, prepare 160ms)
+
+exit 0

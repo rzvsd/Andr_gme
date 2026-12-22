@@ -1,83 +1,100 @@
 import * as THREE from "three";
-import { PUDD, ROSTER } from "../../hero/characterDef.js";
-import { buildCharacter } from "../../hero/buildCharacter.js";
-import { AliveLayer } from "../../hero/aliveLayer.js";
-import { composeDef } from "../../hero/cosmetics.js";
-import { TellSystem } from "../../hero/tells.js";
+import { buildLantern } from "../../hero/lantern/buildLantern.js";
+import { getCreature } from "../../hero/lantern/creatures.js";
+import { wearGlowUp } from "../../hero/lantern/glowups.js";
+import { createMotion } from "../../hero/lantern/motion.js";
+import { EV, createRigState } from "../../hero/lantern/rigState.js";
+import { PAINTS, RULES } from "../../hero/lantern/rules.js";
+import { creatureId } from "../../hero/roster.js";
+import { COLORS } from "../../theme/tokens.js";
 
-// Draws the hero-lab rigs (Pudd, Chonk, Ninja, Vector) on a transparent WebGL canvas that
-// sits over the 2D game canvas. Scenes hand it a list of actors in screen pixels every frame;
-// nothing here knows about game entities. Without WebGL or a DOM, `render()` returns false
-// and the caller keeps its 2D fallback.
+// Draws the creatures (src/hero/lantern) on a transparent WebGL canvas that sits over the 2D game canvas (DDC 8.2).
+// Scenes hand it a list of actors in screen pixels every frame; nothing here knows about game entities. Without WebGL
+// or a DOM, `render()` returns false and the caller keeps its 2D fallback. `snapshot()` makes a still for a card.
 
 export const HERO_CANVAS_ID = "hero-canvas";
-// Rig height from feet to hat top is about 1.5 rig units for every roster member.
-export const HERO_RIG_HEIGHT_UNITS = 1.5;
-// Game velocities are world units per second (run 330, jump 600); the lab tuned its
-// alive layer for about 4 and 8 rig units per second.
-export const GAME_TO_RIG_VELOCITY = 1 / 80;
+// Rig height in units, feet to the top of the hit box. One number: every creature has the same hit box (DDC 1 rule 2).
+export const HERO_RIG_HEIGHT_UNITS = RULES.hitH;
 
-// A hero id may carry a look: "pudd~tophat~coral" (hero, hat, palette; "default" keeps the hero's own).
+// A hero id may carry a look: "bonkle~tophat~coral" (creature, cap, paint; "default" keeps the creature's own).
 export function heroLookId(hero, hat = "default", palette = "default") {
   return hat === "default" && palette === "default" ? hero : `${hero}~${hat}~${palette}`;
 }
 
+// Hero id or look id in, creature def out. Old hero ids map to their creature; an unknown id gives Bonkle. A look adds
+// `cosmetics: { hat, palette }` for `setCap` and `setPaint`.
 export function getHeroDef(heroId) {
-  const [id, hat, palette] = String(heroId ?? "").split("~");
-  const base = ROSTER.find((def) => def.id === id) ?? PUDD;
-  if (!hat && !palette) return base;
-  return composeDef(base, {
-    hat: hat && hat !== "default" ? hat : undefined,
-    palette: palette && palette !== "default" ? palette : undefined,
-  });
+  const [id, hat = "default", palette = "default"] = String(heroId ?? "").split("~");
+  const base = getCreature(creatureId(id)) ?? getCreature("bonkle");
+  return hat === "default" && palette === "default" ? base : Object.freeze({ ...base, cosmetics: Object.freeze({ hat, palette }) });
 }
 
-// Pure: which alive-layer events a state change implies. Game y grows downward, so a jump
-// starts with vy < 0 and a landing is onGround going false -> true.
-export function deriveActorEvents(previous, next) {
-  const events = { shoot: false, hit: false, jump: false, land: false };
-  if (!previous) {
-    return events;
-  }
-  if (Number(next.lastShotAtMs) > Number(previous.lastShotAtMs)) {
-    events.shoot = true;
-  }
-  if (Number(next.hitFlash) > Number(previous.hitFlash)) {
-    events.hit = true;
-  }
-  if (previous.onGround && !next.onGround && Number(next.vy) < 0) {
-    events.jump = true;
-  }
-  if (!previous.onGround && next.onGround) {
-    events.land = true;
-  }
-  return events;
-}
+// One fixed light set for every preset: two lights, made once. A preset changes only their colours and levels, so the
+// light count never changes and no shader is built again (DDC E-01). The hull is the rim: no light belongs to a creature.
+export const LIGHT_PRESETS = Object.freeze({
+  match: { sky: "#dfe8ff", ground: "#3a3f4a", hemi: 0.9, sun: 1.4 },
+  menu: { sky: COLORS.text, ground: "#3a3f4a", hemi: 0.8, sun: 1.5 },
+});
+
+const TICK = 1 / 60; // the motion steps on its own 60 Hz clock at any frame rate (DDC 4.5)
+const MAX_FRAME = 0.1; // seconds one frame can catch up
+const GLOW_LIFT = 0.1; // the body's own glow under these lights; the full lift would be as bright as the face
+const WIN_STILL = 42; // ticks into the win where all four wins are lit and at their widest
+export const STILL_BOX = Object.freeze({ w: 2.1, h: 2.8, floor: 0.1 }); // units a still shows, and the room under the feet
+
+const WHITE = new THREE.Color(1, 1, 1);
 
 const toNumber = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 
-// Kill frame: the victim is drawn as a flat white shape with this shared unlit material.
-const SILHOUETTE_MATERIAL = new THREE.MeshBasicMaterial({ color: "#ffffff" });
-const FLASH_COLOR = new THREE.Color("#ffffff");
+// A rig with the cap and the paint of its def on. The geometry cache goes by creature, so two looks share one set.
+function buildRig(def) {
+  const rig = buildLantern(getCreature(def.id) ?? def);
+  rig.setCap(def.cosmetics?.hat);
+  rig.setPaint(def.cosmetics?.palette);
+  return rig;
+}
 
-// Global light presets. "match" is the flat toon look; "menu" dims the ambient so a per-actor
-// spotlight (entry.spot) reads as the single light source on the hero stage.
-export const LIGHT_PRESETS = Object.freeze({
-  match: { sky: "#dfe8ff", ground: "#3a3f4a", hemi: 0.9, sun: 1.4 },
-  menu: { sky: "#9fb4d8", ground: "#05060a", hemi: 0.35, sun: 0.35 },
-});
+// Pose a rig, then set its look for this frame. Some materials get a new colour in `apply` and some do not, so all of
+// them start from white. rim: hex colour or null for the team colour. dim: 0..1 on everything.
+function applyPose(rig, motion, alpha, rim, dim) {
+  const { owned, hull } = rig.materials;
+  const paint = PAINTS[rig.state.paint];
+  for (const material of owned) material.color.setScalar(1);
+  motion.apply(rig, alpha);
+  hull.color.set(rim ?? COLORS.p1);
+  for (const material of owned) {
+    material.color.multiplyScalar(dim);
+    if (material.isMeshToonMaterial) material.emissiveIntensity = Math.min(material.emissiveIntensity, GLOW_LIFT);
+    if (paint && material.userData.paint) material.userData.paint.uPaint.value.set(paint).multiplyScalar(dim);
+  }
+}
+
+// Starts the trim moment toward `on` from the look the rig shows now. `motion.trim(on)` alone starts from `!on` when no
+// trim runs: a trim toward the look the rig already shows (two taps in one frame) would show the other look for 15 ticks.
+// A trim toward `!on` then `on` in one call aims the same trim back before its swap, so it starts and ends on `on`.
+function trimFromRig({ rig, motion }, on) {
+  if (!motion.trimming && rig.state.glowUp === on) motion.trim(!on);
+  motion.trim(on);
+}
 
 export class HeroLayer {
   constructor() {
     this.available = null;
     this.canvas = null;
     this.renderer = null;
-    this.scene = null;
-    this.camera = null;
-    this.hemi = null;
-    this.sun = null;
-    this.lightPreset = "match";
+    this.scene = new THREE.Scene();
+    this.hemi = new THREE.HemisphereLight();
+    this.sun = new THREE.DirectionalLight(COLORS.impact);
+    this.sun.position.set(-2, 6, 5);
+    this.stage = new THREE.Group(); // the actors; hidden while a still is drawn
+    this.scene.add(this.hemi, this.sun, this.stage);
+    this.setLightPreset("match");
+    this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, 50);
+    this.camera.position.set(0, 0, 10);
     this.actors = new Map();
+    this.leaving = []; // rigs to free after the next draw: until then the new rig can take over their shaders
+    this.built = 0;
+    this.clock = 0; // seconds since the last tick
     this.lastFrameMs = null;
     this.size = { width: 0, height: 0, dpr: 0 };
   }
@@ -103,26 +120,14 @@ export class HeroLayer {
     }
     this.canvas = canvas;
     this.renderer.setClearColor(0x000000, 0);
-    this.scene = new THREE.Scene();
-    this.hemi = new THREE.HemisphereLight("#dfe8ff", "#3a3f4a", 0.9);
-    this.sun = new THREE.DirectionalLight("#ffffff", 1.4);
-    this.sun.position.set(2, 5, 6);
-    this.scene.add(this.hemi, this.sun);
-    this.setLightPreset(this.lightPreset);
-    this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, 50);
-    this.camera.position.set(0, 0, 10);
-    this.camera.lookAt(0, 0, 0);
     this.available = true;
     return true;
   }
 
-  // "match" (default) or "menu". Safe to call before the layer is available; applied on creation.
+  // "match" (default) or "menu".
   setLightPreset(name) {
     const preset = LIGHT_PRESETS[name] ?? LIGHT_PRESETS.match;
     this.lightPreset = LIGHT_PRESETS[name] ? name : "match";
-    if (!this.hemi || !this.sun) {
-      return;
-    }
     this.hemi.color.set(preset.sky);
     this.hemi.groundColor.set(preset.ground);
     this.hemi.intensity = preset.hemi;
@@ -141,11 +146,10 @@ export class HeroLayer {
       this.canvas.style.height = `${h}px`;
       this.size = { width: w, height: h, dpr: ratio };
     }
-    const units = Math.max(1e-3, toNumber(unitPx, 40));
     this.camera.left = 0;
-    this.camera.right = w / units;
+    this.camera.right = w / unitPx;
     this.camera.top = 0;
-    this.camera.bottom = -h / units;
+    this.camera.bottom = -h / unitPx;
     this.camera.updateProjectionMatrix();
   }
 
@@ -158,40 +162,35 @@ export class HeroLayer {
       this.removeActor(existing);
     }
     const def = getHeroDef(heroId);
-    const rig = buildCharacter(def);
-    // Per-actor lights: a team rim light behind the fighter and a menu spotlight from above.
-    // Both start off (intensity 0) and follow entry.rimColor / entry.rimIntensity / entry.spot.
-    const rim = new THREE.PointLight("#ffffff", 0, 4, 2);
-    const spot = new THREE.SpotLight("#ffffff", 0, 12, Math.PI / 7, 0.6, 1.2);
-    const actor = {
-      slot,
-      heroId,
-      def,
-      rig,
-      alive: new AliveLayer(rig),
-      tells: new TellSystem(rig),
-      rim,
-      spot,
-      previous: null,
-    };
-    this.scene.add(rig.root, ...rig.worldParts, rim, spot, spot.target);
+    const rig = buildRig(def);
+    const place = new THREE.Group(); // the motion writes the rig's own position
+    place.add(rig.root);
+    this.stage.add(place);
+    this.built += 1;
+    const motion = createMotion(def, { menu: true, seed: this.built });
+    const actor = { slot, heroId, def, rig, motion, place, state: createRigState(), stepped: false, won: false };
     this.actors.set(slot, actor);
     return actor;
   }
 
   removeActor(actor) {
-    this.scene.remove(actor.rig.root, ...actor.rig.worldParts, actor.rim, actor.spot, actor.spot.target);
+    actor.place.removeFromParent();
+    this.leaving.push(actor.rig);
     this.actors.delete(actor.slot);
   }
 
-  // frame: { width, height, dpr, unitPx, nowMs, actors: [entry] }
-  // entry: { slot, heroId, x, y (feet, screen px), facing, vx, vy, onGround, visible,
-  //          lastShotAtMs, hitFlash,
-  //          rimColor ("#rrggbb", team colour), rimIntensity (default 6 when rimColor is set),
-  //          spot (true for the menu spotlight), spotIntensity (default 28),
-  //          silhouette (true draws the rig as a flat white shape, for the kill frame),
+  #freeLeaving() {
+    for (const rig of this.leaving) rig.dispose();
+    this.leaving.length = 0;
+  }
+
+  // frame: { width, height, dpr, unitPx, nowMs, reduceFlashing, actors: [entry] }
+  // entry: { slot, heroId, x, y (feet, screen px), facing, visible (default true),
+  //          rimColor ("#rrggbb", default the player's red),
   //          dim (0..1 brightness multiplier, default 1; the result screen dims the loser),
-  //          flash (0..1, brightens the rig towards white for the hit frames) }
+  //          win (true plays the creature's full win once, from the frame it becomes true),
+  //          glowUp (true: the glow-up look, false: the plain one; left out keeps the rig's look),
+  //          trim (true or false: the trim moment toward that look, once, in the frame it is given; DDC 7.9) }
   render(frame) {
     if (!this.isAvailable()) {
       return false;
@@ -200,8 +199,10 @@ export class HeroLayer {
     this.resize(frame?.width, frame?.height, frame?.dpr, unitPx);
 
     const nowMs = toNumber(frame?.nowMs, this.lastFrameMs ?? 0);
-    const dt = this.lastFrameMs === null ? 1 / 60 : THREE.MathUtils.clamp((nowMs - this.lastFrameMs) / 1000, 0, 0.05);
+    this.clock += this.lastFrameMs === null ? TICK : THREE.MathUtils.clamp((nowMs - this.lastFrameMs) / 1000, 0, MAX_FRAME);
     this.lastFrameMs = nowMs;
+    const ticks = Math.floor(this.clock / TICK + 1e-6);
+    this.clock = Math.max(0, this.clock - ticks * TICK);
 
     const seen = new Set();
     for (const entry of frame?.actors ?? []) {
@@ -209,7 +210,9 @@ export class HeroLayer {
         continue;
       }
       seen.add(entry.slot);
-      this.#updateActor(this.getActor(entry.slot, entry.heroId), entry, dt, unitPx);
+      const actor = this.getActor(entry.slot, entry.heroId);
+      actor.motion.reduce = frame.reduceFlashing;
+      this.#updateActor(actor, entry, ticks, unitPx);
     }
     for (const actor of [...this.actors.values()]) {
       if (!seen.has(actor.slot)) {
@@ -218,6 +221,7 @@ export class HeroLayer {
     }
 
     this.renderer.render(this.scene, this.camera);
+    this.#freeLeaving();
     return true;
   }
 
@@ -244,122 +248,87 @@ export class HeroLayer {
       this.removeActor(actor);
     }
     this.lastFrameMs = null;
+    this.clock = 0;
     this.renderer.render(this.scene, this.camera);
+    this.#freeLeaving();
   }
 
-  #updateActor(actor, entry, dt, unitPx) {
-    const { rig, alive, tells } = actor;
-    const facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
-    const state = {
-      facing,
-      vx: toNumber(entry.vx) * GAME_TO_RIG_VELOCITY,
-      vy: -toNumber(entry.vy) * GAME_TO_RIG_VELOCITY,
-      onGround: entry.onGround !== false,
-      lastShotAtMs: toNumber(entry.lastShotAtMs, Number.NEGATIVE_INFINITY),
-      hitFlash: toNumber(entry.hitFlash),
-    };
-    const events = deriveActorEvents(actor.previous, state);
-    if (events.shoot) alive.onShoot(facing);
-    if (events.hit) alive.onHit(-facing);
-    if (events.jump) alive.onJump();
-    if (events.land) alive.onLand(Math.abs(actor.previous?.vy ?? 0));
-    actor.previous = state;
-
-    // Dark arena: a hidden fighter shows nothing at all, not even a tell.
-    tells.setDark(entry.visible === false);
-    this.#setSilhouette(actor, entry.silhouette === true);
-    this.#setDim(actor, entry.dim === undefined ? 1 : THREE.MathUtils.clamp(toNumber(entry.dim, 1), 0, 1));
-    this.#setFlash(actor, THREE.MathUtils.clamp(toNumber(entry.flash, 0), 0, 1));
-
-    const feetX = toNumber(entry.x) / unitPx;
-    const feetY = -toNumber(entry.y) / unitPx;
-    rig.root.position.set(feetX, feetY, 0);
-
-    // Team rim light sits behind the fighter (opposite to facing); off while hidden.
-    const rimIntensity = entry.visible === false ? 0 : toNumber(entry.rimIntensity, entry.rimColor ? 6 : 0);
-    actor.rim.intensity = rimIntensity;
-    if (entry.rimColor) {
-      actor.rim.color.set(entry.rimColor);
+  #updateActor(actor, entry, ticks, unitPx) {
+    const { rig, motion, state, place } = actor;
+    place.position.set(toNumber(entry.x) / unitPx, -toNumber(entry.y) / unitPx, 0);
+    place.visible = entry.visible !== false;
+    state.facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
+    if (typeof entry.trim === "boolean") trimFromRig(actor, entry.trim);
+    for (let i = actor.stepped ? 0 : Math.min(0, ticks - 1); i < ticks; i += 1) {
+      state.ev = entry.win && !actor.won ? EV.win : 0;
+      actor.won = Boolean(entry.win);
+      actor.stepped = true;
+      motion.step(state, TICK);
     }
-    actor.rim.position.set(feetX - facing * 0.9, feetY + 1.0, 1.4);
-    // Menu spotlight from above and slightly in front, aimed at the chest.
-    actor.spot.intensity = entry.spot ? toNumber(entry.spotIntensity, 28) : 0;
-    actor.spot.position.set(feetX - 0.4, feetY + 4.2, 3.2);
-    actor.spot.target.position.set(feetX, feetY + 0.7, 0);
-    if (!actor.settled) {
-      // The arm chains start at the origin; settle them at the rig before the first frame.
-      actor.settled = true;
-      for (let step = 0; step < 45; step += 1) {
-        alive.update(1 / 60, { ...state, vx: 0, vy: 0, floorY: feetY });
+    if (entry.glowUp !== undefined) wearGlowUp(actor, Boolean(entry.glowUp)); // skipped while a trim swaps the look
+    applyPose(rig, motion, this.clock / TICK, entry.rimColor, THREE.MathUtils.clamp(toNumber(entry.dim, 1), 0, 1));
+    rig.setRimPx(RULES.rimPx, unitPx);
+  }
+
+  // A still of one creature on a clear background, as an ImageBitmap of w x h device px (DDC 7.7). The caller keeps it
+  // and calls `close()` on it. Null without WebGL.
+  // def: from getHeroDef, with its look. pose: "idle", "win", or "unlit" (the dark shape of a creature not earned yet).
+  // glowUp: the glow-up look (the still of a glow-up card).
+  // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
+  snapshot(def, pose, w, h, { glowUp = false } = {}) {
+    if (!this.isAvailable() || this.renderer.getContext().isContextLost()) { // a lost context draws nothing
+      return null;
+    }
+    const { renderer, canvas, size } = this;
+    const rig = buildRig(def);
+    rig.setGlowUp(glowUp);
+    const motion = createMotion(def, { menu: true });
+    const state = createRigState();
+    for (let i = 0; i < (pose === "win" ? WIN_STILL : 1); i += 1) {
+      state.ev = pose === "win" && i === 0 ? EV.win : 0;
+      motion.step(state, TICK);
+    }
+    if (pose === "unlit") {
+      rig.setPaint("default");
+      applyPose(rig, motion, 1, COLORS.dim, 1);
+      for (const material of rig.materials.owned) if (material !== rig.materials.hull) material.color.set(COLORS.dim).multiplyScalar(0.25);
+      for (const { mesh } of rig.chains) { // no team band in a dark shape
+        for (let i = 0; i < mesh.count; i += 1) mesh.setColorAt(i, WHITE);
+        mesh.instanceColor.needsUpdate = true;
       }
+    } else {
+      applyPose(rig, motion, 1, null, 1);
     }
-    alive.update(dt, { ...state, floorY: feetY });
-    tells.update(dt);
-  }
 
-  // Darken a rig (entry.dim, 1 = normal, 0.3 = the loser on the result screen) by scaling each
-  // material colour from its remembered original; 1 restores the originals.
-  #setDim(actor, factor) {
-    if (actor.dim === factor) {
-      return;
-    }
-    actor.dim = factor;
-    for (const object of [actor.rig.root, ...actor.rig.worldParts]) {
-      object.traverse((node) => {
-        if (!node.isMesh || !node.material?.color || node.material === SILHOUETTE_MATERIAL) {
-          return;
-        }
-        if (!node.userData.__color) {
-          node.userData.__color = node.material.color.clone();
-        }
-        node.material.color.copy(node.userData.__color).multiplyScalar(factor);
-      });
-    }
-  }
+    const unitPx = Math.min(w / STILL_BOX.w, h / STILL_BOX.h);
+    const half = w / unitPx / 2;
+    const camera = new THREE.OrthographicCamera(-half, half, h / unitPx - STILL_BOX.floor, -STILL_BOX.floor, 0.1, 50);
+    camera.position.z = 10;
+    rig.setRimPx(RULES.rimPx * Math.max(1, size.dpr), unitPx);
 
-  // Hit flash (entry.flash, 0..1): push every material's emissive towards white so the whole rig
-  // brightens for the hit frames, then falls back to the original emissive.
-  #setFlash(actor, amount) {
-    if (actor.flash === amount) {
-      return;
+    const preset = this.lightPreset;
+    const grow = canvas.width < w || canvas.height < h;
+    if (grow) renderer.setDrawingBufferSize(Math.max(canvas.width, w), Math.max(canvas.height, h), 1);
+    const ratio = renderer.getPixelRatio();
+    const copy = new OffscreenCanvas(w, h);
+    this.stage.visible = false;
+    this.scene.add(rig.root);
+    this.setLightPreset("menu");
+    try {
+      renderer.setViewport(0, 0, w / ratio, h / ratio); // bottom left corner
+      renderer.render(this.scene, camera);
+      copy.getContext("2d").drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
+    } finally {
+      rig.root.removeFromParent();
+      this.#freeLeaving();
+      this.leaving.push(rig); // freed after the next draw, so a row of stills builds its shaders once
+      this.stage.visible = true;
+      this.setLightPreset(preset);
+      if (grow) renderer.setDrawingBufferSize(size.width, size.height, size.dpr);
+      else renderer.setViewport(0, 0, size.width, size.height);
+      renderer.render(this.scene, this.camera);
     }
-    actor.flash = amount;
-    for (const object of [actor.rig.root, ...actor.rig.worldParts]) {
-      object.traverse((node) => {
-        if (!node.isMesh || !node.material?.emissive || node.material === SILHOUETTE_MATERIAL) {
-          return;
-        }
-        if (!node.userData.__emissive) {
-          node.userData.__emissive = node.material.emissive.clone();
-        }
-        node.material.emissive.copy(node.userData.__emissive).lerp(FLASH_COLOR, amount * 0.85);
-      });
-    }
-  }
-
-  // Swap every mesh material for the white silhouette material (entry.silhouette) and restore
-  // the originals when the flag drops. Used for the victim during the kill frame.
-  #setSilhouette(actor, on) {
-    if (Boolean(actor.silhouette) === on) {
-      return;
-    }
-    actor.silhouette = on;
-    for (const object of [actor.rig.root, ...actor.rig.worldParts]) {
-      object.traverse((node) => {
-        if (!node.isMesh) {
-          return;
-        }
-        if (on) {
-          if (!node.userData.__material) {
-            node.userData.__material = node.material;
-          }
-          node.material = SILHOUETTE_MATERIAL;
-        } else if (node.userData.__material) {
-          node.material = node.userData.__material;
-          delete node.userData.__material;
-        }
-      });
-    }
+    return copy.transferToImageBitmap();
   }
 }
 

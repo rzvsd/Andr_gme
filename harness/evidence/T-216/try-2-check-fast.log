@@ -1,0 +1,37 @@
+# 1. legacy fighter path
+PASS  fighterView.js has no old view (createLegacyView, buildCharacter, AliveLayer)
+PASS  fighterView.js reads no save in a game tick (the glow-up comes in through the options)
+PASS  towerWorld.js makes none of the old view calls: []
+PASS  LockerScene has no dressHero (the hero layer takes glowUp and trim)
+PASS  cosmetics.js (game build) has no old-rig code (wearableLayers, composeDef)
+# 2. usage map of the game build, and the dev pages
+PASS  modules in the game build: 51
+PASS  no old rig file of src/hero/ in the game build: []
+PASS  the old match scene, the old sheets and the dev page are not in the game build
+PASS  every named import of the game build exists: []
+PASS  no unused import in the game build: []
+PASS  every module of the game build is used by the game build: []
+PASS  usage map written (usage-map.md); modules used by nothing: ["src/scenes/scenePointerUtils.js"]
+PASS  hero-lab.html: every named import exists (12 modules): []
+PASS  hero-gallery.html: every named import exists (7 modules): []
+PASS  character-options.html: every named import exists (21 modules): []
+# 3. copy lint over src/ and the docs this WP writes (DDC P13)
+PASS  no banned word in 103 files (allowed uses: the JavaScript catch keyword and Promise.catch; the game loop catch-up time; motion.js: a light rise that meets a fade; the T-65 dev page: an option fighter that was not picked, never in the game build): []
+# 4. handoffs of T-216
+PASS  normalizeSettings keeps reduceFlashing: a saved ON loads ON: true
+PASS  reduceFlashing is OFF by default: false
+PASS  createTowerWorld({ glowUp: true }): the player's rig wears it from the first frame, the bot's never: [true,false]
+PASS  createTowerWorld({ glowUp: false }): the player's rig wears it from the first frame, the bot's never: [false,false]
+PASS  LANTERN BOOK sits next to BACK, 8 px from it: {"back":{"x":48,"y":16,"width":96,"height":48},"book":{"x":152,"y":16,"width":160,"height":48}}
+PASS  an old save that wears `none` shows BARE as ON on the CAPS tab: 1
+PASS  a fast double tap on the big Result card skips the moment and opens no book; a tap 0.3 s later opens it: {"fast":0,"opened":["book"]}
+PASS  lanternCard.js exports one stillKey for drawCard and the book
+PASS  the book passes `picture` to drawCard, not `{ ...card, ready: false }`
+PASS  CREATURES: two kin shelves a row (8 kins in 4 rows): 4
+PASS  the dev page readouts fit 8 lanes (a smaller font or two lines a column)
+PASS  no dead option-fighter fields on the dev page (ownMat, transparent, ring, flicker, groupMats): []
+# 6. phone run (owner-assisted) and the frame-time probe
+PASS  phone-run.md: the steps of the owner's phone run
+PASS  frame-time probe per map (browser.mjs): ["tower","depot","spire"]
+GREEN: every part passes
+exit 0

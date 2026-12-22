@@ -1,0 +1,25 @@
+# T-214 check on the code before any change
+$ grep -c "summary.*cards" src/scenes/GameOverScene.js
+0
+$ grep -c "lanternCard" src/scenes/GameOverScene.js
+0
+$ grep -c "PLAY IT" src/scenes/GameOverScene.js
+0
+$ grep -c "NOT SAVED" src/scenes/GameOverScene.js
+0
+$ layout cases with 0, 1 and 4 new cards in tests/menuLayout.test.js
+0
+$ npm test
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1.5 from its middle) 317ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1 from its middle) 306ms
+
+ Test Files  23 passed (23)
+      Tests  621 passed (621)
+   Start at  22:10:31
+   Duration  23.75s (transform 975ms, setup 0ms, collect 4.40s, tests 35.31s, environment 7ms, prepare 3.04s)
+
+$ npm run build
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.32s
+RED: the Result screen does not read summary.cards; the card moment, PLAY IT, NOT SAVED, the layout cases and the renders do not exist.

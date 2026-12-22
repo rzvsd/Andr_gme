@@ -1,0 +1,51 @@
+
+ RUN  v2.1.8 <repo>
+
+ ✓ tests/towerMaps.test.js > replay recorder > keeps only the last seconds, oldest frame first
+ ✓ tests/towerMaps.test.js > replay recorder > push makes nothing: every frame and buffer comes from the first ones
+ ✓ tests/towerMaps.test.js > replay recorder > a used frame starts with no shots, and a full one takes no more
+ ✓ tests/towerMaps.test.js > replay recorder > a row gives the motion back all that it reads
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on tower (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on warehouse (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ ✓ tests/towerMaps.test.js > seeded knockout and locker on spire (stub renderer) > gives the same log and replay twice
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap or a key in the replay does nothing in the next round (the replay ends by itself)
+ ✓ tests/towerMaps.test.js > press latch in the match scene > a tap or a key in the replay does nothing in the next round (SKIP ends it)
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on tower > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on warehouse > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > lantern rig in the match > on spire > hides in a locker, is knocked out and replays both
+ ✓ tests/towerMaps.test.js > replay with moments > the rows carry the bits of their tick: shot, hit, jump, knockout, win, and the side and the light
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 0.7 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 3 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > at speed 0.7 (reduceFlashing true) each recorded frame shows what its tick showed, and a shot recoils once
+ ✓ tests/towerMaps.test.js > replay with moments > draws between two recorded frames
+ ✓ tests/towerMaps.test.js > replay with moments > starts from rest: no win, knockout, light or dust of the live round is left
+ ✓ tests/towerMaps.test.js > replay with moments > dust of a replay that is skipped does not show in the next round
+ ✓ tests/towerMaps.test.js > replay with moments > the old fighters replay with the recorded dt too
+ ✓ tests/towerMaps.test.js > replay with moments > a bot that wins stands still for its win: no walk and no shot during the knockout
+ ✓ tests/towerMaps.test.js > draw between ticks > alpha 0, 0.5 and 1: fighter, own light, shot and camera (lantern creatures)
+ ✓ tests/towerMaps.test.js > draw between ticks > alpha 0, 0.5 and 1: fighter, own light, shot and camera (old fighters)
+ ✓ tests/towerMaps.test.js > draw between ticks > drawing changes no state of the game
+ ✓ tests/towerMaps.test.js > draw between ticks > a shot starts at the muzzle and a new round starts at its own place
+ ✓ tests/towerMaps.test.js > draw between ticks > toScreen uses the drawn camera: a running player keeps its place on the screen between two ticks
+ ✓ tests/towerMaps.test.js > draw between ticks > the light of a flare in flight stays on the drawn flare
+ ✓ tests/towerMaps.test.js > draw between ticks > a swinging lamp and its light draw between ticks too
+ ✓ tests/towerMaps.test.js > draw between ticks > the arms and the blaster of an old fighter go along with its body
+ ✓ tests/towerMaps.test.js > draw between ticks > at 60 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ ✓ tests/towerMaps.test.js > draw between ticks > at 120 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ ✓ tests/towerMaps.test.js > draw between ticks > at 144 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ ✓ tests/towerMaps.test.js > draw between ticks > a pause holds the picture still at 120 Hz
+ ✓ tests/towerMaps.test.js > draw between ticks > the replay at 60 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+ ✓ tests/towerMaps.test.js > draw between ticks > the replay at 120 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+ ✓ tests/towerMaps.test.js > draw between ticks > the replay at 60 Hz and at 120 Hz shows the same recorded frames 336ms
+ ✓ tests/towerMaps.test.js > draw between ticks > two shots in the replay keep their own path when the first one ends
+ ✓ tests/towerMaps.test.js > draw between ticks > the first drawn frame of a replay shows its first recorded place
+
+ Test Files  1 passed (1)
+      Tests  41 passed | 223 skipped (264)
+   Start at  19:53:42
+   Duration  6.38s (transform 547ms, setup 0ms, collect 2.45s, tests 3.28s, environment 0ms, prepare 162ms)
+
+exit 0
