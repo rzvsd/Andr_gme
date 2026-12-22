@@ -5,7 +5,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-22
 - **Landing page online (T-301, 2026-12-22):** https://rzvsd.github.io/Andr_gme/ (GitHub Pages, `.github/workflows/pages.yml`, republished on every push to `main_2`). Owner said yes. Open: phone run, YouTube upload of `docs/store/promo.mp4`.
-- **New main hero (T-320, 2026-12-22):** the owner does not like the Lantern Folk ("nothing is understandable from their design"). Nine new mockups are in `dev/heroes/` on branch `claude/project-thread-3ruqo7`; the game is unchanged. Open: the owner picks a number from 1 to 9, then the winner becomes the cast.
+- **New main hero (T-320, 2026-12-22):** the owner does not like the Lantern Folk ("nothing is understandable from their design"). Ten new mockups are in `dev/heroes/` on branch `claude/project-thread-3ruqo7` (10 = Dot, a planet whose world the player builds); the game is unchanged. Open: the owner picks a number from 1 to 10, then the winner becomes the cast.
 - **Challenge a friend (T-310, 2026-12-22):** a link carries one duel and its score; the friend plays the same duel and tries to beat it. No server. Branch `claude/project-thread-lcm5af`, PR into `main_2`. `CHALLENGE_PAGE` is set (T-301). Open: phone run.
 - **Menu world (T-99, 2026-12-22):** the owner found PR 7 "too simple, too plain". Every menu screen now stands in the painted world of a map, with glass panels, picture map cards and a richer PLAY. Same branch and PR 7. Open: the owner's look, phone run.
 - **Menu flow (T-98, 2026-12-22):** the Home and Settings redesign (T-90..T-97) is on top of `main_2` with the Lantern Folk; new creature screen with picture tiles and PLAY. Branch `claude/project-thread-vrpcry`, PR into `main_2`. Open: phone run.

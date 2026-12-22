@@ -969,11 +969,12 @@ existing test files only.
 - risk: normal
 - check: `npm test`, both builds; the live landing, privacy and game pages load without errors; a live challenge link opens its card.
 
-## T-320 New main hero: nine mockups, the owner picks one
+## T-320 New main hero: ten mockups, the owner picks one
 - status: waiting for the owner's pick (2026-12-22)
 - depends: none
 - owns: `dev/heroes/`
 - risk: none for the game (nothing in `src/` changes before the pick)
 - check: `dev/heroes/README.md`; page https://claude.ai/artifact/9vMiasYjt7guUiPaA9KbHR; fresh reviewers name all eight right in colour, in the dark and as black shapes; 59 fps or more at 1280x760, 720x760 and 390x760; no sideways scroll, no console errors.
 - added 2026-12-22: the owner loves all eight and asked for one more, "unique, something that makes people get back to the game". Number 9 is Gumbo, a chewing gum with a shoe stuck on its head; a new shoe lands every day. Idea for the game, not built: everybody gets the same shoe that day, win one duel to keep it, missed shoes come round again. No streaks, no countdown, no purchases.
+- added 2026-12-22 (later): the owner asked for number 10, "totally different", with rules: players come back to it, share it, edit it, want to improve it and use it; "not basic"; mockup only. Number 10 is Dot, a tiny planet: the player builds a world on its head (nine things, each in three sizes, dragged to its place; six colour sets). Idea for the game, not built: a win gives a new thing or one size up, nothing is ever lost, the world travels in the challenge link (T-310) so a friend can visit it. No accounts, no purchases, no streaks, no timers. Three fresh viewers named the idea right ("a little planet, you build your own world and show it to a friend"); weak points they found and that stay: at match size only the biggest thing reads, and the body (a ball with feet) is close to other ball heroes.
 - next: branch the picked hero into the cast, port it to the game renderer, keep the squishy moves.

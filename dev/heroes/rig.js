@@ -18,6 +18,9 @@ const lin = (h) => {
 const F = (v) => { const s = Number(v).toFixed(5); return s.includes(".") ? s : s + ".0"; };
 const V = (a) => `vec${a.length}(${a.map(F).join(",")})`;
 const C = (h) => V(lin(h));
+// `pal: n` in place of a colour: the colour comes from the body at draw time (`s.pal`, see gl.js), so a player can change it
+const P = (o, hex = o.color) => (o.pal != null ? `uPal[${o.pal}]` : C(hex));
+export const palette = (hexes) => new Float32Array(hexes.flatMap(lin));
 
 // --- mesh -----------------------------------------------------------------------------------------
 export const heroParts = (def) => [...def.parts, ...(def.hand ? blasterParts(def.hand) : []), ...(def.eyes ? eyeParts(def.eyes) : [])];
@@ -83,7 +86,7 @@ export function paintCode(def, parts) {
   const names = parts.map((p) => p.name);
   let s = "";
   parts.forEach((p, i) => {
-    const a = C(p.color), b = C(p.color2 ?? p.color);
+    const a = P(p), b = C(p.color2 ?? p.color ?? "#ffffff");
     s += `${i ? "else " : ""}if(id==${i}){col=${p.color2 ? `mix(${b},${a},smoothstep(${F(p.fade?.[0] ?? 0.2)},${F(p.fade?.[1] ?? 1.4)},q.y))` : a};gloss=${F(p.gloss ?? 0.35)};jelly=${F(p.jelly ?? 0)};glow=${F(p.glow ?? 0)};}\n`;
   });
   for (const m of def.paint ?? []) {
@@ -98,13 +101,13 @@ export function paintCode(def, parts) {
     } else if (m.glsl) s += `k=${m.glsl};`; // k < 1 is painted; p = position at rest, r = mirrored
     else throw new Error("paint needs oval, line or glsl");
     s += `e=max(fwidth(k),1e-4)*.75;float a=1.-smoothstep(1.-e-${F(m.soft ?? 0)},1.+e,k);${m.front === false ? "" : m.back ? "a*=step(nr.z,-.05);" : "a*=step(-.15,nr.z);"}`;
-    s += `col=mix(col,${C(m.color)},a*${F(m.alpha ?? 1)});${m.gloss != null ? `gloss=mix(gloss,${F(m.gloss)},a);` : ""}${m.alpha == null ? "jelly*=1.-a;" : ""}}\n`;
+    s += `col=mix(col,${P(m)},a*${F(m.alpha ?? 1)});${m.gloss != null ? `gloss=mix(gloss,${F(m.gloss)},a);` : ""}${m.alpha == null ? "jelly*=1.-a;" : ""}}\n`;
   }
   parts.forEach((p, i) => {
     if (!p.eye) return;
     const e = def.eyes, r = p.r, R = p.m, lid = Array.isArray(e.lids) ? e.lids[p.eye < 0 ? 0 : 1] : e.lids ?? 0;
     s += `if(id==${i}){vec3 l=q-${V(p.c)};${R ? `l=l*mat3(${V([R[0], R[3], R[6]])},${V([R[1], R[4], R[7]])},${V([R[2], R[5], R[8]])});` : ""}l/=${V(r)};
-eye(col,gloss,l.xy,${F(p.eye)},${C(e.pupil ?? "#1a1626")},${C(e.iris ?? e.pupil ?? "#1a1626")},${C(Array.isArray(e.lid) ? e.lid[p.eye < 0 ? 0 : 1] : e.lid)},${F(e.pupilSize ?? 0.55)},${F(e.irisSize ?? 0)},${F(r[0] / r[1])},${V([lid, e.slant ?? 0, e.cross ?? 0])});}\n`;
+eye(col,gloss,l.xy,${F(p.eye)},${C(e.pupil ?? "#1a1626")},${C(e.iris ?? e.pupil ?? "#1a1626")},${e.lidPal != null ? `uPal[${e.lidPal}]` : C(Array.isArray(e.lid) ? e.lid[p.eye < 0 ? 0 : 1] : e.lid)},${F(e.pupilSize ?? 0.55)},${F(e.irisSize ?? 0)},${F(r[0] / r[1])},${V([lid, e.slant ?? 0, e.cross ?? 0])});}\n`;
   });
   if (def.mouth) {
     const m = def.mouth;

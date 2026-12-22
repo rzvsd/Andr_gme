@@ -35,6 +35,11 @@ try {
     const mk = await make(id), W = 300, H = 380; cv.width = W * 7; cv.height = H * 2;
     for (let i = 0; i < 7; i++) { const A = mk(); A.body.s.shoe = i; run(A, 1.2); cell(i * W, 0, W, H, i % 2 ? "#ffd166" : BG, A.def.days[i]); A.shadow(c, i * W + W / 2, H * 0.9, 130); A.paint(c, i * W + W / 2, H * 0.9, 130); }
     [0.12, 0.26, 0.5, 0.66, 0.74, 0.9, 1.3].forEach((t, i) => { const A = mk(); run(A, 1.2); A.act("swap"); run(A, t); c.save(); c.beginPath(); c.rect(i * W, H, W, H); c.clip(); cell(i * W, H, W, H, i % 2 ? BG : "#ffd166", `${t} s`); A.shadow(c, i * W + W / 2, H * 1.9, 100); A.paint(c, i * W + W / 2, H * 1.9, 100); A.effects(c, i * W + W / 2, H * 1.9, 100); c.restore(); });
+  } else if (view === "worlds") { // the worlds of four players, then every thing alone in its three sizes
+    const mk = await make(id), def = (await loadHero(id)), W = 400, H = 470, w = 266, h = 300; cv.width = W * 4; cv.height = H + h * 2;
+    def.worlds.forEach((world, i) => { const A = mk(); A.body.s.world = world; run(A, 1.4); cell(i * W, 0, W, H, ["#16264f", "#2a1d4d"][i % 2], ""); A.shadow(c, i * W + W / 2, H * 0.9, 150, "#0006"); A.paint(c, i * W + W / 2, H * 0.9, 150); c.fillStyle = "#fff"; c.fillText(world.who, i * W + 8, 18); });
+    def.things.forEach((name, i) => { const x = (i % 6) * w, y = H + ((i / 6) | 0) * h; cell(x, y, w, h, i % 2 ? "#ffd166" : BG, name);
+      [1, 2, 3].forEach((size, k) => { const A = mk(); A.body.s.world = { ...def.worlds[0], things: def.things.map((_, j) => (j === i ? { size, n: [0, 1, 0] } : null)) }; run(A, 1.4); A.paint(c, x + 46 + k * 88, y + h * 0.92, 62); }); });
   } else if (view === "small") {
     const mk = await make(id); cv.width = 1200; cv.height = 640;
     ["shoot", "run", "jump"].forEach((a, i) => { const A = mk(); run(A, 1); if (a !== "shoot") { A.act(a); run(A, 0.35); } A.act("shoot"); run(A, 0.05); c.save(); c.translate(i * 400, 0); c.beginPath(); c.rect(0, 0, 396, 300); c.clip(); paintMatch(c, A, 396, 300, 21, { light: 1 }); c.restore();

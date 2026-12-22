@@ -51,7 +51,7 @@ export function createActor(stage, hero, { seed = 0 } = {}) {
         const u = f.t / f.T, px = x + f.x * ppu, py = y - f.y * ppu;
         if (f.kind === "flash") { const r = ppu * (0.36 - 0.18 * u); star(ctx, px + r * 0.4, py, r, r * 0.45, 7, u * 0.6, tint); star(ctx, px + r * 0.4, py, r * 0.55, r * 0.3, 7, 0.3, "#fff"); }
         if (f.kind === "shot") { const X = px + f.t * ppu * 11; ctx.strokeStyle = tint; ctx.lineWidth = ppu * 0.15; ctx.globalAlpha = 0.45; line(ctx, X - ppu * 0.5, py, X, py); ctx.globalAlpha = 1; ctx.lineWidth = ppu * 0.13; ctx.strokeStyle = "#fff"; line(ctx, X - ppu * 0.12, py, X, py); }
-        if (f.kind === "spark") { const r = ppu * (0.65 + u * 0.5); ctx.globalAlpha = 1 - u; ctx.strokeStyle = "#fff"; ctx.lineWidth = ppu * 0.06; line(ctx, px + Math.cos(f.a) * r * 0.8, py + Math.sin(f.a) * r * 0.8, px + Math.cos(f.a) * r, py + Math.sin(f.a) * r); }
+        if (f.kind === "spark") { const r = ppu * (0.65 + u * 0.5) * (f.r ?? 1); ctx.globalAlpha = 1 - u; ctx.strokeStyle = "#fff"; ctx.lineWidth = ppu * 0.06 * (f.r ? 0.6 : 1); line(ctx, px + Math.cos(f.a) * r * 0.8, py + Math.sin(f.a) * r * 0.8, px + Math.cos(f.a) * r, py + Math.sin(f.a) * r); }
         if (f.kind === "dust") { ctx.globalAlpha = 0.6 * (1 - u); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px + f.vx * f.t * ppu * (1 - u * 0.5), py - u * ppu * 0.14, ppu * 0.1 * (0.6 + u), 0, 7); ctx.fill(); }
         ctx.globalAlpha = 1;
       }

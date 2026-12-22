@@ -1,4 +1,4 @@
-import { paintCode, rootMatrix } from "./rig.js";
+import { paintCode, palette, rootMatrix } from "./rig.js";
 
 // One WebGL canvas draws every hero. A page shows that canvas itself (`left`, `bottom` say where the picture goes);
 // the check sheets copy each picture out of its corner instead.
@@ -33,7 +33,7 @@ void main(){
 const FS = (paint) => `#version 300 es
 precision highp float;
 in vec3 vQ,vN,vNr,vW; in float vAo; flat in int vId; out vec4 o;
-uniform float uThru,uAlpha; uniform vec4 uHullCol,uFlash; uniform vec3 uKey,uKeyCol,uSky,uGround,uRim; uniform vec4 uFace,uMood; // eye mode, lid, open, smile | look x, y, wide, glow
+uniform float uThru,uAlpha; uniform vec3 uPal[4]; uniform vec4 uHullCol,uFlash; uniform vec3 uKey,uKeyCol,uSky,uGround,uRim; uniform vec4 uFace,uMood; // eye mode, lid, open, smile | look x, y, wide, glow
 float seg(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t)/mix(ra,rb,t);}
 float aa(float d){return clamp(.5-d/max(fwidth(d),1e-5),0.,1.);}
 void eye(inout vec3 c,inout float g,vec2 p,float side,vec3 pup,vec3 iris,vec3 lid,float ps,float is,float asp,vec3 md){ // md: lid at rest, slant (+ fierce), pupils to the nose
@@ -125,7 +125,7 @@ export function createStage(size = 1024) {
       gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0);
     });
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
-    return { def, mesh, p, U, vao, nb, buf: { piv: new Float32Array(nb * 3), rot: new Float32Array(nb * 3), mov: new Float32Array(nb * 3), sca: new Float32Array(nb).fill(1) } };
+    return { def, mesh, p, U, vao, nb, pal: palette(def.pal ?? []), buf: { piv: new Float32Array(nb * 3), rot: new Float32Array(nb * 3), mov: new Float32Array(nb * 3), sca: new Float32Array(nb).fill(1) } };
   }
   const LIGHT = {
     day: { key: [-0.45, 0.75, 0.62], keyCol: [0.98, 0.95, 0.9], sky: [0.34, 0.36, 0.42], ground: [0.2, 0.15, 0.17], rim: [0.55, 0.6, 0.75] },
@@ -142,7 +142,7 @@ export function createStage(size = 1024) {
     mesh.bones.forEach((b, i) => { const q = s.B[b.name]; buf.piv.set(b.pivot, i * 3); buf.rot.set(q.rot, i * 3); buf.mov.set(q.move, i * 3); buf.sca[i] = q.scale; });
     gl.uniform3fv(U.uPiv, buf.piv); gl.uniform3fv(U.uRot, buf.rot); gl.uniform3fv(U.uMov, buf.mov); gl.uniform1fv(U.uSca, buf.sca);
     gl.uniformMatrix3fv(U.uRoot, false, rootMatrix(s, yaw)); gl.uniform3f(U.uPos, s.x, s.y + (s.bob ?? 0), 0);
-    gl.uniform4f(U.uBody, s.sq, s.height, s.ripple, s.ripT); gl.uniform2f(U.uLag, s.lag[0], 0); gl.uniform1f(U.uHard, hero.def.hard ?? 9);
+    gl.uniform4f(U.uBody, s.sq, s.height, s.ripple, s.ripT); gl.uniform2f(U.uLag, s.lag[0], 0); gl.uniform1f(U.uHard, hero.def.hard ?? 9); if (U.uPal) gl.uniform3fv(U.uPal, s.pal ?? hero.pal);
     gl.uniform3f(U.uCam, ox, oy, tilt); gl.uniform1f(U.uAlpha, alpha); gl.uniform1f(U.uThru, light === "match" ? 0.06 : 0.34);
     gl.uniform3fv(U.uKey, L.key); gl.uniform3fv(U.uKeyCol, L.keyCol); gl.uniform3fv(U.uSky, L.sky); gl.uniform3fv(U.uGround, L.ground); gl.uniform3fv(U.uRim, L.rim);
     gl.uniform4f(U.uFace, s.eye, s.lid, s.open, s.smile); gl.uniform4f(U.uMood, s.look[0], s.look[1], s.wide, s.light * 0.8);
