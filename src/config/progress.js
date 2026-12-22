@@ -373,7 +373,7 @@ function advanceGoals(state, stats) {
 // ---------- the match result ----------
 // result: { won, playerScore, botScore, rounds: [true, false, ...] (true = player won the round),
 //           daily: bool, dailyDay: the date the Daily Duel was started, pickupKos, lockers, cleanRounds, flares,
-//           botHero: the bot's creature id }
+//           botHero: the bot's creature id, challenge: bool (a friend's challenge link), map: the map played }
 // The win counts for the equipped creature: it cannot change during a match.
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
 // Returns a new state and a summary for the result screen. summary.cards: the ids of the cards earned in this match,
@@ -389,7 +389,8 @@ export function recordMatch(prev, result, key = dayKey()) {
   };
   // REPLAY TUTORIAL (Settings): the tutorial always plays ROOKIE, so, like the Daily, it never moves the bot rank.
   const replay = !state.tutorialDone && state.matches > 0;
-  const ranked = !result.daily && !replay;
+  // A friend's challenge sets its own bot, so it never moves the bot rank either.
+  const ranked = !result.daily && !result.challenge && !replay;
 
   add(won ? "WIN" : "PLAYED", won ? STARS.win : STARS.loss);
   if (won && Number(result.botScore) === 0) {
@@ -399,7 +400,8 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   state.matches += 1;
   // The map is the Daily Duel's or the equipped one: Home and REMATCH start no other.
-  const map = result.daily ? dailyFor(result.dailyDay ?? key).map : state.equipped.map;
+  // A challenge plays the map of its link.
+  const map = result.daily ? dailyFor(result.dailyDay ?? key).map : result.challenge && result.map ? result.map : state.equipped.map;
   state.mapMatches[map] = (state.mapMatches[map] ?? 0) + 1;
   if (result.botHero) state.met = creatureList([...state.met, result.botHero]);
   const rankFrom = state.botRank;
@@ -459,8 +461,8 @@ export function recordMatch(prev, result, key = dayKey()) {
   grantCards(state, key);
   const cards = state.newCards.filter(cardDef); // a newer build may have saved ids this one does not know
   state.newCards = [];
-  // A Daily is never the tutorial (TowerScene), so it does not use up a pending REPLAY TUTORIAL.
-  if (!state.tutorialDone && !result.daily) state.tutorialDone = true;
+  // A Daily or a challenge is never the tutorial (TowerScene), so it does not use up a pending REPLAY TUTORIAL.
+  if (!state.tutorialDone && !result.daily && !result.challenge) state.tutorialDone = true;
 
   return {
     state,

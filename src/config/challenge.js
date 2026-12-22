@@ -1,0 +1,108 @@
+// Challenge a friend: a link that carries one duel and one result. The friend opens it, plays the same map, the
+// same bot creature and rank (and the Daily twist, if it had one) and tries to beat the score. Everything is in
+// the link itself: no server, no account, no name. The part after "#" is never sent to a web server.
+// Design: harness/design/challenge-friend.md.
+
+import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
+import { ROSTER } from "../hero/roster.js";
+import { MAP_IDS } from "../tower/towerMaps.js";
+import { itemName } from "../ui/itemNames.js";
+
+export const CHALLENGE_VERSION = 1;
+export const KILLS_TO_WIN = 3; // first to 3, as every match
+// The public address of the browser game, such as "https://example.com/play/". Empty until the game is online.
+// On the web the page's own address stands in; in the Android app, without it, there is no link to send.
+export const CHALLENGE_PAGE = "";
+const HASH_KEY = "c";
+
+// A challenge: { map, botHero, botRank, twist (a DAILY_TWISTS id or null), score: [player, bot], rounds: [bool] }.
+export function encodeChallenge(c) {
+  const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
+  return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", `${c.score[0]}${c.score[1]}`, rounds].join(".");
+}
+
+// Returns a challenge, or null for anything that is not a whole, possible result. A link is typed by people and
+// read by chat apps, so nothing in it is trusted.
+export function decodeChallenge(code) {
+  const parts = String(code ?? "").trim().split(".");
+  if (parts.length !== 7 || parts[0] !== String(CHALLENGE_VERSION)) return null;
+  const [, map, botHero, rankText, twistText, scoreText, roundsText] = parts;
+  if (!MAP_IDS.includes(map) || !ROSTER.some((c) => c.id === botHero)) return null;
+  if (!/^\d$/.test(rankText) || Number(rankText) >= BOT_RANKS.length) return null;
+  const twist = twistText === "x" ? null : twistText;
+  if (twist !== null && !Object.hasOwn(DAILY_TWISTS, twist)) return null;
+  if (!/^\d\d$/.test(scoreText) || !/^[01]{3,5}$/.test(roundsText)) return null;
+  const score = [Number(scoreText[0]), Number(scoreText[1])];
+  const rounds = [...roundsText].map((r) => r === "1");
+  const won = rounds.filter(Boolean).length;
+  // First to 3: one side has 3, the other less, the rounds add up, and the last round is the winner's.
+  if (Math.max(...score) !== KILLS_TO_WIN || Math.min(...score) >= KILLS_TO_WIN) return null;
+  if (won !== score[0] || rounds.length - won !== score[1] || rounds.at(-1) !== score[0] > score[1]) return null;
+  return Object.freeze({ map, botHero, botRank: Number(rankText), twist, score, rounds });
+}
+
+// The challenge in a page address ("#c=..."), or null.
+export function challengeFromHash(hash) {
+  const params = new URLSearchParams(String(hash ?? "").replace(/^#/, ""));
+  return decodeChallenge(params.get(HASH_KEY));
+}
+
+// The page a link opens: the public game page, else this page on the web, else none (the app).
+export function challengePage({ page = CHALLENGE_PAGE, native = false, location = globalThis.location } = {}) {
+  if (page) return page;
+  if (native || !location?.origin || location.origin === "null") return "";
+  return `${location.origin}${location.pathname}`;
+}
+
+export function challengeLink(c, page) {
+  return page ? `${page}#${HASH_KEY}=${encodeChallenge(c)}` : "";
+}
+
+// Player's margin minus the challenger's: above 0 beats it, 0 matches it.
+export function compareToChallenge(c, playerScore, botScore) {
+  return (playerScore - botScore) - (c.score[0] - c.score[1]);
+}
+
+export function verdict(c, playerScore, botScore) {
+  const d = compareToChallenge(c, playerScore, botScore);
+  return d > 0 ? "YOU BEAT IT" : d === 0 ? "YOU MATCHED IT" : "NOT BEATEN YET";
+}
+
+const dash = (score) => `${score[0]}\u2013${score[1]}`;
+
+// What the friend has to do, as one short line.
+export function goalLine(c) {
+  const [p, b] = c.score;
+  if (p === KILLS_TO_WIN && b === 0) return "MATCH IT: WIN 3\u20130";
+  if (p === KILLS_TO_WIN) return b === 1 ? "BEAT IT: WIN 3\u20130" : "BEAT IT: WIN 3\u20131 OR BETTER";
+  if (p === KILLS_TO_WIN - 1) return "BEAT IT: WIN THE DUEL";
+  return `BEAT IT: SCORE ${p + 1} OR WIN`;
+}
+
+// "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist).
+export function challengeSummary(c) {
+  const won = c.score[0] > c.score[1];
+  return [
+    `${won ? "WON" : "LOST"} ${dash(c.score)}`,
+    itemName("map", c.map),
+    `VS ${BOT_RANKS[c.botRank]} ${itemName("hero", c.botHero)}`,
+    c.twist ? DAILY_TWISTS[c.twist].label : null,
+  ].filter(Boolean).join(" · ");
+}
+
+// A played Daily (dailyFor and the saved result) as a challenge: a friend plays the same duel on any day.
+export function dailyChallenge(daily, result) {
+  return { map: daily.map, botHero: daily.botHero, botRank: daily.rank, twist: daily.twist, score: result.score, rounds: result.rounds };
+}
+
+// The Daily share card with its challenge link under it, when there is a page for the link.
+export function withDailyLink(text, daily, result, page) {
+  const link = text && result?.score ? challengeLink(dailyChallenge(daily, result), page) : "";
+  return link ? `${text}\nCan you beat it? ${link}` : text;
+}
+
+// The text the share sheet sends. No name, no account, no place: the duel, the score and the link.
+export function challengeText(c, link) {
+  const grid = c.rounds.map((r) => (r ? "🟥" : "🟦")).join("");
+  return ["BLIND DUEL · CHALLENGE", challengeSummary(c).replace(/\u2013/g, "-"), grid, `Can you beat it? ${link}`].join("\n");
+}

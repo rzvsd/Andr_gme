@@ -370,9 +370,11 @@ describe("paints", () => {
 describe("result layout", () => {
   const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-  it.each([[0, false], [1, false], [1, true], [4, false], [4, true], [5, true], [9, true]])("keeps the touch rules and covers nothing with %i new cards, creature: %s", (cards, guest) => {
-    const b = buildResultLayout({ cards, guest });
-    const named = [["primary", b.primary], ["secondary", b.secondary], ...(guest ? [["play", b.play]] : []), ...b.faces.map((r, i) => [`face ${i}`, r])];
+  it.each([[0, false, false], [1, false, false], [1, true, false], [4, false, false], [4, true, false], [5, true, false], [9, true, false], [0, false, true], [4, false, true], [1, true, true]])("keeps the touch rules and covers nothing with %i new cards, creature: %s, challenge: %s", (cards, guest, challenge) => {
+    const b = buildResultLayout({ cards, guest, challenge });
+    expect(Boolean(b.challenge)).toBe(challenge);
+    if (guest && challenge) expect(b.play).toEqual(buildResultLayout({ cards, guest }).play); // PLAY IT keeps its place beside MENU
+    const named = [["primary", b.primary], ["secondary", b.secondary], ...(guest ? [["play", b.play]] : []), ...(b.challenge ? [["challenge", b.challenge]] : []), ...b.faces.map((r, i) => [`face ${i}`, r])];
     checkTargets(named);
     expect(b.primary.height).toBeGreaterThanOrEqual(60);
     expect(b.primary).toEqual(buildResultLayout().primary); // REMATCH is at one place in every case

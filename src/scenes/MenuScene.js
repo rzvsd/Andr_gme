@@ -13,11 +13,14 @@ import { YAW } from "../hero/lantern/buildLantern.js";
 import { itemsOf } from "./LockerScene.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
+import { challengePage, goalLine, withDailyLink } from "../config/challenge.js";
+import { Capacitor } from "@capacitor/core";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, SPACE, STAR_R, TYPE, colX, span } from "../theme/tokens.js";
 
 // Home, option 2 "Corner PLAY" (harness/DESIGN-DIRECTION.md 5.1). Left: the fighter on its stage (tap: the creature screen).
 // Right: the Star Road line, today's goals, the map chips, then the Daily Duel and PLAY on the bottom line.
-// One tap on PLAY from a cold start starts a match. Nothing opens by itself.
+// One tap on PLAY from a cold start starts a match. Nothing opens by itself, except the card of a friend's challenge
+// when the game was opened from a challenge link (main.js puts it in game.challenge).
 
 const RIGHT = { x: colX(5), width: span(7) }; // 388..840
 const CHECK_R = 7;
@@ -110,6 +113,29 @@ export class MenuScene extends ScreenBase {
     this.buildControls();
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
+    if (game?.challenge) this.offerChallenge(game);
+  }
+
+  // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
+  offerChallenge(game) {
+    const c = game.challenge;
+    game.challenge = null; // offered once; the link opens it again
+    const [p, b] = c.score;
+    const bot = `${sentence(BOT_RANKS[c.botRank])} ${sentence(itemName("hero", c.botHero))}`;
+    this.openDialog({
+      title: "A FRIEND'S CHALLENGE",
+      lines: [
+        { text: `They ${p > b ? "won" : "lost"} ${p}\u2013${b} on ${sentence(itemName("map", c.map))}.` },
+        // Three lines fit above the buttons: the bot and the twist share one.
+        { text: c.twist ? `${bot} bot, ${DAILY_TWISTS[c.twist].label.toLowerCase()}.` : `Same bot: ${bot}.`, color: COLORS.muted },
+        { text: `${sentence(goalLine(c))}.` },
+      ],
+      buttons: [
+        { id: "challenge:later", text: "LATER", kind: "secondary" },
+        { id: "challenge:play", text: "PLAY", kind: "primary", onPress: (g) => g?.switchScene?.("versus", { challenge: c }) },
+      ],
+      safeId: "challenge:later",
+    });
   }
 
   onExit() {
@@ -200,7 +226,8 @@ export class MenuScene extends ScreenBase {
   }
 
   async share() {
-    const result = await shareCard(shareText(this.progress, this.daily));
+    const page = challengePage({ native: Capacitor.isNativePlatform() });
+    const result = await shareCard(withDailyLink(shareText(this.progress, this.daily), this.daily, this.progress.daily, page));
     if (result === "copied") this.markCopied("card:share");
   }
 

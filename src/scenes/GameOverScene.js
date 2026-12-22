@@ -9,10 +9,13 @@ import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
 import * as haptics from "../platform/haptics.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
+import { challengeLink, challengePage, challengeText, verdict, withDailyLink } from "../config/challenge.js";
+import { Capacitor } from "@capacitor/core";
 import { COLORS, EASE, MOTION, RADII, SPACE, STAR_R, TYPE } from "../theme/tokens.js";
 
 // Result: who won, the stars this match earned, the Star Road filling up, anything new it unlocked, and how the
-// bot rank moved. REMATCH is the main action; after the Daily Duel it is SHARE.
+// bot rank moved. REMATCH is the main action; after the Daily Duel it is SHARE, after a friend's challenge TRY AGAIN.
+// CHALLENGE beside MENU sends this duel and its score to a friend as a link (config/challenge.js).
 // A new lantern card takes the place of the Star Road panel and plays its moment (DDC 7.8). A new creature then steps
 // out of its card to the player's fighter; it is the "guest" below.
 
@@ -67,8 +70,9 @@ const MAX_FACES = 4;
 const PICTURE_ALPHA = 0.78;
 const ROAD_ITEMS = new Map(ROAD_CARDS.map((r) => [`road.${r.id}`, r.items])); // "kind:id" of every item of a road card
 
-// cards: how many new cards. guest: one of them is a creature. The buttons never move between the cases.
-export function buildResultLayout({ cards = 0, guest = false } = {}) {
+// cards: how many new cards. guest: one of them is a creature. challenge: the CHALLENGE button shares the place of
+// MENU; with a guest PLAY IT has that place, so CHALLENGE goes to the free top left, above the fighters.
+export function buildResultLayout({ cards = 0, guest = false, challenge = false } = {}) {
   const others = Math.max(0, cards - 1);
   const faces = others > MAX_FACES ? MAX_FACES - 1 : others;
   const face = (i) => cardRect(48 + i * (SMALL_CARD_W + 8), 323, SMALL_CARD_W);
@@ -84,7 +88,8 @@ export function buildResultLayout({ cards = 0, guest = false } = {}) {
     more: others > faces ? { count: others - faces, rect: face(faces) } : null,
     primary: rect(300, 323, 300, 64),
     play: guest ? rect(616, 323, 113, 64) : null,
-    secondary: guest ? rect(737, 323, 114, 64) : rect(616, 323, 235, 64),
+    challenge: !challenge ? null : guest ? rect(48, 15, 184, 56) : rect(616, 323, 113, 64),
+    secondary: guest || challenge ? rect(737, 323, 114, 64) : rect(616, 323, 235, 64),
   };
 }
 
@@ -189,7 +194,12 @@ export class GameOverScene extends ScreenBase {
     this.skippedAt = -Infinity; // when a tap on the big card skipped its moment
     this.nextLine = nextCardLine(this.progress);
     this.warm = null;
-    this.box = buildResultLayout({ cards: this.cards.length, guest: Boolean(this.guest) });
+    // The duel just played as a challenge for a friend: its setup and this score. Not the Daily (SHARE carries its
+    // link), and only when there is a page for the link to open.
+    this.challengeOut = this.daily ? null : this.outgoingChallenge(payload);
+    this.challengePage = challengePage({ native: Capacitor.isNativePlatform() });
+    const offerChallenge = Boolean(this.challengeOut && this.challengePage);
+    this.box = buildResultLayout({ cards: this.cards.length, guest: Boolean(this.guest), challenge: offerChallenge });
     const { box } = this;
     // Back from the book the moment is over, so its pictures were not made ahead: the big card makes its still in the
     // first frame and each small card in a frame of its own after it.
@@ -200,6 +210,7 @@ export class GameOverScene extends ScreenBase {
       this.daily
         ? { id: "share", touch: box.primary, kind: "primary", onPress: () => this.share() }
         : { id: "rematch", touch: box.primary, kind: "primary", onPress: (g) => this.rematch(g) },
+      ...(box.challenge ? [{ id: "challenge", touch: box.challenge, onPress: () => this.sendChallenge() }] : []),
       { id: "menu", touch: box.secondary, onPress: (g) => g?.switchScene?.("menu") },
       ...(box.card ? [{ id: "card", rect: box.card, get disabled() { return scene.cardMs >= scene.times.end && !scene.hasBook(); }, onPress: (g) => this.pressCard(g) }] : []),
       ...(box.play ? [{ id: "play", touch: box.play, get disabled() { return early() || !isUnlocked(scene.progress, "hero", scene.guest); }, onPress: () => this.playGuest() }] : []),
@@ -227,6 +238,11 @@ export class GameOverScene extends ScreenBase {
   }
 
   rematch(game) {
+    // After a friend's challenge, TRY AGAIN plays the same challenge.
+    if (this.result?.challenge) {
+      game?.switchScene?.("versus", { challenge: this.result.challenge });
+      return;
+    }
     const p = loadProgress();
     game?.switchScene?.("versus", { daily: false, map: p.equipped.map, botRank: p.botRank });
   }
@@ -280,11 +296,30 @@ export class GameOverScene extends ScreenBase {
     this.cards = [this.cards[0], ...rest.slice(n), ...rest.slice(0, n)];
   }
 
+  // The duel of this Result with this score. Null when the match did not finish as first to 3.
+  outgoingChallenge(payload) {
+    const score = [Number(payload.stats?.p1Kills) || 0, Number(payload.stats?.p2Kills) || 0];
+    const rounds = Array.isArray(payload.rounds) ? payload.rounds.map(Boolean) : [];
+    if (!payload.map || !payload.botKey || !Number.isFinite(payload.botRank) || rounds.length !== score[0] + score[1] || Math.max(...score) !== 3) return null;
+    return { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds };
+  }
+
+  async sendChallenge() {
+    const visit = this.visit;
+    const c = this.challengeOut;
+    const link = challengeLink(c, this.challengePage);
+    if (!link) return;
+    const result = await shareCard(challengeText(c, link));
+    if (result === "copied" && visit === this.visit && this.game) this.markCopied("challenge");
+  }
+
   async share() {
     const visit = this.visit;
     const s = this.summary;
     const p = s?.dailyResult ? { daily: s.dailyResult } : loadProgress();
-    const text = shareText(p, dailyFor(s?.dailyResult ? s.dailyDay : p.daily.day ?? dayKey()));
+    const daily = dailyFor(s?.dailyResult ? s.dailyDay : p.daily.day ?? dayKey());
+    // The card carries the Daily as a challenge, so a friend can play the same duel on any day.
+    const text = withDailyLink(shareText(p, daily), daily, p.daily, this.challengePage);
     if (!text) return; // nothing to share: never an empty text, never COPIED
     const result = await shareCard(text);
     if (result === "copied" && visit === this.visit && this.game) this.markCopied("share");
@@ -319,7 +354,14 @@ export class GameOverScene extends ScreenBase {
     const rank = Number.isFinite(this.result?.botRank) ? BOT_RANKS[this.result.botRank] : "BOT";
     // The Daily's number is the day it counted on (from recordMatch), not today after midnight.
     const dailyDay = this.summary?.dailyDay ?? this.progress.daily.day ?? dayKey();
-    const head = this.daily ? `DAILY #${dailyFor(dailyDay).number} · ${map}` : this.dailyLate ? "DAILY ENDED AT MIDNIGHT" : [map, `VS ${rank}`].filter(Boolean).join(" · ");
+    const theirs = this.result?.challenge?.score;
+    const head = this.daily
+      ? `DAILY #${dailyFor(dailyDay).number} · ${map}`
+      : this.dailyLate
+        ? "DAILY ENDED AT MIDNIGHT"
+        : theirs
+          ? `${verdict(this.result.challenge, stats.p1Kills ?? 0, stats.p2Kills ?? 0)} · THEIRS ${theirs[0]}\u2013${theirs[1]}`
+          : [map, `VS ${rank}`].filter(Boolean).join(" · ");
     const scoreW = this.kitLabel(ctx, `${stats.p1Kills ?? 0} \u2013 ${stats.p2Kills ?? 0}`, box.score.x, box.score.y, { size: TYPE.d2, role: "display" });
     this.kitLabel(ctx, head, box.score.x + scoreW + 16, box.score.y, { color: COLORS.muted });
 
@@ -337,6 +379,7 @@ export class GameOverScene extends ScreenBase {
     const guest = this.cards.length ? this.drawCards(ctx, game, stage, won) : null;
 
     if (this.daily) this.primary(ctx, c("share"), "SHARE", { sub: "YOUR DAILY CARD" });
+    else if (this.result?.challenge) this.primary(ctx, c("rematch"), "TRY AGAIN", { sub: "SAME CHALLENGE" });
     else {
       // REMATCH plays the saved rank (the rank line's rankTo) on the equipped map; NEXT: when that is not the bot just
       // played (rank moved, replayed tutorial, a Daily after midnight), with the map's name when that differs too.
@@ -347,6 +390,7 @@ export class GameOverScene extends ScreenBase {
       const vs = `${newMap ? `${itemName("map", nextMap)} · ` : ""}VS ${BOT_RANKS[next]}`;
       this.primary(ctx, c("rematch"), "REMATCH", { sub: `${moved ? "NEXT: " : ""}${vs}` });
     }
+    if (box.challenge) this.secondary(ctx, c("challenge"), "CHALLENGE", { sub: "A FRIEND" });
     this.secondary(ctx, c("menu"), "MENU");
     const shown = clamp01((this.cardMs - this.times.shown) / MOTION.fadeMs);
     if (box.play && shown > 0 && isUnlocked(this.progress, "hero", this.guest)) {
