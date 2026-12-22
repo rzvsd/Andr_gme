@@ -970,7 +970,7 @@ existing test files only.
 - check: `npm test`, both builds; the live landing, privacy and game pages load without errors; a live challenge link opens its card.
 
 ## T-320 New main hero: ten mockups, the owner picks one
-- status: waiting for the owner's pick (2026-12-22)
+- status: done (2026-12-22): the owner picked number 10, Dot, and asked for a Dot family (T-340)
 - depends: none
 - owns: `dev/heroes/`
 - risk: none for the game (nothing in `src/` changes before the pick)
@@ -978,3 +978,19 @@ existing test files only.
 - added 2026-12-22: the owner loves all eight and asked for one more, "unique, something that makes people get back to the game". Number 9 is Gumbo, a chewing gum with a shoe stuck on its head; a new shoe lands every day. Idea for the game, not built: everybody gets the same shoe that day, win one duel to keep it, missed shoes come round again. No streaks, no countdown, no purchases.
 - added 2026-12-22 (later): the owner asked for number 10, "totally different", with rules: players come back to it, share it, edit it, want to improve it and use it; "not basic"; mockup only. Number 10 is Dot, a tiny planet: the player builds a world on its head (nine things, each in three sizes, dragged to its place; six colour sets). Idea for the game, not built: a win gives a new thing or one size up, nothing is ever lost, the world travels in the challenge link (T-310) so a friend can visit it. No accounts, no purchases, no streaks, no timers. Three fresh viewers named the idea right ("a little planet, you build your own world and show it to a friend"); weak points they found and that stay: at match size only the biggest thing reads, and the body (a ball with feet) is close to other ball heroes.
 - next: branch the picked hero into the cast, port it to the game renderer, keep the squishy moves.
+
+## T-311 A robot that hunts and shoots; 3 shots then a pause; 5 hits
+- status: done (2026-12-22, `harness/evidence/T-311/report.md`); the owner's play verdict open
+- depends: T-99
+- owns: `src/tower/towerWorld.js`, `src/tower/botRanks.js`, `src/tower/towerData.js`, `src/scenes/TowerScene.js`, `tests/towerMaps.test.js`
+- risk: normal
+- check: `npm test`, build, lint 0; the robot reaches a still player on every floor of every map; simulated matches per rank; HUD picture at 891x411.
+
+## T-330 The level ladder: levels without end, made by rules
+- status: done (2026-12-22, `harness/evidence/T-330/report.md`); the owner's play verdict and the phone run open
+- depends: T-311, T-310
+- owns: `src/config/levels.js`, `src/tower/mapMaker.js`, `src/tower/levelArms.js`, `src/utils/seeded.js`, `src/scenes/LevelsScene.js`, `src/ui/levelGlyphs.js`, `src/config/progress.js`, `src/config/challenge.js`, `src/tower/towerWorld.js`, `src/tower/movement.js`, `src/scenes/MenuScene.js`, `src/scenes/TowerScene.js`, `src/scenes/GameOverScene.js`, `src/scenes/LockerScene.js`, `dev/screens.html`, `tests/progress.test.js`, `tests/towerMaps.test.js`, `tests/menuLayout.test.js`
+- risk: normal
+- proves: A-330..A-335
+- check: brief `harness/design/level-ladder.md`; `npm test`, build, lint 0; scan of maps 3 to 10009; simulated matches; browser runs at 844x390, 891x411, 800x360; an independent review.
+- note: the first commits say T-320 and T-321; T-320 is the hero mockups of another thread.

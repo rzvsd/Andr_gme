@@ -2,9 +2,11 @@
 // both fighters always have the same paths. World units are the hero rig's units (a fighter is about 1.9 tall).
 // A floor is one-way: a climber passes up through it. Gaps in floors are drop holes. A ladder joins the floor at
 // `level` with the floor one level up, at the same x.
+// Every other map ("m3", "m4", ...) comes from the map maker (mapMaker.js), by its number.
 
-const FLOOR_GAP = 4.5;
+import { FLOOR_GAP, makeMapDef } from "./mapMaker.js";
 
+// more: pickup places that only a level uses, when it brings more arms than the map has.
 const MAP_DEFS = {
   tower: {
     name: "TOWER",
@@ -29,6 +31,7 @@ const MAP_DEFS = {
       { x: -9, level: 1, weapon: "wide" }, { x: -30, level: 3, weapon: "quiet" }, { x: 0, level: 4, weapon: "flare" },
       { x: -33, level: 0, weapon: "trap" }, { x: -18, level: 2, weapon: "quiet" }, { x: -20, level: 5, weapon: "bouncer" },
     ],
+    more: [{ x: -6, level: 5 }, { x: -10, level: 3 }],
     spawns: [{ x: -30, level: 1 }, { x: -20, level: 5 }, { x: -30, level: 3 }, { x: -24, level: 0 }],
   },
 
@@ -60,6 +63,7 @@ const MAP_DEFS = {
       { x: -27, level: 0, weapon: "wide" }, { x: -14, level: 1, weapon: "quiet" }, { x: 0, level: 2, weapon: "flare" },
       { x: -41, level: 3, weapon: "trap" }, { x: -37, level: 1, weapon: "punch" },
     ],
+    more: [{ x: -12, level: 3 }, { x: -23, level: 2 }, { x: -12.5, level: 0 }],
     spawns: [{ x: -38, level: 1 }, { x: -30, level: 3 }, { x: -15, level: 0 }, { x: -10, level: 2 }],
   },
 
@@ -93,6 +97,7 @@ const MAP_DEFS = {
       { x: -14, level: 0, weapon: "wide" }, { x: -11, level: 2, weapon: "quiet" }, { x: 0, level: 3, weapon: "flare" },
       { x: -17, level: 5, weapon: "trap" }, { x: -16, level: 6, weapon: "plumb" }, { x: -13, level: 7, weapon: "quiet" },
     ],
+    more: [{ x: -16, level: 1 }, { x: -8, level: 4 }],
     spawns: [{ x: -18, level: 1 }, { x: -12, level: 4 }, { x: -16, level: 7 }, { x: -20, level: 3 }],
   },
 };
@@ -102,9 +107,12 @@ export const MAP_IDS = Object.freeze(Object.keys(MAP_DEFS));
 const mirror = (items) => items.flatMap((item) => (item.x === 0 ? [item] : [item, { ...item, x: -item.x }]));
 const atLevel = (items) => mirror(items).map(({ level, ...rest }) => ({ ...rest, level, y: level * FLOOR_GAP }));
 
+const MADE = /^m[1-9]\d{0,6}$/;
+
 export function buildMap(id) {
-  const def = MAP_DEFS[id] ?? MAP_DEFS.tower;
-  const key = MAP_DEFS[id] ? id : "tower";
+  const made = MADE.test(id) ? makeMapDef(Number(id.slice(1))) : null;
+  const key = made || Object.hasOwn(MAP_DEFS, id) ? id : "tower";
+  const def = made ?? MAP_DEFS[key];
   const floors = def.floors.flatMap((segments, level) => {
     const y = level * FLOOR_GAP;
     return segments.flatMap(([x0, x1]) =>
@@ -114,6 +122,9 @@ export function buildMap(id) {
   return Object.freeze({
     id: key,
     name: def.name,
+    look: def.look ?? key, // the hand-made map whose theme and surprise it has
+    hue: def.hue ?? 0, // degrees the colours of that look turn
+    made: Boolean(made),
     half: def.half,
     floorGap: FLOOR_GAP,
     levels: def.levels,
@@ -124,6 +135,7 @@ export function buildMap(id) {
     crates: atLevel(def.crates),
     lamps: atLevel(def.lamps),
     pickups: atLevel(def.pickups),
+    more: atLevel(def.more ?? []),
     // Player 1 starts on the left, player 2 at the mirror point. The start changes each round.
     spawns: def.spawns.map(({ x, level }) => [
       { x, y: level * FLOOR_GAP, facing: 1 },
@@ -132,8 +144,24 @@ export function buildMap(id) {
   });
 }
 
+// The pickups of a level: `arms` (weapon ids) go in turn to the first `spots` places of the map. A place and its mirror
+// image get the same weapon, so both sides are fair.
+export function placeArms(map, arms, spots) {
+  const places = [];
+  return [...map.pickups, ...map.more].flatMap((p) => {
+    const place = `${p.level}:${Math.abs(p.x)}`;
+    if (!places.includes(place)) places.push(place);
+    const i = places.indexOf(place);
+    return i < spots ? [{ ...p, weapon: arms[i % arms.length] }] : [];
+  });
+}
+
 const cache = new Map();
+const CACHE_MAX = 40; // the ladder can show many made maps
 export function getMap(id) {
-  if (!cache.has(id)) cache.set(id, buildMap(id));
+  if (!cache.has(id)) {
+    if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
+    cache.set(id, buildMap(id));
+  }
   return cache.get(id);
 }

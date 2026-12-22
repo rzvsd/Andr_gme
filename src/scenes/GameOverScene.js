@@ -10,11 +10,14 @@ import * as haptics from "../platform/haptics.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengeLink, challengePage, challengeText, verdict, withDailyLink } from "../config/challenge.js";
+import { KINDS, levelFor } from "../config/levels.js";
+import { flames } from "../ui/levelGlyphs.js";
 import { Capacitor } from "@capacitor/core";
-import { COLORS, EASE, MOTION, RADII, SPACE, STAR_R, TYPE } from "../theme/tokens.js";
+import { CARD_COLORS, COLORS, EASE, MOTION, RADII, SPACE, STAR_R, TYPE } from "../theme/tokens.js";
 
 // Result: who won, the stars this match earned, the Star Road filling up, anything new it unlocked, and how the
-// bot rank moved. REMATCH is the main action; after the Daily Duel it is SHARE, after a friend's challenge TRY AGAIN.
+// bot rank moved. REMATCH is the main action; after the Daily Duel it is SHARE, after a friend's challenge TRY AGAIN,
+// on the level ladder NEXT LEVEL (won) or TRY AGAIN (lost).
 // CHALLENGE beside MENU sends this duel and its score to a friend as a link (config/challenge.js).
 // A new lantern card takes the place of the Star Road panel and plays its moment (DDC 7.8). A new creature then steps
 // out of its card to the player's fighter; it is the "guest" below.
@@ -93,6 +96,7 @@ export function buildResultLayout({ cards = 0, guest = false, challenge = false 
   };
 }
 
+const levelLine = (n) => `LEVEL ${n} · ${KINDS[levelFor(n).kind]}`;
 const clamp01 = (k) => Math.min(1, Math.max(0, k));
 const easeOut = (k) => 1 - (1 - k) ** 3;
 
@@ -176,6 +180,7 @@ export class GameOverScene extends ScreenBase {
     this.daily = Boolean(payload.daily) && this.summary?.dailyCounted !== false;
     this.dailyLate = Boolean(payload.daily) && !this.daily; // the head says why it is not the Daily any more
     this.won = Boolean(this.summary?.won ?? payload.versus?.winnerIndex === 0);
+    this.ladder = this.summary?.level ?? null; // a match on the level ladder: recordMatch says what it changed there
     this.visit = {}; // a share that resolves after the player left this Result must not mark the next one
     // seen: back from the Lantern Book, so the screen opens as it ended. No finger is on SHOOT then.
     this.seen = Boolean(payload.seen);
@@ -243,8 +248,17 @@ export class GameOverScene extends ScreenBase {
       game?.switchScene?.("versus", { challenge: this.result.challenge });
       return;
     }
+    if (this.ladder) {
+      game?.switchScene?.("versus", { level: this.levelAfter() });
+      return;
+    }
     const p = loadProgress();
     game?.switchScene?.("versus", { daily: false, map: p.equipped.map, botRank: p.botRank });
+  }
+
+  // On the ladder: the level the main button starts.
+  levelAfter() {
+    return this.won ? this.ladder.n + 1 : this.ladder.n;
   }
 
   skipMoment() {
@@ -301,7 +315,8 @@ export class GameOverScene extends ScreenBase {
     const score = [Number(payload.stats?.p1Kills) || 0, Number(payload.stats?.p2Kills) || 0];
     const rounds = Array.isArray(payload.rounds) ? payload.rounds.map(Boolean) : [];
     if (!payload.map || !payload.botKey || !Number.isFinite(payload.botRank) || rounds.length !== score[0] + score[1] || Math.max(...score) !== 3) return null;
-    return { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds };
+    const duel = { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds };
+    return payload.level ? { ...duel, level: payload.level.n, ease: payload.level.ease, botHeroes: payload.botKeys } : duel;
   }
 
   async sendChallenge() {
@@ -349,7 +364,7 @@ export class GameOverScene extends ScreenBase {
     this.spotlight(ctx, stage.x, FEET_Y, stage.rig, won ? COLORS.p1 : COLORS.dim, won ? 0.18 : 0.08);
 
     // Title and score.
-    this.kitLabel(ctx, won ? "YOU WIN" : "BOT WINS", box.title.x, box.title.y, { size: TYPE.d0, role: "display", color: won ? COLORS.p1 : COLORS.p2 });
+    this.kitLabel(ctx, won ? "YOU WIN" : this.result?.botKeys?.length > 1 ? "BOTS WIN" : "BOT WINS", box.title.x, box.title.y, { size: TYPE.d0, role: "display", color: won ? COLORS.p1 : COLORS.p2 });
     const map = this.result?.map ? itemName("map", this.result.map) : "";
     const rank = Number.isFinite(this.result?.botRank) ? BOT_RANKS[this.result.botRank] : "BOT";
     // The Daily's number is the day it counted on (from recordMatch), not today after midnight.
@@ -361,9 +376,12 @@ export class GameOverScene extends ScreenBase {
         ? "DAILY ENDED AT MIDNIGHT"
         : theirs
           ? `${verdict(this.result.challenge, stats.p1Kills ?? 0, stats.p2Kills ?? 0)} · THEIRS ${theirs[0]}\u2013${theirs[1]}`
-          : [map, `VS ${rank}`].filter(Boolean).join(" · ");
+          : this.ladder
+            ? levelLine(this.ladder.n)
+            : [map, `VS ${rank}`].filter(Boolean).join(" · ");
     const scoreW = this.kitLabel(ctx, `${stats.p1Kills ?? 0} \u2013 ${stats.p2Kills ?? 0}`, box.score.x, box.score.y, { size: TYPE.d2, role: "display" });
-    this.kitLabel(ctx, head, box.score.x + scoreW + 16, box.score.y, { color: COLORS.muted });
+    const headW = this.kitLabel(ctx, head, box.score.x + scoreW + 16, box.score.y, { color: COLORS.muted });
+    if (this.ladder && won) flames(ctx, box.score.x + scoreW + headW + 42, box.score.y, 3 - (stats.p2Kills ?? 0), CARD_COLORS.edge, COLORS.dim);
 
     if (s) {
       const y = box.roadLine ? box.roadLine.y - 2 : box.nextLine.y - 11;
@@ -380,6 +398,7 @@ export class GameOverScene extends ScreenBase {
 
     if (this.daily) this.primary(ctx, c("share"), "SHARE", { sub: "YOUR DAILY CARD" });
     else if (this.result?.challenge) this.primary(ctx, c("rematch"), "TRY AGAIN", { sub: "SAME CHALLENGE" });
+    else if (this.ladder) this.primary(ctx, c("rematch"), won ? "NEXT LEVEL" : "TRY AGAIN", { sub: levelLine(this.levelAfter()) });
     else {
       // REMATCH plays the saved rank (the rank line's rankTo) on the equipped map; NEXT: when that is not the bot just
       // played (rank moved, replayed tutorial, a Daily after midnight), with the map's name when that differs too.

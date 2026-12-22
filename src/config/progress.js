@@ -6,10 +6,13 @@
 import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
 import { glowUpOpen } from "../hero/lantern/glowups.js";
 import { ROSTER, creatureId, kindled } from "../hero/roster.js";
+import { hashString, seededRandom } from "../utils/seeded.js";
 import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
-import { getMap } from "../tower/towerMaps.js";
+import { MAP_IDS, getMap } from "../tower/towerMaps.js";
+
+export { hashString, seededRandom };
 
 export const PROGRESS_STORAGE_KEY = "progress_v1";
 export const PROGRESS_BACKUP_KEY = "progress_v1_backup"; // the last version 1 save, written once
@@ -85,27 +88,6 @@ export function dayKey(date = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function hashString(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-// Small seeded generator (mulberry32): the same day gives the same numbers on every phone.
-export function seededRandom(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export function dailyNumber(key) {
   const [y, m, d] = key.split("-").map(Number);
   return Math.max(1, Math.round((Date.UTC(y, m - 1, d) - DAILY_EPOCH) / 86400000) + 1);
@@ -167,6 +149,10 @@ export function createProgress() {
     newCards: [], // cards earned since the last match result; the next result shows them and empties this
     cardDates: {}, // card id -> day key; no entry for a card from the start or from a version 1 save
     mapMatches: {}, // matches per map id, for the hint lines of the map secrets
+    // The level ladder (config/levels.js)
+    playMode: "levels", // what PLAY starts: "levels" (the next level) or "duel" (a free duel on the equipped map)
+    levels: "", // the best result of each level beaten, one digit a level: 1 (won 3-2), 2 (3-1) or 3 (3-0)
+    levelLosses: 0, // losses on the next level since it is the next one: they make its rivals weaker
     glowUps: [], // creatures that wear their glow-up
   };
 }
@@ -177,7 +163,7 @@ const creatureList = (list) => [...new Set(idList(list).map(creatureId))];
 const keyList = (list) => [...new Set(idList(list).map((key) => (key.startsWith("hero:") ? itemKey("hero", key.slice(5)) : key)))];
 const plain = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 const count = (n) => Math.max(0, Math.floor(Number(n)) || 0);
-const COUNTS = ["stars", "matches", "wins", "streak", "bestStreak", "lossRun", "flawless", "dailyPlays", "dailyWins", "goalsDone"];
+const COUNTS = ["stars", "matches", "wins", "streak", "bestStreak", "lossRun", "flawless", "dailyPlays", "dailyWins", "goalsDone", "levelLosses"];
 
 // Counts per id, without zeros and garbage. `toId` maps an old id to its new one; their counts add up.
 function countsById(raw, toId = (id) => id) {
@@ -219,6 +205,8 @@ export function normalizeProgress(raw) {
     cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => /^\d{4}-\d\d-\d\d$/.test(day))),
     mapMatches: countsById(raw.mapMatches),
     glowUps: creatureList(raw.glowUps),
+    playMode: raw.playMode === "duel" ? "duel" : base.playMode,
+    levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
   };
   // A version 1 save gets what its stars and wins already earn by the version 2 rules, so the Locker can mark it seen.
   // Its cards come the same way, with no date and not as new. Version 1 kept wins, stars, secrets and the bot rank;
@@ -370,10 +358,30 @@ function advanceGoals(state, stats) {
   return done;
 }
 
+// ---------- the level ladder ----------
+// The next level is the first one that is not beaten. A win adds its digit; a better win on an old level raises it.
+export const nextLevel = (state) => state.levels.length + 1;
+export const levelResult = (state, n) => Number(state.levels[n - 1] ?? 0);
+// How often the rivals of level n get weaker for this player: once for each loss on the next level.
+export const levelEase = (state, n) => (n === nextLevel(state) ? state.levelLosses : 0);
+
+function recordLevel(state, n, won, botScore) {
+  const next = nextLevel(state);
+  const before = levelResult(state, n);
+  const best = won ? Math.max(before, 3 - Math.min(2, Number(botScore) || 0)) : before;
+  if (n === next) {
+    state.levelLosses = won ? 0 : state.levelLosses + 1;
+    if (won) state.levels += best;
+  } else if (n < next) state.levels = state.levels.slice(0, n - 1) + best + state.levels.slice(n);
+  return { n, before, best, first: won && n === next };
+}
+
 // ---------- the match result ----------
 // result: { won, playerScore, botScore, rounds: [true, false, ...] (true = player won the round),
 //           daily: bool, dailyDay: the date the Daily Duel was started, pickupKos, lockers, cleanRounds, flares,
-//           botHero: the bot's creature id, challenge: bool (a friend's challenge link), map: the map played }
+//           botHero: the bot's creature id, challenge: bool (a friend's challenge link), map: the map played,
+//           botHeroes: every bot's creature id, when there are two,
+//           level: { n, rank } of a match on the ladder, rank: the rank of its strongest rival }
 // The win counts for the equipped creature: it cannot change during a match.
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
 // Returns a new state and a summary for the result screen. summary.cards: the ids of the cards earned in this match,
@@ -389,8 +397,9 @@ export function recordMatch(prev, result, key = dayKey()) {
   };
   // REPLAY TUTORIAL (Settings): the tutorial always plays ROOKIE, so, like the Daily, it never moves the bot rank.
   const replay = !state.tutorialDone && state.matches > 0;
-  // A friend's challenge sets its own bot, so it never moves the bot rank either.
-  const ranked = !result.daily && !result.challenge && !replay;
+  // A friend's challenge sets its own bot, so it never moves the bot rank either, nor the player's own ladder.
+  const level = result.challenge ? null : result.level ?? null;
+  const ranked = !result.daily && !result.challenge && !level && !replay;
 
   add(won ? "WIN" : "PLAYED", won ? STARS.win : STARS.loss);
   if (won && Number(result.botScore) === 0) {
@@ -401,9 +410,9 @@ export function recordMatch(prev, result, key = dayKey()) {
   state.matches += 1;
   // The map is the Daily Duel's or the equipped one: Home and REMATCH start no other.
   // A challenge plays the map of its link.
-  const map = result.daily ? dailyFor(result.dailyDay ?? key).map : result.challenge && result.map ? result.map : state.equipped.map;
-  state.mapMatches[map] = (state.mapMatches[map] ?? 0) + 1;
-  if (result.botHero) state.met = creatureList([...state.met, result.botHero]);
+  const map = result.daily ? dailyFor(result.dailyDay ?? key).map : (result.challenge || level) && result.map ? result.map : state.equipped.map;
+  if (MAP_IDS.includes(map)) state.mapMatches[map] = (state.mapMatches[map] ?? 0) + 1; // a made map has no secrets
+  if (result.botHero) state.met = creatureList([...state.met, ...(result.botHeroes ?? [result.botHero])]);
   const rankFrom = state.botRank;
   if (won) {
     state.wins += 1;
@@ -413,6 +422,8 @@ export function recordMatch(prev, result, key = dayKey()) {
     state.bestStreak = Math.max(state.bestStreak, state.streak);
     state.lossRun = 0;
     if (ranked) state.botRank = Math.min(BOT_RANKS.length - 1, state.botRank + 1);
+    // A rival beaten on the ladder is not too strong for a free duel: the bot there is at least as good.
+    if (level) state.botRank = Math.max(state.botRank, Math.min(BOT_RANKS.length - 1, count(level.rank)));
     state.bestRank = Math.max(state.bestRank, state.botRank);
   } else {
     state.streak = 0;
@@ -424,6 +435,8 @@ export function recordMatch(prev, result, key = dayKey()) {
       }
     }
   }
+
+  const ladder = level ? recordLevel(state, level.n, won, result.botScore) : null;
 
   let dailyCounted = false;
   if (result.daily && (result.dailyDay ?? key) === key && !state.daily.played) {
@@ -466,7 +479,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder },
   };
 }
 

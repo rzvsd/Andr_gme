@@ -25,6 +25,11 @@ import { VERSUS_MATCH_MODE_STORAGE_KEY } from "../src/config/versusMatchMode.js"
 import {
   challengeFromHash, challengeLink, challengePage, challengeText, dailyChallenge, decodeChallenge, encodeChallenge, goalLine, verdict, withDailyLink,
 } from "../src/config/challenge.js";
+import { CHAPTER, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelForPlayer, levelNews, levelSetup, playPayload, rivalCreatures } from "../src/config/levels.js";
+import { FIGHTER, WEAPONS, markedWeapons } from "../src/tower/towerData.js";
+import { POWER_MAX } from "../src/tower/botRanks.js";
+import { getMap, placeArms } from "../src/tower/towerMaps.js";
+import { hashString } from "../src/utils/seeded.js";
 
 const DAY = "2026-12-09";
 const win = (extra = {}) => ({ won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], ...extra });
@@ -1283,5 +1288,109 @@ describe("challenge a friend", () => {
     expect(state.mapMatches.spire).toBe(1);
     expect(state.tutorialDone).toBe(false);
     expect(summary.dailyCounted).toBe(false);
+  });
+});
+
+describe("the level ladder", () => {
+  const SOME = [...Array.from({ length: 300 }, (_, i) => i + 1), 499, 500, 501, 2321, 9999, 10000, 123456, 999999];
+
+  it("makes a whole level from any number", () => {
+    for (const n of SOME) {
+      const l = levelFor(n);
+      const why = `level ${n}`;
+      expect(l.kind === "champion", why).toBe(n % CHAPTER === 0);
+      expect(getMap(l.map).id, why).toBe(l.map);
+      expect(l.arms.length, why).toBeGreaterThan(0);
+      expect(new Set(l.arms).size, why).toBe(l.arms.length);
+      for (const id of l.arms) expect(WEAPONS[id], `${why} ${id}`).toBeTruthy();
+      expect(l.rivals.length, why).toBe(KINDS[l.kind] === "TWO RIVALS" ? 2 : 1);
+      for (const r of l.rivals) {
+        expect(r.power, why).toBeGreaterThanOrEqual(0);
+        expect(r.power, why).toBeLessThanOrEqual(POWER_MAX + 0.7);
+        expect(r.hp > FIGHTER.hp, why).toBe(l.kind === "champion");
+      }
+      const foes = rivalCreatures(l, "bonkle");
+      expect(foes, why).toHaveLength(l.rivals.length);
+      expect(foes, why).not.toContain("bonkle");
+      expect(placeArms(getMap(l.map), l.arms, l.spots).length, why).toBeGreaterThan(0);
+      expect(`${levelNews(l)} ${levelSetup(l)}`, why).not.toMatch(/undefined|NaN|null/);
+    }
+  });
+
+  it("changes something with each level, and every chapter has every kind of change", () => {
+    for (const n of SOME) {
+      const [a, b] = [levelFor(n), levelFor(isLevel(n + 1) ? n + 1 : n - 1)];
+      expect(KINDS[a.kind], `levels ${n} and ${b.n}`).not.toBe(KINDS[b.kind]);
+    }
+    for (let chapter = 0; chapter < 30; chapter += 1) {
+      const kinds = Array.from({ length: CHAPTER }, (_, i) => levelFor(chapter * CHAPTER + i + 1).kind);
+      expect(new Set(kinds), `chapter ${chapter}`).toEqual(new Set(Object.keys(KINDS)));
+    }
+  });
+
+  it("gets harder: more arms, better arms, stronger rivals, and no end to it", () => {
+    const sum = (list, of) => list.reduce((s, n) => s + of(levelFor(n)), 0) / list.length;
+    const chapter = (c) => Array.from({ length: CHAPTER }, (_, i) => c * CHAPTER + i + 1);
+    const power = [0, 2, 5, 10, 50].map((c) => sum(chapter(c), (l) => l.rivals[0].power));
+    expect([...power].sort((a, b) => a - b)).toEqual(power);
+    expect(sum(chapter(9), (l) => l.arms.length)).toBeGreaterThan(sum(chapter(0), (l) => l.arms.length) + 2);
+    expect(Object.values(levelFor(500).marks).every((mark) => mark >= 3)).toBe(true);
+    for (const [id, w] of Object.entries(markedWeapons({ wide: 5, quiet: 5, lance: 5, twin: 5 }))) expect(w.uses, id).toBeGreaterThanOrEqual(WEAPONS[id].uses);
+  });
+
+  // The guard of the challenge links: a friend's phone makes the level from its number. If this fails, a rule changed
+  // the levels that people shared: raise LEVEL_RULES in config/levels.js, then write the new numbers here.
+  it("keeps the levels of LEVEL_RULES as they were shared", () => {
+    const digest = SOME.map((n) => {
+      const { creatures, ...l } = levelFor(n);
+      const { floors, ladders, crates, lockers, lamps, spawns } = getMap(l.map);
+      const rivals = [l, easedLevel(n, 2)].map((e) => e.rivals.map((r) => [r.power.toFixed(4), r.hp]));
+      return JSON.stringify([{ ...l, rivals }, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
+    }).join();
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([1, 2701257087]);
+  });
+
+  it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
+    let s = { ...createProgress(), tutorialDone: true };
+    const play = (n, score) => { s = recordMatch(s, { ...(score[0] === 3 ? win() : loss()), playerScore: score[0], botScore: score[1], level: { n, rank: 0 }, map: levelFor(n).map }, DAY).state; };
+    expect(playPayload(s)).toEqual({ level: 1 });
+    play(1, [3, 2]);
+    play(2, [1, 3]);
+    play(2, [2, 3]);
+    expect([s.levels, s.levelLosses, playPayload(s).level]).toEqual(["1", 2, 2]);
+    expect(levelForPlayer(s, 3)).toBe(levelFor(3)); // only the next level gets easier
+    const far = { ...s, levels: "3".repeat(98), levelLosses: 2 };
+    expect(levelForPlayer(far, 99).rivals[0].power).toBeLessThan(levelFor(99).rivals[0].power);
+    expect(levelForPlayer(far, 99)).toEqual(easedLevel(99, 2));
+    play(2, [3, 0]);
+    play(1, [3, 1]); // a replay with a better result
+    play(1, [0, 3]); // and one that takes nothing away
+    expect([s.levels, s.levelLosses]).toEqual(["23", 0]);
+  });
+
+  it("repairs a broken ladder and keeps the free duel a choice", () => {
+    const s = normalizeProgress({ ...createProgress(), levels: "12x33", levelLosses: "many", playMode: "party" });
+    expect([s.levels, s.levelLosses, s.playMode]).toEqual(["12", 0, "levels"]);
+    expect(normalizeProgress({ ...createProgress(), levels: 12 }).levels).toBe("");
+    const duel = { ...createProgress(), playMode: "duel", botRank: 2 };
+    expect(playPayload(duel)).toEqual({ daily: false, map: "tower", botRank: 2 });
+    expect(playPayload({ ...createProgress(), matches: 9, tutorialDone: false })).toEqual({ daily: false, map: "tower", botRank: 0 });
+  });
+
+  it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {
+    const played = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "bonkle"), score: [3, 1], rounds: [true, false, true, true] };
+    const code = encodeChallenge(played);
+    expect(code).toBe(`2.1.24.2.${played.botHeroes.join("-")}.31.1011`);
+    const c = challengeFromHash(new URL(challengeLink(played, "https://example.test/play/")).hash);
+    expect(c).toMatchObject({ ...played, map: levelFor(24).map, twist: null });
+    expect(easedLevel(c.level, c.ease)).toEqual(easedLevel(24, 2));
+    expect(challengeText(c, "https://example.test/play/#c=x")).toContain(`WON 3-1 · LEVEL 24 · ${KINDS[levelFor(24).kind]}`);
+    const hero = played.botHeroes[0];
+    for (const bad of [
+      `2.2.24.0.${hero}.31.1011`, `2.1.0.0.${hero}.31.1011`, `2.1.1000000.0.${hero}.31.1011`, `2.1.1.9.${hero}.31.1011`, "2.1.1.0.nobody.31.1011",
+      `2.1.1.0.${hero}-${hero}.31.1011`, `2.1.1.0.${hero}.21.101`, `3.1.1.0.${hero}.31.1011`,
+    ]) expect(decodeChallenge(bad), bad).toBe(null);
+    const s = createProgress();
+    expect(recordMatch(s, win({ challenge: true, level: { n: 24, rank: 3 }, map: c.map }), DAY).state).toMatchObject({ levels: "", levelLosses: 0, botRank: 0 });
   });
 });

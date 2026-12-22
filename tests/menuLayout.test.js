@@ -3,7 +3,9 @@ import { buildMenuLayout } from "../src/scenes/MenuScene.js";
 import { LockerScene, PAINT_RING, buildLockerLayout, itemsOf } from "../src/scenes/LockerScene.js";
 import { BOOK_TABS, LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
 import { CARD_START_MS, GameOverScene, buildResultLayout, cardMoment, cardTimes, nextCardLine } from "../src/scenes/GameOverScene.js";
+import { LevelsScene, buildLevelsLayout } from "../src/scenes/LevelsScene.js";
 import { createProgress, loadProgress, recordMatch, saveProgress } from "../src/config/progress.js";
+import { KINDS, levelFor } from "../src/config/levels.js";
 import { PALETTES } from "../src/hero/cosmetics.js";
 import { buildLantern } from "../src/hero/lantern/buildLantern.js";
 import { CREATURES } from "../src/hero/lantern/creatures.js";
@@ -54,7 +56,7 @@ function expectRect(name, got, want) {
 
 // The touch rects the kit hit-tests on Home (no implicit padding).
 function homeTouch(b) {
-  return [["settings", b.settings.touch], ["stage", b.stage], ...b.maps.map((m) => [m.id, m.rect]), ["daily", b.daily], ["play", b.play]];
+  return [["settings", b.settings.touch], ["stage", b.stage], ["levels", b.levels], ...b.maps.map((m) => [m.id, m.rect]), ["daily", b.daily], ["play", b.play]];
 }
 
 describe("home layout (DESIGN-DIRECTION.md 5.1, option 2)", () => {
@@ -66,7 +68,9 @@ describe("home layout (DESIGN-DIRECTION.md 5.1, option 2)", () => {
     expectRect("stage", b.stage, R(48, 96, 316, 288));
     expectRect("plate", b.plate, R(116, 328, 180, 56));
     expect(b.maps.map((m) => m.id)).toEqual(["tower", "warehouse", "spire"]);
-    [388, 542, 696].forEach((x, i) => expectRect(`chip ${i}`, b.maps[i].rect, R(x, 228, 144, 56)));
+    // The level ladder is the main way to play, so its chip is twice as wide as a map chip.
+    expectRect("levels", b.levels, R(388, 228, 170, 56));
+    [568, 662, 756].forEach((x, i) => expectRect(`chip ${i}`, b.maps[i].rect, R(x, 228, 84, 56)));
     expectRect("daily", b.daily, R(388, 296, 180, 88));
     expectRect("play", b.play, R(592, 296, 248, 88));
     expect(b.wordmark).toEqual({ x: 48, y: 40 });
@@ -105,12 +109,12 @@ describe("home layout (DESIGN-DIRECTION.md 5.1, option 2)", () => {
       expect(onStart(r.x), `${name} starts on a column`).toBe(true);
       expect(onEnd(r.x + r.width), `${name} ends on a column`).toBe(true);
     }
-    const chips = b.maps.map((m) => m.rect);
+    const chips = [b.levels, ...b.maps.map((m) => m.rect)];
     expect(onStart(chips[0].x)).toBe(true);
     expect(onEnd(chips.at(-1).x + chips.at(-1).width)).toBe(true);
     chips.slice(1).forEach((r, i) => {
       expect(r.x - (chips[i].x + chips[i].width)).toBeCloseTo(HIT.touchGap, 5);
-      expect(r.width).toBeCloseTo(chips[0].width, 5);
+      expect(r.width).toBeCloseTo(chips[1].width, 5);
       expect(r.y).toBe(chips[0].y);
     });
     const inside = (outer, inner) => inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
@@ -151,7 +155,7 @@ describe("home layout (DESIGN-DIRECTION.md 5.1, option 2)", () => {
   });
 
   it("makes PLAY at least 1.3 times every other drawn box (principle 2)", () => {
-    for (const [name, r] of [["daily", b.daily], ["plate", b.plate], ["settings", b.settings.touch], ...b.maps.map((m) => [m.id, m.rect])]) {
+    for (const [name, r] of [["daily", b.daily], ["plate", b.plate], ["settings", b.settings.touch], ["levels", b.levels], ...b.maps.map((m) => [m.id, m.rect])]) {
       expect(area(b.play), name).toBeGreaterThanOrEqual(1.3 * area(r));
     }
   });
@@ -291,7 +295,11 @@ describe("locker", () => {
     expect(texts()).toEqual(expect.arrayContaining(["TAPER", "PLAY", "AS LUG"]));
     tap("play");
     tap("back");
-    expect(went).toEqual([["versus", { daily: false, map: "tower", botRank: 0 }], ["menu", undefined]]);
+    expect(went).toEqual([["versus", { level: 1 }], ["menu", undefined]]);
+    saveProgress({ ...loadProgress(), playMode: "duel" });
+    s.progress = loadProgress();
+    tap("play");
+    expect(went.at(-1)).toEqual(["versus", { daily: false, map: "tower", botRank: 0 }]);
   });
 
   it("drops the preview when the page turns", () => {
@@ -466,6 +474,112 @@ function openResult({ state = {}, match = {}, summary = {}, width = 891, height 
     run: (ms) => { s.enterAtMs -= ms; for (let i = 0; i < Math.round((ms * 60) / 1000); i += 1) s.update(1 / 60); },
   };
 }
+
+describe("level ladder screen", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The LEVELS screen without a browser, for a player with `beaten` levels.
+  function openLevels(beaten, payload) {
+    const store = new Map();
+    vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+    saveProgress({ ...createProgress(), levels: "2".repeat(beaten), playMode: "duel" });
+    const went = [];
+    const game = { viewWidth: 891, viewHeight: 411, switchScene: (name, p) => went.push([name, p]) };
+    const s = new LevelsScene();
+    s.onEnter(game, { payload });
+    const at = (x, y) => ({ id: 1, x: s.transform.offsetX + x * s.transform.scale, y: s.transform.offsetY + y * s.transform.scale });
+    const press = (id) => {
+      const c = s.controls.find((k) => k.id === id);
+      const r = c.touch ?? c.rect;
+      const p = at(r.x + r.width / 2, r.y + r.height / 2);
+      s.handlePointerDown(p, game);
+      s.handlePointerUp(p, game);
+      if (s.pending) s.firePending(game);
+    };
+    return { s, went, at, press, settle: () => { for (let i = 0; i < 240; i += 1) s.update(1 / 60); } };
+  }
+  const levelsIn = (s) => s.controls.filter((c) => c.id.startsWith("level:")).map((c) => Number(c.id.slice(6)));
+
+  it.each([0, 5, 99, 9999])("keeps the touch rules after %i levels, and makes only the lanterns in view", (beaten) => {
+    const { s } = openLevels(beaten);
+    const b = buildLevelsLayout();
+    const buttons = [["back", b.back], ["prev", b.pager.prev], ["next", b.pager.next], ["now", b.now], ["play", b.play]];
+    checkTargets(buttons);
+    const nodes = s.controls.filter((c) => c.id.startsWith("level:")).map((c) => [c.id, c.rect]);
+    expect(nodes.length).toBeGreaterThan(3);
+    expect(nodes.length).toBeLessThan(13);
+    for (const [name, r] of nodes) expect(Math.min(r.width, r.height), name).toBeGreaterThanOrEqual(HIT.touch);
+    const all = [...buttons, ...nodes];
+    for (let i = 0; i < all.length; i += 1) for (let j = i + 1; j < all.length; j += 1) expect(gap(all[i][1], all[j][1]), `${all[i][0]} vs ${all[j][0]}`).toBeGreaterThanOrEqual(HIT.gap);
+    expect(levelsIn(s)).toContain(beaten + 1); // it opens at the next level
+  });
+
+  it("plays the next level and the ones before it, not the ones after it", () => {
+    const { s, went, press, settle } = openLevels(12);
+    press("play");
+    expect(went).toEqual([["versus", { level: 13 }]]);
+    expect(loadProgress().playMode).toBe("levels");
+    press("level:15");
+    settle();
+    expect([s.picked, s.open]).toEqual([15, false]);
+    press("play");
+    s.play(s.game);
+    expect(went).toHaveLength(1);
+    press("now");
+    settle();
+    press("level:12");
+    press("play");
+    expect(went.at(-1)).toEqual(["versus", { level: 12 }]);
+  });
+
+  it("scrolls with a drag, taps nothing then, and stops at both ends", () => {
+    const { s, at, settle } = openLevels(30);
+    const start = s.scroll;
+    const drag = (from, to) => {
+      s.handlePointerDown(at(from, 150));
+      s.handlePointerMove(at((from + to) / 2, 150));
+      s.handlePointerMove(at(to, 150));
+      s.handlePointerUp(at(to, 150), s.game);
+      settle();
+    };
+    drag(300, 600);
+    expect(s.scroll).toBeLessThan(start - 250);
+    expect(s.picked).toBe(31);
+    for (let i = 0; i < 20; i += 1) drag(60, 800);
+    expect(s.scroll).toBe(0);
+    expect(levelsIn(s)[0]).toBe(1);
+    s.pick(1e9);
+    settle();
+    expect(s.picked).toBe(131); // a hundred levels ahead can be seen
+  });
+});
+
+describe("result on the level ladder", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const line = (n) => `LEVEL ${n} · ${KINDS[levelFor(n).kind]}`;
+
+  it("goes on to the next level after a win", () => {
+    const { run, texts, tap, went } = openResult({ state: { levels: "33", tutorialDone: true }, match: { level: { n: 3, rank: 1 } } });
+    run(4000);
+    expect(texts()).toEqual(expect.arrayContaining([line(3), "NEXT LEVEL", line(4)]));
+    tap("rematch");
+    expect(went).toEqual([["versus", { level: 4 }]]);
+    expect(loadProgress().levels).toBe("332");
+  });
+
+  it("offers the same level after a loss", () => {
+    const { run, texts, tap, went } = openResult({ state: { levels: "33" }, match: { won: false, playerScore: 1, botScore: 3, rounds: [true, false, false, false], level: { n: 3, rank: 1 } } });
+    run(4000);
+    expect(texts()).toEqual(expect.arrayContaining(["TRY AGAIN", line(3)]));
+    tap("rematch");
+    expect(went).toEqual([["versus", { level: 3 }]]);
+    expect([loadProgress().levels, loadProgress().levelLosses]).toEqual(["33", 1]);
+  });
+});
 
 describe("result card moment", () => {
   afterEach(() => {
