@@ -4,6 +4,7 @@ Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-22
+- **Robot and fight rules (T-311, 2026-12-22):** owner: "too easy". The robot now finds its way to the player on every floor and shoots from the first match; 3 shots then 3 s pause for every weapon; 5 hits. Report: `harness/evidence/T-311/report.md`. Open: the owner's play verdict.
 - **Landing page online (T-301, 2026-12-22):** https://rzvsd.github.io/Andr_gme/ (GitHub Pages, `.github/workflows/pages.yml`, republished on every push to `main_2`). Owner said yes. Open: phone run, YouTube upload of `docs/store/promo.mp4`.
 - **Challenge a friend (T-310, 2026-12-22):** a link carries one duel and its score; the friend plays the same duel and tries to beat it. No server. Branch `claude/project-thread-lcm5af`, PR into `main_2`. `CHALLENGE_PAGE` is set (T-301). Open: phone run.
 - **Menu world (T-99, 2026-12-22):** the owner found PR 7 "too simple, too plain". Every menu screen now stands in the painted world of a map, with glass panels, picture map cards and a richer PLAY. Same branch and PR 7. Open: the owner's look, phone run.

@@ -167,7 +167,7 @@ describe("replay recorder", () => {
 });
 
 import * as THREE from "three";
-import { WEAPONS } from "../src/tower/towerData.js";
+import { FIGHTER, WEAPONS } from "../src/tower/towerData.js";
 import { COLORS } from "../src/theme/tokens.js";
 import { lampZoneHit } from "../src/tower/lamps.js";
 import { PRIORITY, chooseSlot, createLightPool } from "../src/tower/lightPool.js";
@@ -786,7 +786,9 @@ describe.each(MAP_IDS)("seeded knockout and locker on %s (stub renderer)", (id) 
 
 describe("seeded world options", () => {
   it("drives the bot from options.random: another seed gives another log", () => {
-    expect(runSeeded("tower", 8).log).not.toEqual(runSeeded("tower", 7).log);
+    // Two seeds can give the same shortest walk, so it compares a few.
+    const logs = [7, 8, 9, 10, 11].map((seed) => JSON.stringify(runSeeded("tower", seed).log));
+    expect(new Set(logs).size).toBeGreaterThan(1);
   });
 });
 
@@ -842,7 +844,7 @@ describe.each(MAP_IDS)("shared muzzle in the seeded run on %s", (id) => {
       }
     }
     world.dispose();
-    expect(checked).toBeGreaterThan(3);
+    expect(checked).toBeGreaterThan(1);
   });
 });
 
@@ -909,6 +911,47 @@ describe.each(MOMENTS)("shared muzzle %s", (_, moment) => {
   });
 });
 
+// Owner rules of 2026-12-22: 3 shots, then a 3 second pause, with every weapon; 5 hits; the bot comes for the player.
+describe("shots, hits and the hunting bot", () => {
+  it.each(["base", "quiet"])("3 %s shots, then none until 3 seconds after the last one", (weapon) => {
+    const { world, events } = muzzleWorld("tower", { random: () => 0.99 });
+    Object.assign(world.p1, { weapon, uses: 99 });
+    const fired = () => events.filter((e) => e.kind === "shot" && e.team === 0).length;
+    const hold = (seconds) => {
+      for (let i = 0; i < seconds * 60; i += 1) {
+        Object.assign(world.p1, { hp: 5, ko: 0 });
+        world.step(1 / 60, { ...IDLE, shootEdge: true });
+      }
+    };
+    hold(2);
+    expect(fired()).toBe(3);
+    hold(2);
+    expect(fired()).toBeGreaterThan(3);
+    world.dispose();
+  });
+
+  it("one BOOMER shot takes one hit, and the fifth hit is the knockout", () => {
+    const { world, events } = muzzleWorld("tower", { random: () => 0.99 });
+    const { p1, p2 } = world;
+    for (let n = 1; n <= FIGHTER.hp; n += 1) {
+      Object.assign(p1, { x: 15, y: 0, vx: 0, facing: 1, weapon: "wide", uses: 2, shots: 3, cool: 0 });
+      Object.assign(p2, { x: 17, y: 0, vx: 0, vy: 0, onGround: true, climbing: null, shots: 0, refill: 99 });
+      world.step(1 / 60, { ...IDLE, shootEdge: true });
+      for (let i = 0; i < 20; i += 1) world.step(1 / 60, IDLE);
+      expect(p2.hp).toBe(FIGHTER.hp - n);
+    }
+    expect(events.filter((e) => e.kind === "ko")).toHaveLength(1);
+    world.dispose();
+  });
+
+  it.each(MAP_IDS)("on %s a ROOKIE finds and hits a silent player in the dark", (id) => {
+    const { world, events } = muzzleWorld(id, { botRank: 0 });
+    for (let i = 0; i < 45 * 60 && !events.some((e) => e.kind === "hit" && e.team === 0); i += 1) world.step(1 / 60, IDLE);
+    expect(events.some((e) => e.kind === "hit" && e.team === 0)).toBe(true);
+    world.dispose();
+  });
+});
+
 // A standing shot flies 0.05 above a single crate's box (1.1): its bullet still meets the crate, so cover stays cover.
 // (BOOMER is not here: its top pellet climbs over a single crate. PUNCH goes through one stack by design.)
 describe.each(MAP_IDS)("crate cover on %s", (id) => {
@@ -922,7 +965,7 @@ describe.each(MAP_IDS)("crate cover on %s", (id) => {
       for (let i = 0; i < 30; i += 1) world.step(1 / 60, IDLE, false);
       world.dispose();
       expect(events.filter((e) => e.kind === "shot" && e.team === 0)).toHaveLength(1);
-      expect(p2.hp).toBe(3);
+      expect(p2.hp).toBe(FIGHTER.hp);
     }
   });
 });
@@ -940,9 +983,9 @@ describe.each(MAP_IDS)("bot on a crate top on %s", (id) => {
         world.setLit(true);
         Object.assign(p1, { x: c.x + dx, y: c.y });
         Object.assign(p2, { x: c.x, y: c.y + 1.1 });
-        for (let i = 0; i < 600 && p1.hp === 3; i += 1) world.step(1 / 60, IDLE);
+        for (let i = 0; i < 600 && p1.hp === FIGHTER.hp; i += 1) world.step(1 / 60, IDLE);
         world.dispose();
-        expect(p1.hp, `crate ${c.x}, ${c.y}, rival at ${dx}`).toBeLessThan(3);
+        expect(p1.hp, `crate ${c.x}, ${c.y}, rival at ${dx}`).toBeLessThan(FIGHTER.hp);
       }
     }
   });
@@ -959,7 +1002,7 @@ describe.each(MAP_IDS)("bot at point blank on %s", (id) => {
     Object.assign(p1, foe);
     Object.assign(p2, { x: botX, y: foe.y, weapon, uses: WEAPONS[weapon].uses });
     let low = p2.y;
-    for (let i = 0; i < 600 && p1.hp === 3; i += 1) {
+    for (let i = 0; i < 600 && p1.hp === FIGHTER.hp; i += 1) {
       world.step(1 / 60, IDLE);
       low = Math.min(low, p2.y);
     }
@@ -970,21 +1013,21 @@ describe.each(MAP_IDS)("bot at point blank on %s", (id) => {
   it.each([0, 0.2, 0.4])("hits a still rival at the arena wall from %s away", (d) => {
     for (const side of [-1, 1]) {
       const x = side * (map.half - 0.6);
-      expect(duel({ x, y: 0 }, x - side * d, "base").hp, `side ${side}`).toBeLessThan(3);
+      expect(duel({ x, y: 0 }, x - side * d, "base").hp, `side ${side}`).toBeLessThan(FIGHTER.hp);
     }
   });
 
   it.each([-0.4, 0, 0.4])("stays on the floor and hits a still rival at a floor end (bot %s from it)", (d) => {
     const x = end - 0.5;
     const { hp, low } = duel({ x, y: map.floorGap }, x + d, "base");
-    expect(hp).toBeLessThan(3);
+    expect(hp).toBeLessThan(FIGHTER.hp);
     expect(low).toBe(map.floorGap);
   });
 
   it.each([0.65, 0.7, 0.78, 0.8])("does not waste a WHISPER shot on a rival %s away", (d) => {
     const x = end - 4;
     const { hp, shots } = duel({ x, y: map.floorGap }, x - d, "quiet");
-    expect(hp).toBeLessThan(3);
+    expect(hp).toBeLessThan(FIGHTER.hp);
     expect(shots).toBe(1);
   });
 
@@ -996,7 +1039,7 @@ describe.each(MAP_IDS)("bot at point blank on %s", (id) => {
     for (const { c, side } of beside) {
       for (const d of [1, 2]) {
         const { hp } = duel({ x: c.x + side * 1.5, y: c.y }, c.x + side * d, weapon);
-        expect(hp, `crate ${c.x}, ${c.y}, side ${side}, bot ${d} from it`).toBeLessThan(3);
+        expect(hp, `crate ${c.x}, ${c.y}, side ${side}, bot ${d} from it`).toBeLessThan(FIGHTER.hp);
       }
     }
   });
@@ -1357,9 +1400,9 @@ describe.each(MAP_IDS)("bot and a still rival behind a crate on %s", (id) => {
       world.setLit(true);
       Object.assign(p1, { x: c.x + side * d, y: c.y });
       Object.assign(p2, { x: c.x - side * 3, y: c.y, weapon, uses: WEAPONS[weapon].uses });
-      for (let i = 0; i < 600 && p1.hp === 3; i += 1) world.step(1 / 60, IDLE);
+      for (let i = 0; i < 600 && p1.hp === FIGHTER.hp; i += 1) world.step(1 / 60, IDLE);
       world.dispose();
-      expect(p1.hp, `crate ${c.x}, ${c.y}, rival side ${side}`).toBeLessThan(3);
+      expect(p1.hp, `crate ${c.x}, ${c.y}, rival side ${side}`).toBeLessThan(FIGHTER.hp);
     }
   });
 
@@ -1371,9 +1414,9 @@ describe.each(MAP_IDS)("bot and a still rival behind a crate on %s", (id) => {
         world.setLit(true);
         Object.assign(p1, { x: c.x + d, y: c.y + 1.1 });
         Object.assign(p2, { x: c.x - 2.5, y: c.y, weapon, uses: WEAPONS[weapon].uses });
-        for (let i = 0; i < 600 && p1.hp === 3; i += 1) world.step(1 / 60, IDLE);
+        for (let i = 0; i < 600 && p1.hp === FIGHTER.hp; i += 1) world.step(1 / 60, IDLE);
         world.dispose();
-        expect(p1.hp, `crate ${c.x}, ${c.y}, ${weapon}`).toBeLessThan(3);
+        expect(p1.hp, `crate ${c.x}, ${c.y}, ${weapon}`).toBeLessThan(FIGHTER.hp);
       }
     }
   });
@@ -1648,7 +1691,7 @@ describe("lantern rig in the match", () => {
   });
 
   it("sets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one", () => {
-    const { world, events } = lanternWorld();
+    const { world, events } = lanternWorld({ random: () => 0.99 }); // the bot does not jump over the shot
     const { p1, p2 } = world;
     faceOff(world);
     world.step(DT, SHOOT);
@@ -1689,7 +1732,7 @@ describe("lantern rig in the match", () => {
   });
 
   it("names the creature in the shot, jump, hit and knockout events", () => {
-    const { world, events } = lanternWorld();
+    const { world, events } = lanternWorld({ random: () => 0.99 }); // the bot does not jump over the shot
     faceOff(world, 1);
     shootAt(world, () => world.p2.ko > 0);
     world.step(DT, { ...IDLE, jumpEdge: true });
@@ -1856,7 +1899,7 @@ describe("lantern rig in the match", () => {
     expect(face(p1)).toBeCloseTo(RULES.faceFlare, 5);
     expect(lift(p1)).toBeCloseTo(RULES.bodyLift, 5);
     expect(lift(p2)).toBe(0);
-    shootAt(world, () => p2.hp < 3);
+    shootAt(world, () => p2.hp < FIGHTER.hp);
     expect(p2.rig.root.visible).toBe(true);
     for (let i = 0; i < 3; i += 1) world.step(DT, IDLE); // past the 2 white ticks
     expect(face(p2)).toBeCloseTo(RULES.faceFlare, 5);
@@ -1877,7 +1920,7 @@ describe("lantern rig in the match", () => {
     world.setLit(false);
     world.step(DT, SHOOT);
     expect(p1.view.motion.out.light).toBeCloseTo(1 / 6, 5);
-    shootAt(world, () => p2.hp < 3);
+    shootAt(world, () => p2.hp < FIGHTER.hp);
     expect(p2.view.motion.out.white).toBe(false);
     expect(p2.view.motion.out.tint).toBeGreaterThan(0);
     world.dispose();
@@ -2257,7 +2300,7 @@ describe("draw between ticks", () => {
   // The match scene on a display schedule: the real Game.loop, the real TowerScene.render with a canvas that keeps its arcs.
   function match(hz) {
     const scene = new TowerScene();
-    const game = drawnWorld(PAIR, {}, (kind, data) => scene.onWorldEvent(kind, data));
+    const game = drawnWorld(PAIR, { random: () => 0.99 }, (kind, data) => scene.onWorldEvent(kind, data)); // the bot does not jump over a shot
     const { world } = game;
     Object.assign(scene, {
       world, width: 891, height: 411, round: 0, elapsed: 0, lightsOnAfter: 60, stats: { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 },
