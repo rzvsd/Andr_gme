@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BOT_RANKS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
-  dailyNumber, dayKey, equip, foundEgg, goalsFor, isUnlocked, loadProgress, normalizeProgress, openDay, recordMatch,
-  roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp,
+  BASIC_GOALS, BOT_RANKS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
+  dailyNumber, dayKey, equip, foundEgg, goalsFor, isFreshProgress, isUnlocked, loadProgress, normalizeProgress, openDay, progressSaved, recordMatch,
+  replayTutorial, resetProgress, roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp,
 } from "../src/config/progress.js";
 import {
   CARDS, CARD_PROPS, FINISHES, RANK_NAMES, ROAD_CARDS, cardDef, cardFinish, cardHints, cardProgress, cardsEarned, makeCards,
@@ -20,6 +20,8 @@ import { itemName } from "../src/ui/itemNames.js";
 import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
+import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../src/theme/playerRoster.js";
+import { VERSUS_MATCH_MODE_STORAGE_KEY } from "../src/config/versusMatchMode.js";
 
 const DAY = "2026-12-09";
 const win = (extra = {}) => ({ won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], ...extra });
@@ -151,8 +153,11 @@ describe("progress", () => {
     let s = openDay(createProgress(), DAY);
     const first = recordMatch(s, win({ daily: true }), DAY);
     expect(first.summary.dailyCounted).toBe(true);
+    // The summary carries the counted Daily, so Result can share it even when the save is refused.
+    expect(shareText({ daily: first.summary.dailyResult }, dailyFor(first.summary.dailyDay))).toBe(shareText(first.state));
     const second = recordMatch(first.state, loss({ daily: true }), DAY);
     expect(second.summary.dailyCounted).toBe(false);
+    expect(second.summary.dailyResult).toBe(null);
     expect(second.state.daily.won).toBe(true);
     // A daily never moves the bot rank.
     expect(second.state.botRank).toBe(0);
@@ -163,6 +168,10 @@ describe("progress", () => {
     const text = shareText(s);
     expect(text).toContain("Daily #9");
     expect(text).toContain("WON 3-1");
+    // The map by the name the screens show (DEPOT), never its id (warehouse).
+    const depot = { ...dailyFor(DAY), map: "warehouse" };
+    expect(shareText(s, depot)).toContain("· DEPOT ·");
+    expect(shareText(s, depot)).not.toContain("WAREHOUSE");
     expect(text.split("\n")[2]).toBe("🟥🟦🟥🟥");
   });
 
@@ -179,6 +188,124 @@ describe("progress", () => {
 
   it("formats local day keys", () => {
     expect(dayKey(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
+  });
+});
+
+describe("start over and replay (DESIGN-DIRECTION.md 5.2, 5.3)", () => {
+  const PREFIX = "bullet-dodge-arena:";
+  let saved;
+  beforeEach(() => {
+    saved = globalThis.localStorage;
+    const store = new Map();
+    globalThis.localStorage = {
+      setItem: (k, v) => store.set(String(k), String(v)),
+      getItem: (k) => (store.has(String(k)) ? store.get(String(k)) : null),
+      removeItem: (k) => store.delete(String(k)),
+      clear: () => {
+        throw new Error("resetProgress must never clear all storage");
+      },
+      keys: () => [...store.keys()],
+    };
+  });
+  afterEach(() => {
+    globalThis.localStorage = saved;
+  });
+
+  it("knows a fresh save", () => {
+    expect(isFreshProgress(createProgress())).toBe(true);
+    expect(isFreshProgress({ ...createProgress(), stars: 1 })).toBe(false);
+    expect(isFreshProgress({ ...createProgress(), matches: 1 })).toBe(false);
+    expect(isFreshProgress({ ...createProgress(), unlocked: ["hat:beanie"] })).toBe(false);
+    expect(isFreshProgress({ ...createProgress(), tutorialDone: true })).toBe(false);
+  });
+
+  it("removes exactly the four game keys and keeps settings byte for byte", () => {
+    const settings = JSON.stringify({ soundEnabled: false, musicEnabled: true, reduceFlashing: null, vibration: false });
+    localStorage.setItem(`${PREFIX}settings`, settings);
+    localStorage.setItem(`${PREFIX}other`, "1");
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    for (const key of [PLAYER_CHARACTER_STORAGE_KEY, PLAYER2_CHARACTER_STORAGE_KEY, VERSUS_MATCH_MODE_STORAGE_KEY]) {
+      localStorage.setItem(`${PREFIX}${key}`, JSON.stringify("x"));
+    }
+    resetProgress();
+    for (const key of [PROGRESS_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY, PLAYER2_CHARACTER_STORAGE_KEY, VERSUS_MATCH_MODE_STORAGE_KEY]) {
+      expect(localStorage.getItem(`${PREFIX}${key}`)).toBeNull();
+    }
+    expect(localStorage.getItem(`${PREFIX}settings`)).toBe(settings);
+    expect(localStorage.getItem(`${PREFIX}other`)).toBe("1");
+    const fresh = loadProgress();
+    expect(isFreshProgress(fresh)).toBe(true);
+    expect(fresh.dayCount).toBe(0);
+  });
+
+  it("replays the tutorial without touching anything else", () => {
+    const played = saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(played.tutorialDone).toBe(true);
+    expect(replayTutorial()).toBe(true);
+    expect(loadProgress()).toEqual({ ...played, tutorialDone: false });
+    // A Daily is not the tutorial: it leaves the replay pending.
+    expect(recordMatch(loadProgress(), win({ daily: true }), DAY).state.tutorialDone).toBe(false);
+    // The next match counts as a normal duel and ends the tutorial again.
+    expect(recordMatch(loadProgress(), win(), DAY).state.tutorialDone).toBe(true);
+  });
+
+  it("never moves the bot rank in a replayed tutorial (it always plays ROOKIE)", () => {
+    const hunter = { ...recordMatch(createProgress(), win(), DAY).state, botRank: 2, lossRun: 1, tutorialDone: false };
+    const up = recordMatch(hunter, win(), DAY);
+    expect(up.state.botRank).toBe(2);
+    expect(up.summary.rankTo).toBe(up.summary.rankFrom);
+    expect(up.state.tutorialDone).toBe(true);
+    const down = recordMatch(hunter, loss(), DAY);
+    expect(down.state.botRank).toBe(2);
+    expect(down.state.lossRun).toBe(1);
+    // The first duel ever is the tutorial too, and it still counts for the rank.
+    expect(recordMatch(createProgress(), win(), DAY).state.botRank).toBe(1);
+  });
+
+  it("reports a reset that storage refused", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(resetProgress()).toBe(true);
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    localStorage.removeItem = () => {
+      throw new Error("refused");
+    };
+    expect(resetProgress()).toBe(false);
+    expect(loadProgress().stars).toBeGreaterThan(0);
+  });
+
+  it("reports a refused save on REPLAY TUTORIAL and on a match (progressSaved)", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    expect(progressSaved()).toBe(true);
+    const setItem = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error("refused");
+    };
+    expect(replayTutorial()).toBe(false);
+    expect(loadProgress().tutorialDone).toBe(true);
+    saveProgress(recordMatch(loadProgress(), win(), DAY).state);
+    expect(progressSaved()).toBe(false);
+    localStorage.setItem = setItem;
+    saveProgress(loadProgress());
+    expect(progressSaved()).toBe(true);
+  });
+
+  it("keeps the stars when storage refuses only a later key (progress goes last)", () => {
+    saveProgress(recordMatch(createProgress(), win(), DAY).state);
+    const removeItem = localStorage.removeItem.bind(localStorage);
+    localStorage.removeItem = (k) => {
+      if (k.endsWith(PLAYER2_CHARACTER_STORAGE_KEY)) throw new Error("refused");
+      return removeItem(k);
+    };
+    expect(resetProgress()).toBe(false);
+    expect(loadProgress().stars).toBeGreaterThan(0);
+  });
+
+  it("gives only the basic goals before the first duel", () => {
+    expect(BASIC_GOALS.map((id) => GOALS[id].label)).toEqual(["PLAY 3 DUELS", "WIN 2 DUELS", "PLAY THE DAILY DUEL"]);
+    expect(openDay(createProgress(), DAY).goals.ids).toEqual([...BASIC_GOALS]);
+    expect(recordMatch(createProgress(), win(), DAY).state.goals.ids).toEqual([...BASIC_GOALS]);
+    expect(openDay({ ...createProgress(), tutorialDone: true }, DAY).goals.ids).toEqual(goalsFor(DAY));
+    expect(GOALS.clean.label).toBe("WIN A ROUND, NO HITS");
   });
 });
 
@@ -783,7 +910,12 @@ describe("glow-up (DDC 7.9)", () => {
     s.onEnter({ viewWidth: 891, viewHeight: 411 });
     const gradient = { addColorStop() {} };
     let out = [];
-    const own = { createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }) };
+    const sprite = new Proxy({}, { get: () => () => {} }); // the glow under PLAY is drawn once on its own canvas
+    vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
+    const own = {
+      createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }),
+      getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    };
     const ctx = new Proxy(own, { get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true });
     const texts = () => {
       out = [];
@@ -792,10 +924,11 @@ describe("glow-up (DDC 7.9)", () => {
     };
     const tap = (id) => {
       texts(); // the frame sets which controls are shown
-      const r = s.controls.find((c) => c.id === id).rect;
+      const r = s.controls.find((c) => c.id === id).touch;
       const pointer = { id: 1, x: (r.x + r.width / 2) * s.transform.scale + s.transform.offsetX, y: (r.y + r.height / 2) * s.transform.scale + s.transform.offsetY };
       s.handlePointerDown(pointer);
       s.handlePointerUp(pointer, null);
+      if (s.pending) s.firePending(null);
     };
     return { s, texts, tap };
   }
@@ -831,27 +964,27 @@ describe("glow-up (DDC 7.9)", () => {
     expect([glowUpOfCard("moment.wins10"), glowUpOfCard("creature.bonkle"), glowUpOfCard("nope")]).toEqual([null, null, null]);
   });
 
-  it("puts the switch in the free bottom row with the touch rules, on every tab and with a pager", () => {
+  it("puts the switch on the bottom line beside PLAY with the touch rules, on every tab and with a pager", () => {
     const fakes = Array.from({ length: 20 }, (_, i) => ({ id: `fake${i}`, name: `Fake${i}`, kin: "wick", ready: true, earn: { kind: "free" } }));
     for (const [kind, items] of [["hero", undefined], ["hat", undefined], ["palette", undefined], ["hero", fakes.map((f) => f.id)]]) {
       const b = buildLockerLayout(kind, 0, items);
-      expect(b.glow).toEqual({ x: 532, y: 335, width: 143, height: 48 });
-      const rects = [b.back, b.done, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect), ...(b.pager ? [b.pager.prev, b.pager.next] : [])];
+      expect(b.glow).toEqual(b.pager ? { x: 550, y: 320, width: 110, height: 64 } : { x: 388, y: 320, width: 180, height: 64 });
+      const rects = [b.back, b.book, b.play, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect), ...(b.pager ? [b.pager.prev, b.pager.next] : [])];
       expect(b.glow.y + b.glow.height).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
       for (const r of rects) {
         const gap = Math.max(r.x - (b.glow.x + b.glow.width), b.glow.x - (r.x + r.width), r.y - (b.glow.y + b.glow.height), b.glow.y - (r.y + r.height));
-        expect(gap, JSON.stringify(r)).toBeGreaterThanOrEqual(HIT.gap);
+        expect(gap, JSON.stringify(r)).toBeGreaterThanOrEqual(HIT.touchGap);
       }
     }
   });
 
   it("shows the lock and the wins before 10 wins; a tap shows the look and the rule and saves nothing", () => {
     const { s, texts, tap } = locker({ heroWins: { bonkle: 9 } });
-    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "9 / 10"]));
+    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "9 / 10 WINS"]));
     expect(texts()).not.toContain("OFF");
     tap("glow");
     expect(s.peek).toBe(true);
-    expect(texts()).toEqual(expect.arrayContaining(["BONKLE GLOW-UP", "LIGHT IT UP: WIN 10 DUELS WITH BONKLE", "9 / 10"]));
+    expect(texts()).toEqual(expect.arrayContaining(["BONKLE GLOW-UP", "WIN 10 DUELS WITH BONKLE", "9 / 10 WINS"]));
     expect(loadProgress().glowUps).toEqual([]);
     tap("glow");
     expect(s.peek).toBe(false);
@@ -864,14 +997,14 @@ describe("glow-up (DDC 7.9)", () => {
     tap(`tab:${tab}`);
     const locked = s.box.items.find((it) => it.id !== "default").id;
     tap(`item:${locked}`);
-    expect(texts().some((t) => t.startsWith("UNLOCKS AT"))).toBe(true);
+    expect(texts().some((t) => /^REACH \d+ STARS$/.test(t))).toBe(true);
     tap("glow");
     expect([s.preview, s.peek]).toEqual([null, true]);
     const frame = texts();
-    expect(frame.filter((t) => t.startsWith("UNLOCKS AT") || t.startsWith("LIGHT IT UP"))).toEqual(["LIGHT IT UP: WIN 10 DUELS WITH BONKLE"]);
+    expect(frame.filter((t) => /^(REACH|WIN) \d+ /.test(t))).toEqual(["WIN 10 DUELS WITH BONKLE"]);
     expect(frame).toContain("BONKLE GLOW-UP");
-    expect(frame.filter((t) => t === "7 / 10")).toHaveLength(1); // the count shows in the switch only
-    expect(s.controls.find((c) => c.id === "glow").highlight).toBe(false); // a locked switch never looks ON
+    expect(frame.filter((t) => t.startsWith("7 / 10"))).toHaveLength(1); // the count shows in the switch only
+    expect(frame.filter((t) => t === "ON")).toHaveLength(1); // the cap or colour in use; a locked switch never says ON
   });
 
   it.each([[5, false], [5, true], [20, false], [20, true]])("a second tap %i ticks into a trim (reduceFlashing %s) shows no look the rig did not show, and the light goes on smoothly", (at, reduce) => {
@@ -1079,7 +1212,9 @@ describe("the last Star Road step (T-217)", () => {
       s.onEnter({ viewWidth: 891, viewHeight: 411 });
       s.setTab("hat");
       const out = [];
-      const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }) }, {
+      const sprite = new Proxy({}, { get: () => () => {} });
+      vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
+      const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
         get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true,
       });
       expect(() => s.render(ctx, 1, null)).not.toThrow();

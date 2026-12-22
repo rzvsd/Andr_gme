@@ -273,9 +273,9 @@ export class HeroLayer {
   // A still of one creature on a clear background, as an ImageBitmap of w x h device px (DDC 7.7). The caller keeps it
   // and calls `close()` on it. Null without WebGL.
   // def: from getHeroDef, with its look. pose: "idle", "win", or "unlit" (the dark shape of a creature not earned yet).
-  // glowUp: the glow-up look (the still of a glow-up card).
+  // glowUp: the glow-up look (the still of a glow-up card). rim: hex colour, or null for the red of the player.
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
-  snapshot(def, pose, w, h, { glowUp = false } = {}) {
+  snapshot(def, pose, w, h, { glowUp = false, rim = null } = {}) {
     if (!this.isAvailable() || this.renderer.getContext().isContextLost()) { // a lost context draws nothing
       return null;
     }
@@ -297,7 +297,7 @@ export class HeroLayer {
         mesh.instanceColor.needsUpdate = true;
       }
     } else {
-      applyPose(rig, motion, 1, null, 1);
+      applyPose(rig, motion, 1, rim, 1);
     }
 
     const unitPx = Math.min(w / STILL_BOX.w, h / STILL_BOX.h);

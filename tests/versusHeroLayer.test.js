@@ -1624,12 +1624,15 @@ describe("glow-up everywhere and the Result card fixes (T-217)", () => {
     const own = {
       globalAlpha: 1, letterSpacing: "0px", font: "600 11px x", createRadialGradient: () => gradient, createLinearGradient: () => gradient,
       measureText: (t) => ({ width: t.length * 7 }), fillText: (t) => texts.push(t), drawImage: () => images.push(own.globalAlpha),
+      getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
     };
     return new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) });
   };
   const stubStorage = () => {
     const store = new Map();
     vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+    const sprite = new Proxy({}, { get: () => () => {} });
+    vi.stubGlobal("document", { addEventListener() {}, removeEventListener() {}, getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
     vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
   };
   const glowSave = (on, more = {}) => saveProgress({ ...createProgress(), heroWins: { bonkle: 10 }, glowUps: on ? ["bonkle"] : [], ...more });

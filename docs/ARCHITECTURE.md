@@ -217,6 +217,24 @@ MENU ──[play]──► VERSUS ──[first to 5]──► GAME_OVER
                [quit]──► MENU
 ```
 
+### 5. Scene contract
+Every scene is an object registered with `game.registerScene(name, scene)`. `Game` calls only these methods:
+
+| Method | When |
+|---|---|
+| `onEnter(game, transition)` | The scene becomes current. `transition = { from, to, payload }` |
+| `onExit(game, transition)` | Before the next scene enters. Remove listeners here |
+| `update(dt, game)` | Each fixed step (`dt` in seconds) |
+| `render(ctx, alpha, game)` | Each frame; `alpha` is the interpolation between steps |
+| `onResize(width, height, game)` | The viewport changed |
+| `onBack(game)` (optional) | Android back or desktop Escape (`src/platform/back.js` `handleBack`). Return `true` when the scene handled it (for example a dialog closed, or Result swallows Back during its 0.8 s input guard); otherwise the router runs `backAction()`: pause in the match, background on Home, Home everywhere else. Desktop Escape skips the router on the scenes in `OWN_ESCAPE` (`versus`, `game_over`); they handle Escape in their own keydown listener, so their `onBack` sees only Android back |
+| `handlePointerDown/Move/Up/Cancel(pointer, game)` (optional) | Canvas pointer events; return `true` to take the event |
+| `heroFade` (optional property, 0..1) | The scene's own fighter fade. `Game.renderSceneFade` sets `#hero-canvas` opacity to (1 - fade overlay alpha) x `heroFade`, and writes no inline style when the result is 1. Home uses it for the fighter reveal and the come-back after a dialog |
+
+`game.switchScene(name, payload)` is synchronous: `onExit` and `onEnter` run before it returns. `Game` then
+fades the new scene in from black over `MOTION.fadeMs` (150 ms), counted from the new scene's first frame (its requestAnimationFrame time, not the clock after the scene drew), and
+fades the fighter canvas (`#hero-canvas`) with it; with REDUCE FLASHING on it is a cut.
+
 ---
 
 ## Performance Strategy

@@ -8,11 +8,25 @@ export const DEFAULT_SETTINGS = Object.freeze({
   musicEnabled: true,
   musicVolume: 0.7,
   sfxVolume: 0.8,
-  controlScheme: 'touch',
-  reduceFlashing: false,
+  controlScheme: 'touch', // dead key, kept for old saves
+  vibration: true,
+  leftHanded: false,
+  reduceFlashing: null, // true, false, or null = follow the system (prefers-reduced-motion)
 });
 
+// currentSettings is the stored object (what is saved). effectiveSettings is what the game reads:
+// reduceFlashing resolved against the system setting.
 let currentSettings = { ...DEFAULT_SETTINGS };
+let systemReduceHint;
+let effectiveSettings = toEffective(currentSettings);
+
+function systemReducesMotion() {
+  return systemReduceHint ?? globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ?? false;
+}
+
+function toEffective(stored) {
+  return Object.freeze({ ...stored, reduceFlashing: stored.reduceFlashing ?? systemReducesMotion() });
+}
 
 function asSettingsObject(value) {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -70,6 +84,11 @@ function coerceControlScheme(value, fallbackValue) {
   return normalized;
 }
 
+// Only a real boolean is a player choice; anything else means "follow the system".
+function coerceTriState(value) {
+  return typeof value === 'boolean' ? value : null;
+}
+
 function normalizeSettings(rawSettings, fallbackSettings = DEFAULT_SETTINGS) {
   const source = asSettingsObject(rawSettings);
   const fallback = asSettingsObject(fallbackSettings);
@@ -83,8 +102,9 @@ function normalizeSettings(rawSettings, fallbackSettings = DEFAULT_SETTINGS) {
       source.controlScheme,
       fallback.controlScheme ?? DEFAULT_SETTINGS.controlScheme
     ),
-    // Read by the match, the hero layer and every screen (DDC 4.4). The Settings screen of the Home branch shows it.
-    reduceFlashing: coerceBoolean(source.reduceFlashing, fallback.reduceFlashing ?? DEFAULT_SETTINGS.reduceFlashing),
+    vibration: coerceBoolean(source.vibration, fallback.vibration ?? DEFAULT_SETTINGS.vibration),
+    leftHanded: coerceBoolean(source.leftHanded, fallback.leftHanded ?? DEFAULT_SETTINGS.leftHanded),
+    reduceFlashing: coerceTriState('reduceFlashing' in source ? source.reduceFlashing : fallback.reduceFlashing),
   };
 }
 
@@ -92,20 +112,33 @@ function persistSettings(settings) {
   saveStorage(STORAGE_KEY, settings);
 }
 
-export function loadSettings() {
+// Reads storage and returns the effective settings. Old saves get the new keys from the defaults; nothing is
+// written on load. systemReduce overrides the prefers-reduced-motion query (tests, platform hints).
+export function loadSettings({ systemReduce } = {}) {
   const loaded = loadStorage(STORAGE_KEY, {});
+  systemReduceHint = typeof systemReduce === 'boolean' ? systemReduce : undefined;
   currentSettings = normalizeSettings(loaded, DEFAULT_SETTINGS);
-  return { ...currentSettings };
+  effectiveSettings = toEffective(currentSettings);
+  return { ...effectiveSettings };
 }
 
+// The current effective settings (frozen), without reading storage. Call it at the moment of use.
+export function getSettings() {
+  return effectiveSettings;
+}
+
+// Persists and returns the stored object, so reduceFlashing stays null (follow the system) unless the
+// caller sets it. Read getSettings() for the effective value.
 export function saveSettings(partialOrFull = {}) {
   currentSettings = normalizeSettings(partialOrFull, currentSettings);
+  effectiveSettings = toEffective(currentSettings);
   persistSettings(currentSettings);
   return { ...currentSettings };
 }
 
 export function resetSettings() {
   currentSettings = { ...DEFAULT_SETTINGS };
+  effectiveSettings = toEffective(currentSettings);
   persistSettings(currentSettings);
   return { ...currentSettings };
 }

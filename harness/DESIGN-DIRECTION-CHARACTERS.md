@@ -709,6 +709,7 @@ judged, severity.
 | A-12 | Hit and knockout sounds (2026-12-20) | the shared hit and knockout blows stay, with the voice of the creature right after them (0.08 s and 0.30 s), so a hit is always clear | T-206 |
 | A-13 | Lumbit (2026-12-21) | the creature with id `dottle` shows the name Lumbit, because Dottle is one letter from Dottler (a known bug creature). The id stays, so saves do not change | T-210 |
 | A-14 | Book layout (2026-12-22) | section 7.10 changes: CREATURES puts two kins a row; each half has the 120 px label column and a 268 px view; the gap between halves is 24 px or more; the LANTERN BOOK button sits next to BACK in the Locker | T-216 |
+| A-15 | Creature screen (2026-12-22) | section 8.3 changes: 4 x 2 picture tiles a page (one still per tile, one new still a frame), PLAY in place of DONE, the glow-up switch beside PLAY; layout in `harness/design/menu-flow.md`. The book opens under the kit bar: shelves start at y 88 | T-98 |
 
 ## 12. Critique log (round 1, 69 points)
 | Id | Point (short) | Verdict | How |

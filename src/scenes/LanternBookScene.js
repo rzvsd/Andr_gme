@@ -2,8 +2,8 @@ import { equip, isUnlocked, loadProgress, saveProgress } from "../config/progres
 import { makeCards } from "../hero/lantern/cards.js";
 import { ROSTER } from "../hero/roster.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../ui/lanternCard.js";
-import { ScreenBase, label, rect } from "../ui/uiKit.js";
-import { CARD_COLORS, COLORS, DESIGN_BOX, HIT, KIN, MOTION, TYPE, withAlpha } from "../theme/tokens.js";
+import { BACK_RECT, ScreenBase, label, panel, rect } from "../ui/uiKit.js";
+import { CARD_COLORS, COLORS, DESIGN_BOX, GRID, HIT, KIN, MOTION, TYPE, withAlpha } from "../theme/tokens.js";
 import { chevron } from "./LockerScene.js";
 
 // The Lantern Book (DDC 7.10): every card, lit or not, on shelves. CREATURES has one shelf per family (kin) in the order
@@ -13,9 +13,9 @@ import { chevron } from "./LockerScene.js";
 // puts a lit creature in use. There is no primary control here (DDC D-20). Opens from the Locker and from the small
 // cards of the Result screen.
 
-const TOP = 76; // under the top bar
+const TOP = 88; // under the top band
 const BOTTOM = DESIGN_BOX.height - 22; // the last tap point, over the gesture bar
-const DRAW_TOP = 70; // the shelves are drawn from here to the bottom edge
+const DRAW_TOP = 80; // the shelves are drawn from here to the bottom edge
 const COLUMN_X = 40;
 const LABEL_W = 120; // the label column, the same on both tabs and both halves
 const CARDS_X = COLUMN_X + LABEL_W;
@@ -66,9 +66,9 @@ function overlap(a, b) {
 export function buildBookLayout(counts = [], scrollY = 0, scrollX = [], { pair = false } = {}) {
   const detail = cardRect((DESIGN_BOX.width - DETAIL_CARD_W) / 2, (DESIGN_BOX.height - (DETAIL_CARD_W * 4) / 3) / 2, DETAIL_CARD_W);
   return {
-    back: rect(48, 16, 96, 48),
-    title: { x: CARDS_X, y: 40 }, // after BACK, in line with the cards; centred it would touch the tabs
-    tabs: BOOK_TABS.map(([id], i) => ({ id, rect: rect(603 + i * 128, 16, 120, 48) })),
+    back: BACK_RECT,
+    title: { x: 184, y: (GRID.bandTop + GRID.bandBottom) / 2 }, // as on Settings
+    tabs: BOOK_TABS.map(([id], i) => ({ id, rect: rect(590 + i * 130, GRID.bandTop, 120, HIT.touch) })),
     view: VIEW,
     shelves: counts.map((count, i) => {
       const { row, x, view, shown } = shelfPlace(i, pair);
@@ -86,7 +86,7 @@ export function buildBookLayout(counts = [], scrollY = 0, scrollX = [], { pair =
       return { y, x, view, cards, left: sx > 0, right: sx < maxScrollX(count, shown) };
     }),
     detail,
-    use: rect(detail.x + detail.width + 24, detail.y + detail.height - 48, 140, 48),
+    use: rect(detail.x + detail.width + 24, detail.y + detail.height - HIT.primary, 160, HIT.primary),
   };
 }
 
@@ -154,12 +154,12 @@ export class LanternBookScene extends ScreenBase {
     const box = buildBookLayout(this.shelves.map((s) => s.cards.length), this.scrollY, this.scrollX, { pair: this.pair });
     this.box = box;
     this.controls = [
-      { id: "back", rect: box.back, onPress: (g) => this.goBack(g) },
-      ...box.tabs.map((t) => ({ id: `tab:${t.id}`, rect: t.rect, disabled: Boolean(this.opened), onPress: () => this.setTab(t.id) })),
+      { id: "back", touch: box.back, onPress: (g) => this.goBack(g) },
+      ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, disabled: Boolean(this.opened), onPress: () => this.setTab(t.id) })),
     ];
     if (this.opened) {
       this.controls.push(
-        ...(this.usable() ? [{ id: "use", rect: box.use, onPress: () => this.use() }] : []),
+        ...(this.usable() ? [{ id: "use", touch: box.use, onPress: () => this.use() }] : []),
         { id: "open", rect: box.detail, onPress: () => this.turnCard() },
         { id: "close", rect: rect(0, 0, DESIGN_BOX.width, DESIGN_BOX.height), onPress: () => this.closeCard() }, // any other point
       );
@@ -236,7 +236,7 @@ export class LanternBookScene extends ScreenBase {
     const dy = p.y - d.y;
     if (!d.axis && Math.hypot(dx, dy) >= DRAG_PX) {
       d.axis = d.outside ? "none" : Math.abs(dx) > Math.abs(dy) && d.shelf !== null ? "x" : "y";
-      this.pressed.delete(pointer.id);
+      super.handlePointerCancel(pointer);
     }
     if (d.axis === "x") this.scrollX[d.shelf] = clamp(d.sx - dx, 0, maxScrollX(this.shelves[d.shelf].cards.length, this.shownOn(d.shelf)));
     if (d.axis === "y") this.scrollY = clamp(d.sy - dy, 0, maxScrollY(rowsOf(this.shelves.length, this.pair)));
@@ -313,32 +313,33 @@ export class LanternBookScene extends ScreenBase {
     const o = this.opened;
     const rig = o && o.turn === 1 ? cardRig(ctx, o.card, p, box.detail) : null; // the live creature takes the place of the still
     if (o && !rig) this.picture(stillKey(ctx, o.card, p, box.detail, { px: this.px, turn: o.turn })); // the open card is first in line for a picture
-    this.beginBox(ctx);
+    this.beginScreen(ctx);
 
     // An open card covers the title and the tabs (which take no tap then): they are not drawn under it.
     if (!o) {
       const lit = this.cards.filter((card) => isCardLit(p, card)).length;
-      label(ctx, `LANTERN BOOK ${lit} / ${this.cards.length}`, box.title.x, box.title.y, { size: TYPE.d2, display: true });
-      for (const t of box.tabs) {
-        const ctl = c(`tab:${t.id}`);
-        ctl.highlight = this.tab === t.id;
-        this.button(ctx, ctl, BOOK_TABS.find(([id]) => id === t.id)[1]);
-      }
+      const w = this.kitLabel(ctx, "LANTERN BOOK", box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
+      this.kitLabel(ctx, `${lit} / ${this.cards.length}`, box.title.x + w + 16, box.title.y, { size: TYPE.t1, color: COLORS.muted });
+      for (const t of box.tabs) this.chip(ctx, c(`tab:${t.id}`), BOOK_TABS.find(([id]) => id === t.id)[1], { selected: this.tab === t.id });
+      this.backButton(ctx, c("back"));
     }
-    this.button(ctx, c("back"), "BACK");
     this.drawShelves(ctx);
 
     if (o) {
       ctx.fillStyle = withAlpha(COLORS.bg, 0.88);
-      ctx.fillRect(0, 0, DESIGN_BOX.width, DESIGN_BOX.height);
-      this.button(ctx, c("back"), "BACK");
+      const { scale, offsetX, offsetY } = this.transform;
+      ctx.fillRect(-offsetX / scale, -offsetY / scale, this.width / scale, this.height / scale);
+      this.backButton(ctx, c("back"));
       this.drawOne(ctx, o.card, box.detail, { turn: o.turn, open: true, live: Boolean(rig) });
       const use = c("use");
       if (use) {
         const on = e.hero === o.card.creature;
-        use.highlight = on;
-        this.button(ctx, use, on ? "ON" : "USE");
-        if (this.notSaved) label(ctx, "NOT SAVED ON THIS PHONE", use.rect.x, use.rect.y - 16, { size: TYPE.min });
+        if (on) this.chip(ctx, use, "ON", { selected: true });
+        else {
+          panel(ctx, box.use, { fill: COLORS.bg, stroke: null }); // the shelves do not show through the button
+          this.secondary(ctx, use, "USE");
+        }
+        if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", box.use.x, box.use.y - 16);
       }
     }
     this.endBox(ctx);

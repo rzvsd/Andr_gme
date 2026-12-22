@@ -832,3 +832,125 @@ owner's PC. Every WP follows `harness/DESIGN-DIRECTION-MAPS.md` v1.0 (cited DD) 
 - risk: low (new files only; the game source is read, never changed)
 - proves: A-300..A-304
 - check: `npm test`, `npm run build`, `npm run build:site`, then `node harness/evidence/T-300/check.mjs` (renders at 1280x800 and 390x844 of each state, overflow at 360 to 1440, PLAY run, request log, contrast); each rule of `~/.claude/design.md` answered in the report.
+
+# Phase 8-R: Home and Settings, research (swarm, planned 2026-12-11)
+
+Checks A-55 to A-59 and A-90 to A-92 in `PRD.md` (A-60+ and T-60+ are reserved by the characters swarm thread, Phase C; this run uses T-57..T-59 and T-90+). Research agents change no code. Output goes to `harness/research/`.
+The WP tasks of Phase 8-1 and 8-3 are added when the direction is final (end of T-91).
+
+## T-57 Audit of Home, Locker, Result and the UI kit
+- status: done (2026-12-11; file is local only, `harness/research/` is in `.git/info/exclude`)
+- depends: none
+- owns: `harness/research/audit-home-screens.md`, `harness/evidence/T-57/`
+- risk: normal
+- proves: A-55
+- check: the file exists with: tokens in use and where they are bypassed (file:line), every button, panel and label style, layout of each screen in the 891x411 box, touch rule breaks, what moves, missing states, missing options, what a player of 10 to 16 wants here, a ranked fix list, the tests that must keep passing.
+
+## T-58 Reference sweep
+- status: done (2026-12-11; file is local only, `harness/research/` is in `.git/info/exclude`)
+- depends: none
+- owns: `harness/research/browse-reference-sites.md`, `harness/evidence/T-58/`
+- risk: normal
+- proves: A-55
+- check: the file covers at least 10 sites or apps opened in a real browser (4 or more are mobile game home or settings screens), each with look, best ideas, measured values where they could be sampled and a port verdict for a Canvas 2D landscape phone game; a ranked top 10 to 15; a "Not doing, and why" list.
+
+## T-59 Category and platform notes
+- status: done (2026-12-11; files local only, see the T-58 note)
+- depends: none
+- owns: `harness/research/mobile-game-home-apps.md`, `harness/research/android-canvas-playbook.md`, `harness/evidence/T-59/`
+- risk: normal
+- proves: A-55
+- check: both files exist with sources: what leading mobile games put on the home screen and in settings and in what order, rules for players of 10 to 16 and for Google Play Families; Android WebView limits that shape the screens (safe areas and cut-outs, back button, haptics through Capacitor, reduced motion, font and canvas sharpness), each idea tagged `[now]` or `[needs plugin]`.
+
+# Phase 8-D: direction
+
+## T-90 Design direction draft with mockups
+- status: done (2026-12-11)
+- depends: T-57 (audit-home-screens.md), T-58 (browse-reference-sites.md), T-59 (both notes)
+- owns: `harness/DESIGN-DIRECTION.md`, `harness/evidence/T-90/`
+- risk: wide (every build agent follows this file)
+- proves: A-56
+- check: the file has the ten headings of the direction template, rules with numbers, a per-screen plan for Home and Settings, and mockups at 844x390 and 891x411 saved in the evidence folder.
+
+## T-91 Critic panel and final direction
+- status: done (2026-12-11)
+- depends: T-90 (DESIGN-DIRECTION.md draft)
+- owns: `harness/DESIGN-DIRECTION.md` (critique log, final version), `harness/evidence/T-91/`
+- risk: wide (every build agent follows this file)
+- proves: A-56
+- check: three critic files (player, design director, platform engineer) in the evidence folder; every point is in the critique log as adopted, partly or rejected with a reason; the version is bumped; the WP tasks of the build phases are in this file.
+
+# Phase 8-1 and 8-3: foundation and screens (WPs from the final direction)
+
+Plan source: `harness/DESIGN-DIRECTION.md` v1.0 section 6. Order: T-92 -> (T-93 || T-94) -> (T-95 || T-96) -> T-97.
+WP and phase branches are local (`wp/T-xx`), merged into `claude/project-thread-47l1qi` with `git merge --no-ff` after a
+clean review. Not owned by any WP: `src/scenes/TowerScene.js` (maps thread), `src/scenes/LockerScene.js`,
+`src/hero/`, `src/scenes/versus/versusHeroLayer.js`, `src/theme/playerRoster.js` (characters thread), `src/tower/*`,
+`android/`, `src/ui/VersusPauseOverlay.js`, `tests/versusPause.test.js`. No new test files (owner rule); edits to
+existing test files only.
+
+## T-92 WP-0 Seams (day-0 serial commit)
+- status: done (2026-12-11, merged f639c90)
+- depends: T-91 (DESIGN-DIRECTION.md v1.0 sections 2, 4.1, 5.4)
+- owns: `src/theme/tokens.js`, `tests/tokens.test.js`, `src/config/settings.js`, `tests/settings.test.js`, `src/platform/back.js`, `src/platform/haptics.js` (new), `src/scenes/SettingsScene.js` (new stub), `src/main.js`, `package.json`, `package-lock.json`, `vite.config.js`
+- risk: wide (tokens, settings and back are read by every screen)
+- proves: A-59 (part)
+- check: additive tokens only (no existing value changes); 8 settings keys with `getSettings()`; `handleBack` + Escape router with `backAction()` unchanged; haptics module with a dynamic import and no-op fallback; `@capacitor/haptics` in package.json; Settings stub registered; `__APP_VERSION__`. `npm test` (existing tests unchanged except the two `toEqual` objects in `settings.test.js`), `npm run build`; desktop: Escape on the Settings stub returns Home, Escape in a match pauses once.
+
+## T-93 WP-1b Kit
+- status: done (round 2 clean; evidence/T-93/report.md)
+- depends: T-92 (new tokens and `getSettings()`)
+- owns: `src/ui/uiKit.js`
+- risk: wide (every screen draws with the kit)
+- proves: A-58, A-59 (part)
+- check: section 3 parts under new names, old API frozen; press hold, slide-off cancel; screen-space text at real px; cached glow; DEV kit log. `npm test`, build; Locker and Result renders before and after identical; kit sheet at 844x390, 891x411, 800x360.
+
+## T-94 WP-1c Render rig and lint
+- status: done (round-5 cap on 2 non-code blockers, closed by orchestrator; dialog renders moved to T-96; evidence/T-94/report.md Try 6)
+- depends: T-92 (Settings scene registered)
+- owns: `scripts/render-screens.mjs`, `scripts/design-lint.mjs`, `scripts/design-lint.allow.json`, `dev/screens.html`
+- risk: normal
+- proves: A-58, A-59 (proof tooling)
+- check: Playwright from a scratch folder (no package.json change), frozen clock, seeded saves; renders Home (4 states) and Settings (rest, reset, privacy, about) at 3 sizes + 700x330 smoke; checks for type floor, string count, filled-accent count, accent share and grid; design and copy lint with a passing self-test; "before" PNGs of today's Home.
+
+## T-95 WP-3a Home
+- status: done (round 2 clean; option 2; rig 172 per direction v1.1)
+- depends: T-93 (kit API), T-94 (rig), A-57 (owner's layout pick; default option 2)
+- owns: `src/scenes/MenuScene.js`, `tests/menuLayout.test.js`
+- risk: normal
+- proves: A-58
+- check: layout test matches every rect of direction 5.1 within 0.5 px and the touch, gap and grid rules; `npm test`, build; lint 0 on MenuScene; 4 states x 3 sizes; at most 25 strings; accent share at most 7% outside the stage with PLAY at least 85% of it.
+
+## T-96 WP-3b Settings
+- status: done (round 1 clean)
+- depends: T-93 (kit), T-92 (settings keys, haptics), T-94 (rig)
+- owns: `src/scenes/SettingsScene.js` (after T-92), `src/config/progress.js`, `tests/progress.test.js`, `tests/settings.test.js` (after T-92, layout cases)
+- risk: normal
+- proves: A-59
+- check: `buildSettingsLayout()` per direction 5.2; privacy, about and reset dialogs; back closes a dialog with the safe answer; `resetProgress` keeps settings; REPLAY TUTORIAL starts the tutorial match; LEFT-HANDED row hidden (`SHOW_LEFT_HANDED = false`) until the maps thread lands T-108. `npm test`, build, lint 0; renders at 3 sizes, including the reset, privacy and about dialog states of the rig (moved from T-94); browser: each toggle survives a reload.
+
+## T-97 WP-INT Integration and phase panel
+- status: done for the build (round-5 cap on 3 non-code blockers, closed by orchestrator, evidence/T-97/report.md Try 6); phase panel next; phone fps unproven, inset clamp open
+- depends: T-95 (Home), T-96 (Settings)
+- owns: `src/core/Game.js`, `src/config/constants.js`, `src/scenes/GameOverScene.js`, `src/audio/MusicManager.js`, `tests/gameCore.test.js`, `DESIGN.md`, `docs/ARCHITECTURE.md`, `package.json` (scripts only, from T-94), `src/scenes/SettingsScene.js` (keyboard focus only, after T-96)
+- risk: wide (scene switching)
+- proves: A-90, A-91
+- check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more. From T-93/T-94 handoffs: npm scripts `lint:design`, `lint:design:self-test`, `render:self-test`; keyboard focus (moveFocus/pressFocused) on Settings like Home; cut-out inset clamp (direction 2.3) needs a platform inset source.
+
+## T-98 Menu flow: from opening the game to playing a creature
+- status: done (2026-12-22, `harness/evidence/T-98/report.md`); phone run open
+- depends: T-97, T-217
+- owns: `src/scenes/LockerScene.js`, `src/scenes/LanternBookScene.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`, `src/scenes/SettingsScene.js`, `src/ui/uiKit.js`, `dev/screens.html`
+- risk: normal
+- proves: A-93
+- check: brief `harness/design/menu-flow.md`; `npm test`, build, lint 0, render rig; pictures at 844x390, 891x411, 800x360; a browser run by touch from cold start to a match.
+
+## T-99 Menu world: a painted place behind every menu screen
+- status: done (2026-12-22, `harness/evidence/T-99/report.md`); phone run and the owner's look open
+- depends: T-98
+- owns: `src/ui/menuWorld.js`, `src/ui/uiKit.js`, `src/theme/tokens.js`, `src/scenes/MenuScene.js`, `src/scenes/LockerScene.js`, `src/scenes/GameOverScene.js`, `dev/screens.html`
+- risk: normal
+- proves: A-94
+- check: brief `harness/design/menu-world.md`; `npm test`, build, lint 0, render rig; pictures of the three maps; frame rate against the version before; still with REDUCE FLASHING.
+
+# Phase 8 cutover: PR into `main_2` on the owner's yes
