@@ -10,7 +10,7 @@ import {
 import { createProgress, saveProgress } from "../src/config/progress.js";
 import { cardDef } from "../src/hero/lantern/cards.js";
 import { MenuScene } from "../src/scenes/MenuScene.js";
-import { GameOverScene, cardTimes } from "../src/scenes/GameOverScene.js";
+import { GameOverScene, SKIP_GUARD_SECONDS, cardTimes } from "../src/scenes/GameOverScene.js";
 import { cardRect, cardStills, drawCard } from "../src/ui/lanternCard.js";
 import { PLAYER_CHARACTER_ROSTER } from "../src/theme/playerRoster.js";
 import { ROSTER, creatureId } from "../src/hero/roster.js";
@@ -1654,7 +1654,7 @@ describe("glow-up everywhere and the Result card fixes (T-217)", () => {
     frame([at({ glowUp: true })]);
     const { rig } = layer.actors.get("a");
     expect([rig.state.glowUp, extrasShown(rig)]).toEqual([true, 1]);
-    frame([at()]); // the Locker still puts the look on itself (dressHero) until T-216
+    frame([at()]); // an entry with no glowUp field keeps the look the rig wears
     expect(rig.state.glowUp).toBe(true);
     frame([at({ glowUp: false })]);
     expect([rig.state.glowUp, extrasShown(rig)]).toEqual([false, 0]);
@@ -1796,8 +1796,22 @@ describe("glow-up everywhere and the Result card fixes (T-217)", () => {
       card.onPress(game);
       expect([s.cardMs, went]).toEqual([cardTimes(null, false).end, []]);
       expect(card.disabled).toBe(false);
+      s.update(SKIP_GUARD_SECONDS);
       card.onPress(game);
       expect(went).toEqual([["book", { card: "moment.firstWin", back: { scene: "game_over", payload: expect.objectContaining({ seen: true }) } }]]);
+    });
+
+    it("a fast double tap on the big card only skips: the book opens on a tap 0.3 s or more after the skip", () => {
+      const { s, game, went } = result({ book: true });
+      const card = s.controls.find((c) => c.id === "card");
+      s.cardMs = 0;
+      card.onPress(game);
+      s.update(SKIP_GUARD_SECONDS - 0.05);
+      card.onPress(game); // the second tap of a double tap
+      expect(went).toEqual([]);
+      s.update(0.05);
+      card.onPress(game);
+      expect(went.map(([name]) => name)).toEqual(["book"]);
     });
 
     it("leaves the big card without a press after the moment when there is no book", () => {

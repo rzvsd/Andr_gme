@@ -11,10 +11,10 @@
 // Colour keys: any key of `colors`; keys that start with "light" are emissive (unlit) parts.
 // Shapes: sphere [r], capsule [r, len], box [w,h,d], rbox [w,h,d,radius], cyl [rTop,rBot,h,seg],
 //         cone [r,h,seg], torus [R,tube,radSeg,tubSeg,arc], shape {pts, holes, depth}.
-// Group: { pivot, parent, hull, soft, ownMat, sway, flap, spin, hidden, transparent }
+// Group: { pivot, parent, hull, soft, sway, flap, spin, hidden }
 //   soft: never counts for the body zone (rule 2). Chains are always soft.
-// Chain: { group, strands: [{ at, offs }], r: [first, last] or list, c or cs, grav, light, flicker,
-//          shape: "sphere" | "ring", curlTo }   One InstancedMesh per chain (rule 9).
+// Chain: { group, strands: [{ at, offs }], r: [first, last] or list, c or cs, grav, light, curlTo }
+//   One InstancedMesh of beads per chain (rule 9). Lantern creatures are built by lanternOption.js, not here.
 
 import { CREATURES } from "../lantern/creatures.js";
 

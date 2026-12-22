@@ -260,7 +260,8 @@ const tintOf = (card) => KIN[kinOf(card)];
 
 // The rows on the base plate, top to bottom. `bar` marks the row that draws the progress bar.
 const GROUP_GAP = 6;
-function cardRows(ctx, card, state, { width, detail = false, lit = isCardLit(state, card) }) {
+// family: false leaves the FAMILY word off the front (a book shelf that names the family already).
+function cardRows(ctx, card, state, { width, detail = false, lit = isCardLit(state, card), family = true }) {
   if (width < FACE_W) return [];
   const inner = width - 18; // clear of the gold edge
   const title = row(card.title, width >= BIG_W ? TYPE.t1 : TYPE.t2, lit ? COLORS.text : COLORS.muted, { display: true });
@@ -270,7 +271,8 @@ function cardRows(ctx, card, state, { width, detail = false, lit = isCardLit(sta
 
   if (!detail) {
     const rows = wrap(ctx, title, inner);
-    if (creature) rows.push(met ? small("MET", tintOf(card)) : small(familyOf(card)));
+    if (creature && met) rows.push(small("MET", tintOf(card)));
+    else if (creature && family) rows.push(small(familyOf(card)));
     return rows;
   }
 
@@ -322,10 +324,11 @@ function cardBox(card, r, rows, { detail, lit }) {
 // turn: 0 is the front, 1 the detail side; a scene runs it over MOTION.revealMs. open: the one large card, the only one
 // whose GLOW edge moves. live: a rig from `cardRig` is drawn over the glass, so the still is left out.
 // lit: for the moment a card lights up; the default is what the save says. dim: 0..1, the alpha of the picture only; the
-// text keeps its contrast.
-export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live = false, lit = isCardLit(state, card), nowMs = 0, reduceFlashing = false, dim = 1 }) {
+// text keeps its contrast. picture: false draws the glass empty (a scene that makes its stills over several frames).
+// family: false leaves the FAMILY word off the front.
+export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live = false, lit = isCardLit(state, card), nowMs = 0, reduceFlashing = false, dim = 1, picture = true, family = true }) {
   const detail = turn >= 0.5;
-  const rows = cardRows(ctx, card, state, { width: r.width, detail, lit });
+  const rows = cardRows(ctx, card, state, { width: r.width, detail, lit, family });
   const counted = !detail && !lit && card.target > 1 && rows.length > 0;
   const box = cardBox(card, r, rows, { detail, lit });
   const cx = r.x + r.width / 2;
@@ -357,7 +360,7 @@ export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live
     ctx.fillStyle = g;
     ctx.fillRect(r.x, r.y, r.width, r.height);
   }
-  if (card.ready && !(live && detail)) drawStill(ctx, card, state, box, cx, lit, px, dim);
+  if (card.ready && picture && !(live && detail)) drawStill(ctx, card, state, box, cx, lit, px, dim);
   if (rows.length) {
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(r.x, box.plateY, r.width, r.y + r.height - box.plateY);
@@ -394,9 +397,9 @@ export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live
   ctx.restore();
 }
 
-// A glow-up card shows its creature in the glow-up look (DDC 7.9). A card without a creature shows the player's own,
-// in the look the player wears.
-function drawStill(ctx, card, state, box, cx, lit, px, dim) {
+// The still a card shows in its box: what it shows, its size, and its cache key. A glow-up card shows its creature in
+// the glow-up look (DDC 7.9). A card without a creature shows the player's own, in the look the player wears.
+function stillOf(card, state, box, lit, px) {
   const { hero, hat, palette } = state.equipped;
   const look = card.creature ?? heroLookId(hero, hat, palette);
   const glowUp = card.creature ? glowUpOfCard(card.id) !== null : wearsGlowUp(state, hero);
@@ -404,7 +407,20 @@ function drawStill(ctx, card, state, box, cx, lit, px, dim) {
   const h = STILL_UNITS.h * box.unit;
   const pw = Math.round(w * px);
   const ph = Math.round(h * px);
-  const still = cardStills.get(`${look} ${card.prop} ${lit} ${glowUp} ${pw}x${ph}`, () => snapshot(look, card.prop, lit, pw, ph, glowUp));
+  return { key: `${look} ${card.prop} ${lit} ${glowUp} ${pw}x${ph}`, look, glowUp, w, h, pw, ph };
+}
+
+// The cache key of the still that `drawCard` with these options draws: one key for the card and for a scene that counts
+// the stills it makes in a frame (the Lantern Book).
+export function stillKey(ctx, card, state, r, { px, turn = 0, lit = isCardLit(state, card), family = true }) {
+  const detail = turn >= 0.5;
+  const rows = cardRows(ctx, card, state, { width: r.width, detail, lit, family });
+  return stillOf(card, state, cardBox(card, r, rows, { detail, lit }), lit, px).key;
+}
+
+function drawStill(ctx, card, state, box, cx, lit, px, dim) {
+  const { key, look, glowUp, w, h, pw, ph } = stillOf(card, state, box, lit, px);
+  const still = cardStills.get(key, () => snapshot(look, card.prop, lit, pw, ph, glowUp));
   if (!still) return;
   const alpha = ctx.globalAlpha;
   ctx.globalAlpha = alpha * dim;

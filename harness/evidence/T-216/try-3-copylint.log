@@ -1,0 +1,20 @@
+# try 3 verifier copy lint (DDC P13 list) over src/: rg -n -i -w, every raw hit, then the catch hits that are not JS keyword or Promise.catch
+## evolve: 0 hits
+## evolution: 0 hits
+## trainer: 0 hits
+## pokedex: 0 hits
+## digivolve: 0 hits
+## monster: 0 hits
+## gotta: 0 hits
+## pocket: 0 hits
+## deck: 0 hits
+## booster: 0 hits
+## pack: 0 hits
+## catch: 40 hits
+## catch hits that are not 'catch (' / 'catch {' / '.catch(':
+src\core\Game.js:92:      if (maybePromise && typeof maybePromise.catch === "function") {
+src\core\Game.js:204:    // M5: cap catch-up steps — slow frames drop time instead of spiralling (max 5 x 16.6ms).
+src\audio\audioUtils.js:83:      if (result && typeof result.catch === "function") {
+src\scenes\versus\versusHeroLayer.js:40:const MAX_FRAME = 0.1; // seconds one frame can catch up
+## 'type' as creature category (rg -i 'creature type|kin type|type:\s*"(fire|water|grass|electric)')
+0

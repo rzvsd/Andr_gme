@@ -9,9 +9,10 @@ export const PLAYER_CHARACTER_FEET_Y = 46.8;
 export const PLAYER_CHARACTER_FEET_RATIO = PLAYER_CHARACTER_FEET_Y / PLAYER_CHARACTER_FRAME_SIZE;
 
 export const PLAYER_CHARACTER_ROSTER = Object.freeze([
-  // Hero-lab roster (src/hero/characterDef.js). `key` is the old hero id that names the sheet until T-216 removes
-  // the sheets. Saved picks are creature ids (src/hero/roster.js); every lookup here takes both.
-  // The colour fields feed the 2D fallback sprite and the menu emblems.
+  // Hero-lab roster (src/hero/characterDef.js). `key` is the old hero id that names the sheet. Saved picks are creature
+  // ids (src/hero/roster.js); every lookup here takes both. The sheets are not in the game build since T-216: only the
+  // old match scene (VersusGameScene, versusAssets.js) draws them, and its tests load it, so they go with that scene
+  // (T-42). The colour fields feed that scene's 2D sprite.
   Object.freeze({
     key: "pudd",
     name: "Pudd",

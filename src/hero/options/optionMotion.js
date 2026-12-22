@@ -592,10 +592,8 @@ function stepChains(f, m, dt) {
         px = nx;
         py = ny;
         pz = nz;
-        let rr = r;
-        if (ch.def.flicker && !m.reduce) rr *= 0.85 + 0.3 * Math.abs(Math.sin(m.time * 23 + i * 1.7));
         footP.set(nx, ny, nz);
-        beadS.set(rr, rr, rr);
+        beadS.set(r, r, r);
         beadM.compose(footP, ID_Q, beadS);
         ch.mesh.setMatrixAt(idx, beadM);
         idx += 1;

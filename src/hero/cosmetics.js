@@ -1,7 +1,6 @@
-// Cosmetic layers that sit on top of a body (CharacterDef). Equipping is a
-// data merge, never new geometry code: body × hat × palette → one def.
-// Nothing here may touch physics: hats change the look, not the hitbox.
-// On a lantern creature a hat is a small cap and a palette recolours the body only (DDC 6.8).
+// Cosmetic layers that sit on top of a body. Nothing here may touch physics: hats change the look, not the hitbox.
+// On a lantern creature a hat is a small cap and a palette recolours the body only (DDC 6.8). The hero lab merges them
+// into an old fighter's def itself (heroLab.js).
 import { PAINTS } from "./lantern/rules.js";
 
 const hats = {
@@ -65,27 +64,3 @@ export const PALETTES = Object.freeze({
   sky: { name: "Sky", body: PAINTS.sky, bodyShade: "#3fa9e8", accent: "#ff6fae", accentShade: "#d6397f", glow: "#e8f7ff" },
   bone: { name: "Bone", body: PAINTS.bone, bodyShade: "#c9bda3", accent: "#2c2c2a", accentShade: "#111111", glow: "#ffffff" },
 });
-
-// Which layers a body can wear. Flat art (sprite, vector) draws its own clothes.
-export function wearableLayers(def) {
-  const flat = Boolean(def.sprite) || def.art === "vectorFighter";
-  return { hat: !flat, palette: !flat };
-}
-
-export function composeDef(base, { hat, palette } = {}) {
-  const layers = wearableLayers(base);
-  const hatDef = layers.hat && hat ? HATS[hat] : null;
-  const pal = layers.palette && palette ? PALETTES[palette] : null;
-  if (!hatDef && !pal) return base;
-  const nextPalette = pal
-    ? { ...base.palette, body: pal.body, bodyShade: pal.bodyShade, accent: pal.accent, accentShade: pal.accentShade, glow: pal.glow }
-    : base.palette;
-  return Object.freeze({
-    ...base,
-    palette: nextPalette,
-    shape: hatDef ? { ...base.shape, hat: hatDef.shape } : base.shape,
-    // the bullet is the identity in the dark, so it follows the body color
-    bullet: pal ? { ...base.bullet, color: pal.body } : base.bullet,
-    cosmetics: { hat: hat ?? null, palette: palette ?? null },
-  });
-}

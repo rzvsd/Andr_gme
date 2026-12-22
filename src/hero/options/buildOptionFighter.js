@@ -45,7 +45,6 @@ export const shared = {
   hullWidth,
   gradient: makeGradient(),
   bead: new THREE.SphereGeometry(1, 10, 8),
-  ring: new THREE.TorusGeometry(1, 0.28, 6, 14),
   hullMats: TEAM_HEX.map((hex) => makeHullMat(hex, hullWidth)),
   teamColors: TEAM_HEX.map((hex) => new THREE.Color(hex)),
 };
@@ -180,7 +179,6 @@ export function buildOptionFighter(def) {
   const solidMeshes = [];
   const hullMeshes = [];
   const lightMeshes = [];
-  const groupMats = {};
   for (const name of order) {
     const gd = groupDefs[name];
     const obj = groups[name];
@@ -192,14 +190,7 @@ export function buildOptionFighter(def) {
       const geo = mergeGeometries(pieces);
       pieces.forEach((p) => p.dispose());
       geos.push(geo);
-      let mat = toon;
-      if (gd.ownMat) {
-        mat = toon.clone();
-        mats.push(mat);
-        toonMats.push(mat);
-      }
-      groupMats[name] = mat;
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, toon);
       mesh.name = `${name}-solid`;
       mesh.userData.soft = !!gd.soft;
       obj.add(mesh);
@@ -218,13 +209,7 @@ export function buildOptionFighter(def) {
       const geo = mergeGeometries(pieces);
       pieces.forEach((p) => p.dispose());
       geos.push(geo);
-      let mat = faceMat;
-      if (gd.transparent) {
-        mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: gd.transparent, depthWrite: false });
-        mats.push(mat);
-        faceMats.push(mat);
-      }
-      const mesh = new THREE.Mesh(geo, mat);
+      const mesh = new THREE.Mesh(geo, faceMat);
       mesh.name = `${name}-light`;
       mesh.userData.soft = !!gd.soft;
       obj.add(mesh);
@@ -278,7 +263,7 @@ export function buildOptionFighter(def) {
     mats.push(mat);
     if (cd.light) faceMats.push(mat);
     else toonMats.push(mat);
-    const mesh = new THREE.InstancedMesh(cd.shape === "ring" ? shared.ring : shared.bead, mat, total);
+    const mesh = new THREE.InstancedMesh(shared.bead, mat, total);
     mesh.name = `${def.id}-chain${ci}`;
     mesh.frustumCulled = false;
     const baseColors = [];
@@ -306,7 +291,7 @@ export function buildOptionFighter(def) {
   }
 
   const f = {
-    def, root, tilt, mirror, feetG, yaw, squash, world, groups, groupMats, toonMats, faceMats, faceMat,
+    def, root, tilt, mirror, feetG, yaw, squash, world, groups, toonMats, faceMats, faceMat,
     solidMeshes, hullMeshes, lightMeshes, chains, feet, faceMarker, team: 0,
     setTeam(team) {
       f.team = team;

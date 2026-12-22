@@ -24,6 +24,64 @@ Bullet Dodge Arena uses a **custom HTML5 Canvas engine** with an Entity-Componen
 
 ---
 
+## The game build today (updated in T-216, 2026-12-22)
+
+The game no longer follows the first ECS design (see the history part below). `src/main.js` registers five scenes on one
+`Game` (fixed 60 Hz update, a draw between two ticks). Every fighter is a lantern creature. The usage map of the game
+build is `harness/evidence/T-216/usage-map.md`: 51 modules, each one used.
+
+```
+main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
+  |
+  +-- scenes/MenuScene.js        Home: the player's creature, PLAY, map and rank
+  +-- scenes/TowerScene.js       the match ("versus"): rules, HUD, input, pause
+  |     +-- tower/towerWorld.js  arena, fighter state, weapons, bot, replay (WebGL, own canvas)
+  |           +-- tower/fighterView.js   one creature rig per fighter (hero/lantern)
+  |           +-- tower/movement.js, lamps.js, lightPool.js, mapThemes.js, mapArms.js, mapEvents.js, eggs.js,
+  |               towerMaps.js, towerData.js, botRanks.js, towerReplay.js
+  +-- scenes/GameOverScene.js    Result: stars, road, the card moment
+  +-- scenes/LockerScene.js      creatures, caps, paints, the glow-up switch
+  +-- scenes/LanternBookScene.js every card, on shelves
+  |
+  +-- hero/lantern/*      the creatures: data (creatures.js), rig (buildLantern.js), motion, voices, cards, glow-ups
+  +-- hero/roster.js, hero/cosmetics.js   the cast and the caps and paints
+  +-- scenes/versus/versusHeroLayer.js    Three.js creatures on #hero-canvas for the 2D screens
+  +-- ui/uiKit.js, ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
+  +-- config/progress.js (save v2), config/settings.js, theme/tokens.js, theme/fonts.js
+  +-- audio/*, platform/back.js (Android back), platform/share.js
+```
+
+### Scene flow
+```
+MENU --PLAY--> VERSUS (TowerScene) --match end--> GAME_OVER --REMATCH--> VERSUS
+  |                 | pause overlay inside the scene       |--card--> BOOK
+  +--LOCKER--> LOCKER --LANTERN BOOK--> BOOK               +--MENU--> MENU
+Android Back (platform/back.js): in a match it pauses, on Home it puts the app away, in the book it closes the
+open card or goes back, anywhere else it goes Home.
+```
+
+### Rules that hold the build together
+- Scene contract: `onEnter`, `onExit`, `update(dt, game)`, `render(ctx, alpha, game)`, `onResize`.
+- The world owns fighter state and rules. `fighterView.js` only draws: the world sets the `ev` bits of a fighter in a
+  step and calls `endStep`; the view never writes back. Looks (caps, paints, the glow-up) never change gameplay
+  numbers; a seeded test in `tests/towerMaps.test.js` compares the states.
+- The save is read by scenes, never in a game tick. TowerScene passes `glowUp` to `createTowerWorld` once.
+- One light set per hero layer preset; the match has a fixed light pool (5 point lights).
+
+### Outside the game build
+- Dev pages: `hero-lab.html`, `hero-gallery.html`, `character-options.html`. They keep the old rig files
+  (`hero/buildCharacter.js`, `aliveLayer.js`, `rigParts.js`, `vectorFighter.js`, `characterDef.js`, `hero/options/`).
+  The game build imports none of them.
+- Test-only: the old match scene (`scenes/VersusGameScene.js`, `scenes/versus/*` except the hero layer,
+  `entities/`, `systems/`, `ai/`, `rendering/`, `ui/VersusHUD.js`, `theme/playerRoster.js`). T-42 removes them.
+- Not used by anything: `scenes/scenePointerUtils.js`.
+
+---
+
+## History: the first design (2026-02)
+
+The diagrams below describe the first single-player and versus build. They are kept for history only.
+
 ## Architecture Diagram
 
 ```

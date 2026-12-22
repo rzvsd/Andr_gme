@@ -1,0 +1,102 @@
+{
+ "note": "headless Chrome, software WebGL (SwiftShader), 891x411 at 1 device px, scripted 60 Hz clock: relative numbers only. The phone run (phone-run.md) is the real gate (A-65).",
+ "maps": {
+  "tower": {
+   "frames": 360,
+   "median": 103.9,
+   "p95": 196.8,
+   "max": 5026.1,
+   "mean": 107.85,
+   "slowFrames": [
+    {
+     "i": 47,
+     "ms": 5026,
+     "phase": "play"
+    },
+    {
+     "i": 170,
+     "ms": 283,
+     "phase": "play"
+    }
+   ],
+   "phases": [
+    "play"
+   ],
+   "pointLights": 5,
+   "poolUsed": 0,
+   "calls": 187,
+   "triangles": 8900,
+   "programs": 11,
+   "creatures": [
+    "bonkle",
+    "tuft"
+   ]
+  },
+  "depot": {
+   "frames": 360,
+   "median": 112.3,
+   "p95": 216.5,
+   "max": 5323.2,
+   "mean": 116.64,
+   "slowFrames": [
+    {
+     "i": 47,
+     "ms": 5323,
+     "phase": "play"
+    },
+    {
+     "i": 170,
+     "ms": 266,
+     "phase": "play"
+    },
+    {
+     "i": 269,
+     "ms": 264,
+     "phase": "play"
+    },
+    {
+     "i": 322,
+     "ms": 254,
+     "phase": "play"
+    },
+    {
+     "i": 359,
+     "ms": 257,
+     "phase": "play"
+    }
+   ],
+   "phases": [
+    "play"
+   ],
+   "pointLights": 5,
+   "poolUsed": 0,
+   "calls": 187,
+   "triangles": 8900,
+   "programs": 11,
+   "creatures": [
+    "bonkle",
+    "lug"
+   ]
+  },
+  "spire": {
+   "frames": 360,
+   "median": 77.7,
+   "p95": 95.9,
+   "max": 167.5,
+   "mean": 75.2,
+   "slowFrames": [],
+   "phases": [
+    "play"
+   ],
+   "pointLights": 5,
+   "poolUsed": 0,
+   "calls": 268,
+   "triangles": 9372,
+   "programs": 11,
+   "creatures": [
+    "bonkle",
+    "fizz"
+   ]
+  }
+ }
+}

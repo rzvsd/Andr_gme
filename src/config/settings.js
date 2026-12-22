@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   musicVolume: 0.7,
   sfxVolume: 0.8,
   controlScheme: 'touch',
+  reduceFlashing: false,
 });
 
 let currentSettings = { ...DEFAULT_SETTINGS };
@@ -82,6 +83,8 @@ function normalizeSettings(rawSettings, fallbackSettings = DEFAULT_SETTINGS) {
       source.controlScheme,
       fallback.controlScheme ?? DEFAULT_SETTINGS.controlScheme
     ),
+    // Read by the match, the hero layer and every screen (DDC 4.4). The Settings screen of the Home branch shows it.
+    reduceFlashing: coerceBoolean(source.reduceFlashing, fallback.reduceFlashing ?? DEFAULT_SETTINGS.reduceFlashing),
   };
 }
 

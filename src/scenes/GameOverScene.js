@@ -21,6 +21,7 @@ const FILL_SECONDS = 1.1;
 const INTRO_SECONDS = 2; // the stars, the road and its reveal are done (0.4 + FILL_SECONDS + 0.3)
 // A finger still hammering SHOOT when the match ends must not press a button here.
 const INPUT_GUARD_SECONDS = 0.8;
+export const SKIP_GUARD_SECONDS = 0.3; // after a tap skips the card moment, the next tap on the card waits this long
 
 const CARD_W = 225; // the smallest card whose detail side holds every text
 const SMALL_CARD_W = 48;
@@ -123,6 +124,7 @@ export class GameOverScene extends ScreenBase {
     this.guest = this.cards[0]?.kind === "creature" ? this.cards[0].creature : null;
     this.times = cardTimes(this.guest, this.reduceFlashing);
     this.cardMs = this.seen ? this.times.end : -CARD_START_MS;
+    this.skippedAt = -Infinity; // when a tap on the big card skipped its moment
     this.nextLine = nextCardLine(this.progress);
     this.warm = null;
     this.box = buildResultLayout({ cards: this.cards.length, guest: Boolean(this.guest) });
@@ -170,10 +172,15 @@ export class GameOverScene extends ScreenBase {
     this.cardMs = Math.max(this.cardMs, this.times.end);
   }
 
-  // The big card skips its moment; after the moment it opens the Lantern Book at that card.
+  // The big card skips its moment; after the moment it opens the Lantern Book at that card. A fast double tap only
+  // skips: the book opens on a tap SKIP_GUARD_SECONDS or more after the skip.
   pressCard(game) {
-    if (this.cardMs < this.times.end) this.skipMoment();
-    else this.openBook(game, this.cards[0]);
+    if (this.cardMs < this.times.end) {
+      this.skipMoment();
+      this.skippedAt = this.t;
+    } else if (this.t - this.skippedAt >= SKIP_GUARD_SECONDS) {
+      this.openBook(game, this.cards[0]);
+    }
   }
 
   hasBook() {

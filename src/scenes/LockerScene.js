@@ -1,9 +1,9 @@
 import { FREE, ROAD, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp } from "../config/progress.js";
 import { HATS, PALETTES } from "../hero/cosmetics.js";
 import { cardProgress, makeCards } from "../hero/lantern/cards.js";
-import { glowUpCard, glowUpOpen, wearGlowUp, wearsGlowUp } from "../hero/lantern/glowups.js";
+import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
-import { getHeroDef, heroLayer, heroLookId } from "./versus/versusHeroLayer.js";
+import { getHeroDef, heroLookId } from "./versus/versusHeroLayer.js";
 import { ScreenBase, label, lockGlyph, panel, rect, star } from "../ui/uiKit.js";
 import { itemName } from "../ui/itemNames.js";
 import { COLORS, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -21,6 +21,9 @@ const PAGE_SIZE = COLS * 3;
 // The ring around the colour in use. The paints are as bright as the accent (about 1 : 1), so a dark gap sits between
 // them: it keeps 3 : 1 or more to every paint and to the accent line (DDC 6.8).
 export const PAINT_RING = Object.freeze({ gap: COLORS.bg, line: COLORS.accent });
+
+// The item in use on a tab. "No cap" (`none`, the old last road step) looks like BARE and is not listed: BARE shows ON.
+const worn = (state, kind) => (kind === "hat" && state.equipped.hat === "none" ? "default" : state.equipped[kind]);
 
 // A creature without a def cannot be drawn or worn yet, so it is not listed.
 export function itemsOf(kind, roster = ROSTER) {
@@ -45,7 +48,7 @@ export function buildLockerLayout(kind, page = 0, items = itemsOf(kind)) {
       .map((id, i) => ({ id, rect: rect(x0 + (i % COLS) * (w + gap), 84 + Math.floor(i / COLS) * (h + gap), w, h) })),
     pager: pages > 1 ? { prev: rect(x0, 335, 48, 48), next: rect(x0 + 104, 335, 48, 48) } : null,
     glow: rect(x0 + 160, 335, 143, 48), // between the pager and DONE, 8 px from each
-    book: rect(204, 16, 160, 48), // the Lantern Book, beside the HEROES tab
+    book: rect(152, 16, 160, 48), // the Lantern Book, next to BACK: away from the tabs, so it does not read as a fourth tab
   };
 }
 
@@ -105,7 +108,7 @@ export class LockerScene extends ScreenBase {
   // A tab opens on the page of the item in use.
   setTab(tab) {
     this.tab = tab;
-    this.page = Math.max(0, Math.floor(itemsOf(tab, this.roster).indexOf(this.progress.equipped[tab]) / PAGE_SIZE));
+    this.page = Math.max(0, Math.floor(itemsOf(tab, this.roster).indexOf(worn(this.progress, tab)) / PAGE_SIZE));
     this.preview = null;
     this.peek = false;
     this.layout();
@@ -196,7 +199,7 @@ export class LockerScene extends ScreenBase {
       const ctl = c(`item:${it.id}`);
       const kind = this.tab;
       const unlocked = isUnlocked(p, kind, it.id);
-      const equipped = p.equipped[kind] === it.id;
+      const equipped = worn(p, kind) === it.id;
       const fresh = unlocked && !(FREE[kind] ?? []).includes(it.id) && !(p.seen ?? []).includes(itemKey(kind, it.id));
       this.withPress(ctx, ctl, () => {
         const r = it.rect;
@@ -241,9 +244,13 @@ export class LockerScene extends ScreenBase {
     this.drawGlowSwitch(ctx, c("glow"));
     this.button(ctx, c("done"), "DONE", "", "primary");
     this.endBox(ctx);
-    const heroId = this.look();
-    this.dressHero(heroId);
-    this.renderHeroes(game, FIGHTER.rig, [{ slot: "locker-p1", heroId, x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, dim: this.preview || this.peek ? 0.55 : 1 }]);
+    // The glow-up look and its trim moment (DDC 7.9). A previewed creature shows its plain look.
+    const trim = this.trimTo ?? undefined;
+    this.trimTo = null;
+    const glowUp = !(this.tab === "hero" && this.preview) && (this.peek || wearsGlowUp(p, p.equipped.hero));
+    this.renderHeroes(game, FIGHTER.rig, [{
+      slot: "locker-p1", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, dim: this.preview || this.peek ? 0.55 : 1, glowUp, trim,
+    }]);
   }
 
   // GLOW-UP with ON or OFF once it is open; before that the lock and the wins so far.
@@ -259,22 +266,6 @@ export class LockerScene extends ScreenBase {
     // a locked switch keeps the second row empty for the lock line (the sub text sits at y + 34)
     this.button(ctx, ctl, "GLOW-UP", open ? (on ? "ON" : "OFF") : " ");
     if (!open) this.withPress(ctx, ctl, () => lockLine(ctx, ctl.rect.x + ctl.rect.width / 2, ctl.rect.y + 34, this.countOf(glowUpCard(hero))));
-  }
-
-  // The hero layer draws the look id; the glow-up and its trim moment go on the layer's actor here, before it draws.
-  // A rig that fails to build leaves the fighter out, as the layer's own draw does.
-  dressHero(heroId) {
-    const trimTo = this.trimTo;
-    this.trimTo = null;
-    if (!heroLayer.isAvailable()) return;
-    try {
-      const actor = heroLayer.getActor("locker-p1", heroId);
-      if (trimTo !== null) actor.motion.trim(trimTo);
-      const other = this.tab === "hero" && this.preview; // a previewed creature shows its plain look
-      wearGlowUp(actor, !other && (this.peek || wearsGlowUp(this.progress, this.progress.equipped.hero)));
-    } catch (err) {
-      console.warn("Locker: the glow-up look was not put on", err);
-    }
   }
 
   countOf(card) {

@@ -708,6 +708,7 @@ judged, severity.
 | A-11 | Starter colours (2026-12-20) | the bodies of Bonkle, Lug and Fizz changed so that each is delta E 6 or more from every paint; the table in 2.1 has the new values. Bonkle's face is the ring only | T-206 |
 | A-12 | Hit and knockout sounds (2026-12-20) | the shared hit and knockout blows stay, with the voice of the creature right after them (0.08 s and 0.30 s), so a hit is always clear | T-206 |
 | A-13 | Lumbit (2026-12-21) | the creature with id `dottle` shows the name Lumbit, because Dottle is one letter from Dottler (a known bug creature). The id stays, so saves do not change | T-210 |
+| A-14 | Book layout (2026-12-22) | section 7.10 changes: CREATURES puts two kins a row; each half has the 120 px label column and a 268 px view; the gap between halves is 24 px or more; the LANTERN BOOK button sits next to BACK in the Locker | T-216 |
 
 ## 12. Critique log (round 1, 69 points)
 | Id | Point (short) | Verdict | How |

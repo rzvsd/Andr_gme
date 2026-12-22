@@ -1,0 +1,20 @@
+# T-216 browser check (headless Chrome, software WebGL, scripted 60 Hz clock)
+PASS  probe tower: real ms per frame with two creatures (software WebGL): {"frames":360,"median":111.6,"p95":169.5,"max":293.2,"mean":113.73,"slowFrames":[{"i":170,"ms":293,"phase":"play"}],"phases":["play"],"pointLights":5,"poolUsed":0,"calls":187,"triangles":8900,"programs":12,"creatures":["bonkle","glint"]}
+PASS  probe depot: real ms per frame with two creatures (software WebGL): {"frames":360,"median":112.7,"p95":213.9,"max":298.6,"mean":114.94,"slowFrames":[{"i":170,"ms":299,"phase":"play"}],"phases":["play"],"pointLights":5,"poolUsed":0,"calls":187,"triangles":8900,"programs":13,"creatures":["bonkle","taper"]}
+PASS  probe spire: real ms per frame with two creatures (software WebGL): {"frames":360,"median":77.5,"p95":85.1,"max":155.7,"mean":77.61,"slowFrames":[],"phases":["play"],"pointLights":5,"poolUsed":0,"calls":268,"triangles":9372,"programs":11,"creatures":["bonkle","glint"]}
+PASS  match: the player's Lug wears its glow-up from the first frame (TowerScene passes it), the bot plays plain: {"first":[true,false],"after":[true,false]}
+PASS  match: the switch OFF gives a plain player: [false,false]
+PASS  match: Glint with its glow-up (faint at match size: judged on the phone): [true,false]
+PASS  891x411 Locker: LANTERN BOOK next to BACK, texts clean: {"book":{"x":152,"y":16,"width":160,"height":48},"bad":[]}
+PASS  891x411 Locker CAPS: an old save that wears none shows BARE as ON: 1
+PASS  891x411 Lantern Book CREATURES: two families a row, texts 11 px or more, none touch: {"tab":"creatures","rows":4,"shelves":8,"family":[],"bad":[],"texts":21}
+PASS  891x411 Lantern Book: the open card keeps its FAMILY line: {"opened":"creature.lug","family":true,"bad":[]}
+PASS  844x390 Locker: LANTERN BOOK next to BACK, texts clean: {"book":{"x":152,"y":16,"width":160,"height":48},"bad":[]}
+PASS  844x390 Locker CAPS: an old save that wears none shows BARE as ON: 1
+PASS  844x390 Lantern Book CREATURES: two families a row, texts 11 px or more, none touch: {"tab":"creatures","rows":4,"shelves":8,"family":[],"bad":[],"texts":21}
+PASS  hero-lab.html loads with no page error (old rig files stay for it): []
+PASS  hero-gallery.html loads with no page error (old rig files stay for it): []
+PASS  character-options.html: the readouts of the 8 lanes do not touch: {"readouts":8,"touch":[],"font":"10px"}
+PASS  character-options.html: the other three directions still build and draw (fighters, readouts): [["masks",20,4],["critters",20,4],["windups",20,4]]
+PASS  page errors and warnings: []
+0 failed

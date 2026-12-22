@@ -21,6 +21,7 @@ import { RULES } from "../hero/lantern/rules.js";
 // options: { map: map id, botRank: 0..5, pickup: weapon id that replaces every pickup, lampsOff: bool (lamps burn 2 s),
 //            progress: { eggs, seenTips } saved data the map modules may read,
 //            reduceFlashing: bool (no flare flicker, no firework bursts or sweep),
+//            glowUp: bool (the player's creature wears its glow-up look; the look only, DDC 7.9),
 //            makeRenderer: () -> a WebGLRenderer or a stub with the same calls (tests), random: () -> 0..1 for the bot }
 // The fighters' rigs live in fighterView.js; this file keeps their state and the rules.
 // The map modules (lamps, theme, map weapons, surprises, secrets) get one `ctx` object (DD 5).
@@ -218,7 +219,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       // The place one tick ago, and the one drawn now, between the two (DDC 4.5). The rules never read them.
       prevX: spawn.x, prevY: spawn.y, drawX: spawn.x, drawY: spawn.y,
     };
-    f.view = createFighterView(scene, def, buildWeapon, options);
+    // The player's creature wears its glow-up when the switch is on (options.glowUp, DDC 7.9); the bot always plays plain.
+    f.view = createFighterView(scene, def, buildWeapon, { reduceFlashing: options.reduceFlashing, glowUp: team === 0 && Boolean(options.glowUp) });
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     return f;
   }
@@ -295,7 +297,6 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.cool = 0.25;
     f.reveal = Math.max(f.reveal, w.revealMs / 1000);
     f.ev |= EV.shot;
-    f.view.onShoot(f.facing);
     const muzzle = { x: muzzleX(f), y: f.y + MUZZLE.y };
     onEvent("shot", { team: f.team, weapon: f.weapon, voice: f.def.id });
     if (f.weapon === "trap") {
@@ -326,7 +327,6 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     g.vx += dir * 3;
     g.hitDir = dir;
     g.ev |= EV.hit;
-    g.view.onHit(dir || 1);
     flash(g.x, g.y + 1, 40);
     sound(g.x, g.y + 1, "hit", g, true);
     if (g.locker) leaveLocker(g);
@@ -334,7 +334,6 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       g.ko = KO_SECONDS;
       g.ev |= EV.ko;
       g.climbing = null;
-      g.view.setFace("ko");
       rival(g).score += 1;
       onEvent("ko", { winner: rival(g).team, weapon, voice: g.def.id });
     } else {
@@ -564,7 +563,6 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (f.ko > 0) {
       f.ko -= dt;
-      f.view.driveKo(f, dt);
       if (f.ko <= 0) {
         f.ko = 0.001; // stays down until the scene starts the next round
         roundOver = true;
@@ -617,16 +615,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       const { jumped, landVy } = stepMove(f, { moveX: input.moveX, jumpEdge: input.jumpEdge || upTap }, surfaces, dt);
       if (jumped) {
         f.ev |= EV.jump;
-        f.view.onJump();
         onEvent("jump", { team: f.team, voice: f.def.id });
       }
-      if (landVy < 0) {
-        f.view.onLand(landVy * 0.5);
-        if (landVy < -7) {
-          if (!jumped) f.ev |= EV.land; // a jump on the landing tick: the creature stretches, the landing is only heard
-          sound(f.x, f.y, "land", f, true);
-          onEvent("land", { team: f.team, voice: f.def.id });
-        }
+      if (landVy < -7) {
+        if (!jumped) f.ev |= EV.land; // a jump on the landing tick: the creature stretches, the landing is only heard
+        sound(f.x, f.y, "land", f, true);
+        onEvent("land", { team: f.team, voice: f.def.id });
       }
       if (f.onGround && Math.abs(f.vx) > 4) {
         f.stepT -= dt;
@@ -638,7 +632,6 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (input.shootEdge && f.cool <= 0) fire(f);
     f.prevUp = input.up;
-    f.view.drive(f, dt);
   }
 
   function cameraTarget() {
@@ -826,7 +819,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.x = row[ROW.x];
       f.y = row[ROW.y];
       f.facing = row[ROW.facing];
-      f.view.applyReplayRow(row, frame.dt, first);
+      f.view.applyReplayRow(row, frame.dt);
     }
     for (let i = 0; i < frame.shotCount; i += 1) {
       const [x, y, color, stretch, radius, id] = frame.shots.subarray(i * SHOT_SIZE);
@@ -944,6 +937,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       }
     });
     renderer.compile(scene, camera);
+    // One draw too: some GL drivers build a program's pipeline only at its first draw (the landing dust took 5 s on
+    // its first landing in software WebGL, T-216). The canvas is offscreen, so this draw is never seen.
+    renderer.render(scene, camera);
     for (const node of hidden) node.visible = false;
     scene.remove(samples);
   }
@@ -969,7 +965,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const f of fighters) {
       f.drawX = blend(f.prevX, f.x, k);
       f.drawY = blend(f.prevY, f.y, k);
-      f.view.draw(k, f.drawX, f.drawY);
+      f.view.draw(k);
     }
     selfLight.position.set(p1.drawX, p1.drawY + 1.3, 2.2);
     if (replaying) {

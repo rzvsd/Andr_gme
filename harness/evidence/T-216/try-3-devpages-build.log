@@ -1,0 +1,79 @@
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 42 modules transformed.
+rendering chunks...
+computing gzip size...
+[2m<scratch>                                        [39m[1m[2m  1.99 kB[22m[1m[22m[2m │ gzip:   0.97 kB[22m
+[2m<scratch>                                   [39m[1m[2m  3.81 kB[22m[1m[22m[2m │ gzip:   1.43 kB[22m
+[2m<scratch>  [39m[1m[2m  5.08 kB[22m[1m[22m
+[2m<scratch>        [39m[1m[2m  5.10 kB[22m[1m[22m
+[2m<scratch>        [39m[1m[2m  5.10 kB[22m[1m[22m
+[2m<scratch>        [39m[1m[2m  5.11 kB[22m[1m[22m
+[2m<scratch>  [39m[1m[2m  5.11 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m  5.43 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m  5.43 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m  5.44 kB[22m[1m[22m
+[2m<scratch>                                            [39m[1m[2m  6.08 kB[22m[1m[22m[2m │ gzip:   2.03 kB[22m
+[2m<scratch>         [39m[1m[2m  6.60 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m  6.63 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m  6.64 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m  7.19 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m  7.21 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m  7.22 kB[22m[1m[22m
+[2m<scratch>       [39m[1m[2m  7.29 kB[22m[1m[22m
+[2m<scratch>       [39m[1m[2m  7.56 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m  7.90 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m  7.90 kB[22m[1m[22m
+[2m<scratch>             [39m[1m[2m  7.92 kB[22m[1m[22m
+[2m<scratch>             [39m[1m[2m  7.92 kB[22m[1m[22m
+[2m<scratch>             [39m[1m[2m  7.94 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m  7.97 kB[22m[1m[22m
+[2m<scratch>  [39m[1m[2m  9.06 kB[22m[1m[22m
+[2m<scratch>  [39m[1m[2m  9.07 kB[22m[1m[22m
+[2m<scratch>        [39m[1m[2m  9.70 kB[22m[1m[22m
+[2m<scratch>      [39m[1m[2m  9.90 kB[22m[1m[22m
+[2m<scratch>           [39m[1m[2m  9.91 kB[22m[1m[22m
+[2m<scratch>           [39m[1m[2m  9.94 kB[22m[1m[22m
+[2m<scratch>           [39m[1m[2m  9.94 kB[22m[1m[22m
+[2m<scratch>        [39m[1m[2m  9.95 kB[22m[1m[22m
+[2m<scratch>      [39m[1m[2m  9.97 kB[22m[1m[22m
+[2m<scratch>              [39m[1m[2m  9.98 kB[22m[1m[22m
+[2m<scratch>              [39m[1m[2m  9.98 kB[22m[1m[22m
+[2m<scratch>              [39m[1m[2m 10.03 kB[22m[1m[22m
+[2m<scratch>      [39m[1m[2m 10.43 kB[22m[1m[22m
+[2m<scratch>      [39m[1m[2m 10.48 kB[22m[1m[22m
+[2m<scratch>      [39m[1m[2m 10.50 kB[22m[1m[22m
+[2m<scratch>   [39m[1m[2m 12.17 kB[22m[1m[22m
+[2m<scratch>   [39m[1m[2m 12.22 kB[22m[1m[22m
+[2m<scratch>       [39m[1m[2m 13.33 kB[22m[1m[22m
+[2m<scratch>       [39m[1m[2m 13.41 kB[22m[1m[22m
+[2m<scratch>       [39m[1m[2m 13.43 kB[22m[1m[22m
+[2m<scratch>       [39m[1m[2m 13.45 kB[22m[1m[22m
+[2m<scratch>       [39m[1m[2m 13.46 kB[22m[1m[22m
+[2m<scratch>                          [39m[1m[2m 20.26 kB[22m[1m[22m
+[2m<scratch>             [39m[1m[2m 24.27 kB[22m[1m[22m
+[2m<scratch>             [39m[1m[2m 24.36 kB[22m[1m[22m
+[2m<scratch>             [39m[1m[2m 24.45 kB[22m[1m[22m
+[2m<scratch>              [39m[1m[2m 31.26 kB[22m[1m[22m
+[2m<scratch>              [39m[1m[2m 31.28 kB[22m[1m[22m
+[2m<scratch>              [39m[1m[2m 31.32 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m 36.02 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m 36.24 kB[22m[1m[22m
+[2m<scratch>         [39m[1m[2m 36.26 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m 48.49 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m 48.63 kB[22m[1m[22m
+[2m<scratch>          [39m[1m[2m 48.67 kB[22m[1m[22m
+[2m<scratch>                    [39m[1m[2m 19.88 kB[22m[1m[22m[2m │ gzip:   8.82 kB[22m
+[2m<scratch>                                 [39m[1m[2m  1.33 kB[22m[1m[22m[2m │ gzip:   0.58 kB[22m
+[2m<scratch>                          [39m[1m[2m  1.86 kB[22m[1m[22m[2m │ gzip:   1.06 kB[22m
+[2m<scratch>                             [39m[1m[2m  8.15 kB[22m[1m[22m[2m │ gzip:   3.81 kB[22m
+[2m<scratch>                              [39m[1m[2m 13.85 kB[22m[1m[22m[2m │ gzip:   5.89 kB[22m
+[2m<scratch>                     [39m[1m[2m122.01 kB[22m[1m[22m[2m │ gzip:  43.62 kB[22m
+[2m<scratch>                            [39m[1m[33m592.71 kB[39m[22m[2m │ gzip: 154.00 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: http<path>
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.88s[39m
+exit 0

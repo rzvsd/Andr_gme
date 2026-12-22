@@ -5,6 +5,7 @@ import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
 import { getCreature } from "../hero/lantern/creatures.js";
+import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { TELL_MARKS } from "../hero/lantern/voices.js";
 import { pickBotCreature } from "../hero/roster.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
@@ -131,9 +132,11 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    const defs = [getHeroDef(this.playerLook), getHeroDef(this.botKey)];
-    this.world = createTowerWorld(import.meta.env.DEV ? fighterDefs(window.location.search, defs) : defs, (kind, data) => this.onWorldEvent(kind, data), {
+    const menuDefs = [getHeroDef(this.playerLook), getHeroDef(this.botKey)];
+    const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
+    this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
+      glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
       botRank: this.botRank,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,

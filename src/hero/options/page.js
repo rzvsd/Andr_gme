@@ -319,7 +319,7 @@ function layout() {
       const cx = (-W / 2 + (i + 0.5) * laneW) / ppu;
       placeFighter(q, cx, 0, large ? 0.4 : laneW / 2 / ppu - 1.0, large);
       row.lanes.push({ cx, w: laneW / ppu, scroll: 0, q });
-      q.label = addLabel(q, (i + 0.5) * laneW, 4);
+      q.label = addLabel(q, (i + 0.5) * laneW, 4, laneW);
     });
     floorRows.push(row);
   } else {
@@ -392,11 +392,19 @@ function placeFighter(q, cx, floorY, range, treadmill) {
   q.f.world.visible = true;
 }
 
-function addLabel(q, xPx, yPx) {
+// A lane narrower than this gets its readout in more, shorter lines and a smaller font, so 8 lanes do not overlap.
+const NARROW_LANE_PX = 200;
+const READOUT_FONT = { narrow: "10px", narrowLine: "12px" };
+function addLabel(q, xPx, yPx, laneW) {
   const el = document.createElement("div");
   el.className = "readout";
   el.style.left = `${xPx}px`;
   el.style.top = `${yPx}px`;
+  q.narrow = laneW < NARROW_LANE_PX;
+  if (q.narrow) {
+    el.style.fontSize = READOUT_FONT.narrow;
+    el.style.lineHeight = READOUT_FONT.narrowLine;
+  }
   labelsEl.append(el);
   fillReadout(q, el);
   return el;
@@ -424,8 +432,12 @@ function fillReadout(q, el) {
   html += ` · ${p.label}${def.tag ? ` · ${def.tag}` : ""}<br>`;
   if (r) {
     html += `${span(`${r.calls} dc`, r.calls > RULES.drawCap)}${r.calls > RULES.drawTarget && r.calls <= RULES.drawCap ? "*" : ""} · ${span(`${(r.tris / 1000).toFixed(1)}k tri`, r.tris > RULES.triCap)}<br>`;
-    html += `IoU ${r.iou.map((v) => span(fmt(v), v > RULES.iouMax)).join(" ")} · run ${span(fmt(r.iouRunMax), r.iouRunMax > RULES.iouMax)}<br>`;
-    html += `zone ${span(`${r.zoneW}×${r.zoneH}`, r.zoneBad)} · w/h ${span(fmt(r.ratio), r.ratioBad)}${r.softTop ? ` · top ${span(r.softTop, r.softBad)}` : ""}<br>`;
+    // In a narrow lane the IoU list takes two lines (twoLines) and zone and w/h one line each.
+    const iou = r.iou.map((v) => span(fmt(v), v > RULES.iouMax));
+    const twoLines = q.narrow ? [iou.slice(0, Math.ceil(iou.length / 2)), iou.slice(Math.ceil(iou.length / 2))] : [iou];
+    const cut = q.narrow ? "<br>" : " · ";
+    html += `IoU ${twoLines.map((part) => part.join(" ")).join("<br>")}${cut}run ${span(fmt(r.iouRunMax), r.iouRunMax > RULES.iouMax)}<br>`;
+    html += `zone ${span(`${r.zoneW}×${r.zoneH}`, r.zoneBad)}${cut}w/h ${span(fmt(r.ratio), r.ratioBad)}${r.softTop ? ` · top ${span(r.softTop, r.softBad)}` : ""}<br>`;
     html += `C ${span(fmt(r.contrast, 1), r.contrast < RULES.contrastMin)} · face ${span(`×${fmt(r.faceRatio, 1)}`, r.faceRatio < RULES.faceOverBody)}${r.hueBad ? ` · ${span(r.softTop === undefined ? "hue" : "colour", true)}` : ""}`;
   } else {
     html += "measuring…";

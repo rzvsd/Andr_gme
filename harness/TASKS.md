@@ -714,7 +714,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: Home, Result and match P1 rigs wear the glow-up when the switch is ON and the bot never does; road step 240 gives a cap that is not BARE; an old save with `hat:none` still loads. Browser: Home, Result and a match with the glow-up ON, and a glow-up card, at 891x411, in `harness/evidence/T-217/`. `npm run build`.
 
 ## T-216 Integration, cleanup, phone run (A-65)
-- status: doing
+- status: done (2026-12-22: 782 tests, build, browser checks pass, 3 review rounds with no major. The owner skipped the phone run; it stays a follow-up in `harness/evidence/T-216/phone-run.md`. Open handoffs: tri-state `reduceFlashing` when the Home and Settings branch merges, drop `ROW.tilt` in `towerReplay.js`, remove `scenePointerUtils.js` with T-42, book re-check when a kin has a second creature)
 - depends: T-205, T-206, T-215, T-217
 - owns: `src/tower/towerWorld.js` and `src/tower/fighterView.js` (remove the legacy path), `src/scenes/TowerScene.js` (shared file, small edit), `src/scenes/versus/versusHeroLayer.js` (old imports), `src/scenes/LockerScene.js` (`wearableLayers`), `src/theme/playerRoster.js` (old sheets), old rig files in `src/hero/` (leave the game build, stay for `hero-lab.html`), `DESIGN.md` (Theme and Look lines), `docs/ARCHITECTURE.md`, `project overview/BUGS.md`, `harness/evidence/T-216/`
 - proves: A-63, A-64, A-65

@@ -912,6 +912,36 @@ describe("glow-up (DDC 7.9)", () => {
     expect(texts().join()).not.toMatch(/NOT SAVED|undefined|NaN/);
   });
 
+  it("hands the look and the trim to the hero layer with the actor: the trim once, a previewed creature plain", () => {
+    const { s, texts, tap } = locker({ heroWins: { bonkle: 10 }, glowUps: ["bonkle"] });
+    const entries = [];
+    s.renderHeroes = (_game, _rig, list) => entries.push(...list);
+    texts();
+    expect(entries.at(-1)).toMatchObject({ slot: "locker-p1", heroId: "bonkle", glowUp: true, trim: undefined });
+    tap("glow"); // OFF
+    texts();
+    expect(entries.at(-1)).toMatchObject({ glowUp: false, trim: false }); // the next frame starts the trim
+    texts();
+    expect(entries.at(-1)).toMatchObject({ glowUp: false, trim: undefined }); // once
+    expect(entries.filter((e) => e.trim === false)).toHaveLength(1);
+    tap("glow"); // ON again
+    texts();
+    expect(entries.filter((e) => e.trim === true)).toHaveLength(1);
+    expect(entries.at(-1)).toMatchObject({ glowUp: true, trim: true });
+    tap("item:fizz"); // a creature that is not earned yet: its plain look
+    texts();
+    expect(entries.at(-1)).toMatchObject({ heroId: "fizz", glowUp: false });
+  });
+
+  it("shows BARE as ON on the CAPS tab for an old save that wears `none`", () => {
+    const { s, texts, tap } = locker({ equipped: { ...createProgress().equipped, hat: "none" } });
+    tap("tab:hat");
+    expect(s.page).toBe(0);
+    const frame = texts();
+    expect(frame.filter((t) => t === "ON")).toHaveLength(1);
+    expect(s.box.items.map((it) => it.id)).not.toContain("none");
+  });
+
   it("hides the switch while another creature is previewed", () => {
     const { s, texts, tap } = locker({ heroWins: { bonkle: 10 } });
     tap("item:fizz"); // not earned yet

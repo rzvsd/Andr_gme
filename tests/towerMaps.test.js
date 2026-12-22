@@ -7,18 +7,20 @@ import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState
 import { CLOCK_RINGS, HONK_HITS, bellRung, chairTarget, forkliftHit, isPlayerShot, secretZones, zoneTouched } from "../src/tower/eggs.js";
 import { createTowerWorld } from "../src/tower/towerWorld.js";
 import * as MOVE from "../src/tower/movement.js";
-import { createProgress, saveProgress, seededRandom } from "../src/config/progress.js";
+import { seededRandom } from "../src/config/progress.js";
 import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
-import { NINJA, PUDD } from "../src/hero/characterDef.js";
 import { geometryRefs, shared } from "../src/hero/lantern/buildLantern.js";
 import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
 import { EV, createRigState, rigStateOf } from "../src/hero/lantern/rigState.js";
 import { RULES, relLumHex } from "../src/hero/lantern/rules.js";
 
-// The player's rig reads the save once for its glow-up (fighterView.js): an empty save, so a test without one logs nothing.
+// Scenes read the save: an empty one, so a test without one logs nothing.
 beforeEach(() => {
   if (!globalThis.localStorage) vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
 });
+
+// The two creatures of the seeded runs. Every fighter is a lantern creature since T-216 (DDC 8.1 item 7).
+const DUO = [getCreature("bonkle"), getCreature("fizz")];
 
 // The widest same-level gap a run jump crosses, from the movement numbers (DDC 5): the air run plus the edge help at
 // both ends.
@@ -671,7 +673,7 @@ function scriptedInput(i) {
 // the point light count per tick.
 function runSeeded(mapId, seed) {
   const events = [];
-  const world = createTowerWorld([PUDD, NINJA], (kind) => events.push(kind), {
+  const world = createTowerWorld(DUO, (kind) => events.push(kind), {
     map: mapId, botRank: 3, makeRenderer: stubRenderer, random: seededRandom(seed),
   });
   world.resize(844, 390, 1);
@@ -711,7 +713,7 @@ describe.each(MAP_IDS)("seeded world on %s (stub renderer)", (id) => {
 
 // A scripted round that reaches what the free run does not: the player hides in the first locker, steps out, and
 // shoots the bot (put at 1 hp, 2 units in front) to a knockout. Short enough (under 4 s) that the replay holds it all.
-function runKoScript(mapId, seed, defs = [PUDD, NINJA]) {
+function runKoScript(mapId, seed, defs = DUO) {
   const events = [];
   const world = createTowerWorld(defs, (kind) => events.push(kind), {
     map: mapId, botRank: 3, makeRenderer: stubRenderer, random: seededRandom(seed),
@@ -723,7 +725,7 @@ function runKoScript(mapId, seed, defs = [PUDD, NINJA]) {
   // One object per fighter, so a new field never shifts what a check reads.
   const row = () => world.fighters.map((f) => ({
     x: f.x, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing, hp: f.hp, ko: f.ko, inLocker: Boolean(f.locker),
-    visible: f.rig.root.visible, rigX: f.rig.root.position.x, rigY: f.rig.root.position.y, tilt: f.rig.root.rotation.z,
+    visible: f.rig.root.visible, rigX: f.rig.root.position.x, rigY: f.rig.root.position.y, moment: f.view.motion.out.moment,
   }));
   const log = [];
   for (let i = 0; i < 150; i += 1) {
@@ -751,7 +753,7 @@ function runKoScript(mapId, seed, defs = [PUDD, NINJA]) {
   };
   world.startReplay(0, 0);
   for (let i = 0; i < 2000 && world.replayStep(1 / 60); i += 1) {
-    replay.push(world.fighters.flatMap((f) => [f.rig.root.visible, f.rig.root.rotation.z]));
+    replay.push(world.fighters.flatMap((f) => [f.rig.root.visible, f.view.motion.out.moment]));
   }
   world.endReplay();
   world.dispose();
@@ -766,15 +768,13 @@ describe.each(MAP_IDS)("seeded knockout and locker on %s (stub renderer)", (id) 
     expect(first.events).toContain("ko");
     expect(first.log.some(([p1]) => p1.inLocker && !p1.visible)).toBe(true); // p1 in a locker, rig hidden
     expect(first.log.some(([, p2]) => p2.ko > 0)).toBe(true); // p2 ko ticks
-    expect(Math.max(...first.log.map(([, p2]) => Math.abs(p2.tilt)))).toBeGreaterThan(1); // the knocked-out rig tips over
+    expect(first.log.some(([, p2]) => p2.ko > 0 && p2.moment === "knockout")).toBe(true); // the knocked-out creature plays its knockout
   });
 
-  it("replays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)", () => {
+  it("replays the locker and the knockout: hidden rig, and the bot plays its knockout again as its rows say (BUG-040)", () => {
     expect(first.replay.some((r) => r[0] === false)).toBe(true);
-    const koTilts = first.p2Rows.filter((r) => r[ROW.ko]).map((r) => Math.abs(r[ROW.tilt]));
-    expect(koTilts.length).toBeGreaterThan(0);
-    expect(Math.max(...koTilts)).toBeGreaterThan(1);
-    expect(Math.max(...first.replay.map((r) => Math.abs(r[3])))).toBeCloseTo(Math.max(...koTilts), 6);
+    expect(first.p2Rows.some((r) => r[ROW.ko])).toBe(true);
+    expect(first.replay.some((r) => r[3] === "knockout")).toBe(true);
   });
 
   it("gives the same log and replay twice", () => {
@@ -795,7 +795,7 @@ describe("seeded world options", () => {
 // logs each bullet and flash mesh where it enters the scene: its start point.
 const MUZZLE_X = 0.75, MUZZLE_Y = 1.15;
 const IDLE = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false });
-function muzzleWorld(mapId, options = {}, defs = [PUDD, NINJA]) {
+function muzzleWorld(mapId, options = {}, defs = DUO) {
   let scene = null;
   const events = [];
   const world = createTowerWorld(defs, (kind, data) => events.push({ kind, ...data }), {
@@ -853,7 +853,10 @@ function landingTick() {
   const { p1 } = world;
   for (let i = 0; i < 120; i += 1) {
     world.step(1 / 60, i === 0 ? { ...IDLE, jumpEdge: true } : IDLE);
-    if (i > 0 && p1.onGround) return i;
+    if (i > 0 && p1.onGround) {
+      world.dispose();
+      return i;
+    }
   }
   throw new Error("no landing");
 }
@@ -1408,7 +1411,7 @@ describe("press latch in the match scene", () => {
   function match(hz = 60) {
     const scene = new TowerScene();
     const events = [];
-    const world = createTowerWorld([PUDD, NINJA], (kind, data) => {
+    const world = createTowerWorld(DUO, (kind, data) => {
       if (data.team === 0) events.push(kind);
       scene.onWorldEvent(kind, data);
     }, { map: "tower", botRank: 0, makeRenderer: stubRenderer, random: seededRandom(7) });
@@ -1598,8 +1601,8 @@ describe("lantern rig in the match", () => {
 
   describe.each(MAP_IDS)("on %s", (id) => {
     // Same seed, same input. Everything the rules and the bot read, and what is shown; not the pose of the rig.
-    function play(defs) {
-      const { world, events } = muzzleWorld(id, {}, defs);
+    function play(defs, options = {}) {
+      const { world, events } = muzzleWorld(id, options, defs);
       const log = [];
       const lights = new Set();
       for (let i = 0; i < 600; i += 1) {
@@ -1616,9 +1619,9 @@ describe("lantern rig in the match", () => {
       world.dispose();
       return { log, lights: [...lights], events: events.map(({ voice, ...e }) => e) };
     }
-    const old = play([PUDD, NINJA]);
+    const old = play(DUO);
 
-    it.each([["taper", "bonkle"], ["lug", "fizz"]])("%s and %s give the same gameplay states as the old fighters", (a, b) => {
+    it.each([["taper", "bonkle"], ["lug", "fizz"], ["glint", "poff"]])("%s and %s give the same gameplay states as bonkle and fizz", (a, b) => {
       const { log, lights, events } = play([getCreature(a), getCreature(b)]);
       expect(old.events.map((e) => e.kind)).toEqual(expect.arrayContaining(["shot", "hit", "ko"]));
       expect(log).toEqual(old.log);
@@ -1627,8 +1630,16 @@ describe("lantern rig in the match", () => {
       expect(lights).toEqual([5]);
     });
 
+    // Glow-ups and cosmetics never change gameplay numbers (DDC 7.9, 6.8).
+    it("a glow-up, a cap and a paint give the same gameplay states", () => {
+      const { log, lights, events } = play([getHeroDef("bonkle~crown~coral"), getHeroDef("fizz~tophat~sky")], { glowUp: true });
+      expect(log).toEqual(old.log);
+      expect(events).toEqual(old.events);
+      expect(lights).toEqual(old.lights);
+    });
+
     it("hides in a locker, is knocked out and replays both", () => {
-      const pose = ({ rigX, rigY, tilt, ...state }) => state;
+      const pose = ({ rigX, rigY, moment, ...state }) => state;
       const lantern = runKoScript(id, 7, PAIR);
       expect(lantern.log.map((r) => r.map(pose))).toEqual(runKoScript(id, 7).log.map((r) => r.map(pose)));
       expect(lantern.replay.some((r) => r[0] === false)).toBe(true);
@@ -1743,6 +1754,25 @@ describe("lantern rig in the match", () => {
     world.dispose();
   });
 
+  // T-216: some GL drivers build a program only at its first draw; the hidden landing dust took 5 s on its first landing.
+  it("the warm-up draws the hidden landing dust once before the match, then hides it again", () => {
+    const shown = [];
+    const world = createTowerWorld(PAIR, () => {}, {
+      map: "tower", botRank: 3, random: seededRandom(7),
+      makeRenderer: () => ({ ...stubRenderer(), render: (scene) => {
+        const seen = new Set();
+        scene.traverseVisible((n) => seen.add(n));
+        shown.push(seen);
+      } }),
+    });
+    expect(shown.length).toBeGreaterThanOrEqual(1); // before any frame of the match
+    for (const f of world.fighters) {
+      expect(shown[0].has(f.view.dust.mesh)).toBe(true);
+      expect(f.view.dust.mesh.visible).toBe(false);
+    }
+    world.dispose();
+  });
+
   it("the own face stays 1.5 x over the lit body in the dark, and the body is at its full level in any light", () => {
     const { world } = lanternWorld();
     const { p1, p2 } = world;
@@ -1800,7 +1830,7 @@ describe("lantern rig in the match", () => {
       world.dispose();
       return marks.slice(0, 2);
     };
-    const plain = draw([PUDD, NINJA], "step");
+    const plain = draw(DUO.map((def) => ({ ...def, tellMark: undefined })), "step"); // a def with no mark draws a ring
     const own = draw([getCreature("lug"), getCreature("fizz")], "step");
     expect(plain.map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
     expect(own.map((m) => [...new Set(m.shapes)])).toEqual([["rect"], ["lineTo"]]);
@@ -1911,10 +1941,10 @@ describe("lantern rig in the match", () => {
   });
 
   it("?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu", () => {
-    const menu = [PUDD, NINJA];
+    const menu = [getCreature("poff"), getCreature("glint")];
     expect(fighterDefs("?fighters=taper,bonkle", menu)).toEqual(PAIR);
-    expect(fighterDefs("?fps=1&fighters=lug", menu)).toEqual([getCreature("lug"), NINJA]);
-    expect(fighterDefs("?fighters=nobody,fizz", menu)).toEqual([PUDD, getCreature("fizz")]);
+    expect(fighterDefs("?fps=1&fighters=lug", menu)).toEqual([getCreature("lug"), getCreature("glint")]);
+    expect(fighterDefs("?fighters=nobody,fizz", menu)).toEqual([getCreature("poff"), getCreature("fizz")]);
     expect(fighterDefs("", menu)).toEqual(menu);
     expect(fighterDefs(undefined, menu)).toEqual(menu);
     expect(CREATURES.every((c) => c.rig === "lantern")).toBe(true);
@@ -2058,13 +2088,6 @@ describe("replay with moments", () => {
     world.dispose();
   });
 
-  it("the old fighters replay with the recorded dt too", () => {
-    const { world } = play([PUDD, NINJA]);
-    const { frames } = replayOf(world, REPLAY_DT);
-    expect(new Set(frames[1].map((f) => f.dt.toFixed(6)))).toEqual(new Set(["0.001000", DT.toFixed(6)]));
-    world.dispose();
-  });
-
   it("a bot that wins stands still for its win: no walk and no shot during the knockout", () => {
     const { world, events } = muzzleWorld("tower", {}, PAIR);
     const { p1, p2 } = world;
@@ -2129,7 +2152,7 @@ describe("draw between ticks", () => {
   }
   const near = (got, want) => got.forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
 
-  it.each([["lantern creatures", PAIR], ["old fighters", [PUDD, NINJA]]])("alpha 0, 0.5 and 1: fighter, own light, shot and camera (%s)", (_, defs) => {
+  it.each([["taper and bonkle", PAIR], ["lug and fizz", [getCreature("lug"), getCreature("fizz")]]])("alpha 0, 0.5 and 1: fighter, own light, shot and camera (%s)", (_, defs) => {
     const { world, p1, read } = drawnWorld(defs);
     world.setLit(false);
     world.step(DT, { ...RUN_RIGHT, shootEdge: true });
@@ -2228,18 +2251,6 @@ describe("draw between ticks", () => {
     });
     near(angles, [0.2, (0.2 + lamp.angle) / 2, lamp.angle]);
     expect(lamp.angle).not.toBe(0.2);
-    world.dispose();
-  });
-
-  it("the arms and the blaster of an old fighter go along with its body", () => {
-    const { world, p1, read } = drawnWorld([PUDD, NINJA]);
-    for (let i = 0; i < 12; i += 1) world.step(DT, RUN_RIGHT);
-    const at = new THREE.Vector3();
-    const offsets = [0, 0.5, 1].map((alpha) => {
-      read(alpha);
-      return p1.rig.blaster.getWorldPosition(at).x - p1.rig.root.position.x;
-    });
-    near(offsets, [offsets[2], offsets[2], offsets[2]]);
     world.dispose();
   });
 
@@ -2410,20 +2421,15 @@ describe("draw between ticks", () => {
 });
 
 // T-217: the player's creature wears its glow-up in the match when the switch is on (DDC 7.9); the bot never does, also
-// when it is the same creature. Cosmetic only: the same input and seed give the same match.
+// when it is the same creature. Cosmetic only: the same input and seed give the same match. T-216: the scene reads the
+// save once and passes `glowUp` to the world, so the rig wears the look from the first frame and no tick reads the save.
 describe("glow-up in the match", () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const save = (id, on) => {
-    const store = new Map();
-    vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
-    saveProgress({ ...createProgress(), heroWins: { [id]: 10 }, glowUps: on ? [id] : [] });
-  };
   const extrasShown = (f) => f.rig.meshes.filter((m) => m.name.endsWith("-extra") && m.visible).length;
 
   it.each(CREATURES.map((c) => [c.id]))("dresses the player's %s in the glow-up and leaves the bot plain", (id) => {
     for (const on of [true, false]) {
-      save(id, on);
-      const { world } = muzzleWorld("tower", {}, [getCreature(id), getCreature(id)]);
+      const { world } = muzzleWorld("tower", { glowUp: on }, [getCreature(id), getCreature(id)]);
+      expect([world.p1.rig.state.glowUp, world.p2.rig.state.glowUp], `${id} ${on} before the first step`).toEqual([on, false]);
       world.step(1 / 60, IDLE);
       expect([world.p1.rig.state.glowUp, world.p2.rig.state.glowUp], `${id} ${on}`).toEqual([on, false]);
       world.setLit(true);
@@ -2435,8 +2441,7 @@ describe("glow-up in the match", () => {
 
   it("plays the same match with the glow-up on and off", () => {
     const run = (on) => {
-      save("taper", on);
-      const { world } = muzzleWorld("spire", {}, [getCreature("taper"), getCreature("bonkle")]);
+      const { world } = muzzleWorld("spire", { glowUp: on }, [getCreature("taper"), getCreature("bonkle")]);
       const log = [];
       for (let i = 0; i < 300; i += 1) {
         world.step(1 / 60, { ...IDLE, moveX: i % 120 < 60 ? 1 : -1, jumpEdge: i % 45 === 0, shootEdge: i % 30 === 0 });
@@ -2449,5 +2454,39 @@ describe("glow-up in the match", () => {
     const [on, off] = [run(true), run(false)];
     expect([on.look, off.look]).toEqual([true, false]);
     expect(on.log).toEqual(off.log);
+  });
+
+  // The wiring: save -> TowerScene.onEnter -> createTowerWorld -> the player's rig. A fresh module graph with the world
+  // module wrapped, so the scene's own import records the options and draws with the stub renderer.
+  it("the match scene reads the saved switch once and the player's creature wears it from the first frame", async () => {
+    const asked = [];
+    vi.resetModules();
+    vi.doMock("../src/tower/towerWorld.js", async (real) => {
+      const m = await real();
+      return { ...m, createTowerWorld: (defs, onEvent, opts) => { asked.push(opts); return m.createTowerWorld(defs, onEvent, { ...opts, makeRenderer: stubRenderer }); } };
+    });
+    try {
+      const store = new Map();
+      vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+      vi.stubGlobal("window", { location: { search: "" }, addEventListener() {}, removeEventListener() {}, requestAnimationFrame: () => 1 });
+      const { TowerScene: Scene } = await import("../src/scenes/TowerScene.js");
+      const P = await import("../src/config/progress.js");
+      const enter = (glowUps) => {
+        const base = P.createProgress();
+        P.saveProgress({ ...base, tutorialDone: true, wins: 20, heroWins: { lug: 10 }, glowUps, equipped: { ...base.equipped, hero: "lug" } });
+        const scene = new Scene();
+        scene.onEnter({ viewWidth: 891, viewHeight: 411, dpr: 1, sceneData: {} }, { payload: { map: "tower" } });
+        const { p1, p2 } = scene.world;
+        const seen = [p1.def.id, p1.rig.state.glowUp, p2.rig.state.glowUp, asked.at(-1).glowUp];
+        scene.onExit();
+        return seen;
+      };
+      expect(enter(["lug"])).toEqual(["lug", true, false, true]); // switch ON
+      expect(enter([])).toEqual(["lug", false, false, false]); // switch OFF
+    } finally {
+      vi.doUnmock("../src/tower/towerWorld.js");
+      vi.resetModules();
+      vi.unstubAllGlobals();
+    }
   });
 });

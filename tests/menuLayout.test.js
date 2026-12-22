@@ -15,7 +15,7 @@ import { CARD_COLORS, COLORS, DESIGN_BOX, HIT, KIN, SPACE, TYPE } from "../src/t
 import { CARDS, CARD_PROPS, cardDef, cardsEarned } from "../src/hero/lantern/cards.js";
 import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
 import {
-  DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, PROPS, StillCache, buildProp, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit,
+  DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, PROPS, StillCache, buildProp, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey,
 } from "../src/ui/lanternCard.js";
 import * as THREE from "three";
 
@@ -196,13 +196,14 @@ describe("locker", () => {
     expect(texts()).not.toContain("NEW");
   });
 
-  it("opens the Lantern Book from the button beside the HEROES tab, clear of the glow-up switch", () => {
+  it("opens the Lantern Book from the button next to BACK, away from the tabs and clear of the glow-up switch", () => {
     const { s, texts, tap } = openLocker();
     const went = [];
     s.game.switchScene = (name, payload) => went.push([name, payload]);
     expect(texts()).toContain("LANTERN BOOK");
-    const { book, glow, tabs } = s.box;
-    expect([book.x + book.width + 8 <= tabs[0].rect.x, book.y, book.height]).toEqual([true, tabs[0].rect.y, 48]);
+    const { back, book, glow, tabs } = s.box;
+    expect([book.x, book.y, book.height]).toEqual([back.x + back.width + HIT.gap, back.y, 48]);
+    expect(tabs[0].rect.x - (book.x + book.width)).toBeGreaterThan(5 * HIT.gap); // a clear gap: it does not read as a fourth tab
     expect(book.y + book.height <= glow.y || book.x + book.width <= glow.x).toBe(true);
     tap("book");
     expect(went).toEqual([["book", { back: { scene: "locker", payload: { tab: "hero", page: 0 } } }]]);
@@ -881,13 +882,18 @@ describe("lantern book", () => {
     for (const [tab] of BOOK_TABS) {
       tap(`tab:${tab}`);
       const counts = s.shelves.map((sh) => sh.cards.length);
-      for (const scrollY of [0, 37, 130, 1000]) {
-        for (const sx of [0, 55, 300]) {
-          const b = buildBookLayout(counts, Math.min(scrollY, Math.max(0, counts.length * 130 - 326)), counts.map(() => sx));
-          checkTargets([["back", b.back], ...b.tabs.map((t) => [t.id, t.rect]), ...cardTargets(b)]);
+      const pair = tab === "creatures";
+      const rows = pair ? Math.ceil(counts.length / 2) : counts.length;
+      // with 5 cards on each creature shelf too, as the roster grows (launch 12: Oil gets Rattle)
+      for (const many of pair ? [counts, counts.map(() => 5)] : [counts]) {
+        for (const scrollY of [0, 37, 130, 1000]) {
+          for (const sx of [0, 55, 300]) {
+            const b = buildBookLayout(many, Math.min(scrollY, Math.max(0, rows * 130 - 326)), many.map(() => sx), { pair });
+            checkTargets([["back", b.back], ...b.tabs.map((t) => [t.id, t.rect]), ...cardTargets(b)]);
+          }
         }
       }
-      expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(7, s.shelves[0].cards.length)); // a whole shelf at the start
+      expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(pair ? 2 : 7, s.shelves[0].cards.length)); // a whole first row at the start
     }
     tap("tab:creatures");
     tap("card:creature.lug");
@@ -920,6 +926,57 @@ describe("lantern book", () => {
     const later = new LanternBookScene(ROSTER.map((c) => (c.id === "glint" ? { ...c, ready: false } : c)));
     const ids = Object.values(later.shelfLists).flatMap((list) => list.flatMap((sh) => sh.cards.map((c) => c.id)));
     expect(ids.filter((id) => id.endsWith("glint"))).toEqual([]);
+  });
+
+  it("puts two families a row on CREATURES, each shelf names its family, and the faces there leave the FAMILY word out", () => {
+    const { s, frame, tap, run, drag } = openBook({ state: MID });
+    const shelves = s.box.shelves;
+    expect(shelves.map((sh) => [sh.x, sh.y])).toEqual(s.shelves.map((_, i) => [40 + (i % 2) * 423, 76 + Math.floor(i / 2) * 130]));
+    // one label column on both tabs and both halves: the cards start at the same x on CREATURES and MOMENTS
+    const moments = buildBookLayout([9], 0, [0]).shelves[0];
+    // with 4 cards a shelf both chevrons show: the left half's right chevron (view end + 7, 4 px each way) ends 24 px or
+    // more before the right half's label column
+    const full = buildBookLayout(shelves.map(() => 4), 0, shelves.map(() => 50), { pair: true }).shelves;
+    for (const [i, sh] of full.entries()) {
+      expect([sh.view.x - sh.x, sh.left, sh.right]).toEqual([moments.view.x - moments.x, true, true]);
+      expect(sh.view.x + sh.view.width).toBeLessThanOrEqual(moments.view.x + moments.view.width); // the right half ends where MOMENTS ends
+      if (i % 2 === 0 && full[i + 1]) expect(full[i + 1].x - (sh.view.x + sh.view.width + 7 + 4)).toBeGreaterThanOrEqual(24);
+    }
+    run(0);
+    const { texts, words } = frame();
+    const families = s.shelves.filter((sh, i) => shelves[i].y < 390).map((sh) => sh.name);
+    expect(families.length).toBeGreaterThanOrEqual(4); // two rows show at once
+    for (const name of families) expect(words.filter((w) => w === name), name).toHaveLength(1); // the shelf label only
+    expect(words.filter((w) => w.endsWith(" FAMILY"))).toEqual([]);
+    drag({ x: 500, y: 320 }, { x: 500, y: 0 }); // down to the last rows
+    expect(frame().words).toContain("MET"); // Poff was met: its face still says so
+    drag({ x: 500, y: 100 }, { x: 500, y: 400 });
+    // a face sits right of its own label column, and no label runs into the cards of its row
+    for (const t of texts.filter((x) => families.includes(x.text))) {
+      const sh = shelves[s.shelves.findIndex((x) => x.name === t.text)];
+      expect(t.x + t.width).toBeLessThanOrEqual(sh.view.x - 8);
+    }
+    tap("card:creature.lug");
+    expect(frame().words).toContain("OIL"); // the open card keeps it
+    run(400);
+    expect(frame().words).toContain("OIL FAMILY");
+  });
+
+  it("scrolls the shelf of the half a sideways drag starts on, with a snap per card, 2 whole cards a half", () => {
+    const filament = Array.from({ length: 4 }, (_, i) => ({ id: `lamp${i}`, name: `Lamp${i}`, kin: "filament", ready: true, earn: { kind: "free" } }));
+    const { s, drag, run } = openBook({ roster: [...ROSTER, ...filament] });
+    const [wick, coil] = s.box.shelves; // row 1: WICK on the left half, FILAMENT (5 cards) on the right
+    expect([wick.right, coil.right, coil.cards.filter((c) => c.hit?.width === GRID_CARD_W).length]).toEqual([false, true, 2]);
+    const y = coil.y + 50;
+    drag({ x: 800, y }, { x: 640, y });
+    run(500);
+    expect([s.scrollX[0], s.scrollX[1]]).toEqual([0, 200]); // 160 px snaps to 2 cards
+    drag({ x: 800, y }, { x: 500, y });
+    run(500);
+    expect(s.scrollX[1]).toBe(300); // the end: the last of 5 cards is the second whole card
+    drag({ x: 300, y }, { x: 100, y });
+    expect(s.scrollX[0]).toBe(0); // the left shelf has nothing to scroll
+    expect(s.opened).toBe(null);
   });
 
   it("scrolls a shelf sideways with a snap per card and the shelves up and down, and a drag opens no card", () => {
@@ -1060,9 +1117,31 @@ describe("lantern book", () => {
     }
     // a page with more than 24 different pictures: the 25th card draws its glass empty
     const { s } = openBook();
-    Object.assign(s, { px: 1, look: "bonkle", frameKeys: new Set(), fresh: 99 });
-    const given = Array.from({ length: 30 }, (_, i) => s.picture({ creature: `c${i}`, prop: null }, 88, true));
+    Object.assign(s, { frameKeys: new Set(), fresh: 99 });
+    const given = Array.from({ length: 30 }, (_, i) => s.picture(`c${i} null true false 88x117`));
     expect(given.filter(Boolean)).toHaveLength(24);
+    expect(s.picture("c3 null true false 88x117")).toBe(true); // a key drawn this frame again costs nothing
+  });
+
+  it("asks the still cache for the key the book counts: one stillKey for drawCard and the book (front, detail, glow-up)", () => {
+    vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
+    vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
+    const state = { ...createProgress(), ...MID, heroWins: { bonkle: 10 } };
+    const ctx = new Proxy({ measureText: (t) => ({ width: t.length * 7 }), createRadialGradient: () => ({ addColorStop() {} }) }, { get: (o, k) => o[k] ?? (() => {}) });
+    const asked = vi.spyOn(cardStills, "get");
+    for (const id of ["creature.bonkle", "moment.glowup.bonkle", "moment.firstWin", "creature.poff"]) {
+      for (const look of [{ px: 2 }, { px: 2, turn: 1 }, { px: 1, family: false }]) {
+        const card = cardDef(id);
+        const r = cardRect(0, 0, look.turn ? DETAIL_CARD_W : GRID_CARD_W);
+        asked.mockClear();
+        drawCard(ctx, card, state, r, look);
+        expect(asked.mock.calls.map(([key]) => key), `${id} ${JSON.stringify(look)}`).toEqual([stillKey(ctx, card, state, r, look)]);
+        asked.mockClear();
+        drawCard(ctx, card, state, r, { ...look, picture: false });
+        expect(asked).not.toHaveBeenCalled(); // the glass is empty; the card is the same card (its bio stays on the detail side)
+      }
+    }
+    expect(stillKey(ctx, cardDef("moment.glowup.bonkle"), state, cardRect(0, 0, 88), { px: 2 })).not.toBe(stillKey(ctx, cardDef("creature.bonkle"), state, cardRect(0, 0, 88), { px: 2 }));
   });
 
   it("keeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card", () => {
