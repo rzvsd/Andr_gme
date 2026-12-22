@@ -19,7 +19,41 @@ export const WEAPONS = Object.freeze({
   bouncer: { name: "BOUNCER", uses: 2, revealMs: 300, speed: 24, range: 34, pellets: 1, spread: 0, color: "#a6e05a", bounces: 1 },
   punch: { name: "PUNCH", uses: 2, revealMs: 450, speed: 18, range: 20, pellets: 1, spread: 0, color: "#a6e05a", pierce: 1 },
   plumb: { name: "PLUMB", uses: 2, revealMs: 350, speed: 26, range: 12.5, pellets: 2, spread: 0, color: "#a6e05a", vertical: true },
+  // Level weapons (only in the levels, shared rose). Their models and rules live in levelArms.js.
+  twin: { name: "TWIN", uses: 3, revealMs: 350, speed: 24, range: 18, pellets: 2, spread: 0, color: "#ff9ee0" },
+  popper: { name: "POPPER", uses: 2, revealMs: 250, speed: 10, range: 40, pellets: 1, spread: 0, color: "#ff9ee0", blast: 2.4, fuse: 1.3 },
+  lance: { name: "LANCE", uses: 1, revealMs: 900, speed: 66, range: 90, pellets: 1, spread: 0, color: "#ff9ee0", damage: 2 },
+  firefly: { name: "FIREFLY", uses: 1, revealMs: 350, speed: 7.5, range: 36, pellets: 1, spread: 0, color: "#ff9ee0", turn: 2.6 },
 });
+
+// Better arms: a weapon of mark II to V, in the levels only. k: marks above the first (1..4). The BLASTER has one mark:
+// 3 shots, for everybody, always.
+export const MARK_MAX = 5;
+const MARK_NAMES = ["", "", " II", " III", " IV", " V"];
+const BETTER = {
+  wide: (w, k) => ({ uses: w.uses + k, range: w.range + 1.5 * k, pellets: k >= 2 ? 5 : 3 }),
+  quiet: (w, k) => ({ uses: w.uses + k }),
+  flare: (w, k) => ({ uses: w.uses + Math.ceil(k / 2), lightSeconds: w.lightSeconds + k, lightRadius: w.lightRadius + k }),
+  trap: (w, k) => ({ uses: w.uses + k, revealSeconds: w.revealSeconds + k / 2 }),
+  bouncer: (w, k) => ({ uses: w.uses + Math.floor(k / 2), bounces: w.bounces + k, range: w.range + 8 * k }),
+  punch: (w, k) => ({ uses: w.uses + Math.ceil(k / 2), pierce: w.pierce + k, range: w.range + 3 * k }),
+  plumb: (w, k) => ({ uses: w.uses + Math.ceil(k / 2), range: w.range + 4.5 * Math.floor(k / 2) }),
+  twin: (w, k) => ({ uses: w.uses + k, range: w.range + 2 * k }),
+  popper: (w, k) => ({ uses: w.uses + Math.ceil(k / 2), blast: w.blast + 0.25 * k }),
+  lance: (w, k) => ({ uses: w.uses + Math.ceil(k / 2) }),
+  firefly: (w, k) => ({ uses: w.uses + Math.floor(k / 2), speed: w.speed + 0.5 * k, range: w.range + 6 * k }),
+};
+
+export const weaponName = (id, mark = 1) => `${WEAPONS[id].name}${MARK_NAMES[mark] ?? ""}`;
+
+// The weapon table of one level. marks: { weapon id: 1..5 }; a weapon that is not named has mark 1.
+export function markedWeapons(marks = {}) {
+  const table = { ...WEAPONS };
+  for (const [id, mark] of Object.entries(marks)) {
+    if (mark > 1 && BETTER[id]) table[id] = Object.freeze({ ...WEAPONS[id], ...BETTER[id](WEAPONS[id], mark - 1), name: weaponName(id, mark) });
+  }
+  return table;
+}
 
 export const ARENA_COLORS = Object.freeze({
   wall: "#171d2a",
