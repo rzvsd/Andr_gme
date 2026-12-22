@@ -22,3 +22,8 @@ Owner, 2026-12-22, after a phone match: too easy, the robot does not follow and 
 | Still player, rank 0 | loses 12 of 12 |
 
 12 matches per rank is a small sample, and a script is not a person: the owner's play decides.
+
+## Try 2
+After the merge with the level fighters (34d8b27), larger samples of the same scripted player:
+- ROOKIE as in Try 1: 8 wins of 28, so the 8 of 12 above was partly luck, and a first match was too hard.
+- ROOKIE and SCOUT made a little slower: ROOKIE 17 wins of 28, SCOUT 5 of 14; HUNTER and up as in Try 1.

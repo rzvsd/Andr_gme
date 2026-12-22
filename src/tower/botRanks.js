@@ -6,8 +6,8 @@
 // look can be wrong. dodge: chance to jump over a shot.
 
 const RANKS = [
-  { reaction: 0.55, shootEvery: 0.7, hesitate: 0.15, hear: 14, sight: 8, range: 14, pickupChance: 0.2, track: 2.2, fuzz: 2.2, dodge: 0.15 },
-  { reaction: 0.5, shootEvery: 0.66, hesitate: 0.13, hear: 15, sight: 8.5, range: 15, pickupChance: 0.25, track: 2, fuzz: 2, dodge: 0.24 },
+  { reaction: 0.7, shootEvery: 0.85, hesitate: 0.25, hear: 13, sight: 7, range: 13, pickupChance: 0.2, track: 2.5, fuzz: 2.5, dodge: 0.1 },
+  { reaction: 0.55, shootEvery: 0.7, hesitate: 0.15, hear: 15, sight: 8, range: 15, pickupChance: 0.25, track: 2, fuzz: 2, dodge: 0.24 },
   { reaction: 0.45, shootEvery: 0.62, hesitate: 0.12, hear: 16, sight: 9, range: 16, pickupChance: 0.3, track: 1.8, fuzz: 2, dodge: 0.32 },
   { reaction: 0.35, shootEvery: 0.52, hesitate: 0.07, hear: 18, sight: 10, range: 18, pickupChance: 0.35, track: 1.3, fuzz: 1.2, dodge: 0.45 },
   { reaction: 0.28, shootEvery: 0.44, hesitate: 0.03, hear: 21, sight: 11, range: 20, pickupChance: 0.4, track: 0.9, fuzz: 0.6, dodge: 0.58 },
