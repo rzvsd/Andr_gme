@@ -208,6 +208,20 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
       weapon.position.set(hand[0], hand[1], hand[2]);
       weapon.rotation.set(0, -0.3, p[POSE.kick] * 0.5 + p[POSE.roll] * 0.9);
     },
+    // Only one thing of its world, with its foot at 0: a picture of a toy (after `pose`).
+    showToy(id) {
+      const i = THINGS.findIndex((t) => t.id === id);
+      const { uRot, uMov, uSca } = things.own;
+      for (const [k, scale] of [[i * 2, 1], [i * 2 + 1, 1]]) {
+        uRot.value.fill(0, k * 3, k * 3 + 3);
+        uMov.value.fill(0, k * 3, k * 3 + 3);
+        uSca.value[k] = scale;
+      }
+      if (THINGS[i].flies || THINGS[i].level) uMov.value[i * 6 + 1] = THINGS[i].flies ? 0.3 : -0.2; // these have no foot
+      scaled.scale.setScalar(1);
+      body.show(null);
+      arms.show(null);
+    },
     dispose() {
       if (state.disposed) return;
       state.disposed = true;

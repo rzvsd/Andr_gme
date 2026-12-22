@@ -1,16 +1,15 @@
 import { createTowerWorld } from "../tower/towerWorld.js";
 import { bufferShot } from "../tower/movement.js";
-import { getHeroDef } from "./versus/versusHeroLayer.js";
+import { getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
 import { loadSettings, saveSettings } from "../config/settings.js";
-import { getCreature } from "../hero/lantern/creatures.js";
+import { rivalWorld } from "../hero/dots/world.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { TELL_MARKS } from "../hero/lantern/voices.js";
-import { pickBotCreature } from "../hero/roster.js";
+import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
-import { KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
+import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
-import { heroLookId } from "./versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
 // The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
@@ -60,11 +59,11 @@ const KEY_PRESS = { Space: "jump", KeyF: "shoot", KeyK: "shoot", Enter: "shoot" 
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
 
-// Dev query: ?fighters=taper,bonkle draws the player and the bot with these lantern creatures. Only the drawing: the
-// result still counts for the fighter of the menu. A missing or unknown id keeps that fighter.
+// Dev query: ?fighters=hoop,ray draws the player and the bot as these heroes. Only the drawing: the result still counts
+// for the fighter of the menu. A missing or unknown id keeps that fighter.
 export function fighterDefs(search, defs) {
   const ids = new URLSearchParams(search).get("fighters")?.split(",") ?? [];
-  return defs.map((def, i) => getCreature(ids[i]) ?? def);
+  return defs.map((def, i) => (ROSTER.some((c) => c.id === ids[i]) ? getHeroDef(ids[i]) : def));
 }
 
 export class TowerScene {
@@ -121,9 +120,9 @@ export class TowerScene {
     // A friend who opens a challenge before any duel still gets the control hints.
     this.hints = this.tutorial || (Boolean(this.challenge) && progress.matches === 0);
     this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
-    const { hero, hat, palette } = progress.equipped;
+    const { hero } = progress.equipped;
     this.playerKey = hero;
-    this.playerLook = heroLookId(hero, hat, palette);
+    this.playerLook = lookOf(progress);
     this.botKeys = setup?.botHeroes ?? (this.level ? rivalCreatures(this.level, hero) : [setup ? setup.botHero : pickBotCreature(this.botRank, this.playerKey)]);
     [this.botKey] = this.botKeys;
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
@@ -149,7 +148,7 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    const menuDefs = [this.playerLook, ...this.botKeys].map(getHeroDef);
+    const menuDefs = [this.playerLook, ...this.botKeys.map((id, i) => heroLookId(id, this.rivalWorld(id, i)))].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
@@ -169,6 +168,13 @@ export class TowerScene {
     this.elapsed = 0;
     this.resetInput();
     this.startRound();
+  }
+
+  // The world on a bot's head tells how strong it is. The champion of a level wears the design its fall gives away.
+  rivalWorld(id, index) {
+    const { level } = this;
+    const power = level ? level.rivals[index].power : this.botRank;
+    return rivalWorld(id, power, { seed: level?.n ?? 0, champion: level?.kind === "champion" ? level.n / CHAPTER : 0 });
   }
 
   onExit(game) {

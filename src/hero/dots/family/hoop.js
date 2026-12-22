@@ -8,7 +8,7 @@ const TILT = [12, 0, 24]; // seen from the front, its near side hangs under the 
 const ring = cut(disc(CENTRE, 0.86, 0.045, 0.04, TILT), disc(CENTRE, 0.64, 0.2, 0.02, TILT), 0.03);
 
 export default {
-  id: "hoop", name: "Hoop", kind: "RINGED PLANET", size: 1.14, height: 1.9, centre: CENTRE, radius: R,
+  id: "hoop", name: "Hoop", kind: "RING WORLD", kin: "rocky", size: 1.14, top: 1.34, height: 1.9, centre: CENTRE, radius: R,
   pal: ["#ff6fb0", "#ffe6c4", "#e0458c", "#ffd23f"],
   feel: { k: 200, c: 6.5, lean: 0.12, waddle: 0.14, bounce: 1.1 },
   hand: L.hand,

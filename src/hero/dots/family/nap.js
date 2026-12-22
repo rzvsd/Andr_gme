@@ -9,7 +9,7 @@ const moon = meet(cut(ball(CENTRE, 0.76), ball([0.4, 1.12, 0], 0.56), 0.1), (x, 
 const cap = blend(0.05, limb([0.05, 1.6, 0], [-0.2, 1.86, -0.02], 0.2, 0.13), tube([[-0.2, 1.86, -0.02, 0.13], [-0.46, 1.9, -0.05, 0.09], [-0.68, 1.72, -0.06, 0.05]]));
 
 export default {
-  id: "nap", name: "Nap", kind: "MOON", size: 1.0, height: 1.9, centre: [-0.3, 0.9, 0], radius: 0.5, yaw: [0.4, 0.5],
+  id: "nap", name: "Nap", kind: "MOON", kin: "rocky", size: 1.0, top: 2.0, height: 1.9, centre: [-0.3, 0.9, 0], radius: 0.5, yaw: [0.4, 0.5],
   pal: ["#fff0b8", "#e9cf7e", "#e2c56a", "#5b6cff"],
   feel: { k: 150, c: 6, lean: 0.08, waddle: 0.2, bounce: 1 },
   hand: L.hand,

@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { buildLantern, shared } from "../hero/lantern/buildLantern.js";
-import { createMotion } from "../hero/lantern/motion.js";
+import { buildDot } from "../hero/dots/buildDot.js";
+import { createDotMotion } from "../hero/dots/motion.js";
+import { shared } from "../hero/lantern/buildLantern.js";
 import { createRigState, rigStateOf } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { COLORS } from "../theme/tokens.js";
@@ -10,18 +11,12 @@ import { readRow, writeRow } from "./towerReplay.js";
 // it from the fighter state, shows or hides it, writes and applies replay rows, and frees it. The world owns the
 // fighter state (position, health, weapon) and the rules; the view never writes back to the fighter.
 // Moved out of towerWorld.js with no change of behaviour (T-67, DDC 8.1 item 1).
-// buildWeapon(id) -> THREE.Group: the world's weapon models; a held pickup weapon sits in the rig's hand.
-// Every fighter is a lantern creature (src/hero/lantern); the old heroes left the match in T-216 (DDC 8.1 item 7).
+// Every fighter is a hero of the Dot family (src/hero/dots): it brings its own light and the models of its weapons.
 // The world sets the `ev` bits of a fighter during a step and calls `endStep` at its end.
 // The fighter changes once per tick; `draw(alpha)` puts the rig between the last two ticks, before each render.
 
-const HELD_SCALE = 1.35; // a weapon model in a hand
-
-// Match lights come very close: a muzzle flash or the own light would burn a pale body white and hide its face. So the
-// light a body sends back stops at the level of its own glow in a reveal, and the two do not add up. The face stays the
-// brightest part on every frame (DDC 1 rule 4), but for the white hit frames. The own creature in the dark has a low face
-// (DDC 4.3), so its lit body stops lower still: `cap` is the uniform with that level.
-const DARK_BODY = 0.3;
+// Match lights come very close: a muzzle flash would burn a puff of dust white. So the light it sends back stops at
+// `cap`.
 const LIGHT_SUM = "vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;";
 export function limitLight(material, cap = { value: RULES.bodyLift }) {
   const compile = material.onBeforeCompile;
@@ -41,7 +36,7 @@ export function limitLight(material, cap = { value: RULES.bodyLift }) {
 const DUST_MAX = 7;
 const DUST_SECONDS = 0.35;
 
-// The puffs of one creature (DDC 4.1): one draw call, made once. Lit, so the dark hides them like the floor.
+// The puffs of one hero (DDC 4.1): one draw call, made once. Lit, so the dark hides them like the floor.
 function createDust(scene) {
   const material = limitLight(new THREE.MeshToonMaterial({ color: COLORS.text, gradientMap: shared.gradient }));
   const mesh = new THREE.InstancedMesh(shared.bead, material, DUST_MAX);
@@ -98,35 +93,23 @@ function createDust(scene) {
 }
 
 // The motion reads the `ev` bits at the end of a step and poses the rig. Nothing here writes to the fighter.
-// glowUp: the rig wears its glow-up look (DDC 7.9) from the first frame. The world passes it for the player's creature
-// only; the bot always plays plain. Cosmetic only: the world never reads the look.
-export function createFighterView(scene, def, buildWeapon, { reduceFlashing = false, glowUp = false } = {}) {
-  const rig = buildLantern(def);
-  rig.setCap(def.cosmetics?.hat);
-  rig.setPaint(def.cosmetics?.palette);
+// def: from getHeroDef (versusHeroLayer.js), the hero with its world. glowUp: its night lights are on; the world passes
+// it for the player only. Cosmetic only: the world never reads the look.
+export function createFighterView(scene, def, { reduceFlashing = false, glowUp = false } = {}) {
+  const rig = buildDot(def.member, { size: "small", light: "match" });
+  const motion = createDotMotion(def.member, { reduce: reduceFlashing });
+  rig.setWorld(def.world);
+  motion.setWorld(def.world);
   rig.setGlowUp(glowUp);
-  const motion = createMotion(def, { reduce: reduceFlashing });
   const state = createRigState(); // filled again each tick
   const dust = createDust(scene);
-  const bodyCap = { value: RULES.bodyLift };
-  for (const material of rig.materials.owned) if (material.isMeshToonMaterial) limitLight(material, bodyCap);
   scene.add(rig.root);
-  let held = null; // the model of a held pickup weapon
 
   function move(dt, visible) {
     const out = motion.step(state, dt);
-    if (held) held.visible = !state.ko; // a creature that is out lets go of it
+    rig.anchors.weapon.visible = !state.ko; // a hero that is out lets go of its weapon
     if (out.dust) dust.puff(state.x, state.y, out.dust, out.dustKind);
     dust.step(dt, visible);
-  }
-  function setDark(dark) {
-    rig.setDark(dark);
-    bodyCap.value = dark ? DARK_BODY : RULES.bodyLift;
-  }
-  function dropHeld() {
-    held?.removeFromParent();
-    held?.traverse((node) => node.geometry?.dispose()); // its materials are the world's
-    held = null;
   }
 
   return {
@@ -137,21 +120,14 @@ export function createFighterView(scene, def, buildWeapon, { reduceFlashing = fa
       rig.root.visible = visible;
     },
 
-    // "base" shows the bare hands: the light itself is the shot. Any other id puts that weapon at the shared muzzle.
-    setWeapon(id) {
-      dropHeld();
-      if (id === "base") return;
-      held = buildWeapon(id);
-      held.scale.setScalar(HELD_SCALE);
-      rig.anchors.weapon.add(held);
-    },
+    setWeapon: (id) => rig.setArm(id),
 
-    // One tick, after the world has moved, hit and shown or hidden the fighter. dark: the own creature without a light
-    // on it keeps its face low (DDC 4.3).
+    // One tick, after the world has moved, hit and shown or hidden the fighter. dark: the own hero without a light on it
+    // is dark but for its eyes (DDC 4.3).
     endStep(f, dt, dark) {
       rigStateOf(f, state);
       if (rig.state.team !== f.team) rig.setTeam(f.team);
-      if (rig.state.dark !== dark) setDark(dark);
+      if (rig.state.dark !== dark) rig.setDark(dark);
       move(dt, rig.root.visible);
     },
     // alpha: 0 = the tick (or the recorded tick) before the last one, 1 = the last one. The motion keeps both places.
@@ -166,7 +142,7 @@ export function createFighterView(scene, def, buildWeapon, { reduceFlashing = fa
     startReplay() {
       motion.reset();
       dust.clear();
-      setDark(false);
+      rig.setDark(false);
     },
     // One recorded tick with its own dt; `draw` shows it.
     applyReplayRow(row, dt) {
@@ -175,9 +151,8 @@ export function createFighterView(scene, def, buildWeapon, { reduceFlashing = fa
       move(dt, rig.root.visible);
     },
 
-    // The rig frees what it owns and keeps the shared resources (DDC 3.1).
+    // The rig frees what it owns and keeps the shared meshes (DDC 3.1).
     dispose() {
-      dropHeld();
       dust.dispose();
       rig.dispose();
     },

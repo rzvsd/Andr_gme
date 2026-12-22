@@ -1,36 +1,54 @@
 import * as THREE from "three";
-import { buildLantern } from "../../hero/lantern/buildLantern.js";
-import { getCreature } from "../../hero/lantern/creatures.js";
+import { worldOf } from "../../config/progress.js";
+import { buildDot } from "../../hero/dots/buildDot.js";
+import { getMember } from "../../hero/dots/family/index.js";
+import { loadMesh, readyMesh } from "../../hero/dots/load.js";
+import { createDotMotion, topOf } from "../../hero/dots/motion.js";
+import { COLOURS, EMPTY_WORLD, addThing, decodeWorld, encodeWorld, firstWorld } from "../../hero/dots/world.js";
 import { wearGlowUp } from "../../hero/lantern/glowups.js";
-import { createMotion } from "../../hero/lantern/motion.js";
 import { EV, createRigState } from "../../hero/lantern/rigState.js";
-import { PAINTS, RULES } from "../../hero/lantern/rules.js";
+import { RULES } from "../../hero/lantern/rules.js";
 import { creatureId } from "../../hero/roster.js";
-import { COLORS } from "../../theme/tokens.js";
+import { COLORS, TINTS } from "../../theme/tokens.js";
 
-// Draws the creatures (src/hero/lantern) on a transparent WebGL canvas that sits over the 2D game canvas (DDC 8.2).
+// Draws the heroes (src/hero/dots) on a transparent WebGL canvas that sits over the 2D game canvas (DDC 8.2).
 // Scenes hand it a list of actors in screen pixels every frame; nothing here knows about game entities. Without WebGL
 // or a DOM, `render()` returns false and the caller keeps its 2D fallback. `snapshot()` makes a still for a card.
 
 export const HERO_CANVAS_ID = "hero-canvas";
-// Rig height in units, feet to the top of the hit box. One number: every creature has the same hit box (DDC 1 rule 2).
+// Rig height in units, feet to the top of the hit box. One number: every hero has the same hit box (DDC 1 rule 2).
 export const HERO_RIG_HEIGHT_UNITS = RULES.hitH;
 
-// A hero id may carry a look: "bonkle~tophat~coral" (creature, cap, paint; "default" keeps the creature's own).
-export function heroLookId(hero, hat = "default", palette = "default") {
-  return hat === "default" && palette === "default" ? hero : `${hero}~${hat}~${palette}`;
+// A hero id may carry a look: "dot~AAEDQ" (the hero and the code of its world, hero/dots/world.js). A plain id is the
+// hero with the world it starts with.
+export const heroLookId = (hero, world = null) => (world ? `${hero}~${encodeWorld(world)}` : hero);
+
+// The look of one hero of the player: the one in use, or another one.
+export const lookOf = (progress, hero = progress.equipped.hero) => heroLookId(hero, worldOf(progress, hero));
+
+// The hero in use with one more thing: a palette or a design on its world, or another hero in its own world.
+export function lookWith(progress, kind, id) {
+  if (kind === "hero") return lookOf(progress, id);
+  const { hero } = progress.equipped;
+  return heroLookId(hero, { ...worldOf(progress, hero), ...(kind === "palette" ? { colour: id } : { design: id }) });
 }
 
-// Hero id or look id in, creature def out. Old hero ids map to their creature; an unknown id gives Bonkle. A look adds
-// `cosmetics: { hat, palette }` for `setCap` and `setPaint`.
+// Hero id or look id in; out: the fields a screen reads, `member` (the def the rig is made of) and `world`. Old hero ids
+// map to the hero in their place; an unknown id gives Dot.
 export function getHeroDef(heroId) {
-  const [id, hat = "default", palette = "default"] = String(heroId ?? "").split("~");
-  const base = getCreature(creatureId(id)) ?? getCreature("bonkle");
-  return hat === "default" && palette === "default" ? base : Object.freeze({ ...base, cosmetics: Object.freeze({ hat, palette }) });
+  const [id, code] = String(heroId ?? "").split("~");
+  const member = getMember(creatureId(id)) ?? getMember("dot");
+  const world = decodeWorld(code) ?? firstWorld(member.id);
+  return Object.freeze({
+    id: member.id, name: member.name, kind: member.kind, bio: member.bio, member, world,
+    top: topOf(member, world), // height in units, with everything on it
+    colors: Object.freeze({ body: COLOURS[world.colour].pal?.[0] ?? member.pal[0], tint: TINTS[member.id] }),
+  });
 }
 
+// Lights for the props of the cards only: a hero brings its own light (hero/dots/buildDot.js).
 // One fixed light set for every preset: two lights, made once. A preset changes only their colours and levels, so the
-// light count never changes and no shader is built again (DDC E-01). The hull is the rim: no light belongs to a creature.
+// light count never changes and no shader is built again (DDC E-01).
 export const LIGHT_PRESETS = Object.freeze({
   match: { sky: "#dfe8ff", ground: "#3a3f4a", hemi: 0.9, sun: 1.4 },
   menu: { sky: COLORS.text, ground: "#3a3f4a", hemi: 0.8, sun: 1.5 },
@@ -38,36 +56,30 @@ export const LIGHT_PRESETS = Object.freeze({
 
 const TICK = 1 / 60; // the motion steps on its own 60 Hz clock at any frame rate (DDC 4.5)
 const MAX_FRAME = 0.1; // seconds one frame can catch up
-const GLOW_LIFT = 0.1; // the body's own glow under these lights; the full lift would be as bright as the face
-const WIN_STILL = 42; // ticks into the win where all four wins are lit and at their widest
-export const STILL_BOX = Object.freeze({ w: 2.1, h: 2.8, floor: 0.1 }); // units a still shows, and the room under the feet
-
-const WHITE = new THREE.Color(1, 1, 1);
+const WIN_STILL = 55; // ticks into the win: at rest between the two hops, both arms up
+export const STILL_BOX = Object.freeze({ w: 2.25, h: 3, floor: 0.1 }); // units a still shows, and the room under the feet: the tallest look is 2.85
+export const TOY_BOX = Object.freeze({ w: 0.8, h: 0.8, floor: 0.1 }); // the same for a still of one toy
 
 const toNumber = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 
-// A rig with the cap and the paint of its def on. The geometry cache goes by creature, so two looks share one set.
-function buildRig(def) {
-  const rig = buildLantern(getCreature(def.id) ?? def);
-  rig.setCap(def.cosmetics?.hat);
-  rig.setPaint(def.cosmetics?.palette);
-  return rig;
+// The rig and the motion of a hero in its world.
+function buildActor(def, options) {
+  const rig = buildDot(def.member);
+  const motion = createDotMotion(def.member, { menu: true, ...options });
+  rig.setWorld(def.world);
+  motion.setWorld(def.world);
+  return { rig, motion };
 }
 
-// Pose a rig, then set its look for this frame. Some materials get a new colour in `apply` and some do not, so all of
-// them start from white. rim: hex colour or null for the team colour. dim: 0..1 on everything.
+// Pose a rig, then set its look for this frame. rim: hex colour or null for the team colour. dim: 0..1 on everything.
 function applyPose(rig, motion, alpha, rim, dim) {
-  const { owned, hull } = rig.materials;
-  const paint = PAINTS[rig.state.paint];
-  for (const material of owned) material.color.setScalar(1);
   motion.apply(rig, alpha);
-  hull.color.set(rim ?? COLORS.p1);
-  for (const material of owned) {
-    material.color.multiplyScalar(dim);
-    if (material.isMeshToonMaterial) material.emissiveIntensity = Math.min(material.emissiveIntensity, GLOW_LIFT);
-    if (paint && material.userData.paint) material.userData.paint.uPaint.value.set(paint).multiplyScalar(dim);
-  }
+  rig.setRim(rim ?? COLORS.p1);
+  rig.setDim(dim);
 }
+
+// The meshes a still needs. False starts to load them: a still waits, it never shows the stand-in.
+const meshesReady = (def) => [def.id, ...(def.world.things.length ? ["things"] : [])].map((id) => readyMesh(id, "big") ?? (loadMesh(id, "big"), null)).every(Boolean);
 
 // Starts the trim moment toward `on` from the look the rig shows now. `motion.trim(on)` alone starts from `!on` when no
 // trim runs: a trim toward the look the rig already shows (two taps in one frame) would show the other look for 15 ticks.
@@ -158,16 +170,20 @@ export class HeroLayer {
     if (existing && existing.heroId === heroId) {
       return existing;
     }
+    const def = getHeroDef(heroId);
+    if (existing?.def.id === def.id) { // the same hero, and the player changed its world: the rig stays
+      existing.rig.setWorld(def.world);
+      existing.motion.setWorld(def.world);
+      return Object.assign(existing, { heroId, def });
+    }
     if (existing) {
       this.removeActor(existing);
     }
-    const def = getHeroDef(heroId);
-    const rig = buildRig(def);
+    const { rig, motion } = buildActor(def, { seed: this.built + 1 });
     const place = new THREE.Group(); // the motion writes the rig's own position
     place.add(rig.root);
     this.stage.add(place);
     this.built += 1;
-    const motion = createMotion(def, { menu: true, seed: this.built });
     const actor = { slot, heroId, def, rig, motion, place, state: createRigState(), stepped: false, won: false };
     this.actors.set(slot, actor);
     return actor;
@@ -188,9 +204,11 @@ export class HeroLayer {
   // entry: { slot, heroId, x, y (feet, screen px), facing, visible (default true),
   //          rimColor ("#rrggbb", default the player's red),
   //          dim (0..1 brightness multiplier, default 1; the result screen dims the loser),
-  //          win (true plays the creature's full win once, from the frame it becomes true),
-  //          glowUp (true: the glow-up look, false: the plain one; left out keeps the rig's look),
-  //          trim (true or false: the trim moment toward that look, once, in the frame it is given; DDC 7.9) }
+  //          win (true plays the full win once, from the frame it becomes true),
+  //          glowUp (true: the night lights, false: the plain look; left out keeps the rig's look),
+  //          trim (true or false: the trim moment toward that look, once, in the frame it is given; DDC 7.9),
+  //          arm (the weapon in its hand, an id of hero/dots/arms.js; null: none; left out: the blaster),
+  //          turn (radians the hero is turned round, for the builder), poke (true: a finger touched it in this frame) }
   render(frame) {
     if (!this.isAvailable()) {
       return false;
@@ -265,44 +283,60 @@ export class HeroLayer {
       actor.stepped = true;
       motion.step(state, TICK);
     }
+    const arm = entry.arm === undefined ? "base" : entry.arm;
+    if (rig.state.arm !== arm) rig.setArm(arm);
+    motion.turn = toNumber(entry.turn);
+    if (entry.poke) motion.poke();
     if (entry.glowUp !== undefined) wearGlowUp(actor, Boolean(entry.glowUp)); // skipped while a trim swaps the look
     applyPose(rig, motion, this.clock / TICK, entry.rimColor, THREE.MathUtils.clamp(toNumber(entry.dim, 1), 0, 1));
     rig.setRimPx(RULES.rimPx, unitPx);
   }
 
-  // A still of one creature on a clear background, as an ImageBitmap of w x h device px (DDC 7.7). The caller keeps it
-  // and calls `close()` on it. Null without WebGL.
-  // def: from getHeroDef, with its look. pose: "idle", "win", or "unlit" (the dark shape of a creature not earned yet).
-  // glowUp: the glow-up look (the still of a glow-up card). rim: hex colour, or null for the red of the player.
+  // A still of one hero on a clear background, with empty hands, as an ImageBitmap of w x h device px (DDC 7.7). The caller keeps it
+  // and calls `close()` on it. Null without WebGL, and until the meshes of the hero are loaded.
+  // def: from getHeroDef, with its look. pose: "idle", "win", or "unlit" (the dark shape of a hero not earned yet).
+  // glowUp: the night lights (the still of the "AT NIGHT" card). rim: hex colour, or null for the red of the player.
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
   snapshot(def, pose, w, h, { glowUp = false, rim = null } = {}) {
-    if (!this.isAvailable() || this.renderer.getContext().isContextLost()) { // a lost context draws nothing
+    if (!this.isAvailable() || !meshesReady(def) || this.renderer.getContext().isContextLost()) { // a lost context draws nothing
       return null;
     }
-    const { renderer, canvas, size } = this;
-    const rig = buildRig(def);
+    const { rig, motion } = buildActor(def);
     rig.setGlowUp(glowUp);
-    const motion = createMotion(def, { menu: true });
+    rig.setArm(null);
     const state = createRigState();
     for (let i = 0; i < (pose === "win" ? WIN_STILL : 1); i += 1) {
       state.ev = pose === "win" && i === 0 ? EV.win : 0;
       motion.step(state, TICK);
     }
     if (pose === "unlit") {
-      rig.setPaint("default");
+      rig.setShape(true);
       applyPose(rig, motion, 1, COLORS.dim, 1);
-      for (const material of rig.materials.owned) if (material !== rig.materials.hull) material.color.set(COLORS.dim).multiplyScalar(0.25);
-      for (const { mesh } of rig.chains) { // no team band in a dark shape
-        for (let i = 0; i < mesh.count; i += 1) mesh.setColorAt(i, WHITE);
-        mesh.instanceColor.needsUpdate = true;
-      }
     } else {
       applyPose(rig, motion, 1, rim, 1);
     }
+    return this.#still(rig, STILL_BOX, w, h);
+  }
 
-    const unitPx = Math.min(w / STILL_BOX.w, h / STILL_BOX.h);
+  // A still of one toy without a planet. Null as above.
+  toy(id, w, h) {
+    const def = getHeroDef("dot");
+    if (!this.isAvailable() || !readyMesh("things", "big") || this.renderer.getContext().isContextLost()) {
+      loadMesh("things", "big");
+      return null;
+    }
+    const { rig, motion } = buildActor({ ...def, world: addThing(EMPTY_WORLD, id) });
+    motion.step(createRigState(), TICK);
+    applyPose(rig, motion, 1, COLORS.text, 1);
+    rig.showToy(id);
+    return this.#still(rig, TOY_BOX, w, h);
+  }
+
+  #still(rig, box, w, h) {
+    const { renderer, canvas, size } = this;
+    const unitPx = Math.min(w / box.w, h / box.h);
     const half = w / unitPx / 2;
-    const camera = new THREE.OrthographicCamera(-half, half, h / unitPx - STILL_BOX.floor, -STILL_BOX.floor, 0.1, 50);
+    const camera = new THREE.OrthographicCamera(-half, half, h / unitPx - box.floor, -box.floor, 0.1, 50);
     camera.position.z = 10;
     rig.setRimPx(RULES.rimPx * Math.max(1, size.dpr), unitPx);
 

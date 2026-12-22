@@ -35,7 +35,7 @@ function swing(d, to, amount) {
   const n = Math.hypot(...c);
   return n < 1e-4 ? v3() : c.map((v) => (v / n) * Math.atan2(n, d[0] * t[0] + d[1] * t[1] + d[2] * t[2]) * amount);
 }
-function rootTurn(p, pitch, roll, a) {
+export function rootTurn(p, pitch, roll, a) {
   let [x, y, z] = p;
   const [c1, s1, c2, s2, c, n] = [Math.cos(pitch), Math.sin(pitch), Math.cos(roll), Math.sin(roll), Math.cos(a), Math.sin(a)];
   [y, z] = [y * c1 - z * s1, y * s1 + z * c1];
@@ -72,11 +72,28 @@ function groundAt(def, way) {
 }
 const LEAN = 0.55; // a thing leans from the ground's own direction towards upright, so its outline stays clear
 const upright = (n) => { const l = Math.hypot(n[0], n[1] + LEAN, n[2]) || 1; return [n[0] / l, (n[1] + LEAN) / l, n[2] / l]; };
+// Where a thing of a world stands on a character, and which way it grows.
+export function standOf(def, thing) {
+  const { at, normal } = groundAt(def, wayOf(thing));
+  return { at, up: THINGS.find((t) => t.id === thing.id).level ? [0, 1, 0] : upright(normal) };
+}
+// Height of a character with its world, in rig units from the feet: a screen makes room for it.
+export function topOf(def, world) {
+  const tops = world.things.map((t) => {
+    const kind = THINGS.find((k) => k.id === t.id);
+    const tall = kind.tall * SIZES[t.size - 1];
+    if (kind.flies) return def.centre[1] + MOON_HIGH + tall;
+    const { at, up } = standOf(def, t);
+    return at[1] + up[1] * tall;
+  });
+  return Math.max(def.top, ...tops) * def.size;
+}
+export const yawOf = (def, menu) => (def.yaw ?? YAW)[menu ? 0 : 1];
 
 export function createDotMotion(def, { menu = false, seed = 0, reduce = false } = {}) {
   const feel = { k: 230, c: 8.5, lagK: 150, lagC: 7, stride: 11, bounce: 1, lean: 0.16, waddle: 0.08, ...def.feel };
   const bones = bonesOf(def);
-  const yaw = (def.yaw ?? YAW)[menu ? 0 : 1];
+  const yaw = yawOf(def, menu);
   const B = {};
   for (const b of bones) {
     const d = [0, 1, 2].map((i) => b.tip[i] - b.pivot[i]);
@@ -118,10 +135,8 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
     things.forEach((q, i) => {
       const it = next?.things.find((t) => t.id === THINGS[i].id);
       if (!it) { q.goal = null; return; }
-      const way = wayOf(it);
-      const { at, normal } = groundAt(def, way);
-      q.goal = { size: SIZES[it.size - 1], at, up: THINGS[i].level ? [0, 1, 0] : upright(normal) };
-      if (!q.at || q.size < 0.05) { q.at = [...at]; q.up = [...q.goal.up]; }
+      q.goal = { size: SIZES[it.size - 1], ...standOf(def, it) };
+      if (!q.at || q.size < 0.05) { q.at = [...q.goal.at]; q.up = [...q.goal.up]; }
       if (first) { q.size = q.goal.size; q.v = 0; }
     });
     if (first) fresh = true;
@@ -332,26 +347,27 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
     const last = size - BONE + 2; // the sails turn in quarters: never back
     if (now[last] < before[last]) pose[last] = now[last];
     if (motion.trimming && s.at > ACTS.trim * 0.4 && rig.state.glowUp !== s.trimTo) rig.setGlowUp(s.trimTo);
-    rig.pose(pose, yaw);
+    rig.pose(pose, yaw + motion.turn);
   }
 
   const motion = {
     step, apply, reset, setWorld, reduce, yaw,
+    turn: 0, // radians the whole body is turned round, for the builder in the menu
     get trimming() { return s.act === "trim"; },
     get act() { return s.act; },
     trim(on) { start("trim"); s.trimTo = on; },
     poke() { if (s.act === "idle" || QUIRKS.has(s.act)) { s.sqV -= 5.5; s.ripple = 1; s.ripT = 0; s.awake = 1; } },
-    // Where the body bends a point of a bone to, in the space of the rig: the weapon hand.
     state: s,
   };
   return motion;
 }
 
 // The way of the moon round a planet: in front it passes low, behind it passes high.
+const MOON_HIGH = 0.64;
 export function orbit(def, t) {
   const a = t * 1.5 + 1;
   const r = def.radius + 0.33;
-  return [def.centre[0] + Math.cos(a) * r, def.centre[1] + 0.1 - 0.54 * Math.sin(a), def.centre[2] + Math.sin(a) * r];
+  return [def.centre[0] + Math.cos(a) * r, def.centre[1] + MOON_HIGH - 0.54 * (1 + Math.sin(a)), def.centre[2] + Math.sin(a) * r];
 }
 
 // The same bend as the vertex shader for one point of the body, from a pose.

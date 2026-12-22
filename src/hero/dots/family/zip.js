@@ -10,7 +10,7 @@ const tail = blend(0.12,
   tube([[-0.1, 1.2, -0.05, 0.3], [-0.12, 1.56, -0.42, 0.16], [-0.12, 1.86, -0.68, 0.03]]));
 
 export default {
-  id: "zip", name: "Zip", kind: "COMET", size: 1.12, height: 1.9, centre: CENTRE, radius: R, yaw: [0.75, 0.95],
+  id: "zip", name: "Zip", kind: "COMET", kin: "shiny", size: 1.12, top: 1.89, height: 1.9, centre: CENTRE, radius: R, yaw: [0.75, 0.95],
   pal: ["#38d6ff", "#e9fdff", "#1ba6dc", "#b9f6ff"],
   feel: { k: 260, c: 7.5, stride: 14, lean: 0.3, waddle: 0.06, bounce: 1.1 },
   hand: L.hand,

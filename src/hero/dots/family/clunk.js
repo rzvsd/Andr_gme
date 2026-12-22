@@ -12,7 +12,7 @@ const rock = FACES.reduce((f, [a, b, c, h]) => meet(f, (x, y, z) => x * a + (y -
 const dented = cut(cut(rock, ball([-0.52, 1.24, 0.26], 0.17), 0.05), ball([0.62, 0.52, 0.36], 0.13), 0.05);
 
 export default {
-  id: "clunk", name: "Clunk", kind: "METEOR", size: 1.18, height: 1.9, centre: CENTRE, radius: 0.6,
+  id: "clunk", name: "Clunk", kind: "METEOR", kin: "rocky", size: 1.18, top: 1.42, height: 1.9, centre: CENTRE, radius: 0.6,
   pal: ["#38bd74", "#ecff5e", "#279a5b"],
   feel: { k: 330, c: 13, stride: 8, lean: 0.07, waddle: 0.2, bounce: 0.6 },
   hand: L.hand, bones: L.bones,

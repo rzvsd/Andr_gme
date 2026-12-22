@@ -443,6 +443,9 @@ export class ScreenBase {
         win: a.win,
         glowUp: a.glowUp,
         trim: a.trim,
+        arm: a.arm,
+        turn: a.turn,
+        poke: a.poke,
       })),
     });
   }
@@ -892,7 +895,7 @@ export class ScreenBase {
 
   // 13a Stage light: spotlight cone from the band (y 76) to the feet and a grey floor glow. The rig itself is drawn by
   // renderHeroes() after endBox(); without WebGL a disc in heroColor stands in.
-  // The creature is a lantern: a soft light of its own family behind it, breathing slowly.
+  // A soft light in the colour of the hero behind it, breathing slowly.
   stageLight(ctx, { x, feetY, rig, heroColor = COLORS.muted, tint = COLORS.text }) {
     const y = feetY - rig * 0.5;
     const r = rig * 0.95;

@@ -14,7 +14,7 @@ const pick = (x, y) => { // the point a place belongs to
 };
 
 export default {
-  id: "nova", name: "Nova", kind: "STAR", size: 1.0, height: 1.9, centre: [0, C[1], 0], radius: 0.5, yaw: [0.42, 0.5],
+  id: "nova", name: "Nova", kind: "STAR", kin: "shiny", size: 1.0, top: 1.81, height: 1.9, centre: [0, C[1], 0], radius: 0.5, yaw: [0.42, 0.5],
   pal: ["#ffd91f", "#fff6b0", "#ff9d1f"],
   feel: { k: 210, c: 7, lean: 0.12, waddle: 0.18, bounce: 1.2 },
   hand: at(18, 0.93),

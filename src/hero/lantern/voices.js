@@ -1,14 +1,14 @@
-import { CREATURES } from "./creatures.js";
+import { getMember } from "../dots/family/index.js";
 
-// Voices and tells of the creatures (DDC 6): colour only. Every preset sounds with one peak gain (the presets are in
+// Voices and tells of the heroes (DDC 6): colour only. Every preset sounds with one peak gain (the presets are in
 // src/audio/synthAudio.js), and every tell mark has the same ink, life and alpha. Only the sound and the shape differ.
 
 // The SFX name of a preset. The prefix keeps it apart from the map sounds ("pop" and "fizz" are both).
 export const voiceSfx = (preset) => `voice_${preset}`;
 
-// The SFX of one moment ("shot", "hit", "land", "ko") of a creature, or null for a fighter without a voice.
+// The SFX of one moment ("shot", "hit", "land", "ko") of a hero, or null for a fighter without a voice.
 export function creatureSfx(id, moment) {
-  const preset = CREATURES.find((def) => def.id === id)?.sounds[moment];
+  const preset = getMember(id)?.sounds[moment];
   return preset ? voiceSfx(preset) : null;
 }
 

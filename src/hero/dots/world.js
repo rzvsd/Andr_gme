@@ -98,8 +98,8 @@ export function apart(a, b) {
   return Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) / RAD;
 }
 const flies = (id) => THINGS.find((t) => t.id === id).flies;
-// Where a new thing goes: the top first, then the places the player sees best.
-const SPOTS = [[3, 4], [14, 20], [15, 54], [12, 4], [14, 34], [14, 44], [21, 10], [22, 60], [21, 28]].map(([down, round]) => ({ down, round }));
+// Where a new thing goes: the top first, then the places the player sees best (round 58 is the middle of what is seen).
+const SPOTS = [[3, 4], [15, 42], [14, 9], [13, 57], [12, 26], [24, 45], [23, 5], [22, 17], [22, 33]].map(([down, round]) => ({ down, round }));
 export function freeSpot(world) {
   const taken = world.things.filter((t) => !flies(t.id));
   return SPOTS.find((s) => taken.every((t) => apart(s, t) >= CROWD)) ?? SPOTS.at(-1);
@@ -116,12 +116,14 @@ export const moveThing = (world, id, { down, round }) => change(world, id, { dow
 export const sizeThing = (world, id, size) => change(world, id, { size });
 
 // ---------- the world of a bot ----------
-// Its own colours, and more things the stronger it is (0 to 5), so a strong rival looks like one.
-export function rivalWorld(heroId, strength, seed = 0) {
+// Its own colours, and more things the stronger it is (power 0 to 5), so a strong rival looks like one. champion: the
+// number of a champion of the ladder; it wears the design a player gets for beating it, or the last one before.
+export function rivalWorld(heroId, power, { seed = 0, champion = 0 } = {}) {
+  const strength = Math.min(5, Math.max(0, Math.floor(power)));
   const random = seededRandom(hashString(`rival:${heroId}:${strength}:${seed}`));
   const pool = THINGS.map((t) => t.id);
-  let world = EMPTY_WORLD;
-  for (let i = 0; i < Math.min(4, Math.max(0, strength)); i += 1) {
+  let world = freeze({ ...EMPTY_WORLD, design: DESIGNS.filter((d) => d.champions <= champion).length - 1 });
+  for (let i = 0; i < (champion ? 4 : Math.min(4, strength)); i += 1) {
     const [id] = pool.splice(Math.floor(random() * pool.length), 1);
     world = sizeThing(addThing(world, id), id, i === 0 && strength >= 3 ? 3 : 1 + Math.floor(random() * 2));
   }

@@ -8,7 +8,7 @@ const TILT = [16, 0, 10];
 const swirl = cut(disc(CENTRE, 0.84, 0.035, 0.03, TILT), disc(CENTRE, 0.68, 0.2, 0.02, TILT), 0.02);
 
 export default {
-  id: "gulp", name: "Gulp", kind: "BLACK HOLE", size: 1.12, height: 1.9, centre: CENTRE, radius: R, yaw: [0.5, 0.6],
+  id: "gulp", name: "Gulp", kind: "BLACK HOLE", kin: "shiny", size: 1.12, top: 1.57, height: 1.9, centre: CENTRE, radius: R, yaw: [0.5, 0.6],
   pal: ["#3a1c78", "#2fe6ff", "#8a4dff", "#ff9a2e"],
   feel: { k: 170, c: 5.5, lean: 0.12, waddle: 0.12, bounce: 1.1 },
   hand: L.hand,

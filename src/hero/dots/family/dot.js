@@ -10,7 +10,7 @@ const LAND = [
 ];
 
 export default {
-  id: "dot", name: "Dot", kind: "PLANET", size: 1.16, height: 1.9, centre: CENTRE, radius: R,
+  id: "dot", name: "Dot", kind: "PLANET", kin: "rocky", size: 1.16, top: 1.36, height: 1.9, centre: CENTRE, radius: R,
   pal: ["#3d9bff", "#5fd86a", "#2a78e2"],
   feel: { k: 190, c: 6.5, lean: 0.14, waddle: 0.12, bounce: 1.15 },
   hand: L.hand, bones: L.bones,

@@ -1,7 +1,6 @@
 // Map weapons (DD 4, DD 5): BOUNCER (TOWER), PUNCH (DEPOT), PLUMB (SPIRE), all lime. Imports nothing from towerWorld.js.
 // An entry, keyed by weapon id (towerData.js WEAPONS):
 // {
-//   model(group, helpers),                      builds the weapon mesh into `group`
 //   fire?(ctx, f, w, muzzle) -> true if handled, spawns its own bullets (ctx.spawnBullet)
 //   step?(ctx, b, dt, x0, y0) -> "keep" | undefined, after the bullet moved (never "stop": on "stop" towerWorld.js
 //                                skips the lamp, surprise and secret hooks for that frame)
@@ -122,14 +121,6 @@ function shakeCrate(ctx, crate) {
 
 export const ARMS = {
   bouncer: {
-    model(group, { box, barrel, color, metal }) {
-      box(0.1, 0.2, 0.1, metal, -0.1, -0.1, 0, group);
-      box(0.3, 0.14, 0.12, color, 0, 0, 0, group);
-      barrel(0.05, 0.3, metal, 0.28, 0, group);
-      // A coil spring and a wide cup at the muzzle: it springs back.
-      for (const x of [0.2, 0.27, 0.34]) barrel(0.085, 0.025, color, x, 0, group);
-      barrel(0.05, 0.1, color, 0.47, 0, group, 0.12);
-    },
     fire(ctx, f, w, muzzle) {
       const b = ctx.spawnBullet(f, f.facing * w.speed, 0, muzzle.x, muzzle.y);
       b.bounces = w.bounces;
@@ -149,13 +140,6 @@ export const ARMS = {
   },
 
   punch: {
-    model(group, { box, color, metal }) {
-      box(0.1, 0.2, 0.1, metal, -0.12, -0.1, 0, group);
-      box(0.34, 0.16, 0.14, metal, 0.02, 0, 0, group);
-      // A big square fist with three knuckles.
-      box(0.2, 0.26, 0.2, color, 0.29, 0, 0, group);
-      for (const y of [-0.08, 0, 0.08]) box(0.05, 0.06, 0.16, color, 0.41, y, 0, group);
-    },
     fire(ctx, f, w, muzzle) {
       const b = ctx.spawnBullet(f, f.facing * w.speed, 0, muzzle.x, muzzle.y);
       b.pierce = w.pierce;
@@ -176,14 +160,6 @@ export const ARMS = {
   },
 
   plumb: {
-    model(group, { box, barrel, color, metal }) {
-      box(0.1, 0.2, 0.1, metal, -0.1, -0.1, 0, group);
-      box(0.26, 0.12, 0.12, metal, 0.02, 0, 0, group);
-      // An upright rod with a point at each end: it shoots up and down.
-      box(0.08, 0.5, 0.08, color, 0.2, 0, 0, group);
-      barrel(0.07, 0.12, color, 0.2, 0.31, group, 0).rotation.z = 0;
-      barrel(0.07, 0.12, color, 0.2, -0.31, group, 0).rotation.z = Math.PI;
-    },
     // Two bolts from the muzzle, one straight up and one straight down, never the default pellets. They share one
     // `shot`, so at point-blank range one shot hits a fighter once, not with both bolts.
     fire(ctx, f, w, muzzle) {

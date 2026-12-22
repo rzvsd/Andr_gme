@@ -6,6 +6,7 @@
 import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
 import { glowUpOpen } from "../hero/lantern/glowups.js";
 import { ROSTER, creatureId, kindled } from "../hero/roster.js";
+import { DESIGNS, FREE_THINGS, addThing, championsBeaten, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed } from "../hero/dots/world.js";
 import { hashString, seededRandom } from "../utils/seeded.js";
 import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
@@ -26,29 +27,31 @@ export const RANK_DOWN_AFTER_LOSSES = 2;
 export const FREE = Object.freeze({
   hero: Object.freeze(ROSTER.filter((c) => c.earn.kind === "free").map((c) => c.id)),
   map: Object.freeze(["tower"]),
-  hat: Object.freeze(["default"]),
+  thing: FREE_THINGS,
   palette: Object.freeze(["default"]),
+  design: Object.freeze([0]),
 });
 
 // The Star Road: each step unlocks one thing at a total star count. A hero step shows the creature's own earn rule
-// (roster.js); the other creatures are earned off the road.
+// (roster.js); the other creatures are earned off the road. A thing (a "toy" on the screen) and a palette dress the world
+// of a hero (hero/dots/world.js); its designs come from the champions of the level ladder.
 export const ROAD = Object.freeze([
-  { stars: 4, kind: "hat", id: "beanie" },
+  { stars: 4, kind: "thing", id: "moon" },
   { stars: 9, kind: "palette", id: "mint" },
   { stars: 15, kind: "map", id: "warehouse" },
-  { stars: 22, kind: "hat", id: "tophat" },
-  { stars: 30, kind: "hat", id: "headband" },
-  { stars: 40, kind: "hero", id: "taper" },
+  { stars: 22, kind: "thing", id: "light" },
+  { stars: 30, kind: "thing", id: "mill" },
+  { stars: 40, kind: "hero", id: "hoop" },
   { stars: 52, kind: "map", id: "spire" },
   { stars: 65, kind: "palette", id: "sky" },
-  { stars: 80, kind: "hero", id: "dottle" },
+  { stars: 80, kind: "hero", id: "nova" },
   { stars: 96, kind: "palette", id: "coral" },
-  { stars: 114, kind: "hat", id: "fez" },
+  { stars: 114, kind: "thing", id: "rocket" },
   { stars: 134, kind: "palette", id: "lemon" },
-  { stars: 156, kind: "hat", id: "bucket" },
+  { stars: 156, kind: "thing", id: "volcano" },
   { stars: 180, kind: "palette", id: "lavender" },
   { stars: 210, kind: "palette", id: "bone" },
-  { stars: 240, kind: "hat", id: "crown" }, // "none" until T-217: old saves keep it (cosmetics.js)
+  { stars: 240, kind: "thing", id: "ufo" },
 ].map(Object.freeze));
 
 // Daily goals. `stat` names the match stat that moves the goal.
@@ -77,7 +80,7 @@ export const DAILY_TWISTS = Object.freeze({
 const TWIST_IDS = Object.keys(DAILY_TWISTS);
 const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
 // The order is part of the daily seed: never reorder. A longer list also changes the pick of past dates.
-export const DAILY_HEROES = Object.freeze(["bonkle", "lug", "fizz", "taper"]);
+export const DAILY_HEROES = Object.freeze(["dot", "clunk", "zip", "hoop"]);
 // A new player has the cards of the free creatures from the start: they are never shown as new.
 const FREE_CARDS = Object.freeze(CARDS.filter((c) => c.kind === "creature" && FREE.hero.includes(c.creature)).map((c) => c.id));
 const DAILY_EPOCH = Date.UTC(2026, 11, 1); // Daily #1 is 2026-12-01
@@ -130,7 +133,8 @@ export function createProgress() {
     days: [], // recent day keys the game was played (the last 400)
     dayCount: 0, // days played, ever; only resetProgress() clears it
     unlocked: [],
-    equipped: { hero: "bonkle", hat: "default", palette: "default", map: "tower" },
+    equipped: { hero: "dot", map: "tower" },
+    worlds: {}, // hero id -> the code of its world (hero/dots/world.js); no entry: the world it starts with
     goals: { day: null, ids: [], counts: {}, done: [] },
     daily: { day: null, played: false, won: false, score: null, rounds: [] },
     tutorialDone: false,
@@ -153,14 +157,25 @@ export function createProgress() {
     playMode: "levels", // what PLAY starts: "levels" (the next level) or "duel" (a free duel on the equipped map)
     levels: "", // the best result of each level beaten, one digit a level: 1 (won 3-2), 2 (3-1) or 3 (3-0)
     levelLosses: 0, // losses on the next level since it is the next one: they make its rivals weaker
-    glowUps: [], // creatures that wear their glow-up
+    glowUps: [], // heroes with their night lights on
   };
 }
 
 // A list of unique string ids; anything else in a save is dropped.
 const idList = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === "string"))] : []);
 const creatureList = (list) => [...new Set(idList(list).map(creatureId))];
-const keyList = (list) => [...new Set(idList(list).map((key) => (key.startsWith("hero:") ? itemKey("hero", key.slice(5)) : key)))];
+// The caps of the Lantern Folk are toys now: each step of the Star Road gives a toy where it gave a cap.
+const OLD_CAPS = { beanie: "moon", tophat: "light", headband: "mill", fez: "rocket", bucket: "volcano", crown: "ufo" };
+const newKey = (key) => {
+  const [kind, id] = key.split(":");
+  if (kind === "hero") return itemKey("hero", id);
+  if (kind === "hat") return OLD_CAPS[id] ? itemKey("thing", OLD_CAPS[id]) : null;
+  return key;
+};
+const keyList = (list) => [...new Set(idList(list).map(newKey).filter(Boolean))];
+// A card of an old creature is the card of the hero in its place.
+const cardId = (id) => id.replace(/^(creature|moment\.glowup)\.(\w+)$/, (_, kind, hero) => `${kind}.${creatureId(hero)}`);
+const cardList = (list) => [...new Set(idList(list).map(cardId))];
 const plain = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 const count = (n) => Math.max(0, Math.floor(Number(n)) || 0);
 const COUNTS = ["stars", "matches", "wins", "streak", "bestStreak", "lossRun", "flawless", "dailyPlays", "dailyWins", "goalsDone", "levelLosses"];
@@ -174,13 +189,29 @@ function countsById(raw, toId = (id) => id) {
   return counts;
 }
 
+// The saved worlds, by hero. A code that cannot be read is dropped: that hero has its first world again. A save from the
+// time of the Lantern Folk has a cap and a colour instead: the hero in use wears them on its world.
+function worldsOf(raw, hero) {
+  const worlds = {};
+  for (const [id, code] of Object.entries(plain(raw.worlds))) {
+    if (ROSTER.some((c) => c.id === creatureId(id)) && decodeWorld(code)) worlds[creatureId(id)] = code;
+  }
+  const { hat, palette } = plain(raw.equipped);
+  const toy = OLD_CAPS[hat];
+  const paint = idList(raw.unlocked).includes(`palette:${palette}`) ? palette : "default";
+  if (worlds[hero] || (!toy && paint === "default")) return worlds;
+  const world = { ...firstWorld(hero), colour: paint };
+  return { ...worlds, [hero]: encodeWorld(toy ? addThing(world, toy) : world) };
+}
+
 // Repairs a save and brings it to version 2. Old hero ids are mapped on every load, not once: an older build can
 // write them into a version 2 save again. Running it twice gives the same save.
 export function normalizeProgress(raw) {
   const base = createProgress();
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
   const equipped = { ...base.equipped, ...plain(raw.equipped) };
-  const hero = creatureId(equipped.hero);
+  const worn = creatureId(equipped.hero);
+  const hero = ROSTER.some((c) => c.id === worn) ? worn : base.equipped.hero;
   const botRank = Math.min(BOT_RANKS.length - 1, count(raw.botRank));
   const state = {
     ...base,
@@ -195,14 +226,15 @@ export function normalizeProgress(raw) {
     seen: keyList(raw.seen),
     eggs: idList(raw.eggs),
     seenTips: idList(raw.seenTips),
-    equipped: { ...equipped, hero: ROSTER.some((c) => c.id === hero) ? hero : base.equipped.hero }, // checked below
+    equipped: { hero, map: equipped.map }, // checked below
+    worlds: worldsOf(raw, hero),
     goals: { ...base.goals, ...plain(raw.goals) },
     daily: { ...base.daily, ...plain(raw.daily) },
     heroWins: countsById(raw.heroWins, creatureId),
     met: creatureList(raw.met),
-    cards: idList([...base.cards, ...idList(raw.cards)]),
-    newCards: idList(raw.newCards),
-    cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => /^\d{4}-\d\d-\d\d$/.test(day))),
+    cards: cardList([...base.cards, ...idList(raw.cards)]),
+    newCards: cardList(raw.newCards),
+    cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => /^\d{4}-\d\d-\d\d$/.test(day)).map(([id, day]) => [cardId(id), day])),
     mapMatches: countsById(raw.mapMatches),
     glowUps: creatureList(raw.glowUps),
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
@@ -213,7 +245,7 @@ export function normalizeProgress(raw) {
   // flawless wins, Daily Duels, daily goals and wins per creature count from version 2.
   if (!(raw.version >= PROGRESS_VERSION)) applyUnlocks(state);
   else { // a road step added in a later build is given to a save that already has its stars
-    for (const s of ROAD) if (s.kind !== "hero" && state.stars >= s.stars && !state.unlocked.includes(itemKey(s.kind, s.id))) state.unlocked.push(itemKey(s.kind, s.id));
+    for (const s of itemsDue(state)) if (!state.unlocked.includes(itemKey(s.kind, s.id))) state.unlocked.push(itemKey(s.kind, s.id));
   }
   // The first version 2 builds had no cards yet (no newCards list).
   if (!(raw.version >= PROGRESS_VERSION) || !Array.isArray(raw.newCards)) state.cards = [...state.cards, ...missingCards(state)];
@@ -301,6 +333,12 @@ export function roadProgress(stars) {
   return { next, from, to, fraction: next ? (stars - from) / (to - from) : 1, done: !next };
 }
 
+// What the stars and the beaten champions give, but the heroes. Everybody has design 0.
+const itemsDue = (state) => [
+  ...ROAD.filter((s) => s.kind !== "hero" && state.stars >= s.stars),
+  ...DESIGNS.map((d, id) => ({ kind: "design", id, champions: d.champions })).filter((d) => d.id && championsBeaten(state) >= d.champions),
+];
+
 function applyUnlocks(state) {
   const fresh = [];
   const unlock = (item) => {
@@ -309,7 +347,7 @@ function applyUnlocks(state) {
     state.unlocked.push(key);
     fresh.push(item);
   };
-  for (const step of ROAD) if (step.kind !== "hero" && state.stars >= step.stars) unlock(step);
+  itemsDue(state).forEach(unlock);
   // Creatures last: the result screen shows the last new item. One without a def waits until it can be drawn.
   const won = kindled(state);
   for (const c of ROSTER) if (c.ready && c.earn.kind !== "free" && won.includes(c.id)) unlock({ kind: "hero", id: c.id });
@@ -391,6 +429,7 @@ export function recordMatch(prev, result, key = dayKey()) {
   openDay(state, key);
   markDayPlayed(state, key);
   const won = Boolean(result.won);
+  const growsFrom = growsOf(state);
   const breakdown = [];
   const add = (label, n, goal = false) => {
     if (n > 0) breakdown.push(goal ? { label, stars: n, goal: true } : { label, stars: n });
@@ -479,7 +518,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom },
   };
 }
 
@@ -504,7 +543,17 @@ export function equip(prev, kind, id) {
   return { ...prev, equipped: { ...prev.equipped, [kind]: kind === "hero" ? creatureId(id) : id } };
 }
 
-// The glow-up switch of one creature (DDC 7.9). It opens at 10 wins with that creature; before that it changes nothing.
+// The world of a hero: the player's own, or the one it starts with.
+export const worldOf = (state, id) => decodeWorld(state.worlds[creatureId(id)]) ?? firstWorld(creatureId(id));
+
+// Keeps the world of one hero. Everything on it must be earned, and it may grow only as far as the player's growth goes.
+export function dressWorld(prev, id, world) {
+  const mine = (kind, x) => isUnlocked(prev, kind, x);
+  if (!mine("palette", world.colour) || !mine("design", world.design) || !world.things.every((t) => mine("thing", t.id)) || growsUsed(world) > growsOf(prev)) return prev;
+  return { ...prev, worlds: { ...prev.worlds, [creatureId(id)]: encodeWorld(world) } };
+}
+
+// The switch of the night lights of one hero (DDC 7.9). They open at 10 wins with that hero; before that it changes nothing.
 export function switchGlowUp(prev, id, on) {
   const hero = creatureId(id);
   if (!glowUpOpen(prev, hero)) return prev;

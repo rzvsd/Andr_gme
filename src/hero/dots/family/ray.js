@@ -10,7 +10,7 @@ const rays = join(...Array.from({ length: N }, (_, i) => turn(ray, CENTRE, [0, 0
 const lens = (s) => box([s * 0.2, 0.98, 0.47], [0.17, 0.115, 0.05], 0.05, [-8, s * 20, 0]);
 
 export default {
-  id: "ray", name: "Ray", kind: "SUN", size: 1.1, height: 1.9, centre: CENTRE, radius: R, yaw: [0.5, 0.6],
+  id: "ray", name: "Ray", kind: "SUN", kin: "shiny", size: 1.1, top: 1.72, height: 1.9, centre: CENTRE, radius: R, yaw: [0.5, 0.6],
   pal: ["#ffb01f", "#ff7a1a", "#ff8a1f", "#ffdf3d"],
   feel: { k: 230, c: 7.5, lean: 0.18, waddle: 0.09, bounce: 1.1 },
   hand: L.hand,
