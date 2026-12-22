@@ -201,12 +201,12 @@ export class MenuScene extends ScreenBase {
 
   pickMap(id) {
     if (!isUnlocked(this.progress, "map", id)) return;
-    this.progress = saveProgress({ ...equip(this.progress, "map", id), playMode: "duel" });
+    this.progress = saveProgress({ ...equip(loadProgress(), "map", id), playMode: "duel" });
     this.buildControls();
   }
 
   openLevels(game) {
-    this.progress = saveProgress({ ...this.progress, playMode: "levels" });
+    this.progress = saveProgress({ ...loadProgress(), playMode: "levels" }); // read again: another tab may have saved
     game?.switchScene?.("levels");
   }
 

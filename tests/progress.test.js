@@ -27,7 +27,7 @@ import {
 } from "../src/config/challenge.js";
 import { CHAPTER, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelForPlayer, levelNews, levelSetup, playPayload, rivalCreatures } from "../src/config/levels.js";
 import { FIGHTER, WEAPONS, markedWeapons } from "../src/tower/towerData.js";
-import { POWER_MAX } from "../src/tower/botRanks.js";
+import { POWER_MAX, powerParams } from "../src/tower/botRanks.js";
 import { getMap, placeArms } from "../src/tower/towerMaps.js";
 import { hashString } from "../src/utils/seeded.js";
 
@@ -1344,10 +1344,11 @@ describe("the level ladder", () => {
     const digest = SOME.map((n) => {
       const { creatures, ...l } = levelFor(n);
       const { floors, ladders, crates, lockers, lamps, spawns } = getMap(l.map);
-      const rivals = [l, easedLevel(n, 2)].map((e) => e.rivals.map((r) => [r.power.toFixed(4), r.hp]));
-      return JSON.stringify([{ ...l, rivals }, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
+      const rivals = [l, easedLevel(n, 2), easedLevel(n, 6)].map((e) => e.rivals.map((r) => [r.hp, ...Object.values(powerParams(r.power)).map((v) => v.toFixed(4))]));
+      const weapons = Object.entries(markedWeapons(l.marks)).filter(([id]) => l.arms.includes(id));
+      return JSON.stringify([{ ...l, rivals }, weapons, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([1, 2701257087]);
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([1, 2236365119]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
@@ -1362,6 +1363,11 @@ describe("the level ladder", () => {
     const far = { ...s, levels: "3".repeat(98), levelLosses: 2 };
     expect(levelForPlayer(far, 99).rivals[0].power).toBeLessThan(levelFor(99).rivals[0].power);
     expect(levelForPlayer(far, 99)).toEqual(easedLevel(99, 2));
+    for (let n = 1; n <= 30; n += 1) { // also where the rivals have no power to lose
+      const [first, last] = [levelFor(n), easedLevel(n, 6)].map((l) => l.rivals[0].hp + l.rivals[0].power);
+      expect(last, `level ${n}`).toBeLessThan(first);
+      expect(easedLevel(n, 6).rivals[0].hp).toBeGreaterThanOrEqual(levelFor(n).rivals.length > 1 ? 1 : 3);
+    }
     play(2, [3, 0]);
     play(1, [3, 1]); // a replay with a better result
     play(1, [0, 3]); // and one that takes nothing away
@@ -1374,7 +1380,9 @@ describe("the level ladder", () => {
     expect(normalizeProgress({ ...createProgress(), levels: 12 }).levels).toBe("");
     const duel = { ...createProgress(), playMode: "duel", botRank: 2 };
     expect(playPayload(duel)).toEqual({ daily: false, map: "tower", botRank: 2 });
-    expect(playPayload({ ...createProgress(), matches: 9, tutorialDone: false })).toEqual({ daily: false, map: "tower", botRank: 0 });
+    // Without the tutorial: level 1 for a player who came through a friend's link, a free duel for a replayed tutorial.
+    expect(playPayload({ ...createProgress(), matches: 1, tutorialDone: false })).toEqual({ level: 1 });
+    expect(playPayload({ ...createProgress(), matches: 9, levels: "3", tutorialDone: false })).toEqual({ daily: false, map: "tower", botRank: 0 });
   });
 
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {

@@ -61,7 +61,7 @@ export class LevelsScene extends ScreenBase {
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.pick(this.picked + (event.code === "ArrowLeft" ? -1 : 1));
       else if (event.code === "Tab") this.moveFocus(event.shiftKey ? -1 : 1);
       else if (event.code === "Enter" || event.code === "Space") {
-        if (!this.pressFocused(this.game)) this.play(this.game);
+        if (!this.pressFocused(this.game) && !this.focusId) this.play(this.game); // a focused button can be turned off
       } else return;
       event.preventDefault?.();
     };
@@ -107,9 +107,9 @@ export class LevelsScene extends ScreenBase {
     game?.switchScene?.("versus", { level: this.picked });
   }
 
-  // The first level of the chapter in the middle of the screen.
+  // The first level of the chapter in the middle of the screen, or of the one the path glides to.
   chapterStart() {
-    return Math.floor(clamp(Math.round((this.scroll ?? 0) / PITCH), 0, this.last - 1) / CHAPTER) * CHAPTER + 1;
+    return Math.floor(clamp(Math.round((this.goal ?? this.scroll ?? 0) / PITCH), 0, this.last - 1) / CHAPTER) * CHAPTER + 1;
   }
 
   // The lanterns in view, left to right.
@@ -132,7 +132,7 @@ export class LevelsScene extends ScreenBase {
       { id: "back", touch: box.back, onPress: (g) => g?.switchScene?.("menu") },
       { id: "prev", touch: box.pager.prev, disabled: start === 1, onPress: () => this.pick(start - CHAPTER) },
       { id: "next", touch: box.pager.next, disabled: start + CHAPTER > this.last, onPress: () => this.pick(start + CHAPTER) },
-      { id: "now", touch: box.now, disabled: this.picked === this.next, onPress: () => this.pick(this.next) },
+      { id: "now", touch: box.now, disabled: this.picked === this.next && this.nodes.some((node) => node.n === this.next), onPress: () => this.pick(this.next) },
       { id: "play", kind: "primary", touch: box.play, disabled: !this.open, onPress: (g) => this.play(g) },
       ...this.nodes
         .filter((node) => node.x > HIT.min / 2 && node.x < DESIGN_BOX.width - HIT.min / 2)
@@ -160,6 +160,7 @@ export class LevelsScene extends ScreenBase {
     const p = this.toDesign(pointer);
     if (!d.moved && Math.abs(p.x - d.x) >= DRAG_PX) {
       d.moved = true;
+      if (this.goal != null) d.scroll = this.scroll + p.x - d.x; // the path was gliding: go on from where it is now
       super.handlePointerCancel(pointer);
     }
     if (!d.moved) return true;

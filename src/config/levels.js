@@ -35,12 +35,12 @@ const FIRST_MAPS = [0, 0, 0, 1, 1, 1, 0, 2, 1, 2];
 
 // Arms come in this order, two with each BETTER ARMS level; the first two are there from level 1. Later the same levels
 // raise marks, two at a time, round and round this list up to mark V.
-const ARMS_ORDER = ["quiet", "wide", "bouncer", "twin", "flare", "popper", "punch", "trap", "lance", "plumb", "firefly"];
+const ARMS_ORDER = ["quiet", "wide", "flare", "twin", "bouncer", "popper", "punch", "trap", "lance", "plumb", "firefly"];
 const NOT_IN_HAND = ["flare", "trap", "plumb"]; // no weapon to start a round with: they do not shoot ahead
 const POINTS_MAX = ARMS_ORDER.length * (MARK_MAX - 1);
 
-// Every loss on the same level takes this much power and one heart (`leastHearts`) from its rivals, up to EASE_MAX times,
-// until the level is beaten.
+// Every loss on the same level takes this much power and one extra heart from its rivals, up to EASE_MAX times, until the
+// level is beaten. A loss that finds no power left takes one of the other hearts.
 const EASE_STEP = 0.35;
 export const EASE_MAX = 6;
 
@@ -78,16 +78,16 @@ function mapIndex(chapter, at, kinds, d) {
 // How strong the rivals are: fast at first, then slower and slower, and never past POWER_MAX. A new map is a
 // breather: the player has to learn it. Two rivals are weaker, one by one, than a single one.
 const KIND_POWER = { map: -0.4, rival: 0.8, duo: -1, backDuo: -1, champion: -0.3 };
-const powerOf = (n, kind) => Math.max(0, (POWER_MAX * n) / (n + 100) + (KIND_POWER[kind] ?? 0));
+const powerOf = (n, kind) => Math.min(POWER_MAX, Math.max(0, (POWER_MAX * n) / (n + 100) + (KIND_POWER[kind] ?? 0)));
 
 // Hearts: a champion has more than everybody else, and two rivals have fewer. Hearts count more than power: automatic
 // matches (harness/evidence/T-330/) ended 0 to 40 against two rivals with all their hearts, and one round in ten was won
 // against a champion with 7 or 8.
 const isTwo = (kind) => kind === "duo" || kind === "backDuo";
-const leastHearts = (kind) => (isTwo(kind) ? 2 : FIGHTER.hp);
+const usualHearts = (kind) => (isTwo(kind) ? 2 : FIGHTER.hp);
 function heartsOf(kind, chapter) {
   if (kind === "champion") return FIGHTER.hp + (chapter >= 5 ? 2 : 1);
-  return leastHearts(kind) + (isTwo(kind) && chapter >= 3 ? 1 : 0);
+  return usualHearts(kind) + (isTwo(kind) && chapter >= 3 ? 1 : 0);
 }
 
 function makeLevel(n) {
@@ -107,7 +107,7 @@ function makeLevel(n) {
   const only = kind === "arms" && !news.length ? d.pick(ARMS_ORDER) : null;
 
   const plenty = kind === "more" || kind === "backArms";
-  const spots = Math.min(8, Math.min(6, 2 + chapter) + (plenty ? 2 : 0) + (kinds.indexOf("more") < at ? 1 : 0) + (kind === "arms" ? 1 : 0));
+  const spots = Math.min(plenty ? 8 : 7, Math.min(6, 2 + chapter) + (plenty ? 2 : 0) + (kinds.indexOf("more") < at ? 1 : 0) + (kind === "arms" ? 1 : 0));
   const others = d.shuffle(ARMS_ORDER.slice(0, known(better)).filter((id) => !news.includes(id)));
   const arms = only ? [only] : [...news, ...others].slice(0, spots);
   const marks = Object.fromEntries(arms.map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
@@ -140,10 +140,13 @@ export function easedLevel(n, ease = 0) {
   const level = levelFor(n);
   const steps = Math.min(EASE_MAX, Math.max(0, ease));
   if (!steps) return level;
-  const least = leastHearts(level.kind);
   return Object.freeze({
     ...level, ease: steps,
-    rivals: level.rivals.map((r) => ({ power: Math.max(0, r.power - steps * EASE_STEP), hp: Math.max(least, r.hp - steps) })),
+    rivals: level.rivals.map((r) => {
+      const spare = Math.max(0, steps - Math.ceil(r.power / EASE_STEP)); // losses after the power was gone
+      const hp = Math.max(usualHearts(level.kind), r.hp - steps) - Math.min(spare, isTwo(level.kind) ? 1 : 2);
+      return { power: Math.max(0, r.power - steps * EASE_STEP), hp };
+    }),
   });
 }
 
@@ -170,28 +173,26 @@ export function levelNews(level) {
   if (kind === "arms") return only ? `ONLY ${weaponName(only, marks[only])}` : news.map((id) => weaponName(id, marks[id])).join(" · ");
   if (kind === "rival") return powerName(rivals[0].power);
   if (kind === "more") return `${arms.length} WEAPONS`;
-  if (kind === "backArms") return `BACK TO ${map} · ${arms.length} WEAPONS`;
-  if (kind === "backDuo") return `BACK TO ${map}`;
-  if (kind === "duo") return `2 X ${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS EACH`;
+  if (kind.startsWith("back")) return `BACK TO ${map}`;
+  if (kind === "duo") return `2 X ${powerName(rivals[0].power)} · ${rivals[0].hp} ${rivals[0].hp === 1 ? "HEART" : "HEARTS"} EACH`;
   if (kind === "champion") return `${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS`;
   return map;
 }
 
 // The rest of the setup, in the same way: the map and who waits there, when the line above does not name them.
 export function levelSetup(level) {
-  const news = levelNews(level);
-  const map = getMap(level.map).name;
-  const rival = powerName(level.rivals[0].power);
+  const { kind, arms, rivals } = level;
   return [
-    news.includes(map) ? "" : map,
-    news.includes(rival) ? "" : `VS ${level.rivals.length > 1 ? `${level.rivals.length} X ` : ""}${rival}`,
+    kind === "map" || kind.startsWith("back") ? "" : getMap(level.map).name,
+    kind === "backArms" ? `${arms.length} WEAPONS` : "",
+    ["rival", "duo", "champion"].includes(kind) ? "" : `VS ${rivals.length > 1 ? `${rivals.length} X ` : ""}${powerName(rivals[0].power)}`,
   ].filter(Boolean).join(" · ");
 }
 
 // ---------- what PLAY starts ----------
 // The payload of the match scene for PLAY on Home and in the Locker: the next level, or a free duel. A replayed
-// tutorial (Settings) is a free duel.
-export const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || p.matches === 0);
+// tutorial (Settings) is a free duel, but level 1 is as good a tutorial for a player who has not beaten it.
+export const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || !p.levels);
 export const playPayload = (p) => (playsLevel(p) ? { level: nextLevel(p) } : { daily: false, map: p.equipped.map, botRank: p.botRank });
 // The level as this player gets it now.
 export const levelForPlayer = (p, n) => easedLevel(n, levelEase(p, n));

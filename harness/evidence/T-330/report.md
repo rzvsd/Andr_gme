@@ -41,3 +41,32 @@ the robot, with the skill of the level's curve and 5 hits. It does not hide or t
 ## Not checked
 - A phone: touch feel, frame rate with two robots, heat.
 - A person's play. The numbers above are automatic matches.
+
+## Independent review, 2026-12-22
+Four reviewers (rules, engine, saves, screens), and four more who checked their findings. 22 findings, all confirmed, no
+blocker. The numbers in "Measured" above are from before these fixes, except where this part gives new ones.
+
+| Finding | Now |
+|---|---|
+| Losing did not make levels 1, 4, 6, 9 and 12 easier: their rivals had no skill left to lose | They lose hits then: down to 3, or 1 each for two rivals |
+| The second of two robots ran left and right for ever when the place beside the player was over a hole | It comes to the player: 264 runs with one robot out, all over in 22 s or less |
+| From about level 92 one of two robots shot less and less, from level 207 never | Only a shot that leaves takes the turn: 24 and 24 shots in 30 s on levels 207 and 604 |
+| BOUNCER, TWIN, PUNCH, LANCE, POPPER and FIREFLY went through a rival who stood inside the shooter | One hit at every distance from 0 to 1.5, with every weapon |
+| POPPER came back from the top of a crate | It hops on: 28 of 28 landings |
+| Three SNAREs on one place took 3 hits at once | They go off together and take 1 |
+| A tap on LEVELS wrote an old copy of the save over the progress of another tab | Home reads the save again first |
+| A player who came through a friend's link got a free duel from PLAY | Level 1 |
+| NEXT LEVEL could go past the next level of the save | It never does, except on a phone that saves nothing |
+| No level before 15 had a FLARE, but a goal of the day asks for one | FLARE comes with level 2 |
+| "BACK TO ... · 6 WEAPONS" ran under the rival; the flames of level 3 lay under the new card | Both fit at 800x360 (`after-review-800.jpg`) |
+| TO LEVEL n was missing after a drag; fast taps on > were lost; Enter on a turned-off button started a match; a drag during the glide jumped back | Fixed, the first two seen in the browser |
+| Rival skill passed `POWER_MAX`, three MORE ARMS levels had no more arms, SHADOW as a map word hid the rival's name | Fixed |
+| The guard number did not see rival skill or weapon marks | It holds both now |
+| The privacy text did not name level links and results | It does |
+
+Not changed: PLAY starts level 1 for every old save, also for a LEGEND player. It is the decision of the brief. A map chip
+on Home brings the free duel back.
+
+After the fixes: 886 tests pass, design lint 0, `build` and `build:site` pass. The robot beat a still player on 158 of 158
+levels (1 to 110, and 48 up to 9990), at most 20 s. A player weaker than ROOKIE won 96% of the rounds of NEW MAP levels 1 to
+12 after 3 losses, 21% without a loss.
