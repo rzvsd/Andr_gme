@@ -1,8 +1,6 @@
 {
   "_doc": "Allowed design-lint findings (scripts/design-lint.mjs). files: path -> reason; the whole file is skipped. entries: { file, rule, match, reason }; allows a finding of that rule in that file whose snippet contains match. Every item needs a reason. Remove an item when its reason is gone.",
-  "files": {
-    "src/scenes/LockerScene.js": "Old kit API until the characters thread adopts the new parts (H-1, DESIGN-DIRECTION.md 3 and 5.5)."
-  },
+  "files": {},
   "entries": [
     {
       "file": "src/scenes/GameOverScene.js",

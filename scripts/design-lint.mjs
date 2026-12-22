@@ -16,7 +16,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const DEFAULT_FILES = ["src/scenes/MenuScene.js", "src/scenes/SettingsScene.js", "src/scenes/GameOverScene.js"];
+export const DEFAULT_FILES = ["src/scenes/MenuScene.js", "src/scenes/SettingsScene.js", "src/scenes/GameOverScene.js", "src/scenes/LockerScene.js"];
 const ALLOW_PATH = join(ROOT, "scripts/design-lint.allow.json");
 
 // ---------- source scanning ----------
@@ -147,7 +147,7 @@ export const STRING_RULES = [
   { rule: "copy-bang", re: /!/, why: 'no "!" in copy' },
   { rule: "copy-dash", re: /\u2014/, why: "no em dash in copy" },
   { rule: "copy-are-you-sure", re: /are you sure/i, why: 'no "Are you sure" in copy' },
-  { rule: "copy-locker", re: /\bLOCKER\b/, why: "LOCKER is the map object only; the wardrobe is STYLE" },
+  { rule: "copy-locker", re: /\bLOCKER\b/, why: "LOCKER is the map object only; the screen of the creatures is CREATURES" },
 ];
 
 // At most one finding per rule per line, so the per-file counts of the baseline ratchet are not inflated.

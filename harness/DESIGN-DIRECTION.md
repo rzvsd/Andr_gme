@@ -599,6 +599,7 @@ Each goes to `harness/PRD.md` Open questions with its default (orchestrator).
 | Copy | CAPS labels; no "!", no em dash; dialog bodies sentence case; goal labels ≤ 5 words; twist names 1 to 2 words | owner brief; P-05, P-12 |
 | Home rig (v1.1, 2026-12-13) | 172, not 226. `HERO_RIG_HEIGHT_UNITS` 1.5 is not the whole figure: the tallest look (Ninja + top hat) is 2.06 units, so 226 put hats into the top band next to the wordmark. 172 keeps every look between y 76 and the feet at 316 | T-95 review round 1 major |
 | Plate STYLE word (v1.1) | STYLE is left out when name + 12 + STYLE is wider than 148 (180 minus 2 x 16). The name stands alone; the plate still opens STYLE and keeps its new-item dot. Overlap would be worse | T-95 handoff |
+| Menu flow (v1.2, 2026-12-22) | Wins over every STYLE, rig 172 and "LEFT-HANDED hidden" line above. The plate says "3 / 8 CREATURES" with an arrow; the screen behind it has picture tiles and PLAY (`harness/design/menu-flow.md`). Home rig 180: the Lantern Folk are at most 2.52 units tall. LEFT-HANDED is shown: the match supports it since T-108. The first-launch goals are PLAY 3, WIN 2 and the Daily Duel, which keeps the star pace of DDC 7.4 | T-98 |
 
 ---
 

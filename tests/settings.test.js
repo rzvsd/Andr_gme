@@ -213,10 +213,9 @@ describe("settings screen", () => {
     globalThis.localStorage = createStorageMock();
   });
 
-  it("lays out every rect of direction 5.2 within 0.5 px, LEFT-HANDED hidden", async () => {
-    const { buildSettingsLayout, SHOW_LEFT_HANDED } = await import("../src/scenes/SettingsScene.js");
+  it("lays out every rect of direction 5.2 within 0.5 px", async () => {
+    const { buildSettingsLayout } = await import("../src/scenes/SettingsScene.js");
     const L = buildSettingsLayout();
-    expect(SHOW_LEFT_HANDED).toBe(false);
     const want = {
       back: R(48, 20, 112, 56),
       sound: R(48, 96, 384, 56),
@@ -224,6 +223,7 @@ describe("settings screen", () => {
       vibration: R(48, 232, 384, 56),
       reduce: R(456, 96, 384, 56),
       tutorial: R(456, 164, 384, 56),
+      left: R(456, 232, 384, 56),
       reset: R(48, 328, 384, 56),
       privacy: R(456, 328, 180, 56),
       about: R(660, 328, 180, 56),
@@ -233,17 +233,13 @@ describe("settings screen", () => {
     expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
     for (const [id, r] of Object.entries(want)) expect(sameRect(got[id], r), `${id} ${JSON.stringify(got[id])}`).toBe(true);
     expect(near(L.title.x, 184) && near(L.title.y, 48)).toBe(true);
-    expect(L.rows.map((r) => r.text)).toEqual(["SOUND EFFECTS", "MUSIC", "VIBRATION", "REDUCE FLASHING", "REPLAY TUTORIAL"]);
-
-    const left = buildSettingsLayout({ showLeftHanded: true }).rows.find((r) => r.id === "left");
-    expect(left).toMatchObject({ text: "LEFT-HANDED", key: "leftHanded", hands: true });
-    expect(sameRect(left.touch, R(456, 232, 384, 56))).toBe(true);
+    expect(L.rows.map((r) => r.text)).toEqual(["SOUND EFFECTS", "MUSIC", "VIBRATION", "REDUCE FLASHING", "REPLAY TUTORIAL", "LEFT-HANDED"]);
   });
 
   it("keeps the touch, gap and grid rules (principles 6 and 7)", async () => {
     const { buildSettingsLayout } = await import("../src/scenes/SettingsScene.js");
     const { GRID, HIT, colX } = await import("../src/theme/tokens.js");
-    const L = buildSettingsLayout({ showLeftHanded: true });
+    const L = buildSettingsLayout();
     const rects = [L.back, ...L.rows.map((r) => r.touch), L.reset, L.privacy, L.about];
     const starts = Array.from({ length: 12 }, (_, n) => colX(n));
     for (const r of rects) {
@@ -325,7 +321,8 @@ describe("settings screen", () => {
     expect(getSettings()).toMatchObject({ soundEnabled: false, musicEnabled: false, vibration: false, reduceFlashing: true });
     control("sound").onPress(game);
     expect(game.audioManager.setEnabled).toHaveBeenLastCalledWith(true);
-    expect(scene.controls.find((c) => c.id === "left")).toBeUndefined();
+    control("left").onPress(game);
+    expect(stored().leftHanded).toBe(true);
 
     // A reload reads the same values (principle 14).
     vi.resetModules();

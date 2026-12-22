@@ -24,9 +24,9 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   Home and Settings sit on a 12-column grid from x 48 to 840 (`colX(n)`, `span(k)` in `tokens.js`).
 - Touch, the 48/56/10 rule (Home and Settings): every touch rect is at least 56x56 (`HIT.touch`), touch rects
   are at least 10 apart (`HIT.touchGap`), and every touch rect lies at x 48 or more from the box edge
-  (inside `GRID.left`..`GRID.right`). `SPACE.noTapX` 40 stays the hard floor. Match, Pause and the Locker keep
-  the old rule: 48 px targets with 8 px gaps. One primary button per screen (accent, glow).
-- Colour roles: arena black, structure grey for outlines (match and Locker only; Home and Settings carry
+  (inside `GRID.left`..`GRID.right`). `SPACE.noTapX` 40 stays the hard floor. The creature screen and the Lantern
+  Book bar follow it too. Match, Pause and Result keep the old rule: 48 px targets with 8 px gaps. One primary button per screen (accent, glow).
+- Colour roles: arena black, structure grey for outlines (match only; the menu screens carry
   none), one mint accent for the primary action and selection, P1 red always left, P2 blue always right
   (match and Result only), white for impacts. Only bullets, hits and the primary button reach full
   saturation.
@@ -67,17 +67,20 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   That button is the biggest and brightest thing on the screen.
 - No help text, control hints, taglines or meta text on any screen. If a screen needs them, fix the
   layout.
-- Home: the fighter on its stage left (tap: STYLE), the Star Road line, today's goals and the map chips
+- Home: the fighter on its stage left (tap: the creature screen; the plate says how many creatures you have), the Star Road line, today's goals and the map chips
   right, the Daily Duel and PLAY on the bottom line. One tap from cold start to a match with the saved
   defaults. Settings: one page, every option one tap, applied and saved at once, no Save button.
+- Creature screen: a picture on every tile, the creature at the same place and size as on Home, PLAY at the
+  place it has on Home. A locked item shows dark with its count; a tap shows it on the stage with its rule.
 - Match: HUD is two pills under 8 percent of the height at the top corners; mute button bottom right.
   Reveals carry a team rim light and a floor spill; kills get a freeze frame with the bullet path.
 - Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the STARS
   and STAR ROAD panels, REMATCH primary (SHARE after the Daily Duel). After a copy, COPIED shows in place of
   SHARE; there is no toast.
-- Words: the wardrobe screen is STYLE (code name `LockerScene`); LOCKER is only the map object.
+- Words: creatures are CREATURES everywhere (code name of the screen: `LockerScene`), with CAPS and COLOURS;
+  LOCKER is only the map object.
 - Back: Android back and desktop Escape always do something: a dialog closes with its safe answer,
-  Settings, STYLE and Result go Home, the match pauses, Home goes to the background. Result first waits
+  Settings, the creature screen and Result go Home, the match pauses, Home goes to the background. Result first waits
   out its 0.8 s input guard (`RESULT_INPUT_GUARD_SECONDS`), so a held key from the match does not skip it.
 - Every shown button works. No dead buttons (regression: BUG-023).
 - Every HUD label shows its value (regression: BUG-026).

@@ -7,11 +7,12 @@ import { MAP_IDS } from "../tower/towerMaps.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId } from "./versus/versusHeroLayer.js";
 import { ScreenBase, checkGlyph, rect } from "../ui/uiKit.js";
+import { itemsOf } from "./LockerScene.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { COLORS, EASE, GRID, HIT, MOTION, SPACE, STAR_R, TYPE, colX, span } from "../theme/tokens.js";
 
-// Home, option 2 "Corner PLAY" (harness/DESIGN-DIRECTION.md 5.1). Left: the fighter on its stage (tap: STYLE).
+// Home, option 2 "Corner PLAY" (harness/DESIGN-DIRECTION.md 5.1). Left: the fighter on its stage (tap: the creature screen).
 // Right: the Star Road line, today's goals, the map chips, then the Daily Duel and PLAY on the bottom line.
 // One tap on PLAY from a cold start starts a match. Nothing opens by itself.
 
@@ -93,7 +94,7 @@ export class MenuScene extends ScreenBase {
     this.daily = dailyFor(this.today);
     const from = transition?.from;
     const afterMatch = from === "versus" || from === "game_over";
-    // Reveal and entrance on a cold start and after a match only; from Settings or STYLE the scene fade is enough.
+    // Reveal and entrance on a cold start and after a match only; from Settings or the creature screen the scene fade is enough.
     this.enterAtMs = !from || afterMatch ? nowMs() : null;
     this.step = afterMatch && before
       ? { fromStars: before.stars, fromDone: before.goals.day === this.today ? [...before.goals.done] : [], atMs: nowMs() }
@@ -146,9 +147,11 @@ export class MenuScene extends ScreenBase {
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
     // The look changes only with the progress, which is reloaded here (the map pick does not touch it).
     const lookId = heroLookId(p.equipped.hero, p.equipped.hat, p.equipped.palette);
+    const heroes = itemsOf("hero");
     this.look = {
       lookId,
       name: itemName("hero", p.equipped.hero),
+      owned: `${heroes.filter((id) => isUnlocked(p, "hero", id)).length} / ${heroes.length} CREATURES`,
       heroColor: getHeroDef(lookId).colors?.body,
       glowUp: wearsGlowUp(p, p.equipped.hero),
       dot: this.hasNewInLocker(),
@@ -221,19 +224,13 @@ export class MenuScene extends ScreenBase {
 
     // Left: the fighter's stage (2D part; the rig is drawn after endBox).
     const look = this.look;
-    // A long name (CHONK at 800x360, VECTOR) would run into STYLE on the 3-col plate: then the name stands alone.
-    // Measured once per name and size (the kit cache is cleared on resize).
-    const fits = this.cached(`fits:${look.name}`, () => ({
-      ok: this.measureLabel(ctx, look.name, { size: TYPE.d2, role: "display" }) + SPACE.s3 + this.measureLabel(ctx, "STYLE")
-        <= box.plate.width - PAD * 2,
-    })).ok;
     this.fighterStage(ctx, c("stage"), {
       name: look.name,
+      sub: look.owned,
       plate: box.plate,
       fighter: box.fighter,
       heroColor: look.heroColor,
       dot: look.dot,
-      styleText: fits ? "STYLE" : "",
     });
 
     // Right: the blocks and both actions enter together (fade and rise; fade only with REDUCE FLASHING).

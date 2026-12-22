@@ -324,7 +324,9 @@ export class GameOverScene extends ScreenBase {
       this.drawStars(ctx, box.stars, s);
       if (box.road) this.drawRoad(ctx, box.road, s);
       else this.drawRoadLine(ctx, box.roadLine, s);
-      const line = this.notSaved ? "NOT SAVED ON THIS PHONE" : this.nextLine;
+      let line = this.notSaved ? "NOT SAVED ON THIS PHONE" : this.nextLine;
+      // Too long for the column on a small phone: the rule stands alone, without the name of its card.
+      if (line && this.measureLabel(ctx, line) > box.stars.width) line = line.split(": ")[0];
       if (line) this.kitLabel(ctx, line, box.nextLine.x, box.nextLine.y, { color: this.notSaved ? COLORS.text : COLORS.muted });
     }
     const guest = this.cards.length ? this.drawCards(ctx, game, stage, won) : null;
@@ -346,7 +348,8 @@ export class GameOverScene extends ScreenBase {
       const on = this.progress.equipped.hero === this.guest;
       ctx.save();
       ctx.globalAlpha = shown;
-      this.chip(ctx, c("play"), on ? "ON" : "PLAY IT", { selected: on });
+      if (on) this.chip(ctx, c("play"), "ON", { selected: true });
+      else this.secondary(ctx, c("play"), "PLAY IT");
       ctx.restore();
     }
 
@@ -410,7 +413,7 @@ export class GameOverScene extends ScreenBase {
       if (m.light < 1) big(1, { lit: false });
       if (m.light > 0) big(m.light, { live: out });
       ctx.globalAlpha = m.alpha * m.light;
-      if (!this.seen) this.kitLabel(ctx, "NEW", r.x, r.y + 10, { color: COLORS.accent });
+      if (!this.seen) this.kitLabel(ctx, "NEW", r.x + r.width, r.y + 10, { color: COLORS.accent, align: "right" }); // left it runs into the title
     });
 
     ctx.save();
@@ -510,16 +513,16 @@ export class GameOverScene extends ScreenBase {
       ctx.save();
       ctx.globalAlpha = lit;
       panel(ctx, card, { fill: COLORS.accentSoft, stroke: COLORS.lineStrong, radius: RADII.control, width: 2 });
-      // A map shows first (maps sit 3+ steps apart, so at most one per match); the rest are all worn in STYLE.
+      // A map shows first (maps sit 3+ steps apart, so at most one per match); the rest are all worn on the creature screen.
       const u = fresh.find((f) => f.kind === "map") ?? fresh[fresh.length - 1];
       const cx = card.x + UNLOCK.pad;
       this.kitLabel(ctx, `NEW ${KIND_NAMES[u.kind]}`, cx, card.y + UNLOCK.kind, { color: COLORS.accent, owner: card });
       // Two or more steps in one match: the count of the rest sits on the right of the NEW line (they are all worn
-      // in STYLE); the hint keeps saying where the item on the card is.
-      const more = u.kind === "map" ? "IN STYLE" : "MORE";
+      // on the creature screen); the hint keeps saying where the item on the card is.
+      const more = u.kind === "map" ? "IN CREATURES" : "MORE";
       if (fresh.length > 1) this.kitLabel(ctx, `+${fresh.length - 1} ${more}`, card.x + card.width - UNLOCK.pad, card.y + UNLOCK.kind, { color: COLORS.muted, align: "right", owner: card });
       this.kitLabel(ctx, itemName(u.kind, u.id), cx, card.y + UNLOCK.name, { size: TYPE.d2, role: "display", owner: card });
-      this.kitLabel(ctx, u.kind === "map" ? "PICK IT ON HOME" : "WEAR IT IN STYLE", cx, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
+      this.kitLabel(ctx, u.kind === "map" ? "PICK IT ON HOME" : "WEAR IT IN CREATURES", cx, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
       ctx.restore();
     } else if (road.next) {
       const left = road.next.stars - stars;

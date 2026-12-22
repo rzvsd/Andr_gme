@@ -926,4 +926,12 @@ existing test files only.
 - proves: A-90, A-91
 - check: scene fade with `switchScene` still synchronous; Result on kit parts; `onBack` in the scene contract; DESIGN.md updated; phase panel passes in one round; `npm test`, build; Escape on every screen; on the phone Home at rest averages 110 fps or more. From T-93/T-94 handoffs: npm scripts `lint:design`, `lint:design:self-test`, `render:self-test`; keyboard focus (moveFocus/pressFocused) on Settings like Home; cut-out inset clamp (direction 2.3) needs a platform inset source.
 
+## T-98 Menu flow: from opening the game to playing a creature
+- status: done (2026-12-22, `harness/evidence/T-98/report.md`); phone run open
+- depends: T-97, T-217
+- owns: `src/scenes/LockerScene.js`, `src/scenes/LanternBookScene.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`, `src/scenes/SettingsScene.js`, `src/ui/uiKit.js`, `dev/screens.html`
+- risk: normal
+- proves: A-93
+- check: brief `harness/design/menu-flow.md`; `npm test`, build, lint 0, render rig; pictures at 844x390, 891x411, 800x360; a browser run by touch from cold start to a match.
+
 # Phase 8 cutover: PR into `main_2` on the owner's yes

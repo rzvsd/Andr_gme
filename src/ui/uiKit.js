@@ -839,11 +839,9 @@ export class ScreenBase {
     });
   }
 
-  // 13 Fighter stage: spotlight cone from the band (y 76) to the feet, grey floor glow, the plate (name d2, STYLE
-  // t2 muted, new-item dot). The whole stage is c.touch; the plate shows the press. The rig itself is drawn by
+  // 13a Stage light: spotlight cone from the band (y 76) to the feet and a grey floor glow. The rig itself is drawn by
   // renderHeroes() after endBox(); without WebGL a disc in heroColor stands in.
-  fighterStage(ctx, c, { name, plate, fighter, heroColor = COLORS.muted, dot = false, styleText = "STYLE" }) {
-    const { x, feetY, rig } = fighter;
+  stageLight(ctx, { x, feetY, rig, heroColor = COLORS.muted }) {
     const top = GRID.bandBottom;
     const cone = this.cached(`cone:${x},${feetY},${rig}`, () => {
       const g = ctx.createLinearGradient(0, top, 0, feetY);
@@ -879,12 +877,18 @@ export class ScreenBase {
       ctx.fillStyle = heroColor;
       ctx.fill();
     }
+  }
+
+  // 13 Fighter stage: the stage light and the plate (name d2, a t2 muted line under it, an arrow, the new-item dot).
+  // The whole stage is c.touch; the plate shows the press.
+  fighterStage(ctx, c, { name, sub, plate, fighter, heroColor, dot = false }) {
+    this.stageLight(ctx, { ...fighter, heroColor });
     this.kitPress(ctx, { ...c, visual: plate }, (r, st) => {
       panel(ctx, r, { fill: COLORS.surface2, stroke: COLORS.lineStrong, radius: RADII.control });
       this.highlight(ctx, r, st.pressed);
-      const cy = r.y + r.height / 2;
-      this.kitLabel(ctx, name, r.x + 16, cy, { size: TYPE.d2, role: "display", kind: "plate", owner: r });
-      this.kitLabel(ctx, styleText, r.x + r.width - 16, cy, { color: COLORS.muted, align: "right", kind: "plate", owner: r });
+      this.kitLabel(ctx, name, r.x + 16, r.y + 20, { size: TYPE.d2, role: "display", kind: "plate", owner: r });
+      this.kitLabel(ctx, sub, r.x + 16, r.y + 42, { color: COLORS.muted, kind: "plate", owner: r });
+      rightArrowGlyph(ctx, r.x + r.width - 20, r.y + r.height / 2, COLORS.text);
       if (dot) {
         ctx.beginPath();
         ctx.arc(r.x + r.width - 10, r.y + 10, 4.5, 0, Math.PI * 2);

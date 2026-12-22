@@ -910,7 +910,12 @@ describe("glow-up (DDC 7.9)", () => {
     s.onEnter({ viewWidth: 891, viewHeight: 411 });
     const gradient = { addColorStop() {} };
     let out = [];
-    const own = { createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }) };
+    const sprite = new Proxy({}, { get: () => () => {} }); // the glow under PLAY is drawn once on its own canvas
+    vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
+    const own = {
+      createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }),
+      getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    };
     const ctx = new Proxy(own, { get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true });
     const texts = () => {
       out = [];
@@ -919,10 +924,11 @@ describe("glow-up (DDC 7.9)", () => {
     };
     const tap = (id) => {
       texts(); // the frame sets which controls are shown
-      const r = s.controls.find((c) => c.id === id).rect;
+      const r = s.controls.find((c) => c.id === id).touch;
       const pointer = { id: 1, x: (r.x + r.width / 2) * s.transform.scale + s.transform.offsetX, y: (r.y + r.height / 2) * s.transform.scale + s.transform.offsetY };
       s.handlePointerDown(pointer);
       s.handlePointerUp(pointer, null);
+      if (s.pending) s.firePending(null);
     };
     return { s, texts, tap };
   }
@@ -958,27 +964,27 @@ describe("glow-up (DDC 7.9)", () => {
     expect([glowUpOfCard("moment.wins10"), glowUpOfCard("creature.bonkle"), glowUpOfCard("nope")]).toEqual([null, null, null]);
   });
 
-  it("puts the switch in the free bottom row with the touch rules, on every tab and with a pager", () => {
+  it("puts the switch on the bottom line beside PLAY with the touch rules, on every tab and with a pager", () => {
     const fakes = Array.from({ length: 20 }, (_, i) => ({ id: `fake${i}`, name: `Fake${i}`, kin: "wick", ready: true, earn: { kind: "free" } }));
     for (const [kind, items] of [["hero", undefined], ["hat", undefined], ["palette", undefined], ["hero", fakes.map((f) => f.id)]]) {
       const b = buildLockerLayout(kind, 0, items);
-      expect(b.glow).toEqual({ x: 532, y: 335, width: 143, height: 48 });
-      const rects = [b.back, b.done, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect), ...(b.pager ? [b.pager.prev, b.pager.next] : [])];
+      expect(b.glow).toEqual(b.pager ? { x: 550, y: 320, width: 110, height: 64 } : { x: 388, y: 320, width: 180, height: 64 });
+      const rects = [b.back, b.book, b.play, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect), ...(b.pager ? [b.pager.prev, b.pager.next] : [])];
       expect(b.glow.y + b.glow.height).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
       for (const r of rects) {
         const gap = Math.max(r.x - (b.glow.x + b.glow.width), b.glow.x - (r.x + r.width), r.y - (b.glow.y + b.glow.height), b.glow.y - (r.y + r.height));
-        expect(gap, JSON.stringify(r)).toBeGreaterThanOrEqual(HIT.gap);
+        expect(gap, JSON.stringify(r)).toBeGreaterThanOrEqual(HIT.touchGap);
       }
     }
   });
 
   it("shows the lock and the wins before 10 wins; a tap shows the look and the rule and saves nothing", () => {
     const { s, texts, tap } = locker({ heroWins: { bonkle: 9 } });
-    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "9 / 10"]));
+    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "9 / 10 WINS"]));
     expect(texts()).not.toContain("OFF");
     tap("glow");
     expect(s.peek).toBe(true);
-    expect(texts()).toEqual(expect.arrayContaining(["BONKLE GLOW-UP", "LIGHT IT UP: WIN 10 DUELS WITH BONKLE", "9 / 10"]));
+    expect(texts()).toEqual(expect.arrayContaining(["BONKLE GLOW-UP", "WIN 10 DUELS WITH BONKLE", "9 / 10 WINS"]));
     expect(loadProgress().glowUps).toEqual([]);
     tap("glow");
     expect(s.peek).toBe(false);
@@ -991,14 +997,14 @@ describe("glow-up (DDC 7.9)", () => {
     tap(`tab:${tab}`);
     const locked = s.box.items.find((it) => it.id !== "default").id;
     tap(`item:${locked}`);
-    expect(texts().some((t) => t.startsWith("UNLOCKS AT"))).toBe(true);
+    expect(texts().some((t) => /^REACH \d+ STARS$/.test(t))).toBe(true);
     tap("glow");
     expect([s.preview, s.peek]).toEqual([null, true]);
     const frame = texts();
-    expect(frame.filter((t) => t.startsWith("UNLOCKS AT") || t.startsWith("LIGHT IT UP"))).toEqual(["LIGHT IT UP: WIN 10 DUELS WITH BONKLE"]);
+    expect(frame.filter((t) => /^(REACH|WIN) \d+ /.test(t))).toEqual(["WIN 10 DUELS WITH BONKLE"]);
     expect(frame).toContain("BONKLE GLOW-UP");
-    expect(frame.filter((t) => t === "7 / 10")).toHaveLength(1); // the count shows in the switch only
-    expect(s.controls.find((c) => c.id === "glow").highlight).toBe(false); // a locked switch never looks ON
+    expect(frame.filter((t) => t.startsWith("7 / 10"))).toHaveLength(1); // the count shows in the switch only
+    expect(frame.filter((t) => t === "ON")).toHaveLength(1); // the cap or colour in use; a locked switch never says ON
   });
 
   it.each([[5, false], [5, true], [20, false], [20, true]])("a second tap %i ticks into a trim (reduceFlashing %s) shows no look the rig did not show, and the light goes on smoothly", (at, reduce) => {
@@ -1206,7 +1212,9 @@ describe("the last Star Road step (T-217)", () => {
       s.onEnter({ viewWidth: 891, viewHeight: 411 });
       s.setTab("hat");
       const out = [];
-      const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }) }, {
+      const sprite = new Proxy({}, { get: () => () => {} });
+      vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
+      const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
         get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true,
       });
       expect(() => s.render(ctx, 1, null)).not.toThrow();

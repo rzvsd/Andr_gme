@@ -158,17 +158,17 @@ describe("locker layout", () => {
   it.each(["hero", "hat", "palette"])("keeps the %s tab to the touch rules", (kind) => {
     const b = buildLockerLayout(kind);
     expect(b.pager).toBe(null);
-    checkTargets([["back", b.back], ["done", b.done], ["book", b.book], ["glow", b.glow], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
+    checkTargets([["back", b.back], ["play", b.play], ["book", b.book], ["glow", b.glow], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
   });
 
-  it("puts 30 creatures on 3 pages, each with the touch rules", () => {
+  it("puts 30 creatures on 4 pages, each with the touch rules", () => {
     const ids = itemsOf("hero", FAKE_ROSTER);
     const seen = [];
-    for (let page = 0; page < 3; page += 1) {
+    for (let page = 0; page < 4; page += 1) {
       const b = buildLockerLayout("hero", page, ids);
-      expect(b.pages).toBe(3);
+      expect(b.pages).toBe(4);
       seen.push(...b.items.map((t) => t.id));
-      checkTargets([["back", b.back], ["done", b.done], ["prev", b.pager.prev], ["next", b.pager.next], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
+      checkTargets([["back", b.back], ["play", b.play], ["glow", b.glow], ["prev", b.pager.prev], ["next", b.pager.next], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
     }
     expect(seen).toEqual(ids);
   });
@@ -189,7 +189,9 @@ function openLocker({ roster = ROSTER, state = {}, width = 891, height = 411 } =
   const s = new LockerScene(roster);
   s.onEnter({ viewWidth: width, viewHeight: height });
   const gradient = { addColorStop() {} };
-  const own = { createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }) };
+  const sprite = new Proxy({}, { get: () => () => {} });
+  vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
+  const own = withMatrix({ createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }) });
   const words = () => {
     const out = [];
     let color;
@@ -202,11 +204,12 @@ function openLocker({ roster = ROSTER, state = {}, width = 891, height = 411 } =
   };
   const texts = () => words().map((w) => w.text);
   const tap = (id) => {
-    const r = s.controls.find((c) => c.id === id).rect;
+    const r = s.controls.find((c) => c.id === id).touch;
     const { scale, offsetX, offsetY } = s.transform;
     const pointer = { id: 1, x: offsetX + (r.x + r.width / 2) * scale, y: offsetY + (r.y + r.height / 2) * scale };
     s.handlePointerDown(pointer);
     s.handlePointerUp(pointer, null);
+    if (s.pending) s.firePending(null);
   };
   return { s, words, texts, tap };
 }
@@ -231,16 +234,16 @@ describe("locker", () => {
 
   it.each([[891, 411], [844, 390]])("turns the pages by tap at %i x %i and goes round", (width, height) => {
     const { s, texts, tap } = openLocker({ roster: FAKE_ROSTER, width, height });
-    expect(texts()).toContain("1 / 3");
+    expect(texts()).toContain("1 / 4");
     const pages = [];
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       pages.push(s.box.items[0].id);
       tap("next");
     }
-    expect(pages).toEqual(["fake0", "fake12", "fake24"]);
+    expect(pages).toEqual(["fake0", "fake8", "fake16", "fake24"]);
     expect(s.page).toBe(0);
     tap("prev");
-    expect(texts()).toContain("3 / 3");
+    expect(texts()).toContain("4 / 4");
     expect(s.box.items).toHaveLength(6);
   });
 
@@ -253,14 +256,14 @@ describe("locker", () => {
 
   it("shows the wins with each creature and the earn rule of a locked one", () => {
     const { texts, tap } = openLocker({ state: { stars: 5, heroWins: { bonkle: 7, lug: 1 } } });
-    expect(texts()).toEqual(expect.arrayContaining(["CAPS", "ON · 7 WINS", "1 WIN", "5 / 40"]));
+    expect(texts()).toEqual(expect.arrayContaining(["CAPS", "ON", "7 WINS", "1 WIN", "5 / 40"]));
     tap("item:fizz");
-    expect(texts()).toContain("LIGHT IT UP: WIN A DUEL");
+    expect(texts()).toContain("WIN A DUEL");
     tap("item:taper");
-    expect(texts()).toContain("LIGHT IT UP: REACH 40 STARS");
+    expect(texts()).toContain("REACH 40 STARS");
     tap("tab:palette");
     tap("item:mint");
-    expect(texts()).toContain("UNLOCKS AT 9 STARS · YOU HAVE 5");
+    expect(texts()).toEqual(expect.arrayContaining(["REACH 9 STARS", "5 / 9"]));
     expect(texts().join()).not.toMatch(/undefined|\?|NaN/);
   });
 
@@ -275,6 +278,17 @@ describe("locker", () => {
         tap(`item:${id}`);
       }
     }
+  });
+
+  it("starts a match with PLAY as the creature in use, also while a locked one is shown", () => {
+    const { s, texts, tap } = openLocker({ state: { equipped: { hero: "lug" } } });
+    const went = [];
+    s.game.switchScene = (name, payload) => went.push([name, payload]);
+    tap("item:taper");
+    expect(texts()).toEqual(expect.arrayContaining(["TAPER", "PLAY", "AS LUG"]));
+    tap("play");
+    tap("back");
+    expect(went).toEqual([["versus", { daily: false, map: "tower", botRank: 0 }], ["menu", undefined]]);
   });
 
   it("drops the preview when the page turns", () => {
@@ -301,8 +315,8 @@ describe("locker", () => {
     s.game.switchScene = (name, payload) => went.push([name, payload]);
     expect(texts()).toContain("LANTERN BOOK");
     const { back, book, glow, tabs } = s.box;
-    expect([book.x, book.y, book.height]).toEqual([back.x + back.width + HIT.gap, back.y, 48]);
-    expect(tabs[0].rect.x - (book.x + book.width)).toBeGreaterThan(5 * HIT.gap); // a clear gap: it does not read as a fourth tab
+    expect([book.x, book.y, book.height]).toEqual([back.x + back.width + 12, back.y, HIT.touch]);
+    expect(tabs[0].rect.x - (book.x + book.width)).toBeGreaterThanOrEqual(GRID.gutter); // a clear gap: it does not read as a fourth tab
     expect(book.y + book.height <= glow.y || book.x + book.width <= glow.x).toBe(true);
     tap("book");
     expect(went).toEqual([["book", { back: { scene: "locker", payload: { tab: "hero", page: 0 } } }]]);
@@ -969,12 +983,20 @@ function openBook({ state = {}, payload, width = 891, height = 411, refuse = fal
   const frame = () => {
     const texts = [];
     const images = [];
-    const own = {
+    const own = withMatrix({
       globalAlpha: 1, letterSpacing: "0px", font: "600 11px x", createRadialGradient: () => gradient, createLinearGradient: () => gradient,
-      measureText: (t) => ({ width: t.length * (parseInt(own.font.split(" ")[1], 10) * 0.62 + parseFloat(own.letterSpacing)) }),
-      fillText: (text, x, y) => texts.push({ text, x, y, px: parseInt(own.font.split(" ")[1], 10), align: own.textAlign, width: own.measureText(text).width }),
+      measureText: (t) => ({ width: t.length * (parseFloat(own.font.split(" ")[1]) * 0.62 + parseFloat(own.letterSpacing)) }),
+      fillText: (text, x, y) => { // the place and the sizes in the design box
+        const m = own.getTransform();
+        const { scale, offsetX, offsetY } = s.transform;
+        const k = Math.hypot(m.a, m.b) / game.dpr / scale;
+        texts.push({
+          text, x: ((m.a * x + m.c * y + m.e) / game.dpr - offsetX) / scale, y: ((m.b * x + m.d * y + m.f) / game.dpr - offsetY) / scale,
+          px: parseFloat(own.font.split(" ")[1]) * k, align: own.textAlign, width: own.measureText(text).width * k,
+        });
+      },
       drawImage: (image, x, y, w, h) => images.push({ image, x, y, w, h }),
-    };
+    }, game.dpr);
     s.render(new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) }), 1, game);
     return { texts, words: texts.map((t) => t.text), images };
   };
@@ -983,9 +1005,10 @@ function openBook({ state = {}, payload, width = 891, height = 411, refuse = fal
     s.handlePointerDown(view(from));
     for (let i = 1; i <= steps; i += 1) s.handlePointerMove(view({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }));
     s.handlePointerUp(view(to), game);
+    if (s.pending) s.firePending(game);
   };
   const tap = (id) => {
-    const r = s.controls.find((c) => c.id === id).rect;
+    const { touch, rect: r = touch } = s.controls.find((c) => c.id === id);
     drag({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: r.x + r.width / 2, y: r.y + r.height / 2 }, 0);
   };
   const run = (ms) => { for (let i = 0; i < Math.round((ms * 60) / 1000); i += 1) s.update(1 / 60); };
@@ -1027,12 +1050,14 @@ describe("lantern book", () => {
     checkTargets([["back", b.back], ["use", b.use], ["open card", b.detail]]);
     expect([b.detail.height >= 300, b.detail.x + b.detail.width / 2, b.detail.y + b.detail.height / 2]).toEqual([true, 445.5, 205.5]);
     expect(frame().words.filter((w) => w.startsWith("LANTERN BOOK") || w === "CREATURES")).toEqual([]); // not under the open card
-    // the title is on the type scale, after BACK and in line with the cards, and ends 8 px or more before the tabs
+    // the title is on the type scale, at the place of the Settings title, and it ends with its count 8 px or more before the tabs
     tap("back");
     const title = frame().texts.find((t) => t.text.startsWith("LANTERN BOOK"));
-    expect([title.px, title.align ?? "left", title.x]).toEqual([TYPE.d2, "left", 160]);
+    const count = frame().texts.find((t) => /^\d+ \/ 48$/.test(t.text));
+    expect([title.px, title.align ?? "left", title.x]).toEqual([expect.closeTo(TYPE.d2 / s.transform.scale, 0), "left", expect.closeTo(184, 0)]);
     expect(title.x).toBeGreaterThanOrEqual(b.back.x + b.back.width + 8);
-    expect(title.x + title.width).toBeLessThanOrEqual(b.tabs[0].rect.x - 8);
+    expect(count.x).toBeGreaterThan(title.x + title.width);
+    expect(count.x + count.width).toBeLessThanOrEqual(b.tabs[0].rect.x - 8);
   });
 
   it("puts one shelf per family in the order of the direction doc and the other cards on shelves by kind, each card once", () => {
@@ -1045,7 +1070,7 @@ describe("lantern book", () => {
     const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
     expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["bonkle", "fizz", "lug", "taper"]);
     const words = frame().words;
-    expect(words).toEqual(expect.arrayContaining([`LANTERN BOOK ${lit.length} / ${all.length}`, "WICK", "FILAMENT", "1 / 1", "CREATURES", "MOMENTS", "BACK"]));
+    expect(words).toEqual(expect.arrayContaining(["LANTERN BOOK", `${lit.length} / ${all.length}`, "WICK", "FILAMENT", "1 / 1", "CREATURES", "MOMENTS", "BACK"]));
     tap("tab:moments");
     expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", "2 / 18"]));
     expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);
@@ -1057,7 +1082,7 @@ describe("lantern book", () => {
   it("puts two families a row on CREATURES, each shelf names its family, and the faces there leave the FAMILY word out", () => {
     const { s, frame, tap, run, drag } = openBook({ state: MID });
     const shelves = s.box.shelves;
-    expect(shelves.map((sh) => [sh.x, sh.y])).toEqual(s.shelves.map((_, i) => [40 + (i % 2) * 423, 76 + Math.floor(i / 2) * 130]));
+    expect(shelves.map((sh) => [sh.x, sh.y])).toEqual(s.shelves.map((_, i) => [40 + (i % 2) * 423, 88 + Math.floor(i / 2) * 130]));
     // one label column on both tabs and both halves: the cards start at the same x on CREATURES and MOMENTS
     const moments = buildBookLayout([9], 0, [0]).shelves[0];
     // with 4 cards a shelf both chevrons show: the left half's right chevron (view end + 7, 4 px each way) ends 24 px or
@@ -1190,7 +1215,7 @@ describe("lantern book", () => {
 
   it("scrolls nothing with a drag that starts on the top bar, and that drag presses nothing", () => {
     const { s, drag, went } = openBook({ state: MID });
-    const tab = s.controls.find((c) => c.id === "tab:moments").rect;
+    const tab = s.controls.find((c) => c.id === "tab:moments").touch;
     const from = { x: tab.x + tab.width / 2, y: tab.y + tab.height / 2 };
     drag(from, { x: from.x, y: from.y + 30 });
     drag({ x: 300, y: 40 }, { x: 600, y: 40 });

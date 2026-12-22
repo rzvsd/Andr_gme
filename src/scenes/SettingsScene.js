@@ -8,14 +8,10 @@ import * as haptics from "../platform/haptics.js";
 // destructive items on the bottom line. Every tap applies and saves at once; there is no Save button.
 // Dialogs (reset, privacy, about) come from the kit; Back closes an open dialog with its safe answer.
 
-// LEFT-HANDED stays hidden until the maps thread lands T-108 (buildControlLayout(leftHanded) in the match):
-// a visible toggle with no effect would be a dead control.
-export const SHOW_LEFT_HANDED = false;
-
 const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
 
 // Design-px rects of direction 5.2. Rows are 56 tall, 12 apart; the bottom line sits on GRID.bottom.
-export function buildSettingsLayout({ showLeftHanded = SHOW_LEFT_HANDED } = {}) {
+export function buildSettingsLayout() {
   const w = span(6);
   const rowY = (i) => GRID.top + i * (HIT.row + GRID.row);
   const lineY = GRID.bottom - HIT.row;
@@ -25,8 +21,8 @@ export function buildSettingsLayout({ showLeftHanded = SHOW_LEFT_HANDED } = {}) 
     { id: "vibration", text: "VIBRATION", key: "vibration", touch: rect(colX(0), rowY(2), w, HIT.row) },
     { id: "reduce", text: "REDUCE FLASHING", key: "reduceFlashing", touch: rect(colX(6), rowY(0), w, HIT.row) },
     { id: "tutorial", text: "REPLAY TUTORIAL", arrow: true, touch: rect(colX(6), rowY(1), w, HIT.row) },
+    { id: "left", text: "LEFT-HANDED", key: "leftHanded", hands: true, touch: rect(colX(6), rowY(2), w, HIT.row) },
   ];
-  if (showLeftHanded) rows.push({ id: "left", text: "LEFT-HANDED", key: "leftHanded", hands: true, touch: rect(colX(6), rowY(2), w, HIT.row) });
   return {
     back: BACK_RECT,
     title: { x: colX(2), y: (GRID.bandTop + GRID.bandBottom) / 2 },

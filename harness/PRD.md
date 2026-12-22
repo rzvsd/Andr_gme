@@ -273,6 +273,7 @@ must feel made by a studio: calm, ordered, one loud thing.
 | A-90 | The phase panel passes in one round: build and tests, behaviour 4.5 of 5 or more, rubric (no 0, starred items 3, average 2.3 or more), product | panel files in the WP-INT evidence folder | open |
 | A-91 | `npm test` and `npm run build` pass on the integration branch; Locker, Result and the match still work | command output + browser run | open |
 | A-92 | The owner saw the built screens on the phone and approved the PR into `main_2` | owner's words recorded in Decisions | open |
+| A-93 | From Home a player picks a creature by its picture and starts a match in 3 taps; Home, creature screen, Lantern Book and Settings share one kit; the other routes (back, Escape, book, left-handed) work | tests, render rig, browser run, pictures in `harness/evidence/T-98/` | pass (2026-12-22, browser; phone open) |
 
 ## Open questions
 - Phase 8 (default taken): which options Settings holds. Default: sound, music, vibration, left-handed controls, reset progress (with confirm), privacy note, version. The research may change the list; the owner can overrule on the mockups.
