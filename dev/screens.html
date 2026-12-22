@@ -92,6 +92,8 @@
       });
     }
 
+    const wearing = (map, hero) => { const p = allUnlocked(); return { ...p, equipped: { ...p.equipped, map, hero } }; };
+
     // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering) }
     const SCREENS = {
       home: {
@@ -99,6 +101,8 @@
         mid: { fixture: mid, scene: "menu" },
         daily: { fixture: dailyDone, scene: "menu" },
         all: { fixture: allUnlocked, scene: "menu" },
+        depot: { fixture: () => wearing("warehouse", "taper"), scene: "menu" },
+        spire: { fixture: () => wearing("spire", "poff"), scene: "menu" },
       },
       // Rects from DESIGN-DIRECTION.md 5.2 (until T-96 lands buildSettingsLayout()). RESET PROGRESS needs a save
       // that is not fresh. tap() checks that the point hits a control and that a dialog opens.

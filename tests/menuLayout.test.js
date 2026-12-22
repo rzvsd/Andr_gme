@@ -69,13 +69,16 @@ describe("home layout (DESIGN-DIRECTION.md 5.1, option 2)", () => {
     [388, 542, 696].forEach((x, i) => expectRect(`chip ${i}`, b.maps[i].rect, R(x, 228, 144, 56)));
     expectRect("daily", b.daily, R(388, 296, 180, 88));
     expectRect("play", b.play, R(592, 296, 248, 88));
-    expect(b.wordmark).toEqual({ x: 48, y: 38 });
-    expect(b.day).toEqual({ x: 48, y: 62 });
+    expect(b.wordmark).toEqual({ x: 48, y: 40 });
+    expect(b.day).toEqual({ x: 48, y: 66 });
     // 5.1 says rig 226; 180 keeps the whole tallest look under the band (next test).
     expect(b.fighter).toEqual({ x: 206, feetY: 316, rig: 180 });
-    expect(b.road).toEqual({ x: 388, y: 104, width: 452 });
-    expect(b.today).toEqual({ x: 388, y: 140, width: 452 });
-    expect(b.goals).toEqual({ checkX: 395, labelX: 410, rightX: 840, ys: [164, 186, 208] });
+    // the glass panel of harness/design/menu-world.md: the road ends at the picture of the prize, 16 px inside the panel
+    expectRect("info", b.info, R(388, 84, 452, 134));
+    expect(b.road).toEqual({ x: 404, y: 104, width: 372 });
+    expect(b.prize).toEqual({ x: 802, y: 110, r: 22 });
+    expect(b.today).toEqual({ x: 404, y: 146, width: 420 });
+    expect(b.goals).toEqual({ checkX: 411, labelX: 426, rightX: 824, ys: [166, 184, 202] });
   });
 
   it("keeps the touch rules: 56 x 56, 10 apart, inside x 48..840 and y 20..384 (principle 6)", () => {

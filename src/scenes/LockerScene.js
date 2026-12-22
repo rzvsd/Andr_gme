@@ -4,8 +4,9 @@ import { cardProgress, makeCards } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
 import { STILL_BOX, getHeroDef, heroLayer, heroLookId } from "./versus/versusHeroLayer.js";
-import { BACK_RECT, ScreenBase, panel, rect } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, glass, panel, rect } from "../ui/uiKit.js";
 import { YAW } from "../hero/lantern/buildLantern.js";
+import { LEDGE } from "../ui/menuWorld.js";
 import { StillCache } from "../ui/lanternCard.js";
 import { itemName } from "../ui/itemNames.js";
 import { COLORS, GRID, HIT, RADII, TYPE, colX, span } from "../theme/tokens.js";
@@ -205,7 +206,7 @@ export class LockerScene extends ScreenBase {
     const c = (id) => this.byId.get(id);
     this.px = this.transform.scale * (Number(game?.dpr) || 1);
     this.fresh = 1; // new pictures this frame: one, so a new tab does not stop the game loop
-    this.beginScreen(ctx);
+    this.beginScreen(ctx, { stage: LEDGE });
 
     this.backButton(ctx, c("back"));
     this.iconPill(ctx, c("book"), "LANTERN BOOK", cardGlyph);
@@ -232,7 +233,7 @@ export class LockerScene extends ScreenBase {
   // Left: the light, the name of what stands in it, and its rule when it is not open yet.
   drawStage(ctx) {
     const p = this.progress;
-    this.stageLight(ctx, { ...FIGHTER, heroColor: getHeroDef(this.look()).colors.body });
+    this.stageLight(ctx, { ...FIGHTER, heroColor: getHeroDef(this.look()).colors.body, tint: getHeroDef(this.look()).colors.tint });
     const line = (text, y, opts) => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", ...opts });
     const peekCard = this.peek ? glowUpCard(p.equipped.hero) : null;
     const name = this.preview ? itemName(this.tab, this.preview) : peekCard ? peekCard.title : itemName("hero", p.equipped.hero);
@@ -255,7 +256,8 @@ export class LockerScene extends ScreenBase {
     const equipped = worn(p, kind) === id;
     const fresh = unlocked && !equipped && !(FREE[kind] ?? []).includes(id) && !(p.seen ?? []).includes(itemKey(kind, id));
     this.kitPress(ctx, ctl, (r, st) => {
-      panel(ctx, r, { fill: equipped ? COLORS.accentSoft : COLORS.surface2, stroke: equipped ? COLORS.accent : this.preview === id ? COLORS.text : COLORS.line, radius: RADII.control, width: equipped ? 2 : 1 });
+      glass(ctx, r);
+      panel(ctx, r, { fill: equipped ? COLORS.accentSoft : "transparent", stroke: equipped ? COLORS.accent : this.preview === id ? COLORS.text : COLORS.line, radius: RADII.control, width: equipped ? 2 : 1 });
       this.highlight(ctx, r, st.pressed);
       const cx = r.x + r.width / 2;
       this.drawPicture(ctx, r, id, unlocked);

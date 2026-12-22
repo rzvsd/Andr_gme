@@ -4,6 +4,7 @@ Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-22
+- **Menu world (T-99, 2026-12-22):** the owner found PR 7 "too simple, too plain". Every menu screen now stands in the painted world of a map, with glass panels, picture map cards and a richer PLAY. Same branch and PR 7. Open: the owner's look, phone run.
 - **Menu flow (T-98, 2026-12-22):** the Home and Settings redesign (T-90..T-97) is on top of `main_2` with the Lantern Folk; new creature screen with picture tiles and PLAY. Branch `claude/project-thread-vrpcry`, PR into `main_2`. Open: phone run.
 - **Phase 8 (maps, 2026-12-11, swarm):** T-100..T-108 done, A-100..A-106 pass (`harness/evidence/T-108/`); merged into `main_2` as PR 5 on 2026-12-16. Not yet played on a phone.
 - **Current task:** T-56 launch readiness (doing): the Android build on API 36 waits for CI and the owner PC.

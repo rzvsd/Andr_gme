@@ -934,4 +934,12 @@ existing test files only.
 - proves: A-93
 - check: brief `harness/design/menu-flow.md`; `npm test`, build, lint 0, render rig; pictures at 844x390, 891x411, 800x360; a browser run by touch from cold start to a match.
 
+## T-99 Menu world: a painted place behind every menu screen
+- status: done (2026-12-22, `harness/evidence/T-99/report.md`); phone run and the owner's look open
+- depends: T-98
+- owns: `src/ui/menuWorld.js`, `src/ui/uiKit.js`, `src/theme/tokens.js`, `src/scenes/MenuScene.js`, `src/scenes/LockerScene.js`, `src/scenes/GameOverScene.js`, `dev/screens.html`
+- risk: normal
+- proves: A-94
+- check: brief `harness/design/menu-world.md`; `npm test`, build, lint 0, render rig; pictures of the three maps; frame rate against the version before; still with REDUCE FLASHING.
+
 # Phase 8 cutover: PR into `main_2` on the owner's yes

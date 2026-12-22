@@ -26,7 +26,11 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   are at least 10 apart (`HIT.touchGap`), and every touch rect lies at x 48 or more from the box edge
   (inside `GRID.left`..`GRID.right`). `SPACE.noTapX` 40 stays the hard floor. The creature screen and the Lantern
   Book bar follow it too. Match, Pause and Result keep the old rule: 48 px targets with 8 px gaps. One primary button per screen (accent, glow).
-- Colour roles: arena black, structure grey for outlines (match only; the menu screens carry
+- The menu is a place, not a black page (owner, 2026-12-22: "too simple, too plain"). Behind every menu screen stands
+  the painted night world of the map in use (`src/ui/menuWorld.js`): moonlit city, depot with a turning fan, clock
+  tower with the real time. Panels and buttons over it are dark glass (`COLORS.glass`). The world stands still with
+  REDUCE FLASHING. Brief: `harness/design/menu-world.md`.
+- Colour roles: arena black (match), structure grey for outlines (match only; the menu screens carry
   none), one mint accent for the primary action and selection, P1 red always left, P2 blue always right
   (match and Result only), white for impacts. Only bullets, hits and the primary button reach full
   saturation.

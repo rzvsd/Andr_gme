@@ -21,6 +21,8 @@ import {
   textFont, trackingPx, withAlpha,
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
+import { loadProgress } from "../config/progress.js";
+import { menuWorld } from "./menuWorld.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLayer } from "../scenes/versus/versusHeroLayer.js";
 
 export const rect = (x, y, width, height) => ({ x, y, width, height });
@@ -36,6 +38,9 @@ const ROLE = Object.freeze({
   body: { family: FONTS.text, weight: 500, track: 0 },
 });
 const GLOW_BLUR = 28; // design px
+const FAR_LIGHT = Object.freeze({ x: 730, y: 60 }); // on a screen without a creature the big light stands top right
+const KEY_BASE = 6; // design px of the deep base under a primary
+const SHINE = Object.freeze({ everyMs: 5200, ms: 900 });
 export const BACK_RECT = Object.freeze(rect(GRID.left, GRID.bandTop, span(2), HIT.touch));
 
 export function label(ctx, text, x, y, { size = 12, display = false, weight = 600, color = COLORS.text, align = "left", caps = true } = {}) {
@@ -61,6 +66,11 @@ export function panel(ctx, r, { fill = COLORS.surface, stroke = COLORS.line, rad
 }
 
 // Five-point star, the currency of the Star Road.
+// A dark glass panel: words stay readable over the painted world.
+export function glass(ctx, r, { stroke = COLORS.lineStrong, radius = RADII.control, width = 1 } = {}) {
+  panel(ctx, r, { fill: COLORS.glass, stroke, radius, width });
+}
+
 export function star(ctx, cx, cy, r, color = COLORS.accent) {
   ctx.beginPath();
   for (let i = 0; i < 10; i += 1) {
@@ -136,6 +146,7 @@ export class ScreenBase {
     this.resetKitState();
     this.onResize(game?.viewWidth, game?.viewHeight);
     this.reduceFlashing = calm();
+    this.map = loadProgress().equipped.map; // the world behind the screen
     heroLayer.setLightPreset("menu");
   }
 
@@ -328,12 +339,13 @@ export class ScreenBase {
 
   // New screens: the black field and the design box, without the old structure-tinted glow (Home and Settings
   // carry no `structure` colour). Pair with endBox().
-  beginScreen(ctx) {
+  beginScreen(ctx, { map = this.map, stage = null, light = stage ? undefined : FAR_LIGHT, veil = stage ? 0 : 0.55, ahead = false } = {}) {
     this.startFrame(ctx);
     const { scale, offsetX, offsetY } = this.transform;
     ctx.save();
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, this.width, this.height);
+    menuWorld.draw(ctx, { width: this.width, height: this.height, transform: this.transform, dpr: this.dpr, map, now: nowMs(), quiet: calm(), stage, light, veil, ahead });
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
   }
@@ -674,18 +686,23 @@ export class ScreenBase {
     this.kitPress(ctx, c, (r, st) => {
       const glow = this.glowSprite(r.width, r.height);
       ctx.drawImage(glow.canvas, r.x - glow.pad, r.y - glow.pad, r.width + glow.pad * 2, r.height + glow.pad * 2);
-      panel(ctx, r, { fill: COLORS.accent, stroke: null, radius: RADII.control });
-      // 4 px accentBase base: a darker band inside the bottom of the rounded rect (as the approved mockup).
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
-      ctx.clip();
-      ctx.fillStyle = COLORS.accentBase;
-      ctx.fillRect(r.x, r.y + r.height - 4, r.width, 4);
-      ctx.restore();
+      // A thick key: a deep base, and a face with light from above that goes down with the press.
+      panel(ctx, r, { fill: COLORS.accentDeep, stroke: null, radius: RADII.control });
+      const face = rect(r.x, r.y, r.width, r.height - KEY_BASE);
+      panel(ctx, face, {
+        fill: this.cached(`face:${r.y},${r.height}`, () => {
+          const g = ctx.createLinearGradient(0, face.y, 0, face.y + face.height);
+          g.addColorStop(0, COLORS.accentTop);
+          g.addColorStop(0.35, COLORS.accent);
+          g.addColorStop(1, COLORS.accent);
+          return g;
+        }),
+        stroke: null, radius: RADII.control,
+      });
+      if (hero && !calm()) this.shine(ctx, face);
       this.highlight(ctx, r, st.pressed);
       const cx = r.x + r.width / 2;
-      const cy = r.y + r.height / 2;
+      const cy = r.y + (r.height - KEY_BASE) / 2;
       const main = { size: hero ? TYPE.d1 : TYPE.d2, role: "display", color: COLORS.accentInk };
       if (this.copiedLabel(ctx, c, cx, cy, { ...main, kind: "primary" })) return;
       this.kitLabel(ctx, text, cx, sub ? cy - (hero ? 10 : 8) : cy, { ...main, align: "center", kind: "primary", owner: r });
@@ -694,6 +711,27 @@ export class ScreenBase {
   }
 
   // 2 Secondary: surface2, 1 px lineStrong, t1 caps label. 3 Outline: the same without fill, destructive only.
+  // A band of light crosses the face now and then: the eye finds the main button.
+  shine(ctx, r) {
+    const t = (nowMs() % SHINE.everyMs) / SHINE.ms;
+    if (t >= 1) return;
+    const x = r.x - 60 + (r.width + 120) * EASE.inOutCubic(t);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
+    ctx.clip();
+    ctx.globalAlpha *= 0.45;
+    ctx.fillStyle = COLORS.impact;
+    ctx.beginPath();
+    ctx.moveTo(x, r.y);
+    ctx.lineTo(x + 26, r.y);
+    ctx.lineTo(x - 4, r.y + r.height);
+    ctx.lineTo(x - 30, r.y + r.height);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   secondary(ctx, c, text, { sub = "" } = {}) {
     this.plainButton(ctx, c, text, sub, COLORS.surface2, "secondary");
   }
@@ -704,7 +742,7 @@ export class ScreenBase {
 
   plainButton(ctx, c, text, sub, fill, kind) {
     this.kitPress(ctx, c, (r, st) => {
-      if (fill) panel(ctx, r, { fill, stroke: COLORS.lineStrong, radius: RADII.control });
+      if (fill) glass(ctx, r);
       else {
         ctx.beginPath();
         ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
@@ -727,7 +765,7 @@ export class ScreenBase {
     const t = c.touch;
     const visual = c.visual ?? rect(t.x, t.y + (t.height - HIT.min) / 2, t.width, HIT.min);
     this.kitPress(ctx, { ...c, visual, radius: visual.height / 2 }, (r, st) => {
-      panel(ctx, r, { fill: COLORS.surface2, stroke: COLORS.lineStrong, radius: r.height / 2 });
+      glass(ctx, r, { radius: r.height / 2 });
       this.highlight(ctx, r, st.pressed, r.height / 2);
       const color = c.disabled ? COLORS.dim : COLORS.text;
       const w = 20 + 8 + this.measureLabel(ctx, text);
@@ -747,15 +785,16 @@ export class ScreenBase {
 
   // 5 Chip: rest surface2 + line, label t2 muted; selected accentSoft + 2 px accent, label text (150 ms outQuad);
   // locked (c.locked): name on top, lock + "AT n" + star below, all muted, rest fill.
-  chip(ctx, c, text, { selected = false, lockAt = null } = {}) {
+  chip(ctx, c, text, { selected = false, lockAt = null, picture = null } = {}) {
     const p = this.changeProgress(`chip:${c.id}`, Boolean(selected), MOTION.fadeMs, EASE.outQuad);
     const on = selected ? p : 1 - p;
     this.kitPress(ctx, c, (r, st) => {
-      panel(ctx, r, { fill: COLORS.surface2, stroke: st.lockFlash ? COLORS.lineStrong : COLORS.line, radius: RADII.control });
+      glass(ctx, r, { stroke: st.lockFlash ? COLORS.text : COLORS.line });
+      if (picture) this.picture(ctx, r, picture, c.locked ? 0.3 : 0.6 + 0.4 * on);
       if (on > 0) {
         ctx.save();
         ctx.globalAlpha *= on;
-        panel(ctx, r, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
+        panel(ctx, r, { fill: picture ? "transparent" : COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
         ctx.restore();
       }
       this.highlight(ctx, r, st.pressed);
@@ -766,13 +805,25 @@ export class ScreenBase {
         this.kitLine(ctx, segs, cx, r.y + 38, { align: "center", color: COLORS.muted, owner: r, kind: "chip" });
         return;
       }
-      const color = c.disabled ? COLORS.dim : on >= 0.5 ? COLORS.text : COLORS.muted;
-      this.kitLabel(ctx, text, cx, r.y + r.height / 2, { color, align: "center", kind: "chip", owner: r });
+      const color = c.disabled ? COLORS.dim : on >= 0.5 || picture ? COLORS.text : COLORS.muted;
+      this.kitLabel(ctx, text, cx, picture ? r.y + r.height - 13 : r.y + r.height / 2, { color, align: "center", kind: "chip", owner: r });
     });
   }
 
   // 6 Toggle: track 104x36 at (x, y); OFF left, ON right; the active half carries the pill (150 ms inOutCubic, at
   // once with REDUCE FLASHING). Disabled: the pill is surface3 on either half, so no accent.
+  // A picture that fills a control, with a dark foot so a label on it stays readable.
+  picture(ctx, r, image, alpha = 1) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2, RADII.control - 1);
+    ctx.clip();
+    ctx.globalAlpha *= alpha;
+    ctx.drawImage(image, r.x, r.y, r.width, r.height);
+    ctx.restore();
+    panel(ctx, rect(r.x + 1, r.y + r.height - 25, r.width - 2, 24), { fill: COLORS.glass, stroke: null, radius: [0, 0, RADII.control - 1, RADII.control - 1] });
+  }
+
   toggle(ctx, x, y, on, { id = `toggle@${x},${y}`, disabled = false } = {}) {
     const p = this.changeProgress(`toggle:${id}`, Boolean(on), MOTION.fadeMs, EASE.inOutCubic, { calmCut: true });
     const pos = on ? p : 1 - p; // 0 = OFF half, 1 = ON half
@@ -791,7 +842,7 @@ export class ScreenBase {
   // arrow (arrow: true) right-aligned at x+w-16; hands: the LEFT-HANDED diagram before the toggle.
   row(ctx, c, text, { on = null, arrow = false, hands = false } = {}) {
     this.kitPress(ctx, c, (r, st) => {
-      panel(ctx, r, { fill: COLORS.surface, stroke: COLORS.line, radius: RADII.control });
+      glass(ctx, r, { stroke: COLORS.line });
       this.highlight(ctx, r, st.pressed);
       const cy = r.y + r.height / 2;
       const color = c.disabled ? COLORS.dim : COLORS.text;
@@ -833,7 +884,7 @@ export class ScreenBase {
     this.kitPress(ctx, c, (r, st) => {
       // Locked tap with REDUCE FLASHING: section 4 says the stroke turns lineStrong, but the tile already rests on
       // lineStrong, so that would show nothing. The flash steps one level up to `text` (deliberate deviation).
-      panel(ctx, r, { fill: COLORS.surface2, stroke: st.lockFlash ? COLORS.text : COLORS.lineStrong, radius: RADII.control });
+      glass(ctx, r, { stroke: st.lockFlash ? COLORS.text : COLORS.lineStrong });
       this.highlight(ctx, r, st.pressed);
       paint(r, st);
     });
@@ -841,35 +892,20 @@ export class ScreenBase {
 
   // 13a Stage light: spotlight cone from the band (y 76) to the feet and a grey floor glow. The rig itself is drawn by
   // renderHeroes() after endBox(); without WebGL a disc in heroColor stands in.
-  stageLight(ctx, { x, feetY, rig, heroColor = COLORS.muted }) {
-    const top = GRID.bandBottom;
-    const cone = this.cached(`cone:${x},${feetY},${rig}`, () => {
-      const g = ctx.createLinearGradient(0, top, 0, feetY);
-      g.addColorStop(0, "transparent");
-      g.addColorStop(1, COLORS.floorGlow);
-      return g;
-    });
-    ctx.fillStyle = cone;
-    ctx.beginPath();
-    ctx.moveTo(x - 22, top);
-    ctx.lineTo(x + 22, top);
-    ctx.lineTo(x + rig * 0.5, feetY);
-    ctx.lineTo(x - rig * 0.5, feetY);
-    ctx.closePath();
-    ctx.fill();
-    const floor = this.cached(`floor:${x},${feetY},${rig}`, () => {
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g.addColorStop(0, COLORS.floorGlow);
-      g.addColorStop(1, "transparent");
-      return g;
-    });
+  // The creature is a lantern: a soft light of its own family behind it, breathing slowly.
+  stageLight(ctx, { x, feetY, rig, heroColor = COLORS.muted, tint = COLORS.text }) {
+    const y = feetY - rig * 0.5;
+    const r = rig * 0.95;
     ctx.save();
-    ctx.translate(x, feetY);
-    ctx.scale(rig * 0.6, 14);
-    ctx.fillStyle = floor;
-    ctx.beginPath();
-    ctx.arc(0, 0, 1, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha *= calm() ? 0.8 : 0.8 + 0.2 * Math.sin(nowMs() / 900);
+    ctx.fillStyle = this.cached(`aura:${x},${y},${tint}`, () => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, withAlpha(tint, 0.4));
+      g.addColorStop(0.5, withAlpha(tint, 0.14));
+      g.addColorStop(1, withAlpha(tint, 0));
+      return g;
+    });
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
     ctx.restore();
     if (!heroLayer.isAvailable()) {
       ctx.beginPath();
@@ -881,10 +917,10 @@ export class ScreenBase {
 
   // 13 Fighter stage: the stage light and the plate (name d2, a t2 muted line under it, an arrow, the new-item dot).
   // The whole stage is c.touch; the plate shows the press.
-  fighterStage(ctx, c, { name, sub, plate, fighter, heroColor, dot = false }) {
-    this.stageLight(ctx, { ...fighter, heroColor });
+  fighterStage(ctx, c, { name, sub, plate, fighter, heroColor, tint, dot = false }) {
+    this.stageLight(ctx, { ...fighter, heroColor, tint });
     this.kitPress(ctx, { ...c, visual: plate }, (r, st) => {
-      panel(ctx, r, { fill: COLORS.surface2, stroke: COLORS.lineStrong, radius: RADII.control });
+      glass(ctx, r);
       this.highlight(ctx, r, st.pressed);
       this.kitLabel(ctx, name, r.x + 16, r.y + 20, { size: TYPE.d2, role: "display", kind: "plate", owner: r });
       this.kitLabel(ctx, sub, r.x + 16, r.y + 42, { color: COLORS.muted, kind: "plate", owner: r });

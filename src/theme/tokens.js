@@ -26,7 +26,9 @@ export const COLORS = Object.freeze({
   scrim: "rgba(5, 6, 10, 0.82)", // behind a dialog
   floorGlow: "rgba(255, 255, 255, 0.06)", // stage floor glow, never accent
   accentSoft: "rgba(94, 240, 184, 0.12)", // selected chip fill, ON pill fill
-  accentBase: "rgba(6, 17, 13, 0.30)", // 4 px base under a primary
+  accentTop: "#a9ffdd", // top of a primary: light from above
+  accentDeep: "#1fae7c", // the thick base under a primary
+  glass: "rgba(9, 11, 26, 0.72)", // every panel and button over the painted world (src/ui/menuWorld.js)
 });
 
 // Index 0 = P1, index 1 = P2.

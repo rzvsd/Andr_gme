@@ -96,7 +96,6 @@ describe("design tokens", () => {
       scrim: "rgba(5, 6, 10, 0.82)",
       floorGlow: "rgba(255, 255, 255, 0.06)",
       accentSoft: "rgba(94, 240, 184, 0.12)",
-      accentBase: "rgba(6, 17, 13, 0.30)",
     });
     expect(HIT).toMatchObject({ touch: 56, touchGap: 10, row: 56, hero: 88 });
     expect(MOTION).toMatchObject({ baseMs: 250, slowMs: 400, holdMs: 2000, risePx: 8 });

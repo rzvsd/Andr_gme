@@ -9,6 +9,11 @@ Mockups: `harness/evidence/T-90/` (PNG at 844x390, 891x411 and 800x360, rendered
 built by `render-mockups.mjs`). Option 2 and Settings PNGs are v1.0. Option 1 PNGs are the v0.1 renders (reference only).
 Grid overlays: `harness/evidence/T-91/grid-*.png`. Accent measure: `harness/evidence/T-91/accent-share.{py,txt}`.
 
+**Version 1.3 (2026-12-22, T-99):** the owner found the menu "too simple, too plain". `harness/design/menu-world.md` now
+wins over this file on the background, panels, logo, map chips, Star Road and PLAY. "Black, one light" (section 1), the
+black field and "the background never animates" no longer hold for the menu. PLAY first, one filled mint button per
+screen, the grid, touch sizes and text limits stay.
+
 Units. "Design px" = px in the 891x411 box. "Real px" = CSS px on the screen after `designBoxTransform()`.
 Box scale: 1.000 at 891x411, 0.947 at 844x390, 0.876 at 800x360. These are the three check sizes.
 800x360 is the smallest supported viewport (2.2).

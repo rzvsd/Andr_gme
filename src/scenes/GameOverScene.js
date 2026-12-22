@@ -2,7 +2,7 @@ import { BOT_RANKS, GOALS, dailyFor, dayKey, equip, isUnlocked, loadProgress, ro
 import { CARDS, ROAD_CARDS, cardDef, cardProgress } from "../hero/lantern/cards.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { cardRect, cardRig, cardStills, drawCard, isCardLit } from "../ui/lanternCard.js";
-import { ScreenBase, label, panel, rect, star } from "../ui/uiKit.js";
+import { ScreenBase, label, glass, panel, rect, star } from "../ui/uiKit.js";
 import { getHeroDef } from "./versus/versusHeroLayer.js";
 import { getSettings } from "../config/settings.js";
 import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
@@ -17,6 +17,9 @@ import { COLORS, EASE, MOTION, RADII, SPACE, STAR_R, TYPE } from "../theme/token
 // out of its card to the player's fighter; it is the "guest" below.
 
 const FEET_Y = 292;
+const STAGE = Object.freeze({ y: FEET_Y, right: 292 }); // the ledge
+const ALONE_LIGHT = Object.freeze({ x: 150, y: 180 }); // the big light of the world stands behind the fighters
+const PAIR_LIGHT = Object.freeze({ x: 163, y: 180 });
 const ALONE = { x: 150, rig: 150 };
 const PAIR = { x: 104, guestX: 222, rig: 128 }; // the player's fighter and the guest
 const OFF_STAGE_X = -400; // a guest whose rig is made before it shows stands here, out of the view
@@ -304,10 +307,10 @@ export class GameOverScene extends ScreenBase {
     const { won } = this;
     const stats = this.result?.stats ?? {};
     const c = (id) => this.controls.find((x) => x.id === id);
-    this.beginBox(ctx);
+    const stage = this.guest ? PAIR : ALONE;
+    this.beginScreen(ctx, { map: this.result?.map, stage: STAGE, light: this.guest ? PAIR_LIGHT : ALONE_LIGHT, veil: won ? 0.15 : 0.45 });
 
     // Left: your fighter, lit on a win, dimmed on a loss.
-    const stage = this.guest ? PAIR : ALONE;
     this.spotlight(ctx, stage.x, FEET_Y, stage.rig, won ? COLORS.p1 : COLORS.dim, won ? 0.18 : 0.08);
 
     // Title and score.
@@ -321,6 +324,8 @@ export class GameOverScene extends ScreenBase {
     this.kitLabel(ctx, head, box.score.x + scoreW + 16, box.score.y, { color: COLORS.muted });
 
     if (s) {
+      const y = box.roadLine ? box.roadLine.y - 2 : box.nextLine.y - 11;
+      glass(ctx, rect(box.stars.x - 8, y, box.stars.width + 16, box.nextLine.y + 10 - y), { stroke: null }); // behind the free lines
       this.drawStars(ctx, box.stars, s);
       if (box.road) this.drawRoad(ctx, box.road, s);
       else this.drawRoadLine(ctx, box.roadLine, s);
@@ -442,7 +447,7 @@ export class GameOverScene extends ScreenBase {
   drawStars(ctx, r, s) {
     const quiet = Boolean(getSettings().reduceFlashing);
     const fade = (step) => (quiet || this.seen ? 1 : EASE.outQuad((this.ms - MOTION.fadeMs * step) / MOTION.baseMs));
-    panel(ctx, r);
+    glass(ctx, r, { stroke: COLORS.line, radius: RADII.panel });
     const x = r.x + ROWS.inset;
     this.kitLabel(ctx, "STARS", x, r.y + ROWS.head, { color: COLORS.muted, owner: r });
     const rows = starRows(s.breakdown);
@@ -497,7 +502,7 @@ export class GameOverScene extends ScreenBase {
 
   drawRoad(ctx, r, s) {
     const { quiet, stars, road, fraction, fresh } = this.roadNow(s);
-    panel(ctx, r);
+    glass(ctx, r, { stroke: COLORS.line, radius: RADII.panel });
     const x = r.x + ROWS.inset;
     this.kitLabel(ctx, "STAR ROAD", x, r.y + ROWS.head, { color: COLORS.muted, owner: r });
     const count = [{ glyph: "star", r: STAR_R.count, color: COLORS.accent }, { text: String(stars), size: TYPE.t1, role: "display" }];
