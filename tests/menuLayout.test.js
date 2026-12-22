@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildMenuLayout } from "../src/scenes/MenuScene.js";
 import { LockerScene, PAINT_RING, buildLockerLayout, itemsOf } from "../src/scenes/LockerScene.js";
+import { BOOK_TABS, LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
 import { CARD_START_MS, GameOverScene, buildResultLayout, cardMoment, cardTimes, nextCardLine } from "../src/scenes/GameOverScene.js";
 import { createProgress, loadProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { PALETTES } from "../src/hero/cosmetics.js";
@@ -14,7 +15,7 @@ import { CARD_COLORS, COLORS, DESIGN_BOX, HIT, KIN, SPACE, TYPE } from "../src/t
 import { CARDS, CARD_PROPS, cardDef, cardsEarned } from "../src/hero/lantern/cards.js";
 import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
 import {
-  DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, PROPS, StillCache, buildProp, cardPath, cardRect, cardRig, cardStills, drawCard,
+  DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, PROPS, StillCache, buildProp, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit,
 } from "../src/ui/lanternCard.js";
 import * as THREE from "three";
 
@@ -58,7 +59,7 @@ describe("locker layout", () => {
   it.each(["hero", "hat", "palette"])("keeps the %s tab to the touch rules", (kind) => {
     const b = buildLockerLayout(kind);
     expect(b.pager).toBe(null);
-    checkTargets([["back", b.back], ["done", b.done], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
+    checkTargets([["back", b.back], ["done", b.done], ["book", b.book], ["glow", b.glow], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
   });
 
   it("puts 30 creatures on 3 pages, each with the touch rules", () => {
@@ -193,6 +194,27 @@ describe("locker", () => {
     for (const c of ROSTER.filter((x) => !x.ready)) expect(loadProgress().seen, c.id).not.toContain(`hero:${c.id}`);
     s.onEnter({ viewWidth: 891, viewHeight: 411 });
     expect(texts()).not.toContain("NEW");
+  });
+
+  it("opens the Lantern Book from the button beside the HEROES tab, clear of the glow-up switch", () => {
+    const { s, texts, tap } = openLocker();
+    const went = [];
+    s.game.switchScene = (name, payload) => went.push([name, payload]);
+    expect(texts()).toContain("LANTERN BOOK");
+    const { book, glow, tabs } = s.box;
+    expect([book.x + book.width + 8 <= tabs[0].rect.x, book.y, book.height]).toEqual([true, tabs[0].rect.y, 48]);
+    expect(book.y + book.height <= glow.y || book.x + book.width <= glow.x).toBe(true);
+    tap("book");
+    expect(went).toEqual([["book", { back: { scene: "locker", payload: { tab: "hero", page: 0 } } }]]);
+    // BACK from the book opens the Locker on the tab and page it was left on
+    tap("tab:hat");
+    if (s.box.pager) tap("next");
+    const left = [s.tab, s.page];
+    tap("book");
+    s.onEnter(s.game, { payload: went.at(-1)[1].back.payload });
+    expect([s.tab, s.page]).toEqual(left);
+    s.onEnter(s.game, { payload: { tab: "nope", page: 99 } });
+    expect([s.tab, s.page]).toEqual(["hero", 0]);
   });
 
   it("puts a cap and a paint on any creature", () => {
@@ -459,7 +481,7 @@ describe("result card moment", () => {
     back.run(20);
     expect(back.texts()).toEqual(expect.arrayContaining(["PLAY IT", "FIZZ"]));
     expect(back.texts()).not.toContain("NEW");
-    expect(back.actors[1]).toMatchObject({ x: 222, win: true });
+    expect(back.actors[1]).toMatchObject({ x: 222, win: false }); // back from the book: the win is not played again
   });
 
   it("opens the book from +N, and without a book shows the next small cards", () => {
@@ -795,5 +817,271 @@ describe("lantern card", () => {
     big.clear();
     expect([big.map.size, big.bytes]).toEqual([0, 0]);
     expect(closed).toHaveLength(41);
+  });
+});
+
+// A Lantern Book without a browser. `frame` draws one frame: its texts with their px and box, and the pictures it drew.
+// `drag` moves one finger through the real pointer path, in design px; `run` steps the clock in ticks of 1/60 s.
+function openBook({ state = {}, payload, width = 891, height = 411, refuse = false, roster } = {}) {
+  const store = new Map();
+  const full = { on: false };
+  vi.stubGlobal("localStorage", {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => { if (full.on) throw new Error("full"); store.set(k, v); },
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  saveProgress({ ...createProgress(), ...state });
+  full.on = refuse;
+  const went = [];
+  const game = { viewWidth: width, viewHeight: height, dpr: 2, switchScene: (name, p) => (went.push([name, p]), true) };
+  const s = roster ? new LanternBookScene(roster) : new LanternBookScene();
+  s.onEnter(game, { payload });
+  const actors = [];
+  s.renderHeroes = (_g, rig, list) => { actors.splice(0, actors.length, ...list.map((a) => ({ ...a, rig }))); };
+  const gradient = { addColorStop() {} };
+  const frame = () => {
+    const texts = [];
+    const images = [];
+    const own = {
+      globalAlpha: 1, letterSpacing: "0px", font: "600 11px x", createRadialGradient: () => gradient, createLinearGradient: () => gradient,
+      measureText: (t) => ({ width: t.length * (parseInt(own.font.split(" ")[1], 10) * 0.62 + parseFloat(own.letterSpacing)) }),
+      fillText: (text, x, y) => texts.push({ text, x, y, px: parseInt(own.font.split(" ")[1], 10), align: own.textAlign, width: own.measureText(text).width }),
+      drawImage: (image, x, y, w, h) => images.push({ image, x, y, w, h }),
+    };
+    s.render(new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) }), 1, game);
+    return { texts, words: texts.map((t) => t.text), images };
+  };
+  const view = (p) => ({ id: 1, x: s.transform.offsetX + p.x * s.transform.scale, y: s.transform.offsetY + p.y * s.transform.scale });
+  const drag = (from, to, steps = 4) => {
+    s.handlePointerDown(view(from));
+    for (let i = 1; i <= steps; i += 1) s.handlePointerMove(view({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }));
+    s.handlePointerUp(view(to), game);
+  };
+  const tap = (id) => {
+    const r = s.controls.find((c) => c.id === id).rect;
+    drag({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: r.x + r.width / 2, y: r.y + r.height / 2 }, 0);
+  };
+  const run = (ms) => { for (let i = 0; i < Math.round((ms * 60) / 1000); i += 1) s.update(1 / 60); };
+  const outside = () => drag({ x: 80, y: 300 }, { x: 80, y: 300 }, 0); // a tap beside the open card
+  return { s, went, actors, frame, drag, tap, run, outside, full };
+}
+const cardTargets = (box) => box.shelves.flatMap((sh, i) => sh.cards.filter((c) => c.hit).map((c) => [`shelf ${i} card ${c.index}`, c.hit]));
+const MID = { stars: 45, wins: 4, heroWins: { bonkle: 3, fizz: 1 }, bestRank: 1, dailyPlays: 2, met: ["poff"], mapMatches: { tower: 6 } };
+MID.cards = cardsEarned({ ...createProgress(), ...MID });
+
+describe("lantern book", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    cardStills.clear();
+  });
+
+  it.each([[891, 411], [844, 390]])("keeps the top bar, every shelf and the open card to the touch rules at %i x %i", (width, height) => {
+    const { s, frame, tap } = openBook({ state: FULL, width, height });
+    for (const [tab] of BOOK_TABS) {
+      tap(`tab:${tab}`);
+      const counts = s.shelves.map((sh) => sh.cards.length);
+      for (const scrollY of [0, 37, 130, 1000]) {
+        for (const sx of [0, 55, 300]) {
+          const b = buildBookLayout(counts, Math.min(scrollY, Math.max(0, counts.length * 130 - 326)), counts.map(() => sx));
+          checkTargets([["back", b.back], ...b.tabs.map((t) => [t.id, t.rect]), ...cardTargets(b)]);
+        }
+      }
+      expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(7, s.shelves[0].cards.length)); // a whole shelf at the start
+    }
+    tap("tab:creatures");
+    tap("card:creature.lug");
+    const b = s.box;
+    checkTargets([["back", b.back], ["use", b.use], ["open card", b.detail]]);
+    expect([b.detail.height >= 300, b.detail.x + b.detail.width / 2, b.detail.y + b.detail.height / 2]).toEqual([true, 445.5, 205.5]);
+    expect(frame().words.filter((w) => w.startsWith("LANTERN BOOK") || w === "CREATURES")).toEqual([]); // not under the open card
+    // the title is on the type scale, after BACK and in line with the cards, and ends 8 px or more before the tabs
+    tap("back");
+    const title = frame().texts.find((t) => t.text.startsWith("LANTERN BOOK"));
+    expect([title.px, title.align ?? "left", title.x]).toEqual([TYPE.d2, "left", 160]);
+    expect(title.x).toBeGreaterThanOrEqual(b.back.x + b.back.width + 8);
+    expect(title.x + title.width).toBeLessThanOrEqual(b.tabs[0].rect.x - 8);
+  });
+
+  it("puts one shelf per family in the order of the direction doc and the other cards on shelves by kind, each card once", () => {
+    const { s, frame, tap } = openBook({ state: MID });
+    const kins = Object.keys(KIN).filter((kin) => ROSTER.some((c) => c.kin === kin));
+    expect(s.shelfLists.creatures.map((sh) => sh.name)).toEqual(kins.map((k) => k.toUpperCase()));
+    expect(s.shelfLists.moments.map((sh) => sh.name)).toEqual(["MOMENTS", "ROAD", "DAILY", "SECRETS"]);
+    const all = [...s.shelfLists.creatures, ...s.shelfLists.moments].flatMap((sh) => sh.cards.map((c) => c.id));
+    expect(all.sort()).toEqual(CARDS.filter((c) => c.ready).map((c) => c.id).sort());
+    const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
+    expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["bonkle", "fizz", "lug", "taper"]);
+    const words = frame().words;
+    expect(words).toEqual(expect.arrayContaining([`LANTERN BOOK ${lit.length} / ${all.length}`, "WICK", "FILAMENT", "1 / 1", "CREATURES", "MOMENTS", "BACK"]));
+    tap("tab:moments");
+    expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", "2 / 18"]));
+    expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);
+    const later = new LanternBookScene(ROSTER.map((c) => (c.id === "glint" ? { ...c, ready: false } : c)));
+    const ids = Object.values(later.shelfLists).flatMap((list) => list.flatMap((sh) => sh.cards.map((c) => c.id)));
+    expect(ids.filter((id) => id.endsWith("glint"))).toEqual([]);
+  });
+
+  it("scrolls a shelf sideways with a snap per card and the shelves up and down, and a drag opens no card", () => {
+    const { s, drag, run, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const y = s.box.shelves[0].y + 50;
+    drag({ x: 600, y }, { x: 420, y });
+    expect([s.scrollX[0], s.opened]).toEqual([180, null]);
+    run(500);
+    expect(s.scrollX[0]).toBe(200);
+    expect(s.box.shelves[0].cards.filter((c) => c.hit && c.hit.width === GRID_CARD_W).map((c) => c.index)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    drag({ x: 700, y }, { x: 100, y: y + 6 }, 10);
+    drag({ x: 700, y }, { x: 100, y }, 10);
+    run(500);
+    const last = s.shelves[0].cards.length - 1;
+    expect(s.box.shelves[0].cards.at(-1)).toMatchObject({ index: last, rect: { x: 160 + 6 * 100 } }); // the last card at the right end
+    drag({ x: 500, y: 320 }, { x: 510, y: 100 });
+    expect(s.scrollY).toBeGreaterThan(0);
+    drag({ x: 500, y: 100 }, { x: 500, y: 0 });
+    drag({ x: 500, y: 300 }, { x: 500, y: 0 });
+    const shelves = s.box.shelves;
+    expect(shelves.at(-1).y + GRID_CARD_W * (4 / 3)).toBeCloseTo(389, 6); // the last shelf ends at the bottom inset
+    expect(s.opened).toBe(null);
+  });
+
+  it("opens a card with a tap, turns it in 300 ms and draws one live creature on its detail side only", () => {
+    vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
+    vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
+    const { s, frame, actors, run, tap, outside } = openBook({ state: MID });
+    tap("card:creature.bonkle");
+    frame();
+    expect(actors).toEqual([expect.objectContaining({ slot: "book-card", heroId: "bonkle", x: -400, win: false })]); // made while it turns
+    run(150);
+    expect(s.opened.turn).toBeCloseTo(0.5, 6);
+    run(150);
+    expect(s.opened.turn).toBe(1);
+    const { words, images } = frame();
+    expect(words).toEqual(expect.arrayContaining(["LIKES: thunderstorms", "ON"])); // Bonkle is in use
+    const rig = cardRig(new Proxy({ measureText: (t) => ({ width: t.length * 7 }) }, { get: (o, k) => o[k] ?? (() => {}) }), cardDef("creature.bonkle"), loadProgress(), s.box.detail);
+    expect(actors).toEqual([expect.objectContaining({ heroId: "bonkle", x: rig.x, win: true })]);
+    expect(images.every((im) => im.w < 100)).toBe(true); // the open card shows the live creature, not a still
+    tap("open");
+    run(300);
+    frame();
+    expect([s.opened.turn, actors]).toEqual([0, []]); // on its front again: no creature off the stage
+    outside();
+    frame();
+    expect([s.opened, actors]).toEqual([null, []]);
+    vi.unstubAllGlobals();
+    const fresh = openBook({ state: { stars: 12 } });
+    fresh.tap("card:creature.taper"); // not lit: no creature, no USE
+    fresh.run(400);
+    expect(fresh.frame().words).toEqual(expect.arrayContaining(["LIGHT IT UP: REACH 40 STARS", "12 / 40"]));
+    expect([fresh.actors, fresh.s.controls.some((c) => c.id === "use")]).toEqual([[], false]);
+  });
+
+  it("puts a lit creature in use with USE, and says NOT SAVED when the phone refuses", () => {
+    const { frame, tap, run } = openBook({ state: MID });
+    tap("card:creature.lug");
+    run(400);
+    expect(frame().words).toContain("USE");
+    tap("use");
+    expect(loadProgress().equipped.hero).toBe("lug");
+    expect(frame().words).toContain("ON");
+    vi.unstubAllGlobals();
+    const refused = openBook({ state: MID, refuse: true });
+    refused.tap("card:creature.lug");
+    refused.tap("use");
+    expect(refused.frame().words).toContain("NOT SAVED ON THIS PHONE");
+    refused.outside();
+    refused.tap("card:creature.bonkle"); // another card starts with no warning
+    expect(refused.frame().words).not.toContain("NOT SAVED ON THIS PHONE");
+  });
+
+  it("with reduceFlashing shows the detail side at once, with no turn", () => {
+    const { s, run, tap } = openBook({ state: MID });
+    s.reduceFlashing = true;
+    tap("card:creature.lug");
+    run(1000 / 60);
+    expect(s.opened.turn).toBe(1);
+    tap("open");
+    run(1000 / 60);
+    expect(s.opened.turn).toBe(0);
+  });
+
+  it("scrolls nothing with a drag that starts on the top bar, and that drag presses nothing", () => {
+    const { s, drag, went } = openBook({ state: MID });
+    const tab = s.controls.find((c) => c.id === "tab:moments").rect;
+    const from = { x: tab.x + tab.width / 2, y: tab.y + tab.height / 2 };
+    drag(from, { x: from.x, y: from.y + 30 });
+    drag({ x: 300, y: 40 }, { x: 600, y: 40 });
+    expect([s.scrollY, s.scrollX.every((x) => x === 0), s.tab, went]).toEqual([0, true, "creatures", []]);
+  });
+
+  it("opens at the card it is given, and BACK closes the card, then goes back where the book came from", () => {
+    const back = { scene: "game_over", payload: { seen: true } };
+    const { s, went, tap } = openBook({ state: MID, payload: { card: "secret.spire.all", back } });
+    expect([s.tab, s.opened.card.id]).toEqual(["moments", "secret.spire.all"]);
+    const i = s.shelves.findIndex((sh) => sh.cards.some((c) => c.id === "secret.spire.all"));
+    const shown = s.box.shelves[i].cards.find((c) => s.shelves[i].cards[c.index].id === "secret.spire.all");
+    expect([shown.hit.width, shown.hit.height]).toEqual([shown.rect.width, expect.closeTo(shown.rect.height, 6)]); // all of it shows
+    tap("back");
+    expect([s.opened, went]).toEqual([null, []]);
+    tap("back");
+    expect(went).toEqual([["game_over", { seen: true }]]);
+    const plain = openBook({ payload: { card: "creature.taper" } });
+    expect([plain.s.tab, plain.s.opened.card.id]).toEqual(["creatures", "creature.taper"]);
+    const none = openBook();
+    expect([none.s.tab, none.s.opened]).toEqual(["creatures", null]);
+    none.tap("back");
+    expect(none.went).toEqual([["menu", undefined]]);
+  });
+
+  it("draws one picture per card that shows, makes one new picture a frame, and keeps 24 different ones at most", () => {
+    vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
+    const made = vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
+    for (const state of [{}, MID, FULL]) {
+      cardStills.clear();
+      const { s, frame, tap, run, outside } = openBook({ state });
+      for (const [tab] of BOOK_TABS) {
+        tap(`tab:${tab}`);
+        let images = [];
+        for (let i = 0; i < 30; i += 1) {
+          const before = made.mock.calls.length;
+          images = frame().images;
+          expect(made.mock.calls.length - before).toBeLessThanOrEqual(1);
+        }
+        const shown = s.box.shelves.reduce((n, sh) => n + sh.cards.length, 0);
+        expect([images.length, s.quads]).toEqual([shown, shown]);
+        tap(s.controls.find((c) => c.id.startsWith("card:")).id);
+        run(400);
+        for (let i = 0; i < 3; i += 1) images = frame().images;
+        expect(images.length).toBe(shown + (s.opened.card.kind === "creature" && isCardLit(loadProgress(), s.opened.card) ? 0 : 1));
+        outside();
+      }
+      s.onExit();
+      expect(cardStills.map.size).toBe(0);
+    }
+    // a page with more than 24 different pictures: the 25th card draws its glass empty
+    const { s } = openBook();
+    Object.assign(s, { px: 1, look: "bonkle", frameKeys: new Set(), fresh: 99 });
+    const given = Array.from({ length: 30 }, (_, i) => s.picture({ creature: `c${i}`, prop: null }, 88, true));
+    expect(given.filter(Boolean)).toHaveLength(24);
+  });
+
+  it("keeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card", () => {
+    for (const state of [{}, MID, FULL]) {
+      const { s, frame, tap, run, outside } = openBook({ state });
+      for (const [tab] of BOOK_TABS) {
+        tap(`tab:${tab}`);
+        const ids = s.controls.filter((c) => c.id.startsWith("card:")).map((c) => c.id);
+        for (const t of frame().texts) expect(t.px, t.text).toBeGreaterThanOrEqual(TYPE.min);
+        for (const id of ids.slice(0, 3)) {
+          tap(id);
+          for (const ms of [0, 400]) {
+            run(ms);
+            for (const t of frame().texts) expect(t.px, `${id}: ${t.text}`).toBeGreaterThanOrEqual(TYPE.min);
+          }
+          outside();
+        }
+      }
+      vi.unstubAllGlobals();
+    }
   });
 });

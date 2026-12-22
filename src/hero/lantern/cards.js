@@ -19,7 +19,7 @@ export const ROAD_CARDS = Object.freeze([
   { id: "freshPaint", title: "FRESH PAINT", stars: 96, items: ["palette:sky", "palette:coral"], prop: "paint" },
   { id: "fezNight", title: "FEZ NIGHT", stars: 134, items: ["hat:fez", "palette:lemon"], prop: "cap" },
   { id: "fullBucket", title: "FULL BUCKET", stars: 180, items: ["hat:bucket", "palette:lavender"], prop: "cap" },
-  { id: "roadsEnd", title: "ROAD END", stars: 240, items: ["palette:bone", "hat:none"], prop: "lamp" },
+  { id: "roadsEnd", title: "ROAD END", stars: 240, items: ["palette:bone", "hat:crown"], prop: "lamp" },
 ].map(Object.freeze));
 
 export const RANK_NAMES = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "STALKER", "SHADOW", "LEGEND"]);

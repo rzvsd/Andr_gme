@@ -1,0 +1,19 @@
+
+
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlocker[2m > [22mopens the Lantern Book from the button beside the HEROES tab, clear of the glow-up switch
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mkeeps the top bar, every shelf and the open card to the touch rules at 891 x 411
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mkeeps the top bar, every shelf and the open card to the touch rules at 844 x 390
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mputs one shelf per family in the order of the direction doc and the other cards on shelves by kind, each card once
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mscrolls a shelf sideways with a snap per card and the shelves up and down, and a drag opens no card
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mopens a card with a tap, turns it in 300 ms and draws one live creature on its detail side only
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mputs a lit creature in use with USE, and says NOT SAVED when the phone refuses
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mopens at the card it is given, and BACK closes the card, then goes back where the book came from
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mdraws one picture per card that shows, makes one new picture a frame, and keeps 24 different ones at most
+ [32m✓[39m tests/menuLayout.test.js[2m > [22mlantern book[2m > [22mkeeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m10 passed[39m[22m[2m | [22m[33m71 skipped[39m[90m (81)[39m
+[2m   Start at [22m 09:02:07
+[2m   Duration [22m 1.58s[2m (transform 307ms, setup 0ms, collect 519ms, tests 430ms, environment 0ms, prepare 188ms)[22m
+
+exit 0

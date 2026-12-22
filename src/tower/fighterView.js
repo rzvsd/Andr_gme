@@ -1,7 +1,9 @@
 import * as THREE from "three";
+import { loadProgress } from "../config/progress.js";
 import { buildCharacter } from "../hero/buildCharacter.js";
 import { AliveLayer } from "../hero/aliveLayer.js";
 import { buildLantern, shared } from "../hero/lantern/buildLantern.js";
+import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { createMotion } from "../hero/lantern/motion.js";
 import { createRigState, rigStateOf } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
@@ -117,6 +119,7 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
   for (const material of rig.materials.owned) if (material.isMeshToonMaterial) limitLight(material, bodyCap);
   scene.add(rig.root);
   let held = null; // the model of a held pickup weapon
+  let dressed = false; // the glow-up look is put on at the first step, when the team is known
 
   function move(dt, visible) {
     const out = motion.step(state, dt);
@@ -155,6 +158,12 @@ function createLanternView(scene, def, buildWeapon, { reduceFlashing = false }) 
     // on it keeps its face low (DDC 4.3).
     endStep(f, dt, dark) {
       rigStateOf(f, state);
+      if (!dressed) {
+        // The player's creature wears its glow-up when the switch is on (DDC 7.9); the bot always plays plain. Cosmetic
+        // only: the world never reads the look.
+        dressed = true;
+        if (f.team === 0) rig.setGlowUp(wearsGlowUp(loadProgress(), def.id));
+      }
       if (rig.state.team !== f.team) rig.setTeam(f.team);
       if (rig.state.dark !== dark) setDark(dark);
       move(dt, rig.root.visible);

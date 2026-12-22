@@ -42,7 +42,7 @@ export const ROAD = Object.freeze([
   { stars: 156, kind: "hat", id: "bucket" },
   { stars: 180, kind: "palette", id: "lavender" },
   { stars: 210, kind: "palette", id: "bone" },
-  { stars: 240, kind: "hat", id: "none" },
+  { stars: 240, kind: "hat", id: "crown" }, // "none" until T-217: old saves keep it (cosmetics.js)
 ].map(Object.freeze));
 
 // Daily goals. `stat` names the match stat that moves the goal.
@@ -217,6 +217,9 @@ export function normalizeProgress(raw) {
   // Its cards come the same way, with no date and not as new. Version 1 kept wins, stars, secrets and the bot rank;
   // flawless wins, Daily Duels, daily goals and wins per creature count from version 2.
   if (!(raw.version >= PROGRESS_VERSION)) applyUnlocks(state);
+  else { // a road step added in a later build is given to a save that already has its stars
+    for (const s of ROAD) if (s.kind !== "hero" && state.stars >= s.stars && !state.unlocked.includes(itemKey(s.kind, s.id))) state.unlocked.push(itemKey(s.kind, s.id));
+  }
   // The first version 2 builds had no cards yet (no newCards list).
   if (!(raw.version >= PROGRESS_VERSION) || !Array.isArray(raw.newCards)) state.cards = [...state.cards, ...missingCards(state)];
   if (!isUnlocked(state, "hero", state.equipped.hero)) state.equipped.hero = base.equipped.hero; // a worn hero must be earned

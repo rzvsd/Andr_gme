@@ -4,6 +4,7 @@ import {
   roadStep, saveProgress, shareText,
 } from "../config/progress.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
+import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { heroLookId } from "./versus/versusHeroLayer.js";
 import { ScreenBase, bar, label, lockGlyph, panel, rect, speakerGlyph, star } from "../ui/uiKit.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
@@ -187,7 +188,10 @@ export class MenuScene extends ScreenBase {
     this.endBox(ctx);
 
     this.renderHeroes(game, FIGHTER.rig, [
-      { slot: "home-p1", heroId: heroLookId(p.equipped.hero, p.equipped.hat, p.equipped.palette), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1 },
+      {
+        slot: "home-p1", heroId: heroLookId(p.equipped.hero, p.equipped.hat, p.equipped.palette), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1,
+        glowUp: wearsGlowUp(p, p.equipped.hero),
+      },
     ]);
   }
 

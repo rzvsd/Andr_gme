@@ -74,7 +74,7 @@ const taper = {
   tellMark: "ember",
   bio: ["LIKES: still air", "HIDES FROM: open windows", "HABIT: leans away from every draft"],
   earn: { kind: "road", value: 40 },
-  glowUp: { tint: "#fff0cc", extra: ["flame2"] },
+  glowUp: { tint: "#ffeeb8", extra: ["flame2"] },
   originality: [
     ["Litwick (Pokemon)", "thin taper in a ring holder, not a stubby wax body", "warm flame, not violet", "two dots below the flame, no eye on the wax, no drip"],
     ["Candlemon (Digimon)", "no arms or face on the wax", "no eyes in the flame", "ring holder and finger ring"],
@@ -147,7 +147,7 @@ const lug = {
     { id: "slot", g: "door", role: "face", prim: "box", d: [0.22, 0.46, 0.02], p: [0, 1.02, 0.368], c: "lightCore" },
     { id: "kick", g: "door", role: "body", prim: "box", d: [0.52, 0.05, 0.02], p: [0, 0.52, 0.365], c: "trim" },
     { id: "latch", g: "door", role: "body", prim: "sphere", d: [0.04], p: [0.23, 0.68, 0.37], c: "trim" },
-    { id: "doorLit", g: "door", role: "face", prim: "box", d: [0.36, 0.03, 0.02], p: [0, 0.72, 0.368], c: "light" },
+    { id: "doorLit", g: "door", role: "face", prim: "box", d: [0.36, 0.06, 0.02], p: [0, 0.7, 0.368], c: "light" },
     ...hands("trim"),
   ],
   chains: [{ group: "body", strands: [{ at: [0, 1.68, 0], offs: [[0, 0.1, 0], [0, 0.1, 0], [0, 0.18, 0]] }],
@@ -405,7 +405,7 @@ const glint = {
   tellMark: "gem",
   bio: ["LIKES: clean windows", "HIDES FROM: fingerprints", "HABIT: shows its best side"],
   earn: { kind: "variety", value: 3 },
-  glowUp: { tint: "#eefaff", extra: ["line2"] },
+  glowUp: { tint: "#d6f4ff", extra: ["line2"] },
   originality: [
     ["Carbink (Pokemon)", "a tall wedge with one shard on its back, not a round rock with gems", "ice white, not grey and pink", "a light line for a face, no eyes"],
     ["Diancie (Pokemon)", "no crown, no body or dress form", "one plain crystal block on short legs", "no eyes"],

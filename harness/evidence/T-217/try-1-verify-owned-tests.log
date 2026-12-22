@@ -1,0 +1,560 @@
+$ npx vitest run tests/versusHeroLayer.test.js tests/towerMaps.test.js tests/progress.test.js --reporter=verbose
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90m.[39m
+
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2msave version 2[2m > [22m[2mfalls back on garbage and can still record a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mstarts with two free heroes and the tower
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives stars for every match, more for a win and a flawless win
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmoves the bot rank up on a win and down after two losses in a row
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22munlocks road steps in order and never twice
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mreports road progress to the next step
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mnever names a creature that cannot be drawn yet as the next step
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcounts days played without ever resetting them
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mkeeps counting days past the stored history
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mdoes not let yesterday's Daily Duel use up today's try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mpicks three different goals per day, the same on every phone
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mcompletes a goal once and pays its stars
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mgives a new set of goals the next day without any loss
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mmakes the same Daily Duel for a date and counts only the first try
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mwrites a share card with no personal data
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mequips only unlocked items
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mrepairs a broken save
+ [32m✓[39m tests/progress.test.js[2m > [22mprogress[2m > [22mformats local day keys
+ [32m✓[39m tests/progress.test.js[2m > [22mandroid back[2m > [22mpauses a match, leaves sub screens for Home, and minimizes on Home
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22madds empty lists to an old save and repairs garbage
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a secret once: the second find gives the same state
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves a tip once
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mhas two secrets per map with the saved ids and short lines
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mcounts the saved secrets of one map for the SECRET n/2 line
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22msaves all six secrets and none twice, in any order
+ [32m✓[39m tests/progress.test.js[2m > [22msecrets and tips in progress[2m > [22mkeeps secrets and tips through a match result
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mturns a v1 save into v2 and loses nothing
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero pudd to bonkle
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero chonk to lug
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero ninja to fizz
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero vector to taper
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mmaps hero original to bonkle
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mkeeps an owned creature whose rule is not met
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mgives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mgives the same save when it loads a second time
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mcleans a v2 save that an older build wrote old ids into
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mcopies the v1 save to the backup once, before the first v2 write
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mkeeps the v1 save when the backup cannot be written, and tries again at the next save
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mwrites no backup for a new player
+ [32m✓[39m tests/progress.test.js[2m > [22msave version 2[2m > [22mfalls back on garbage and can still record a match
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mcounts wins per creature, flawless wins and the best rank
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mcounts a Daily Duel once a day, and its win
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22madds up the goals done over days
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mremembers each creature the player met, once
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mequips an earned creature only when it can be drawn
+ [32m✓[39m tests/progress.test.js[2m > [22mcreature counters[2m > [22mshows a kindled creature once in the match summary
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mhas the two road creatures at 40 and 80 stars and keeps every other item
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mfinds the road step of a creature by its old id too
+ [32m✓[39m tests/progress.test.js[2m > [22mcreatures on the road and in the Daily Duel[2m > [22mkeeps the bot of every past Daily Duel at its index
+ [32m✓[39m tests/progress.test.js[2m > [22mpace of new creatures and cards (DDC 7.4)[2m > [22mgives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7, and a new card in each of the first 5 sessions
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mhas the cards of the table, each with one rule, a finish and a prop
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mkeeps the road cards and rank names equal to the road and the bot ranks
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mhas a rule case for every card
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.fizz by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.taper by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.dottle by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.poff by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.glint by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns creature.tuft by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.firstWin by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.flawless by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.wins10 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.wins50 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.wins100 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank2 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank3 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank4 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank5 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.rank6 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.taper by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.bonkle by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.lug by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.fizz by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.tuft by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.dottle by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.poff by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns moment.glowup.glint by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.firstSteps by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.depot by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.capStand by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.spire by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.freshPaint by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.fezNight by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.fullBucket by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns road.roadsEnd by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.duels1 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.duels7 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.duels30 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.goals10 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns daily.goals50 by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.tower.mug by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.tower.chair by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.depot.forklift by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.depot.chicken by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.spire.cuckoo by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.spire.clock by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.tower.all by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.depot.all by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mearns secret.spire.all by its rule and not before
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives the same cards for the same state, and changes nothing in it
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mlets the creature card follow kindled() and nothing else
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives each card its finish; a creature card turns gold at 10 wins and glows at 50
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mhas a full family card (glow) only for a family of two or more
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mreturns the new cards of a match once, with their date
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives a road card with its last step, and only the creature card for a creature step
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives the cards of a secret when it is found, and shows them on the next result
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mholds back the card of a creature that cannot be drawn yet
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives a full v1 save exactly the cards its kept fields prove
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mgives a v1 save ranks only up to its present bot rank
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mshows the hints of a secret after 5 and 15 matches on its map
+ [32m✓[39m tests/progress.test.js[2m > [22mlantern cards (DDC 7.7)[2m > [22mcounts matches per map: the equipped map, or the map of the Daily Duel
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of taper at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of bonkle at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of lug at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of fizz at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of tuft at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of dottle at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of poff at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens the glow-up of glint at 10 wins with it, not at 9 and not with other wins
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mopens with the 10th win in a match with that creature, with its card
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mputs the switch in the free bottom row with the touch rules, on every tab and with a pager
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mshows the lock and the wins before 10 wins; a tap shows the look and the rule and saves nothing
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mends the preview of a locked hat on a tap of the locked switch: one look, one rule
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mends the preview of a locked palette on a tap of the locked switch: one look, one rule
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22ma second tap 5 ticks into a trim (reduceFlashing false) shows no look the rig did not show, and the light goes on smoothly
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22ma second tap 5 ticks into a trim (reduceFlashing true) shows no look the rig did not show, and the light goes on smoothly
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22ma second tap 20 ticks into a trim (reduceFlashing false) shows no look the rig did not show, and the light goes on smoothly
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22ma second tap 20 ticks into a trim (reduceFlashing true) shows no look the rig did not show, and the light goes on smoothly
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mswitches it on and off at 10 wins, saved, with a trim moment each time
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mhides the switch while another creature is previewed
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22msays NOT SAVED ON THIS PHONE when the phone refuses the switch or a pick
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of taper: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of bonkle: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of lug: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of fizz: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of tuft: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of dottle: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of poff: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mplays the trim moment of glint: 0.6 s, the look swaps at the low light, no flash
+ [32m✓[39m tests/progress.test.js[2m > [22mglow-up (DDC 7.9)[2m > [22mchanges no gameplay number: the same body zone, and the same match result with it on
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mgives a cap at 240 stars that is not BARE and not NO CAP, and the road end card names it
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on taper inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on bonkle inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on lug inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on fizz inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on tuft inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on dottle inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on poff inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mputs the crown on glint inside the cap limit and the phone budget
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mloads an old save that holds hat:none and keeps it on, but lists it nowhere
+ [32m✓[39m tests/progress.test.js[2m > [22mthe last Star Road step (T-217)[2m > [22mdraws the CAPS tab of the Locker for a new save and for an old save that wears no cap
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mmaps creature ids, old hero ids and looks to creature defs; an unknown id gives Bonkle
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mnames every creature of the roster
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mreports unavailable without a DOM and renders nothing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mkeeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets[33m 544[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mfrees a rig on every swap, after the draw that shows the new one, and all of them on clear
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 50 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 60 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 90 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 120 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msteps the motion 60 times a second at 144 frames a second
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msets the rim of every actor right before each draw, from the px per unit of that draw
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mputs the feet at the given screen point, wears the cap and the paint, and dims all of it without drift
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mplays the win once per rise of the flag, also when it rises in a frame without a tick
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22mpasses the reduce flashing setting of each frame on to the motion
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mhero layer[2m > [22msnapshot draws the still alone, gives its bitmap, and puts the live picture back
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mbuilds every creature inside the phone budget, also with a cap and the glow-up on
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mputs every face light within 0.15 u of the shared muzzle height, and def.face inside the built lights
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mshows every creature's kin tint from the camera in both teams[33m 957[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps the team band off a tint accent bead when the bead count allows it
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfollows the template: enums, roles, unique part ids, kin tint from the tokens
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps the uniqueness key (body class, signature side, personality) and 6 per class at most
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps each body apart from every paint and team colour, pale, and 7 : 1 in its own glow (DDC 2.1, A-5)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdraws the team rim round the outline only: no hull on the door of Lug or the shine of Bonkle
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mtell marks differ in shape only: the same length of line inside the same ripple
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mtell marks keep their ink when small: lines that cross would leave less than the plain ripple
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mgrows the team rim of every hull to the side: a flat box gets as much rim at its sides as on top
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdispose fires for every resource the rig owns and never for a shared one
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfrees cached geometry only when the last rig of a creature goes
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mfrees a shared resource when the last rig that uses it goes; with no rig left, at the next build
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mtwo Bonkles: a reveal on one leaves the other's emissive at 0
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mmeasureRig leaves the rig and the renderer as it found them (stub renderer)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mkeeps hidden parts hidden after setCap and setGlowUp, and ignores setters after dispose
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mmirrors the chain rest pose with setFacing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mnames the problem for a missing def or an unknown group
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mdims the own face in the dark, paints only the shell, and hides glow-up parts until on
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'taper', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'bonkle', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'lug', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'fizz', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'tuft', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'dottle', never its chains[33m 305[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'poff', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern rig[2m > [22mpaints only the body colour of 'glint', never its chains
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern measure helpers (DDC 2.2)[2m > [22mcomputes contrast, median, mask boxes and IoU
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mrigStateOf fills and returns the given object and never writes to the fighter
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22monly reads the state and returns one readout object
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'taper' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'bonkle' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'lug' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'fizz' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'tuft' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'dottle' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'poff' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22m'glint' shows the eight moments, and a respawn puts the rig back at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22ma respawn ends a win too: the winner of a round starts the next one at rest
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22masks for dust in the tick of a shot and of a loud landing, and in no other tick
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mblends between two ticks with alpha
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mkeeps the jump, landing and recoil numbers of each personality
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mkeeps squash 0.75 to 1.25 and back inside 0.9 to 1.1 in 12 ticks[33m 580[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mstops the squash at 0.75 and 1.25 when a shot meets a landing or a jump
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mmakes every pair of personalities differ by 3 px or more in two of lean, recoil, trail and hit
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'taper' inside the hit box + 4 px and never in the floor[33m 470[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'bonkle' inside the hit box + 4 px and never in the floor[33m 576[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'lug' inside the hit box + 4 px and never in the floor
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'fizz' inside the hit box + 4 px and never in the floor[33m 527[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'tuft' inside the hit box + 4 px and never in the floor[33m 678[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'dottle' inside the hit box + 4 px and never in the floor[33m 807[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'poff' inside the hit box + 4 px and never in the floor[33m 583[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mdraws every fighting pose of 'glint' inside the hit box + 4 px and never in the floor
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22msteps visibly on a run: 1.5 px or more of body bob or bare foot travel, and Lug keeps a lean of 0
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mleans away from a shot from behind, also while it brakes or turns hard
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mleans the way the world says the shot flies, also when a wall stops the run in the same tick
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mstands at rest before the first step, and a step of 0 seconds changes nothing
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mreset puts the rest pose back at once, with the lights down
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mtakes the trail along when the fighter is put in a new place
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mputs the front hand at the shared muzzle in the shot tick, also right after a turn or in a win[33m 371[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22msquints for 8 ticks on a shot and opens wide on a win of 1.6 s or less[33m 447[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mBonkle lands the last bounce of its light show: the body never drops more than 0.02 u in a tick at the end
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mknocks out on the spot (6 px or less), on the floor, with one blink after it settles[33m 623[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mleaves pale smoke in a knockout and gives the trail its colours back after it
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mpuffs a closed smoke ring that is wider than tall, with a hole in it
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mnever flashes a light more than 3 times in a second[33m 1424[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mflares in the shot tick, holds while revealed and fades in 6 ticks
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'taper': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 381[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'bonkle': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 384[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'lug': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'fizz': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 363[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'tuft': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 441[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'dottle': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 650[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'poff': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz[33m 395[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mwith reduce, 'glint': no white frame, a 6 tick ramp to 1.3 x, and no light faster than 0.8 Hz
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mfollows the setting when it changes in a match
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mplays the idle quirk in the menu only: 1.5 s or less, every 6 to 10 s, the same for a seed[33m 1260[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mgives small seeds different first and second quirks, and the breathing does not pop around a quirk
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22mBonkle taps its own glass twice with the front hand, and the body answers each tap
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mlantern motion[2m > [22muses every joke shape at most twice, and never twice in one kin or body class
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mputs the glow-up on an actor when its entry asks for it, and leaves the look alone when the entry has no field
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mplays a trim once in the frame it is given and swaps the look at its low point (reduceFlashing false)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mplays a trim once in the frame it is given and swaps the look at its low point (reduceFlashing true)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mstarts a trim from the look the rig shows: two taps in one frame never show the other look (false)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mstarts a trim from the look the rig shows: two taps in one frame never show the other look (true)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws a still in the glow-up look when asked, and the plain look by default
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdresses the player's creature on Home and Result in the glow-up when the switch is true
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdresses the player's creature on Home and Result in the glow-up when the switch is false
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mkeeps the glow-up of one creature off another creature on Home
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of taper in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of bonkle in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of lug in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of fizz in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of tuft in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of dottle in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of poff in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws the glow-up card of glint in its glow-up look and its creature card plain
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mdraws a card without a creature with the player's own look, the glow-up included, and dims the picture only
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mResult[2m > [22mwrites the line under the score with no leading separator (map tower)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mResult[2m > [22mwrites the line under the score with no leading separator (map undefined)
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mResult[2m > [22mskips the moment with a tap on the big card, then opens the Lantern Book at that card
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mResult[2m > [22mleaves the big card without a press after the moment when there is no book
+ [32m✓[39m tests/versusHeroLayer.test.js[2m > [22mglow-up everywhere and the Result card fixes (T-217)[2m > [22mResult[2m > [22mmakes one still a frame when it opens again from the book, and shows every card in the end
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap tower[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap warehouse[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mreaches every floor from every floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mputs every ladder end, spawn, pickup, locker, crate and lamp on a floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mis a mirror image, so both sides are fair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps everything inside the walls and under the ceiling
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap spire[2m > [22mkeeps crates off ladders so climbers are never stuck
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay recorder[2m > [22mkeeps only the last seconds, oldest frame first
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay recorder[2m > [22mpush makes nothing: every frame and buffer comes from the first ones
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay recorder[2m > [22ma used frame starts with no shots, and a full one takes no more
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay recorder[2m > [22ma row gives the motion back all that it reads
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mgives every pickup weapon a full row (the SNARE is placed, not fired)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mputs each map weapon on its own map as a mirrored pair
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapons and pickups[2m > [22mplaces one firework crate on the DEPOT centre line, on a floor and off ladders
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a level shot through the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mwakes on a vertical bolt from the floor below and not one beside it
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mdoes not let a fast WHISPER step over the box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlamp zone[2m > [22mignores a shot on the wrong floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mkeeps the scene light count after many claims and releases
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mtakes a free light first, then a lower priority, then the same priority with the least time left
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mnever lets a flash take a lamp or flare light, and a stolen handle goes dead
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlight pool[2m > [22mfades a light in the last part of its life and frees it at the end
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mgives each map weapon a model, its own fire and the DD bot hints
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot once: vx flips and it is pushed out of the crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mbounces a BOUNCER shot off the outer wall to the wall line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mnever hits the owner with a BOUNCER shot that comes back, then hits the rival behind
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mlets a PUNCH shot pass one crate stack, counted per crate, and stop at the next
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mkeeps a PUNCH shot going for every frame inside the pierced crate
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PUNCH crate shake at the round reset: base x and the old callback come back
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits with a PLUMB bolt within 0.75 of its x and not at 1
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mfires two PLUMB bolts, up and down, that fly 12.5 along their path through floors and crates
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mends a PLUMB bolt below the floor and above the top
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter on the floor below with the down bolt, not the owner
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap weapon rules[2m > [22mhits a fighter at point-blank range once per PLUMB shot, not with both bolts
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mevery map has a trigger on the centre line (mirror-fair)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mtrigger boxes sit where the direction doc puts them
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwind-up, effect, cooldown, ready; no restart while busy
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mthe HUD line says who started it, short and plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mwet floor makes steps loud only on its level; the bell drops every other sound
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap surprises[2m > [22mHUD data per map while on
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22msecret boxes come in mirror pairs; the cuckoo sits on the centre line
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma shot finds a box only on its own level, and a rolled chair moves its box
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe forklift honks on the third hit and counts again
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22mthe clock gives up on the second ring only
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22ma hit chair rolls along the bullet and stays inside the walls
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmap secrets[2m > [22monly the player's bullets count
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on tower (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on warehouse (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mgives the same state log twice for the same seed and input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world on spire (stub renderer)[2m > [22mkeeps the scene light count at 5 point lights (selfLight and a pool of 4)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on tower (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on warehouse (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mhides the player in a locker and knocks the bot out
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mreplays the locker and the knockout: hidden rig, and the bot's rig tips over as its rows say (BUG-040)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded knockout and locker on spire (stub renderer)[2m > [22mgives the same log and replay twice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mseeded world options[2m > [22mdrives the bot from options.random: another seed gives another log
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on tower[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on warehouse[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle in the seeded run on spire[2m > [22mstarts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle standing[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle standing[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle mid-jump[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle mid-jump[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle on the landing tick[2m > [22ma base bullet and its flash start at feet + 1.15 and x + facing x 0.75
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mshared muzzle on the landing tick[2m > [22mARMS.plumb.fire receives that start point, and both bolts start there
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on tower[2m > [22mevery crate stack stops a standing base shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on tower[2m > [22mevery crate stack stops a standing quiet shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on tower[2m > [22mevery crate stack stops a standing bouncer shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on warehouse[2m > [22mevery crate stack stops a standing base shot[33m 515[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on warehouse[2m > [22mevery crate stack stops a standing quiet shot[33m 430[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on warehouse[2m > [22mevery crate stack stops a standing bouncer shot[33m 428[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on spire[2m > [22mevery crate stack stops a standing base shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on spire[2m > [22mevery crate stack stops a standing quiet shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mcrate cover on spire[2m > [22mevery crate stack stops a standing bouncer shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 0)[33m 545[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 3)[33m 379[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 5)[33m 353[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 0)[33m 948[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 3)[33m 827[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 5)[33m 720[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 0)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 3)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 5)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mhits a still rival at the arena wall from 0 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mhits a still rival at the arena wall from 0.2 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mhits a still rival at the arena wall from 0.4 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mstays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.65 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.7 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.78 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not waste a WHISPER shot on a rival 0.8 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (base)[33m 609[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (quiet)[33m 724[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mhits a still rival at the arena wall from 0 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mhits a still rival at the arena wall from 0.2 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mhits a still rival at the arena wall from 0.4 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mstays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.65 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.7 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.78 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not waste a WHISPER shot on a rival 0.8 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (base)[33m 959[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (quiet)[33m 1043[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mhits a still rival at the arena wall from 0 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mhits a still rival at the arena wall from 0.2 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mhits a still rival at the arena wall from 0.4 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mstays on the floor and hits a still rival at a floor end (bot -0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mstays on the floor and hits a still rival at a floor end (bot 0.4 from it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.65 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.7 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.78 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.8 away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (base)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (quiet)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing base shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing quiet shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing punch shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing bouncer shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma standing wide shot starts the surprise from both sides
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mDEPOT firework crate[2m > [22ma shot the other way does not start it
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mfires without a step when the rival stands over its muzzle column
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mwalks until the muzzle, not the feet, is under a rival 4 units away, then fires
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival -0.3 from its feet
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival 0 from its feet
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot PLUMB column check[2m > [22mdoes not turn back and forth under a rival 0.3 from its feet
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mrun 7 and quiet walk 2.6
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mground acceleration: full speed at tick 6
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mground deceleration: a run slides 0.27 (0.03 each way) with no input
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mturn: full left to full right in 8 ticks or less, on the ground only
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma turn that is let go brakes, and the next start has the normal acceleration
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mair acceleration 45: the same speeds as before and the same arc within 0.06
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mjump: apex 2.55 to 2.65, then 46 ticks (1 each way) in the air on a flat floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma run jump clears the 2-crate stack
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mmax fall speed: vy reaches -22 and never goes below
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22medge help 0.35: stands and lands at 0.34 past an end, not at 0.36
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mcoyote time 5 ticks: a jump 4 or 5 ticks after the edge works, 6 ticks does not
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mgives one jump only: no second press in the air, after a ground jump or a coyote jump
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mjump buffer 6 ticks: a press 5 or 6 ticks before landing jumps on the landing tick, 7 ticks does not
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma buffered press gives one jump, and a late one is gone after the landing
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22ma buffered press does not survive a respawn or a ladder (both set coyote to 0)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement numbers (stepMove)[2m > [22mshoot buffer 6 ticks: a press 3 ticks before the cool-down ends shoots when it ends, 7 ticks does not
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of tower[2m > [22mthe reach from the constants crosses the same set as before
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of tower[2m > [22ma run jump on the last tick of the floor crosses the same set
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of tower[2m > [22mthe bot crosses each of them, both ways[33m 715[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of warehouse[2m > [22mthe reach from the constants crosses the same set as before
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of warehouse[2m > [22ma run jump on the last tick of the floor crosses the same set
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of warehouse[2m > [22mthe bot crosses each of them, both ways
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of spire[2m > [22mthe reach from the constants crosses the same set as before
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of spire[2m > [22ma run jump on the last tick of the floor crosses the same set
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mrun jumps over the gaps of spire[2m > [22mthe bot crosses each of them, both ways[33m 489[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement in the world[2m > [22ma jump off a ladder gives no second jump in the air
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mmovement in the world[2m > [22mthe player keeps 5 ticks of coyote time at a floor end, and the jump event fires once
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle)[33m 312[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, 0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle)[33m 405[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle)[33m 399[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle)[33m 376[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle)[33m 425[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.8 from its middle[33m 353[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.5 from its middle[33m 416[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0 from its middle[33m 430[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.5 from its middle[33m 404[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.8 from its middle[33m 371[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, -0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, -0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0.5 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0.8 from its middle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on tower[2m > [22mgoes on when the rival hangs -1.33 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on tower[2m > [22mgoes on when the rival hangs 1.3 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on warehouse[2m > [22mgoes on when the rival hangs -1.33 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on warehouse[2m > [22mgoes on when the rival hangs 1.3 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on spire[2m > [22mgoes on when the rival hangs -1.33 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mbot and a rival on a ladder on spire[2m > [22mgoes on when the rival hangs 1.3 from its floor
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (60 Hz, frame offset 0)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (120 Hz, frame offset 0)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (120 Hz, frame offset 1)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma key pressed and let go between two ticks counts too
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma held button gives one jump and one shot
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap or a key in the replay does nothing in the next round (the replay ends by itself)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma tap or a key in the replay does nothing in the next round (SKIP ends it)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma press right before the round starts or before a pause is dropped
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma press in the air before a pause does not jump on the landing
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma press in the air at the end of a round does not jump in the next one
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma shot pressed 3 ticks before the cool-down ends leaves when it ends: true
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma shot pressed 6 ticks before the cool-down ends leaves when it ends: true
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mpress latch in the match scene[2m > [22ma shot pressed 7 ticks before the cool-down ends leaves when it ends: false
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon tower[2m > [22mtaper and bonkle give the same gameplay states as the old fighters
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon tower[2m > [22mlug and fizz give the same gameplay states as the old fighters
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon tower[2m > [22mhides in a locker, is knocked out and replays both
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon warehouse[2m > [22mtaper and bonkle give the same gameplay states as the old fighters
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon warehouse[2m > [22mlug and fizz give the same gameplay states as the old fighters
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon warehouse[2m > [22mhides in a locker, is knocked out and replays both
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon spire[2m > [22mtaper and bonkle give the same gameplay states as the old fighters
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon spire[2m > [22mlug and fizz give the same gameplay states as the old fighters
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mon spire[2m > [22mhides in a locker, is knocked out and replays both
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22msets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22ma loud landing sets the land bit; a jump on the landing tick sets the jump bit only and keeps the sound
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mnames the creature in the shot, jump, hit and knockout events
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mthe winner plays its win inside the knockout time and starts the next round idle
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22ma fighter wears the cap and the paint of its look
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mthe light limit finds its line in the toon shader of three.js
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mthe own face stays 1.5 x over the lit body in the dark, and the body is at its full level in any light
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22ma landing of either side goes out on the event bus with its voice
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mdraws the tell mark of a creature with the line and the alpha of a plain ripple
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mlights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mpasses reduceFlashing on: no white frame on a hit and a slow flare
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mlanding dust shows for a seen creature only, then goes away
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mholds a pickup weapon at the shared muzzle anchor and frees its model
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22mdispose frees what the match owns and no shared resource
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mlantern rig in the match[2m > [22m?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mthe rows carry the bits of their tick: shot, hit, jump, knockout, win, and the side and the light
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mat speed 0.7 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mat speed 3 (reduceFlashing false) each recorded frame shows what its tick showed, and a shot recoils once
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mat speed 0.7 (reduceFlashing true) each recorded frame shows what its tick showed, and a shot recoils once
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mdraws between two recorded frames
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mstarts from rest: no win, knockout, light or dust of the live round is left
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mdust of a replay that is skipped does not show in the next round
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22mthe old fighters replay with the recorded dt too
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mreplay with moments[2m > [22ma bot that wins stands still for its win: no walk and no shot during the knockout
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22malpha 0, 0.5 and 1: fighter, own light, shot and camera (lantern creatures)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22malpha 0, 0.5 and 1: fighter, own light, shot and camera (old fighters)
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mdrawing changes no state of the game
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22ma shot starts at the muzzle and a new round starts at its own place
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mtoScreen uses the drawn camera: a running player keeps its place on the screen between two ticks
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mthe light of a flare in flight stays on the drawn flare
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22ma swinging lamp and its light draw between ticks too
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mthe arms and the blaster of an old fighter go along with its body
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mat 60 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mat 120 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mat 144 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22ma pause holds the picture still at 120 Hz
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mthe picture never steps back after a pause at 144 Hz
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mthe replay at 60 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mthe replay at 120 Hz: fighter, shot and camera move in every frame, each recorded frame plays once
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mthe replay at 60 Hz and at 120 Hz shows the same recorded frames
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mtwo shots in the replay keep their own path when the first one ends
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mdraw between ticks[2m > [22mthe first drawn frame of a replay shows its first recorded place
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's taper in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's bonkle in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's lug in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's fizz in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's tuft in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's dottle in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's poff in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mdresses the player's glint in the glow-up and leaves the bot plain
+ [32m✓[39m tests/towerMaps.test.js[2m > [22mglow-up in the match[2m > [22mplays the same match with the glow-up on and off
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m546 passed[39m[22m[90m (546)[39m
+[2m   Start at [22m 09:10:46
+[2m   Duration [22m 29.35s[2m (transform 961ms, setup 0ms, collect 3.94s, tests 46.92s, environment 1ms, prepare 674ms)[22m
+
+exit 0

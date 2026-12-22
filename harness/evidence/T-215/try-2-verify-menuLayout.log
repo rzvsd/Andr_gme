@@ -1,0 +1,16 @@
+
+
+ [32m✓[39m tests/menuLayout.test.js [2m([22m[2m83 tests[22m[2m)[22m[33m 5260[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of taper inside the gold edge, alone and beside every prop [33m517[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of bonkle inside the gold edge, alone and beside every prop [33m542[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of lug inside the gold edge, alone and beside every prop [33m485[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of fizz inside the gold edge, alone and beside every prop [33m498[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of tuft inside the gold edge, alone and beside every prop [33m526[2mms[22m[39m
+   [33m[2m✓[22m[39m lantern card[2m > [22mkeeps the still of dottle inside the gold edge, alone and beside every prop [33m322[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m83 passed[39m[22m[90m (83)[39m
+[2m   Start at [22m 09:21:52
+[2m   Duration [22m 6.26s[2m (transform 321ms, setup 0ms, collect 549ms, tests 5.26s, environment 0ms, prepare 146ms)[22m
+
+exit 0

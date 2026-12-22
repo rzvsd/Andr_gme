@@ -45,6 +45,7 @@ export function buildLockerLayout(kind, page = 0, items = itemsOf(kind)) {
       .map((id, i) => ({ id, rect: rect(x0 + (i % COLS) * (w + gap), 84 + Math.floor(i / COLS) * (h + gap), w, h) })),
     pager: pages > 1 ? { prev: rect(x0, 335, 48, 48), next: rect(x0 + 104, 335, 48, 48) } : null,
     glow: rect(x0 + 160, 335, 143, 48), // between the pager and DONE, 8 px from each
+    book: rect(204, 16, 160, 48), // the Lantern Book, beside the HEROES tab
   };
 }
 
@@ -61,11 +62,17 @@ export class LockerScene extends ScreenBase {
     this.notSaved = false;
   }
 
-  onEnter(game) {
+  // payload: { tab, page } when BACK from the Lantern Book returns here, so the Locker opens as it was left.
+  onEnter(game, transition) {
     this.enterBase(game);
     this.progress = loadProgress();
     this.notSaved = false;
-    this.setTab("hero");
+    const { tab, page } = transition?.payload ?? {};
+    this.setTab(TABS.includes(tab) ? tab : "hero");
+    if (Number.isInteger(page) && page >= 0 && page < this.box.pages && page !== this.page) {
+      this.page = page;
+      this.layout();
+    }
   }
 
   onExit() {
@@ -87,6 +94,7 @@ export class LockerScene extends ScreenBase {
       ...box.tabs.map((t) => ({ id: `tab:${t.id}`, rect: t.rect, onPress: () => this.setTab(t.id) })),
       ...box.items.map((it) => ({ id: `item:${it.id}`, rect: it.rect, itemId: it.id, onPress: () => this.pick(it.id) })),
       { id: "glow", rect: box.glow, onPress: () => this.pressGlow() },
+      { id: "book", rect: box.book, onPress: (g) => g?.switchScene?.("book", { back: { scene: "locker", payload: { tab: this.tab, page: this.page } } }) },
       ...(box.pager ? [
         { id: "prev", rect: box.pager.prev, onPress: () => this.turnPage(-1) },
         { id: "next", rect: box.pager.next, onPress: () => this.turnPage(1) },
@@ -161,6 +169,7 @@ export class LockerScene extends ScreenBase {
     this.beginBox(ctx);
 
     this.button(ctx, c("back"), "BACK");
+    this.button(ctx, c("book"), "LANTERN BOOK");
     for (const t of box.tabs) {
       const ctl = c(`tab:${t.id}`);
       ctl.highlight = this.tab === t.id;
@@ -315,7 +324,8 @@ function disc(ctx, cx, cy, r, color) {
   ctx.fill();
 }
 
-function chevron(ctx, cx, cy, dir) {
+// Also the scroll marks of the Lantern Book.
+export function chevron(ctx, cx, cy, dir) {
   ctx.beginPath();
   ctx.moveTo(cx - 4 * dir, cy - 8);
   ctx.lineTo(cx + 4 * dir, cy);

@@ -1,0 +1,35 @@
+# T-215 try 1 checks (builder)
+$ npx vitest run tests/menuLayout.test.js -t "lantern book|locker" --reporter=verbose
+tests/menuLayout.test.js > locker layout > keeps the hero tab to the touch rules
+tests/menuLayout.test.js > locker layout > keeps the hat tab to the touch rules
+tests/menuLayout.test.js > locker layout > keeps the palette tab to the touch rules
+tests/menuLayout.test.js > locker layout > puts 30 creatures on 3 pages, each with the touch rules
+tests/menuLayout.test.js > locker > lists every creature that can be drawn, and no other
+tests/menuLayout.test.js > locker > turns the pages by tap at 891 x 411 and goes round
+tests/menuLayout.test.js > locker > turns the pages by tap at 844 x 390 and goes round
+tests/menuLayout.test.js > locker > opens on the page of the creature in use
+tests/menuLayout.test.js > locker > shows the wins with each creature and the earn rule of a locked one
+tests/menuLayout.test.js > locker > keeps the name of a locked item readable on a normal and on a tapped tile
+tests/menuLayout.test.js > locker > drops the preview when the page turns
+tests/menuLayout.test.js > locker > marks a creature as seen when its rule is met but the save does not list it, and no creature that cannot be drawn
+tests/menuLayout.test.js > locker > opens the Lantern Book from the button beside the HEROES tab, clear of the glow-up switch
+tests/menuLayout.test.js > locker > puts a cap and a paint on any creature
+tests/menuLayout.test.js > lantern book > keeps the top bar, every shelf and the open card to the touch rules at 891 x 411
+tests/menuLayout.test.js > lantern book > keeps the top bar, every shelf and the open card to the touch rules at 844 x 390
+tests/menuLayout.test.js > lantern book > puts one shelf per family in the order of the direction doc and the other cards on shelves by kind, each card once
+tests/menuLayout.test.js > lantern book > scrolls a shelf sideways with a snap per card and the shelves up and down, and a drag opens no card
+tests/menuLayout.test.js > lantern book > opens a card with a tap, turns it in 300 ms and draws one live creature on its detail side only
+tests/menuLayout.test.js > lantern book > puts a lit creature in use with USE, and says NOT SAVED when the phone refuses
+tests/menuLayout.test.js > lantern book > opens at the card it is given, and BACK closes the card, then goes back where the book came from
+tests/menuLayout.test.js > lantern book > draws one picture per card that shows, makes one new picture a frame, and keeps 24 different ones at most
+tests/menuLayout.test.js > lantern book > keeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card
+ Test Files  1 passed (1)
+      Tests  23 passed | 58 skipped (81)
+$ npx vitest run (full suite)
+ Test Files  23 passed (23)
+      Tests  767 passed (767)
+$ npm run build (vite build into a scratch outDir, not dist/)
+✓ built in 25.41s
+$ node harness/evidence/T-215/browser.mjs (see try-1-browser.log)
+ALL PASS
+$ lint: the repo has no lint script or eslint config; vite build parses every module

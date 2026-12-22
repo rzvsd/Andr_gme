@@ -687,7 +687,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: layout at 891x411 and 844x390 with 0, 1 and 4 new cards. Frame timing log and screenshots in `harness/evidence/T-214/`. `npm run build`.
 
 ## T-215 Lantern Book
-- status: doing
+- status: done (2026-12-21; run wf_97f98f8b-678 clean in round 2; the orchestrator applied the proved minors)
 - depends: T-211, T-213, T-214
 - owns: `src/scenes/LanternBookScene.js` (new), `src/scenes/LockerScene.js` (book button, after T-211), `src/main.js` (shared file, small edit: register the scene), `tests/menuLayout.test.js` (after T-214)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -700,7 +700,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: layout cases. Browser: draw calls on the book are one rig plus one quad per visible card; screenshots with a fresh, a mid and a full save at 891x411 and 844x390; in `harness/evidence/T-215/`. `npm run build`.
 
 ## T-217 Glow-up everywhere, Result card fixes, the last road cap
-- status: doing
+- status: done (2026-12-21; run wf_97f98f8b-678 clean in round 1; the orchestrator applied the proved minors)
 - depends: T-211, T-214
 - owns: `src/scenes/versus/versusHeroLayer.js`, `src/ui/uiKit.js` (`renderHeroes` only), `src/tower/fighterView.js` (P1 glow-up only), `src/scenes/MenuScene.js` (P1 actor only), `src/scenes/GameOverScene.js`, `src/ui/lanternCard.js`, `src/hero/lantern/creatures.js` (glowUp data only), `src/hero/cosmetics.js`, `src/hero/lantern/buildLantern.js` (cap shape only), `src/hero/lantern/cards.js` (roadsEnd only), `src/config/progress.js` (ROAD only), `tests/versusHeroLayer.test.js`, `tests/towerMaps.test.js`, `tests/progress.test.js` (cases for these changes only)
 - proves: part of A-63 (this WP's check only; the A rows close in T-216)
@@ -714,7 +714,7 @@ creature card is the book's shelf entry (DDC P-16).
 - check: `npm test`: Home, Result and match P1 rigs wear the glow-up when the switch is ON and the bot never does; road step 240 gives a cap that is not BARE; an old save with `hat:none` still loads. Browser: Home, Result and a match with the glow-up ON, and a glow-up card, at 891x411, in `harness/evidence/T-217/`. `npm run build`.
 
 ## T-216 Integration, cleanup, phone run (A-65)
-- status: todo
+- status: doing
 - depends: T-205, T-206, T-215, T-217
 - owns: `src/tower/towerWorld.js` and `src/tower/fighterView.js` (remove the legacy path), `src/scenes/TowerScene.js` (shared file, small edit), `src/scenes/versus/versusHeroLayer.js` (old imports), `src/scenes/LockerScene.js` (`wearableLayers`), `src/theme/playerRoster.js` (old sheets), old rig files in `src/hero/` (leave the game build, stay for `hero-lab.html`), `DESIGN.md` (Theme and Look lines), `docs/ARCHITECTURE.md`, `project overview/BUGS.md`, `harness/evidence/T-216/`
 - proves: A-63, A-64, A-65
@@ -727,6 +727,11 @@ creature card is the book's shelf entry (DDC P-16).
 - handoff: the dev page readouts overlap with 8 lanes: a smaller font or two lines a column (`src/hero/options/page.js`).
 - handoff: phone run: time the warm-up frames of the Result card moment and one card still; if one is over about 50 ms, spread them over more frames. The guest's empty glass at the end of the moment: judge it on the phone.
 - handoff: remove `LockerScene.dressHero` once the hero layer takes `glowUp` (T-217); a tap on the switch during an idle quirk drops the quirk pose in one tick (optional blend over 0.08 s).
+- handoff: Lantern Book CREATURES tab: one card per kin shelf leaves the screen mostly empty and repeats the kin on the card face: put the creatures in one grid (or two kins a row) and drop the kin line on book faces. The LANTERN BOOK button in the Locker reads as a fourth tab: move it next to BACK.
+- handoff: one `stillKey` in lanternCard.js that `drawStill` and the book's `picture()` both use; a `picture: false` option on `drawCard` in place of `{ ...card, ready: false }` in the book.
+- handoff: the match glow-up: pass `wearsGlowUp` from TowerScene through `createTowerWorld` to the team 0 view when the view is made (no `loadProgress()` in a game tick, no plain first frame). Lug's and Glint's glow-ups are faint at match size: judge on the phone.
+- handoff: an old save that wears `none` shows no ON chip on the CAPS tab: show BARE as ON. A fast double tap on the big Result card skips the moment and opens the book: open it only 0.3 s after a skip.
+- handoff: time the first frames of the full MOMENTS page on the phone (one new still a frame, about 230 ms each in software WebGL).
 - check: `npm test`, `npm run build`; copy lint (DDC P13) clean over `src/`; frame-time probe per map; phone run with the FPS overlay: 55 fps or more on average with two creatures; the owner plays 3 matches or more and judges Q-2 (owner-assisted); evidence in `harness/evidence/T-216/`.
 
 # Phase C cutover: PR into `main_2`, only with the owner's yes

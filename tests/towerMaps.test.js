@@ -7,13 +7,18 @@ import { SURPRISES, WIND_UP, advanceSurprise, filterSoundFor, hudFor, readyState
 import { CLOCK_RINGS, HONK_HITS, bellRung, chairTarget, forkliftHit, isPlayerShot, secretZones, zoneTouched } from "../src/tower/eggs.js";
 import { createTowerWorld } from "../src/tower/towerWorld.js";
 import * as MOVE from "../src/tower/movement.js";
-import { seededRandom } from "../src/config/progress.js";
+import { createProgress, saveProgress, seededRandom } from "../src/config/progress.js";
 import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
 import { NINJA, PUDD } from "../src/hero/characterDef.js";
 import { geometryRefs, shared } from "../src/hero/lantern/buildLantern.js";
 import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
 import { EV, createRigState, rigStateOf } from "../src/hero/lantern/rigState.js";
 import { RULES, relLumHex } from "../src/hero/lantern/rules.js";
+
+// The player's rig reads the save once for its glow-up (fighterView.js): an empty save, so a test without one logs nothing.
+beforeEach(() => {
+  if (!globalThis.localStorage) vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+});
 
 // The widest same-level gap a run jump crosses, from the movement numbers (DDC 5): the air run plus the edge help at
 // both ends.
@@ -2401,5 +2406,48 @@ describe("draw between ticks", () => {
     near(read(0.5).fighter, [x, y]);
     near([p1.drawX, p1.drawY], [x, y]);
     world.dispose();
+  });
+});
+
+// T-217: the player's creature wears its glow-up in the match when the switch is on (DDC 7.9); the bot never does, also
+// when it is the same creature. Cosmetic only: the same input and seed give the same match.
+describe("glow-up in the match", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const save = (id, on) => {
+    const store = new Map();
+    vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+    saveProgress({ ...createProgress(), heroWins: { [id]: 10 }, glowUps: on ? [id] : [] });
+  };
+  const extrasShown = (f) => f.rig.meshes.filter((m) => m.name.endsWith("-extra") && m.visible).length;
+
+  it.each(CREATURES.map((c) => [c.id]))("dresses the player's %s in the glow-up and leaves the bot plain", (id) => {
+    for (const on of [true, false]) {
+      save(id, on);
+      const { world } = muzzleWorld("tower", {}, [getCreature(id), getCreature(id)]);
+      world.step(1 / 60, IDLE);
+      expect([world.p1.rig.state.glowUp, world.p2.rig.state.glowUp], `${id} ${on}`).toEqual([on, false]);
+      world.setLit(true);
+      world.step(1 / 60, IDLE);
+      expect(extrasShown(world.p2)).toBe(0);
+      world.dispose();
+    }
+  });
+
+  it("plays the same match with the glow-up on and off", () => {
+    const run = (on) => {
+      save("taper", on);
+      const { world } = muzzleWorld("spire", {}, [getCreature("taper"), getCreature("bonkle")]);
+      const log = [];
+      for (let i = 0; i < 300; i += 1) {
+        world.step(1 / 60, { ...IDLE, moveX: i % 120 < 60 ? 1 : -1, jumpEdge: i % 45 === 0, shootEdge: i % 30 === 0 });
+        log.push(world.fighters.flatMap((f) => [f.x, f.y, f.hp, f.shots, f.ko, f.score]));
+      }
+      const look = world.p1.rig.state.glowUp;
+      world.dispose();
+      return { log, look };
+    };
+    const [on, off] = [run(true), run(false)];
+    expect([on.look, off.look]).toEqual([true, false]);
+    expect(on.log).toEqual(off.log);
   });
 });

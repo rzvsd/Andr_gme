@@ -1,11 +1,17 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import {
   HERO_RIG_HEIGHT_UNITS,
   HeroLayer,
   getHeroDef,
+  heroLayer,
   heroLookId,
 } from "../src/scenes/versus/versusHeroLayer.js";
+import { createProgress, saveProgress } from "../src/config/progress.js";
+import { cardDef } from "../src/hero/lantern/cards.js";
+import { MenuScene } from "../src/scenes/MenuScene.js";
+import { GameOverScene, cardTimes } from "../src/scenes/GameOverScene.js";
+import { cardRect, cardStills, drawCard } from "../src/ui/lanternCard.js";
 import { PLAYER_CHARACTER_ROSTER } from "../src/theme/playerRoster.js";
 import { ROSTER, creatureId } from "../src/hero/roster.js";
 import { itemName } from "../src/ui/itemNames.js";
@@ -1605,5 +1611,212 @@ describe("lantern motion", () => {
     expect(jokeShapeProblems([taper, other, { ...other, id: "third", kin: "spore", bodyClass: "B" }])).toHaveLength(2);
     expect(jokeShapeProblems([{ ...taper, ko: "nope" }])).toEqual(['taper: unknown ko "nope"']);
     expect(() => createMotion({ ...taper, quirk: "nope" })).toThrow(/taper: unknown quirk "nope"/);
+  });
+});
+
+// T-217: the glow-up outside the Locker (DDC 7.9) and the Result card fixes. The screens run without a browser: the hero
+// layer is not available, so `renderHeroes` is read where the scene calls it.
+describe("glow-up everywhere and the Result card fixes (T-217)", () => {
+  const at = (more = {}) => ({ slot: "a", heroId: "bonkle", x: 160, y: 320, facing: 1, ...more });
+  const extrasShown = (rig) => rig.meshes.filter((m) => m.name.endsWith("-extra") && m.visible).length;
+  const gradient = { addColorStop() {} };
+  const fakeCtx = (images = [], texts = []) => {
+    const own = {
+      globalAlpha: 1, letterSpacing: "0px", font: "600 11px x", createRadialGradient: () => gradient, createLinearGradient: () => gradient,
+      measureText: (t) => ({ width: t.length * 7 }), fillText: (t) => texts.push(t), drawImage: () => images.push(own.globalAlpha),
+    };
+    return new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) });
+  };
+  const stubStorage = () => {
+    const store = new Map();
+    vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+  };
+  const glowSave = (on, more = {}) => saveProgress({ ...createProgress(), heroWins: { bonkle: 10 }, glowUps: on ? ["bonkle"] : [], ...more });
+  // Every still the cards ask the hero layer for, with its look; the layer itself needs WebGL.
+  const stills = () => {
+    const made = [];
+    vi.spyOn(heroLayer, "isAvailable").mockReturnValue(false);
+    vi.spyOn(heroLayer, "snapshot").mockImplementation((def, pose, w, h, opts) => {
+      made.push({ id: def.id, pose, glowUp: Boolean(opts?.glowUp) });
+      return { width: w, height: h, close() {} };
+    });
+    return made;
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    cardStills.clear();
+  });
+
+  it("puts the glow-up on an actor when its entry asks for it, and leaves the look alone when the entry has no field", () => {
+    const { layer, frame } = stubLayer();
+    frame([at({ glowUp: true })]);
+    const { rig } = layer.actors.get("a");
+    expect([rig.state.glowUp, extrasShown(rig)]).toEqual([true, 1]);
+    frame([at()]); // the Locker still puts the look on itself (dressHero) until T-216
+    expect(rig.state.glowUp).toBe(true);
+    frame([at({ glowUp: false })]);
+    expect([rig.state.glowUp, extrasShown(rig)]).toEqual([false, 0]);
+    layer.clear();
+  });
+
+  it.each([false, true])("plays a trim once in the frame it is given and swaps the look at its low point (reduceFlashing %s)", (reduceFlashing) => {
+    const { layer, frame } = stubLayer();
+    const more = { reduceFlashing };
+    frame([at({ glowUp: false })], 1000 / 60, more);
+    const { rig, motion } = layer.actors.get("a");
+    const looks = [];
+    frame([at({ glowUp: true, trim: true })], 1000 / 60, more);
+    expect(motion.trimming).toBe(true);
+    for (let i = 0; i < 40; i += 1) {
+      frame([at({ glowUp: true })], 1000 / 60, more);
+      if (looks.at(-1) !== rig.state.glowUp) looks.push(rig.state.glowUp);
+    }
+    expect(looks).toEqual([false, true]);
+    expect(motion.trimming).toBe(false);
+    layer.clear();
+  });
+
+  it.each([false, true])("starts a trim from the look the rig shows: two taps in one frame never show the other look (%s)", (on) => {
+    const { layer, frame } = stubLayer();
+    frame([at({ glowUp: on })]);
+    const { rig, motion } = layer.actors.get("a");
+    const looks = new Set();
+    frame([at({ glowUp: on, trim: on })]); // the save is back where it was, and one trim toward it runs
+    expect(motion.trimming).toBe(true);
+    for (let i = 0; i < 40; i += 1) {
+      frame([at({ glowUp: on })]);
+      looks.add(rig.state.glowUp);
+    }
+    expect([...looks]).toEqual([on]);
+    layer.clear();
+  });
+
+  it("draws a still in the glow-up look when asked, and the plain look by default", () => {
+    vi.stubGlobal("OffscreenCanvas", class {
+      constructor(width, height) { Object.assign(this, { width, height }); }
+      getContext() { return { drawImage() {} }; }
+      transferToImageBitmap() { return { width: this.width, height: this.height }; }
+    });
+    const { layer, seen } = stubLayer();
+    const shown = [];
+    for (const glowUp of [true, false]) {
+      seen.length = 0;
+      layer.snapshot(getHeroDef("lug"), "win", 120, 160, { glowUp });
+      const extras = [];
+      seen[0].rigs[0].traverseVisible((o) => { if (o.name?.endsWith("-extra")) extras.push(o.name); });
+      shown.push(extras.length);
+    }
+    expect(shown).toEqual([1, 0]);
+    layer.clear();
+  });
+
+  it.each([true, false])("dresses the player's creature on Home and Result in the glow-up when the switch is %s", (on) => {
+    stubStorage();
+    glowSave(on);
+    const game = { viewWidth: 891, viewHeight: 411, dpr: 1, switchScene: () => true };
+    const home = new MenuScene();
+    home.onEnter(game);
+    let actors = [];
+    home.renderHeroes = (_g, _rig, list) => { actors = list; };
+    home.render(fakeCtx(), 1, game);
+    expect(actors.map((a) => [a.slot, a.glowUp])).toEqual([["home-p1", on]]);
+    const result = new GameOverScene();
+    result.onEnter(game, { payload: { map: "tower", botRank: 0, stats: {}, playerLook: "bonkle~tophat~sky" } });
+    result.renderHeroes = (_g, _rig, list) => { actors = list; };
+    result.render(fakeCtx(), 1, game);
+    expect(actors.map((a) => [a.slot, a.glowUp])).toEqual([["result-p1", on]]);
+  });
+
+  it("keeps the glow-up of one creature off another creature on Home", () => {
+    stubStorage();
+    glowSave(true, { equipped: { ...createProgress().equipped, hero: "lug" } });
+    const home = new MenuScene();
+    home.onEnter({ viewWidth: 891, viewHeight: 411 });
+    let actors = [];
+    home.renderHeroes = (_g, _rig, list) => { actors = list; };
+    home.render(fakeCtx(), 1, null);
+    expect(actors[0]).toMatchObject({ heroId: "lug", glowUp: false });
+  });
+
+  it.each(CREATURES.map((c) => [c.id]))("draws the glow-up card of %s in its glow-up look and its creature card plain", (id) => {
+    const made = stills();
+    const state = { ...createProgress(), heroWins: { [id]: 10 }, cards: [`moment.glowup.${id}`, `creature.${id}`], met: [], cardDates: {}, mapMatches: {} };
+    drawCard(fakeCtx(), cardDef(`moment.glowup.${id}`), state, cardRect(0, 0, 160), { px: 1 });
+    drawCard(fakeCtx(), cardDef(`creature.${id}`), state, cardRect(0, 0, 160), { px: 1 });
+    expect(made.map((m) => [m.id, m.glowUp])).toEqual([[id, true], [id, false]]);
+  });
+
+  it("draws a card without a creature with the player's own look, the glow-up included, and dims the picture only", () => {
+    const made = stills();
+    const state = { ...createProgress(), heroWins: { bonkle: 10 }, glowUps: ["bonkle"], cards: ["moment.firstWin"], wins: 1, met: [], cardDates: {}, mapMatches: {} };
+    const images = [];
+    const texts = [];
+    drawCard(fakeCtx(images, texts), cardDef("moment.firstWin"), state, cardRect(0, 0, 160), { px: 1, dim: 0.78 });
+    expect(made).toEqual([{ id: "bonkle", pose: "win", glowUp: true }]);
+    expect(images).toEqual([0.78]);
+    expect(texts).toContain("FIRST WIN");
+  });
+
+  describe("Result", () => {
+    // A Result screen after a match that gave `cards`; `frame` draws one frame and counts the new stills.
+    function result({ cards = ["moment.firstWin"], seen = false, book = false, map = "tower" } = {}) {
+      stubStorage();
+      saveProgress({ ...createProgress(), stars: 3, wins: 1, cards: [...createProgress().cards, ...cards] });
+      const made = stills();
+      const went = [];
+      const game = {
+        viewWidth: 891, viewHeight: 411, dpr: 1, scenes: new Map(book ? [["book", {}]] : []),
+        switchScene: (name, payload) => (name === "book" && !book ? false : (went.push([name, payload]), true)),
+      };
+      const s = new GameOverScene();
+      const progress = { starsFrom: 0, starsTo: 3, won: true, breakdown: [], unlocked: [], cards, rankFrom: 0, rankTo: 0 };
+      s.onEnter(game, { payload: { map, botRank: 0, stats: { p1Kills: 3, p2Kills: 1 }, playerLook: "bonkle", progress, ...(seen && { seen }) } });
+      s.renderHeroes = () => {};
+      const frame = () => {
+        made.length = 0;
+        const texts = [];
+        s.render(fakeCtx([], texts), 1, game);
+        s.update(1 / 60);
+        return { made: made.length, texts };
+      };
+      return { s, game, went, frame };
+    }
+
+    it.each([["tower", "TOWER · VS ROOKIE"], [undefined, "VS ROOKIE"]])("writes the line under the score with no leading separator (map %s)", (map, line) => {
+      const { frame } = result({ map, cards: [] });
+      expect(frame().texts).toContain(line);
+    });
+
+    it("skips the moment with a tap on the big card, then opens the Lantern Book at that card", () => {
+      const { s, game, went } = result({ book: true });
+      const card = s.controls.find((c) => c.id === "card");
+      s.cardMs = 0;
+      card.onPress(game);
+      expect([s.cardMs, went]).toEqual([cardTimes(null, false).end, []]);
+      expect(card.disabled).toBe(false);
+      card.onPress(game);
+      expect(went).toEqual([["book", { card: "moment.firstWin", back: { scene: "game_over", payload: expect.objectContaining({ seen: true }) } }]]);
+    });
+
+    it("leaves the big card without a press after the moment when there is no book", () => {
+      const { s, game, went } = result();
+      const card = s.controls.find((c) => c.id === "card");
+      expect(card.disabled).toBe(false); // the moment can still be skipped
+      s.skipMoment();
+      expect(card.disabled).toBe(true);
+      card.onPress(game);
+      expect(went).toEqual([]);
+    });
+
+    it("makes one still a frame when it opens again from the book, and shows every card in the end", () => {
+      const cards = ["moment.firstWin", "moment.flawless", "moment.rank2", "secret.tower.mug"];
+      const { s, frame } = result({ cards, seen: true });
+      const counts = Array.from({ length: 8 }, () => frame().made);
+      expect(Math.max(...counts)).toBe(1);
+      expect(counts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(3);
+      expect(s.facesShown).toBe(s.box.faces.length);
+    });
   });
 });

@@ -216,9 +216,9 @@ export class ScreenBase {
     });
   }
 
-  // Creatures on the WebGL overlay. actors: [{ slot, heroId, x, feetY (design px), facing, dim, rim, win }]
+  // Creatures on the WebGL overlay. actors: [{ slot, heroId, x, feetY (design px), facing, dim, rim, win, glowUp, trim }]
   // rigHeight: feet to the top of the hit box, in design px. rim: hex colour (default the player's red). win: true plays
-  // the full win once.
+  // the full win once. glowUp and trim: see HeroLayer.render.
   renderHeroes(game, rigHeight, actors) {
     if (!heroLayer.isAvailable()) return false;
     const { scale, offsetX, offsetY } = this.transform;
@@ -238,6 +238,8 @@ export class ScreenBase {
         rimColor: a.rim,
         dim: a.dim,
         win: a.win,
+        glowUp: a.glowUp,
+        trim: a.trim,
       })),
     });
   }

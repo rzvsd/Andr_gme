@@ -1,0 +1,39 @@
+# T-217 check on the code before any change (HEAD 99fe1d7)
+$ node harness/evidence/T-217/check.mjs
+FAIL  Home P1 actor wears the glow-up: ON: null
+FAIL  Home P1 actor wears the glow-up: OFF: null
+FAIL  Result P1 actor wears the glow-up: ON: null
+FAIL  Result P1 actor wears the glow-up: OFF: null
+FAIL  hero layer: an actor with glowUp true wears the look: false
+FAIL  hero layer: trim starts the trim moment: false
+PASS  hero layer: the trim ends on the new look: false
+PASS  hero layer: a trim starts from the look of the rig (two taps in one frame never show ON): [false]
+FAIL  match: P1 rig wears the glow-up ON, the bot (same creature) never: [false,false]
+PASS  match: P1 rig wears the glow-up OFF, the bot (same creature) never: [false,false]
+FAIL  card: the still of a glow-up card wears the glow-up: {"id":"lug","pose":"win","glowUp":false}
+PASS  card: the creature card keeps the plain look: {"id":"lug","pose":"win","glowUp":false}
+FAIL  card: drawCard takes a dim option for the picture: [1]
+FAIL  road step 240 is a cap that is not BARE or NO CAP: {"stars":240,"kind":"hat","id":"none"}
+PASS  road step 240: the cap has a shape on the rig: "none"
+FAIL  road step 240: its name: "NO CAP"
+PASS  road end card names the new cap: ["palette:bone","hat:none"]
+PASS  an old save with hat:none loads and keeps it: {"hero":"bonkle","hat":"none","palette":"default","map":"tower"}
+PASS  the Locker CAPS tab draws for a new save: null
+FAIL  Result: no leading separator without a map: " · VS ROOKIE"
+FAIL  Result: after the moment the big card opens the book: []
+PASS  Result: the big card is disabled with no book scene
+FAIL  Result: back from the book makes one still a frame: [1,2,0,0,0,0]
+FAIL  render home-891-glow.png
+FAIL  render result-891-glow.png
+FAIL  render match-891-glow.png
+FAIL  render card-glowup.png
+18 failed
+exit 1
+$ npm test
+ Test Files  23 passed (23)
+      Tests  714 passed (714)
+exit 0
+$ npx vite build --outDir <scratch> --emptyOutDir
+built
+exit 0
+baseline: red (the check fails; tests and build only guard existing behaviour)

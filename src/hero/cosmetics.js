@@ -4,7 +4,7 @@
 // On a lantern creature a hat is a small cap and a palette recolours the body only (DDC 6.8).
 import { PAINTS } from "./lantern/rules.js";
 
-export const HATS = Object.freeze({
+const hats = {
   bucket: {
     name: "Bucket hat",
     shape: { crownRadius: 0.3, crownBase: 0.36, crownHeight: 0.3, brimRadius: 0.56, brimHeight: 0.06 },
@@ -36,12 +36,24 @@ export const HATS = Object.freeze({
     name: "Fez",
     shape: { crownRadius: 0.2, crownBase: 0.27, crownHeight: 0.3, brimRadius: 0.27, brimHeight: 0.02, offsetY: -0.02 },
   },
-  none: {
+  crown: {
+    name: "Crown",
+    // the last Star Road step; on a lantern creature `points` puts a ring of points on the crown (buildLantern.js)
+    shape: { crownRadius: 0.3, crownBase: 0.3, crownHeight: 0.3, brimRadius: 0.32, brimHeight: 0.04, points: 5 },
+  },
+};
+// "No cap" was the last Star Road step until the crown. It looks like the free default (BARE), so no list shows it:
+// it is not enumerable, and Object.keys(HATS) leaves it out. HATS.none still works, so an old save that has it loads
+// and wears it.
+Object.defineProperty(hats, "none", {
+  enumerable: false,
+  value: {
     name: "No cap",
     // a brim too small to see keeps the shared hat code (spring, KO fly-off) happy
     shape: { crownRadius: 0, crownBase: 0, crownHeight: 0, brimRadius: 0.001, brimHeight: 0.001 },
   },
 });
+export const HATS = Object.freeze(hats);
 
 // Body colors: every `body` is the measured paint of the same id. The other fields
 // are for the old fighters of the hero lab only; accent is the hat.

@@ -4,6 +4,7 @@ import { MenuScene } from "./scenes/MenuScene.js";
 import { TowerScene } from "./scenes/TowerScene.js";
 import { GameOverScene } from "./scenes/GameOverScene.js";
 import { LockerScene } from "./scenes/LockerScene.js";
+import { LanternBookScene } from "./scenes/LanternBookScene.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
@@ -42,6 +43,7 @@ function boot() {
   game.registerScene("versus", new TowerScene());
   game.registerScene("game_over", new GameOverScene());
   game.registerScene("locker", new LockerScene());
+  game.registerScene("book", new LanternBookScene());
   bindAndroidBack(game);
   // Bounded wait for the bundled fonts so the first frame is not drawn in a fallback face.
   loadGameFonts(800).then(() => {

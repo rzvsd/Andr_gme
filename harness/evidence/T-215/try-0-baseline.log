@@ -1,0 +1,17 @@
+# T-215 check on the code before any change
+$ test -f src/scenes/LanternBookScene.js
+no (missing)
+$ grep -c "\"book\"" src/main.js
+0
+$ grep -c "book" src/scenes/LockerScene.js
+0
+$ book layout cases in tests/menuLayout.test.js (grep -ci "lantern book")
+0
+$ npx vitest run tests/menuLayout.test.js
+ Test Files  1 passed (1)
+      Tests  71 passed (71)
+$ npm run build (into a scratch outDir)
+✓ built in 3.01s
+$ browser: the "book" scene
+no book scene is registered, so there is nothing to open, measure or screenshot (fail)
+RED: LanternBookScene.js, the scene registration, the Locker book button, the book layout cases and the book renders do not exist.

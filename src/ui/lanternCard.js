@@ -3,6 +3,7 @@
 // comes from src/hero/lantern/cards.js. The pictures are stills from the hero layer, kept in one small cache.
 import { cardFinish, cardHints, cardProgress } from "../hero/lantern/cards.js";
 import { buildLantern } from "../hero/lantern/buildLantern.js";
+import { glowUpOfCard, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { ROSTER, kindled } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId } from "../scenes/versus/versusHeroLayer.js";
@@ -206,9 +207,10 @@ export class StillCache {
 // A scene that draws cards calls `cardStills.clear()` in its onExit.
 export const cardStills = new StillCache();
 
-function snapshot(look, prop, lit, w, h) {
+function snapshot(look, prop, lit, w, h, glowUp) {
   const def = getHeroDef(look);
-  if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, lit ? "win" : "unlit", w, h);
+  const pose = lit ? "win" : "unlit";
+  if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, pose, w, h, { glowUp });
   // The hero layer draws its whole scene, so a prop that stands in it for this call is in the picture too. It stands
   // above the top edge of the live view (y is up from 0), so the live picture does not show it.
   const rig = buildProp(prop, lit);
@@ -216,7 +218,7 @@ function snapshot(look, prop, lit, w, h) {
   rig.setRimPx(RULES.rimPx * Math.max(1, heroLayer.size.dpr), h / STILL_UNITS.h);
   heroLayer.scene.add(rig.root);
   try {
-    return heroLayer.snapshot(def, lit ? "win" : "unlit", w, h);
+    return heroLayer.snapshot(def, pose, w, h, { glowUp });
   } finally {
     rig.dispose();
   }
@@ -319,8 +321,9 @@ function cardBox(card, r, rows, { detail, lit }) {
 // px: device px per unit of ctx, `transform.scale * game.dpr`. It sizes the stills, so leave a press or turn scale out.
 // turn: 0 is the front, 1 the detail side; a scene runs it over MOTION.revealMs. open: the one large card, the only one
 // whose GLOW edge moves. live: a rig from `cardRig` is drawn over the glass, so the still is left out.
-// lit: for the moment a card lights up; the default is what the save says.
-export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live = false, lit = isCardLit(state, card), nowMs = 0, reduceFlashing = false }) {
+// lit: for the moment a card lights up; the default is what the save says. dim: 0..1, the alpha of the picture only; the
+// text keeps its contrast.
+export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live = false, lit = isCardLit(state, card), nowMs = 0, reduceFlashing = false, dim = 1 }) {
   const detail = turn >= 0.5;
   const rows = cardRows(ctx, card, state, { width: r.width, detail, lit });
   const counted = !detail && !lit && card.target > 1 && rows.length > 0;
@@ -354,7 +357,7 @@ export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live
     ctx.fillStyle = g;
     ctx.fillRect(r.x, r.y, r.width, r.height);
   }
-  if (card.ready && !(live && detail)) drawStill(ctx, card, state, box, cx, lit, px);
+  if (card.ready && !(live && detail)) drawStill(ctx, card, state, box, cx, lit, px, dim);
   if (rows.length) {
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(r.x, box.plateY, r.width, r.y + r.height - box.plateY);
@@ -391,15 +394,22 @@ export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live
   ctx.restore();
 }
 
-function drawStill(ctx, card, state, box, cx, lit, px) {
+// A glow-up card shows its creature in the glow-up look (DDC 7.9). A card without a creature shows the player's own,
+// in the look the player wears.
+function drawStill(ctx, card, state, box, cx, lit, px, dim) {
   const { hero, hat, palette } = state.equipped;
   const look = card.creature ?? heroLookId(hero, hat, palette);
+  const glowUp = card.creature ? glowUpOfCard(card.id) !== null : wearsGlowUp(state, hero);
   const w = (card.prop ? STILL_UNITS.prop : STILL_UNITS.creature) * box.unit;
   const h = STILL_UNITS.h * box.unit;
   const pw = Math.round(w * px);
   const ph = Math.round(h * px);
-  const still = cardStills.get(`${look} ${card.prop} ${lit} ${pw}x${ph}`, () => snapshot(look, card.prop, lit, pw, ph));
-  if (still) ctx.drawImage(still, cx - w / 2 - (card.prop ? PROP_SHIFT * box.unit : 0), box.floor - h, w, h);
+  const still = cardStills.get(`${look} ${card.prop} ${lit} ${glowUp} ${pw}x${ph}`, () => snapshot(look, card.prop, lit, pw, ph, glowUp));
+  if (!still) return;
+  const alpha = ctx.globalAlpha;
+  ctx.globalAlpha = alpha * dim;
+  ctx.drawImage(still, cx - w / 2 - (card.prop ? PROP_SHIFT * box.unit : 0), box.floor - h, w, h);
+  ctx.globalAlpha = alpha;
 }
 
 // A soft light round the outside of an opened GLOW card, brighter on one side. The bright side goes round in 4 s and

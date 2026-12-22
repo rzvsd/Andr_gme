@@ -33,4 +33,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
 - **Greenfield:** no
 - **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
-- **Next action (Phase C):** T-215 Lantern Book and T-217 (glow-up everywhere, Result fixes, road cap) run together, then T-216. Done: T-67..T-69, T-200..T-214 (18 of 21): 714 tests, build passes. Dottle shows as Lumbit (DDC A-13). Phone check later: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result warm-up frames.
+- **Next action (Phase C):** T-216 integration and cleanup, then the phase panel and the phone run with the owner. Done: T-67..T-69, T-200..T-215, T-217 (20 of 21): 769 tests, build passes. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.

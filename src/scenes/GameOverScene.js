@@ -1,5 +1,6 @@
 import { BOT_RANKS, dailyFor, dayKey, equip, isUnlocked, loadProgress, roadProgress, saveProgress, shareText } from "../config/progress.js";
 import { CARDS, ROAD_CARDS, cardDef, cardProgress } from "../hero/lantern/cards.js";
+import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { cardRect, cardRig, cardStills, drawCard, isCardLit } from "../ui/lanternCard.js";
 import { ScreenBase, bar, label, panel, rect, star } from "../ui/uiKit.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
@@ -24,8 +25,8 @@ const INPUT_GUARD_SECONDS = 0.8;
 const CARD_W = 225; // the smallest card whose detail side holds every text
 const SMALL_CARD_W = 48;
 const MAX_FACES = 4;
-// The pictures of the cards are dimmed, so the whitest point of a card stays under the light of the primary button
-// (DDC 7.8). The text is not, so it keeps its contrast.
+// The pictures of the cards are dimmed (drawCard `dim`), so the whitest point of a card stays under the light of the
+// primary button (DDC 7.8). The text is not, so it keeps its contrast.
 const PICTURE_ALPHA = 0.78;
 const ROAD_ITEMS = new Map(ROAD_CARDS.map((r) => [`road.${r.id}`, r.items])); // "kind:id" of every item of a road card
 
@@ -80,24 +81,6 @@ export function cardMoment(ms, reduceFlashing) {
   };
 }
 
-// The pictures of the cards that `paint` draws are dimmed, and nothing else. A picture is the one drawImage of drawCard.
-function withDimPictures(ctx, paint) {
-  const own = Object.hasOwn(ctx, "drawImage");
-  const draw = ctx.drawImage;
-  ctx.drawImage = function drawDimmed(...args) {
-    const alpha = this.globalAlpha;
-    this.globalAlpha = alpha * PICTURE_ALPHA;
-    draw.apply(this, args);
-    this.globalAlpha = alpha;
-  };
-  try {
-    paint();
-  } finally {
-    if (own) ctx.drawImage = draw;
-    else delete ctx.drawImage;
-  }
-}
-
 // The unearned card with the largest part of its rule done, as one line: "WIN WITH 2 MORE CREATURES: GLINT". The words
 // come from the rule of the card, so a new card needs nothing here. A card for stars is left out: the Star Road beside
 // the line names the next step and its stars. Null when nothing is left.
@@ -144,6 +127,9 @@ export class GameOverScene extends ScreenBase {
     this.warm = null;
     this.box = buildResultLayout({ cards: this.cards.length, guest: Boolean(this.guest) });
     const { box } = this;
+    // Back from the book the moment is over, so its pictures were not made ahead: the big card makes its still in the
+    // first frame and each small card in a frame of its own after it.
+    this.facesShown = this.seen ? 0 : box.faces.length;
     const scene = this;
     const early = () => scene.cardMs < scene.times.shown;
     this.controls = [
@@ -151,7 +137,7 @@ export class GameOverScene extends ScreenBase {
         ? { id: "share", rect: box.primary, kind: "primary", onPress: () => this.share() }
         : { id: "rematch", rect: box.primary, kind: "primary", onPress: (g) => this.rematch(g) },
       { id: "menu", rect: box.secondary, onPress: (g) => g?.switchScene?.("menu") },
-      ...(box.card ? [{ id: "card", rect: box.card, get disabled() { return scene.cardMs >= scene.times.end; }, onPress: () => this.skipMoment() }] : []),
+      ...(box.card ? [{ id: "card", rect: box.card, get disabled() { return scene.cardMs >= scene.times.end && !scene.hasBook(); }, onPress: (g) => this.pressCard(g) }] : []),
       ...(box.play ? [{ id: "play", rect: box.play, get disabled() { return early() || !isUnlocked(scene.progress, "hero", scene.guest); }, onPress: () => this.playGuest() }] : []),
       ...box.faces.map((r, i) => ({ id: `face:${i}`, rect: r, get disabled() { return early(); }, onPress: (g) => this.pressFace(g, i + 1) })),
       ...(box.more ? [{ id: "more", rect: box.more.rect, get disabled() { return early(); }, onPress: (g) => this.pressMore(g) }] : []),
@@ -182,6 +168,16 @@ export class GameOverScene extends ScreenBase {
 
   skipMoment() {
     this.cardMs = Math.max(this.cardMs, this.times.end);
+  }
+
+  // The big card skips its moment; after the moment it opens the Lantern Book at that card.
+  pressCard(game) {
+    if (this.cardMs < this.times.end) this.skipMoment();
+    else this.openBook(game, this.cards[0]);
+  }
+
+  hasBook() {
+    return Boolean(this.game?.scenes?.has?.("book"));
   }
 
   // The guest is the creature of the next match.
@@ -252,7 +248,7 @@ export class GameOverScene extends ScreenBase {
     ctx.restore();
     const map = this.result?.map ? itemName("map", this.result.map) : "";
     const rank = Number.isFinite(this.result?.botRank) ? BOT_RANKS[this.result.botRank] : "BOT";
-    const head = this.daily ? `DAILY #${dailyFor(dayKey()).number} · ${map}` : `${map} · VS ${rank}`;
+    const head = (this.daily ? [`DAILY #${dailyFor(dayKey()).number}`, map] : [map, `VS ${rank}`]).filter(Boolean).join(" · ");
     label(ctx, `${stats.p1Kills ?? 0} - ${stats.p2Kills ?? 0}`, box.title.x + 2, box.title.y + 38, { size: 24, display: true });
     label(ctx, head, box.title.x + 86, box.title.y + 39, { size: 12, color: COLORS.muted });
 
@@ -285,7 +281,10 @@ export class GameOverScene extends ScreenBase {
 
     const look = this.result?.playerLook ?? this.progress.equipped.hero;
     this.renderHeroes(game, stage.rig, [
-      { slot: "result-p1", heroId: look, x: stage.x, feetY: FEET_Y, facing: 1, dim: won ? 1 : LOSS_DIM, rim: won ? COLORS.p1 : COLORS.dim, win: won && !this.seen },
+      {
+        slot: "result-p1", heroId: look, x: stage.x, feetY: FEET_Y, facing: 1, dim: won ? 1 : LOSS_DIM, rim: won ? COLORS.p1 : COLORS.dim, win: won && !this.seen,
+        glowUp: wearsGlowUp(this.progress, String(look).split("~")[0]),
+      },
       ...(guest ? [guest] : []),
     ]);
   }
@@ -294,7 +293,7 @@ export class GameOverScene extends ScreenBase {
   drawCards(ctx, game, stage, won) {
     const { box, cards, cardState: state, cardMs: ms, reduceFlashing } = this;
     const card = cards[0];
-    const look = { px: this.transform.scale * (Number(game?.dpr) || 1), nowMs: this.t * 1000, reduceFlashing };
+    const look = { px: this.transform.scale * (Number(game?.dpr) || 1), nowMs: this.t * 1000, reduceFlashing, dim: PICTURE_ALPHA };
     // Before it shows, the guest stands out of the view: its rig is made then, not in the moment.
     const waiting = this.guest && { slot: "result-guest", heroId: this.guest, x: OFF_STAGE_X, feetY: FEET_Y, facing: 1, dim: 0, win: false };
     if (ms < 0) {
@@ -326,10 +325,8 @@ export class GameOverScene extends ScreenBase {
       ctx.translate(cx + m.slide * (this.width / this.transform.scale - r.x), cy);
       ctx.scale(size, size);
       ctx.translate(-cx, -cy);
-      withDimPictures(ctx, () => {
-        if (m.light < 1) big(1, { lit: false });
-        if (m.light > 0) big(m.light, { live: out });
-      });
+      if (m.light < 1) big(1, { lit: false });
+      if (m.light > 0) big(m.light, { live: out });
       ctx.globalAlpha = m.alpha * m.light;
       if (!this.seen) label(ctx, "NEW", r.x, r.y + 10, { size: 11, color: COLORS.accent });
     });
@@ -337,10 +334,11 @@ export class GameOverScene extends ScreenBase {
     ctx.save();
     ctx.globalAlpha = clamp01((ms - this.times.shown) / MOTION.fadeMs);
     if (ctx.globalAlpha > 0) {
-      withDimPictures(ctx, () => box.faces.forEach((f, i) => this.withPress(ctx, this.controls.find((x) => x.id === `face:${i}`), () => drawCard(ctx, cards[i + 1], state, f, look))));
+      box.faces.slice(0, this.facesShown).forEach((f, i) => this.withPress(ctx, this.controls.find((x) => x.id === `face:${i}`), () => drawCard(ctx, cards[i + 1], state, f, look)));
       if (box.more) this.withPress(ctx, this.controls.find((x) => x.id === "more"), () => label(ctx, `+${box.more.count}`, box.more.rect.x + 24, box.more.rect.y + 32, { size: 16, display: true, color: COLORS.muted, align: "center" }));
     }
     ctx.restore();
+    this.facesShown = Math.min(box.faces.length, this.facesShown + 1);
 
     if (!this.guest) return null;
     if (m.step === 0) return waiting;
@@ -351,7 +349,7 @@ export class GameOverScene extends ScreenBase {
     const light = there ? 2 * m.step - 1 : 1 - 2 * m.step;
     return {
       slot: "result-guest", heroId: this.guest, x, feetY, facing: 1, dim: m.alpha * light * (won ? 1 : LOSS_DIM),
-      rim: won ? COLORS.p1 : COLORS.dim, win: there && won,
+      rim: won ? COLORS.p1 : COLORS.dim, win: there && won && !this.seen,
     };
   }
 

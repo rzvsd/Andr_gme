@@ -13,7 +13,10 @@ import { CREATURES } from "../src/hero/lantern/creatures.js";
 import { glowUpCard, glowUpCardId, glowUpOfCard, glowUpOpen, wearGlowUp, wearsGlowUp } from "../src/hero/lantern/glowups.js";
 import { createMotion } from "../src/hero/lantern/motion.js";
 import { createRigState } from "../src/hero/lantern/rigState.js";
-import { LockerScene, buildLockerLayout } from "../src/scenes/LockerScene.js";
+import { LockerScene, buildLockerLayout, itemsOf } from "../src/scenes/LockerScene.js";
+import { HATS } from "../src/hero/cosmetics.js";
+import { RULES as RIG_RULES } from "../src/hero/lantern/rules.js";
+import { itemName } from "../src/ui/itemNames.js";
 import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
@@ -186,6 +189,7 @@ describe("android back", () => {
     expect(backAction("locker")).toBe("menu");
     expect(backAction("game_over")).toBe("menu");
     expect(backAction("menu")).toBe("minimize");
+    expect(backAction("book")).toBe("book");
   });
 });
 
@@ -464,7 +468,7 @@ describe("creatures on the road and in the Daily Duel", () => {
     expect(stars).toEqual([4, 9, 15, 22, 30, 40, 52, 65, 80, 96, 114, 134, 156, 180, 210, 240]);
     const ids = (kind) => ROAD.filter((u) => u.kind === kind).map((u) => u.id).sort();
     expect(ids("map")).toEqual(["spire", "warehouse"]);
-    expect(ids("hat")).toEqual(["beanie", "bucket", "fez", "headband", "none", "tophat"]);
+    expect(ids("hat")).toEqual(["beanie", "bucket", "crown", "fez", "headband", "tophat"]);
     expect(ids("palette")).toEqual(["bone", "coral", "lavender", "lemon", "mint", "sky"]);
   });
 
@@ -981,5 +985,76 @@ describe("glow-up (DDC 7.9)", () => {
     const glowing = recordMatch({ ...base, glowUps: ["bonkle"] }, win(), DAY);
     expect(glowing.summary).toEqual(plain.summary);
     expect({ ...glowing.state, glowUps: [] }).toEqual(plain.state);
+  });
+});
+
+describe("the last Star Road step (T-217)", () => {
+  beforeEach(() => {
+    const store = new Map();
+    globalThis.localStorage = { setItem: (k, v) => store.set(String(k), String(v)), getItem: (k) => store.get(String(k)) ?? null };
+  });
+  const last = ROAD.at(-1);
+  const capBox = (rig) => {
+    const box = rig.anchors.cap.children[0].geometry.boundingBox ?? (rig.anchors.cap.children[0].geometry.computeBoundingBox(), rig.anchors.cap.children[0].geometry.boundingBox);
+    return { w: box.max.x - box.min.x, d: box.max.z - box.min.z, h: box.max.y - box.min.y };
+  };
+
+  it("gives a cap at 240 stars that is not BARE and not NO CAP, and the road end card names it", () => {
+    expect(last).toEqual({ stars: 240, kind: "hat", id: "crown" });
+    expect(itemName("hat", last.id)).toBe("CROWN");
+    expect(ROAD_CARDS.find((r) => r.id === "roadsEnd").items).toEqual(["palette:bone", "hat:crown"]);
+    const { state, summary } = recordMatch(normalizeProgress({ version: 2, stars: 238, newCards: [] }), win(), DAY);
+    expect(summary.unlocked).toContainEqual(last);
+    expect(isUnlocked(state, "hat", "crown")).toBe(true);
+    expect(isUnlocked(normalizeProgress({ version: 2, stars: 250, newCards: [] }), "hat", "crown")).toBe(true); // a later road step reaches an old save
+    expect(state.cards).toContain("road.roadsEnd");
+  });
+
+  it.each(CREATURES.map((c) => [c.id, c]))("puts the crown on %s inside the cap limit and the phone budget", (_id, def) => {
+    const rig = buildLantern(def);
+    rig.setCap("crown");
+    rig.setGlowUp(true);
+    const { w, d, h } = capBox(rig);
+    expect(rig.state.cap).toBe("crown");
+    expect(Math.max(w, d, h)).toBeLessThanOrEqual(0.3 + 1e-6); // DDC 6.8
+    const s = rig.stats();
+    expect(s.calls).toBeLessThanOrEqual(RIG_RULES.drawCap);
+    expect(s.tris).toBeLessThanOrEqual(RIG_RULES.triCap);
+    rig.setCap("default");
+    expect(rig.anchors.cap.children.length).toBe(0); // BARE has no cap, the crown has one
+    rig.dispose();
+  });
+
+  it("loads an old save that holds hat:none and keeps it on, but lists it nowhere", () => {
+    const old = { ...copy(V1), stars: 250, unlocked: ["palette:bone", "hat:none"], equipped: { hero: "pudd", hat: "none", palette: "bone", map: "tower" } };
+    for (const raw of [old, { ...old, version: 2, newCards: [] }]) {
+      const s = normalizeProgress(raw);
+      expect(s.equipped).toMatchObject({ hat: "none", palette: "bone" });
+      expect(isUnlocked(s, "hat", "none")).toBe(true);
+      expect(itemName("hat", "none")).toBe("NO CAP");
+      const rig = buildLantern(CREATURES[1]);
+      rig.setCap(s.equipped.hat);
+      expect([rig.state.cap, rig.anchors.cap.children.length]).toEqual(["none", 0]);
+      rig.dispose();
+    }
+    expect(normalizeProgress(old).unlocked).toContain("hat:crown"); // a version 1 save at 240 stars gets the crown on load
+    expect(Object.keys(HATS)).not.toContain("none");
+    expect(itemsOf("hat")).toEqual(["default", "bucket", "beanie", "headband", "tophat", "fez", "crown"]);
+  });
+
+  it("draws the CAPS tab of the Locker for a new save and for an old save that wears no cap", () => {
+    for (const state of [createProgress(), normalizeProgress({ ...copy(V1), stars: 250, unlocked: ["hat:none"], equipped: { hero: "pudd", hat: "none" } })]) {
+      saveProgress(state);
+      const s = new LockerScene();
+      s.onEnter({ viewWidth: 891, viewHeight: 411 });
+      s.setTab("hat");
+      const out = [];
+      const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }) }, {
+        get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true,
+      });
+      expect(() => s.render(ctx, 1, null)).not.toThrow();
+      expect(out).toContain("CROWN");
+      expect(out).not.toContain("NO CAP");
+    }
   });
 });

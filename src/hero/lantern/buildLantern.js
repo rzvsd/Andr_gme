@@ -308,7 +308,16 @@ function capGeometry(id, hex) {
   const pieces = [];
   const brimH = Math.max(0.02, s.brimHeight);
   pieces.push(partGeometry({ prim: "cyl", d: [s.brimRadius, s.brimRadius, brimH, 14], p: [0, brimH / 2, 0] }, hex, [0, 0, 0], false));
-  if (s.crownHeight > 0) {
+  if (s.points) { // a crown: a low band with a ring of points, so it never reads as a plain cap
+    const band = s.crownHeight * 0.45;
+    const tip = s.crownHeight - band;
+    pieces.push(partGeometry({ prim: "cyl", d: [s.crownRadius, s.crownBase, band, 14], p: [0, brimH + band / 2, 0] }, hex, [0, 0, 0], false));
+    for (let i = 0; i < s.points; i += 1) {
+      const a = (i / s.points) * Math.PI * 2;
+      const at = [Math.sin(a) * s.crownRadius * 0.7, brimH + band + tip / 2, Math.cos(a) * s.crownRadius * 0.7];
+      pieces.push(partGeometry({ prim: "cone", d: [s.crownRadius * 0.32, tip, 8], p: at }, hex, [0, 0, 0], false));
+    }
+  } else if (s.crownHeight > 0) {
     pieces.push(partGeometry({ prim: "cyl", d: [s.crownRadius, s.crownBase, s.crownHeight, 14], p: [0, brimH + s.crownHeight / 2, 0] }, hex, [0, 0, 0], false));
   }
   const geo = merge(pieces);

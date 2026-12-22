@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { buildLantern } from "../../hero/lantern/buildLantern.js";
 import { getCreature } from "../../hero/lantern/creatures.js";
+import { wearGlowUp } from "../../hero/lantern/glowups.js";
 import { createMotion } from "../../hero/lantern/motion.js";
 import { EV, createRigState } from "../../hero/lantern/rigState.js";
 import { PAINTS, RULES } from "../../hero/lantern/rules.js";
@@ -66,6 +67,14 @@ function applyPose(rig, motion, alpha, rim, dim) {
     if (material.isMeshToonMaterial) material.emissiveIntensity = Math.min(material.emissiveIntensity, GLOW_LIFT);
     if (paint && material.userData.paint) material.userData.paint.uPaint.value.set(paint).multiplyScalar(dim);
   }
+}
+
+// Starts the trim moment toward `on` from the look the rig shows now. `motion.trim(on)` alone starts from `!on` when no
+// trim runs: a trim toward the look the rig already shows (two taps in one frame) would show the other look for 15 ticks.
+// A trim toward `!on` then `on` in one call aims the same trim back before its swap, so it starts and ends on `on`.
+function trimFromRig({ rig, motion }, on) {
+  if (!motion.trimming && rig.state.glowUp === on) motion.trim(!on);
+  motion.trim(on);
 }
 
 export class HeroLayer {
@@ -179,7 +188,9 @@ export class HeroLayer {
   // entry: { slot, heroId, x, y (feet, screen px), facing, visible (default true),
   //          rimColor ("#rrggbb", default the player's red),
   //          dim (0..1 brightness multiplier, default 1; the result screen dims the loser),
-  //          win (true plays the creature's full win once, from the frame it becomes true) }
+  //          win (true plays the creature's full win once, from the frame it becomes true),
+  //          glowUp (true: the glow-up look, false: the plain one; left out keeps the rig's look),
+  //          trim (true or false: the trim moment toward that look, once, in the frame it is given; DDC 7.9) }
   render(frame) {
     if (!this.isAvailable()) {
       return false;
@@ -247,12 +258,14 @@ export class HeroLayer {
     place.position.set(toNumber(entry.x) / unitPx, -toNumber(entry.y) / unitPx, 0);
     place.visible = entry.visible !== false;
     state.facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
+    if (typeof entry.trim === "boolean") trimFromRig(actor, entry.trim);
     for (let i = actor.stepped ? 0 : Math.min(0, ticks - 1); i < ticks; i += 1) {
       state.ev = entry.win && !actor.won ? EV.win : 0;
       actor.won = Boolean(entry.win);
       actor.stepped = true;
       motion.step(state, TICK);
     }
+    if (entry.glowUp !== undefined) wearGlowUp(actor, Boolean(entry.glowUp)); // skipped while a trim swaps the look
     applyPose(rig, motion, this.clock / TICK, entry.rimColor, THREE.MathUtils.clamp(toNumber(entry.dim, 1), 0, 1));
     rig.setRimPx(RULES.rimPx, unitPx);
   }
@@ -260,13 +273,15 @@ export class HeroLayer {
   // A still of one creature on a clear background, as an ImageBitmap of w x h device px (DDC 7.7). The caller keeps it
   // and calls `close()` on it. Null without WebGL.
   // def: from getHeroDef, with its look. pose: "idle", "win", or "unlit" (the dark shape of a creature not earned yet).
+  // glowUp: the glow-up look (the still of a glow-up card).
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
-  snapshot(def, pose, w, h) {
+  snapshot(def, pose, w, h, { glowUp = false } = {}) {
     if (!this.isAvailable() || this.renderer.getContext().isContextLost()) { // a lost context draws nothing
       return null;
     }
     const { renderer, canvas, size } = this;
     const rig = buildRig(def);
+    rig.setGlowUp(glowUp);
     const motion = createMotion(def, { menu: true });
     const state = createRigState();
     for (let i = 0; i < (pose === "win" ? WIN_STILL : 1); i += 1) {
