@@ -1,4 +1,4 @@
-import { BOT_RANKS, GOALS, dailyFor, dayKey, equip, isUnlocked, loadProgress, roadProgress, saveProgress, shareText } from "../config/progress.js";
+import { BOT_RANKS, GOALS, dailyFor, dayKey, equip, isUnlocked, loadProgress, nextLevel, roadProgress, saveProgress, shareText } from "../config/progress.js";
 import { CARDS, ROAD_CARDS, cardDef, cardProgress } from "../hero/lantern/cards.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { cardRect, cardRig, cardStills, drawCard, isCardLit } from "../ui/lanternCard.js";
@@ -256,9 +256,11 @@ export class GameOverScene extends ScreenBase {
     game?.switchScene?.("versus", { daily: false, map: p.equipped.map, botRank: p.botRank });
   }
 
-  // On the ladder: the level the main button starts.
+  // On the ladder: the level the main button starts, never one past the next level of the save. A phone that saves
+  // nothing goes on from the level just played.
   levelAfter() {
-    return this.won ? this.ladder.n + 1 : this.ladder.n;
+    const after = this.won ? this.ladder.n + 1 : this.ladder.n;
+    return this.kept ? Math.min(after, nextLevel(this.progress)) : after;
   }
 
   skipMoment() {
@@ -377,7 +379,7 @@ export class GameOverScene extends ScreenBase {
         : theirs
           ? `${verdict(this.result.challenge, stats.p1Kills ?? 0, stats.p2Kills ?? 0)} · THEIRS ${theirs[0]}\u2013${theirs[1]}`
           : this.ladder
-            ? levelLine(this.ladder.n)
+            ? box.card ? `LEVEL ${this.ladder.n}` : levelLine(this.ladder.n) // the card leaves no room for the name
             : [map, `VS ${rank}`].filter(Boolean).join(" · ");
     const scoreW = this.kitLabel(ctx, `${stats.p1Kills ?? 0} \u2013 ${stats.p2Kills ?? 0}`, box.score.x, box.score.y, { size: TYPE.d2, role: "display" });
     const headW = this.kitLabel(ctx, head, box.score.x + scoreW + 16, box.score.y, { color: COLORS.muted });

@@ -565,7 +565,7 @@ describe("result on the level ladder", () => {
   it("goes on to the next level after a win", () => {
     const { run, texts, tap, went } = openResult({ state: { levels: "33", tutorialDone: true }, match: { level: { n: 3, rank: 1 } } });
     run(4000);
-    expect(texts()).toEqual(expect.arrayContaining([line(3), "NEXT LEVEL", line(4)]));
+    expect(texts()).toEqual(expect.arrayContaining(["LEVEL 3", "NEXT LEVEL", line(4)])); // short: the new card needs the room
     tap("rematch");
     expect(went).toEqual([["versus", { level: 4 }]]);
     expect(loadProgress().levels).toBe("332");
