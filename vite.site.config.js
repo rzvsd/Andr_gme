@@ -20,7 +20,7 @@ function privacyHtml() {
 export default defineConfig({
   root: path("site"),
   base: "./",
-  publicDir: false,
+  publicDir: path("site/public"),
   server: { fs: { allow: [path(".")] } },
   plugins: [{ name: "privacy-text", transformIndexHtml: (html) => html.replace("<!-- docs/PRIVACY.md -->", privacyHtml) }],
   build: {

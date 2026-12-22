@@ -66,7 +66,7 @@ You play against the computer.
 - Target audience: recommended **13 and over** for the first release. The game is safe for younger players (no data,
   no ads, no chat), but choosing under-13 puts the app in the Families programme with its extra review.
   That is the owner's choice; nothing in the code has to change either way.
-- Privacy policy URL: required. Publish `docs/PRIVACY.md` as a page (GitHub Pages or any site) and paste the link.
+- Privacy policy URL: required. Paste https://rzvsd.github.io/Andr_gme/privacy/ (made from `docs/PRIVACY.md`).
 
 ## Build and sign (owner PC)
 ```bash

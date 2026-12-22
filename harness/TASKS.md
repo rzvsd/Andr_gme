@@ -956,8 +956,15 @@ existing test files only.
 # Phase 8 cutover: PR into `main_2` on the owner's yes
 
 ## T-310 Challenge a friend: a link that carries one duel and its score
-- status: done (2026-12-22, `harness/evidence/T-310/`); needs a public address for friends (brief, "Needs")
+- status: done (2026-12-22, `harness/evidence/T-310/`); public address set in T-301
 - depends: T-55 (Daily Duel and share card), T-99
 - owns: `src/config/challenge.js`, `src/config/progress.js` (recordMatch), `src/scenes/TowerScene.js`, `src/scenes/GameOverScene.js`, `src/scenes/MenuScene.js`, `src/main.js`, `docs/PRIVACY.md`, `tests/progress.test.js`, `tests/menuLayout.test.js`
 - risk: normal
 - check: brief `harness/design/challenge-friend.md`; `npm test`, build, lint 0; browser at 844x390: link opens the card, PLAY plays spire vs Stalker Fizz with flare night, Result shows the verdict, CHALLENGE shares a valid link back.
+
+## T-301 Put the landing page and browser game online
+- status: doing (live check open, `harness/evidence/T-301/report.md`)
+- depends: T-300, T-310
+- owns: `.github/workflows/pages.yml`, `site/public/`, `site/index.html`, `vite.site.config.js`, `src/config/challenge.js`, `docs/PRIVACY.md`, `docs/STORE.md`
+- risk: normal
+- check: `npm test`, both builds; the live landing, privacy and game pages load without errors; a live challenge link opens its card.
