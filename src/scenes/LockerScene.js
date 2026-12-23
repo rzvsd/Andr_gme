@@ -1,67 +1,68 @@
-import { FREE, ROAD, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp } from "../config/progress.js";
+import { FREE, dressWorld, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
 import { playPayload } from "../config/levels.js";
-import { HATS, PALETTES } from "../hero/cosmetics.js";
+import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
+import { SIZES, THINGS } from "../hero/dots/things.js";
+import { CHAMPION_EVERY, COLOURS, DESIGNS, GROWS_MAX, addThing, championsBeaten, growsOf, growsUsed, removeThing, sizeThing } from "../hero/dots/world.js";
 import { cardProgress, makeCards } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
-import { STILL_BOX, getHeroDef, heroLayer, heroLookId } from "./versus/versusHeroLayer.js";
+import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { BACK_RECT, ScreenBase, glass, panel, rect } from "../ui/uiKit.js";
-import { YAW } from "../hero/lantern/buildLantern.js";
 import { LEDGE } from "../ui/menuWorld.js";
 import { StillCache } from "../ui/lanternCard.js";
 import { itemName } from "../ui/itemNames.js";
+import { drawItem } from "../ui/itemPicture.js";
 import { COLORS, GRID, HIT, RADII, TYPE, colX, span } from "../theme/tokens.js";
 
-// Locker: pick a creature, a cap and a colour (DDC 8.3). A locked creature shows its own earn rule, a locked cap or
-// colour the stars it needs on the Star Road. Nothing here is sold. The GLOW-UP switch (DDC 7.9) puts the creature in
-// use in its glow-up look after 10 wins with it; before that a tap shows the look and its rule.
-// Every tile is a picture (harness/design/menu-flow.md), and PLAY starts a match with the creature in use.
+// Heroes: pick a hero and build its world (hero/dots/world.js): toys, a colour and a design. A locked hero shows its own
+// earn rule, a locked toy or colour the stars it needs on the Star Road, a locked design the champion that gives it.
+// Nothing here is sold. The hero on the left is the real one: a drag turns it round, and on TOYS a toy on it can be
+// dragged to another place. NIGHT LIGHTS (DDC 7.9) are for the hero in use, after 10 wins with it.
+// Every tile is a picture (harness/design/menu-flow.md), and PLAY starts a match with the hero in use.
 
-const FIGHTER = { x: 206, feetY: 316, rig: 180 }; // as on Home (MenuScene), so the creature stays where it was
-const TABS = Object.freeze(["hero", "hat", "palette"]);
-const TAB_NAMES = Object.freeze({ hero: "CREATURES", hat: "CAPS", palette: "COLOURS" });
-const COLS = 4;
-const PAGE_SIZE = COLS * 2;
-// Inside a tile, from its top: the picture's feet, the name and the state line. A cap is small (0.3 units), so on CAPS the
-// picture is a close look at it: a still of capH, with the cap in the middle at capY.
-const TILE = Object.freeze({ feet: 62, name: 74, state: 90, stillH: 72, swatch: 16, capY: 36, capH: 224 });
+export const FIGHTER = Object.freeze({ x: 206, feetY: 316, rig: 180 }); // the same on Home; rig: the size of its light
+// The rig height of a hero there (the kit maps it to the hit box, 1.9 units). A world with tall toys makes the hero
+// smaller, so its top always stays under the band.
+const RIG_MAX = 220;
+export const rigFor = (def) => Math.min(RIG_MAX, ((FIGHTER.feetY - GRID.bandBottom) * HERO_RIG_HEIGHT_UNITS) / def.top);
+const STAGE = rect(20, 84, 306, 238); // a finger here turns the hero or moves a toy
+const TABS = Object.freeze([["hero", "HEROES"], ["thing", "TOYS"], ["palette", "COLOURS"], ["design", "DESIGNS"]]);
+const ITEMS_X = 338;
+// Inside a tile, from its top: the bottom of the picture, the name and the state line. height: of the whole picture.
+const TILE = Object.freeze({ hero: { bottom: 64, height: 84 }, thing: { bottom: 62, height: 62 }, name: 76, state: 92 });
 const LINES = Object.freeze({ name: 340, rule: 362, count: 380 }); // under the stage
-const LOCKED_ALPHA = 0.45; // the picture of a locked cap or colour; a locked creature is a dark shape
+const LOCKED_ALPHA = 0.45; // the picture of a locked item; a locked hero is a dark shape
+const TURN_PER_PX = 0.013; // radians
+const TAP_PX = 6;
 
-// The ring around the colour in use. The paints are as bright as the accent (about 1 : 1), so a dark gap sits between
-// them: it keeps 3 : 1 or more to every paint and to the accent line (DDC 6.8).
-export const PAINT_RING = Object.freeze({ gap: COLORS.bg, line: COLORS.accent });
-
-// The item in use on a tab. "No cap" (`none`, the old last road step) looks like BARE and is not listed: BARE shows ON.
-const worn = (state, kind) => (kind === "hat" && state.equipped.hat === "none" ? "default" : state.equipped[kind]);
-
-// A creature without a def cannot be drawn or worn yet, so it is not listed.
+// A hero without a def cannot be drawn yet, so it is not listed.
 export function itemsOf(kind, roster = ROSTER) {
   if (kind === "hero") return roster.filter((c) => c.ready).map((c) => c.id);
-  if (kind === "hat") return ["default", ...Object.keys(HATS)];
-  return ["default", ...Object.keys(PALETTES)];
+  if (kind === "thing") return THINGS.map((t) => t.id);
+  if (kind === "palette") return Object.keys(COLOURS);
+  return DESIGNS.map((_, id) => id);
 }
 
-// One page of a tab. `pager` is null when the tab fits on one page.
-export function buildLockerLayout(kind, page = 0, items = itemsOf(kind)) {
+// The items of a tab: two rows, four or five in each.
+export function buildLockerLayout(kind, items = itemsOf(kind)) {
   const gap = HIT.touchGap;
-  const x0 = colX(5);
-  const w = (GRID.right - x0 - gap * (COLS - 1)) / COLS;
+  const cols = items.length > 8 ? 5 : 4;
+  const width = GRID.right - ITEMS_X;
+  const w = (width - gap * (cols - 1)) / cols;
   const lineY = GRID.bottom - HIT.primary;
   const h = (lineY - GRID.row - GRID.top - gap) / 2;
-  const tabW = (GRID.right - x0 - gap * 2) / 3;
-  const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-  const paged = pages > 1;
+  const tabW = (width - gap * (TABS.length - 1)) / TABS.length;
+  const size = 58;
   return {
-    pages,
     back: BACK_RECT,
-    book: rect(172, GRID.bandTop, 192, HIT.touch), // the Lantern Book, next to BACK: away from the tabs, so it does not read as a fourth tab
-    tabs: TABS.map((t, i) => ({ id: t, rect: rect(x0 + i * (tabW + gap), GRID.bandTop, tabW, HIT.touch) })),
-    items: items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-      .map((id, i) => ({ id, rect: rect(x0 + (i % COLS) * (w + gap), GRID.top + Math.floor(i / COLS) * (h + gap), w, h) })),
-    pager: paged ? { prev: rect(x0, lineY, HIT.touch, HIT.primary), next: rect(x0 + 96, lineY, HIT.touch, HIT.primary) } : null,
-    glow: paged ? rect(x0 + 162, lineY, 110, HIT.primary) : rect(x0, lineY, span(3), HIT.primary),
-    play: paged ? rect(x0 + 282, lineY, GRID.right - x0 - 282, HIT.primary) : rect(592, lineY, 248, HIT.primary), // the columns of PLAY on Home
+    book: rect(170, GRID.bandTop, 144, HIT.touch), // the Star Book, next to BACK: away from the tabs, so it does not read as one more tab
+    tabs: TABS.map(([id], i) => ({ id, rect: rect(ITEMS_X + i * (tabW + gap), GRID.bandTop, tabW, HIT.touch) })),
+    items: items.map((id, i) => ({ id, rect: rect(ITEMS_X + (i % cols) * (w + gap), GRID.top + Math.floor(i / cols) * (h + gap), w, h) })),
+    glow: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary),
+    small: rect(ITEMS_X, lineY, size, HIT.primary),
+    big: rect(ITEMS_X + size + gap, lineY, size, HIT.primary),
+    off: rect(ITEMS_X + (size + gap) * 2, lineY, 592 - ITEMS_X - gap - (size + gap) * 2, HIT.primary),
+    play: rect(592, lineY, 248, HIT.primary), // the columns of PLAY on Home
   };
 }
 
@@ -71,12 +72,15 @@ export class LockerScene extends ScreenBase {
     this.roster = roster;
     this.cards = new Map(makeCards(roster).filter((c) => c.kind === "creature").map((c) => [c.creature, c]));
     this.tab = "hero";
-    this.page = 0;
-    this.preview = null;
-    this.peek = false; // the glow-up look of a creature that has not opened it yet
+    this.preview = null; // a locked item that was tapped: how it looks, and what it needs
+    this.frame = 0; // counts the turns of the tile pictures
+    this.peek = false; // the night lights of a hero that has not opened them yet
+    this.toy = null; // the toy the three buttons are for
+    this.asked = false; // a tap on + without growth left: what gives more
     this.trimTo = null; // the look the next frame trims to, after a tap on the switch
     this.notSaved = false;
-    this.stills = new StillCache(); // one picture per tile: at most 8 + 7 + 7
+    this.turn = 0;
+    this.stills = new StillCache({ count: 40 }); // one picture per tile: at most 9 on a tab
     // Keyboard, as on Home and Settings: Tab and the arrows move the kit focus, Enter and Space press it.
     this.onKeyDown = (event) => {
       if (event.repeat) return;
@@ -91,25 +95,25 @@ export class LockerScene extends ScreenBase {
     };
   }
 
-  // payload: { tab, page } when BACK from the Lantern Book returns here, so the Locker opens as it was left.
+  // payload: { tab } when BACK from the Star Book returns here, so the screen opens as it was left.
   onEnter(game, transition) {
     this.enterBase(game);
     this.progress = loadProgress();
     this.notSaved = false;
-    const { tab, page } = transition?.payload ?? {};
-    this.setTab(TABS.includes(tab) ? tab : "hero");
-    if (Number.isInteger(page) && page >= 0 && page < this.box.pages && page !== this.page) {
-      this.page = page;
-      this.layout();
-    }
+    this.turn = 0;
+    this.drag = null;
+    this.rig = null;
+    const { tab } = transition?.payload ?? {};
+    this.setTab(TABS.some(([id]) => id === tab) ? tab : "hero");
     globalThis.window?.addEventListener("keydown", this.onKeyDown); // no window in the node tests
   }
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    this.dropDrag();
     this.stills.clear();
-    // Everything unlocked has now been seen: the dot on the Home LOCKER button goes away. A creature can be open by its
-    // rule before the save lists it, so the open creature tiles count too.
+    // Everything unlocked has now been seen: the dot on the plate on Home goes away. A hero can be open by its rule
+    // before the save lists it, so the open hero tiles count too.
     const p = loadProgress();
     const open = itemsOf("hero", this.roster).filter((id) => isUnlocked(p, "hero", id));
     p.seen = [...new Set([...p.unlocked, ...open.map((id) => itemKey("hero", id))])];
@@ -118,86 +122,196 @@ export class LockerScene extends ScreenBase {
   }
 
   layout() {
-    const box = buildLockerLayout(this.tab, this.page, itemsOf(this.tab, this.roster));
+    const box = buildLockerLayout(this.tab, itemsOf(this.tab, this.roster));
     this.box = box;
     this.controls = [
       { id: "back", touch: box.back, onPress: (g) => g?.switchScene?.("menu") },
-      { id: "book", touch: box.book, onPress: (g) => g?.switchScene?.("book", { back: { scene: "locker", payload: { tab: this.tab, page: this.page } } }) },
+      { id: "book", touch: box.book, onPress: (g) => g?.switchScene?.("book", { back: { scene: "locker", payload: { tab: this.tab } } }) },
       ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, onPress: () => this.setTab(t.id) })),
       ...box.items.map((it) => ({ id: `item:${it.id}`, touch: it.rect, itemId: it.id, onPress: () => this.pick(it.id) })),
-      ...(box.pager ? [
-        { id: "prev", touch: box.pager.prev, onPress: () => this.turnPage(-1) },
-        { id: "next", touch: box.pager.next, onPress: () => this.turnPage(1) },
-      ] : []),
-      { id: "glow", touch: box.glow, onPress: () => this.pressGlow() },
+      ...(this.tab === "thing" ? [
+        { id: "small", touch: box.small, onPress: () => this.grow(-1) },
+        { id: "big", touch: box.big, onPress: () => this.grow(1) },
+        { id: "off", touch: box.off, onPress: () => this.takeOff() },
+      ] : [{ id: "glow", touch: box.glow, onPress: () => this.pressGlow() }]),
       { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.startMatch(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
 
-  // A match with the creature in use, also while a locked one is shown: PLAY names it.
+  // A match with the hero in use, also while a locked one is shown: PLAY names it.
   startMatch(game) {
     game?.switchScene?.("versus", playPayload(this.progress));
   }
 
-  // A tab opens on the page of the item in use.
+  get hero() {
+    return this.progress.equipped.hero;
+  }
+
+  get world() {
+    return worldOf(this.progress, this.hero);
+  }
+
   setTab(tab) {
     this.tab = tab;
-    this.page = Math.max(0, Math.floor(itemsOf(tab, this.roster).indexOf(worn(this.progress, tab)) / PAGE_SIZE));
-    this.preview = null;
-    this.peek = false;
+    this.turnTo = null;
+    this.clearLines();
+    this.toy = this.world.things.at(-1)?.id ?? null;
     this.layout();
   }
 
-  // The last page leads to the first one, so both arrows always work.
-  turnPage(step) {
-    this.page = (this.page + step + this.box.pages) % this.box.pages;
+  clearLines() {
     this.preview = null;
     this.peek = false;
-    this.layout();
+    this.asked = false;
   }
 
   pick(id) {
     const kind = this.tab;
-    this.peek = false;
+    this.clearLines();
     if (!isUnlocked(this.progress, kind, id)) {
-      this.preview = id; // show how it looks, and what it costs
+      this.preview = id;
       return;
     }
-    this.preview = null;
-    this.progress = saveProgress(equip(this.progress, kind, id));
-    this.notSaved = loadProgress().equipped[kind] !== this.progress.equipped[kind];
+    if (kind === "hero") {
+      this.progress = saveProgress(equip(this.progress, "hero", id));
+      this.notSaved = loadProgress().equipped.hero !== id;
+    } else if (kind === "thing") {
+      this.toy = id;
+      this.dress(addThing(this.world, id));
+      this.turnTo = this.placed && turnToSee(getHeroDef(this.hero).member, this.placed, this.turn);
+    } else this.dress({ ...this.world, [kind === "palette" ? "colour" : "design"]: id });
   }
 
-  // The switch is for the creature in use. Shown when it has glow-up data and no other creature is previewed.
+  // Puts a world on the hero in use. save: false while a finger still moves a toy.
+  dress(world, save = true) {
+    this.progress = dressWorld(this.progress, this.hero, world);
+    if (!save) return;
+    saveProgress(this.progress);
+    this.notSaved = loadProgress().worlds[this.hero] !== this.progress.worlds[this.hero];
+  }
+
+  // The toy the buttons are for, as it stands on the planet.
+  get placed() {
+    return this.world.things.find((t) => t.id === this.toy) ?? null;
+  }
+
+  grow(step) {
+    const t = this.placed;
+    this.clearLines();
+    if (!t || t.size + step < 1 || t.size + step > SIZES.length) return;
+    if (step > 0 && growsUsed(this.world) >= growsOf(this.progress)) this.asked = true;
+    else this.dress(sizeThing(this.world, t.id, t.size + step));
+  }
+
+  takeOff() {
+    this.clearLines();
+    if (!this.placed) return;
+    this.dress(removeThing(this.world, this.toy));
+    this.toy = this.world.things.at(-1)?.id ?? null;
+  }
+
+  // The switch is for the hero in use, so it is not there while another hero is previewed.
   glowShown() {
-    return Boolean(glowUpCard(this.progress.equipped.hero)) && !(this.tab === "hero" && this.preview);
+    return !(this.tab === "hero" && this.preview);
   }
 
-  // The switch shows the creature in use, so it ends the preview of a cap or a colour: one look and one rule at a time.
+  // The switch shows the hero in use, so it ends the preview of a colour or a design: one look and one rule at a time.
   pressGlow() {
-    const hero = this.progress.equipped.hero;
-    this.preview = null;
+    const { hero } = this;
+    const { peek } = this;
+    this.clearLines();
     if (!glowUpOpen(this.progress, hero)) {
-      this.peek = !this.peek; // show how it looks, and its rule
+      this.peek = !peek; // show how it looks, and its rule
       return;
     }
-    this.peek = false;
     const on = !wearsGlowUp(this.progress, hero);
     this.progress = saveProgress(switchGlowUp(this.progress, hero, on));
     this.notSaved = wearsGlowUp(loadProgress(), hero) !== on;
     this.trimTo = on;
   }
 
-  update(dt) {
-    this.tickPress(dt);
+  // ---------- a finger on the hero ----------
+  // Design px -> rig units from the feet of the hero.
+  toRig(p) {
+    const unit = this.rig / HERO_RIG_HEIGHT_UNITS;
+    return [(p.x - FIGHTER.x) / unit, (FIGHTER.feetY - p.y) / unit];
   }
 
+  handlePointerDown(pointer) {
+    const p = this.toDesign(pointer);
+    const on = p.x >= STAGE.x && p.x <= STAGE.x + STAGE.width && p.y >= STAGE.y && p.y <= STAGE.y + STAGE.height;
+    if (!on || this.drag || !this.rig) return super.handlePointerDown(pointer);
+    this.clearLines();
+    this.drag = { id: pointer.id, x: p.x, y: p.y, turn: this.turn, toy: null, moved: false };
+    if (this.tab === "thing") {
+      const { member } = getHeroDef(this.hero);
+      const [x, y] = this.toRig(p);
+      const toy = thingAt(member, this.world, this.turn, x, y);
+      if (toy) {
+        const foot = footOf(member, this.world.things.find((t) => t.id === toy), this.turn);
+        Object.assign(this.drag, { toy, dx: foot[0] - x, dy: foot[1] - y });
+        this.toy = toy;
+      }
+    }
+    return true;
+  }
+
+  handlePointerMove(pointer) {
+    const d = this.drag;
+    if (d?.id !== pointer.id) return super.handlePointerMove(pointer);
+    const p = this.toDesign(pointer);
+    d.moved ||= Math.hypot(p.x - d.x, p.y - d.y) > TAP_PX;
+    if (!d.moved) return true;
+    if (d.toy) {
+      const [x, y] = this.toRig(p);
+      this.dress(dragThing(getHeroDef(this.hero).member, this.world, d.toy, this.turn, x + d.dx, y + d.dy), false);
+    } else this.turn = d.turn + (p.x - d.x) * TURN_PER_PX;
+    return true;
+  }
+
+  handlePointerUp(pointer, game) {
+    const d = this.drag;
+    if (d?.id !== pointer.id) return super.handlePointerUp(pointer, game);
+    this.dropDrag();
+    if (!d.moved) this.poked = true; // it wobbles under the finger
+    return true;
+  }
+
+  handlePointerCancel(pointer) {
+    if (this.drag?.id !== pointer.id) return super.handlePointerCancel(pointer);
+    this.dropDrag();
+    return true;
+  }
+
+  // The finger is gone, or the screen: a toy stays where it was moved to.
+  dropDrag() {
+    const d = this.drag;
+    this.drag = null;
+    if (d?.toy && d.moved) this.dress(this.world);
+  }
+
+  update(dt) {
+    this.tickPress(dt);
+    if (this.drag) this.turnTo = null;
+    if (typeof this.turnTo === "number") this.turn += (this.turnTo - this.turn) * (1 - Math.exp(-dt * 8));
+    // On TOYS the hero stays as it was turned, so a toy can go on its back; else it turns to the player again.
+    if (this.tab !== "thing" && this.drag === null && this.turn) {
+      this.turn = Math.atan2(Math.sin(this.turn), Math.cos(this.turn)) * Math.exp(-dt * 7);
+      if (Math.abs(this.turn) < 0.01) this.turn = 0;
+    }
+    // A taller world makes the hero step back.
+    const to = rigFor(getHeroDef(this.look()));
+    this.rig = this.rig === null ? to : this.rig + (to - this.rig) * (1 - Math.exp(-dt * 9));
+  }
+
+  // ---------- drawing ----------
+  // What stands on the stage: the hero in use, or how a locked item would look.
   look() {
-    const e = this.progress.equipped;
-    const look = { hero: e.hero, hat: e.hat, palette: e.palette };
-    if (this.preview) look[this.tab] = this.preview;
-    return heroLookId(look.hero, look.hat, look.palette);
+    const { preview, tab, world, hero } = this;
+    if (preview === null) return lookOf(this.progress);
+    if (tab === "hero") return lookOf(this.progress, preview);
+    return heroLookId(hero, tab === "thing" ? sizeThing(addThing(world, preview), preview, 2) : { ...world, [tab === "palette" ? "colour" : "design"]: preview });
   }
 
   render(ctx, _alpha, game) {
@@ -205,47 +319,75 @@ export class LockerScene extends ScreenBase {
     const box = this.box;
     const c = (id) => this.byId.get(id);
     this.px = this.transform.scale * (Number(game?.dpr) || 1);
-    this.fresh = 1; // new pictures this frame: one, so a new tab does not stop the game loop
+    // One tile a frame may make a new picture, so a new tab does not stop the game loop. The tiles take turns: one that
+    // still waits for its shape does not hold up the others.
+    this.frame = (this.frame + 1) % box.items.length;
+    this.turnOf = box.items[this.frame].id;
     this.beginScreen(ctx, { stage: LEDGE });
 
     this.backButton(ctx, c("back"));
-    this.iconPill(ctx, c("book"), "LANTERN BOOK", cardGlyph);
-    for (const t of box.tabs) this.chip(ctx, c(`tab:${t.id}`), TAB_NAMES[t.id], { selected: this.tab === t.id });
+    this.iconPill(ctx, c("book"), "STAR BOOK", cardGlyph);
+    for (const [id, name] of TABS) this.chip(ctx, c(`tab:${id}`), name, { selected: this.tab === id });
     this.drawStage(ctx);
     for (const it of box.items) this.drawItem(ctx, c(`item:${it.id}`), it.id);
-    if (box.pager) {
-      for (const [id, dir] of [["prev", -1], ["next", 1]]) this.tile(ctx, c(id), (r) => chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir));
-      this.kitLabel(ctx, `${this.page + 1} / ${box.pages}`, (box.pager.prev.x + box.pager.next.x + HIT.touch) / 2, box.play.y + HIT.primary / 2, { color: COLORS.muted, align: "center" });
-    }
-    this.drawGlowSwitch(ctx, c("glow"));
-    this.primary(ctx, c("play"), "PLAY", { sub: `AS ${itemName("hero", p.equipped.hero)}` });
+    if (this.tab === "thing") this.drawToyButtons(ctx);
+    else this.drawGlowSwitch(ctx, c("glow"));
+    this.primary(ctx, c("play"), "PLAY", { sub: `AS ${itemName("hero", this.hero)}` });
     this.endBox(ctx);
 
-    // The glow-up look and its trim moment (DDC 7.9). A previewed creature shows its plain look.
+    // The night lights and their trim moment (DDC 7.9). A previewed hero shows its plain look.
     const trim = this.trimTo ?? undefined;
+    const poke = this.poked;
     this.trimTo = null;
-    const glowUp = !(this.tab === "hero" && this.preview) && (this.peek || wearsGlowUp(p, p.equipped.hero));
-    this.renderHeroes(game, FIGHTER.rig, [{
-      slot: "locker-p1", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, rim: COLORS.text, dim: this.preview || this.peek ? 0.55 : 1, glowUp, trim,
+    this.poked = false;
+    const other = this.tab === "hero" && this.preview !== null;
+    this.renderHeroes(game, this.rig ?? rigFor(getHeroDef(this.look())), [{
+      slot: "locker-p1", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, rim: COLORS.text, dim: this.preview !== null || this.peek ? 0.55 : 1,
+      glowUp: !other && (this.peek || wearsGlowUp(p, this.hero)), trim, turn: this.turn, poke, arm: null,
     }]);
   }
 
   // Left: the light, the name of what stands in it, and its rule when it is not open yet.
   drawStage(ctx) {
     const p = this.progress;
-    this.stageLight(ctx, { ...FIGHTER, heroColor: getHeroDef(this.look()).colors.body, tint: getHeroDef(this.look()).colors.tint });
+    const { colors } = getHeroDef(this.look());
+    this.stageLight(ctx, { ...FIGHTER, heroColor: colors.body, tint: colors.tint });
     const line = (text, y, opts) => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", ...opts });
-    const peekCard = this.peek ? glowUpCard(p.equipped.hero) : null;
-    const name = this.preview ? itemName(this.tab, this.preview) : peekCard ? peekCard.title : itemName("hero", p.equipped.hero);
-    line(name, LINES.name, { size: TYPE.d2, role: "display" });
-    if (this.preview) {
-      const card = this.tab === "hero" ? this.cards.get(this.preview) : null;
-      const stars = card ? 0 : roadStep({ kind: this.tab, id: this.preview }).stars;
-      line(card ? card.rule : `REACH ${stars} STARS`, LINES.rule);
-      if (!card || card.target > 1) line(card ? this.countOf(card) : `${p.stars} / ${stars}`, LINES.count, { color: COLORS.muted });
+    const peekCard = this.peek ? glowUpCard(this.hero) : null;
+    const toy = this.tab === "thing" ? this.placed : null;
+    const open = this.preview === null;
+    line(!open ? itemName(this.tab, this.preview) : peekCard ? peekCard.title : toy ? itemName("thing", toy.id) : itemName("hero", this.hero), LINES.name, { size: TYPE.d2, role: "display" });
+    if (!open) {
+      const [rule, count] = this.ruleOf(this.tab, this.preview);
+      line(rule, LINES.rule);
+      if (count) line(count, LINES.count, { color: COLORS.muted });
     } else if (peekCard) line(peekCard.rule, LINES.rule);
     else if (this.notSaved) line("NOT SAVED ON THIS PHONE", LINES.rule);
-    else line(winsWith(p, p.equipped.hero), LINES.rule, { color: COLORS.muted });
+    else if (this.tab === "thing") {
+      line(`GROWN ${growsUsed(this.world)} / ${growsOf(p)}`, LINES.rule, { color: this.asked ? COLORS.text : COLORS.muted });
+      if (this.asked && growsOf(p) < GROWS_MAX) line(`LEVEL ${(championsBeaten(p) + 1) * CHAMPION_EVERY} GIVES 1 MORE`, LINES.count);
+    } else line(winsWith(p, this.hero), LINES.rule, { color: COLORS.muted });
+  }
+
+  // What opens a locked item, and how far that is.
+  ruleOf(kind, id) {
+    const p = this.progress;
+    if (kind === "hero") {
+      const card = this.cards.get(id);
+      return [card.rule, card.target > 1 ? this.countOf(card) : ""];
+    }
+    if (kind === "design") {
+      const level = DESIGNS[id].champions * CHAMPION_EVERY;
+      return [`BEAT LEVEL ${level}`, `${Math.min(p.levels.length, level)} / ${level}`];
+    }
+    const { stars } = roadStep({ kind, id });
+    return [`REACH ${stars} STARS`, `${p.stars} / ${stars}`];
+  }
+
+  wears(kind, id) {
+    if (kind === "hero") return this.hero === id;
+    if (kind === "thing") return this.world.things.some((t) => t.id === id);
+    return this.world[kind === "palette" ? "colour" : "design"] === id;
   }
 
   // A tile: the picture, the name and one state line (ON, NEW, the wins, or the lock with what it needs).
@@ -253,75 +395,84 @@ export class LockerScene extends ScreenBase {
     const p = this.progress;
     const kind = this.tab;
     const unlocked = isUnlocked(p, kind, id);
-    const equipped = worn(p, kind) === id;
-    const fresh = unlocked && !equipped && !(FREE[kind] ?? []).includes(id) && !(p.seen ?? []).includes(itemKey(kind, id));
+    const on = this.wears(kind, id);
+    const chosen = kind === "thing" ? on && this.toy === id : on;
+    const fresh = unlocked && !on && !(FREE[kind] ?? []).includes(id) && !(p.seen ?? []).includes(itemKey(kind, id));
     this.kitPress(ctx, ctl, (r, st) => {
       glass(ctx, r);
-      panel(ctx, r, { fill: equipped ? COLORS.accentSoft : "transparent", stroke: equipped ? COLORS.accent : this.preview === id ? COLORS.text : COLORS.line, radius: RADII.control, width: equipped ? 2 : 1 });
+      panel(ctx, r, { fill: chosen ? COLORS.accentSoft : "transparent", stroke: chosen ? COLORS.accent : this.preview === id ? COLORS.text : COLORS.line, radius: RADII.control, width: chosen ? 2 : 1 });
       this.highlight(ctx, r, st.pressed);
       const cx = r.x + r.width / 2;
       this.drawPicture(ctx, r, id, unlocked);
-      if (kind === "palette") this.paintSwatch(ctx, r.x + TILE.swatch, r.y + TILE.swatch, id, equipped);
       this.kitLabel(ctx, itemName(kind, id), cx, r.y + TILE.name, { color: unlocked ? COLORS.text : COLORS.muted, align: "center", kind: "chip", owner: r });
       const state = (segs, color) => this.kitLine(ctx, segs, cx, r.y + TILE.state, { align: "center", color, kind: "chip", owner: r });
       const won = kind === "hero" ? winsWith(p, id) : "";
       if (!unlocked) state([{ glyph: "lock" }, ...this.price(kind, id)], COLORS.muted);
-      else if (equipped) state([{ text: "ON" }], COLORS.accent);
+      else if (on) state([{ text: "ON" }], COLORS.accent);
       else if (fresh) state([{ text: "NEW" }], COLORS.accent);
       else if (won) state([{ text: won }], COLORS.muted);
     });
   }
 
-  // What a locked item needs: how far a creature's rule is (a rule with one step shows the lock alone), or the stars.
+  // What a locked item needs: how far the rule of a hero is (a rule with one step shows the lock alone), the level of a
+  // design, or the stars.
   price(kind, id) {
+    if (kind === "design") return [{ text: `LEVEL ${DESIGNS[id].champions * CHAMPION_EVERY}` }];
     if (kind !== "hero") return [{ text: String(roadStep({ kind, id }).stars) }, { glyph: "star" }];
     const card = this.cards.get(id);
     return card.target > 1 ? [{ text: this.countOf(card) }] : [];
   }
 
-  // The picture of a tile, inside its edge. A still of the creature; on CAPS and COLOURS the creature in use with that item on. Until it is made, and without
-  // WebGL, a disc in the body colour.
+  // The picture of a tile, inside its edge. Until it is made, and without WebGL, a disc in the body colour.
   drawPicture(ctx, r, id, unlocked) {
-    const e = this.progress.equipped;
-    const hero = this.tab === "hero" ? id : e.hero;
-    const look = this.tab === "hero" ? hero : heroLookId(hero, this.tab === "hat" ? id : e.hat, this.tab === "palette" ? id : e.palette);
-    const pose = this.tab === "hero" && !unlocked ? "unlit" : "idle";
-    const glowUp = pose === "idle" && wearsGlowUp(this.progress, hero);
-    const [capX, capUp] = this.tab === "hat" ? getHeroDef(hero).anchors.cap : [];
-    const tall = this.tab === "hat" ? TILE.capH : TILE.stillH;
-    const unit = tall / STILL_BOX.h; // design px per rig unit
-    const cx = r.x + r.width / 2 - (this.tab === "hat" ? capX * Math.cos(YAW) * unit : 0);
-    const feetY = r.y + (this.tab === "hat" ? TILE.capY + capUp * unit : TILE.feet);
-    const h = Math.round(tall * this.px);
-    const w = Math.round((h * STILL_BOX.w) / STILL_BOX.h);
-    const still = this.stills.get(`${look}|${pose}|${glowUp}|${h}`, () => (this.fresh-- > 0 ? heroLayer.snapshot(getHeroDef(look), pose, w, h, { glowUp, rim: COLORS.text }) : null));
+    const kind = this.tab;
+    const unlit = kind === "hero" && !unlocked;
+    const at = kind === "thing" ? TILE.thing : TILE.hero;
+    const x = r.x + r.width / 2;
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(r.x + 1, r.y + 1, r.width - 2, TILE.feet + 3, [RADII.control - 1, RADII.control - 1, 0, 0]);
+    ctx.roundRect(r.x + 1, r.y + 1, r.width - 2, TILE.hero.bottom + 3, [RADII.control - 1, RADII.control - 1, 0, 0]);
     ctx.clip();
-    if (!unlocked && pose === "idle") ctx.globalAlpha *= LOCKED_ALPHA;
-    if (still) ctx.drawImage(still, cx - w / this.px / 2, feetY - tall + STILL_BOX.floor * unit, w / this.px, tall);
-    else {
-      if (pose === "unlit") ctx.globalAlpha *= LOCKED_ALPHA;
-      disc(ctx, r.x + r.width / 2, r.y + TILE.feet - 22, 14, this.tab === "palette" && id !== "default" ? PALETTES[id].body : getHeroDef(hero).colors.body);
+    if (!unlocked && !unlit) ctx.globalAlpha *= LOCKED_ALPHA;
+    const drawn = drawItem(ctx, {
+      stills: this.stills, progress: this.progress, kind, id, x, bottom: r.y + at.bottom, height: at.height, px: this.px, unlit,
+      glowUp: !unlit && wearsGlowUp(this.progress, kind === "hero" ? id : this.hero), ready: () => this.turnOf === id,
+    });
+    if (!drawn) {
+      if (unlit) ctx.globalAlpha *= LOCKED_ALPHA;
+      disc(ctx, x, r.y + at.bottom - 22, 14, kind === "palette" ? COLOURS[id].pal?.[0] ?? getHeroDef(this.hero).colors.body : getHeroDef(kind === "hero" ? id : this.hero).colors.body);
     }
     ctx.restore();
   }
 
-  // GLOW-UP with ON or OFF once it is open; before that the lock and the wins so far.
+  // Smaller, bigger and off for the toy with the accent line.
+  drawToyButtons(ctx) {
+    const t = this.placed;
+    for (const [id, on] of [["small", t?.size > 1], ["big", t && t.size < SIZES.length], ["off", t]]) {
+      const ctl = this.byId.get(id);
+      ctl.disabled = !t;
+      if (!t) continue;
+      this.tile(ctx, ctl, (r) => {
+        const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
+        if (id === "off") this.kitLabel(ctx, "TAKE OFF", cx, cy, { align: "center", kind: "chip", owner: r });
+        else sign(ctx, cx, cy, id === "big", on ? COLORS.text : COLORS.dim);
+      });
+    }
+  }
+
+  // NIGHT LIGHTS with ON or OFF once they are open; before that the lock and the wins so far.
   drawGlowSwitch(ctx, ctl) {
     ctl.disabled = !this.glowShown();
     if (ctl.disabled) return;
     const p = this.progress;
-    const hero = p.equipped.hero;
-    const open = glowUpOpen(p, hero);
-    const on = wearsGlowUp(p, hero);
+    const open = glowUpOpen(p, this.hero);
+    const on = wearsGlowUp(p, this.hero);
     this.tile(ctx, ctl, (r) => {
       if (on) panel(ctx, r, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
-      this.kitLabel(ctx, "GLOW-UP", cx, cy - 10, { align: "center", kind: "chip", owner: r });
-      const segs = open ? [{ text: on ? "ON" : "OFF" }] : [{ glyph: "lock" }, { text: `${this.countOf(glowUpCard(hero))} WINS` }];
+      this.kitLabel(ctx, "NIGHT LIGHTS", cx, cy - 10, { align: "center", kind: "chip", owner: r });
+      const segs = open ? [{ text: on ? "ON" : "OFF" }] : [{ glyph: "lock" }, { text: `${this.countOf(glowUpCard(this.hero))} WINS` }];
       this.kitLine(ctx, segs, cx, cy + 10, { align: "center", color: on ? COLORS.accent : COLORS.muted, kind: "chip", owner: r });
     });
   }
@@ -330,15 +481,6 @@ export class LockerScene extends ScreenBase {
     const { count, target } = cardProgress(this.progress, card);
     return `${count} / ${target}`;
   }
-
-  // "default" is the creature's own body colour.
-  paintSwatch(ctx, cx, cy, id, equipped) {
-    if (equipped) {
-      disc(ctx, cx, cy, 11, PAINT_RING.line);
-      disc(ctx, cx, cy, 9, PAINT_RING.gap);
-    }
-    disc(ctx, cx, cy, 7, id === "default" ? getHeroDef(this.progress.equipped.hero).colors.body : PALETTES[id].body);
-  }
 }
 
 const winsWith = (p, id) => {
@@ -346,7 +488,7 @@ const winsWith = (p, id) => {
   return n ? `${n} ${n === 1 ? "WIN" : "WINS"}` : "";
 };
 
-// A small lantern card: the arched window of the Lantern Book.
+// A small card: the arched window of the Star Book.
 function cardGlyph(ctx, cx, cy, color) {
   ctx.beginPath();
   ctx.moveTo(cx - 6, cy + 9);
@@ -368,7 +510,22 @@ function disc(ctx, cx, cy, r, color) {
   ctx.fill();
 }
 
-// Also the scroll marks of the Lantern Book.
+// A minus, or a plus.
+function sign(ctx, cx, cy, plus, color) {
+  ctx.beginPath();
+  ctx.moveTo(cx - 9, cy);
+  ctx.lineTo(cx + 9, cy);
+  if (plus) {
+    ctx.moveTo(cx, cy - 9);
+    ctx.lineTo(cx, cy + 9);
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+// Also the scroll marks of the Star Book.
 export function chevron(ctx, cx, cy, dir) {
   ctx.beginPath();
   ctx.moveTo(cx - 4 * dir, cy - 8);
@@ -378,5 +535,3 @@ export function chevron(ctx, cx, cy, dir) {
   ctx.lineWidth = 2;
   ctx.stroke();
 }
-
-export { ROAD };

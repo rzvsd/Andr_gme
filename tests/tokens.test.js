@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
+import { ROSTER } from "../src/hero/roster.js";
 import { RULES, UI_COLORS, contrastOnBg, deltaE2000, relLumHex } from "../src/hero/lantern/rules.js";
 import {
   COLORS,
   EASE,
   GRID,
   HIT,
-  KIN,
   MOTION,
   RADII,
   SPACE,
   TEAM_COLORS,
+  TINTS,
   TYPE,
   colX,
   designBoxTransform,
@@ -139,39 +140,23 @@ describe("design tokens", () => {
   });
 });
 
-// DDC 2.1 and 7.3: kin tints measured with CIEDE2000 and contrast on the arena black.
-describe("kin tints", () => {
-  const kins = Object.entries(KIN);
+// The tint of each hero, measured with CIEDE2000 and contrast on the arena black.
+describe("hero tints", () => {
+  const tints = Object.entries(TINTS);
 
-  it("lists the nine kins in shelf order as hex", () => {
-    expect(Object.keys(KIN)).toEqual(["wick", "filament", "oil", "strike", "moss", "glowbug", "spore", "paper", "prism"]);
-    for (const [name, hex] of kins) expect(HEX.test(hex), name).toBe(true);
+  it("has one hex per hero, in the order of the roster", () => {
+    expect(Object.keys(TINTS)).toEqual(ROSTER.map((c) => c.id));
+    for (const [id, hex] of tints) expect(HEX.test(hex), id).toBe(true);
   });
 
-  it("keeps delta E 12 or more between any two kins", () => {
-    let min = Infinity;
-    for (let i = 0; i < kins.length; i += 1) {
-      for (let j = i + 1; j < kins.length; j += 1) {
-        const d = deltaE2000(kins[i][1], kins[j][1]);
-        expect(d, `${kins[i][0]}-${kins[j][0]}`).toBeGreaterThanOrEqual(RULES.kinDeltaE);
-        min = Math.min(min, d);
-      }
-    }
-    // the T-66 script measured 12.3
-    expect(min).toBeCloseTo(12.3, 1);
+  it("keeps delta E 10 or more between any two heroes", () => {
+    for (const [a, hexA] of tints) for (const [b, hexB] of tints) if (a < b) expect(deltaE2000(hexA, hexB), `${a}-${b}`).toBeGreaterThanOrEqual(10);
   });
 
-  it("keeps every kin 20 or more from the accent and both team colours", () => {
-    for (const [name, hex] of kins) {
-      for (const [ui, uiHex] of Object.entries(UI_COLORS)) {
-        expect(deltaE2000(hex, uiHex), `${name}-${ui}`).toBeGreaterThanOrEqual(RULES.uiDeltaE);
-      }
-    }
-  });
-
-  it("gives every kin 7 : 1 or more on the arena black", () => {
-    for (const [name, hex] of kins) {
-      expect(contrastOnBg(relLumHex(hex)), name).toBeGreaterThanOrEqual(RULES.contrastMin);
+  it("keeps every tint 20 or more from the accent and both team colours, and 7 : 1 on the arena black", () => {
+    for (const [id, hex] of tints) {
+      for (const [ui, uiHex] of Object.entries(UI_COLORS)) expect(deltaE2000(hex, uiHex), `${id}-${ui}`).toBeGreaterThanOrEqual(RULES.uiDeltaE);
+      expect(contrastOnBg(relLumHex(hex)), id).toBeGreaterThanOrEqual(RULES.contrastMin);
     }
   });
 

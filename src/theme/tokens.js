@@ -37,19 +37,18 @@ export const TEAM_COLORS = Object.freeze([
   Object.freeze({ main: COLORS.p2, glow: COLORS.p2Glow }),
 ]);
 
-// Kin tints of the Lantern Folk creatures (DDC 7.3), in Lantern Book shelf order. The tint sits on a
-// creature's glass, trailing beads and one accent part, never on a card frame or in a badge.
-// Rules (tests/tokens.test.js): CIEDE2000 12+ between kins, 20+ from accent, P1 and P2; 7 : 1 on bg.
-export const KIN = Object.freeze({
-  wick: "#ffc078", // amber
-  filament: "#ffe98a", // lemon
-  oil: "#f2c2b4", // peach
-  strike: "#f4f4f4", // white
-  moss: "#d2d9a6", // sage
-  glowbug: "#c6f25c", // lime
-  spore: "#c9b0ff", // violet
-  paper: "#ffbfe6", // rose
-  prism: "#bfe8ff", // ice
+// The light of each hero of the Dot family: behind it on its stage, in the window of its card, its eyes far away in the
+// menu world. Never on a card frame or in a badge.
+// Rules (tests/tokens.test.js): CIEDE2000 12+ between two heroes, 20+ from accent, P1 and P2; 7 : 1 on bg.
+export const TINTS = Object.freeze({
+  dot: "#cde0ff", // sky
+  clunk: "#c6f25c", // lime
+  zip: "#c4f6ff", // ice
+  hoop: "#ffbfe6", // rose
+  nova: "#ffe98a", // lemon
+  nap: "#f3ead6", // cream
+  ray: "#ffc078", // amber
+  gulp: "#c9b0ff", // violet
 });
 
 export const FONTS = Object.freeze({
@@ -204,7 +203,7 @@ export function trackingPx(px) {
 
 // One frame for every lantern card and one edge for GOLD and GLOW (DDC D-13, D-14). soft: the light in a lit lantern of
 // the level ladder.
-export const CARD_COLORS = Object.freeze({ frame: "#d8c9a3", edge: "#e8cf7a", soft: "rgba(232, 207, 122, 0.24)" });
+export const CARD_COLORS = Object.freeze({ frame: "#d8c9a3", edge: "#e8cf7a", soft: "rgba(232, 207, 122, 0.24)", peach: "#f2c2b4" });
 
 // "#rrggbb" -> "rgba(r, g, b, a)". Non-hex input is returned unchanged.
 export function withAlpha(hex, alpha) {

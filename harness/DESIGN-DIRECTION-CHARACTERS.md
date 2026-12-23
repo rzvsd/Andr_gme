@@ -1,5 +1,8 @@
 # Design direction: characters, Lantern Folk (v2, 2026-12-17)
 
+> **2026-12-23:** the cast is the Dot family now (`harness/design/dot-family.md`). The rules here on light, reveals, sound,
+> cards and performance still hold. The chapters about the creatures, kins, caps and paints are history.
+
 Task T-66, checks A-62 to A-65 (`harness/PRD.md`, Phase C). Build plan: `harness/TASKS.md`, Phases C-1 to C-3.
 Inputs: `harness/design/character-directions.md` v2 (shared rules 1 to 20, cited as **CD r1..r20**), the options
 page code (`src/hero/options/`), the T-65 measures (`harness/evidence/T-65/metrics.json`), the research in

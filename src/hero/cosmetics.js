@@ -1,7 +1,6 @@
 // Cosmetic layers that sit on top of a body. Nothing here may touch physics: hats change the look, not the hitbox.
-// On a lantern creature a hat is a small cap and a palette recolours the body only (DDC 6.8). The hero lab merges them
-// into an old fighter's def itself (heroLab.js).
-import { PAINTS } from "./lantern/rules.js";
+// The game has toys and planet colours now (dots/world.js); these are for old saves, whose caps become toys, and for the
+// old fighters of the hero lab (heroLab.js).
 
 const hats = {
   bucket: {
@@ -57,10 +56,10 @@ export const HATS = Object.freeze(hats);
 // Body colors: every `body` is the measured paint of the same id. The other fields
 // are for the old fighters of the hero lab only; accent is the hat.
 export const PALETTES = Object.freeze({
-  mint: { name: "Mint", body: PAINTS.mint, bodyShade: "#5dcaa5", accent: "#f0997b", accentShade: "#d85a30", glow: "#eafff6" },
-  lavender: { name: "Lavender", body: PAINTS.lavender, bodyShade: "#9c82e0", accent: "#f5c242", accentShade: "#d99a1a", glow: "#f3ecff" },
-  lemon: { name: "Lemon", body: PAINTS.lemon, bodyShade: "#d9c21f", accent: "#3b8bea", accentShade: "#1f5fb3", glow: "#fffbd6" },
-  coral: { name: "Coral", body: PAINTS.coral, bodyShade: "#e0523f", accent: "#2ec4b6", accentShade: "#1a8f85", glow: "#ffe9e5" },
-  sky: { name: "Sky", body: PAINTS.sky, bodyShade: "#3fa9e8", accent: "#ff6fae", accentShade: "#d6397f", glow: "#e8f7ff" },
-  bone: { name: "Bone", body: PAINTS.bone, bodyShade: "#c9bda3", accent: "#2c2c2a", accentShade: "#111111", glow: "#ffffff" },
+  mint: { name: "Mint", body: "#e2efe4", bodyShade: "#5dcaa5", accent: "#f0997b", accentShade: "#d85a30", glow: "#eafff6" },
+  lavender: { name: "Lavender", body: "#ddd2f5", bodyShade: "#9c82e0", accent: "#f5c242", accentShade: "#d99a1a", glow: "#f3ecff" },
+  lemon: { name: "Lemon", body: "#f3ecb8", bodyShade: "#d9c21f", accent: "#3b8bea", accentShade: "#1f5fb3", glow: "#fffbd6" },
+  coral: { name: "Coral", body: "#f6d0b8", bodyShade: "#e0523f", accent: "#2ec4b6", accentShade: "#1a8f85", glow: "#ffe9e5" },
+  sky: { name: "Sky", body: "#d2e4ec", bodyShade: "#3fa9e8", accent: "#ff6fae", accentShade: "#d6397f", glow: "#e8f7ff" },
+  bone: { name: "Bone", body: "#e6e6e6", bodyShade: "#c9bda3", accent: "#2c2c2a", accentShade: "#111111", glow: "#ffffff" },
 });

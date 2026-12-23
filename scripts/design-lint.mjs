@@ -147,7 +147,7 @@ export const STRING_RULES = [
   { rule: "copy-bang", re: /!/, why: 'no "!" in copy' },
   { rule: "copy-dash", re: /\u2014/, why: "no em dash in copy" },
   { rule: "copy-are-you-sure", re: /are you sure/i, why: 'no "Are you sure" in copy' },
-  { rule: "copy-locker", re: /\bLOCKER\b/, why: "LOCKER is the map object only; the screen of the creatures is CREATURES" },
+  { rule: "copy-locker", re: /\bLOCKER\b/, why: "LOCKER is the map object only; the screen of the heroes is HEROES" },
 ];
 
 // At most one finding per rule per line, so the per-file counts of the baseline ratchet are not inflated.

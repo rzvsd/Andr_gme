@@ -6,20 +6,21 @@ import { getMap } from "../../tower/towerMaps.js";
 import { ROSTER, kindled } from "../roster.js";
 
 export const FINISHES = Object.freeze(["plain", "gold", "glow"]);
-export const GOLD_WINS = 10; // wins with one creature: its card turns gold and its glow-up opens
+export const GOLD_WINS = 10; // wins with one creature: its card turns gold and its night lights open
 export const GLOW_WINS = 50;
 export const HINT_MATCHES = Object.freeze([5, 15]); // matches on the map before the first and the second hint line
 
-// Road cards: every road step that gives a map or a cosmetic is in one card. `stars` is the last step of the group.
+// Road cards: every road step that gives a map, a toy or a colour is in one card. `stars` is the last step of the group.
+// The picture of a map card is its prop; the others show the player's hero with these toys in this colour (`look`).
 export const ROAD_CARDS = Object.freeze([
-  { id: "firstSteps", title: "FIRST STEPS", stars: 9, items: ["hat:beanie", "palette:mint"], prop: "cap" },
+  { id: "firstSteps", title: "FIRST STEPS", stars: 9, items: ["thing:moon", "palette:mint"] },
   { id: "depot", title: "DEPOT", stars: 15, items: ["map:warehouse"], prop: "crate" },
-  { id: "capStand", title: "CAP STAND", stars: 30, items: ["hat:tophat", "hat:headband"], prop: "cap" },
+  { id: "capStand", title: "TWO TOWERS", stars: 30, items: ["thing:light", "thing:mill"] },
   { id: "spire", title: "SPIRE", stars: 52, items: ["map:spire"], prop: "bell" },
-  { id: "freshPaint", title: "FRESH PAINT", stars: 96, items: ["palette:sky", "palette:coral"], prop: "paint" },
-  { id: "fezNight", title: "FEZ NIGHT", stars: 134, items: ["hat:fez", "palette:lemon"], prop: "cap" },
-  { id: "fullBucket", title: "FULL BUCKET", stars: 180, items: ["hat:bucket", "palette:lavender"], prop: "cap" },
-  { id: "roadsEnd", title: "ROAD END", stars: 240, items: ["palette:bone", "hat:crown"], prop: "lamp" },
+  { id: "freshPaint", title: "ICE AND LAVA", stars: 96, items: ["palette:sky", "palette:coral"] },
+  { id: "fezNight", title: "LIFT OFF", stars: 134, items: ["thing:rocket", "palette:lemon"] },
+  { id: "fullBucket", title: "HOT TOP", stars: 180, items: ["thing:volcano", "palette:lavender"] },
+  { id: "roadsEnd", title: "ROAD END", stars: 240, items: ["palette:bone", "thing:ufo"] },
 ].map(Object.freeze));
 
 export const RANK_NAMES = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "STALKER", "SHADOW", "LEGEND"]);
@@ -36,9 +37,13 @@ const SECRETS = {
 
 // Every prop a card names: the list the card render builds meshes for (DDC D-19).
 export const CARD_PROPS = Object.freeze([
-  "cup", "lamp", "cap", "paint", "crate", "bell", "mug", "chair", "forklift", "chicken", "cuckoo", "clock",
+  "cup", "lamp", "crate", "bell", "mug", "chair", "forklift", "chicken", "cuckoo", "clock",
 ]);
 
+const lookOf = (items) => {
+  const ids = (kind) => items.filter((key) => key.startsWith(`${kind}:`)).map((key) => key.split(":")[1]);
+  return Object.freeze({ things: ids("thing"), colour: ids("palette")[0] ?? "default" });
+};
 // The rule line and the bar of a creature card, per earn kind. Whether it is earned comes from kindled() only.
 // `rounds` and `rank` have no creature yet: the WP that adds the first one adds its row here and in roster.js.
 const mapOfSecret = (prefix) => Object.keys(EGGS).find((id) => EGGS[id][0].id.startsWith(`${prefix}.`));
@@ -46,7 +51,7 @@ const EARN = {
   free: () => ({ rule: "YOURS FROM THE START", target: 1, count: () => 1 }),
   firstWin: () => ({ rule: "WIN A DUEL", target: 1, count: (s) => s.wins }),
   road: (n) => ({ rule: `REACH ${n} STARS`, target: n, count: (s) => s.stars }),
-  variety: (n) => ({ rule: `WIN WITH ${n} CREATURES`, target: n, count: (s) => ROSTER.filter((c) => s.heroWins[c.id] > 0).length }),
+  variety: (n) => ({ rule: `WIN WITH ${n} HEROES`, target: n, count: (s) => ROSTER.filter((c) => s.heroWins[c.id] > 0).length }),
   daily: (n) => ({ rule: `WIN ${n} DAILY DUELS`, target: n, count: (s) => s.dailyWins }),
   secret: (prefix) => {
     const map = mapOfSecret(prefix);
@@ -54,12 +59,12 @@ const EARN = {
   },
 };
 
-// A card row: { id, kind, title, finish, rule, target, count(state), prop, creature, map, hints, ready }.
+// A card row: { id, kind, title, finish, rule, target, count(state), prop, look, creature, map, hints, ready }.
 // `rule` follows "LIGHT IT UP: " on an unlit card; count and target fill its bar. `ready` is false while the creature
 // of the card has no def, so it cannot be drawn. A creature card has no fixed finish: see cardFinish().
 // The ids are saved: never rename one.
 export function makeCards(roster = ROSTER) {
-  const card = (row) => Object.freeze({ finish: "plain", target: 1, prop: null, creature: null, map: null, hints: Object.freeze([]), ready: true, ...row });
+  const card = (row) => Object.freeze({ finish: "plain", target: 1, prop: null, look: null, creature: null, map: null, hints: Object.freeze([]), ready: true, ...row });
   const wins = (n, finish) => card({ id: `moment.wins${n}`, kind: "moment", title: `${n} WINS`, finish, rule: `WIN ${n} DUELS`, target: n, count: (s) => s.wins, prop: "cup" });
   const duels = (n, finish, title) => card({ id: `daily.duels${n}`, kind: "daily", title, finish, rule: n === 1 ? "PLAY A DAILY DUEL" : `PLAY ${n} DAILY DUELS`, target: n, count: (s) => s.dailyPlays, prop: "lamp" });
   const goals = (n, finish) => card({ id: `daily.goals${n}`, kind: "daily", title: `${n} GOALS`, finish, rule: `FINISH ${n} DAILY GOALS`, target: n, count: (s) => s.goalsDone, prop: "cup" });
@@ -76,13 +81,13 @@ export function makeCards(roster = ROSTER) {
       const rank = i + 2; // rank 1 is ROOKIE; the saved bestRank is an index, so rank 2 is 1
       return card({ id: `moment.rank${rank}`, kind: "moment", title: name, finish: rank === 6 ? "glow" : rank >= 4 ? "gold" : "plain", rule: `REACH BOT RANK ${name}`, target: rank - 1, count: (s) => s.bestRank, prop: "lamp" });
     }),
-    ...roster.map((c) => card({ id: `moment.glowup.${c.id}`, kind: "moment", title: `${c.name.toUpperCase()} GLOW-UP`, finish: "gold", rule: `WIN ${GOLD_WINS} DUELS WITH ${c.name.toUpperCase()}`, target: GOLD_WINS, count: (s) => s.heroWins[c.id] ?? 0, prop: "lamp", creature: c.id, ready: c.ready })),
+    ...roster.map((c) => card({ id: `moment.glowup.${c.id}`, kind: "moment", title: `${c.name.toUpperCase()} AT NIGHT`, finish: "gold", rule: `WIN ${GOLD_WINS} DUELS WITH ${c.name.toUpperCase()}`, target: GOLD_WINS, count: (s) => s.heroWins[c.id] ?? 0, prop: "lamp", creature: c.id, ready: c.ready })),
     ...families.map((list) => {
       const name = list[0].kin.toUpperCase();
       return card({ id: `moment.shelf.${list[0].kin}`, kind: "moment", title: `${name} FAMILY`, finish: "glow", rule: `LIGHT ALL OF THE ${name} FAMILY`, target: list.length, count: (s) => kindled(s).filter((id) => list.some((c) => c.id === id)).length, prop: "lamp", ready: list.every((c) => c.ready) });
     }),
 
-    ...ROAD_CARDS.map((r) => card({ id: `road.${r.id}`, kind: "road", title: r.title, rule: `REACH ${r.stars} STARS`, target: r.stars, count: (s) => s.stars, prop: r.prop })),
+    ...ROAD_CARDS.map((r) => card({ id: `road.${r.id}`, kind: "road", title: r.title, rule: `REACH ${r.stars} STARS`, target: r.stars, count: (s) => s.stars, prop: r.prop ?? null, look: r.prop ? null : lookOf(r.items) })),
 
     duels(1, "plain", "DAILY DUEL"), duels(7, "gold", "7 DAILIES"), duels(30, "glow", "30 DAILIES"),
     goals(10, "plain"), goals(50, "gold"),

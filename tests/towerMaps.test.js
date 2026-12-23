@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Game } from "../src/core/Game.js";
 import { TowerScene, fighterDefs } from "../src/scenes/TowerScene.js";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
@@ -8,19 +8,32 @@ import { CLOCK_RINGS, HONK_HITS, bellRung, chairTarget, forkliftHit, isPlayerSho
 import { createTowerWorld } from "../src/tower/towerWorld.js";
 import * as MOVE from "../src/tower/movement.js";
 import { seededRandom } from "../src/config/progress.js";
-import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
-import { geometryRefs, shared } from "../src/hero/lantern/buildLantern.js";
-import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
+import { getHeroDef, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
+import { FAMILY } from "../src/hero/dots/family/index.js";
+import { loadMesh } from "../src/hero/dots/load.js";
+import { THINGS } from "../src/hero/dots/things.js";
+import { EMPTY_WORLD, addThing, sizeThing } from "../src/hero/dots/world.js";
+import { readFileSync } from "node:fs";
 import { EV, createRigState, rigStateOf } from "../src/hero/lantern/rigState.js";
-import { RULES, relLumHex } from "../src/hero/lantern/rules.js";
+import { RULES } from "../src/hero/lantern/rules.js";
 
 // Scenes read the save: an empty one, so a test without one logs nothing.
 beforeEach(() => {
   if (!globalThis.localStorage) vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
 });
 
-// The two creatures of the seeded runs. Every fighter is a lantern creature since T-216 (DDC 8.1 item 7).
-const DUO = [getCreature("bonkle"), getCreature("fizz")];
+// The baked meshes, from the disk in place of the network.
+beforeAll(async () => {
+  vi.stubGlobal("fetch", async (url) => {
+    const file = readFileSync(new URL(`../src/hero/dots/baked/${String(url).split("/").at(-1)}`, import.meta.url));
+    return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) };
+  });
+  await Promise.all([...FAMILY.map((m) => m.id), "things", "arms"].map((id) => loadMesh(id, "small")));
+  vi.unstubAllGlobals();
+});
+
+// The two heroes of the seeded runs. Every fighter is a hero of the Dot family since T-340.
+const DUO = [getHeroDef("dot"), getHeroDef("zip")];
 
 // The widest same-level gap a run jump crosses, from the movement numbers (DDC 5): the air run plus the edge help at
 // both ends.
@@ -335,10 +348,9 @@ describe("map weapon rules", () => {
     throw new Error("bullet never ended");
   }
 
-  it("gives each map weapon a model, its own fire and the DD bot hints", () => {
+  it("gives each map weapon its own fire and the DD bot hints", () => {
     expect(Object.keys(ARMS).sort()).toEqual(["bouncer", "plumb", "punch"]);
     for (const arm of Object.values(ARMS)) {
-      expect(typeof arm.model).toBe("function");
       expect(typeof arm.fire).toBe("function");
       expect(typeof arm.step).toBe("function");
     }
@@ -726,7 +738,7 @@ function runKoScript(mapId, seed, defs = DUO) {
   // One object per fighter, so a new field never shifts what a check reads.
   const row = () => world.fighters.map((f) => ({
     x: f.x, y: f.y, vx: f.vx, vy: f.vy, facing: f.facing, hp: f.hp, ko: f.ko, inLocker: Boolean(f.locker),
-    visible: f.rig.root.visible, rigX: f.rig.root.position.x, rigY: f.rig.root.position.y, moment: f.view.motion.out.moment,
+    visible: f.rig.root.visible, rigX: f.rig.root.position.x, rigY: f.rig.root.position.y, moment: f.view.motion.act,
   }));
   const log = [];
   for (let i = 0; i < 150; i += 1) {
@@ -754,7 +766,7 @@ function runKoScript(mapId, seed, defs = DUO) {
   };
   world.startReplay(0, 0);
   for (let i = 0; i < 2000 && world.replayStep(1 / 60); i += 1) {
-    replay.push(world.fighters.flatMap((f) => [f.rig.root.visible, f.view.motion.out.moment]));
+    replay.push(world.fighters.flatMap((f) => [f.rig.root.visible, f.view.motion.act]));
   }
   world.endReplay();
   world.dispose();
@@ -769,13 +781,13 @@ describe.each(MAP_IDS)("seeded knockout and locker on %s (stub renderer)", (id) 
     expect(first.events).toContain("ko");
     expect(first.log.some(([p1]) => p1.inLocker && !p1.visible)).toBe(true); // p1 in a locker, rig hidden
     expect(first.log.some(([, p2]) => p2.ko > 0)).toBe(true); // p2 ko ticks
-    expect(first.log.some(([, p2]) => p2.ko > 0 && p2.moment === "knockout")).toBe(true); // the knocked-out creature plays its knockout
+    expect(first.log.some(([, p2]) => p2.ko > 0 && p2.moment === "out")).toBe(true); // the knocked-out hero plays its knockout
   });
 
   it("replays the locker and the knockout: hidden rig, and the bot plays its knockout again as its rows say (BUG-040)", () => {
     expect(first.replay.some((r) => r[0] === false)).toBe(true);
     expect(first.p2Rows.some((r) => r[ROW.ko])).toBe(true);
-    expect(first.replay.some((r) => r[3] === "knockout")).toBe(true);
+    expect(first.replay.some((r) => r[3] === "out")).toBe(true);
   });
 
   it("gives the same log and replay twice", () => {
@@ -1619,14 +1631,14 @@ describe("press latch in the match scene", () => {
   });
 });
 
-// The lantern rig in the match (T-203, DDC 8.1 items 3, 4, 6 and 7).
-describe("lantern rig in the match", () => {
+// The rig in the match (T-203, DDC 8.1 items 3, 4, 6 and 7).
+describe("hero rig in the match", () => {
   afterEach(() => vi.unstubAllGlobals());
   const DT = 1 / 60;
-  const TAPER = getCreature("taper"), BONKLE = getCreature("bonkle");
-  const PAIR = [TAPER, BONKLE];
-  const lanternWorld = (options, defs = PAIR) => muzzleWorld("tower", options, defs);
-  const moment = (f) => f.view.motion.out.moment;
+  const HOOP = getHeroDef("hoop"), DOT = getHeroDef("dot");
+  const PAIR = [HOOP, DOT];
+  const heroWorld = (options, defs = PAIR) => muzzleWorld("tower", options, defs);
+  const moment = (f) => f.view.motion.act;
   // The player stands 2 units in front of a bot that cannot act, with a clear line on the ground floor.
   const faceOff = (world, hp = 3) => {
     Object.assign(world.p1, { x: 15, y: 0, vx: 0, facing: 1, shots: 3, cool: 0 });
@@ -1665,8 +1677,8 @@ describe("lantern rig in the match", () => {
     }
     const old = play(DUO);
 
-    it.each([["taper", "bonkle"], ["lug", "fizz"], ["glint", "poff"]])("%s and %s give the same gameplay states as bonkle and fizz", (a, b) => {
-      const { log, lights, events } = play([getCreature(a), getCreature(b)]);
+    it.each([["hoop", "dot"], ["clunk", "zip"], ["ray", "gulp"]])("%s and %s give the same gameplay states as dot and zip", (a, b) => {
+      const { log, lights, events } = play([getHeroDef(a), getHeroDef(b)]);
       expect(old.events.map((e) => e.kind)).toEqual(expect.arrayContaining(["shot", "hit", "ko"]));
       expect(log).toEqual(old.log);
       expect(events).toEqual(old.events);
@@ -1674,9 +1686,10 @@ describe("lantern rig in the match", () => {
       expect(lights).toEqual([5]);
     });
 
-    // Glow-ups and cosmetics never change gameplay numbers (DDC 7.9, 6.8).
-    it("a glow-up, a cap and a paint give the same gameplay states", () => {
-      const { log, lights, events } = play([getHeroDef("bonkle~crown~coral"), getHeroDef("fizz~tophat~sky")], { glowUp: true });
+    // Night lights and worlds never change gameplay numbers (DDC 7.9, 6.8).
+    it("night lights, a colour, a design and every toy at its largest give the same gameplay states", () => {
+      const full = THINGS.reduce((world, t) => sizeThing(addThing(world, t.id), t.id, 3), { ...EMPTY_WORLD, colour: "coral", design: 4 });
+      const { log, lights, events } = play([getHeroDef(heroLookId("dot", full)), getHeroDef(heroLookId("zip", full))], { glowUp: true });
       expect(log).toEqual(old.log);
       expect(events).toEqual(old.events);
       expect(lights).toEqual(old.lights);
@@ -1684,15 +1697,15 @@ describe("lantern rig in the match", () => {
 
     it("hides in a locker, is knocked out and replays both", () => {
       const pose = ({ rigX, rigY, moment, ...state }) => state;
-      const lantern = runKoScript(id, 7, PAIR);
-      expect(lantern.log.map((r) => r.map(pose))).toEqual(runKoScript(id, 7).log.map((r) => r.map(pose)));
-      expect(lantern.replay.some((r) => r[0] === false)).toBe(true);
-      expect(lantern.p2Rows.some((r) => r[ROW.ko])).toBe(true);
+      const other = runKoScript(id, 7, PAIR);
+      expect(other.log.map((r) => r.map(pose))).toEqual(runKoScript(id, 7).log.map((r) => r.map(pose)));
+      expect(other.replay.some((r) => r[0] === false)).toBe(true);
+      expect(other.p2Rows.some((r) => r[ROW.ko])).toBe(true);
     });
   });
 
   it("sets the hit bit and its side in the tick of the hit only, and the knockout bit with the last one", () => {
-    const { world, events } = lanternWorld({ random: () => 0.99 }); // the bot does not jump over the shot
+    const { world, events } = heroWorld({ random: () => 0.99 }); // the bot does not jump over the shot
     const { p1, p2 } = world;
     faceOff(world);
     world.step(DT, SHOOT);
@@ -1703,44 +1716,43 @@ describe("lantern rig in the match", () => {
       world.step(DT, IDLE);
     }
     expect(p2.hp).toBe(2);
-    expect(events.at(-1)).toMatchObject({ kind: "hit", team: 1, voice: "bonkle" });
+    expect(events.at(-1)).toMatchObject({ kind: "hit", team: 1, voice: "dot" });
     expect(p2.ev & EV.hit).toBe(EV.hit);
     expect(p2.ev & EV.ko).toBe(0);
     expect(p2.hitDir).toBe(1);
     expect(moment(p2)).toBe("hit");
-    world.render();
-    expect(p2.rig.nodes.tilt.rotation.z).toBeLessThan(0); // it leans away from the shot
+    expect(p2.view.motion.state.flash).toBeGreaterThan(0.7); // white for a moment
     world.step(DT, IDLE);
     expect(p2.ev & EV.hit).toBe(0);
     faceOff(world, 1);
     shootAt(world, () => p2.ko > 0);
     expect(p2.ev & (EV.hit | EV.ko)).toBe(EV.hit | EV.ko);
-    expect(moment(p2)).toBe("knockout");
+    expect(moment(p2)).toBe("out");
     world.dispose();
   });
 
   it("a loud landing sets the land bit; a jump on the landing tick sets the jump bit only and keeps the sound", () => {
     for (const press of [false, true]) {
-      const { world, events } = lanternWorld();
+      const { world, events } = heroWorld();
       const { p1 } = world;
       Object.assign(p1, { x: 15, y: 0.1, vy: -12, onGround: false, coyote: 0 });
       world.step(DT, { ...IDLE, jumpEdge: press });
       expect(p1.ev & (EV.jump | EV.land)).toBe(press ? EV.jump : EV.land);
       expect(world.events.some((e) => e.kind === "land" && e.who === p1)).toBe(true);
-      expect(events.some((e) => e.kind === "land" && e.team === 0 && e.voice === "taper")).toBe(true);
+      expect(events.some((e) => e.kind === "land" && e.team === 0 && e.voice === "hoop")).toBe(true);
       world.dispose();
     }
   });
 
-  it("names the creature in the shot, jump, hit and knockout events", () => {
-    const { world, events } = lanternWorld({ random: () => 0.99 }); // the bot does not jump over the shot
+  it("names the hero in the shot, jump, hit and knockout events", () => {
+    const { world, events } = heroWorld({ random: () => 0.99 }); // the bot does not jump over the shot
     faceOff(world, 1);
     shootAt(world, () => world.p2.ko > 0);
     world.step(DT, { ...IDLE, jumpEdge: true });
     const voice = (kind) => events.filter((e) => e.kind === kind).map((e) => e.voice);
-    expect(voice("shot")).toEqual(["taper"]);
-    expect(voice("jump")).toEqual(["taper"]);
-    expect(voice("ko")).toEqual(["bonkle"]); // the one that is out
+    expect(voice("shot")).toEqual(["hoop"]);
+    expect(voice("jump")).toEqual(["hoop"]);
+    expect(voice("ko")).toEqual(["dot"]); // the one that is out
     world.dispose();
   });
 
@@ -1783,17 +1795,17 @@ describe("lantern rig in the match", () => {
     world.dispose();
   });
 
-  it("a fighter wears the cap and the paint of its look", () => {
-    const { world } = lanternWorld({}, [getHeroDef("bonkle~tophat~coral"), BONKLE]);
-    expect([world.p1.rig.state.cap, world.p1.rig.state.paint]).toEqual(["tophat", "coral"]);
-    expect([world.p2.rig.state.cap, world.p2.rig.state.paint]).toEqual(["none", "default"]);
-    world.dispose();
+  it("a fighter wears the world of its look", () => {
+    const world = { ...addThing(EMPTY_WORLD, "rocket"), colour: "coral", design: 2 };
+    const m = heroWorld({}, [getHeroDef(heroLookId("dot", world)), getHeroDef("clunk")]);
+    expect([m.world.p1.rig.state.world, m.world.p2.rig.state.world.things]).toEqual([world, []]);
+    m.world.dispose();
   });
 
-  it("the light limit finds its line in the toon shader of three.js", () => {
-    const { world } = lanternWorld();
+  it("the light limit of the dust finds its line in the toon shader of three.js", () => {
+    const { world } = heroWorld();
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.toon.vertexShader, fragmentShader: THREE.ShaderLib.toon.fragmentShader };
-    world.p1.rig.materials.body.onBeforeCompile(shader);
+    world.p1.view.dust.mesh.material.onBeforeCompile(shader);
     expect(shader.fragmentShader).toContain("diffuseColor.rgb * bodyCap");
     world.dispose();
   });
@@ -1817,46 +1829,27 @@ describe("lantern rig in the match", () => {
     world.dispose();
   });
 
-  it("the own face stays 1.5 x over the lit body in the dark, and the body is at its full level in any light", () => {
-    const { world } = lanternWorld();
-    const { p1, p2 } = world;
-    const cap = (f) => {
-      const shader = { uniforms: {}, vertexShader: "", fragmentShader: "" };
-      f.rig.materials.body.onBeforeCompile(shader);
-      return shader.uniforms.bodyCap;
-    };
-    const [own, rival] = [cap(p1), cap(p2)];
-    world.setLit(false);
-    world.step(DT, IDLE);
-    expect((RULES.faceDark * relLumHex(TAPER.colors.lightCore)) / (own.value * relLumHex(TAPER.colors.body))).toBeGreaterThan(RULES.faceOverBody);
-    expect(rival.value).toBe(RULES.bodyLift);
-    world.setLit(true);
-    world.step(DT, IDLE);
-    expect(own.value).toBe(RULES.bodyLift);
-    world.dispose();
-  });
-
   it("a landing of either side goes out on the event bus with its voice", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
     const scene = new TowerScene();
     const sent = [];
     scene.game = { eventBus: { emit: (kind, data) => sent.push([kind, data]) } };
-    const { world } = lanternWorld();
+    const { world } = heroWorld();
     scene.world = world;
     for (const f of [world.p1, world.p2]) scene.onWorldEvent("land", { team: f.team, voice: f.def.id });
-    expect(sent).toEqual([["land", { team: 0, voice: "taper" }], ["land", { team: 1, voice: "bonkle" }]]);
+    expect(sent).toEqual([["land", { team: 0, voice: "hoop" }], ["land", { team: 1, voice: "dot" }]]);
     // the ringing SPIRE bell covers the rival's landing, not the player's own
     scene.world = { hud: () => ({ bellT: 2 }) };
     sent.length = 0;
-    for (const team of [0, 1]) scene.onWorldEvent("land", { team, voice: "taper" });
-    expect(sent).toEqual([["land", { team: 0, voice: "taper" }]]);
+    for (const team of [0, 1]) scene.onWorldEvent("land", { team, voice: "hoop" });
+    expect(sent).toEqual([["land", { team: 0, voice: "hoop" }]]);
     world.dispose();
   });
 
-  it("draws the tell mark of a creature with the line and the alpha of a plain ripple", () => {
+  it("draws the tell mark of a hero with the line and the alpha of a plain ripple", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
     const draw = (defs, kind) => {
-      const { world } = lanternWorld({}, defs);
+      const { world } = heroWorld({}, defs);
       const scene = new TowerScene();
       Object.assign(scene, { world, width: 891, height: 411, phase: "play" });
       scene.resetInput();
@@ -1874,61 +1867,53 @@ describe("lantern rig in the match", () => {
       world.dispose();
       return marks.slice(0, 2);
     };
-    const plain = draw(DUO.map((def) => ({ ...def, tellMark: undefined })), "step"); // a def with no mark draws a ring
-    const own = draw([getCreature("lug"), getCreature("fizz")], "step");
+    const plain = draw(DUO.map((def) => ({ ...def, member: { ...def.member, tellMark: undefined } })), "step"); // a def with no mark draws a ring
+    const own = draw([getHeroDef("clunk"), getHeroDef("zip")], "step");
     expect(plain.map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
     expect(own.map((m) => [...new Set(m.shapes)])).toEqual([["rect"], ["lineTo"]]);
     expect(own.map(({ color, width }) => ({ color, width }))).toEqual(plain.map(({ color, width }) => ({ color, width })));
-    expect(draw([getCreature("lug"), getCreature("fizz")], "shot").map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
+    expect(draw([getHeroDef("clunk"), getHeroDef("zip")], "shot").map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
   });
 
-  it("lights: own face 0.6 in the dark, both flare on a shot, the body lift is per rig, the rim is 2 px", () => {
-    const { world } = lanternWorld();
+  it("lights: the own hero is dark but for its eyes until a light falls on it, the rival is not there; the outline is 2 px", () => {
+    const { world } = heroWorld();
     const { p1, p2 } = world;
-    const drawn = (f) => {
-      world.render(); // the rig is written at the draw
-      return f.rig.materials;
-    };
-    const face = (f) => drawn(f).face.color.r;
-    const lift = (f) => drawn(f).body.emissiveIntensity;
-    world.setLit(false);
+    const dark = () => [p1, p2].map((f) => f.rig.state.dark);
+    world.setLit(true);
     world.step(DT, IDLE);
-    expect(face(p1)).toBeCloseTo(RULES.faceDark, 5);
-    expect(p2.rig.root.visible).toBe(false);
+    expect([dark(), p2.rig.root.visible]).toEqual([[false, false], true]);
+    world.setLit(false);
+    p2.reveal = 0;
+    Object.assign(p1, { x: 0, y: 0 }); // away from the lamps
+    Object.assign(p2, { x: -15, y: 0 });
+    world.step(DT, IDLE);
+    expect([dark(), p1.rig.root.visible, p2.rig.root.visible]).toEqual([[true, false], true, false]);
     faceOff(world);
-    world.step(DT, SHOOT);
-    expect(face(p1)).toBeCloseTo(RULES.faceFlare, 5);
-    expect(lift(p1)).toBeCloseTo(RULES.bodyLift, 5);
-    expect(lift(p2)).toBe(0);
-    shootAt(world, () => p2.hp < FIGHTER.hp);
-    expect(p2.rig.root.visible).toBe(true);
-    for (let i = 0; i < 3; i += 1) world.step(DT, IDLE); // past the 2 white ticks
-    expect(face(p2)).toBeCloseTo(RULES.faceFlare, 5);
-    expect(lift(p2)).toBeCloseTo(RULES.bodyLift, 5);
+    shootAt(world, () => p2.hp < 3);
+    expect([p2.rig.root.visible, p2.rig.state.dark]).toEqual([true, false]); // a hit shows it, in its own colours
     for (const [w, h] of [[844, 390], [1782, 822]]) {
       world.resize(w, h, 1);
       world.render();
-      for (const f of [p1, p2]) expect(f.rig.materials.hullWidth.value * world.view.px).toBeCloseTo(RULES.rimPx, 6);
+      for (const f of [p1, p2]) expect(f.rig.meshes[0].material.uniforms.uHull.value * world.view.px).toBeCloseTo(RULES.rimPx, 6);
     }
     expect([p1.rig.state.team, p2.rig.state.team]).toEqual([0, 1]);
     world.dispose();
   });
 
-  it("passes reduceFlashing on: no white frame on a hit and a slow flare", () => {
-    const { world } = lanternWorld({ reduceFlashing: true });
+  it("passes reduceFlashing on: a hit is a quarter as white", () => {
+    const { world } = heroWorld({ reduceFlashing: true });
     const { p1, p2 } = world;
     faceOff(world);
     world.setLit(false);
     world.step(DT, SHOOT);
-    expect(p1.view.motion.out.light).toBeCloseTo(1 / 6, 5);
-    shootAt(world, () => p2.hp < FIGHTER.hp);
-    expect(p2.view.motion.out.white).toBe(false);
-    expect(p2.view.motion.out.tint).toBeGreaterThan(0);
+    shootAt(world, () => p2.hp < 3);
+    expect(p2.view.motion.state.flash).toBeGreaterThan(0);
+    expect(p2.view.motion.state.flash).toBeLessThanOrEqual(0.25);
     world.dispose();
   });
 
-  it("landing dust shows for a seen creature only, then goes away", () => {
-    const { world } = lanternWorld();
+  it("landing dust shows for a seen hero only, then goes away", () => {
+    const { world } = heroWorld();
     world.setLit(false);
     const drop = (f, x) => Object.assign(f, { x, y: 0.1, vy: -12, onGround: false, climbing: null });
     for (const [f, x, seen] of [[world.p1, 15, true], [world.p2, -15, false]]) {
@@ -1943,55 +1928,53 @@ describe("lantern rig in the match", () => {
     world.dispose();
   });
 
-  it("holds a pickup weapon at the shared muzzle anchor and frees its model", () => {
-    const { world } = lanternWorld({ pickup: "wide" });
+  it("holds the plain weapon, a pickup in its place, and the plain one again in the next round", () => {
+    const { world } = heroWorld({ pickup: "wide" });
     const { p1, pickups } = world;
-    const { weapon } = p1.rig.anchors;
-    expect(weapon.children).toHaveLength(0);
+    const drawn = () => p1.rig.anchors.weapon.children.map((m) => [m.visible, m.geometry.index.count > 0]);
+    expect([p1.rig.state.arm, drawn()]).toEqual(["base", [[true, true], [true, true]]]);
     Object.assign(p1, { x: pickups[0].x, y: pickups[0].y, vx: 0 });
     world.step(DT, IDLE);
-    expect(p1.weapon).toBe("wide");
-    expect(weapon.children).toHaveLength(1);
-    let freed = 0;
-    weapon.traverse((n) => n.geometry?.addEventListener("dispose", () => { freed += 1; }));
+    expect([p1.weapon, p1.rig.state.arm, drawn()]).toEqual(["wide", "wide", [[true, true], [true, true]]]);
     world.resetRound(0);
-    expect(weapon.children).toHaveLength(0);
-    expect(freed).toBe(4);
+    expect(p1.rig.state.arm).toBe("base");
     world.dispose();
   });
 
-  it("dispose frees what the match owns and no shared resource", () => {
-    const { world, scene } = lanternWorld();
-    let freedShared = 0;
-    const count = () => { freedShared += 1; };
-    for (const r of Object.values(shared)) r.addEventListener("dispose", count);
+  it("dispose frees what the match owns; the shared meshes let go of its renderer and are used again", () => {
+    const { world, scene } = heroWorld();
     const freed = new Set();
     const own = new Set();
-    const instanced = world.fighters.flatMap((f) => [f.view.dust.mesh, ...f.rig.meshes.filter((m) => m.isInstancedMesh)]);
+    const baked = new Set();
+    const instanced = world.fighters.map((f) => f.view.dust.mesh);
     scene.traverse((n) => {
       for (const r of [n.geometry, n.material, instanced.includes(n) ? n : null]) {
-        if (!r || r.userData.shared) continue;
-        own.add(r);
+        if (!r) continue;
+        (r.userData.shared ? baked : own).add(r);
         r.addEventListener("dispose", () => freed.add(r));
       }
     });
-    scene.add(new THREE.Mesh(shared.bead, new THREE.MeshBasicMaterial())); // any other user of a shared resource
     world.dispose();
-    expect(PAIR.map(geometryRefs)).toEqual([0, 0]);
+    const empty = [...own].filter((r) => r.isBufferGeometry && !r.attributes.position); // the stand-in of a layer without a shape: never drawn
+    expect(empty.length).toBeLessThanOrEqual(1);
     expect(own.size).toBeGreaterThan(20);
-    expect([...own].filter((r) => !freed.has(r))).toEqual([]);
-    expect(freedShared).toBe(0);
-    for (const r of Object.values(shared)) r.removeEventListener("dispose", count);
+    expect([...own].filter((r) => !freed.has(r) && !empty.includes(r))).toEqual([]);
+    expect(baked.size).toBeGreaterThan(3);
+    expect([...baked].filter((r) => !freed.has(r))).toEqual([]);
+    const next = heroWorld();
+    const meshes = new Set();
+    next.scene.traverse((n) => { if (n.geometry?.userData.shared) meshes.add(n.geometry); });
+    expect([...meshes].filter((g) => baked.has(g)).length).toBeGreaterThan(3);
+    next.world.dispose();
   });
 
-  it("?fighters= picks creatures for the two sides; an unknown or missing name keeps the fighter of the menu", () => {
-    const menu = [getCreature("poff"), getCreature("glint")];
-    expect(fighterDefs("?fighters=taper,bonkle", menu)).toEqual(PAIR);
-    expect(fighterDefs("?fps=1&fighters=lug", menu)).toEqual([getCreature("lug"), getCreature("glint")]);
-    expect(fighterDefs("?fighters=nobody,fizz", menu)).toEqual([getCreature("poff"), getCreature("fizz")]);
+  it("?fighters= picks heroes for the two sides; an unknown or missing name keeps the fighter of the menu", () => {
+    const menu = [getHeroDef("gulp"), getHeroDef("ray")];
+    expect(fighterDefs("?fighters=hoop,dot", menu)).toEqual(PAIR);
+    expect(fighterDefs("?fps=1&fighters=clunk", menu)).toEqual([getHeroDef("clunk"), getHeroDef("ray")]);
+    expect(fighterDefs("?fighters=nobody,zip", menu)).toEqual([getHeroDef("gulp"), getHeroDef("zip")]);
     expect(fighterDefs("", menu)).toEqual(menu);
     expect(fighterDefs(undefined, menu)).toEqual(menu);
-    expect(CREATURES.every((c) => c.rig === "lantern")).toBe(true);
   });
 });
 
@@ -1999,12 +1982,11 @@ describe("lantern rig in the match", () => {
 describe("replay with moments", () => {
   const DT = 1 / 60;
   const REPLAY_DT = DT * 0.7; // TowerScene passes a slowed dt
-  const PAIR = [getCreature("taper"), getCreature("bonkle")];
+  const PAIR = [getHeroDef("hoop"), getHeroDef("dot")];
   const SHOOT = { ...IDLE, shootEdge: true };
   // What the motion shows after a tick or after a replayed frame.
-  const shown = ({ view: { motion: { out } }, rig }) => ({
-    moment: out.moment, marks: out.marks, light: +out.light.toFixed(3), white: out.white, dust: out.dust, squash: +out.squash.toFixed(3),
-    visible: rig.root.visible,
+  const shown = ({ view: { motion: { act, state } }, rig }) => ({
+    moment: act, light: +state.light.toFixed(3), flash: +state.flash.toFixed(3), squash: +state.sq.toFixed(3), visible: rig.root.visible,
   });
 
   // A round of 1.6 s: the player runs, jumps, hits the bot once and knocks it out. Returns the live log per tick.
@@ -2083,7 +2065,7 @@ describe("replay with moments", () => {
     const starts = frames[0].filter((f, i, all) => f.shown.moment === "shoot" && all[i - 1].shown.moment !== "shoot");
     expect(starts).toHaveLength(2);
     expect(frames[1].some((f) => f.shown.moment === "hit")).toBe(true);
-    expect(frames[1].at(-1).shown.moment).toBe("knockout");
+    expect(frames[1].at(-1).shown.moment).toBe("out");
     expect(frames[0].at(-1).shown.moment).toBe("win");
     world.dispose();
   });
@@ -2111,12 +2093,12 @@ describe("replay with moments", () => {
     Object.assign(p1, { y: 0.1, vy: -12, onGround: false });
     world.step(DT, IDLE);
     expect(p1.view.dust.mesh.visible).toBe(true);
-    expect([p1, p2].map((f) => f.view.motion.out.moment)).toEqual(["win", "knockout"]);
+    expect([p1, p2].map((f) => f.view.motion.act)).toEqual(["win", "out"]);
     world.startReplay(0, 0);
     world.replayStep(REPLAY_DT);
     for (const f of [p1, p2]) {
-      expect(["idle", "run"]).toContain(f.view.motion.out.moment);
-      expect(f.view.motion.out).toMatchObject({ light: 0, white: false });
+      expect(f.view.motion.act).toBe("idle");
+      expect(f.view.motion.state).toMatchObject({ light: 0, flash: 0 });
       expect(f.view.dust.mesh.visible).toBe(false);
     }
     world.dispose();
@@ -2146,7 +2128,7 @@ describe("replay with moments", () => {
     const shots = events.filter((e) => e.kind === "shot").length;
     while (p1.ko > 0.2) {
       world.step(DT, IDLE);
-      expect([p2.x, p2.vx, p2.view.motion.out.moment]).toEqual([x, 0, "win"]);
+      expect([p2.x, p2.vx, p2.view.motion.act]).toEqual([x, 0, "win"]);
     }
     expect(events.filter((e) => e.kind === "shot")).toHaveLength(shots);
     world.dispose();
@@ -2156,7 +2138,7 @@ describe("replay with moments", () => {
 // The world steps at 60 ticks per second and draws between the last two ticks (T-205, DDC 4.5).
 describe("draw between ticks", () => {
   const DT = 1 / 60;
-  const PAIR = [getCreature("taper"), getCreature("bonkle")];
+  const PAIR = [getHeroDef("hoop"), getHeroDef("dot")];
   const RUN_RIGHT = { ...IDLE, moveX: 1 };
   const SHOOT = { ...IDLE, shootEdge: true };
   const mid = (a, b, k) => a + (b - a) * k;
@@ -2194,9 +2176,10 @@ describe("draw between ticks", () => {
     };
     return { world, p1, p2, seen, read, shots, start };
   }
-  const near = (got, want) => got.forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
+  // The pose of a hero is kept in 32-bit numbers: a millionth of a unit.
+  const near = (got, want) => got.forEach((v, i) => expect(v).toBeCloseTo(want[i], 5));
 
-  it.each([["taper and bonkle", PAIR], ["lug and fizz", [getCreature("lug"), getCreature("fizz")]]])("alpha 0, 0.5 and 1: fighter, own light, shot and camera (%s)", (_, defs) => {
+  it.each([["hoop and dot", PAIR], ["clunk and zip", [getHeroDef("clunk"), getHeroDef("zip")]]])("alpha 0, 0.5 and 1: fighter, own light, shot and camera (%s)", (_, defs) => {
     const { world, p1, read } = drawnWorld(defs);
     world.setLit(false);
     world.step(DT, { ...RUN_RIGHT, shootEdge: true });
@@ -2464,28 +2447,24 @@ describe("draw between ticks", () => {
   });
 });
 
-// T-217: the player's creature wears its glow-up in the match when the switch is on (DDC 7.9); the bot never does, also
-// when it is the same creature. Cosmetic only: the same input and seed give the same match. T-216: the scene reads the
+// T-217: the player's hero wears its night lights in the match when the switch is on (DDC 7.9); the bot never does, also
+// when it is the same hero. Cosmetic only: the same input and seed give the same match. T-216: the scene reads the
 // save once and passes `glowUp` to the world, so the rig wears the look from the first frame and no tick reads the save.
-describe("glow-up in the match", () => {
-  const extrasShown = (f) => f.rig.meshes.filter((m) => m.name.endsWith("-extra") && m.visible).length;
-
-  it.each(CREATURES.map((c) => [c.id]))("dresses the player's %s in the glow-up and leaves the bot plain", (id) => {
+describe("night lights in the match", () => {
+  it.each(FAMILY.map((c) => [c.id]))("lights the towns on the player's %s and leaves the bot plain", (id) => {
     for (const on of [true, false]) {
-      const { world } = muzzleWorld("tower", { glowUp: on }, [getCreature(id), getCreature(id)]);
+      const { world } = muzzleWorld("tower", { glowUp: on }, [getHeroDef(id), getHeroDef(id)]);
       expect([world.p1.rig.state.glowUp, world.p2.rig.state.glowUp], `${id} ${on} before the first step`).toEqual([on, false]);
       world.step(1 / 60, IDLE);
       expect([world.p1.rig.state.glowUp, world.p2.rig.state.glowUp], `${id} ${on}`).toEqual([on, false]);
-      world.setLit(true);
-      world.step(1 / 60, IDLE);
-      expect(extrasShown(world.p2)).toBe(0);
+      expect([world.p1, world.p2].map((f) => f.rig.meshes[1].material.uniforms.uNight.value)).toEqual([Number(on), 0]);
       world.dispose();
     }
   });
 
-  it("plays the same match with the glow-up on and off", () => {
+  it("plays the same match with the night lights on and off", () => {
     const run = (on) => {
-      const { world } = muzzleWorld("spire", { glowUp: on }, [getCreature("taper"), getCreature("bonkle")]);
+      const { world } = muzzleWorld("spire", { glowUp: on }, [getHeroDef("hoop"), getHeroDef("dot")]);
       const log = [];
       for (let i = 0; i < 300; i += 1) {
         world.step(1 / 60, { ...IDLE, moveX: i % 120 < 60 ? 1 : -1, jumpEdge: i % 45 === 0, shootEdge: i % 30 === 0 });
@@ -2502,7 +2481,7 @@ describe("glow-up in the match", () => {
 
   // The wiring: save -> TowerScene.onEnter -> createTowerWorld -> the player's rig. A fresh module graph with the world
   // module wrapped, so the scene's own import records the options and draws with the stub renderer.
-  it("the match scene reads the saved switch once and the player's creature wears it from the first frame", async () => {
+  it("the match scene reads the saved switch once and the player's hero wears it from the first frame", async () => {
     const asked = [];
     vi.resetModules();
     vi.doMock("../src/tower/towerWorld.js", async (real) => {
@@ -2517,7 +2496,7 @@ describe("glow-up in the match", () => {
       const P = await import("../src/config/progress.js");
       const enter = (glowUps) => {
         const base = P.createProgress();
-        P.saveProgress({ ...base, tutorialDone: true, wins: 20, heroWins: { lug: 10 }, glowUps, equipped: { ...base.equipped, hero: "lug" } });
+        P.saveProgress({ ...base, tutorialDone: true, wins: 20, heroWins: { clunk: 10 }, glowUps, equipped: { ...base.equipped, hero: "clunk" } });
         const scene = new Scene();
         scene.onEnter({ viewWidth: 891, viewHeight: 411, dpr: 1, sceneData: {} }, { payload: { map: "tower" } });
         const { p1, p2 } = scene.world;
@@ -2525,8 +2504,8 @@ describe("glow-up in the match", () => {
         scene.onExit();
         return seen;
       };
-      expect(enter(["lug"])).toEqual(["lug", true, false, true]); // switch ON
-      expect(enter([])).toEqual(["lug", false, false, false]); // switch OFF
+      expect(enter(["clunk"])).toEqual(["clunk", true, false, true]); // switch ON
+      expect(enter([])).toEqual(["clunk", false, false, false]); // switch OFF
     } finally {
       vi.doUnmock("../src/tower/towerWorld.js");
       vi.resetModules();

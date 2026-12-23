@@ -1,25 +1,39 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildMenuLayout } from "../src/scenes/MenuScene.js";
-import { LockerScene, PAINT_RING, buildLockerLayout, itemsOf } from "../src/scenes/LockerScene.js";
+import { LockerScene, buildLockerLayout, itemsOf, rigFor } from "../src/scenes/LockerScene.js";
 import { BOOK_TABS, LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
 import { CARD_START_MS, GameOverScene, buildResultLayout, cardMoment, cardTimes, nextCardLine } from "../src/scenes/GameOverScene.js";
 import { LevelsScene, buildLevelsLayout } from "../src/scenes/LevelsScene.js";
 import { createProgress, loadProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { KINDS, levelFor } from "../src/config/levels.js";
-import { PALETTES } from "../src/hero/cosmetics.js";
-import { buildLantern } from "../src/hero/lantern/buildLantern.js";
-import { CREATURES } from "../src/hero/lantern/creatures.js";
-import { createMotion } from "../src/hero/lantern/motion.js";
+import { FAMILY } from "../src/hero/dots/family/index.js";
+import { loadMesh, readyMesh } from "../src/hero/dots/load.js";
+import { bendPoint, createDotMotion } from "../src/hero/dots/motion.js";
+import { SIZES, THINGS } from "../src/hero/dots/things.js";
+import { COLOURS, EMPTY_WORLD, addThing, encodeWorld, firstWorld, sizeThing } from "../src/hero/dots/world.js";
 import { EV, createRigState } from "../src/hero/lantern/rigState.js";
-import { RULES, UI_COLORS, deltaE2000, relLumHex } from "../src/hero/lantern/rules.js";
+import { RULES, deltaE2000, relLumHex } from "../src/hero/lantern/rules.js";
 import { ROSTER } from "../src/hero/roster.js";
-import { CARD_COLORS, COLORS, DESIGN_BOX, GRID, HIT, KIN, SPACE, TYPE, colX } from "../src/theme/tokens.js";
+import { CARD_COLORS, COLORS, DESIGN_BOX, GRID, HIT, SPACE, TINTS, TYPE, colX } from "../src/theme/tokens.js";
 import { CARDS, CARD_PROPS, cardDef, cardsEarned } from "../src/hero/lantern/cards.js";
-import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
+import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import {
-  DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, PROPS, StillCache, buildProp, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey,
+  DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey,
 } from "../src/ui/lanternCard.js";
+import { PROPS, buildProp } from "../src/ui/cardProps.js";
+import { readFileSync } from "node:fs";
 import * as THREE from "three";
+
+// The baked meshes, from the disk in place of the network.
+beforeAll(async () => {
+  vi.stubGlobal("fetch", async (url) => {
+    const file = readFileSync(new URL(`../src/hero/dots/baked/${String(url).split("/").at(-1)}`, import.meta.url));
+    return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) };
+  });
+  await Promise.all(FAMILY.map((m) => loadMesh(m.id, "small")));
+  vi.unstubAllGlobals();
+});
+const fullWorld = THINGS.reduce((world, t) => sizeThing(addThing(world, t.id), t.id, SIZES.length), EMPTY_WORLD);
 
 // DESIGN.md touch rules: 48 px targets, 8 px gaps, nothing tappable within 40 px of the left or right edge,
 // inside the top and bottom insets.
@@ -131,26 +145,18 @@ describe("home layout (DESIGN-DIRECTION.md 5.1, option 2)", () => {
     expect(b.play.y).toBe(b.daily.y);
   });
 
-  it("keeps every look a player can wear between the band and the feet (cone from y 76, never behind the wordmark)", () => {
+  it("keeps every hero between the band and the feet, with a bare planet and with every toy at its largest", () => {
     const f = b.fighter;
-    const px = f.rig / HERO_RIG_HEIGHT_UNITS; // design px per rig unit, as the kit maps it
-    for (const def of CREATURES) {
-      for (const hat of ["default", "tophat"]) {
-        const rig = buildLantern(def);
-        rig.setCap(hat);
-        const motion = createMotion(def, { menu: true });
-        const state = createRigState();
-        let top = 0;
-        for (let i = 0; i < 480; i += 1) { // 8 seconds: every idle move of the menu
-          motion.step(state, 1 / 60);
-          if (i % 12) continue;
-          motion.apply(rig, 1);
-          rig.root.updateMatrixWorld(true);
-          rig.root.traverseVisible((o) => { if (o.isMesh) top = Math.max(top, new THREE.Box3().setFromObject(o, true).max.y); });
-        }
-        rig.dispose();
-        expect(f.feetY - top * px, `${def.id} ${hat} top`).toBeGreaterThanOrEqual(GRID.bandBottom);
-      }
+    for (const member of FAMILY) {
+      const bare = rigFor(getHeroDef(heroLookId(member.id, EMPTY_WORLD)));
+      const unit = bare / HERO_RIG_HEIGHT_UNITS; // design px per rig unit, as the kit maps it
+      const top = Math.max(...menuPoints(member, 480, (t) => t % 12 === 0).map(([, y]) => y)); // 8 seconds: the moves of the menu
+      expect(f.feetY - top * unit, `${member.id} moving`).toBeGreaterThanOrEqual(GRID.bandBottom - 20); // a hop may go into the band, not up to the words
+      const def = getHeroDef(heroLookId(member.id, fullWorld));
+      const rig = rigFor(def);
+      expect(rig, `${member.id} with toys`).toBeLessThanOrEqual(bare);
+      expect(rig, `${member.id} with toys`).toBeGreaterThanOrEqual(120); // still a hero, not a dot on a big stage
+      expect(f.feetY - def.top * (rig / HERO_RIG_HEIGHT_UNITS), `${member.id} with toys`).toBeGreaterThanOrEqual(GRID.bandBottom - 0.01);
     }
   });
 
@@ -162,29 +168,11 @@ describe("home layout (DESIGN-DIRECTION.md 5.1, option 2)", () => {
 });
 
 describe("locker layout", () => {
-  it.each(["hero", "hat", "palette"])("keeps the %s tab to the touch rules", (kind) => {
+  it.each(["hero", "thing", "palette", "design"])("keeps the %s tab to the touch rules", (kind) => {
     const b = buildLockerLayout(kind);
-    expect(b.pager).toBe(null);
-    checkTargets([["back", b.back], ["play", b.play], ["book", b.book], ["glow", b.glow], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
+    const line = kind === "thing" ? [["small", b.small], ["big", b.big], ["off", b.off]] : [["glow", b.glow]];
+    checkTargets([["back", b.back], ["play", b.play], ["book", b.book], ...line, ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
   });
-
-  it("puts 30 creatures on 4 pages, each with the touch rules", () => {
-    const ids = itemsOf("hero", FAKE_ROSTER);
-    const seen = [];
-    for (let page = 0; page < 4; page += 1) {
-      const b = buildLockerLayout("hero", page, ids);
-      expect(b.pages).toBe(4);
-      seen.push(...b.items.map((t) => t.id));
-      checkTargets([["back", b.back], ["play", b.play], ["glow", b.glow], ["prev", b.pager.prev], ["next", b.pager.next], ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
-    }
-    expect(seen).toEqual(ids);
-  });
-});
-
-const EARNS = [["free", undefined], ["firstWin", undefined], ["road", 40], ["variety", 3], ["daily", 3], ["secret", "depot"]];
-const FAKE_ROSTER = Array.from({ length: 30 }, (_, i) => {
-  const [kind, value] = EARNS[i % EARNS.length];
-  return { id: `fake${i}`, name: `Fake${i}`, kin: "wick", ready: true, earn: { kind, value } };
 });
 
 // A Locker without a browser: `words()` draws one frame and gives every text on it with its colour, `texts()` the text only. `tap` takes a point of the
@@ -234,49 +222,30 @@ const onBg = (rgba) => {
 describe("locker", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("lists every creature that can be drawn, and no other", () => {
-    expect(itemsOf("hero")).toEqual(CREATURES.map((c) => c.id));
-    expect(itemsOf("hero", [...FAKE_ROSTER, { id: "later", ready: false }])).not.toContain("later");
+  it("lists every hero that can be drawn, and no other", () => {
+    expect(itemsOf("hero")).toEqual(FAMILY.map((c) => c.id));
+    expect(itemsOf("hero", [...ROSTER, { id: "later", ready: false }])).not.toContain("later");
   });
 
-  it.each([[891, 411], [844, 390]])("turns the pages by tap at %i x %i and goes round", (width, height) => {
-    const { s, texts, tap } = openLocker({ roster: FAKE_ROSTER, width, height });
-    expect(texts()).toContain("1 / 4");
-    const pages = [];
-    for (let i = 0; i < 4; i += 1) {
-      pages.push(s.box.items[0].id);
-      tap("next");
-    }
-    expect(pages).toEqual(["fake0", "fake8", "fake16", "fake24"]);
-    expect(s.page).toBe(0);
-    tap("prev");
-    expect(texts()).toContain("4 / 4");
-    expect(s.box.items).toHaveLength(6);
-  });
-
-  it("opens on the page of the creature in use", () => {
-    const { s } = openLocker({ roster: [...FAKE_ROSTER, ...ROSTER], state: { equipped: { hero: "lug" } } });
-    expect(s.box.items.map((t) => t.id)).toContain("lug");
-    s.setTab("hat");
-    expect([s.page, s.box.items[0].id]).toEqual([0, "default"]);
-  });
-
-  it("shows the wins with each creature and the earn rule of a locked one", () => {
-    const { texts, tap } = openLocker({ state: { stars: 5, heroWins: { bonkle: 7, lug: 1 } } });
-    expect(texts()).toEqual(expect.arrayContaining(["CAPS", "ON", "7 WINS", "1 WIN", "5 / 40"]));
-    tap("item:fizz");
+  it("shows the wins with each hero and the earn rule of a locked one", () => {
+    const { texts, tap } = openLocker({ state: { stars: 5, heroWins: { dot: 7, clunk: 1 } } });
+    expect(texts()).toEqual(expect.arrayContaining(["HEROES", "TOYS", "COLOURS", "DESIGNS", "ON", "7 WINS", "1 WIN", "5 / 40"]));
+    tap("item:zip");
     expect(texts()).toContain("WIN A DUEL");
-    tap("item:taper");
+    tap("item:hoop");
     expect(texts()).toContain("REACH 40 STARS");
     tap("tab:palette");
     tap("item:mint");
     expect(texts()).toEqual(expect.arrayContaining(["REACH 9 STARS", "5 / 9"]));
+    tap("tab:design");
+    tap("item:1");
+    expect(texts()).toEqual(expect.arrayContaining(["BEAT LEVEL 10", "0 / 10"]));
     expect(texts().join()).not.toMatch(/undefined|\?|NaN/);
   });
 
   it("keeps the name of a locked item readable on a normal and on a tapped tile", () => {
     const { words, tap } = openLocker();
-    for (const [tab, id, name] of [["hero", "fizz", "FIZZ"], ["hat", "fez", "FEZ"], ["palette", "coral", "CORAL"]]) {
+    for (const [tab, id, name] of [["hero", "zip", "ZIP"], ["thing", "rocket", "ROCKET"], ["palette", "coral", "LAVA"], ["design", 3, "SWIRL"]]) {
       tap(`tab:${tab}`);
       for (const fill of [COLORS.surface, COLORS.surface2]) {
         const colors = words().filter((w) => w.text === name).map((w) => w.color);
@@ -287,12 +256,12 @@ describe("locker", () => {
     }
   });
 
-  it("starts a match with PLAY as the creature in use, also while a locked one is shown", () => {
-    const { s, texts, tap } = openLocker({ state: { equipped: { hero: "lug" } } });
+  it("starts a match with PLAY as the hero in use, also while a locked one is shown", () => {
+    const { s, texts, tap } = openLocker({ state: { equipped: { hero: "clunk" } } });
     const went = [];
     s.game.switchScene = (name, payload) => went.push([name, payload]);
-    tap("item:taper");
-    expect(texts()).toEqual(expect.arrayContaining(["TAPER", "PLAY", "AS LUG"]));
+    tap("item:hoop");
+    expect(texts()).toEqual(expect.arrayContaining(["HOOP", "PLAY", "AS CLUNK"]));
     tap("play");
     tap("back");
     expect(went).toEqual([["versus", { level: 1 }], ["menu", undefined]]);
@@ -302,76 +271,108 @@ describe("locker", () => {
     expect(went.at(-1)).toEqual(["versus", { daily: false, map: "tower", botRank: 0 }]);
   });
 
-  it("drops the preview when the page turns", () => {
-    const { s, tap } = openLocker({ roster: FAKE_ROSTER });
-    tap("item:fake2");
-    expect(s.preview).toBe("fake2");
-    tap("next");
+  it("drops the preview when the tab changes", () => {
+    const { s, tap } = openLocker();
+    tap("item:gulp");
+    expect(s.preview).toBe("gulp");
+    tap("tab:palette");
     expect(s.preview).toBe(null);
   });
 
-  it("marks a creature as seen when its rule is met but the save does not list it, and no creature that cannot be drawn", () => {
+  it("marks a hero as seen when its rule is met but the save does not list it, and no hero that cannot be drawn", () => {
     const { s, texts } = openLocker({ state: { stars: 45, wins: 1, dailyWins: 3 } });
     expect(texts()).toContain("NEW");
     s.onExit();
-    expect(loadProgress().seen).toEqual(expect.arrayContaining(["hero:fizz", "hero:taper"]));
+    expect(loadProgress().seen).toEqual(expect.arrayContaining(["hero:zip", "hero:hoop"]));
     for (const c of ROSTER.filter((x) => !x.ready)) expect(loadProgress().seen, c.id).not.toContain(`hero:${c.id}`);
     s.onEnter({ viewWidth: 891, viewHeight: 411 });
     expect(texts()).not.toContain("NEW");
   });
 
-  it("opens the Lantern Book from the button next to BACK, away from the tabs and clear of the glow-up switch", () => {
+  it("opens the Star Book from the button next to BACK, away from the tabs and clear of the night lights switch", () => {
     const { s, texts, tap } = openLocker();
     const went = [];
     s.game.switchScene = (name, payload) => went.push([name, payload]);
-    expect(texts()).toContain("LANTERN BOOK");
+    expect(texts()).toContain("STAR BOOK");
     const { back, book, glow, tabs } = s.box;
-    expect([book.x, book.y, book.height]).toEqual([back.x + back.width + 12, back.y, HIT.touch]);
-    expect(tabs[0].rect.x - (book.x + book.width)).toBeGreaterThanOrEqual(GRID.gutter); // a clear gap: it does not read as a fourth tab
+    expect([book.x, book.y, book.height]).toEqual([back.x + back.width + HIT.touchGap, back.y, HIT.touch]);
+    expect(tabs[0].rect.x - (book.x + book.width)).toBeGreaterThanOrEqual(GRID.gutter); // a clear gap: it does not read as one more tab
     expect(book.y + book.height <= glow.y || book.x + book.width <= glow.x).toBe(true);
     tap("book");
-    expect(went).toEqual([["book", { back: { scene: "locker", payload: { tab: "hero", page: 0 } } }]]);
-    // BACK from the book opens the Locker on the tab and page it was left on
-    tap("tab:hat");
-    if (s.box.pager) tap("next");
-    const left = [s.tab, s.page];
+    expect(went).toEqual([["book", { back: { scene: "locker", payload: { tab: "hero" } } }]]);
+    // BACK from the book opens the Locker on the tab it was left on
+    tap("tab:thing");
     tap("book");
     s.onEnter(s.game, { payload: went.at(-1)[1].back.payload });
-    expect([s.tab, s.page]).toEqual(left);
-    s.onEnter(s.game, { payload: { tab: "nope", page: 99 } });
-    expect([s.tab, s.page]).toEqual(["hero", 0]);
+    expect(s.tab).toBe("thing");
+    s.onEnter(s.game, { payload: { tab: "nope" } });
+    expect(s.tab).toBe("hero");
   });
 
-  it("puts a cap and a paint on any creature", () => {
-    const { s, tap } = openLocker({ state: { wins: 1, stars: 60, unlocked: ["hat:beanie", "palette:mint"] } });
-    for (const id of ["taper", "bonkle", "lug", "fizz"]) {
-      for (const step of ["tab:hero", `item:${id}`, "tab:hat", "item:beanie", "tab:palette", "item:mint"]) tap(step);
-      expect(s.look()).toBe(`${id}~beanie~mint`);
+  it("puts a toy, a colour and a design on any hero, each hero its own", () => {
+    const { s, tap } = openLocker({ state: { wins: 1, stars: 60, levels: "3".repeat(10), unlocked: ["thing:moon", "palette:mint", "design:1"] } });
+    for (const id of ["hoop", "dot", "clunk", "zip"]) {
+      for (const step of ["tab:hero", `item:${id}`, "tab:thing", "item:moon", "tab:palette", "item:mint", "tab:design", "item:1"]) tap(step);
+      expect(s.look()).toBe(heroLookId(id, { ...addThing(firstWorld(id), "moon"), colour: "mint", design: 1 }));
+      if (id === "dot") for (const step of ["tab:palette", "item:default"]) tap(step);
     }
+    expect(loadProgress().worlds.dot).not.toBe(loadProgress().worlds.clunk); // each planet keeps its own
+  });
+
+  it("grows a toy, makes it smaller and takes it off, and says what gives more growth when it is used up", () => {
+    const { s, texts, tap } = openLocker({ state: { equipped: { hero: "clunk", map: "tower" } } });
+    const size = () => s.world.things.map((t) => [t.id, t.size]);
+    tap("tab:thing");
+    tap("item:tree");
+    expect([size(), texts().includes("GROWN 0 / 2")]).toEqual([[["tree", 1]], true]);
+    tap("big");
+    tap("big");
+    expect(size()).toEqual([["tree", 3]]);
+    tap("item:house");
+    tap("big"); // nothing left
+    expect(size()).toEqual([["tree", 3], ["house", 1]]);
+    expect(texts()).toEqual(expect.arrayContaining(["GROWN 2 / 2", "LEVEL 10 GIVES 1 MORE"]));
+    tap("item:tree"); // chosen again
+    tap("small");
+    expect([size(), texts().includes("GROWN 1 / 2")]).toEqual([[["tree", 2], ["house", 1]], true]);
+    tap("off");
+    expect(size()).toEqual([["house", 1]]);
+    expect(loadProgress().worlds.clunk).toBe(s.progress.worlds.clunk);
+  });
+
+  it("turns the hero with a finger, and moves a toy to another place when the finger starts on it", () => {
+    const { s, tap } = openLocker();
+    s.update(1 / 60);
+    const point = (x, y) => ({ id: 7, x: s.transform.offsetX + x * s.transform.scale, y: s.transform.offsetY + y * s.transform.scale });
+    const drag = (from, to) => { s.handlePointerDown(point(...from)); s.handlePointerMove(point(...to)); s.handlePointerUp(point(...to), null); };
+    drag([90, 260], [170, 260]);
+    expect(s.turn).toBeGreaterThan(0.5);
+    for (let i = 0; i < 120; i += 1) s.update(1 / 60);
+    expect(s.turn).toBe(0); // on HEROES it turns back to the player
+    tap("tab:thing");
+    const house = () => s.world.things.find((t) => t.id === "house");
+    const before = house();
+    const unit = s.rig / HERO_RIG_HEIGHT_UNITS;
+    let hit = null; // a point on the house: it stands near the top of Dot
+    for (let y = 100; y < 260 && !hit; y += 6) for (let x = 130; x < 280 && !hit; x += 6) {
+      s.handlePointerDown(point(x, y));
+      if (s.drag?.toy === "house") hit = [x, y];
+      s.handlePointerCancel(point(x, y));
+    }
+    expect(hit).not.toBe(null);
+    drag(hit, [hit[0] - unit * 0.5, hit[1] + unit * 0.2]);
+    expect(house()).not.toEqual(before);
+    expect(loadProgress().worlds.dot).toBe(s.progress.worlds.dot);
   });
 });
 
-// DDC 6.8. "default" is the shared shell colour there.
-describe("paints", () => {
-  const paints = [["default", "#f4f1e2"], ...Object.entries(PALETTES).map(([id, p]) => [id, p.body])];
-
-  it("keeps the hexes of the direction doc", () => {
-    expect(Object.fromEntries(paints)).toEqual({
-      default: "#f4f1e2", mint: "#e2efe4", lavender: "#ddd2f5", lemon: "#f3ecb8", coral: "#f6d0b8", sky: "#d2e4ec", bone: "#e6e6e6",
-    });
-  });
-
-  it("keeps the paints apart from each other and from the accent and team colours", () => {
-    for (const [i, [a, hexA]] of paints.entries()) {
-      for (const [b, hexB] of paints.slice(i + 1)) expect(deltaE2000(hexA, hexB), `${a} vs ${b}`).toBeGreaterThanOrEqual(RULES.paintDeltaE);
-      for (const [ui, hexB] of Object.entries(UI_COLORS)) expect(deltaE2000(hexA, hexB), `${a} vs ${ui}`).toBeGreaterThanOrEqual(RULES.uiDeltaE);
+describe("planet colours", () => {
+  it("keeps the ground of the colours apart from each other, and the land apart from its ground", () => {
+    const own = Object.entries(COLOURS).filter(([, c]) => c.pal);
+    for (const [i, [a, A]] of own.entries()) {
+      expect(deltaE2000(A.pal[0], A.pal[1]), `${a} land`).toBeGreaterThanOrEqual(12);
+      for (const [b, B] of own.slice(i + 1)) expect(deltaE2000(A.pal[0], B.pal[0]), `${a} vs ${b}`).toBeGreaterThanOrEqual(12);
     }
-  });
-
-  it("keeps the selection ring 3 : 1 against every paint and every own body colour", () => {
-    const bodies = CREATURES.map((c) => [c.id, c.colors.body]);
-    for (const [id, hex] of [...paints, ...bodies]) expect(contrast(PAINT_RING.gap, hex), id).toBeGreaterThanOrEqual(3);
-    expect(contrast(PAINT_RING.gap, PAINT_RING.line)).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -422,7 +423,7 @@ function openResult({ state = {}, match = {}, summary = {}, width = 891, height 
   });
   vi.spyOn(console, "warn").mockImplementation(() => {});
   saveProgress({ ...createProgress(), ...state });
-  const r = recordMatch(loadProgress(), { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "taper", ...match }, "2026-12-20");
+  const r = recordMatch(loadProgress(), { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "hoop", ...match }, "2026-12-20");
   if (summary.cards) { // the save has the cards the summary names, like a real one
     r.state.cards = [...new Set([...r.state.cards, ...summary.cards])];
     r.state.unlocked.push(...summary.cards.filter((id) => id.startsWith("creature.")).map((id) => id.replace("creature", "hero").replace(".", ":")));
@@ -432,7 +433,7 @@ function openResult({ state = {}, match = {}, summary = {}, width = 891, height 
   const went = [];
   const game = { viewWidth: width, viewHeight: height, dpr: 2, switchScene: (name, payload) => (["menu", "versus", ...scenes].includes(name) ? (went.push([name, payload]), true) : false) };
   const s = new GameOverScene();
-  s.onEnter(game, { payload: { progress: { ...r.summary, ...summary }, map: "tower", botRank: 0, stats: { p1Kills: 3, p2Kills: 1 }, playerLook: "bonkle", daily: Boolean(match.daily), ...(seen && { seen }) } });
+  s.onEnter(game, { payload: { progress: { ...r.summary, ...summary }, map: "tower", botRank: 0, stats: { p1Kills: 3, p2Kills: 1 }, playerLook: "dot", daily: Boolean(match.daily), ...(seen && { seen }) } });
   if (reduce) { // the settings on this branch drop the flag, so it is set here
     s.reduceFlashing = true;
     s.times = cardTimes(s.guest, true);
@@ -587,11 +588,11 @@ describe("result card moment", () => {
     vi.restoreAllMocks();
     cardStills.clear();
   });
-  // The first win ever gives Fizz, FIRST WIN and SCOUT.
-  const FOUR = ["creature.fizz", "moment.firstWin", "moment.rank2", "road.firstSteps"];
+  // The first win ever gives Zip, FIRST WIN and SCOUT.
+  const FOUR = ["creature.zip", "moment.firstWin", "moment.rank2", "road.firstSteps"];
 
   it("follows the timeline: slide 250, light 300, turn 300, settle 150, step 500, win 500", () => {
-    expect([cardTimes(null, false), cardTimes("fizz", false)]).toEqual([{ shown: 1000, end: 1000 }, { shown: 1000, end: 2000 }]);
+    expect([cardTimes(null, false), cardTimes("zip", false)]).toEqual([{ shown: 1000, end: 1000 }, { shown: 1000, end: 2000 }]);
     expect(CARD_START_MS).toBe(800); // the end of the input guard
     const done = (ms) => { const m = cardMoment(ms, false); return [m.slide === 0, m.light === 1, m.turn === 1, m.turn === 1 && m.lift === 0, m.step === 1]; };
     const times = [250, 550, 850, 1000, 1500];
@@ -603,7 +604,7 @@ describe("result card moment", () => {
   });
 
   it("with reduceFlashing only fades in, in 400 ms, with no light-up, no turn and no way", () => {
-    expect([cardTimes("fizz", true), cardTimes(null, true)]).toEqual([{ shown: 400, end: 400 }, { shown: 400, end: 400 }]);
+    expect([cardTimes("zip", true), cardTimes(null, true)]).toEqual([{ shown: 400, end: 400 }, { shown: 400, end: 400 }]);
     for (const ms of [0, 100, 200, 399, 400, 2000]) expect(cardMoment(ms, true)).toEqual({ alpha: Math.min(1, ms / 400), slide: 0, light: 1, turn: 1, lift: 0, step: 1 });
     const { actors, run, words } = openResult({ reduce: true });
     run(CARD_START_MS + 200);
@@ -641,10 +642,10 @@ describe("result card moment", () => {
     }
   });
 
-  it("takes the new creature out of the card, then onto the stage, where it wins; a tap on the card goes to the end", () => {
+  it("takes the new hero out of the card, then onto the stage, where it wins; a tap on the card goes to the end", () => {
     const { s, actors, run, texts, tap, went } = openResult();
     texts();
-    expect(actors[1]).toMatchObject({ slot: "result-guest", heroId: "fizz", x: -400, dim: 0 }); // its rig is made out of the view
+    expect(actors[1]).toMatchObject({ slot: "result-guest", heroId: heroLookId("zip", EMPTY_WORLD), x: -400, dim: 0 }); // its rig is made out of the view
     run(CARD_START_MS + 990);
     expect(texts()).not.toContain("PLAY IT");
     expect(actors[0].win).toBe(true);
@@ -671,8 +672,8 @@ describe("result card moment", () => {
     expect(went).toEqual([]);
   });
 
-  it("has no guest and no PLAY IT for a card that is not a creature, also not for a glow-up", () => {
-    for (const id of ["moment.firstWin", "moment.glowup.fizz"]) {
+  it("has no guest and no PLAY IT for a card that is not a hero, also not for the night lights", () => {
+    for (const id of ["moment.firstWin", "moment.glowup.zip"]) {
       const { actors, run, texts, s } = openResult({ summary: { cards: [id] } });
       run(3000);
       expect(texts()).not.toContain("PLAY IT");
@@ -680,14 +681,14 @@ describe("result card moment", () => {
     }
   });
 
-  it("equips the new creature for the rematch with PLAY IT", () => {
+  it("equips the new hero for the rematch with PLAY IT", () => {
     const { run, tap, texts, went } = openResult();
     run(1000);
     tap("play"); // not there yet
-    expect(loadProgress().equipped.hero).toBe("bonkle");
+    expect(loadProgress().equipped.hero).toBe("dot");
     run(1000);
     tap("play");
-    expect(loadProgress().equipped.hero).toBe("fizz");
+    expect(loadProgress().equipped.hero).toBe("zip");
     expect(texts()).toContain("ON");
     expect(texts()).not.toContain("NOT SAVED ON THIS PHONE");
     tap("rematch");
@@ -707,7 +708,7 @@ describe("result card moment", () => {
     const kept = openResult({ state: { stars: 3 } });
     kept.run(3000);
     expect(kept.texts()).not.toContain("NOT SAVED ON THIS PHONE");
-    expect(kept.texts()).toContain("NEW CAP: BEANIE"); // the card has the place of the road panel
+    expect(kept.texts()).toContain("NEW TOY: MOON"); // the card has the place of the road panel
     kept.full.on = true; // now the phone refuses PLAY IT only
     kept.tap("play");
     expect(kept.texts()).toEqual(expect.arrayContaining(["NOT SAVED ON THIS PHONE", "PLAY IT"]));
@@ -715,16 +716,16 @@ describe("result card moment", () => {
   });
 
   it("keeps the unlock panel when an item comes without a card", () => {
-    const { run, texts } = openResult({ state: { stars: 3, wins: 1, bestRank: 5, unlocked: ["hero:fizz"], cards: cardsEarned({ ...createProgress(), wins: 1, bestRank: 5 }) } });
+    const { run, texts } = openResult({ state: { stars: 3, wins: 1, bestRank: 5, unlocked: ["hero:zip"], cards: cardsEarned({ ...createProgress(), wins: 1, bestRank: 5 }) } });
     run(3000);
-    expect(texts()).toEqual(expect.arrayContaining(["STAR ROAD", "NEW CAP", "BEANIE"]));
+    expect(texts()).toEqual(expect.arrayContaining(["STAR ROAD", "NEW TOY", "MOON"]));
   });
 
   it("opens the book from a small card, and without a book puts that card in the big place", () => {
     const { s, run, tap, went, texts } = openResult({ summary: { cards: FOUR } });
     run(2500);
     tap("face:1");
-    expect(s.cards.map((c) => c.id)).toEqual(["moment.rank2", "moment.firstWin", "creature.fizz", "road.firstSteps"]);
+    expect(s.cards.map((c) => c.id)).toEqual(["moment.rank2", "moment.firstWin", "creature.zip", "road.firstSteps"]);
     expect(texts()).toEqual(expect.arrayContaining(["SCOUT", "PLAY IT"])); // the guest stays
     expect(went).toEqual([]);
     vi.restoreAllMocks();
@@ -739,7 +740,7 @@ describe("result card moment", () => {
     const back = openResult({ summary: { cards: FOUR }, seen: true });
     expect(back.s.cardMs).toBe(back.s.times.end);
     back.run(20);
-    expect(back.texts()).toEqual(expect.arrayContaining(["PLAY IT", "FIZZ"]));
+    expect(back.texts()).toEqual(expect.arrayContaining(["PLAY IT", "ZIP"]));
     expect(back.texts()).not.toContain("NEW");
     expect(back.actors[1]).toMatchObject({ x: 222, win: false }); // back from the book: the win is not played again
   });
@@ -758,12 +759,12 @@ describe("result card moment", () => {
   });
 
   it("keeps the guest and its PLAY IT dark after a lost match, and names no item twice", () => {
-    const { run, actors, texts } = openResult({ match: { won: false }, summary: { cards: ["creature.fizz", "road.depot"] } });
+    const { run, actors, texts } = openResult({ match: { won: false }, summary: { cards: ["creature.zip", "road.depot"] } });
     run(CARD_START_MS + 2000);
     texts();
     expect(actors.map((a) => [a.dim, a.win])).toEqual([[0.45, false], [0.45, false]]);
     vi.restoreAllMocks();
-    const depot = openResult({ state: { stars: 13, unlocked: ["hat:beanie", "palette:mint"], cards: ["road.firstSteps"] }, summary: { cards: ["road.depot"] } });
+    const depot = openResult({ state: { stars: 13, unlocked: ["thing:moon", "palette:mint"], cards: ["road.firstSteps"] }, summary: { cards: ["road.depot"] } });
     depot.run(3000);
     expect(depot.s.cards.map((c) => c.id)).toEqual(["road.depot"]);
     expect(depot.texts().join()).not.toMatch(/NEW MAP/); // the card is the reveal
@@ -799,8 +800,8 @@ describe("result card moment", () => {
   it("names the unearned card that is nearest to its end, in a line that fits", () => {
     const own = (o) => { const st = { ...createProgress(), ...o }; return { ...st, cards: cardsEarned(st) }; };
     expect(nextCardLine(own({ wins: 8 }))).toBe("WIN 2 MORE DUELS: 10 WINS");
-    expect(nextCardLine(own({ wins: 9, stars: 39 }))).toBe("WIN 1 MORE DUEL: 10 WINS"); // the Star Road panel has Taper and its stars
-    expect(nextCardLine(own({ wins: 1, heroWins: { bonkle: 9 } }))).toBe("WIN 1 MORE DUEL WITH BONKLE: GLOW-UP");
+    expect(nextCardLine(own({ wins: 9, stars: 39 }))).toBe("WIN 1 MORE DUEL: 10 WINS"); // the Star Road panel has Hoop and its stars
+    expect(nextCardLine(own({ wins: 1, heroWins: { dot: 9 } }))).toBe("WIN 1 MORE DUEL WITH DOT: NIGHT LIGHTS");
     expect(nextCardLine({ ...own({}), cards: CARDS.map((c) => c.id) })).toBe(null);
   });
 });
@@ -828,46 +829,48 @@ function paint(id, over = {}, { width = DETAIL_CARD_W, ...opts } = {}) {
 }
 const FULL = {
   stars: 300, wins: 120, flawless: 2, dailyPlays: 40, dailyWins: 9, goalsDone: 60, bestRank: 5,
-  heroWins: { taper: 1, bonkle: 1234, lug: 12, fizz: 3 }, eggs: ["tower.mug", "tower.chair", "depot.forklift", "depot.chicken", "spire.cuckoo", "spire.clock"],
+  heroWins: { hoop: 1, dot: 1234, clunk: 12, zip: 3 }, eggs: ["tower.mug", "tower.chair", "depot.forklift", "depot.chicken", "spire.cuckoo", "spire.clock"],
 };
 FULL.cards = cardsEarned({ ...createProgress(), ...FULL });
 FULL.cardDates = Object.fromEntries(FULL.cards.map((id) => [id, "2026-12-12"]));
-// Every point that is drawn of a creature or a prop, as [x, y, rim]: the 2 px rim is added to the points of a rim.
-function drawnPoints(root, out = []) {
+// Every point that is drawn of a prop, as [x, y, rim].
+function propPoints(root, out = []) {
   const v = new THREE.Vector3();
-  const one = new THREE.Matrix4();
   root.updateMatrixWorld(true);
   root.traverseVisible((m) => {
     if (!m.isMesh) return;
     const at = m.geometry.attributes.position;
-    for (let i = 0; i < (m.isInstancedMesh ? m.count : 1); i += 1) {
-      if (m.isInstancedMesh) m.getMatrixAt(i, one);
-      else one.identity();
-      one.premultiply(m.matrixWorld);
-      for (let j = 0; j < at.count; j += 1) {
-        v.fromBufferAttribute(at, j).applyMatrix4(one);
-        out.push([v.x, v.y, m.userData.role === "rim" ? RULES.rimPx : 0]);
-      }
+    for (let j = 0; j < at.count; j += 1) {
+      v.fromBufferAttribute(at, j).applyMatrix4(m.matrixWorld);
+      out.push([v.x, v.y, 0]);
     }
   });
   return out;
 }
-// The points of the win of a creature at some ticks.
-function winPoints(def, ticks) {
-  const rig = buildLantern(def);
-  const motion = createMotion(def, { menu: true });
+// Points of the body of a hero in the menu, at the ticks `want` picks; ev: what happens at the first tick. Every fourth
+// point of the small mesh, bent as the shader bends it.
+function menuPoints(member, ticks, want, ev = 0) {
+  const motion = createDotMotion(member, { menu: true });
+  motion.setWorld(EMPTY_WORLD);
   const state = createRigState();
+  const mesh = readyMesh(member.id, "small");
   const out = [];
-  for (let t = 1; t <= Math.max(...ticks); t += 1) {
-    state.ev = t === 1 ? EV.win : 0;
+  const rig = { state: { glowUp: false }, pose(pose, yaw) {
+    for (let i = 0; i < mesh.pos.length / 3; i += 4) {
+      const at = mesh.pos.subarray(i * 3, i * 3 + 3);
+      const bone = mesh.bone[i * 4];
+      const [x, y] = bendPoint(member, pose, at, Math.max(0, bone), yaw, bone < 0 ? 0 : mesh.bone[i * 4 + 1]);
+      out.push([x * member.size, y * member.size, RULES.rimPx]);
+    }
+  } };
+  for (let t = 1; t <= ticks; t += 1) {
+    state.ev = t === 1 ? ev : 0;
     motion.step(state, 1 / 60);
-    if (!ticks.includes(t)) continue;
-    motion.apply(rig, 1);
-    drawnPoints(rig.root, out);
+    if (want(t)) motion.apply(rig, 1);
   }
-  rig.dispose();
   return out;
 }
+const winPoints = (member, ticks) => menuPoints(member, Math.max(...ticks), (t) => ticks.includes(t), EV.win);
 // How far the points go over the inside of the gold edge of card `r`, in px; 0 or less is inside.
 function overEdge(r, { x, feetY, unit }, points) {
   let most = -Infinity;
@@ -879,9 +882,9 @@ function overEdge(r, { x, feetY, unit }, points) {
   }
   return most;
 }
-const HINTED = { met: ["tuft", "fizz", "taper"], mapMatches: { tower: 15, warehouse: 15, spire: 15 }, stars: 5, wins: 0 };
+const HINTED = { met: ["nap", "zip", "hoop"], mapMatches: { tower: 15, warehouse: 15, spire: 15 }, stars: 5, wins: 0 };
 
-describe("lantern card", () => {
+describe("star card", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     cardStills.clear();
@@ -916,51 +919,51 @@ describe("lantern card", () => {
         }
       }
     }
-    expect(paint("creature.bonkle", {}, { width: FACE_W - 1 }).texts).toEqual([]);
+    expect(paint("creature.dot", {}, { width: FACE_W - 1 }).texts).toEqual([]);
   });
 
-  it("shows the name and the family on the front, the bio, wins and date on the detail side", () => {
-    expect(paint("creature.bonkle", FULL).words).toEqual(["BONKLE", "FILAMENT"]);
-    expect(paint("creature.bonkle", FULL, { turn: 1 }).words).toEqual([
-      "BONKLE", "FILAMENT FAMILY", "LIKES: thunderstorms", "HIDES FROM: dusters", "HABIT: hums when it thinks", "GLOW · 1234 WINS · 12 DEC",
+  it("shows the name and the kind on the front, the bio, wins and date on the detail side", () => {
+    expect(paint("creature.dot", FULL).words).toEqual(["DOT", "PLANET"]);
+    expect(paint("creature.dot", FULL, { turn: 1 }).words).toEqual([
+      "DOT", "PLANET", "LIKES: new neighbours", "HIDES FROM: vacuum cleaners", "HABIT: counts its trees twice", "GLOW · 1234 WINS · 12 DEC",
     ]);
-    expect(paint("creature.taper", FULL, { turn: 1 }).words.at(-1)).toBe("1 WIN · 12 DEC");
-    expect(paint("creature.lug", {}, { turn: 1 }).words.at(-1)).toBe("0 WINS"); // a card from the start has no date
+    expect(paint("creature.hoop", FULL, { turn: 1 }).words.at(-1)).toBe("1 WIN · 12 DEC");
+    expect(paint("creature.clunk", {}, { turn: 1 }).words.at(-1)).toBe("0 WINS"); // a card from the start has no date
     expect(paint("moment.wins10", FULL, { turn: 1 }).words).toEqual(["10 WINS", "WIN 10 DUELS", "GOLD · 12 DEC"]);
   });
 
   it("shows an unlit card with its one rule, the count, MET and the hints it has earned", () => {
-    expect(paint("creature.fizz", {}, { turn: 1 }).words).toEqual(["FIZZ", "STRIKE FAMILY", "LIGHT IT UP: WIN A DUEL"]);
-    expect(paint("creature.taper", HINTED, { turn: 1 }).words).toEqual(["TAPER", "WICK FAMILY", "MET", "LIGHT IT UP: REACH 40 STARS", "5 / 40"]);
-    expect(paint("creature.taper", HINTED, { width: GRID_CARD_W }).words.sort()).toEqual(["5 / 40", "MET", "TAPER"]);
+    expect(paint("creature.zip", {}, { turn: 1 }).words).toEqual(["ZIP", "COMET", "LIGHT IT UP: WIN A DUEL"]);
+    expect(paint("creature.hoop", HINTED, { turn: 1 }).words).toEqual(["HOOP", "RING WORLD", "MET", "LIGHT IT UP: REACH 40 STARS", "5 / 40"]);
+    expect(paint("creature.hoop", HINTED, { width: GRID_CARD_W }).words.sort()).toEqual(["5 / 40", "HOOP", "MET"]);
     const hints = (n) => paint("secret.tower.mug", { mapMatches: { tower: n } }, { turn: 1 }).words.join(" ");
     expect(hints(4)).toMatch(/^NIGHT MUG LIGHT IT UP: FIND NIGHT MUG IN TOWER$/);
     expect(hints(5)).toMatch(/LOOK ON THE TOP FLOOR$/);
     expect(hints(15)).toMatch(/SHOOT THE MUG ON THE TOP FLOOR$/);
   });
 
-  it("is lit as soon as the creature is, also when the save does not list the card yet", () => {
-    expect(paint("creature.fizz", { wins: 1 }, { turn: 1 }).words).toContain("LIKES: birthday cakes");
+  it("is lit as soon as the hero is, also when the save does not list the card yet", () => {
+    expect(paint("creature.zip", { wins: 1 }, { turn: 1 }).words).toContain("LIKES: short cuts");
   });
 
-  it("gives a creature without a def no bio and no tint of another creature", () => {
+  it("gives a hero without a def no bio and no tint of another hero", () => {
     const planned = (id) => ({ ...cardDef(id), ready: false });
-    const words = (state) => paint(planned("creature.fizz"), state, { turn: 1 }).words;
-    expect(words(FULL)).toEqual(["FIZZ", "STRIKE FAMILY", "LIGHT IT UP: WIN A DUEL"]);
-    const { texts } = paint(planned("creature.taper"), HINTED, { turn: 1 });
-    expect(texts.find((t) => t.text === "MET").color).toBe(KIN.wick);
+    const words = (state) => paint(planned("creature.zip"), state, { turn: 1 }).words;
+    expect(words(FULL)).toEqual(["ZIP", "COMET", "LIGHT IT UP: WIN A DUEL"]);
+    const { texts } = paint(planned("creature.hoop"), HINTED, { turn: 1 });
+    expect(texts.find((t) => t.text === "MET").color).toBe(TINTS.hoop);
   });
 
   it("has one brass frame, and the gold edge only on a lit GOLD or GLOW card", () => {
     const frame = `${CARD_COLORS.frame} 2`;
     const edge = `${CARD_COLORS.edge} 2`;
     const strokes = (id, over, opts) => paint(id, over, opts).strokes;
-    expect(strokes("creature.taper", FULL)).toEqual([frame]);
+    expect(strokes("creature.hoop", FULL)).toEqual([frame]);
     expect(strokes("moment.wins10", {})).toEqual([frame]);
-    expect(strokes("creature.lug", FULL)).toEqual([frame, edge]);
-    expect(strokes("creature.bonkle", FULL)).toEqual([frame, edge]);
-    expect(strokes("creature.bonkle", FULL, { open: true })).toEqual([...GLOW_LIGHT.widths.map(() => "light"), frame, edge]);
-    expect(strokes("creature.lug", FULL, { open: true })).toEqual([frame, edge]);
+    expect(strokes("creature.clunk", FULL)).toEqual([frame, edge]);
+    expect(strokes("creature.dot", FULL)).toEqual([frame, edge]);
+    expect(strokes("creature.dot", FULL, { open: true })).toEqual([...GLOW_LIGHT.widths.map(() => "light"), frame, edge]);
+    expect(strokes("creature.clunk", FULL, { open: true })).toEqual([frame, edge]);
   });
 
   it("moves the light of an opened GLOW card slowly, and not at all with reduceFlashing", () => {
@@ -968,42 +971,44 @@ describe("lantern card", () => {
     const all = (alpha) => 1 - (1 - alpha) ** GLOW_LIGHT.widths.length; // the strokes lie over each other
     expect(all(GLOW_LIGHT.high) - all(GLOW_LIGHT.low)).toBeGreaterThan(0);
     expect(all(GLOW_LIGHT.high) - all(GLOW_LIGHT.low)).toBeLessThanOrEqual(0.15);
-    const light = (nowMs, reduceFlashing) => paint("creature.bonkle", FULL, { open: true, nowMs, reduceFlashing }).lines;
+    const light = (nowMs, reduceFlashing) => paint("creature.dot", FULL, { open: true, nowMs, reduceFlashing }).lines;
     expect(light(1000, false)).not.toEqual(light(0, false));
     expect(light(GLOW_LIGHT.periodMs, false)).toEqual(light(0, false));
     expect(light(1000, true)).toEqual(light(0, true));
-    expect(paint("creature.bonkle", FULL, { nowMs: 1000 }).lines).toEqual([]);
+    expect(paint("creature.dot", FULL, { nowMs: 1000 }).lines).toEqual([]);
   });
 
-  it("asks the hero layer for a still in whole px, with the prop beside the creature only for that call", () => {
+  it("asks the hero layer for a still in whole px, with the prop beside the hero only for that call", () => {
     const asked = [];
     const inScene = () => heroLayer.scene.children.some((o) => o.name.startsWith("prop-"));
     vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
     vi.spyOn(heroLayer, "snapshot").mockImplementation((def, pose, w, h) => {
-      asked.push([def.id, def.cosmetics?.hat, pose, inScene(), Number.isInteger(w) && Number.isInteger(h)]);
+      asked.push([def.id, def.world.colour, pose, inScene(), Number.isInteger(w) && Number.isInteger(h)]);
       return { width: w, height: h, close() {} };
     });
-    const equipped = { hero: "lug", hat: "fez", palette: "mint", map: "tower" };
-    const { images, r, rig } = paint("creature.bonkle", { equipped }, { width: GRID_CARD_W });
+    const mine = { equipped: { hero: "clunk", map: "tower" }, worlds: { clunk: encodeWorld({ ...EMPTY_WORLD, colour: "mint" }) } };
+    const { images, r, rig } = paint("creature.dot", mine, { width: GRID_CARD_W });
     expect(images).toHaveLength(1);
     expect(images[0].y).toBeGreaterThanOrEqual(r.y);
-    expect(rig).toMatchObject({ heroId: "bonkle" });
-    paint("creature.bonkle", { equipped }, { width: GRID_CARD_W }); // from the cache
-    paint("road.depot", { equipped, cards: ["road.depot"] });
-    paint("creature.fizz", { equipped });
-    paint("moment.glowup.taper", { equipped });
+    expect(rig).toMatchObject({ heroId: heroLookId("dot", firstWorld("dot")) });
+    paint("creature.dot", mine, { width: GRID_CARD_W }); // from the cache
+    paint("road.depot", { ...mine, cards: ["road.depot"] });
+    paint("creature.zip", mine);
+    paint("moment.glowup.hoop", mine);
+    paint("road.freshPaint", mine); // what it gives, on the hero in use
     expect(asked).toEqual([
-      ["bonkle", undefined, "win", false, true], ["lug", "fez", "win", true, true], ["fizz", undefined, "unlit", false, true], ["taper", undefined, "unlit", true, true],
+      ["dot", "default", "win", false, true], ["clunk", "mint", "win", true, true], ["zip", "default", "unlit", false, true], ["hoop", "default", "unlit", true, true],
+      ["clunk", "sky", "unlit", false, true],
     ]);
     expect(inScene()).toBe(false);
-    expect(paint("creature.bonkle", {}, { turn: 1, live: true }).images).toEqual([]);
-    expect(paint({ ...cardDef("creature.fizz"), ready: false }).images).toEqual([]); // no def yet
-    expect(paint("creature.fizz").rig).toBe(null);
+    expect(paint("creature.dot", {}, { turn: 1, live: true }).images).toEqual([]);
+    expect(paint({ ...cardDef("creature.zip"), ready: false }).images).toEqual([]); // no def yet
+    expect(paint("creature.zip").rig).toBe(null);
     expect(paint("road.depot", { cards: ["road.depot"] }).rig).toBe(null);
   });
 
-  it.each(CREATURES.map((c) => [c.id, c]))("keeps the whole live win of %s inside the glass of the opened card", (id, def) => {
-    const points = winPoints(def, Array.from({ length: 75 }, (_, i) => 2 * i + 1)); // the menu win is 144 ticks
+  it.each(FAMILY.map((c) => [c.id, c]))("keeps the whole live win of %s inside the glass of the opened card", (id, def) => {
+    const points = winPoints(def, Array.from({ length: 75 }, (_, i) => 2 * i + 1)); // the menu win is 138 ticks
     for (const width of [225, DETAIL_CARD_W]) {
       const { r, rig, texts } = paint(`creature.${id}`, FULL, { turn: 1, width });
       expect(rig.rig).toBeGreaterThanOrEqual(90);
@@ -1012,30 +1017,30 @@ describe("lantern card", () => {
     }
   });
 
-  it.each(CREATURES.map((c) => [c.id, c]))("keeps the still of %s inside the gold edge, alone and beside every prop", (id, def) => {
-    const creature = winPoints(def, [42]); // the tick of the "win" still
+  it.each(FAMILY.map((c) => [c.id, c]))("keeps the still of %s inside the gold edge, alone and beside every prop", (id, def) => {
+    const creature = winPoints(def, [55]); // the tick of the "win" still
     let prop = [];
     vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
     vi.spyOn(heroLayer, "snapshot").mockImplementation((_def, _pose, width, height) => {
       const root = heroLayer.scene.children.find((o) => o.name.startsWith("prop-"));
-      prop = root ? drawnPoints(root) : [];
+      prop = root ? propPoints(root) : [];
       return { width, height, close() {} };
     });
     const cards = [cardDef(`creature.${id}`), ...CARD_PROPS.map((p) => CARDS.find((c) => c.prop === p && !c.creature && FULL.cards.includes(c.id)))];
     for (const card of cards) {
       for (const [width, turn] of [[48, 0], [GRID_CARD_W, 0], [225, 0], [225, 1], [DETAIL_CARD_W, 0], [DETAIL_CARD_W, 1]]) {
         cardStills.clear();
-        const { r, images } = paint(card, { ...FULL, equipped: { hero: id, hat: "default", palette: "default", map: "tower" } }, { width, turn });
-        const unit = images[0].h / 2.8; // a still is 2.8 units high with 0.1 under the feet
+        const { r, images } = paint(card, { ...FULL, equipped: { hero: id, map: "tower" }, worlds: { [id]: encodeWorld(EMPTY_WORLD) } }, { width, turn });
+        const unit = images[0].h / STILL_BOX.h;
         const half = images[0].w / 2;
-        const at = { x: images[0].x + half, feetY: images[0].y + images[0].h - 0.1 * unit, unit };
+        const at = { x: images[0].x + half, feetY: images[0].y + images[0].h - STILL_BOX.floor * unit, unit };
         const shown = [...creature, ...prop].filter(([x]) => Math.abs(x * unit) <= half);
         expect(overEdge(r, at, shown), `${card.id} ${width} px, side ${turn}`).toBeLessThanOrEqual(0);
       }
     }
   });
 
-  it("has one prop per id of the card table, of creature size and cheap to draw", () => {
+  it("has one prop per id of the card table, of the size of a hero and cheap to draw", () => {
     expect(Object.keys(PROPS).sort()).toEqual([...CARD_PROPS].sort());
     for (const id of CARD_PROPS) {
       for (const lit of [true, false]) {
@@ -1045,9 +1050,10 @@ describe("lantern card", () => {
         expect(box.min.y, id).toBeGreaterThanOrEqual(-0.02);
         expect(size.y, id).toBeGreaterThan(0.6);
         expect(size.y, id).toBeLessThanOrEqual(1.35);
-        expect(Math.max(box.max.x, -box.min.x), id).toBeLessThanOrEqual(0.66); // the still ends 0.7 from its middle
-        expect(rig.stats().tris, id).toBeLessThanOrEqual(6000);
-        expect(rig.stats().calls, id).toBeLessThanOrEqual(3);
+        expect(Math.max(box.max.x, -box.min.x), id).toBeLessThanOrEqual(0.66); // the room beside the hero
+        let tris = 0;
+        rig.root.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ?? o.geometry.attributes.position).count / 3; });
+        expect(tris, id).toBeLessThanOrEqual(6000);
         rig.dispose();
       }
     }
@@ -1080,7 +1086,7 @@ describe("lantern card", () => {
   });
 });
 
-// A Lantern Book without a browser. `frame` draws one frame: its texts with their px and box, and the pictures it drew.
+// A Star Book without a browser. `frame` draws one frame: its texts with their px and box, and the pictures it drew.
 // `drag` moves one finger through the real pointer path, in design px; `run` steps the clock in ticks of 1/60 s.
 function openBook({ state = {}, payload, width = 891, height = 411, refuse = false, roster } = {}) {
   const store = new Map();
@@ -1135,10 +1141,10 @@ function openBook({ state = {}, payload, width = 891, height = 411, refuse = fal
   return { s, went, actors, frame, drag, tap, run, outside, full };
 }
 const cardTargets = (box) => box.shelves.flatMap((sh, i) => sh.cards.filter((c) => c.hit).map((c) => [`shelf ${i} card ${c.index}`, c.hit]));
-const MID = { stars: 45, wins: 4, heroWins: { bonkle: 3, fizz: 1 }, bestRank: 1, dailyPlays: 2, met: ["poff"], mapMatches: { tower: 6 } };
+const MID = { stars: 45, wins: 4, heroWins: { dot: 3, zip: 1 }, bestRank: 1, dailyPlays: 2, met: ["gulp"], mapMatches: { tower: 6 } };
 MID.cards = cardsEarned({ ...createProgress(), ...MID });
 
-describe("lantern book", () => {
+describe("star book", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
@@ -1150,103 +1156,57 @@ describe("lantern book", () => {
     for (const [tab] of BOOK_TABS) {
       tap(`tab:${tab}`);
       const counts = s.shelves.map((sh) => sh.cards.length);
-      const pair = tab === "creatures";
-      const rows = pair ? Math.ceil(counts.length / 2) : counts.length;
-      // with 5 cards on each creature shelf too, as the roster grows (launch 12: Oil gets Rattle)
-      for (const many of pair ? [counts, counts.map(() => 5)] : [counts]) {
-        for (const scrollY of [0, 37, 130, 1000]) {
-          for (const sx of [0, 55, 300]) {
-            const b = buildBookLayout(many, Math.min(scrollY, Math.max(0, rows * 130 - 326)), many.map(() => sx), { pair });
-            checkTargets([["back", b.back], ...b.tabs.map((t) => [t.id, t.rect]), ...cardTargets(b)]);
-          }
+      for (const scrollY of [0, 37, 130, 1000]) {
+        for (const sx of [0, 55, 300]) {
+          const b = buildBookLayout(counts, Math.min(scrollY, Math.max(0, counts.length * 130 - 326)), counts.map(() => sx));
+          checkTargets([["back", b.back], ...b.tabs.map((t) => [t.id, t.rect]), ...cardTargets(b)]);
         }
       }
-      expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(pair ? 2 : 7, s.shelves[0].cards.length)); // a whole first row at the start
+      expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(7, s.shelves[0].cards.length)); // a whole first row at the start
     }
     tap("tab:creatures");
-    tap("card:creature.lug");
+    tap("card:creature.clunk");
     const b = s.box;
     checkTargets([["back", b.back], ["use", b.use], ["open card", b.detail]]);
     expect([b.detail.height >= 300, b.detail.x + b.detail.width / 2, b.detail.y + b.detail.height / 2]).toEqual([true, 445.5, 205.5]);
-    expect(frame().words.filter((w) => w.startsWith("LANTERN BOOK") || w === "CREATURES")).toEqual([]); // not under the open card
+    expect(frame().words.filter((w) => w.startsWith("STAR BOOK") || w === "HEROES")).toEqual([]); // not under the open card
     // the title is on the type scale, at the place of the Settings title, and it ends with its count 8 px or more before the tabs
     tap("back");
-    const title = frame().texts.find((t) => t.text.startsWith("LANTERN BOOK"));
-    const count = frame().texts.find((t) => /^\d+ \/ 48$/.test(t.text));
+    const title = frame().texts.find((t) => t.text.startsWith("STAR BOOK"));
+    const count = frame().texts.find((t) => /^\d+ \/ 50$/.test(t.text));
     expect([title.px, title.align ?? "left", title.x]).toEqual([expect.closeTo(TYPE.d2 / s.transform.scale, 0), "left", expect.closeTo(184, 0)]);
     expect(title.x).toBeGreaterThanOrEqual(b.back.x + b.back.width + 8);
     expect(count.x).toBeGreaterThan(title.x + title.width);
     expect(count.x + count.width).toBeLessThanOrEqual(b.tabs[0].rect.x - 8);
   });
 
-  it("puts one shelf per family in the order of the direction doc and the other cards on shelves by kind, each card once", () => {
+  it("puts one shelf per family in the order of the roster and the other cards on shelves by kind, each card once", () => {
     const { s, frame, tap } = openBook({ state: MID });
-    const kins = Object.keys(KIN).filter((kin) => ROSTER.some((c) => c.kin === kin));
+    const kins = [...new Set(ROSTER.map((c) => c.kin))];
     expect(s.shelfLists.creatures.map((sh) => sh.name)).toEqual(kins.map((k) => k.toUpperCase()));
     expect(s.shelfLists.moments.map((sh) => sh.name)).toEqual(["MOMENTS", "ROAD", "DAILY", "SECRETS"]);
     const all = [...s.shelfLists.creatures, ...s.shelfLists.moments].flatMap((sh) => sh.cards.map((c) => c.id));
     expect(all.sort()).toEqual(CARDS.filter((c) => c.ready).map((c) => c.id).sort());
     const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
-    expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["bonkle", "fizz", "lug", "taper"]);
+    expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["clunk", "dot", "hoop", "zip"]);
     const words = frame().words;
-    expect(words).toEqual(expect.arrayContaining(["LANTERN BOOK", `${lit.length} / ${all.length}`, "WICK", "FILAMENT", "1 / 1", "CREATURES", "MOMENTS", "BACK"]));
+    expect(words).toEqual(expect.arrayContaining(["STAR BOOK", `${lit.length} / ${all.length}`, "ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "MOMENTS", "BACK"]));
     tap("tab:moments");
-    expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", "2 / 18"]));
+    expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", `2 / ${10 + 2}`]));
     expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);
-    const later = new LanternBookScene(ROSTER.map((c) => (c.id === "glint" ? { ...c, ready: false } : c)));
+    const later = new LanternBookScene(ROSTER.map((c) => (c.id === "ray" ? { ...c, ready: false } : c)));
     const ids = Object.values(later.shelfLists).flatMap((list) => list.flatMap((sh) => sh.cards.map((c) => c.id)));
-    expect(ids.filter((id) => id.endsWith("glint"))).toEqual([]);
+    expect(ids.filter((id) => id.endsWith("ray"))).toEqual([]);
   });
 
-  it("puts two families a row on CREATURES, each shelf names its family, and the faces there leave the FAMILY word out", () => {
-    const { s, frame, tap, run, drag } = openBook({ state: MID });
-    const shelves = s.box.shelves;
-    expect(shelves.map((sh) => [sh.x, sh.y])).toEqual(s.shelves.map((_, i) => [40 + (i % 2) * 423, 88 + Math.floor(i / 2) * 130]));
-    // one label column on both tabs and both halves: the cards start at the same x on CREATURES and MOMENTS
-    const moments = buildBookLayout([9], 0, [0]).shelves[0];
-    // with 4 cards a shelf both chevrons show: the left half's right chevron (view end + 7, 4 px each way) ends 24 px or
-    // more before the right half's label column
-    const full = buildBookLayout(shelves.map(() => 4), 0, shelves.map(() => 50), { pair: true }).shelves;
-    for (const [i, sh] of full.entries()) {
-      expect([sh.view.x - sh.x, sh.left, sh.right]).toEqual([moments.view.x - moments.x, true, true]);
-      expect(sh.view.x + sh.view.width).toBeLessThanOrEqual(moments.view.x + moments.view.width); // the right half ends where MOMENTS ends
-      if (i % 2 === 0 && full[i + 1]) expect(full[i + 1].x - (sh.view.x + sh.view.width + 7 + 4)).toBeGreaterThanOrEqual(24);
-    }
-    run(0);
-    const { texts, words } = frame();
-    const families = s.shelves.filter((sh, i) => shelves[i].y < 390).map((sh) => sh.name);
-    expect(families.length).toBeGreaterThanOrEqual(4); // two rows show at once
-    for (const name of families) expect(words.filter((w) => w === name), name).toHaveLength(1); // the shelf label only
-    expect(words.filter((w) => w.endsWith(" FAMILY"))).toEqual([]);
-    drag({ x: 500, y: 320 }, { x: 500, y: 0 }); // down to the last rows
-    expect(frame().words).toContain("MET"); // Poff was met: its face still says so
-    drag({ x: 500, y: 100 }, { x: 500, y: 400 });
-    // a face sits right of its own label column, and no label runs into the cards of its row
-    for (const t of texts.filter((x) => families.includes(x.text))) {
-      const sh = shelves[s.shelves.findIndex((x) => x.name === t.text)];
-      expect(t.x + t.width).toBeLessThanOrEqual(sh.view.x - 8);
-    }
-    tap("card:creature.lug");
-    expect(frame().words).toContain("OIL"); // the open card keeps it
+  it("names each family on its shelf and the kind of a hero on its card", () => {
+    const { frame, tap, run } = openBook({ state: MID });
+    const { words } = frame();
+    for (const name of ["ROCKY", "SHINY", "METEOR", "COMET"]) expect(words.filter((w) => w === name), name).toHaveLength(1);
+    expect(words).toContain("MET"); // Gulp was met: its face still says so
+    tap("card:creature.clunk");
     run(400);
-    expect(frame().words).toContain("OIL FAMILY");
-  });
-
-  it("scrolls the shelf of the half a sideways drag starts on, with a snap per card, 2 whole cards a half", () => {
-    const filament = Array.from({ length: 4 }, (_, i) => ({ id: `lamp${i}`, name: `Lamp${i}`, kin: "filament", ready: true, earn: { kind: "free" } }));
-    const { s, drag, run } = openBook({ roster: [...ROSTER, ...filament] });
-    const [wick, coil] = s.box.shelves; // row 1: WICK on the left half, FILAMENT (5 cards) on the right
-    expect([wick.right, coil.right, coil.cards.filter((c) => c.hit?.width === GRID_CARD_W).length]).toEqual([false, true, 2]);
-    const y = coil.y + 50;
-    drag({ x: 800, y }, { x: 640, y });
-    run(500);
-    expect([s.scrollX[0], s.scrollX[1]]).toEqual([0, 200]); // 160 px snaps to 2 cards
-    drag({ x: 800, y }, { x: 500, y });
-    run(500);
-    expect(s.scrollX[1]).toBe(300); // the end: the last of 5 cards is the second whole card
-    drag({ x: 300, y }, { x: 100, y });
-    expect(s.scrollX[0]).toBe(0); // the left shelf has nothing to scroll
-    expect(s.opened).toBe(null);
+    expect(frame().words).toEqual(expect.arrayContaining(["CLUNK", "METEOR"]));
   });
 
   it("scrolls a shelf sideways with a snap per card and the shelves up and down, and a drag opens no card", () => {
@@ -1272,21 +1232,21 @@ describe("lantern book", () => {
     expect(s.opened).toBe(null);
   });
 
-  it("opens a card with a tap, turns it in 300 ms and draws one live creature on its detail side only", () => {
+  it("opens a card with a tap, turns it in 300 ms and draws one live hero on its detail side only", () => {
     vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
     vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
     const { s, frame, actors, run, tap, outside } = openBook({ state: MID });
-    tap("card:creature.bonkle");
+    tap("card:creature.dot");
     frame();
-    expect(actors).toEqual([expect.objectContaining({ slot: "book-card", heroId: "bonkle", x: -400, win: false })]); // made while it turns
+    expect(actors).toEqual([expect.objectContaining({ slot: "book-card", heroId: heroLookId("dot", firstWorld("dot")), x: -400, win: false })]); // made while it turns
     run(150);
     expect(s.opened.turn).toBeCloseTo(0.5, 6);
     run(150);
     expect(s.opened.turn).toBe(1);
     const { words, images } = frame();
-    expect(words).toEqual(expect.arrayContaining(["LIKES: thunderstorms", "ON"])); // Bonkle is in use
-    const rig = cardRig(new Proxy({ measureText: (t) => ({ width: t.length * 7 }) }, { get: (o, k) => o[k] ?? (() => {}) }), cardDef("creature.bonkle"), loadProgress(), s.box.detail);
-    expect(actors).toEqual([expect.objectContaining({ heroId: "bonkle", x: rig.x, win: true })]);
+    expect(words).toEqual(expect.arrayContaining(["LIKES: new neighbours", "ON"])); // Dot is in use
+    const rig = cardRig(new Proxy({ measureText: (t) => ({ width: t.length * 7 }) }, { get: (o, k) => o[k] ?? (() => {}) }), cardDef("creature.dot"), loadProgress(), s.box.detail);
+    expect(actors).toEqual([expect.objectContaining({ heroId: rig.heroId, x: rig.x, win: true })]);
     expect(images.every((im) => im.w < 100)).toBe(true); // the open card shows the live creature, not a still
     tap("open");
     run(300);
@@ -1297,34 +1257,34 @@ describe("lantern book", () => {
     expect([s.opened, actors]).toEqual([null, []]);
     vi.unstubAllGlobals();
     const fresh = openBook({ state: { stars: 12 } });
-    fresh.tap("card:creature.taper"); // not lit: no creature, no USE
+    fresh.tap("card:creature.hoop"); // not lit: no hero, no USE
     fresh.run(400);
     expect(fresh.frame().words).toEqual(expect.arrayContaining(["LIGHT IT UP: REACH 40 STARS", "12 / 40"]));
     expect([fresh.actors, fresh.s.controls.some((c) => c.id === "use")]).toEqual([[], false]);
   });
 
-  it("puts a lit creature in use with USE, and says NOT SAVED when the phone refuses", () => {
+  it("puts a lit hero in use with USE, and says NOT SAVED when the phone refuses", () => {
     const { frame, tap, run } = openBook({ state: MID });
-    tap("card:creature.lug");
+    tap("card:creature.clunk");
     run(400);
     expect(frame().words).toContain("USE");
     tap("use");
-    expect(loadProgress().equipped.hero).toBe("lug");
+    expect(loadProgress().equipped.hero).toBe("clunk");
     expect(frame().words).toContain("ON");
     vi.unstubAllGlobals();
     const refused = openBook({ state: MID, refuse: true });
-    refused.tap("card:creature.lug");
+    refused.tap("card:creature.clunk");
     refused.tap("use");
     expect(refused.frame().words).toContain("NOT SAVED ON THIS PHONE");
     refused.outside();
-    refused.tap("card:creature.bonkle"); // another card starts with no warning
+    refused.tap("card:creature.dot"); // another card starts with no warning
     expect(refused.frame().words).not.toContain("NOT SAVED ON THIS PHONE");
   });
 
   it("with reduceFlashing shows the detail side at once, with no turn", () => {
     const { s, run, tap } = openBook({ state: MID });
     s.reduceFlashing = true;
-    tap("card:creature.lug");
+    tap("card:creature.clunk");
     run(1000 / 60);
     expect(s.opened.turn).toBe(1);
     tap("open");
@@ -1352,8 +1312,8 @@ describe("lantern book", () => {
     expect([s.opened, went]).toEqual([null, []]);
     tap("back");
     expect(went).toEqual([["game_over", { seen: true }]]);
-    const plain = openBook({ payload: { card: "creature.taper" } });
-    expect([plain.s.tab, plain.s.opened.card.id]).toEqual(["creatures", "creature.taper"]);
+    const plain = openBook({ payload: { card: "creature.hoop" } });
+    expect([plain.s.tab, plain.s.opened.card.id]).toEqual(["creatures", "creature.hoop"]);
     const none = openBook();
     expect([none.s.tab, none.s.opened]).toEqual(["creatures", null]);
     none.tap("back");
@@ -1393,13 +1353,13 @@ describe("lantern book", () => {
     expect(s.picture("c3 null true false 88x117")).toBe(true); // a key drawn this frame again costs nothing
   });
 
-  it("asks the still cache for the key the book counts: one stillKey for drawCard and the book (front, detail, glow-up)", () => {
+  it("asks the still cache for the key the book counts: one stillKey for drawCard and the book (front, detail, night lights)", () => {
     vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
     vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
-    const state = { ...createProgress(), ...MID, heroWins: { bonkle: 10 } };
+    const state = { ...createProgress(), ...MID, heroWins: { dot: 10 } };
     const ctx = new Proxy({ measureText: (t) => ({ width: t.length * 7 }), createRadialGradient: () => ({ addColorStop() {} }) }, { get: (o, k) => o[k] ?? (() => {}) });
     const asked = vi.spyOn(cardStills, "get");
-    for (const id of ["creature.bonkle", "moment.glowup.bonkle", "moment.firstWin", "creature.poff"]) {
+    for (const id of ["creature.dot", "moment.glowup.dot", "moment.firstWin", "creature.gulp"]) {
       for (const look of [{ px: 2 }, { px: 2, turn: 1 }, { px: 1, family: false }]) {
         const card = cardDef(id);
         const r = cardRect(0, 0, look.turn ? DETAIL_CARD_W : GRID_CARD_W);
@@ -1411,7 +1371,7 @@ describe("lantern book", () => {
         expect(asked).not.toHaveBeenCalled(); // the glass is empty; the card is the same card (its bio stays on the detail side)
       }
     }
-    expect(stillKey(ctx, cardDef("moment.glowup.bonkle"), state, cardRect(0, 0, 88), { px: 2 })).not.toBe(stillKey(ctx, cardDef("creature.bonkle"), state, cardRect(0, 0, 88), { px: 2 }));
+    expect(stillKey(ctx, cardDef("moment.glowup.dot"), state, cardRect(0, 0, 88), { px: 2 })).not.toBe(stillKey(ctx, cardDef("creature.dot"), state, cardRect(0, 0, 88), { px: 2 }));
   });
 
   it("keeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card", () => {

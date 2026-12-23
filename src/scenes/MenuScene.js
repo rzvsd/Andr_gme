@@ -5,13 +5,14 @@
 import { getSettings } from "../config/settings.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
-import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId } from "./versus/versusHeroLayer.js";
+import { getHeroDef, heroLayer, lookOf } from "./versus/versusHeroLayer.js";
+import { ROSTER } from "../hero/roster.js";
 import { ScreenBase, checkGlyph, glass, rect } from "../ui/uiKit.js";
 import { StillCache } from "../ui/lanternCard.js";
 import { LEDGE, mapPicture } from "../ui/menuWorld.js";
-import { YAW } from "../hero/lantern/buildLantern.js";
-import { itemsOf } from "./LockerScene.js";
+import { FIGHTER, itemsOf, rigFor } from "./LockerScene.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
+import { drawItem } from "../ui/itemPicture.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengePage, goalLine, withDailyLink } from "../config/challenge.js";
 import { KINDS, levelFor, playPayload, playsLevel } from "../config/levels.js";
@@ -31,12 +32,6 @@ const MAP_CHIP_W = 84;
 const PAD = SPACE.s4; // kit padding inside the plate and the tile
 // Daily tile text rows (centres, from the tile top): title, second line, third line, the lock line.
 const TILE_ROWS = Object.freeze({ title: 28, second: 54, third: 72, lock: 63 });
-const FEET_Y = 316;
-// The kit maps the rig height to HERO_RIG_HEIGHT_UNITS (the hit box, 1.9), but a flame goes higher: the tallest one
-// is Fizz at the top of its idle hop (2.519 units, measured; a cap never goes over the flame tip), so 2.52.
-// The rig is sized so that look stays between the band (y 76) and the feet: 180, top at about y 77.
-const TALLEST_LOOK_UNITS = 2.52;
-const FIGHTER_RIG = Math.floor(((FEET_Y - GRID.bandBottom) * HERO_RIG_HEIGHT_UNITS) / TALLEST_LOOK_UNITS / 4) * 4;
 
 // Design-box geometry of the Home screen (direction 5.1). Pure, so tests can check the touch and grid rules.
 export function buildMenuLayout() {
@@ -53,7 +48,7 @@ export function buildMenuLayout() {
     },
     stage,
     plate: rect(colX(1), GRID.bottom - HIT.touch, span(3), HIT.touch),
-    fighter: { x: stage.x + stage.width / 2, feetY: FEET_Y, rig: FIGHTER_RIG },
+    fighter: { x: stage.x + stage.width / 2, feetY: FIGHTER.feetY, rig: FIGHTER.rig },
     info: rect(RIGHT.x, 84, RIGHT.width, 134), // the glass panel of the road and the goals
     road: { x: RIGHT.x + PAD, y: 104, width: RIGHT.width - PAD * 2 - 48 }, // header line centre; the bar is its rule at y + 12
     prize: { x: RIGHT.x + RIGHT.width - PAD - 22, y: 110, r: 22 }, // the picture of the next unlock, at the end of the road
@@ -118,6 +113,7 @@ export class MenuScene extends ScreenBase {
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
     if (game?.challenge) this.offerChallenge(game);
+    heroLayer.prepare(ROSTER.map((c) => c.id)); // any of them can be the next rival
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
@@ -186,14 +182,16 @@ export class MenuScene extends ScreenBase {
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
     this.level = playsLevel(p) ? levelFor(playPayload(p).level) : null; // what PLAY starts; null: a free duel
     // The look changes only with the progress, which is reloaded here (the map pick does not touch it).
-    const lookId = heroLookId(p.equipped.hero, p.equipped.hat, p.equipped.palette);
+    const lookId = lookOf(p);
+    const def = getHeroDef(lookId);
     const heroes = itemsOf("hero");
     this.look = {
       lookId,
+      rig: rigFor(def),
       name: itemName("hero", p.equipped.hero),
-      owned: `${heroes.filter((id) => isUnlocked(p, "hero", id)).length} / ${heroes.length} CREATURES`,
-      heroColor: getHeroDef(lookId).colors?.body,
-      tint: getHeroDef(lookId).colors?.tint,
+      owned: `${heroes.filter((id) => isUnlocked(p, "hero", id)).length} / ${heroes.length} HEROES`,
+      heroColor: def.colors.body,
+      tint: def.colors.tint,
       glowUp: wearsGlowUp(p, p.equipped.hero),
       dot: this.hasNewInLocker(),
     };
@@ -318,7 +316,7 @@ export class MenuScene extends ScreenBase {
     if (this.activeDialog()) {
       this.heroGone = true;
       this.heroFade = 1;
-      this.renderHeroes(game, f.rig, []);
+      this.renderHeroes(game, look.rig, []);
       return;
     }
     if (this.heroGone) {
@@ -328,8 +326,8 @@ export class MenuScene extends ScreenBase {
     const reveal = this.enterAtMs == null ? 1 : EASE.outQuad((now - this.enterAtMs) / MOTION.revealMs);
     const back = this.heroBackAtMs == null ? 1 : EASE.outQuad((now - this.heroBackAtMs) / MOTION.fadeMs);
     this.heroFade = Math.min(reveal, back);
-    this.renderHeroes(game, f.rig, [
-      { slot: "home-p1", heroId: this.look.lookId, x: f.x, feetY: f.feetY, facing: 1, rim: COLORS.text, dim: 1, glowUp: this.look.glowUp },
+    this.renderHeroes(game, look.rig, [
+      { slot: "home-p1", heroId: look.lookId, x: f.x, feetY: f.feetY, facing: 1, rim: COLORS.text, dim: 1, glowUp: look.glowUp },
     ]);
   }
 
@@ -385,7 +383,7 @@ export class MenuScene extends ScreenBase {
     ctx.restore();
   }
 
-  // The next unlock in a round window at the end of the road: the creature in use with that cap or colour, or the map.
+  // The next unlock in a round window at the end of the road.
   drawPrize(ctx, p, next) {
     const { x, y, r } = this.layoutBox.prize;
     ctx.save();
@@ -398,17 +396,8 @@ export class MenuScene extends ScreenBase {
       const image = this.mapCard(next.id, { width: r * 2, height: r * 2 });
       if (image) ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
     } else {
-      const e = p.equipped;
-      const hat = next.kind === "hat";
-      const look = heroLookId(next.kind === "hero" ? next.id : e.hero, hat ? next.id : e.hat, next.kind === "palette" ? next.id : e.palette);
-      const [capX, capUp] = hat ? getHeroDef(e.hero).anchors.cap : [0, 0.95];
-      const tall = r * (hat ? 4.2 : 2.7);
-      const unit = tall / STILL_BOX.h; // design px per rig unit
-      const h = Math.round(tall * this.px);
-      const w = Math.round((h * STILL_BOX.w) / STILL_BOX.h);
-      const still = this.stills.get(`${look}|${h}`, () => heroLayer.snapshot(getHeroDef(look), "idle", w, h, { rim: COLORS.text }));
-      const feetY = y + capUp * unit;
-      if (still) ctx.drawImage(still, x - capX * Math.cos(YAW) * unit - w / this.px / 2, feetY - tall + STILL_BOX.floor * unit, w / this.px, tall);
+      const toy = next.kind === "thing";
+      drawItem(ctx, { stills: this.stills, progress: p, kind: next.kind, id: next.id, x, bottom: y + r * (toy ? 0.78 : 1.02), height: r * (toy ? 1.7 : 3), px: this.px });
     }
     ctx.restore();
     ctx.beginPath();

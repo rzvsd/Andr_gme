@@ -2,20 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BASIC_GOALS, BOT_RANKS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
   dailyNumber, dayKey, equip, foundEgg, goalsFor, isFreshProgress, isUnlocked, loadProgress, normalizeProgress, openDay, progressSaved, recordMatch,
-  replayTutorial, resetProgress, roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp,
+  replayTutorial, resetProgress, roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp, dressWorld, worldOf,
 } from "../src/config/progress.js";
 import {
   CARDS, CARD_PROPS, FINISHES, RANK_NAMES, ROAD_CARDS, cardDef, cardFinish, cardHints, cardProgress, cardsEarned, makeCards,
 } from "../src/hero/lantern/cards.js";
 import { ROSTER, kindled } from "../src/hero/roster.js";
-import { buildLantern } from "../src/hero/lantern/buildLantern.js";
-import { CREATURES } from "../src/hero/lantern/creatures.js";
-import { glowUpCard, glowUpCardId, glowUpOfCard, glowUpOpen, wearGlowUp, wearsGlowUp } from "../src/hero/lantern/glowups.js";
-import { createMotion } from "../src/hero/lantern/motion.js";
-import { createRigState } from "../src/hero/lantern/rigState.js";
+import { glowUpCard, glowUpCardId, glowUpOfCard, glowUpOpen, wearsGlowUp } from "../src/hero/lantern/glowups.js";
+import { COLOURS, DESIGNS, addThing, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed, sizeThing } from "../src/hero/dots/world.js";
+import { THINGS } from "../src/hero/dots/things.js";
 import { LockerScene, buildLockerLayout, itemsOf } from "../src/scenes/LockerScene.js";
-import { HATS } from "../src/hero/cosmetics.js";
-import { RULES as RIG_RULES } from "../src/hero/lantern/rules.js";
+import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
 import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
@@ -38,10 +35,10 @@ const loss = (extra = {}) => ({ won: false, playerScore: 1, botScore: 3, rounds:
 describe("progress", () => {
   it("starts with two free heroes and the tower", () => {
     const s = createProgress();
-    expect(FREE.hero).toEqual(["bonkle", "lug"]);
-    expect(isUnlocked(s, "hero", "bonkle")).toBe(true);
-    expect(isUnlocked(s, "hero", "lug")).toBe(true);
-    expect(isUnlocked(s, "hero", "fizz")).toBe(false);
+    expect(FREE.hero).toEqual(["dot", "clunk"]);
+    expect(isUnlocked(s, "hero", "dot")).toBe(true);
+    expect(isUnlocked(s, "hero", "clunk")).toBe(true);
+    expect(isUnlocked(s, "hero", "zip")).toBe(false);
     expect(isUnlocked(s, "map", "tower")).toBe(true);
     expect(isUnlocked(s, "map", "spire")).toBe(false);
   });
@@ -82,8 +79,8 @@ describe("progress", () => {
     const onRoad = (list) => list.filter((k) => !k.startsWith("hero:"));
     expect(onRoad(seen)).toEqual(onRoad(ROAD.map((u) => `${u.kind}:${u.id}`)));
     expect(new Set(seen).size).toBe(seen.length);
-    expect(seen).toContain("hero:taper");
-    expect(isUnlocked(s, "hero", "taper")).toBe(true);
+    expect(seen).toContain("hero:hoop");
+    expect(isUnlocked(s, "hero", "hoop")).toBe(true);
   });
 
   it("reports road progress to the next step", () => {
@@ -92,7 +89,7 @@ describe("progress", () => {
     expect(roadProgress(10_000).done).toBe(true);
   });
 
-  it("never names a creature that cannot be drawn yet as the next step", () => {
+  it("never names a hero that cannot be drawn yet as the next step", () => {
     for (let stars = 0; stars <= 240; stars += 1) {
       const { next, fraction } = roadProgress(stars);
       if (next?.kind === "hero") expect(ROSTER.find((c) => c.id === next.id).ready, `${stars} stars: ${next.id}`).toBe(true);
@@ -185,13 +182,13 @@ describe("progress", () => {
 
   it("equips only unlocked items", () => {
     const s = createProgress();
-    expect(equip(s, "hero", "fizz").equipped.hero).toBe("bonkle");
-    expect(equip(s, "hero", "lug").equipped.hero).toBe("lug");
+    expect(equip(s, "hero", "zip").equipped.hero).toBe("dot");
+    expect(equip(s, "hero", "clunk").equipped.hero).toBe("clunk");
   });
 
   it("repairs a broken save", () => {
     expect(normalizeProgress("junk").stars).toBe(0);
-    expect(normalizeProgress({ stars: 5, equipped: { hero: "lug" } }).equipped.map).toBe("tower");
+    expect(normalizeProgress({ stars: 5, equipped: { hero: "clunk" } }).equipped.map).toBe("tower");
   });
 
   it("formats local day keys", () => {
@@ -223,7 +220,7 @@ describe("start over and replay (DESIGN-DIRECTION.md 5.2, 5.3)", () => {
     expect(isFreshProgress(createProgress())).toBe(true);
     expect(isFreshProgress({ ...createProgress(), stars: 1 })).toBe(false);
     expect(isFreshProgress({ ...createProgress(), matches: 1 })).toBe(false);
-    expect(isFreshProgress({ ...createProgress(), unlocked: ["hat:beanie"] })).toBe(false);
+    expect(isFreshProgress({ ...createProgress(), unlocked: ["thing:moon"] })).toBe(false);
     expect(isFreshProgress({ ...createProgress(), tutorialDone: true })).toBe(false);
   });
 
@@ -428,33 +425,35 @@ describe("save version 2", () => {
     save(PROGRESS_STORAGE_KEY, V1);
     const s = loadProgress();
     expect(s.version).toBe(2);
-    expect(s.unlocked.slice(0, 8)).toEqual(["hat:beanie", "palette:mint", "map:warehouse", "hero:fizz", "hat:headband", "palette:coral", "map:spire", "hero:taper"]);
-    expect(s.unlocked.slice(8)).toEqual(["hat:tophat", "palette:sky"]); // 70 stars pass these steps of the new road
-    expect(s.seen).toEqual(["hat:beanie", "hero:fizz"]);
-    expect(s.equipped).toEqual({ hero: "fizz", hat: "beanie", palette: "coral", map: "spire" });
+    expect(s.unlocked.slice(0, 8)).toEqual(["thing:moon", "palette:mint", "map:warehouse", "hero:zip", "thing:mill", "palette:coral", "map:spire", "hero:hoop"]);
+    expect(s.unlocked.slice(8)).toEqual(["thing:light", "palette:sky"]); // 70 stars pass these steps of the new road
+    expect(s.seen).toEqual(["thing:moon", "hero:zip"]);
+    expect(s.equipped).toEqual({ hero: "zip", map: "spire" });
+    expect(Object.keys(s.worlds)).toEqual(["zip"]); // the cap and the colour it wore are a toy and a colour of its world now
+    expect(worldOf(s, "zip")).toMatchObject({ colour: "coral", design: 0, things: [{ id: "moon", size: 1 }] });
     for (const key of ["stars", "matches", "wins", "streak", "bestStreak", "botRank", "lossRun", "days", "dayCount", "goals", "daily", "tutorialDone", "eggs", "seenTips"]) {
       expect(s[key], key).toEqual(V1[key]);
     }
     expect(s).toMatchObject({ heroWins: {}, newCards: [], cardDates: {}, mapMatches: {}, dailyPlays: 0, dailyWins: 0, bestRank: 3, flawless: 0, goalsDone: 0, glowUps: [], met: [] });
-    for (const id of ["bonkle", "lug", "fizz", "taper"]) expect(isUnlocked(s, "hero", id), id).toBe(true);
+    for (const id of ["dot", "clunk", "zip", "hoop"]) expect(isUnlocked(s, "hero", id), id).toBe(true);
   });
 
-  it.each([["pudd", "bonkle"], ["chonk", "lug"], ["ninja", "fizz"], ["vector", "taper"], ["original", "bonkle"]])("maps hero %s to %s", (old, id) => {
+  it.each([["pudd", "dot"], ["chonk", "clunk"], ["ninja", "zip"], ["vector", "hoop"], ["original", "dot"]])("maps hero %s to %s", (old, id) => {
     const s = normalizeProgress({ unlocked: [`hero:${old}`], seen: [`hero:${old}`], equipped: { hero: old }, heroWins: { [old]: 2 }, met: [old], glowUps: [old] });
     expect(s).toMatchObject({ unlocked: [`hero:${id}`], seen: [`hero:${id}`], equipped: { hero: id }, heroWins: { [id]: 2 }, met: [id], glowUps: [id] });
     expect(isUnlocked(s, "hero", old)).toBe(true);
     expect(equip(s, "hero", old).equipped.hero).toBe(id);
   });
 
-  it("keeps an owned creature whose rule is not met", () => {
+  it("keeps an owned hero whose rule is not met", () => {
     const s = normalizeProgress({ unlocked: ["hero:vector", "palette:coral"], stars: 0 });
-    expect(isUnlocked(s, "hero", "taper")).toBe(true);
+    expect(isUnlocked(s, "hero", "hoop")).toBe(true);
     expect(isUnlocked(s, "palette", "coral")).toBe(true);
   });
 
   it("gives a v1 save at once what it has earned by the new rules, so a Locker visit marks it seen", () => {
     const s = normalizeProgress({ version: 1, stars: 45, wins: 10, unlocked: ["hat:beanie", "palette:mint", "map:warehouse"] });
-    expect(s.unlocked).toEqual(["hat:beanie", "palette:mint", "map:warehouse", "hat:tophat", "hat:headband", "hero:taper", "hero:fizz"]);
+    expect(s.unlocked).toEqual(["thing:moon", "palette:mint", "map:warehouse", "thing:light", "thing:mill", "hero:zip", "hero:hoop"]);
     expect(recordMatch(s, loss(), DAY).summary.unlocked).toEqual([]);
   });
 
@@ -468,13 +467,13 @@ describe("save version 2", () => {
     s.unlocked.push("hero:ninja", "hero:vector");
     s.seen.push("hero:vector");
     s.equipped.hero = "chonk";
-    s.heroWins = { lug: 2, chonk: 1 };
+    s.heroWins = { clunk: 2, chonk: 1 };
     save(PROGRESS_STORAGE_KEY, s);
     const clean = loadProgress();
     expect(clean.unlocked).toEqual(normalizeProgress(copy(V1)).unlocked);
-    expect(clean.seen).toEqual(["hat:beanie", "hero:fizz", "hero:taper"]);
-    expect(clean.equipped.hero).toBe("lug");
-    expect(clean.heroWins).toEqual({ lug: 3 });
+    expect(clean.seen).toEqual(["thing:moon", "hero:zip", "hero:hoop"]);
+    expect(clean.equipped.hero).toBe("clunk");
+    expect(clean.heroWins).toEqual({ clunk: 3 });
     saveProgress(clean);
     expect(loadProgress()).toEqual(clean);
   });
@@ -521,29 +520,29 @@ describe("save version 2", () => {
     for (const raw of ["junk", 7, true, []]) expect(normalizeProgress(raw)).toEqual(createProgress());
     const s = normalizeProgress({
       stars: "x", wins: null, botRank: 99, bestRank: -4, unlocked: { a: 1 }, seen: [1, null], equipped: "junk", goals: 3, daily: "no",
-      heroWins: ["a"], cards: "c", newCards: 3, cardDates: { a: 7, b: null, c: "x" }, mapMatches: [1], dailyPlays: {}, dailyWins: "many", flawless: -1, goalsDone: [], glowUps: 1, met: [{}, "poff", "poff"],
+      heroWins: ["a"], cards: "c", newCards: 3, cardDates: { a: 7, b: null, c: "x" }, mapMatches: [1], dailyPlays: {}, dailyWins: "many", flawless: -1, goalsDone: [], glowUps: 1, met: [{}, "gulp", "gulp"],
     });
     expect(s).toEqual({
-      ...createProgress(), botRank: BOT_RANKS.length - 1, bestRank: BOT_RANKS.length - 1, met: ["poff"],
+      ...createProgress(), botRank: BOT_RANKS.length - 1, bestRank: BOT_RANKS.length - 1, met: ["gulp"],
       cards: [...createProgress().cards, ...[2, 3, 4, 5, 6].map((n) => `moment.rank${n}`)],
     });
-    expect(normalizeProgress({ equipped: { hero: "constructor" } }).equipped.hero).toBe("bonkle");
-    expect(normalizeProgress({ version: 2, equipped: { hero: "glint" } }).equipped.hero).toBe("bonkle"); // not earned yet
-    expect(normalizeProgress({ heroWins: { lug: "two", fizz: 0, taper: 4 } }).heroWins).toEqual({ taper: 4 });
-    expect(recordMatch(s, win(), DAY).state).toMatchObject({ wins: 1, heroWins: { bonkle: 1 } });
-    expect(kindled(normalizeProgress({ heroWins: { junk: 1, foo: 2, bar: 3 } }))).not.toContain("glint");
+    expect(normalizeProgress({ equipped: { hero: "constructor" } }).equipped.hero).toBe("dot");
+    expect(normalizeProgress({ version: 2, equipped: { hero: "ray" } }).equipped.hero).toBe("dot"); // not earned yet
+    expect(normalizeProgress({ heroWins: { clunk: "two", zip: 0, hoop: 4 } }).heroWins).toEqual({ hoop: 4 });
+    expect(recordMatch(s, win(), DAY).state).toMatchObject({ wins: 1, heroWins: { dot: 1 } });
+    expect(kindled(normalizeProgress({ heroWins: { junk: 1, foo: 2, bar: 3 } }))).not.toContain("ray");
     localStorage.setItem("bullet-dodge-arena:progress_v1", "{broken");
     expect(loadProgress()).toEqual(createProgress());
   });
 });
 
-describe("creature counters", () => {
-  it("counts wins per creature, flawless wins and the best rank", () => {
+describe("hero counters", () => {
+  it("counts wins per hero, flawless wins and the best rank", () => {
     let s = createProgress();
     s = recordMatch(s, win(), DAY).state;
     s = recordMatch(s, loss(), DAY).state;
-    s = recordMatch(equip(s, "hero", "lug"), win({ botScore: 0, rounds: [true, true, true] }), DAY).state;
-    expect(s.heroWins).toEqual({ bonkle: 1, lug: 1 });
+    s = recordMatch(equip(s, "hero", "clunk"), win({ botScore: 0, rounds: [true, true, true] }), DAY).state;
+    expect(s.heroWins).toEqual({ dot: 1, clunk: 1 });
     expect(s.flawless).toBe(1);
     expect(s.bestRank).toBe(2);
     for (let i = 0; i < 4; i += 1) s = recordMatch(s, loss({ botScore: 0 }), DAY).state;
@@ -569,49 +568,50 @@ describe("creature counters", () => {
     expect(recordMatch(s, loss({ lockers: 1 }), "2026-12-10").state.goalsDone).toBe(3);
   });
 
-  it("remembers each creature the player met, once", () => {
-    let s = recordMatch(createProgress(), loss({ botHero: "fizz" }), DAY).state;
-    s = recordMatch(s, win({ botHero: "fizz" }), DAY).state;
+  it("remembers each hero the player met, once", () => {
+    let s = recordMatch(createProgress(), loss({ botHero: "zip" }), DAY).state;
+    s = recordMatch(s, win({ botHero: "zip" }), DAY).state;
     s = recordMatch(s, win({ botHero: "vector" }), DAY).state;
     s = recordMatch(s, win(), DAY).state;
-    expect(s.met).toEqual(["fizz", "taper"]);
+    expect(s.met).toEqual(["zip", "hoop"]);
   });
 
-  it("equips an earned creature only when it can be drawn", () => {
-    const s = normalizeProgress({ version: 2, stars: 500, wins: 9, dailyWins: 9, heroWins: { bonkle: 1, lug: 1, fizz: 1 }, eggs: ["depot.chicken"] });
+  it("equips an earned hero only when it can be drawn", () => {
+    const s = normalizeProgress({ version: 2, stars: 500, wins: 9, dailyWins: 9, heroWins: { dot: 1, clunk: 1, zip: 1 }, eggs: ["depot.chicken"] });
     expect(kindled(s)).toHaveLength(ROSTER.length);
     for (const c of ROSTER) {
       expect(isUnlocked(s, "hero", c.id), c.id).toBe(c.ready);
-      expect(equip(s, "hero", c.id).equipped.hero, c.id).toBe(c.ready ? c.id : "bonkle");
+      expect(equip(s, "hero", c.id).equipped.hero, c.id).toBe(c.ready ? c.id : "dot");
     }
   });
 
-  it("shows a kindled creature once in the match summary", () => {
+  it("shows a new hero once in the match summary", () => {
     const first = recordMatch(createProgress(), win(), DAY);
-    expect(first.summary.unlocked).toContainEqual({ kind: "hero", id: "fizz" });
-    expect(first.state.unlocked).toContain("hero:fizz");
-    expect(recordMatch(first.state, win(), DAY).summary.unlocked.map((u) => u.id)).not.toContain("fizz");
+    expect(first.summary.unlocked).toContainEqual({ kind: "hero", id: "zip" });
+    expect(first.state.unlocked).toContain("hero:zip");
+    expect(recordMatch(first.state, win(), DAY).summary.unlocked.map((u) => u.id)).not.toContain("zip");
   });
 });
 
-describe("creatures on the road and in the Daily Duel", () => {
-  it("has the two road creatures at 40 and 80 stars and keeps every other item", () => {
-    expect(ROAD.filter((u) => u.kind === "hero")).toEqual([{ stars: 40, kind: "hero", id: "taper" }, { stars: 80, kind: "hero", id: "dottle" }]);
-    expect(ROAD.find((u) => u.stars === 22).kind).toBe("hat");
+describe("heroes on the road and in the Daily Duel", () => {
+  it("has the two road heroes at 40 and 80 stars and keeps every other item", () => {
+    expect(ROAD.filter((u) => u.kind === "hero")).toEqual([{ stars: 40, kind: "hero", id: "hoop" }, { stars: 80, kind: "hero", id: "nova" }]);
+    expect(ROAD.find((u) => u.stars === 22).kind).toBe("thing");
     expect(ROAD.find((u) => u.stars === 65).kind).toBe("palette");
     const stars = ROAD.map((u) => u.stars);
     expect(stars).toEqual([4, 9, 15, 22, 30, 40, 52, 65, 80, 96, 114, 134, 156, 180, 210, 240]);
     const ids = (kind) => ROAD.filter((u) => u.kind === kind).map((u) => u.id).sort();
     expect(ids("map")).toEqual(["spire", "warehouse"]);
-    expect(ids("hat")).toEqual(["beanie", "bucket", "crown", "fez", "headband", "tophat"]);
+    expect(ids("thing")).toEqual(["light", "mill", "moon", "rocket", "ufo", "volcano"]);
+    expect([...FREE.thing, ...ids("thing")].sort()).toEqual(THINGS.map((t) => t.id).sort()); // each toy has one way to it
     expect(ids("palette")).toEqual(["bone", "coral", "lavender", "lemon", "mint", "sky"]);
   });
 
-  it("finds the road step of a creature by its old id too", () => {
-    expect(roadStep({ kind: "hero", id: "vector" })).toMatchObject({ stars: 40, id: "taper" });
-    expect(roadStep({ kind: "hero", id: "taper" })).toMatchObject({ stars: 40, id: "taper" });
+  it("finds the road step of a hero by its old id too", () => {
+    expect(roadStep({ kind: "hero", id: "vector" })).toMatchObject({ stars: 40, id: "hoop" });
+    expect(roadStep({ kind: "hero", id: "hoop" })).toMatchObject({ stars: 40, id: "hoop" });
     expect(roadStep({ kind: "map", id: "spire" }).stars).toBe(52);
-    expect(roadStep({ kind: "hero", id: "ninja" })).toBeNull(); // Fizz comes with the first win, not from the road
+    expect(roadStep({ kind: "hero", id: "ninja" })).toBeNull(); // Zip comes with the first win, not from the road
   });
 
   it("keeps the bot of every past Daily Duel at its index", () => {
@@ -619,8 +619,8 @@ describe("creatures on the road and in the Daily Duel", () => {
     const V1_INDEXES = "1221213321211030102131030002010033130300";
     const day = (i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
     expect([...V1_INDEXES].map((_, i) => DAILY_HEROES.indexOf(dailyFor(day(i)).botHero)).join("")).toBe(V1_INDEXES);
-    expect(dailyFor("2026-12-01")).toEqual({ day: "2026-12-01", number: 1, map: "warehouse", botHero: "lug", rank: 3, twist: "boomer" });
-    expect(DAILY_HEROES).toEqual(["bonkle", "lug", "fizz", "taper"]);
+    expect(dailyFor("2026-12-01")).toEqual({ day: "2026-12-01", number: 1, map: "warehouse", botHero: "clunk", rank: 3, twist: "boomer" });
+    expect(DAILY_HEROES).toEqual(["dot", "clunk", "zip", "hoop"]);
     for (const id of DAILY_HEROES) expect(ROSTER.map((c) => c.id)).toContain(id);
   });
 });
@@ -628,16 +628,16 @@ describe("creatures on the road and in the Daily Duel", () => {
 // The pace target of DDC 7.4, played through recordMatch. One session is 10 minutes (4 matches). Each day:
 // matches as "W" or "L" with a creature, "D" = a Daily Duel win, "d" = a Daily Duel loss. Each match also has one
 // locker, one pickup knockout and one clean round, so the daily goals move as they do in real play.
-describe("pace of new creatures and cards (DDC 7.4)", () => {
-  it("gives a new creature at 10 minutes and on day 1, 2, 3, 5 and 7, and a new card in each of the first 5 sessions", () => {
+describe("pace of new heroes and cards (DDC 7.4)", () => {
+  it("gives a new hero at 10 minutes and on day 1, 2, 3, 5 and 7, and a new card in each of the first 5 sessions", () => {
     const DAYS = [
-      [["bonkle", "WLWL"], ["lug", "WLWL"], ["bonkle", "WLWL"], ["lug", "WLWL"], ["bonkle", "WLWL"]],
-      [["fizz", "DWLLWL"]],
-      [["taper", "dWLWLL"]],
-      [["bonkle", "DLL"]],
-      [["lug", "DLL"]],
-      [["glint", "dWL"]],
-      [["dottle", "dWL"]],
+      [["dot", "WLWL"], ["clunk", "WLWL"], ["dot", "WLWL"], ["clunk", "WLWL"], ["dot", "WLWL"]],
+      [["zip", "DWLLWL"]],
+      [["hoop", "dWLWLL"]],
+      [["dot", "DLL"]],
+      [["clunk", "DLL"]],
+      [["ray", "dWL"]],
+      [["nova", "dWL"]],
     ];
     let s = createProgress();
     const owned = () => kindled(s);
@@ -676,27 +676,28 @@ describe("pace of new creatures and cards (DDC 7.4)", () => {
     near(stars[0], 10);
     near(stars[1], 45);
     near(stars[7], 130);
-    expect(Object.values(news).flat().sort()).toEqual(["dottle", "fizz", "glint", "poff", "taper", "tuft"]);
-    expect(news["day 1 session 1"]).toEqual(["fizz"]);
+    expect(Object.values(news).flat().sort()).toEqual(["gulp", "hoop", "nap", "nova", "ray", "zip"]);
+    expect(news["day 1 session 1"]).toEqual(["zip"]);
     const days = Object.keys(news).map((k) => Number(k[4]));
     expect(days).toEqual([1, 1, 2, 3, 5, 7]);
     expect(owned()).toHaveLength(8);
     expect(cardsPerSession).toHaveLength(11);
     cardsPerSession.slice(0, 5).forEach((n, i) => expect(n, `new cards in session ${i + 1}`).toBeGreaterThanOrEqual(1));
     expect(new Set(given).size).toBe(given.length);
-    expect(["creature.bonkle", "creature.lug", ...given]).toEqual(s.cards);
+    expect(["creature.dot", "creature.clunk", ...given]).toEqual(s.cards);
   });
 });
 
-describe("lantern cards (DDC 7.7)", () => {
+describe("cards of the Star Book (DDC 7.7)", () => {
   const ids = (kind) => CARDS.filter((c) => c.kind === kind).map((c) => c.id);
   const fresh = (extra) => ({ ...createProgress(), ...extra });
 
-  it("has the cards of the table, each with one rule, a finish and a prop", () => {
+  it("has the cards of the table, each with one rule, a finish and a picture", () => {
     expect(ids("creature")).toEqual(ROSTER.map((c) => `creature.${c.id}`));
     expect(ids("moment")).toEqual([
       "moment.firstWin", "moment.flawless", "moment.wins10", "moment.wins50", "moment.wins100",
       "moment.rank2", "moment.rank3", "moment.rank4", "moment.rank5", "moment.rank6", ...ROSTER.map((c) => `moment.glowup.${c.id}`),
+      "moment.shelf.rocky", "moment.shelf.shiny",
     ]);
     expect(ids("road")).toEqual(["firstSteps", "depot", "capStand", "spire", "freshPaint", "fezNight", "fullBucket", "roadsEnd"].map((id) => `road.${id}`));
     expect(ids("daily")).toEqual(["daily.duels1", "daily.duels7", "daily.duels30", "daily.goals10", "daily.goals50"]);
@@ -708,15 +709,16 @@ describe("lantern cards (DDC 7.7)", () => {
       expect(c.title, c.id).toMatch(/^[A-Z0-9 -]{2,14}$/);
       for (const line of c.hints) expect(line, c.id).toMatch(/^[A-Z0-9 ,]{5,42}$/);
       expect(c.target, c.id).toBeGreaterThanOrEqual(1);
-      if (c.kind === "creature") expect([c.finish, c.prop]).toEqual([null, null]);
-      else expect([FINISHES.includes(c.finish), CARD_PROPS.includes(c.prop)], c.id).toEqual([true, true]);
+      if (c.kind === "creature") expect([c.finish, c.prop, c.look]).toEqual([null, null, null]);
+      else expect([FINISHES.includes(c.finish), CARD_PROPS.includes(c.prop) !== Boolean(c.look)], c.id).toEqual([true, true]); // a prop, or the player's hero with new toys on it
+      for (const id of c.look?.things ?? []) expect(THINGS.map((t) => t.id), c.id).toContain(id);
     }
     expect(cardDef("moment.junk")).toBeNull();
   });
 
   it("keeps the road cards and rank names equal to the road and the bot ranks", () => {
     expect(RANK_NAMES).toEqual(BOT_RANKS);
-    const steps = ROAD.filter((r) => r.kind !== "hero"); // a step that gives a creature gives only the creature card
+    const steps = ROAD.filter((r) => r.kind !== "hero"); // a step that gives a hero gives only the hero card
     expect(ROAD_CARDS.flatMap((r) => r.items)).toEqual(steps.map((r) => `${r.kind}:${r.id}`));
     for (const card of ROAD_CARDS) {
       expect(card.stars, card.id).toBe(Math.max(...card.items.map((key) => steps.find((r) => `${r.kind}:${r.id}` === key).stars)));
@@ -725,17 +727,21 @@ describe("lantern cards (DDC 7.7)", () => {
 
   // [card, a state one short of the rule, a state that meets it]
   const RULES = [
-    ["creature.fizz", { wins: 0 }, { wins: 1 }],
-    ["creature.taper", { stars: 39 }, { stars: 40 }],
-    ["creature.dottle", { stars: 79 }, { stars: 80 }],
-    ["creature.poff", { dailyWins: 2 }, { dailyWins: 3 }],
-    ["creature.glint", { heroWins: { lug: 1, fizz: 9 } }, { heroWins: { lug: 1, fizz: 1, bonkle: 1 } }],
-    ["creature.tuft", { eggs: ["tower.mug"] }, { eggs: ["depot.forklift"] }],
+    ["creature.zip", { wins: 0 }, { wins: 1 }],
+    ["creature.hoop", { stars: 39 }, { stars: 40 }],
+    ["creature.nova", { stars: 79 }, { stars: 80 }],
+    ["creature.gulp", { dailyWins: 2 }, { dailyWins: 3 }],
+    ["creature.ray", { heroWins: { clunk: 1, zip: 9 } }, { heroWins: { clunk: 1, zip: 1, dot: 1 } }],
+    ["creature.nap", { eggs: ["tower.mug"] }, { eggs: ["depot.forklift"] }],
     ["moment.firstWin", { wins: 0 }, { wins: 1 }],
     ["moment.flawless", { flawless: 0 }, { flawless: 1 }],
     ...[10, 50, 100].map((n) => [`moment.wins${n}`, { wins: n - 1 }, { wins: n }]),
     ...[2, 3, 4, 5, 6].map((n) => [`moment.rank${n}`, { bestRank: n - 2 }, { bestRank: n - 1 }]),
     ...ROSTER.map((c) => [`moment.glowup.${c.id}`, { heroWins: { [c.id]: 9 } }, { heroWins: { [c.id]: 10 } }]),
+    ...["rocky", "shiny"].map((kin) => {
+      const [last, ...others] = ROSTER.filter((c) => c.kin === kin && c.earn.kind !== "free").map((c) => `hero:${c.id}`);
+      return [`moment.shelf.${kin}`, { unlocked: others }, { unlocked: [last, ...others] }];
+    }),
     ...ROAD_CARDS.map((r) => [`road.${r.id}`, { stars: r.stars - 1 }, { stars: r.stars }]),
     ...[1, 7, 30].map((n) => [`daily.duels${n}`, { dailyPlays: n - 1 }, { dailyPlays: n }]),
     ...[10, 50].map((n) => [`daily.goals${n}`, { goalsDone: n - 1 }, { goalsDone: n }]),
@@ -744,9 +750,9 @@ describe("lantern cards (DDC 7.7)", () => {
   ];
 
   it("has a rule case for every card", () => {
-    expect([...RULES.map(([id]) => id), "creature.bonkle", "creature.lug"].sort()).toEqual(CARDS.map((c) => c.id).sort());
-    expect(cardsEarned(createProgress())).toEqual(["creature.bonkle", "creature.lug"]);
-    expect(createProgress().cards).toEqual(["creature.bonkle", "creature.lug"]); // owned from the start, so never new
+    expect([...RULES.map(([id]) => id), "creature.dot", "creature.clunk"].sort()).toEqual(CARDS.map((c) => c.id).sort());
+    expect(cardsEarned(createProgress())).toEqual(["creature.dot", "creature.clunk"]);
+    expect(createProgress().cards).toEqual(["creature.dot", "creature.clunk"]); // owned from the start, so never new
   });
 
   it.each(RULES)("earns %s by its rule and not before", (id, short, met) => {
@@ -758,50 +764,49 @@ describe("lantern cards (DDC 7.7)", () => {
   });
 
   it("gives the same cards for the same state, and changes nothing in it", () => {
-    const s = fresh({ wins: 55, stars: 120, bestRank: 4, eggs: ["spire.clock", "spire.cuckoo"], heroWins: { lug: 12 } });
+    const s = fresh({ wins: 55, stars: 120, bestRank: 4, eggs: ["spire.clock", "spire.cuckoo"], heroWins: { clunk: 12 } });
     const before = copy(s);
     expect(cardsEarned(s)).toEqual(cardsEarned(copy(s)));
     expect(s).toEqual(before);
-    const result = win({ daily: true, botHero: "fizz" });
+    const result = win({ daily: true, botHero: "zip" });
     expect(recordMatch(s, result, DAY)).toEqual(recordMatch(s, result, DAY));
     expect(s).toEqual(before);
   });
 
-  it("lets the creature card follow kindled() and nothing else", () => {
-    const states = [{}, { wins: 1 }, { stars: 85 }, { unlocked: ["hero:taper"] }, { dailyWins: 3, eggs: ["depot.chicken"] }];
+  it("lets the hero card follow kindled() and nothing else", () => {
+    const states = [{}, { wins: 1 }, { stars: 85 }, { unlocked: ["hero:hoop"] }, { dailyWins: 3, eggs: ["depot.chicken"] }];
     for (const extra of states) {
       const s = fresh(extra);
       expect(cardsEarned(s).filter((id) => id.startsWith("creature."))).toEqual(kindled(s).map((id) => `creature.${id}`));
     }
   });
 
-  it("gives each card its finish; a creature card turns gold at 10 wins and glows at 50", () => {
+  it("gives each card its finish; a hero card turns gold at 10 wins and glows at 50", () => {
     const of = (finish) => CARDS.filter((c) => c.finish === finish).map((c) => c.id);
-    expect(of("glow")).toEqual(["moment.wins100", "moment.rank6", "daily.duels30"]);
+    expect(of("glow")).toEqual(["moment.wins100", "moment.rank6", "moment.shelf.rocky", "moment.shelf.shiny", "daily.duels30"]);
     expect(of("gold")).toEqual([
       "moment.wins10", "moment.wins50", "moment.rank4", "moment.rank5", ...ROSTER.map((c) => `moment.glowup.${c.id}`),
       "daily.duels7", "daily.goals50", "secret.tower.all", "secret.depot.all", "secret.spire.all",
     ]);
-    const lug = cardDef("creature.lug");
-    const finish = (n, id = "lug") => cardFinish(fresh({ wins: 500, heroWins: { [id]: n } }), lug);
+    const clunk = cardDef("creature.clunk");
+    const finish = (n, id = "clunk") => cardFinish(fresh({ wins: 500, heroWins: { [id]: n } }), clunk);
     expect([0, 9, 10, 49, 50, 400].map((n) => finish(n))).toEqual(["plain", "plain", "gold", "gold", "glow", "glow"]);
-    expect(finish(80, "fizz")).toBe("plain"); // only wins with this creature count
-    expect(cardFinish(fresh({ heroWins: { lug: 80 } }), cardDef("moment.firstWin"))).toBe("plain");
+    expect(finish(80, "zip")).toBe("plain"); // only wins with this hero count
+    expect(cardFinish(fresh({ heroWins: { clunk: 80 } }), cardDef("moment.firstWin"))).toBe("plain");
   });
 
   it("has a full family card (glow) only for a family of two or more", () => {
-    expect(CARDS.some((c) => c.id.startsWith("moment.shelf."))).toBe(new Set(ROSTER.map((c) => c.kin)).size < ROSTER.length);
-    const table = makeCards(ROSTER.map((c) => (c.id === "taper" ? { ...c, kin: "oil" } : c))); // Lug and Taper
+    const table = makeCards(ROSTER.map((c) => ({ ...c, kin: ["clunk", "hoop"].includes(c.id) ? "pair" : c.id })));
     const shelf = table.filter((c) => c.id.startsWith("moment.shelf."));
-    expect(shelf.map((c) => [c.id, c.finish, c.target])).toEqual([["moment.shelf.oil", "glow", 2]]);
-    expect(cardsEarned(fresh({ stars: 39 }), table)).not.toContain("moment.shelf.oil");
-    expect(cardsEarned(fresh({ stars: 40 }), table)).toContain("moment.shelf.oil");
+    expect(shelf.map((c) => [c.id, c.finish, c.target])).toEqual([["moment.shelf.pair", "glow", 2]]);
+    expect(cardsEarned(fresh({ stars: 39 }), table)).not.toContain("moment.shelf.pair");
+    expect(cardsEarned(fresh({ stars: 40 }), table)).toContain("moment.shelf.pair");
   });
 
   it("returns the new cards of a match once, with their date", () => {
     const first = recordMatch(createProgress(), win({ botScore: 0, rounds: [true, true, true] }), DAY);
-    expect(first.summary.cards).toEqual(["creature.fizz", "moment.firstWin", "moment.flawless", "moment.rank2"]);
-    expect(first.state.cards).toEqual(["creature.bonkle", "creature.lug", ...first.summary.cards]);
+    expect(first.summary.cards).toEqual(["creature.zip", "moment.firstWin", "moment.flawless", "moment.rank2"]);
+    expect(first.state.cards).toEqual(["creature.dot", "creature.clunk", ...first.summary.cards]);
     expect(first.state.cardDates).toEqual(Object.fromEntries(first.summary.cards.map((id) => [id, DAY])));
     expect(first.state.newCards).toEqual([]);
     const second = recordMatch(first.state, win({ botScore: 0, rounds: [true, true, true] }), "2026-12-10");
@@ -810,18 +815,18 @@ describe("lantern cards (DDC 7.7)", () => {
     expect(second.state.cardDates["moment.firstWin"]).toBe(DAY);
   });
 
-  it("gives a road card with its last step, and only the creature card for a creature step", () => {
+  it("gives a road card with its last step, and only the hero card for a hero step", () => {
     const at = (stars) => {
       const s = openDay(normalizeProgress({ version: 2, stars, matches: 20, wins: 9, bestRank: 5 }), DAY);
       s.goals.ids = []; // match stars only
       s.cards = cardsEarned(s);
       return recordMatch(s, loss(), DAY).summary;
     };
-    expect(at(3).unlocked.map((u) => u.id)).toContain("beanie");
+    expect(at(3).unlocked.map((u) => u.id)).toContain("moon");
     expect(at(3).cards).toEqual([]); // the mint step is still open
     expect(at(8).cards).toEqual(["road.firstSteps"]);
     expect(at(14).cards).toEqual(["road.depot"]);
-    expect(at(39).cards).toEqual(["creature.taper"]);
+    expect(at(39).cards).toEqual(["creature.hoop"]);
     expect(at(51).cards).toEqual(["road.spire"]);
   });
 
@@ -841,8 +846,8 @@ describe("lantern cards (DDC 7.7)", () => {
     expect(recordMatch(r.state, loss(), DAY).summary.cards).toEqual([]);
   });
 
-  it("holds back the card of a creature that cannot be drawn yet", () => {
-    const s = normalizeProgress({ version: 2, stars: 500, wins: 9, dailyWins: 9, heroWins: { bonkle: 1, lug: 1, fizz: 1, poff: 10 }, eggs: ["depot.chicken"] });
+  it("holds back the card of a hero that cannot be drawn yet", () => {
+    const s = normalizeProgress({ version: 2, stars: 500, wins: 9, dailyWins: 9, heroWins: { dot: 1, clunk: 1, zip: 1, gulp: 10 }, eggs: ["depot.chicken"] });
     const { state } = recordMatch(s, loss(), DAY);
     for (const c of ROSTER) {
       expect(state.cards.includes(`creature.${c.id}`), c.id).toBe(c.ready);
@@ -861,7 +866,7 @@ describe("lantern cards (DDC 7.7)", () => {
     // Not here: flawless, glow-ups, daily duels and goals (version 1 did not count them).
     const ready = (id) => ROSTER.find((c) => c.id === id).ready;
     expect([...s.cards].sort()).toEqual([
-      "creature.bonkle", "creature.lug", "creature.fizz", "creature.taper", ...["tuft", "dottle"].filter(ready).map((id) => `creature.${id}`),
+      "creature.dot", "creature.clunk", "creature.zip", "creature.hoop", ...["nap", "nova"].filter(ready).map((id) => `creature.${id}`), "moment.shelf.rocky",
       "moment.firstWin", "moment.wins10", "moment.wins50", "moment.wins100",
       "moment.rank2", "moment.rank3", "moment.rank4", "moment.rank5", "moment.rank6",
       "road.firstSteps", "road.depot", "road.capStand", "road.spire", "road.freshPaint", "road.fezNight", "road.fullBucket", "road.roadsEnd",
@@ -874,7 +879,7 @@ describe("lantern cards (DDC 7.7)", () => {
 
   it("gives a v1 save ranks only up to its present bot rank", () => {
     expect([...normalizeProgress(copy(V1)).cards].sort()).toEqual([
-      "creature.bonkle", "creature.fizz", "creature.lug", "creature.taper", "moment.firstWin", "moment.rank2", "moment.rank3", "moment.rank4",
+      "creature.clunk", "creature.dot", "creature.hoop", "creature.zip", "moment.firstWin", "moment.rank2", "moment.rank3", "moment.rank4",
       "moment.wins10", "road.capStand", "road.depot", "road.firstSteps", "road.spire", "secret.tower.mug",
     ]);
   });
@@ -884,8 +889,8 @@ describe("lantern cards (DDC 7.7)", () => {
     const hints = (n) => cardHints(fresh({ mapMatches: { warehouse: n, tower: 99 } }), honk);
     expect([0, 4, 5, 14, 15, 90].map((n) => hints(n).length)).toEqual([0, 0, 1, 1, 2, 2]);
     expect(hints(15)).toEqual(["LOOK ON THE GROUND FLOOR", "SHOOT ONE FORKLIFT 3 TIMES IN A ROUND"]);
-    const tuft = cardDef("creature.tuft");
-    expect(cardHints(fresh({ mapMatches: { warehouse: 15 } }), tuft)).toHaveLength(2);
+    const nap = cardDef("creature.nap");
+    expect(cardHints(fresh({ mapMatches: { warehouse: 15 } }), nap)).toHaveLength(2);
     expect(cardHints(createProgress(), cardDef("moment.firstWin"))).toEqual([]);
     for (const c of CARDS.filter((card) => card.kind === "secret")) expect(c.hints, c.id).toHaveLength(c.id.endsWith(".all") ? 0 : 2);
   });
@@ -901,10 +906,9 @@ describe("lantern cards (DDC 7.7)", () => {
   });
 });
 
-// DDC 7.9: the glow-up opens at 10 wins with one creature, the Locker switch puts it on with a 0.6 s trim moment, and it
+// DDC 7.9: the night lights open at 10 wins with one hero, the Locker switch puts it on with a 0.6 s trim moment, and it
 // changes nothing in play.
-describe("glow-up (DDC 7.9)", () => {
-  const DT = 1 / 60;
+describe("night lights (DDC 7.9)", () => {
   let store;
   beforeEach(() => {
     store = new Map();
@@ -941,12 +945,12 @@ describe("glow-up (DDC 7.9)", () => {
     return { s, texts, tap };
   }
 
-  it.each(ROSTER.map((c) => [c.id]))("opens the glow-up of %s at 10 wins with it, not at 9 and not with other wins", (id) => {
+  it.each(ROSTER.map((c) => [c.id]))("opens the night lights of %s at 10 wins with it, not at 9 and not with other wins", (id) => {
     const other = ROSTER.find((c) => c.id !== id).id;
     const at = (wins, more = {}) => ({ ...createProgress(), wins: 99, heroWins: { [other]: 50, [id]: wins }, ...more });
     expect(glowUpOpen(at(9), id)).toBe(false);
     expect(glowUpOpen(at(10), id)).toBe(true);
-    // the same moment as its card (the hook): the glow-up card is earned exactly when the glow-up opens
+    // the same moment as its card (the hook): their card is earned exactly when they open
     for (const n of [9, 10]) expect(cardsEarned(at(n)).includes(glowUpCardId(id)), `${id} ${n}`).toBe(glowUpOpen(at(n), id));
     expect(glowUpOfCard(glowUpCardId(id))).toBe(id);
     expect(glowUpCard(id).rule).toBe(`WIN 10 DUELS WITH ${ROSTER.find((c) => c.id === id).name.toUpperCase()}`);
@@ -960,92 +964,69 @@ describe("glow-up (DDC 7.9)", () => {
     expect(wearsGlowUp(at(9, { glowUps: [id] }), id)).toBe(false);
   });
 
-  it("opens with the 10th win in a match with that creature, with its card", () => {
+  it("opens with the 10th win in a match with that hero, with its card", () => {
     let s = createProgress();
     for (let i = 1; i <= 10; i += 1) {
       const r = recordMatch(s, win(), DAY);
       s = r.state;
-      expect(glowUpOpen(s, "bonkle"), `win ${i}`).toBe(i >= 10);
-      expect(r.summary.cards.includes("moment.glowup.bonkle"), `win ${i}`).toBe(i === 10);
+      expect(glowUpOpen(s, "dot"), `win ${i}`).toBe(i >= 10);
+      expect(r.summary.cards.includes("moment.glowup.dot"), `win ${i}`).toBe(i === 10);
     }
-    expect(glowUpOpen(s, "lug")).toBe(false);
-    expect([glowUpOfCard("moment.wins10"), glowUpOfCard("creature.bonkle"), glowUpOfCard("nope")]).toEqual([null, null, null]);
+    expect(glowUpOpen(s, "clunk")).toBe(false);
+    expect([glowUpOfCard("moment.wins10"), glowUpOfCard("creature.dot"), glowUpOfCard("nope")]).toEqual([null, null, null]);
   });
 
-  it("puts the switch on the bottom line beside PLAY with the touch rules, on every tab and with a pager", () => {
-    const fakes = Array.from({ length: 20 }, (_, i) => ({ id: `fake${i}`, name: `Fake${i}`, kin: "wick", ready: true, earn: { kind: "free" } }));
-    for (const [kind, items] of [["hero", undefined], ["hat", undefined], ["palette", undefined], ["hero", fakes.map((f) => f.id)]]) {
-      const b = buildLockerLayout(kind, 0, items);
-      expect(b.glow).toEqual(b.pager ? { x: 550, y: 320, width: 110, height: 64 } : { x: 388, y: 320, width: 180, height: 64 });
-      const rects = [b.back, b.book, b.play, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect), ...(b.pager ? [b.pager.prev, b.pager.next] : [])];
-      expect(b.glow.y + b.glow.height).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
+  it("puts the switch, or the three buttons of a toy, on the bottom line beside PLAY with the touch rules", () => {
+    for (const kind of ["hero", "thing", "palette", "design"]) {
+      const b = buildLockerLayout(kind);
+      expect(b.items.map((it) => it.id)).toEqual(itemsOf(kind));
+      const line = kind === "thing" ? [b.small, b.big, b.off] : [b.glow];
+      const rects = [b.back, b.book, b.play, ...line, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect)];
       for (const r of rects) {
-        const gap = Math.max(r.x - (b.glow.x + b.glow.width), b.glow.x - (r.x + r.width), r.y - (b.glow.y + b.glow.height), b.glow.y - (r.y + r.height));
-        expect(gap, JSON.stringify(r)).toBeGreaterThanOrEqual(HIT.touchGap);
+        expect(r.x + r.width, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.width - SPACE.insetX);
+        expect(r.y + r.height, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
+        expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(HIT.touch);
+      }
+      for (const [i, r] of rects.entries()) for (const o of rects.slice(i + 1)) {
+        const gap = Math.max(r.x - (o.x + o.width), o.x - (r.x + r.width), r.y - (o.y + o.height), o.y - (r.y + r.height));
+        expect(gap, `${kind} ${JSON.stringify([r, o])}`).toBeGreaterThanOrEqual(HIT.touchGap - 1e-6);
       }
     }
   });
 
   it("shows the lock and the wins before 10 wins; a tap shows the look and the rule and saves nothing", () => {
-    const { s, texts, tap } = locker({ heroWins: { bonkle: 9 } });
-    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "9 / 10 WINS"]));
+    const { s, texts, tap } = locker({ heroWins: { dot: 9 } });
+    expect(texts()).toEqual(expect.arrayContaining(["NIGHT LIGHTS", "9 / 10 WINS"]));
     expect(texts()).not.toContain("OFF");
     tap("glow");
     expect(s.peek).toBe(true);
-    expect(texts()).toEqual(expect.arrayContaining(["BONKLE GLOW-UP", "WIN 10 DUELS WITH BONKLE", "9 / 10 WINS"]));
+    expect(texts()).toEqual(expect.arrayContaining(["DOT AT NIGHT", "WIN 10 DUELS WITH DOT", "9 / 10 WINS"]));
     expect(loadProgress().glowUps).toEqual([]);
     tap("glow");
     expect(s.peek).toBe(false);
-    tap("item:lug");
-    expect([s.peek, loadProgress().equipped.hero]).toEqual([false, "lug"]);
+    tap("item:clunk");
+    expect([s.peek, loadProgress().equipped.hero]).toEqual([false, "clunk"]);
   });
 
-  it.each([["hat"], ["palette"]])("ends the preview of a locked %s on a tap of the locked switch: one look, one rule", (tab) => {
-    const { s, texts, tap } = locker({ heroWins: { bonkle: 7 } });
+  it.each([["palette"], ["design"]])("ends the preview of a locked %s on a tap of the locked switch: one look, one rule", (tab) => {
+    const { s, texts, tap } = locker({ heroWins: { dot: 7 } });
     tap(`tab:${tab}`);
-    const locked = s.box.items.find((it) => it.id !== "default").id;
-    tap(`item:${locked}`);
-    expect(texts().some((t) => /^REACH \d+ STARS$/.test(t))).toBe(true);
+    tap(`item:${s.box.items[1].id}`); // the first one after OWN is locked
+    expect(texts().some((t) => /^(REACH \d+ STARS|BEAT LEVEL \d+)$/.test(t))).toBe(true);
     tap("glow");
     expect([s.preview, s.peek]).toEqual([null, true]);
     const frame = texts();
-    expect(frame.filter((t) => /^(REACH|WIN) \d+ /.test(t))).toEqual(["WIN 10 DUELS WITH BONKLE"]);
-    expect(frame).toContain("BONKLE GLOW-UP");
+    expect(frame.filter((t) => /^(REACH|BEAT|WIN) /.test(t))).toEqual(["WIN 10 DUELS WITH DOT"]);
+    expect(frame).toContain("DOT AT NIGHT");
     expect(frame.filter((t) => t.startsWith("7 / 10"))).toHaveLength(1); // the count shows in the switch only
-    expect(frame.filter((t) => t === "ON")).toHaveLength(1); // the cap or colour in use; a locked switch never says ON
-  });
-
-  it.each([[5, false], [5, true], [20, false], [20, true]])("a second tap %i ticks into a trim (reduceFlashing %s) shows no look the rig did not show, and the light goes on smoothly", (at, reduce) => {
-    const def = CREATURES[0];
-    const rig = buildLantern(def);
-    const m = createMotion(def, { menu: true, reduce });
-    const state = createRigState();
-    for (let i = 0; i < 5; i += 1) m.step(state, DT);
-    m.apply(rig, 1);
-    const looks = [rig.state.glowUp];
-    const muls = [];
-    const tick = () => {
-      m.step(state, DT);
-      m.apply(rig, 1);
-      if (looks.at(-1) !== rig.state.glowUp) looks.push(rig.state.glowUp);
-      muls.push(m.out.mul);
-    };
-    m.trim(true); // the switch to ON
-    for (let i = 0; i < at; i += 1) tick();
-    m.trim(false); // and back to OFF
-    for (let i = 0; i < 60; i += 1) tick();
-    // before the swap the trim aims at OFF and never shows ON; after it the rig goes back once
-    expect(looks).toEqual(at < 15 ? [false] : [false, true, false]);
-    expect(m.trimming).toBe(false);
-    for (let i = 1; i < muls.length; i += 1) expect(Math.abs(muls[i] - muls[i - 1]), `tick ${i}`).toBeLessThanOrEqual(0.06);
-    rig.dispose();
+    expect(frame.filter((t) => t === "ON")).toHaveLength(1); // the colour or design in use; a locked switch never says ON
   });
 
   it("switches it on and off at 10 wins, saved, with a trim moment each time", () => {
-    const { s, texts, tap } = locker({ heroWins: { bonkle: 10 } });
-    expect(texts()).toEqual(expect.arrayContaining(["GLOW-UP", "OFF"]));
+    const { s, texts, tap } = locker({ heroWins: { dot: 10 } });
+    expect(texts()).toEqual(expect.arrayContaining(["NIGHT LIGHTS", "OFF"]));
     tap("glow");
-    expect([loadProgress().glowUps, s.trimTo]).toEqual([["bonkle"], true]);
+    expect([loadProgress().glowUps, s.trimTo]).toEqual([["dot"], true]);
     expect(texts()).toContain("ON");
     expect(s.trimTo).toBe(null); // the frame handed it to the hero layer
     tap("glow");
@@ -1053,12 +1034,12 @@ describe("glow-up (DDC 7.9)", () => {
     expect(texts().join()).not.toMatch(/NOT SAVED|undefined|NaN/);
   });
 
-  it("hands the look and the trim to the hero layer with the actor: the trim once, a previewed creature plain", () => {
-    const { s, texts, tap } = locker({ heroWins: { bonkle: 10 }, glowUps: ["bonkle"] });
+  it("hands the look and the trim to the hero layer with the actor: the trim once, a previewed hero plain", () => {
+    const { s, texts, tap } = locker({ heroWins: { dot: 10 }, glowUps: ["dot"] });
     const entries = [];
     s.renderHeroes = (_game, _rig, list) => entries.push(...list);
     texts();
-    expect(entries.at(-1)).toMatchObject({ slot: "locker-p1", heroId: "bonkle", glowUp: true, trim: undefined });
+    expect(entries.at(-1)).toMatchObject({ slot: "locker-p1", heroId: heroLookId("dot", firstWorld("dot")), glowUp: true, trim: undefined });
     tap("glow"); // OFF
     texts();
     expect(entries.at(-1)).toMatchObject({ glowUp: false, trim: false }); // the next frame starts the trim
@@ -1069,93 +1050,103 @@ describe("glow-up (DDC 7.9)", () => {
     texts();
     expect(entries.filter((e) => e.trim === true)).toHaveLength(1);
     expect(entries.at(-1)).toMatchObject({ glowUp: true, trim: true });
-    tap("item:fizz"); // a creature that is not earned yet: its plain look
+    tap("item:zip"); // a hero that is not earned yet: its plain look
     texts();
-    expect(entries.at(-1)).toMatchObject({ heroId: "fizz", glowUp: false });
+    expect(entries.at(-1).glowUp).toBe(false);
+    expect(entries.at(-1).heroId.split("~")[0]).toBe("zip");
   });
 
-  it("shows BARE as ON on the CAPS tab for an old save that wears `none`", () => {
-    const { s, texts, tap } = locker({ equipped: { ...createProgress().equipped, hat: "none" } });
-    tap("tab:hat");
-    expect(s.page).toBe(0);
-    const frame = texts();
-    expect(frame.filter((t) => t === "ON")).toHaveLength(1);
-    expect(s.box.items.map((it) => it.id)).not.toContain("none");
-  });
-
-  it("hides the switch while another creature is previewed", () => {
-    const { s, texts, tap } = locker({ heroWins: { bonkle: 10 } });
-    tap("item:fizz"); // not earned yet
-    expect(texts()).not.toContain("GLOW-UP");
+  it("hides the switch while another hero is previewed, and on TOYS", () => {
+    const { s, texts, tap } = locker({ heroWins: { dot: 10 } });
+    tap("item:zip"); // not earned yet
+    expect(texts()).not.toContain("NIGHT LIGHTS");
     expect(s.controls.find((c) => c.id === "glow").disabled).toBe(true);
-    tap("tab:hat");
-    expect(texts()).toContain("GLOW-UP");
+    tap("tab:palette");
+    expect(texts()).toContain("NIGHT LIGHTS");
+    tap("tab:thing");
+    expect(texts()).not.toContain("NIGHT LIGHTS");
   });
 
   it("says NOT SAVED ON THIS PHONE when the phone refuses the switch or a pick", () => {
-    const { texts, tap } = locker({ heroWins: { bonkle: 10 }, unlocked: ["hat:beanie"] });
+    const { texts, tap } = locker({ heroWins: { dot: 10 } });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     localStorage.setItem = () => {
       throw new Error("full");
     };
     tap("glow");
     expect(texts()).toContain("NOT SAVED ON THIS PHONE");
-    tap("tab:hat");
-    tap("item:beanie");
+    tap("tab:thing");
+    tap("item:shroom");
     expect(texts()).toContain("NOT SAVED ON THIS PHONE");
     localStorage.setItem = (k, v) => store.set(String(k), String(v));
-    tap("item:default");
+    tap("off");
     expect(texts()).not.toContain("NOT SAVED ON THIS PHONE");
     warn.mockRestore();
   });
 
-  it.each(CREATURES.map((d) => [d.id, d]))("plays the trim moment of %s: 0.6 s, the look swaps at the low light, no flash", (_id, def) => {
-    for (const reduce of [false, true]) {
-      const rig = buildLantern(def);
-      const m = createMotion(def, { menu: true, reduce });
-      const state = createRigState();
-      for (let i = 0; i < 5; i += 1) m.step(state, DT);
-      m.apply(rig, 1);
-      m.trim(true);
-      wearGlowUp({ rig, motion: m }, true); // the Locker's call: the motion owns the look while it trims
-      m.apply(rig, 1);
-      expect(rig.state.glowUp).toBe(false);
-      const ticks = [];
-      for (let i = 0; i < 45; i += 1) {
-        m.step(state, DT);
-        m.apply(rig, 1);
-        ticks.push({ moment: m.out.moment, mul: m.out.mul, white: m.out.white, look: rig.state.glowUp });
-      }
-      const trim = ticks.filter((t) => t.moment === "trim");
-      const swap = ticks.findIndex((t) => t.look);
-      expect(trim).toHaveLength(36); // 0.6 s at 60 ticks a second
-      expect(swap).toBeGreaterThanOrEqual(13);
-      expect(swap).toBeLessThanOrEqual(16);
-      expect(ticks[swap].mul).toBeLessThanOrEqual(reduce ? 0.75 : 0.6); // the look swaps while the light is low
-      expect(Math.min(...ticks.map((t) => t.mul))).toBeGreaterThanOrEqual(0.5); // under half the range: never a flash
-      expect(ticks.every((t) => !t.white && t.mul <= 1)).toBe(true);
-      expect(ticks.slice(swap).every((t) => t.look)).toBe(true);
-      expect(m.trimming).toBe(false);
-      if (reduce) {
-        for (let i = 1; i < ticks.length; i += 1) expect(Math.abs(ticks[i].mul - ticks[i - 1].mul)).toBeLessThanOrEqual(0.05 + 1e-9);
-      }
-      rig.dispose();
-    }
-  });
-
-  it("changes no gameplay number: the same body zone, and the same match result with it on", () => {
-    for (const def of CREATURES) {
-      const rig = buildLantern(def);
-      const { zoneW, zoneH } = rig.stats();
-      rig.setGlowUp(true);
-      expect(rig.stats(), def.id).toMatchObject({ zoneW, zoneH });
-      rig.dispose();
-    }
-    const base = { ...createProgress(), heroWins: { bonkle: 12 } };
+  it("changes no gameplay number: the same match result with them on", () => {
+    const base = { ...createProgress(), heroWins: { dot: 12 } };
     const plain = recordMatch(base, win(), DAY);
-    const glowing = recordMatch({ ...base, glowUps: ["bonkle"] }, win(), DAY);
+    const glowing = recordMatch({ ...base, glowUps: ["dot"] }, win(), DAY);
     expect(glowing.summary).toEqual(plain.summary);
     expect({ ...glowing.state, glowUps: [] }).toEqual(plain.state);
+  });
+});
+
+// The world that a player builds on a hero: hero/dots/world.js has its rules, the save keeps its code.
+describe("the world of a hero", () => {
+  const full = (extra = {}) => normalizeProgress({ version: 2, stars: 240, levels: "3".repeat(100), bestRank: 5, newCards: [], ...extra });
+
+  it("gives Dot a house and a tree at the start, and the other heroes their own bare planet", () => {
+    const s = createProgress();
+    expect(s.worlds).toEqual({});
+    expect(worldOf(s, "dot").things.map((t) => t.id)).toEqual(["house", "tree"]);
+    for (const { id } of ROSTER.slice(1)) expect(worldOf(s, id)).toMatchObject({ colour: "default", design: 0, things: [] });
+  });
+
+  it("round-trips a world through its code, and reads nothing from a code that is none", () => {
+    let world = { ...firstWorld("clunk"), colour: "bone", design: 6 };
+    for (const [i, t] of THINGS.entries()) world = sizeThing(addThing(world, t.id), t.id, (i % 3) + 1);
+    const code = encodeWorld(world);
+    expect(code).toMatch(/^[\w-]{29}$/);
+    expect(decodeWorld(code)).toEqual(world);
+    for (const bad of [null, undefined, "", "A", "AAB", "zA", "Az", "AA###", `${code}AAA`, `AA${code.slice(2, 5).repeat(2)}`]) expect(decodeWorld(bad), String(bad)).toBeNull();
+  });
+
+  it("keeps a world only when all of it is earned and it is not grown too far", () => {
+    const s = createProgress();
+    const bare = firstWorld("clunk");
+    const tree = addThing(bare, "tree");
+    expect(worldOf(dressWorld(s, "clunk", tree), "clunk")).toEqual(tree);
+    expect(dressWorld(s, "clunk", addThing(bare, "rocket"))).toBe(s);
+    expect(dressWorld(s, "clunk", { ...bare, colour: "mint" })).toBe(s);
+    expect(dressWorld(s, "clunk", { ...bare, design: 1 })).toBe(s);
+    const grown = (size, more) => sizeThing(addThing(sizeThing(tree, "tree", 3), "house"), "house", size, more);
+    expect([growsOf(s), growsUsed(grown(1)), growsUsed(grown(2))]).toEqual([2, 2, 3]);
+    expect(dressWorld(s, "clunk", grown(1))).not.toBe(s);
+    expect(dressWorld(s, "clunk", grown(2))).toBe(s);
+  });
+
+  it("lets the toys grow with each bot rank and each champion of the ladder", () => {
+    const s = createProgress();
+    expect(growsOf({ ...s, bestRank: 3 })).toBe(5);
+    expect(growsOf({ ...s, levels: "3".repeat(29) })).toBe(4);
+    expect(growsOf(full())).toBe(2 + 10 + 5);
+    expect(growsOf({ ...full(), levels: "3".repeat(1000) })).toBe(THINGS.length * 2);
+  });
+
+  it("gives the designs with the champions, once, also to a save from before them", () => {
+    const at = (n) => normalizeProgress({ version: 2, levels: "3".repeat(n), newCards: [] }).unlocked.filter((k) => k.startsWith("design:"));
+    expect([0, 9, 10, 20, 49, 50, 100].map((n) => at(n).length)).toEqual([0, 0, 1, 2, 3, 4, 6]);
+    expect(itemsOf("design")).toEqual(DESIGNS.map((_, i) => i));
+    for (const [i, d] of DESIGNS.entries()) expect(isUnlocked(full(), "design", i), d.name).toBe(true);
+  });
+
+  it("drops a broken world from a save and keeps the others", () => {
+    const code = encodeWorld(addThing(firstWorld("clunk"), "shroom"));
+    const s = normalizeProgress({ version: 2, newCards: [], worlds: { lug: code, dot: "??", nobody: code, zip: 4 } });
+    expect(s.worlds).toEqual({ clunk: code });
+    expect(worldOf(s, "dot")).toEqual(firstWorld("dot"));
   });
 });
 
@@ -1165,79 +1156,56 @@ describe("the last Star Road step (T-217)", () => {
     globalThis.localStorage = { setItem: (k, v) => store.set(String(k), String(v)), getItem: (k) => store.get(String(k)) ?? null };
   });
   const last = ROAD.at(-1);
-  const capBox = (rig) => {
-    const box = rig.anchors.cap.children[0].geometry.boundingBox ?? (rig.anchors.cap.children[0].geometry.computeBoundingBox(), rig.anchors.cap.children[0].geometry.boundingBox);
-    return { w: box.max.x - box.min.x, d: box.max.z - box.min.z, h: box.max.y - box.min.y };
-  };
 
-  it("gives a cap at 240 stars that is not BARE and not NO CAP, and the road end card names it", () => {
-    expect(last).toEqual({ stars: 240, kind: "hat", id: "crown" });
-    expect(itemName("hat", last.id)).toBe("CROWN");
-    expect(ROAD_CARDS.find((r) => r.id === "roadsEnd").items).toEqual(["palette:bone", "hat:crown"]);
+  it("gives the UFO at 240 stars, and the road end card names it", () => {
+    expect(last).toEqual({ stars: 240, kind: "thing", id: "ufo" });
+    expect(itemName("thing", last.id)).toBe("UFO");
+    expect(ROAD_CARDS.find((r) => r.id === "roadsEnd").items).toEqual(["palette:bone", "thing:ufo"]);
     const { state, summary } = recordMatch(normalizeProgress({ version: 2, stars: 238, newCards: [] }), win(), DAY);
     expect(summary.unlocked).toContainEqual(last);
-    expect(isUnlocked(state, "hat", "crown")).toBe(true);
-    expect(isUnlocked(normalizeProgress({ version: 2, stars: 250, newCards: [] }), "hat", "crown")).toBe(true); // a later road step reaches an old save
+    expect(isUnlocked(state, "thing", "ufo")).toBe(true);
+    expect(isUnlocked(normalizeProgress({ version: 2, stars: 250, newCards: [] }), "thing", "ufo")).toBe(true); // a later road step reaches an old save
     expect(state.cards).toContain("road.roadsEnd");
   });
 
-  it.each(CREATURES.map((c) => [c.id, c]))("puts the crown on %s inside the cap limit and the phone budget", (_id, def) => {
-    const rig = buildLantern(def);
-    rig.setCap("crown");
-    rig.setGlowUp(true);
-    const { w, d, h } = capBox(rig);
-    expect(rig.state.cap).toBe("crown");
-    expect(Math.max(w, d, h)).toBeLessThanOrEqual(0.3 + 1e-6); // DDC 6.8
-    const s = rig.stats();
-    expect(s.calls).toBeLessThanOrEqual(RIG_RULES.drawCap);
-    expect(s.tris).toBeLessThanOrEqual(RIG_RULES.triCap);
-    rig.setCap("default");
-    expect(rig.anchors.cap.children.length).toBe(0); // BARE has no cap, the crown has one
-    rig.dispose();
-  });
-
-  it("loads an old save that holds hat:none and keeps it on, but lists it nowhere", () => {
-    const old = { ...copy(V1), stars: 250, unlocked: ["palette:bone", "hat:none"], equipped: { hero: "pudd", hat: "none", palette: "bone", map: "tower" } };
+  it("turns the caps of an old save into toys, and drops NO CAP", () => {
+    const old = { ...copy(V1), stars: 0, unlocked: ["palette:bone", "hat:none", "hat:fez", "hat:crown"], equipped: { hero: "pudd", hat: "none", palette: "bone", map: "tower" } };
     for (const raw of [old, { ...old, version: 2, newCards: [] }]) {
       const s = normalizeProgress(raw);
-      expect(s.equipped).toMatchObject({ hat: "none", palette: "bone" });
-      expect(isUnlocked(s, "hat", "none")).toBe(true);
-      expect(itemName("hat", "none")).toBe("NO CAP");
-      const rig = buildLantern(CREATURES[1]);
-      rig.setCap(s.equipped.hat);
-      expect([rig.state.cap, rig.anchors.cap.children.length]).toEqual(["none", 0]);
-      rig.dispose();
+      expect(s.unlocked.filter((k) => !k.startsWith("hero:"))).toEqual(["palette:bone", "thing:rocket", "thing:ufo"]);
+      expect(worldOf(s, "dot")).toMatchObject({ colour: "bone", things: firstWorld("dot").things });
     }
-    expect(normalizeProgress(old).unlocked).toContain("hat:crown"); // a version 1 save at 240 stars gets the crown on load
-    expect(Object.keys(HATS)).not.toContain("none");
-    expect(itemsOf("hat")).toEqual(["default", "bucket", "beanie", "headband", "tophat", "fez", "crown"]);
+    expect(itemsOf("thing")).toEqual(THINGS.map((t) => t.id));
+    expect(itemsOf("palette")).toEqual(Object.keys(COLOURS));
   });
 
-  it("draws the CAPS tab of the Locker for a new save and for an old save that wears no cap", () => {
-    for (const state of [createProgress(), normalizeProgress({ ...copy(V1), stars: 250, unlocked: ["hat:none"], equipped: { hero: "pudd", hat: "none" } })]) {
+  it("draws every tab of the Locker for a new save and for an old one", () => {
+    for (const state of [createProgress(), normalizeProgress({ ...copy(V1), stars: 250, equipped: { hero: "pudd", hat: "crown" } })]) {
       saveProgress(state);
       const s = new LockerScene();
       s.onEnter({ viewWidth: 891, viewHeight: 411 });
-      s.setTab("hat");
-      const out = [];
       const sprite = new Proxy({}, { get: () => () => {} });
       vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
-      const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
-        get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true,
-      });
-      expect(() => s.render(ctx, 1, null)).not.toThrow();
-      expect(out).toContain("CROWN");
-      expect(out).not.toContain("NO CAP");
+      for (const [tab, name] of [["hero", "GULP"], ["thing", "UFO"], ["palette", "GALAXY"], ["design", "ZIGZAG"]]) {
+        s.setTab(tab);
+        const out = [];
+        const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {
+          get: (o, k) => (k === "fillText" ? (t) => out.push(t) : o[k] ?? (() => {})), set: () => true,
+        });
+        expect(() => s.render(ctx, 1, null)).not.toThrow();
+        expect(out).toContain(name);
+        expect(out.join()).not.toMatch(/undefined|NaN/);
+      }
     }
   });
 });
 
 describe("challenge a friend", () => {
-  const duel = { map: "spire", botHero: "fizz", botRank: 3, twist: "flares", score: [3, 1], rounds: [true, false, true, true] };
+  const duel = { map: "spire", botHero: "zip", botRank: 3, twist: "flares", score: [3, 1], rounds: [true, false, true, true] };
 
   it("round-trips a duel through its link and reads it from the page address", () => {
     const code = encodeChallenge(duel);
-    expect(code).toBe("1.spire.fizz.3.flares.31.1011");
+    expect(code).toBe("1.spire.zip.3.flares.31.1011");
     expect(decodeChallenge(code)).toEqual(duel);
     const link = challengeLink(duel, "https://example.test/play/");
     expect(link).toBe(`https://example.test/play/#c=${code}`);
@@ -1245,10 +1213,14 @@ describe("challenge a friend", () => {
     expect(decodeChallenge(encodeChallenge({ ...duel, twist: null }))?.twist).toBe(null);
   });
 
+  it("still opens a link from the time before the Dot family, with the hero in the same place", () => {
+    for (const old of ["1.spire.fizz.3.flares.31.1011", "1.spire.ninja.3.flares.31.1011"]) expect(decodeChallenge(old), old).toEqual(decodeChallenge("1.spire.zip.3.flares.31.1011"));
+  });
+
   it("refuses a link that is not a whole first-to-3 result", () => {
     for (const bad of [
-      "", "2.spire.fizz.3.flares.31.1011", "1.moon.fizz.3.x.31.1011", "1.spire.nobody.3.x.31.1011", "1.spire.fizz.9.x.31.1011",
-      "1.spire.fizz.3.party.31.1011", "1.spire.fizz.3.x.21.101", "1.spire.fizz.3.x.13.1011", "1.spire.fizz.3.x.31.1110", "1.spire.fizz.3.x.33.111000",
+      "", "2.spire.zip.3.flares.31.1011", "1.moon.zip.3.x.31.1011", "1.spire.nobody.3.x.31.1011", "1.spire.zip.9.x.31.1011",
+      "1.spire.zip.3.party.31.1011", "1.spire.zip.3.x.21.101", "1.spire.zip.3.x.13.1011", "1.spire.zip.3.x.31.1110", "1.spire.zip.3.x.33.111000",
     ]) expect(decodeChallenge(bad), bad).toBe(null);
   });
 
@@ -1265,7 +1237,7 @@ describe("challenge a friend", () => {
 
   it("shares no personal data, and the Daily card carries its duel as a link", () => {
     const text = challengeText(duel, "https://example.test/play/#c=x");
-    expect(text.split("\n")).toEqual(["BLIND DUEL · CHALLENGE", "WON 3-1 · SPIRE · VS STALKER FIZZ · FLARE NIGHT", "🟥🟦🟥🟥", "Can you beat it? https://example.test/play/#c=x"]);
+    expect(text.split("\n")).toEqual(["BLIND DUEL · CHALLENGE", "WON 3-1 · SPIRE · VS STALKER ZIP · FLARE NIGHT", "🟥🟦🟥🟥", "Can you beat it? https://example.test/play/#c=x"]);
     const s = recordMatch(openDay(createProgress(), DAY), win({ daily: true }), DAY).state;
     const daily = dailyFor(DAY);
     const card = withDailyLink(shareText(s), daily, s.daily, "https://example.test/play/");
@@ -1309,9 +1281,9 @@ describe("the level ladder", () => {
         expect(r.power, why).toBeLessThanOrEqual(POWER_MAX + 0.7);
         expect(r.hp > FIGHTER.hp, why).toBe(l.kind === "champion");
       }
-      const foes = rivalCreatures(l, "bonkle");
+      const foes = rivalCreatures(l, "dot");
       expect(foes, why).toHaveLength(l.rivals.length);
-      expect(foes, why).not.toContain("bonkle");
+      expect(foes, why).not.toContain("dot");
       expect(placeArms(getMap(l.map), l.arms, l.spots).length, why).toBeGreaterThan(0);
       expect(`${levelNews(l)} ${levelSetup(l)}`, why).not.toMatch(/undefined|NaN|null/);
     }
@@ -1386,7 +1358,7 @@ describe("the level ladder", () => {
   });
 
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {
-    const played = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "bonkle"), score: [3, 1], rounds: [true, false, true, true] };
+    const played = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "dot"), score: [3, 1], rounds: [true, false, true, true] };
     const code = encodeChallenge(played);
     expect(code).toBe(`2.1.24.2.${played.botHeroes.join("-")}.31.1011`);
     const c = challengeFromHash(new URL(challengeLink(played, "https://example.test/play/")).hash);

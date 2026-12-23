@@ -40,14 +40,6 @@ function burst(ctx, b) {
 export const LEVEL_ARMS = {
   // One shot to each side.
   twin: {
-    model(group, { box, barrel, color, metal }) {
-      box(0.1, 0.2, 0.1, metal, 0, -0.12, 0, group);
-      box(0.24, 0.16, 0.14, color, 0, 0, 0, group);
-      for (const s of [-1, 1]) {
-        barrel(0.05, 0.28, metal, s * 0.24, 0, group);
-        barrel(0.08, 0.06, color, s * 0.4, 0, group);
-      }
-    },
     fire(ctx, f, w, muzzle) {
       const ahead = muzzle.x - f.x;
       const volley = new Set(); // one shot is one hit on a fighter, also with two bullets
@@ -59,12 +51,6 @@ export const LEVEL_ARMS = {
 
   // A ball that hops along the floor, over crates, and bursts on a rival or when its fuse ends.
   popper: {
-    model(group, { box, barrel, color, metal }) {
-      box(0.1, 0.22, 0.1, metal, -0.1, -0.11, 0, group);
-      barrel(0.13, 0.3, metal, 0.08, 0, group);
-      barrel(0.13, 0.12, color, 0.28, 0, group, 0.18);
-      box(0.12, 0.12, 0.12, color, -0.1, 0.08, 0, group);
-    },
     fire(ctx, f, w, muzzle) {
       const b = ctx.spawnBullet(f, f.facing * w.speed, POPPER_UP, muzzle.x, muzzle.y);
       b.mesh.scale.set(2, 2, 2);
@@ -93,12 +79,6 @@ export const LEVEL_ARMS = {
 
   // A ray through every crate, to the wall. It shows its shooter for a long time.
   lance: {
-    model(group, { box, barrel, color, metal }) {
-      box(0.1, 0.2, 0.1, metal, -0.16, -0.1, 0, group);
-      box(0.3, 0.12, 0.12, metal, -0.04, 0, 0, group);
-      barrel(0.045, 0.62, color, 0.36, 0, group, 0.015);
-      barrel(0.12, 0.05, color, 0.1, 0, group, 0.06);
-    },
     fire(ctx, f, w, muzzle) {
       const b = ctx.spawnBullet(f, f.facing * w.speed, 0, muzzle.x, muzzle.y);
       b.mesh.scale.x = 11;
@@ -116,12 +96,6 @@ export const LEVEL_ARMS = {
   // A slow light that follows the nearest rival through floors and crates. It cannot see into a locker, and it turns
   // slowly: a jump at the last moment gets past it.
   firefly: {
-    model(group, { box, barrel, color, metal }) {
-      box(0.1, 0.2, 0.1, metal, -0.1, -0.1, 0, group);
-      barrel(0.12, 0.24, metal, 0.1, 0, group, 0.08);
-      for (const y of [-0.12, 0.12]) box(0.16, 0.1, 0.04, color, 0.02, y, 0.06, group);
-      box(0.14, 0.14, 0.14, color, 0.28, 0, 0, group);
-    },
     fire(ctx, f, w, muzzle) {
       const b = ctx.spawnBullet(f, f.facing * w.speed, 0, muzzle.x, muzzle.y);
       b.mesh.scale.set(1.6, 1.6, 1.6);

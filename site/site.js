@@ -1,7 +1,7 @@
-import { CREATURES } from "../src/hero/lantern/creatures.js";
-import { KIN } from "../src/theme/tokens.js";
+import { FAMILY } from "../src/hero/dots/family/index.js";
+import { TINTS } from "../src/theme/tokens.js";
 
-// Landing page: the creature windows, the map lights, the clip and the dark tower (tower.js, loaded after first paint).
+// Landing page: the hero windows, the four worlds, the map lights, the clip and the dark tower (tower.js, loaded after first paint).
 const $ = (id) => document.getElementById(id);
 const media = import.meta.glob("./media/*.webp", { eager: true, query: "?url", import: "default" });
 const url = (name) => media[`./media/${name}.webp`];
@@ -12,16 +12,16 @@ const picture = (name, w, h, alt = "") => {
   return img;
 };
 
-// ---------- creatures ----------
-for (const c of CREATURES) {
+// ---------- heroes ----------
+for (const c of FAMILY) {
   const li = document.createElement("li");
   const frame = document.createElement("div");
   frame.className = "window";
-  frame.style.setProperty("--kin", KIN[c.kin]);
+  frame.style.setProperty("--tint", TINTS[c.id]);
   frame.append(picture(`${c.id}-idle`, 480, 640), picture(`${c.id}-win`, 480, 640));
   const name = document.createElement("h3");
   name.textContent = c.name;
-  // the bio lines read "LIKES: still air", "HIDES FROM: ...", "HABIT: ..."
+  // the bio lines read "LIKES: leftovers", "HIDES FROM: ...", "HABIT: ..."
   const [likes, hides] = c.bio.map((line) => line.split(": ")[1]);
   const bio = document.createElement("p");
   bio.append(`Likes ${likes}.`, document.createElement("br"), `Hides from ${hides}.`);
@@ -31,6 +31,9 @@ for (const c of CREATURES) {
   small.loading = "eager"; // the same files as the windows above
   $("lineup").append(small);
 }
+
+// ---------- one planet, four worlds ----------
+for (const [name, alt] of [["town", "Dot with a house and a tree"], ["farm", "Dot in mint with a windmill, a tree and mushrooms"], ["lava", "Dot in lava red with stripes, a volcano and a rocket"], ["night", "Dot in purple with stars, a moon, a lighthouse and lit windows"]]) $("worlds").append(picture(`world-${name}`, 480, 640, alt));
 
 // ---------- maps ----------
 for (const view of document.querySelectorAll(".view")) {

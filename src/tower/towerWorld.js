@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { COLORS, designBoxTransform } from "../theme/tokens.js";
-import { ARENA_COLORS, FIGHTER, markedWeapons } from "./towerData.js";
+import { FIGHTER, markedWeapons } from "./towerData.js";
 import { getMap, placeArms } from "./towerMaps.js";
 import { botParams, powerParams } from "./botRanks.js";
 import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
@@ -12,6 +12,8 @@ import { LEVEL_ARMS } from "./levelArms.js";
 import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
 import { createFighterView } from "./fighterView.js";
+import { armModel } from "../hero/dots/armModel.js";
+import { letGo } from "../hero/dots/load.js";
 import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, landing, stepMove, surfacesOf } from "./movement.js";
 import { EV } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
@@ -106,13 +108,6 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     parent.add(mesh);
     return mesh;
   }
-  function barrel(radius, length, material, x, y, parent, radiusEnd = radius) {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusEnd, radius, length, 14), material);
-    mesh.rotation.z = -Math.PI / 2; // lie along +x
-    mesh.position.set(x, y, 0);
-    parent.add(mesh);
-    return mesh;
-  }
 
   // ---------- arena ----------
   const floorMat = (level) => sharedToon(theme.floorColor(level));
@@ -162,43 +157,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const shotCrates = crateBoxes.map((c) => ({ ...c, y1: c.y1 + 0.09, top: c.y1 }));
 
   // ---------- weapons ----------
-  function buildWeapon(id) {
-    const group = new THREE.Group();
-    const color = sharedToon(WEAPONS[id].color);
-    const metal = sharedToon(ARENA_COLORS.gunMetal);
-    if (id === "wide") {
-      box(0.2, 0.22, 0.12, color, -0.1, -0.03, 0, group);
-      barrel(0.065, 0.46, metal, 0.2, 0.07, group);
-      barrel(0.065, 0.46, metal, 0.2, -0.07, group);
-      box(0.06, 0.3, 0.16, color, 0.3, 0, 0, group);
-    } else if (id === "quiet") {
-      box(0.1, 0.2, 0.1, metal, -0.1, -0.1, 0, group);
-      box(0.28, 0.1, 0.1, color, 0, 0, 0, group);
-      barrel(0.03, 0.26, metal, 0.26, 0, group);
-      barrel(0.075, 0.3, color, 0.52, 0, group);
-    } else if (id === "flare") {
-      box(0.1, 0.22, 0.1, metal, -0.06, -0.11, 0, group);
-      barrel(0.1, 0.28, color, 0.08, 0, group);
-      barrel(0.1, 0.12, sharedToon("#ff7a2f"), 0.27, 0, group, 0.16);
-    } else if (id === "trap") {
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 20), color);
-      disc.rotation.x = Math.PI / 2;
-      group.add(disc);
-      for (let i = 0; i < 8; i += 1) {
-        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.13, 6), metal);
-        const a = (i / 8) * Math.PI * 2;
-        tooth.position.set(Math.cos(a) * 0.28, Math.sin(a) * 0.28, 0);
-        tooth.rotation.z = a - Math.PI / 2;
-        group.add(tooth);
-      }
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), sharedToon(COLORS.impact));
-      dot.position.z = 0.05;
-      group.add(dot);
-    } else if (ARMS[id]) {
-      ARMS[id].model(group, { box, barrel, toon: sharedToon, color, metal });
-    }
-    return group;
-  }
+  const buildWeapon = (id) => armModel(id, sharedToon);
   const pickups = PICKUPS.map((p) => {
     const group = new THREE.Group();
     group.position.set(p.x, p.y, 0.25);
@@ -236,7 +195,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       prevX: spawn.x, prevY: spawn.y, drawX: spawn.x, drawY: spawn.y,
     };
     // The player's creature wears its glow-up when the switch is on (options.glowUp, DDC 7.9); the bot always plays plain.
-    f.view = createFighterView(scene, def, buildWeapon, { reduceFlashing: options.reduceFlashing, glowUp: team === 0 && Boolean(options.glowUp) });
+    f.view = createFighterView(scene, def, { reduceFlashing: options.reduceFlashing, glowUp: team === 0 && Boolean(options.glowUp) });
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     return f;
   }
@@ -1112,12 +1071,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   function dispose() {
     for (const f of fighters) f.view.dispose();
-    // Resources that the menu uses too stay (DDC 3.1).
     const free = (resource) => resource?.userData.shared || resource?.dispose();
     scene.traverse((node) => {
       free(node.geometry);
       free(node.material);
     });
+    letGo("small"); // the baked shapes stay for the next match, without this renderer
     for (const value of cache.values()) value.dispose();
     renderer.dispose();
     renderer.forceContextLoss();

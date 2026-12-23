@@ -393,7 +393,7 @@ export function playSfxClock(ctx, dest) {
   noise(ctx, dest, { t, dur: 0.02, gain: 0.15, from: 3000 });
 }
 
-// Creature voices (DDC 6, names in creatures.js `sounds`): short, and all at one peak gain, so a creature is never easier
+// Hero voices (DDC 6, names in dots/family `sounds`): short, and all at one peak gain, so a creature is never easier
 // to hear than another. The layers of a preset sound together and their gains add up to VOICE_PEAK. `boost` gives back
 // what the filter of a noise takes away, or what a short or soft tone lacks, so the loudest 50 ms of every voice lie
 // inside 3 dB (harness/evidence/T-210). `wait` (s) lets a voice start after another sound.

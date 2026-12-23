@@ -1,14 +1,16 @@
 // Display names of the things on the Star Road and in the Locker.
-import { HATS, PALETTES } from "../hero/cosmetics.js";
+import { COLOURS, DESIGNS } from "../hero/dots/world.js";
+import { THINGS } from "../hero/dots/things.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { getMap } from "../tower/towerMaps.js";
 
-export const KIND_NAMES = Object.freeze({ hero: "HERO", map: "MAP", hat: "CAP", palette: "COLOUR" });
+export const KIND_NAMES = Object.freeze({ hero: "HERO", map: "MAP", thing: "TOY", palette: "COLOUR", design: "DESIGN" });
 
 export function itemName(kind, id) {
   if (kind === "hero") return (ROSTER.find((c) => c.id === creatureId(id))?.name ?? id).toUpperCase();
   if (kind === "map") return getMap(id).name;
-  if (kind === "hat") return id === "default" ? "BARE" : (HATS[id]?.name ?? id).toUpperCase();
-  if (kind === "palette") return id === "default" ? "OWN" : (PALETTES[id]?.name ?? id).toUpperCase();
+  if (kind === "thing") return THINGS.find((t) => t.id === id)?.name ?? String(id).toUpperCase();
+  if (kind === "palette") return COLOURS[id]?.name ?? String(id).toUpperCase();
+  if (kind === "design") return DESIGNS[id]?.name ?? String(id).toUpperCase();
   return String(id).toUpperCase();
 }

@@ -2,12 +2,13 @@
 // creature in its win pose with its name; the detail side has the bio or the rule. What a card is and when it is earned
 // comes from src/hero/lantern/cards.js. The pictures are stills from the hero layer, kept in one small cache.
 import { cardFinish, cardHints, cardProgress } from "../hero/lantern/cards.js";
-import { buildLantern } from "../hero/lantern/buildLantern.js";
+import { EMPTY_WORLD, addThing, sizeThing } from "../hero/dots/world.js";
 import { glowUpOfCard, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { RULES } from "../hero/lantern/rules.js";
-import { ROSTER, kindled } from "../hero/roster.js";
-import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId } from "../scenes/versus/versusHeroLayer.js";
-import { CARD_COLORS, COLORS, KIN, TYPE, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { kindled } from "../hero/roster.js";
+import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId, lookOf } from "../scenes/versus/versusHeroLayer.js";
+import { CARD_COLORS, COLORS, TINTS, TYPE, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { buildProp } from "./cardProps.js";
 import { bar, label, rect } from "./uiKit.js";
 
 export const GRID_CARD_W = 88; // 88 x 117 in the Lantern Book
@@ -32,132 +33,13 @@ export function cardPath(ctx, r, inset = 0) {
 export const isCardLit = (state, card) =>
   card.ready && (state.cards.includes(card.id) || (card.kind === "creature" && kindled(state).includes(card.creature)));
 
-// ---------- props (D-19) ----------
-// One small thing per id in CARD_PROPS, in the part format of creatures.js: it gets the same toon look and outline.
-// Feet at 0, about one unit wide. Only token colours.
-const PROP_COLORS = {
-  brass: CARD_COLORS.frame, gold: CARD_COLORS.edge, steel: COLORS.structure, dark: COLORS.dim, pale: COLORS.text,
-  amber: KIN.wick, peach: KIN.oil, rose: KIN.paper, lemon: KIN.filament, light: KIN.filament,
-};
-const Q = Math.PI / 2;
-const part = (prim, d, p, c, r, sc) => ({ role: "body", prim, d, p, c, r, sc });
-const wheels = (xs, z) => xs.map((x) => part("cyl", [0.15, 0.15, 0.12, 14], [x, 0.15, z], "dark", [Q, 0, 0]));
-
-export const PROPS = Object.freeze({
-  cup: [ // a trophy cup that holds light
-    part("cyl", [0.26, 0.32, 0.14, 18], [0, 0.07, 0], "brass"),
-    part("cyl", [0.07, 0.12, 0.3, 12], [0, 0.28, 0], "brass"),
-    part("cyl", [0.42, 0.17, 0.52, 20], [0, 0.68, 0], "gold"),
-    part("torus", [0.17, 0.045, 6, 16], [-0.43, 0.72, 0], "brass"),
-    part("torus", [0.17, 0.045, 6, 16], [0.43, 0.72, 0], "brass"),
-    part("sphere", [0.36], [0, 0.96, 0], "light", undefined, [1, 0.72, 1]),
-  ],
-  lamp: [ // a desk lamp that is on
-    part("cyl", [0.28, 0.32, 0.1, 18], [0, 0.05, 0], "steel"),
-    part("cyl", [0.045, 0.045, 0.72, 8], [0, 0.42, 0], "steel"),
-    part("sphere", [0.2], [0, 0.74, 0], "light"),
-    part("cyl", [0.2, 0.46, 0.4, 20], [0, 0.98, 0], "brass"),
-  ],
-  cap: [
-    part("cyl", [0.54, 0.54, 0.07, 22], [0, 0.04, 0], "peach"),
-    part("cyl", [0.31, 0.35, 0.56, 20], [0, 0.34, 0], "peach"),
-    part("cyl", [0.365, 0.37, 0.13, 20], [0, 0.15, 0], "dark"),
-  ],
-  paint: [ // an open bucket with a run of paint
-    part("cyl", [0.4, 0.34, 0.66, 20], [0, 0.33, 0], "steel"),
-    part("cyl", [0.43, 0.43, 0.08, 20], [0, 0.66, 0], "pale"),
-    part("sphere", [0.38], [0, 0.69, 0], "rose", undefined, [1, 0.28, 1]),
-    part("capsule", [0.07, 0.26], [0.04, 0.52, 0.4], "rose"),
-    part("capsule", [0.06, 0.1], [0.2, 0.6, 0.37], "rose"),
-    part("torus", [0.4, 0.025, 6, 20, Math.PI], [0, 0.68, 0], "dark"),
-  ],
-  crate: [
-    part("box", [0.72, 0.74, 0.72], [0, 0.4, 0], "peach"),
-    ...[0.08, 0.72].map((y) => part("box", [0.82, 0.14, 0.82], [0, y, 0], "brass")),
-    part("box", [0.1, 0.72, 0.04], [0, 0.4, 0.37], "brass", [0, 0, 0.84]),
-  ],
-  bell: [
-    part("torus", [0.11, 0.04, 6, 16], [0, 1.02, 0], "steel"),
-    part("sphere", [0.27], [0, 0.72, 0], "gold"),
-    part("cyl", [0.27, 0.42, 0.48, 20], [0, 0.48, 0], "gold"),
-    part("cyl", [0.5, 0.5, 0.09, 22], [0, 0.23, 0], "brass"),
-    part("sphere", [0.11], [0, 0.12, 0], "dark"),
-  ],
-  mug: [
-    part("cyl", [0.36, 0.33, 0.72, 20], [-0.08, 0.36, 0], "pale"),
-    part("cyl", [0.37, 0.37, 0.1, 20], [-0.08, 0.4, 0], "peach"),
-    part("torus", [0.19, 0.055, 6, 16], [0.34, 0.38, 0], "pale"),
-  ],
-  chair: [ // an office chair on wheels
-    ...[0, Math.PI / 3, (2 * Math.PI) / 3].map((a) => part("box", [0.74, 0.06, 0.09], [0, 0.12, 0], "dark", [0, a, 0])),
-    ...[-0.34, 0, 0.34].map((x) => part("sphere", [0.07], [x, 0.06, x ? 0 : 0.32], "dark")),
-    part("cyl", [0.05, 0.05, 0.34, 8], [0, 0.3, 0], "steel"),
-    part("rbox", [0.68, 0.15, 0.6, 0.06], [0, 0.5, 0], "peach"),
-    part("box", [0.08, 0.34, 0.08], [-0.34, 0.68, 0], "steel"),
-    part("rbox", [0.14, 0.58, 0.56, 0.06], [-0.36, 0.96, 0], "peach", [0, 0, 0.12]),
-  ],
-  forklift: [
-    part("rbox", [0.62, 0.36, 0.5, 0.06], [-0.16, 0.36, 0], "amber"),
-    part("box", [0.2, 0.2, 0.46], [-0.36, 0.6, 0], "amber"),
-    ...[-0.42, 0.1].map((x) => part("box", [0.05, 0.56, 0.05], [x, 0.8, 0.2], "dark")),
-    part("box", [0.62, 0.06, 0.5], [-0.16, 1.08, 0], "dark"),
-    part("box", [0.08, 1.02, 0.4], [0.24, 0.58, 0], "steel"),
-    part("box", [0.3, 0.06, 0.4], [0.42, 0.2, 0], "steel"),
-    ...wheels([-0.36, 0.06], 0.24),
-  ],
-  chicken: [ // a rubber chicken that stands up straight
-    ...[-0.1, 0.1].map((x) => part("cyl", [0.03, 0.03, 0.26, 6], [x, 0.14, 0], "amber")),
-    ...[-0.07, 0.13].map((x) => part("box", [0.17, 0.05, 0.12], [x, 0.03, 0.03], "amber")),
-    part("sphere", [0.31], [0, 0.46, 0], "lemon", undefined, [1, 0.95, 0.85]),
-    part("cyl", [0.11, 0.18, 0.4, 12], [0.06, 0.82, 0], "lemon", [0, 0, -0.1]),
-    part("sphere", [0.17], [0.09, 1.04, 0], "lemon"),
-    part("cone", [0.075, 0.22, 10], [0.33, 1.02, 0], "amber", [0, 0, -Q]),
-    ...[[0, 1.2], [0.1, 1.24], [0.19, 1.19]].map(([x, y]) => part("sphere", [0.065], [x, y, 0], "rose")),
-    part("sphere", [0.035], [0.16, 1.09, 0.15], "dark"),
-    part("cone", [0.13, 0.3, 10], [-0.34, 0.58, 0], "lemon", [0, 0, 0.9]),
-  ],
-  cuckoo: [ // a clock house with its bird out
-    part("box", [0.66, 0.62, 0.36], [0, 0.46, 0], "peach"),
-    ...[-1, 1].map((s) => part("box", [0.58, 0.1, 0.48], [s * 0.2, 0.9, 0], "brass", [0, 0, s * -0.7])),
-    part("cyl", [0.2, 0.2, 0.06, 20], [0, 0.4, 0.2], "pale", [Q, 0, 0]),
-    part("box", [0.03, 0.15, 0.03], [0, 0.46, 0.25], "dark"),
-    part("box", [0.11, 0.03, 0.03], [0.05, 0.4, 0.25], "dark"),
-    part("sphere", [0.12], [0.02, 0.8, 0.32], "lemon"),
-    part("cone", [0.045, 0.12, 8], [0.17, 0.8, 0.34], "amber", [0, 0, -Q]),
-    ...[-0.14, 0.14].map((x) => part("capsule", [0.05, 0.1], [x, 0.11, 0.1], "brass")),
-  ],
-  clock: [ // a round clock whose hands hang down
-    part("cyl", [0.5, 0.5, 0.16, 26], [0, 0.6, 0], "pale", [Q, 0, 0]),
-    part("torus", [0.5, 0.06, 8, 28], [0, 0.6, 0.02], "brass"),
-    part("box", [0.05, 0.32, 0.04], [0.06, 0.46, 0.12], "dark", [0, 0, 0.35]),
-    part("box", [0.05, 0.24, 0.04], [-0.06, 0.5, 0.12], "dark", [0, 0, -0.5]),
-    part("sphere", [0.05], [0, 0.6, 0.12], "dark"),
-    ...[[0, 1], [0.4, 0.6], [0, 0.2], [-0.4, 0.6]].map(([x, y]) => part("box", [0.05, 0.05, 0.03], [x, y, 0.1], "steel")),
-    ...[-0.28, 0.28].map((x) => part("capsule", [0.06, 0.12], [x, 0.12, 0], "brass", [0, 0, x])),
-  ],
-});
-
-const propDefs = new Map(Object.entries(PROPS).map(([id, parts]) => [id, {
-  id: `prop-${id}`, colors: PROP_COLORS, groups: { body: { hull: true } }, parts: parts.map((p, i) => ({ id: String(i), ...p })),
-}]));
-
-// The prop in the light or in the dark, as `heroLayer.snapshot` shows a creature in its "win" and "unlit" poses. The
-// outline is neutral: the red one belongs to the player's creature.
-export function buildProp(id, lit) {
-  const rig = buildLantern(propDefs.get(id));
-  rig.materials.hull.color.set(lit ? COLORS.muted : COLORS.dim);
-  if (lit) rig.materials.body.emissiveIntensity = 0.1;
-  else for (const m of rig.materials.owned) if (m !== rig.materials.hull) m.color.set(COLORS.dim).multiplyScalar(0.25);
-  return rig;
-}
-
 // ---------- stills ----------
-const STILL_UNITS = { creature: STILL_BOX.w, prop: 3.9, h: STILL_BOX.h }; // what a still shows
+const STILL_UNITS = { creature: STILL_BOX.w, prop: 4.8, h: STILL_BOX.h }; // what a still shows
 // The room a picture needs, in units: the win of every creature, live or still, then stays inside the gold edge, under the
 // arch too (tests/menuLayout.test.js measures it).
-const ROOM = { creature: { w: 1.8, h: 3 }, prop: { w: 2.8, h: 3.1 } };
-const PROP_AT = [1.25, 0.1, -1.2]; // beside and behind the creature, so a little higher
-const PROP_SHIFT = 0.53; // the middle of creature and prop together
+const ROOM = { creature: { w: 2.5, h: 3 }, prop: { w: 3.6, h: 3.1 } };
+const PROP_AT = [1.6, 0.1, -1.2]; // beside and behind the creature, so a little higher
+const PROP_SHIFT = 0.62; // the middle of creature and prop together
 
 export class StillCache {
   constructor({ count = 24, bytes = 24 * 1024 * 1024 } = {}) {
@@ -210,15 +92,15 @@ export const cardStills = new StillCache();
 function snapshot(look, prop, lit, w, h, glowUp) {
   const def = getHeroDef(look);
   const pose = lit ? "win" : "unlit";
-  if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, pose, w, h, { glowUp });
+  if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, pose, w, h, { glowUp, rim: COLORS.text });
+  if (!heroLayer.isBuilt("prop", () => buildProp(prop, true, 1).root)) return null;
   // The hero layer draws its whole scene, so a prop that stands in it for this call is in the picture too. It stands
   // above the top edge of the live view (y is up from 0), so the live picture does not show it.
-  const rig = buildProp(prop, lit);
+  const rig = buildProp(prop, lit, (RULES.rimPx * Math.max(1, heroLayer.size.dpr) * STILL_UNITS.h) / h);
   rig.root.position.set(...PROP_AT);
-  rig.setRimPx(RULES.rimPx * Math.max(1, heroLayer.size.dpr), h / STILL_UNITS.h);
   heroLayer.scene.add(rig.root);
   try {
-    return heroLayer.snapshot(def, pose, w, h, { glowUp });
+    return heroLayer.snapshot(def, pose, w, h, { glowUp, rim: COLORS.text });
   } finally {
     rig.dispose();
   }
@@ -253,15 +135,13 @@ function wrap(ctx, r, width) {
   return lines.map((words) => ({ ...r, text: words.join(" ") }));
 }
 
-const kinOf = (card) => ROSTER.find((c) => c.id === card.creature).kin;
-const familyOf = (card) => kinOf(card).toUpperCase();
+const kindOf = (card) => getHeroDef(card.creature).kind; // "PLANET", "COMET"
 const isMet = (state, card, lit) => !lit && card.kind === "creature" && state.met.includes(card.creature);
-const tintOf = (card) => KIN[kinOf(card)];
+const tintOf = (card) => TINTS[card.creature];
 
 // The rows on the base plate, top to bottom. `bar` marks the row that draws the progress bar.
 const GROUP_GAP = 6;
-// family: false leaves the FAMILY word off the front (a book shelf that names the family already).
-function cardRows(ctx, card, state, { width, detail = false, lit = isCardLit(state, card), family = true }) {
+function cardRows(ctx, card, state, { width, detail = false, lit = isCardLit(state, card) }) {
   if (width < FACE_W) return [];
   const inner = width - 18; // clear of the gold edge
   const title = row(card.title, width >= BIG_W ? TYPE.t1 : TYPE.t2, lit ? COLORS.text : COLORS.muted, { display: true });
@@ -272,13 +152,13 @@ function cardRows(ctx, card, state, { width, detail = false, lit = isCardLit(sta
   if (!detail) {
     const rows = wrap(ctx, title, inner);
     if (creature && met) rows.push(small("MET", tintOf(card)));
-    else if (creature && family) rows.push(small(familyOf(card)));
+    else if (creature) rows.push(small(kindOf(card)));
     return rows;
   }
 
   // The detail side: groups of rows with a gap between them.
   const head = wrap(ctx, title, inner);
-  if (creature) head.push(small(`${familyOf(card)} FAMILY`));
+  if (creature) head.push(small(kindOf(card)));
   if (met) head.push(small("MET", tintOf(card)));
   const groups = [head];
   if (!lit) {
@@ -325,10 +205,9 @@ function cardBox(card, r, rows, { detail, lit }) {
 // whose GLOW edge moves. live: a rig from `cardRig` is drawn over the glass, so the still is left out.
 // lit: for the moment a card lights up; the default is what the save says. dim: 0..1, the alpha of the picture only; the
 // text keeps its contrast. picture: false draws the glass empty (a scene that makes its stills over several frames).
-// family: false leaves the FAMILY word off the front.
-export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live = false, lit = isCardLit(state, card), nowMs = 0, reduceFlashing = false, dim = 1, picture = true, family = true }) {
+export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live = false, lit = isCardLit(state, card), nowMs = 0, reduceFlashing = false, dim = 1, picture = true }) {
   const detail = turn >= 0.5;
-  const rows = cardRows(ctx, card, state, { width: r.width, detail, lit, family });
+  const rows = cardRows(ctx, card, state, { width: r.width, detail, lit });
   const counted = !detail && !lit && card.target > 1 && rows.length > 0;
   const box = cardBox(card, r, rows, { detail, lit });
   const cx = r.x + r.width / 2;
@@ -397,11 +276,15 @@ export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live
   ctx.restore();
 }
 
-// The still a card shows in its box: what it shows, its size, and its cache key. A glow-up card shows its creature in
-// the glow-up look (DDC 7.9). A card without a creature shows the player's own, in the look the player wears.
+// The hero in use with the toys and the colour a road card gives.
+const giftLook = (state, { things, colour }) =>
+  heroLookId(state.equipped.hero, things.reduce((world, id) => sizeThing(addThing(world, id), id, 2), { ...EMPTY_WORLD, colour }));
+
+// The still a card shows in its box: what it shows, its size, and its cache key. A card "AT NIGHT" shows its hero with
+// its night lights on (DDC 7.9). A card without a hero shows the player's own, in its world.
 function stillOf(card, state, box, lit, px) {
-  const { hero, hat, palette } = state.equipped;
-  const look = card.creature ?? heroLookId(hero, hat, palette);
+  const { hero } = state.equipped;
+  const look = card.look ? giftLook(state, card.look) : lookOf(state, card.creature ?? hero);
   const glowUp = card.creature ? glowUpOfCard(card.id) !== null : wearsGlowUp(state, hero);
   const w = (card.prop ? STILL_UNITS.prop : STILL_UNITS.creature) * box.unit;
   const h = STILL_UNITS.h * box.unit;
@@ -412,9 +295,9 @@ function stillOf(card, state, box, lit, px) {
 
 // The cache key of the still that `drawCard` with these options draws: one key for the card and for a scene that counts
 // the stills it makes in a frame (the Lantern Book).
-export function stillKey(ctx, card, state, r, { px, turn = 0, lit = isCardLit(state, card), family = true }) {
+export function stillKey(ctx, card, state, r, { px, turn = 0, lit = isCardLit(state, card) }) {
   const detail = turn >= 0.5;
-  const rows = cardRows(ctx, card, state, { width: r.width, detail, lit, family });
+  const rows = cardRows(ctx, card, state, { width: r.width, detail, lit });
   return stillOf(card, state, cardBox(card, r, rows, { detail, lit }), lit, px).key;
 }
 
@@ -458,5 +341,5 @@ export function cardRig(ctx, card, state, r) {
   if (card.kind !== "creature" || !card.ready || !isCardLit(state, card)) return null;
   const rows = cardRows(ctx, card, state, { width: r.width, detail: true, lit: true });
   const box = cardBox(card, r, rows, { detail: true, lit: true });
-  return { heroId: card.creature, x: r.x + r.width / 2, feetY: box.floor - 0.1 * box.unit, rig: HERO_RIG_HEIGHT_UNITS * box.unit };
+  return { heroId: lookOf(state, card.creature), x: r.x + r.width / 2, feetY: box.floor - 0.1 * box.unit, rig: HERO_RIG_HEIGHT_UNITS * box.unit };
 }
