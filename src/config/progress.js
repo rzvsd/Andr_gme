@@ -85,7 +85,10 @@ const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
 // The order is part of the daily seed: never reorder. A longer list also changes the pick of past dates.
 export const DAILY_HEROES = Object.freeze(["dot", "clunk", "zip", "hoop"]);
 // A new player has the cards of the free creatures from the start: they are never shown as new.
-const FREE_CARDS = Object.freeze(CARDS.filter((c) => c.kind === "creature" && FREE.hero.includes(c.creature)).map((c) => c.id));
+export const FREE_CARDS = Object.freeze(CARDS.filter((c) => c.kind === "creature" && FREE.hero.includes(c.creature)).map((c) => c.id));
+// The marks (config/marks.js) read `seen`. Maps ("map:") and cards ("card:") are in it from version 1 of the list: a
+// save from before gets what it holds of them added once (normalizeProgress), so nothing old lights up as new.
+export const SEEN_VERSION = 1;
 const DAILY_EPOCH = Date.UTC(2026, 11, 1); // Daily #1 is 2026-12-01
 
 // ---------- dates and seeds ----------
@@ -141,7 +144,8 @@ export function createProgress() {
     goals: { day: null, ids: [], counts: {}, done: [] },
     daily: { day: null, played: false, won: false, score: null, rounds: [] },
     tutorialDone: false,
-    seen: [], // unlocked items the player has looked at in the Locker
+    seen: [], // keys of the heroes, toys, colours, designs, maps and cards the player has looked at (config/marks.js)
+    seenVersion: SEEN_VERSION, // which kinds `seen` holds
     eggs: [], // map secrets found, by id ("tower.mug"); no power, no stars
     seenTips: [], // first-match tips and first-pickup lines already shown, by id
     // Creatures and cards (version 2)
@@ -274,6 +278,14 @@ export function normalizeProgress(raw) {
   // The first version 2 builds had no cards yet (no newCards list).
   if (!(raw.version >= PROGRESS_VERSION) || !Array.isArray(raw.newCards)) state.cards = [...state.cards, ...missingCards(state)];
   if (!isUnlocked(state, "hero", state.equipped.hero)) state.equipped.hero = base.equipped.hero; // a worn hero must be earned
+  // Maps and cards were never in `seen`. Once per save, the ones it holds count as seen: an old save lights no mark for
+  // them. Heroes, toys, colours and designs were always in it and keep the marks they have.
+  const seenVersion = count(raw.seenVersion);
+  if (seenVersion < SEEN_VERSION) {
+    const held = [...state.unlocked.filter((key) => key.startsWith("map:")), ...state.cards.filter((id) => !FREE_CARDS.includes(id)).map((id) => `card:${id}`)];
+    state.seen = [...new Set([...state.seen, ...held])];
+  }
+  state.seenVersion = Math.max(SEEN_VERSION, seenVersion); // a save of a later build keeps its own
   return state;
 }
 
@@ -573,6 +585,12 @@ export function foundEgg(state, id, key = dayKey()) {
 export function seenTip(state, id) {
   if (state.seenTips.includes(id)) return state;
   return { ...state, seenTips: [...state.seenTips, id] };
+}
+
+// Keys of things the player has looked at ("hero:zip", "card:moment.firstWin"). The same state when all are in `seen`.
+export function addSeen(state, keys) {
+  const fresh = [...new Set(keys)].filter((key) => typeof key === "string" && !state.seen.includes(key));
+  return fresh.length ? { ...state, seen: [...state.seen, ...fresh] } : state;
 }
 
 // ---------- equipping ----------

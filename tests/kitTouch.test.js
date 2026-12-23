@@ -1,0 +1,607 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EventBus } from "../src/core/EventBus.js";
+import { loadSettings, saveSettings } from "../src/config/settings.js";
+import { COLORS, MOTION } from "../src/theme/tokens.js";
+import { ScreenBase, rect } from "../src/ui/uiKit.js";
+
+// A touch that answers (harness/design/lobby.md 4 and 7): the press of every kit control as a picture read from
+// time, the sound its click carries, and the vibration at touch down.
+
+// The phone: `on` says the game runs in the app, `loads` counts how often the plugin was loaded, `calls` lists its ticks.
+const native = vi.hoisted(() => ({ on: false, loads: 0, calls: [] }));
+vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native.on } }));
+const pluginMock = () => {
+  native.loads += 1;
+  return {
+    Haptics: { impact: async (o) => { native.calls.push(o.style); }, notification: async (o) => { native.calls.push(o.type); } },
+    ImpactStyle: { Light: "LIGHT", Medium: "MEDIUM", Heavy: "HEAVY" },
+    NotificationType: { Success: "SUCCESS" },
+  };
+};
+
+const T0 = 5000; // the touch
+const clock = { ms: T0 };
+
+// A 2D context that keeps its matrix, as the kit reads it. It lists what is filled and written, in real px.
+function fakeCtx(dpr = 1) {
+  let m = [dpr, 0, 0, dpr, 0, 0];
+  const stack = [];
+  const drawn = [];
+  let path = null;
+  const by = (a, b, c, d, e, f) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
+  const real = (x, y, w, h) => ({ x: (m[0] * x + m[4]) / dpr, y: (m[3] * y + m[5]) / dpr, width: (m[0] * w) / dpr, height: (m[3] * h) / dpr });
+  const ctx = {
+    drawn,
+    globalAlpha: 1,
+    fillStyle: "",
+    font: "",
+    save: () => stack.push([m, ctx.globalAlpha]),
+    restore: () => { if (stack.length) [m, ctx.globalAlpha] = stack.pop(); },
+    setTransform: (...n) => { m = n; },
+    translate: (x, y) => by(1, 0, 0, 1, x, y),
+    scale: (x, y) => by(x, 0, 0, y, 0, 0),
+    getTransform: () => ({ a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }),
+    beginPath: () => { path = null; },
+    roundRect: (x, y, w, h) => { path = real(x, y, w, h); },
+    fill: () => { if (path) drawn.push({ op: "fill", ...path, fill: ctx.fillStyle, alpha: ctx.globalAlpha }); },
+    stroke: () => { if (path) drawn.push({ op: "stroke", ...path }); },
+    drawImage: (_image, x, y, w, h) => drawn.push({ op: "image", ...real(x, y, w, h) }),
+    fillText: (text, x, y) => drawn.push({ op: "text", text, x, y, font: ctx.font }),
+    measureText: (t) => ({ width: String(t).length * 7 }),
+    createLinearGradient: () => ({ gradient: true, addColorStop() {} }),
+  };
+  return new Proxy(ctx, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } });
+}
+
+const TILE = { id: "door:hall", touch: rect(400, 150, 144, 136) };
+const PLAY = { id: "play", touch: rect(576, 284, 264, 100) };
+const centre = (c, id = 1) => ({ id, x: c.touch.x + c.touch.width / 2, y: c.touch.y + c.touch.height / 2 });
+
+// A screen of the kit with a tile and a key, a bus that lists what is sent, and a clock the test sets.
+function openKit({ controls = [TILE, PLAY], dpr = 1, width = 891, height = 411 } = {}) {
+  const bus = new EventBus();
+  const sent = [];
+  for (const name of ["ui_down", "ui_click", "tower:sfx"]) bus.on(name, (payload) => sent.push([name, payload]));
+  const s = new ScreenBase();
+  s.game = { eventBus: bus, dpr };
+  s.onResize(width, height);
+  const fired = [];
+  s.controls = controls.map((c) => ({ onPress: () => fired.push(c.id), ...c }));
+  const ctx = fakeCtx(dpr);
+  // One frame at `ms` after the touch: every control is drawn, and each gives the matrix it was painted under.
+  const frame = (ms, draw) => {
+    clock.ms = T0 + ms;
+    ctx.drawn.length = 0;
+    s.startFrame(ctx);
+    const { scale, offsetX, offsetY } = s.transform;
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+    const out = {};
+    if (draw) draw(ctx);
+    else {
+      for (const c of s.controls) {
+        if (c.id === "play") {
+          s.primary(ctx, c, "PLAY", { sub: "LEVEL 4" });
+          out[c.id] = { drawn: [...ctx.drawn] };
+        } else s.kitPress(ctx, c, (r, st) => { out[c.id] = { st, m: ctx.getTransform() }; });
+      }
+    }
+    ctx.restore();
+    return out;
+  };
+  const at = (ms) => { clock.ms = T0 + ms; };
+  const down = (c, ms = 0, finger = 1) => { at(ms); s.handlePointerDown(centre(c, finger), s.game); };
+  const up = (c, ms, finger = 1) => { at(ms); s.handlePointerUp(centre(c, finger), s.game); };
+  return { s, bus, sent, fired, ctx, frame, down, up, at };
+}
+
+// Height and width of a control on screen, as shares of its rest size.
+const shape = (m, dpr = 1, box = 1) => ({ wide: m.a / dpr / box, high: m.d / dpr / box });
+
+beforeEach(() => {
+  const store = new Map();
+  vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) });
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) });
+  loadSettings({ systemReduce: false });
+  clock.ms = T0;
+  vi.spyOn(performance, "now").mockImplementation(() => clock.ms);
+  native.on = false;
+  native.calls.length = 0;
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("the press of a kit control", () => {
+  it("answers in the first frame and squashes within MOTION.tapInMs: lower and wider, not smaller", () => {
+    const { frame, down } = openKit();
+    expect(shape(frame(-16)[TILE.id].m)).toEqual({ wide: 1, high: 1 });
+    down(TILE);
+    // The frame of the touch itself already shows the veil; one frame later the shape has moved too.
+    expect(frame(0)[TILE.id].st.pressed).toBe(1);
+    const first = frame(16)[TILE.id];
+    expect(first.st.pressed).toBe(1);
+    expect(shape(first.m).high).toBeLessThan(0.985);
+    expect(shape(first.m).wide).toBeGreaterThan(1.005);
+    // Every frame of the way down differs from the one before.
+    const highs = [0, 16, 32, 48, 64, 70].map((ms) => shape(frame(ms)[TILE.id].m).high);
+    for (let i = 1; i < highs.length; i += 1) expect(highs[i], `frame ${i}`).toBeLessThan(highs[i - 1]);
+    const full = shape(frame(MOTION.tapInMs)[TILE.id].m);
+    expect(full.high).toBeCloseTo(MOTION.tapScale, 12);
+    expect(full.wide).toBeCloseTo(MOTION.tapWide, 12);
+    expect(shape(frame(3000)[TILE.id].m).high).toBeCloseTo(MOTION.tapScale, 12); // held
+    // The squash keeps the middle of the control in place.
+    const m = frame(3000)[TILE.id].m;
+    const mid = [TILE.touch.x + TILE.touch.width / 2, TILE.touch.y + TILE.touch.height / 2];
+    expect(m.a * mid[0] + m.e).toBeCloseTo(mid[0], 9);
+    expect(m.d * mid[1] + m.f).toBeCloseTo(mid[1], 9);
+    // The control beside it does not move.
+    expect(frame(3000).play.drawn.find((d) => d.op === "fill").y).toBe(PLAY.touch.y);
+  });
+
+  it("still fires the action no sooner than MOTION.pressMs after the touch, and holds the press until then", () => {
+    const { s, fired, frame, down, up, at } = openKit();
+    down(TILE);
+    up(TILE, 34); // a quick tap
+    expect(fired).toEqual([]);
+    expect(s.pending?.id).toBe(TILE.id);
+    at(MOTION.pressMs - 1);
+    s.tickPress(1 / 60);
+    expect(fired).toEqual([]);
+    expect(frame(MOTION.pressMs - 1)[TILE.id].st.pressed).toBe(1); // the finger is gone, the press still shows
+    expect(shape(frame(MOTION.pressMs - 1)[TILE.id].m).high).toBeCloseTo(MOTION.tapScale, 12);
+    at(MOTION.pressMs);
+    s.tickPress(1 / 60);
+    expect(fired).toEqual([TILE.id]);
+    // A long press fires at the release.
+    const long = openKit();
+    long.down(TILE);
+    long.up(TILE, 400);
+    expect(long.fired).toEqual([TILE.id]);
+  });
+
+  it("springs back in MOTION.tapOutMs: one peak near 1.02, no ringing, then exactly at rest", () => {
+    const { s, frame, down, up } = openKit();
+    down(TILE);
+    up(TILE, 300);
+    const highs = [];
+    const wides = [];
+    for (let ms = 0; ms <= MOTION.tapOutMs; ms += 4) {
+      const now = shape(frame(300 + ms)[TILE.id].m);
+      highs.push(now.high);
+      wides.push(now.wide);
+      if (ms === MOTION.releaseMs) expect(s.pressAt.has(TILE.id)).toBe(true); // the veil is gone, the shape still swings
+    }
+    expect(highs[0]).toBeCloseTo(MOTION.tapScale, 12); // from the value on screen
+    const peak = Math.max(...highs);
+    const peakAt = highs.indexOf(peak);
+    expect(peak).toBeGreaterThan(1.018);
+    expect(peak).toBeLessThan(1.024);
+    expect(peakAt * 4).toBeGreaterThan(100);
+    expect(peakAt * 4).toBeLessThan(140);
+    highs.forEach((h, i) => {
+      if (i === 0) return;
+      if (i <= peakAt) expect(h, `rises at ${i * 4}`).toBeGreaterThanOrEqual(highs[i - 1]);
+      else {
+        expect(h, `falls at ${i * 4}`).toBeLessThanOrEqual(highs[i - 1]);
+        expect(h, `never under rest at ${i * 4}`).toBeGreaterThanOrEqual(1);
+      }
+    });
+    // While it is higher than at rest it is narrower.
+    expect(wides[peakAt]).toBeLessThan(1);
+    expect(wides[peakAt]).toBeGreaterThan(0.99);
+    expect([wides.at(-1), highs.at(-1)]).toEqual([1, 1]);
+    // At rest the state of the press is gone.
+    expect(s.pressAt.has(TILE.id)).toBe(false);
+  });
+
+  it("fades the veil in MOTION.releaseMs, as before", () => {
+    const { frame, down, up } = openKit();
+    down(TILE);
+    up(TILE, 300);
+    expect(frame(300)[TILE.id].st.pressed).toBe(1);
+    expect(frame(300 + MOTION.releaseMs / 2)[TILE.id].st.pressed).toBeCloseTo(0.25, 9);
+    expect(frame(300 + MOTION.releaseMs)[TILE.id].st.pressed).toBe(0);
+  });
+
+  it("a new press during the release starts from the value on screen, without a jump", () => {
+    for (const again of [20, 60, 120, 200]) { // coming up, past rest, at the peak, nearly at rest
+      const { frame, down, up } = openKit();
+      down(TILE);
+      up(TILE, 300);
+      const before = shape(frame(300 + again)[TILE.id].m);
+      down(TILE, 300 + again);
+      const same = shape(frame(300 + again)[TILE.id].m);
+      expect(same.high, `at ${again}`).toBeCloseTo(before.high, 12);
+      expect(same.wide, `at ${again}`).toBeCloseTo(before.wide, 12);
+      const next = shape(frame(300 + again + 4)[TILE.id].m);
+      expect(Math.abs(next.high - before.high), `4 ms after ${again}`).toBeLessThan(0.012);
+      expect(next.high, `goes down after ${again}`).toBeLessThan(before.high);
+      expect(shape(frame(300 + again + MOTION.tapInMs)[TILE.id].m).high).toBeCloseTo(MOTION.tapScale, 12);
+    }
+  });
+
+  it("sliding off cancels the press: it springs back from where it was, and nothing fires", () => {
+    const { s, fired, sent, frame, down, at } = openKit();
+    down(TILE);
+    const held = shape(frame(20)[TILE.id].m).high;
+    at(20);
+    s.handlePointerMove({ id: 1, x: 10, y: 10 });
+    expect(shape(frame(20)[TILE.id].m).high).toBeCloseTo(held, 12);
+    expect(shape(frame(24)[TILE.id].m).high).toBeGreaterThan(held);
+    at(500);
+    s.handlePointerUp({ id: 1, x: 10, y: 10 }, s.game);
+    s.tickPress(1 / 60);
+    expect(fired).toEqual([]);
+    expect(sent.filter(([name]) => name === "ui_click")).toEqual([]);
+    expect(shape(frame(500)[TILE.id].m)).toEqual({ wide: 1, high: 1 });
+  });
+});
+
+describe("the primary key", () => {
+  const parts = (drawn) => ({
+    glow: drawn.find((d) => d.op === "image"),
+    base: drawn.find((d) => d.op === "fill" && d.fill === COLORS.accentDeep),
+    face: drawn.find((d) => d.op === "fill" && d.fill?.gradient),
+    veil: drawn.find((d) => d.op === "fill" && d.fill === COLORS.surface3),
+    words: drawn.filter((d) => d.op === "text"),
+  });
+  const r = PLAY.touch;
+
+  it("sinks its face MOTION.keySinkPx into its base instead of scaling; the base and the glow stay", () => {
+    const { frame, down } = openKit();
+    const rest = parts(frame(-16).play.drawn);
+    expect(rest.base).toMatchObject({ x: r.x, y: r.y, width: r.width, height: r.height });
+    expect(rest.face).toMatchObject({ x: r.x, y: r.y, width: r.width, height: r.height - 6 });
+    expect(rest.veil).toBeUndefined();
+    down(PLAY);
+    const first = parts(frame(16).play.drawn);
+    expect(first.veil.alpha).toBe(1);
+    expect(first.face.y - r.y).toBeGreaterThan(1); // the first frame is already down
+    const tops = [0, 16, 32, 48, 64, 70].map((ms) => parts(frame(ms).play.drawn).face.y);
+    for (let i = 1; i < tops.length; i += 1) expect(tops[i], `frame ${i}`).toBeGreaterThan(tops[i - 1]);
+    const held = parts(frame(MOTION.tapInMs).play.drawn);
+    expect(held.face).toMatchObject({ x: r.x, y: r.y + MOTION.keySinkPx, width: r.width, height: r.height - 6 }); // moved, not scaled
+    expect(held.base.y + held.base.height).toBe(r.y + r.height); // the foot of the base stands still
+    expect(held.base.y).toBe(held.face.y); // and no base shows over the face
+    expect(held.base).toMatchObject({ x: r.x, width: r.width });
+    expect(held.glow).toEqual(rest.glow);
+    // The words go down with the face.
+    expect(held.words.map((w) => w.text)).toEqual(["PLAY", "LEVEL 4"]);
+    held.words.forEach((w, i) => {
+      expect(w.y - rest.words[i].y, w.text).toBe(MOTION.keySinkPx);
+      expect(w.x, w.text).toBe(rest.words[i].x);
+      expect(w.font, w.text).toBe(rest.words[i].font);
+    });
+  });
+
+  it("comes back up with the same spring: once a little over rest, then at rest", () => {
+    const { frame, down, up } = openKit();
+    down(PLAY);
+    up(PLAY, 300);
+    const tops = [];
+    for (let ms = 0; ms <= MOTION.tapOutMs; ms += 4) tops.push(parts(frame(300 + ms).play.drawn).face.y - r.y);
+    expect(tops[0]).toBeCloseTo(MOTION.keySinkPx, 9);
+    const high = Math.min(...tops);
+    expect(high).toBeCloseTo(-MOTION.keySinkPx * 0.419, 1); // 1.7 px over rest
+    const turn = tops.indexOf(high);
+    tops.forEach((y, i) => {
+      if (i === 0) return;
+      if (i <= turn) expect(y, `rises at ${i * 4}`).toBeLessThanOrEqual(tops[i - 1]);
+      else expect(y, `settles at ${i * 4}`).toBeGreaterThanOrEqual(tops[i - 1]);
+    });
+    expect(tops.at(-1)).toBe(0);
+    // Over rest the base keeps its place: it never leaves its rect.
+    const over = parts(frame(300 + turn * 4).play.drawn);
+    expect(over.base).toMatchObject({ y: r.y, height: r.height });
+  });
+
+  it("is the same key in a dialog", () => {
+    const { s, ctx, frame, at } = openKit();
+    s.openDialog({ title: "TODAY", lines: [], buttons: [{ id: "today:close", text: "CLOSE", kind: "primary" }], safeId: "today:close", instant: true });
+    const b = s.dlg.buttons[0];
+    at(0);
+    s.handlePointerDown(centre(b), s.game);
+    frame(MOTION.tapInMs, () => s.dialog(ctx));
+    const face = ctx.drawn.find((d) => d.op === "fill" && d.fill?.gradient);
+    expect(face).toMatchObject({ y: b.touch.y + MOTION.keySinkPx, width: b.touch.width, height: b.touch.height - 6 });
+  });
+});
+
+describe("a locked control and REDUCE FLASHING", () => {
+  it("a locked control gets the veil and its shake, no squash and no action", () => {
+    const locked = { ...TILE, locked: true };
+    const { fired, frame, down, up } = openKit({ controls: [locked] });
+    down(locked);
+    const held = frame(MOTION.tapInMs)[TILE.id];
+    expect(held.st.pressed).toBe(1);
+    expect(shape(held.m)).toEqual({ wide: 1, high: 1 });
+    up(locked, 200);
+    const xs = [10, 30, 60, 100, 140].map((ms) => frame(200 + ms)[TILE.id].m.e);
+    expect(Math.max(...xs.map(Math.abs))).toBeGreaterThan(1); // it shakes sideways
+    for (const ms of [10, 60, 140]) expect(shape(frame(200 + ms)[TILE.id].m)).toEqual({ wide: 1, high: 1 });
+    expect(frame(200 + MOTION.fadeMs)[TILE.id].m.e).toBe(0);
+    expect(fired).toEqual([]);
+  });
+
+  it("with REDUCE FLASHING a press is the veil only: no scale, no sink, no spring, no shake", () => {
+    saveSettings({ reduceFlashing: true });
+    const locked = { id: "daily", touch: rect(48, 150, 140, 88), locked: true };
+    const { frame, down, up } = openKit({ controls: [TILE, PLAY, locked] });
+    const rest = frame(-16);
+    down(TILE, 0, 1);
+    down(PLAY, 0, 2);
+    for (const ms of [0, 16, 48, MOTION.tapInMs, 250]) {
+      const f = frame(ms);
+      expect(f[TILE.id].st.pressed, `veil at ${ms}`).toBe(1);
+      expect(f[TILE.id].m, `tile at ${ms}`).toEqual(rest[TILE.id].m);
+      const key = f.play.drawn.filter((d) => d.op !== "fill" || d.fill !== COLORS.surface3);
+      expect(key, `key at ${ms}`).toEqual(rest.play.drawn);
+      expect(f.play.drawn.find((d) => d.fill === COLORS.surface3), `key veil at ${ms}`).toMatchObject({ ...PLAY.touch, alpha: 1 });
+    }
+    up(TILE, 300, 1);
+    up(PLAY, 300, 2);
+    for (let ms = 0; ms <= MOTION.tapOutMs; ms += 10) {
+      const f = frame(300 + ms);
+      expect(f[TILE.id].m, `tile ${ms} after the release`).toEqual(rest[TILE.id].m);
+      expect(f.play.drawn.find((d) => d.fill?.gradient).y, `key ${ms} after the release`).toBe(PLAY.touch.y);
+      // The veil fades as before: MOTION.releaseMs, ease out.
+      if (ms === MOTION.releaseMs / 2) expect(f[TILE.id].st.pressed).toBeCloseTo(0.25, 9);
+      if (ms >= MOTION.releaseMs) expect(f[TILE.id].st.pressed).toBe(0);
+    }
+    // A locked tap flashes its stroke in place of the shake.
+    down(locked, 1000);
+    up(locked, 1100);
+    const f = frame(1140).daily;
+    expect(f.m).toEqual(rest.daily.m);
+    expect(f.st.lockFlash).toBe(true);
+  });
+});
+
+describe("text under a press", () => {
+  const label = (s, ctx, c) => s.secondary(ctx, c, "HERO HALL", { sub: "2 / 8 HEROES" });
+
+  it.each([[1, 891, 411], [2, 891, 411], [1, 844, 390], [2, 844, 390], [2, 800, 360]])("keeps its size and sits on whole backing px at dpr %i, %i x %i", (dpr, width, height) => {
+    const { s, ctx, frame, down, up } = openKit({ dpr, width, height });
+    const words = (ms) => { frame(ms, () => label(s, ctx, s.controls[0])); return ctx.drawn.filter((d) => d.op === "text"); };
+    const rest = words(-16);
+    expect(rest.map((w) => w.text)).toEqual(["HERO HALL", "2 / 8 HEROES"]);
+    down(TILE);
+    up(TILE, 300);
+    let moved = 0;
+    for (const ms of [8, 16, 32, 48, 70, 200, 310, 340, 380, 420, 480, 560]) { // down, held, and the whole swing back
+      const now = words(ms);
+      now.forEach((w, i) => {
+        expect(w.font, `${w.text} at ${ms}`).toBe(rest[i].font); // no letter changes size
+        expect(Number.isInteger(Math.round(w.x * dpr * 1e6) / 1e6), `${w.text} x at ${ms}: ${w.x}`).toBe(true);
+        expect(Number.isInteger(Math.round(w.y * dpr * 1e6) / 1e6), `${w.text} y at ${ms}: ${w.y}`).toBe(true);
+        expect(w.x, `${w.text} x at ${ms}`).toBe(rest[i].x); // centred: the squash does not push it sideways
+        if (w.y !== rest[i].y) moved += 1;
+      });
+      // The two lines stay in their order and close together.
+      expect(now[1].y - now[0].y, `lines at ${ms}`).toBeGreaterThan(14 * s.transform.scale);
+    }
+    if (dpr === 2) expect(moved).toBeGreaterThan(0); // the lines do follow the squash, by whole backing px
+    expect(words(300 + MOTION.tapOutMs)).toEqual(rest);
+  });
+
+  it("measures a label in the px of its control, so a row of text and glyphs still fits under the squash", () => {
+    const { s, ctx, frame, down } = openKit();
+    const measure = (ms) => { let w; frame(ms, () => s.kitPress(ctx, s.controls[0], () => { w = s.measureLabel(ctx, "LEVEL 12"); })); return w; };
+    const rest = measure(-16);
+    down(TILE);
+    // The letters keep their real width; the control is 1.02 times as wide, so in its own px the label is narrower.
+    expect(measure(MOTION.tapInMs) * MOTION.tapWide).toBeCloseTo(rest, 9);
+  });
+
+  it("still scales the text of a part that is drawn scaled as a whole", () => {
+    const { s, ctx, frame } = openKit();
+    const size = (k) => {
+      frame(0, () => { ctx.save(); ctx.scale(k, k); s.kitLabel(ctx, "PLAY", 100, 100, { size: 32, role: "display" }); ctx.restore(); });
+      return ctx.drawn.find((d) => d.op === "text").font;
+    };
+    expect(size(1)).toMatch(/ 32px /);
+    expect(size(0.5)).toMatch(/ 16px /);
+    expect(size(0.9)).toMatch(/ 29px /);
+  });
+});
+
+describe("the sound a click carries", () => {
+  const clicks = (sent) => sent.filter(([name]) => name === "ui_click").map(([, payload]) => payload);
+
+  it("sends the sound the control wishes, on the release; without a wish only its id", () => {
+    const door = { ...TILE, sound: "pod_open" };
+    const chip = { id: "chip:mint", touch: rect(48, 150, 140, 88) };
+    const own = { id: "pod:dot", touch: rect(48, 250, 140, 88), sound: "none" };
+    const { sent, down, up } = openKit({ controls: [door, chip, own] });
+    down(door);
+    expect(clicks(sent)).toEqual([]); // sound on release
+    up(door, 120);
+    down(chip, 400);
+    up(chip, 520);
+    down(own, 800);
+    up(own, 920);
+    expect(clicks(sent)).toEqual([{ source: "door:hall", sound: "pod_open" }, { source: "chip:mint" }, { source: "pod:dot", sound: "none" }]);
+  });
+
+  it("a locked control sounds locked, whatever it wishes when it is open", () => {
+    const locked = { ...TILE, locked: true, sound: "pod_open" };
+    const { sent, fired, down, up } = openKit({ controls: [locked] });
+    down(locked);
+    up(locked, 120);
+    expect(clicks(sent)).toEqual([{ source: "door:hall", sound: "pod_locked" }]);
+    expect(fired).toEqual([]);
+  });
+
+  it("closing a sheet sounds like the way back: its close button and the scrim; a button with an action keeps its own", () => {
+    const { s, sent, at } = openKit();
+    const tap = (c, ms) => { at(ms); s.handlePointerDown(centre(c), s.game); at(ms + 120); s.handlePointerUp(centre(c), s.game); };
+    const open = () => s.openDialog({
+      title: "DAILY", lines: [], instant: true, safeId: "card:close",
+      buttons: [{ id: "card:share", text: "SHARE", kind: "secondary", keepOpen: true, onPress: () => {} }, { id: "card:close", text: "CLOSE", kind: "primary" }],
+    });
+    open();
+    tap(s.dlg.buttons[0], 0);
+    tap(s.dlg.buttons[1], 400);
+    at(2000);
+    expect(s.activeDialog()).toBe(null);
+    open();
+    tap({ touch: rect(10, 10, 20, 20) }, 2400); // the scrim
+    expect(clicks(sent)).toEqual([{ source: "card:share" }, { source: "card:close", sound: "back" }, { source: "dialog:scrim", sound: "back" }]);
+    // A button with an action of its own may wish a sound.
+    at(5000);
+    s.activeDialog();
+    s.openDialog({ title: "A FRIEND", lines: [], instant: true, buttons: [{ id: "later", text: "LATER" }, { id: "go", text: "PLAY", kind: "primary", sound: "confirm", onPress: () => {} }] });
+    expect(s.dlg.buttons.map((b) => b.sound)).toEqual(["back", "confirm"]);
+  });
+
+  it("a scene asks for a named voice through sound(), in the same call", () => {
+    const { s, sent } = openKit();
+    s.sound("pod_open");
+    s.sound("coin", 0.06);
+    expect(sent).toEqual([["tower:sfx", { name: "pod_open" }], ["tower:sfx", { name: "coin", wait: 0.06 }]]);
+  });
+});
+
+describe("ui_down, for the vibration", () => {
+  const downs = (sent) => sent.filter(([name]) => name === "ui_down").map(([, payload]) => payload);
+
+  it("goes out at touch down, before any click: medium for the primary key, light for a locked tap, nothing else", () => {
+    const locked = { id: "daily", touch: rect(48, 150, 140, 88), locked: true };
+    const { sent, frame, down, up } = openKit({ controls: [TILE, PLAY, locked] });
+    frame(-16); // the key has been drawn as the primary
+    down(PLAY);
+    expect(sent).toEqual([["ui_down", { source: "play", haptic: "medium" }]]);
+    up(PLAY, 120);
+    down(TILE, 400);
+    down(locked, 800);
+    expect(downs(sent)).toEqual([{ source: "play", haptic: "medium" }, { source: "door:hall", haptic: null }, { source: "daily", haptic: "light" }]);
+  });
+
+  it("knows the key by its kind before the first frame, and takes the wish of a control", () => {
+    const { sent, down } = openKit({ controls: [{ ...PLAY, kind: "primary" }, { ...TILE, haptic: "light" }, { id: "gift", touch: rect(48, 150, 140, 88), kind: "primary", haptic: "none" }] });
+    down(PLAY);
+    down(TILE, 100);
+    down({ touch: rect(48, 150, 140, 88) }, 200);
+    expect(downs(sent).map((d) => d.haptic)).toEqual(["medium", "light", null]);
+  });
+
+  it("a press from the keyboard sends it too, and a touch on nothing does not", () => {
+    const { s, sent, at } = openKit();
+    s.moveFocus(1);
+    s.pressFocused(s.game);
+    expect(sent.map(([name]) => name)).toEqual(["ui_down", "ui_click"]);
+    at(500);
+    s.handlePointerDown({ id: 3, x: 5, y: 5 }, s.game);
+    expect(downs(sent)).toHaveLength(1);
+  });
+});
+
+describe("vibration (platform/haptics.js)", () => {
+  // The module keeps the time of its last tick and the loaded plugin, so every test takes a fresh one.
+  const fresh = async () => {
+    vi.resetModules();
+    vi.doMock("@capacitor/haptics", pluginMock);
+    const settings = await import("../src/config/settings.js");
+    settings.loadSettings({ systemReduce: false });
+    return { haptics: await import("../src/platform/haptics.js"), settings };
+  };
+  // A tick goes through the load of the plugin and an async bridge: wait for both, however busy the machine is.
+  const settle = async () => {
+    for (let i = 0; i < 3; i += 1) {
+      await vi.dynamicImportSettled();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+
+  it("ticks medium and light for a press, nothing for other values, at most once per 50 ms", async () => {
+    native.on = true;
+    const { haptics } = await fresh();
+    expect(haptics.tick("medium", 1000)).toBe(true);
+    expect(haptics.tick("light", 1030)).toBe(false); // too soon
+    expect(haptics.tick("medium", 1049)).toBe(false);
+    expect(haptics.tick("light", 1050)).toBe(true);
+    for (const none of [null, undefined, "", "none", "heavy", "toString", 3]) expect(haptics.tick(none, 5000), String(none)).toBe(false);
+    expect(haptics.tick("light", 5000)).toBe(true); // a press without a tick does not use up the gap
+    await settle();
+    expect(native.calls).toEqual(["MEDIUM", "LIGHT", "LIGHT"]);
+  });
+
+  it("listens to ui_down on the bus: the key ticks medium, a locked tap light, another press not at all", async () => {
+    native.on = true;
+    const { haptics } = await fresh();
+    const bus = new EventBus();
+    const off = haptics.subscribe(bus);
+    let ms = 0;
+    performance.now.mockImplementation(() => (ms += 100));
+    bus.emit("ui_down", { source: "play", haptic: "medium" });
+    bus.emit("ui_down", { source: "door:hall", haptic: null });
+    bus.emit("ui_down", { source: "daily", haptic: "light" });
+    bus.emit("ui_down", undefined);
+    await settle();
+    expect(native.calls).toEqual(["MEDIUM", "LIGHT"]);
+    off();
+    bus.emit("ui_down", { source: "play", haptic: "medium" });
+    await settle();
+    expect(native.calls).toEqual(["MEDIUM", "LIGHT"]);
+  });
+
+  it("loads the plugin on the first touch of any kind, ahead of the first tick", async () => {
+    native.on = true;
+    const { haptics } = await fresh();
+    const listeners = [];
+    vi.stubGlobal("window", { addEventListener: (type, fn, options) => listeners.push({ type, fn, options }), removeEventListener: (type, fn) => listeners.push({ removed: type, fn }) });
+    const loads = native.loads;
+    const off = haptics.subscribe(new EventBus());
+    expect(listeners).toHaveLength(1);
+    expect(listeners[0]).toMatchObject({ type: "pointerdown", options: { once: true, capture: true } });
+    expect(native.loads).toBe(loads); // not before a touch
+    listeners[0].fn({ type: "pointerdown" });
+    await settle();
+    expect(native.loads).toBe(loads + 1);
+    expect(native.calls).toEqual([]); // loading is not a tick
+    off();
+    expect(listeners[1]).toMatchObject({ removed: "pointerdown", fn: listeners[0].fn });
+  });
+
+  it("stays silent when VIBRATION is off", async () => {
+    native.on = true;
+    const { haptics, settings } = await fresh();
+    settings.saveSettings({ vibration: false });
+    expect(haptics.tick("medium", 1000)).toBe(true);
+    await settle();
+    expect(native.calls).toEqual([]);
+  });
+
+  it("does nothing in a browser and never throws", async () => {
+    native.on = false;
+    const { haptics } = await fresh();
+    const loads = native.loads;
+    const bus = new EventBus();
+    expect(() => haptics.subscribe(bus)).not.toThrow(); // no window here
+    expect(() => haptics.warm()).not.toThrow();
+    expect(() => bus.emit("ui_down", { source: "play", haptic: "medium" })).not.toThrow();
+    expect(() => bus.emit("ui_down", { source: "play", haptic: {} })).not.toThrow();
+    expect(() => haptics.tick("medium", 9000)).not.toThrow();
+    await settle();
+    expect(native.calls).toEqual([]);
+    expect(native.loads).toBe(loads); // the plugin is not even loaded
+  });
+
+  it("a bridge that fails does not reach the game", async () => {
+    native.on = true;
+    const { haptics } = await fresh();
+    const plugin = await import("@capacitor/haptics");
+    vi.spyOn(plugin.Haptics, "impact").mockRejectedValue(new Error("no vibrator"));
+    const failed = vi.fn();
+    process.once("unhandledRejection", failed);
+    expect(haptics.tick("medium", 1000)).toBe(true);
+    await settle();
+    await settle();
+    process.off("unhandledRejection", failed);
+    expect(failed).not.toHaveBeenCalled();
+  });
+});

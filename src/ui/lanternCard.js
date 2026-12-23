@@ -36,7 +36,7 @@ export const isCardLit = (state, card) =>
 // ---------- stills ----------
 const STILL_UNITS = { creature: STILL_BOX.w, prop: 4.8, h: STILL_BOX.h }; // what a still shows
 // The room a picture needs, in units: the win of every creature, live or still, then stays inside the gold edge, under the
-// arch too (tests/menuLayout.test.js measures it).
+// arch too (tests/starCard.test.js measures it).
 const ROOM = { creature: { w: 2.5, h: 3 }, prop: { w: 3.6, h: 3.1 } };
 const PROP_AT = [1.6, 0.1, -1.2]; // beside and behind the creature, so a little higher
 const PROP_SHIFT = 0.62; // the middle of creature and prop together

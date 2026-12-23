@@ -1,6 +1,6 @@
 # 🧪 tests/
 
-Unit + behavioral tests (Vitest). 22 files, 158 tests.
+Unit + behavioral tests (Vitest). Run `npm test` for the current count.
 
 ## What Is Covered
 
@@ -26,6 +26,8 @@ npm run test:watch  # Watch mode
 ## Conventions
 
 - Files are named `<area>.test.js` and colocated here.
+- `helpers/` holds shared helpers and no tests. `helpers/menuScreens.js` is the fake screen of the menu tests; each menu
+  screen has its own file (`home`, `hall`, `workshop`, `levels`, `result`, `starCard`, `starBook`).
 - Headless-safe: tests never touch real canvas/DOM. `Game` tests install
   `HTMLCanvasElement`/`window`/`localStorage` mocks in `beforeEach`.
 - Sprite/audio hardware is absent in Node — tests assert graceful fallback,

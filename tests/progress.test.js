@@ -3,6 +3,7 @@ import {
   BASIC_GOALS, BOT_RANKS, COINS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
   dailyNumber, dayKey, equip, foundEgg, goalsFor, isFreshProgress, isUnlocked, loadProgress, normalizeProgress, openDay, progressSaved, recordMatch,
   buyUpgrade, replayTutorial, resetProgress, roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp, dressWorld, worldOf,
+  FREE_CARDS, SEEN_VERSION, addSeen,
 } from "../src/config/progress.js";
 import {
   CARDS, CARD_PROPS, FINISHES, RANK_NAMES, ROAD_CARDS, cardDef, cardFinish, cardHints, cardProgress, cardsEarned, makeCards,
@@ -408,6 +409,8 @@ const V1 = Object.freeze({
   tutorialDone: true, seen: ["hat:beanie", "hero:ninja"], eggs: ["tower.mug"], seenTips: ["map.tower"],
 });
 const copy = (o) => JSON.parse(JSON.stringify(o));
+// What `seen` held before the marks: every key but those of maps and cards, which an old save gets once.
+const oldKinds = (seen) => seen.filter((key) => !/^(map|card):/.test(key));
 
 describe("save version 2", () => {
   beforeEach(() => {
@@ -425,7 +428,7 @@ describe("save version 2", () => {
     expect(s.version).toBe(2);
     expect(s.unlocked.slice(0, 8)).toEqual(["thing:moon", "palette:mint", "map:warehouse", "hero:zip", "thing:mill", "palette:coral", "map:spire", "hero:hoop"]);
     expect(s.unlocked.slice(8)).toEqual(["thing:light", "palette:sky"]); // 70 stars pass these steps of the new road
-    expect(s.seen).toEqual(["thing:moon", "hero:zip"]);
+    expect(oldKinds(s.seen)).toEqual(["thing:moon", "hero:zip"]);
     expect(s.equipped).toEqual({ hero: "zip", map: "spire" });
     expect(Object.keys(s.worlds)).toEqual(["zip"]); // the cap and the colour it wore are a toy and a colour of its world now
     expect(worldOf(s, "zip")).toMatchObject({ colour: "coral", design: 0, things: [{ id: "moon", size: 1 }] });
@@ -438,7 +441,8 @@ describe("save version 2", () => {
 
   it.each([["pudd", "dot"], ["chonk", "clunk"], ["ninja", "zip"], ["vector", "hoop"], ["original", "dot"]])("maps hero %s to %s", (old, id) => {
     const s = normalizeProgress({ unlocked: [`hero:${old}`], seen: [`hero:${old}`], equipped: { hero: old }, heroWins: { [old]: 2 }, met: [old], glowUps: [old] });
-    expect(s).toMatchObject({ unlocked: [`hero:${id}`], seen: [`hero:${id}`], equipped: { hero: id }, heroWins: { [id]: 2 }, met: [id], glowUps: [id] });
+    expect(s).toMatchObject({ unlocked: [`hero:${id}`], equipped: { hero: id }, heroWins: { [id]: 2 }, met: [id], glowUps: [id] });
+    expect(oldKinds(s.seen)).toEqual([`hero:${id}`]);
     expect(isUnlocked(s, "hero", old)).toBe(true);
     expect(equip(s, "hero", old).equipped.hero).toBe(id);
   });
@@ -486,7 +490,7 @@ describe("save version 2", () => {
     save(PROGRESS_STORAGE_KEY, s);
     const clean = loadProgress();
     expect(clean.unlocked).toEqual(normalizeProgress(copy(V1)).unlocked);
-    expect(clean.seen).toEqual(["thing:moon", "hero:zip", "hero:hoop"]);
+    expect(oldKinds(clean.seen)).toEqual(["thing:moon", "hero:zip", "hero:hoop"]);
     expect(clean.equipped.hero).toBe("clunk");
     expect(clean.heroWins).toEqual({ clunk: 3 });
     saveProgress(clean);
@@ -540,6 +544,7 @@ describe("save version 2", () => {
     expect(s).toEqual({
       ...createProgress(), botRank: BOT_RANKS.length - 1, bestRank: BOT_RANKS.length - 1, met: ["gulp"],
       cards: [...createProgress().cards, ...[2, 3, 4, 5, 6].map((n) => `moment.rank${n}`)],
+      seen: [2, 3, 4, 5, 6].map((n) => `card:moment.rank${n}`), // the cards it holds are not new (the marks)
     });
     expect(normalizeProgress({ equipped: { hero: "constructor" } }).equipped.hero).toBe("dot");
     expect(normalizeProgress({ version: 2, equipped: { hero: "ray" } }).equipped.hero).toBe("dot"); // not earned yet
@@ -548,6 +553,83 @@ describe("save version 2", () => {
     expect(kindled(normalizeProgress({ heroWins: { junk: 1, foo: 2, bar: 3 } }))).not.toContain("ray");
     localStorage.setItem("bullet-dodge-arena:progress_v1", "{broken");
     expect(loadProgress()).toEqual(createProgress());
+  });
+});
+
+// The marks (config/marks.js, harness/design/lobby.md 2) read `seen`. Maps and cards are in it from SEEN_VERSION 1.
+describe("the seen list of the marks", () => {
+  // A version 2 save as a build before the marks wrote it: no seenVersion; `seen` holds what the hall and the workshop put in.
+  const BEFORE = Object.freeze({
+    version: 2, newCards: [], stars: 60, coins: 100, matches: 20, wins: 12, levels: "222", tutorialDone: true,
+    unlocked: ["thing:moon", "palette:mint", "map:warehouse", "thing:light", "thing:mill", "map:spire", "hero:zip"],
+    seen: ["thing:moon", "palette:mint", "hero:zip"],
+    cards: ["creature.dot", "creature.clunk", "creature.zip", "moment.firstWin", "moment.wins10", "road.depot"],
+  });
+
+  it("starts empty for a new player, with the version of today", () => {
+    expect(SEEN_VERSION).toBe(1);
+    expect(createProgress()).toMatchObject({ seen: [], seenVersion: SEEN_VERSION });
+    expect(normalizeProgress({})).toMatchObject({ seen: [], seenVersion: SEEN_VERSION });
+    expect(normalizeProgress(null)).toMatchObject({ seen: [], seenVersion: SEEN_VERSION });
+    expect(FREE_CARDS).toEqual(["creature.dot", "creature.clunk"]); // there from the start: never new, so never in the list
+  });
+
+  it("gives an old save the maps and the cards it holds, once", () => {
+    const s = normalizeProgress(copy(BEFORE));
+    expect(s.seenVersion).toBe(SEEN_VERSION);
+    expect(s.seen).toEqual(["thing:moon", "palette:mint", "hero:zip", "map:warehouse", "map:spire", "card:creature.zip", "card:moment.firstWin", "card:moment.wins10", "card:road.depot"]);
+    // what the hall and the workshop had not shown yet is still not seen
+    expect(s.seen).not.toContain("thing:light");
+    expect(s.seen).not.toContain("thing:mill");
+    // the second load changes nothing, and a map or a card that comes later is not put in
+    expect(normalizeProgress(copy(s))).toEqual(s);
+    const later = normalizeProgress({ ...copy(s), unlocked: [...s.unlocked, "palette:sky"], cards: [...s.cards, "moment.flawless"] });
+    expect(later.seen).toEqual(s.seen);
+  });
+
+  it("gives a version 1 save the same, after the cards it gets on the way", () => {
+    const s = normalizeProgress(copy(V1));
+    expect(s.seenVersion).toBe(SEEN_VERSION);
+    expect(s.seen).toEqual(expect.arrayContaining(["map:warehouse", "map:spire"]));
+    expect(s.cards.length).toBeGreaterThan(FREE_CARDS.length);
+    for (const id of s.cards) expect(s.seen.includes(`card:${id}`), id).toBe(!FREE_CARDS.includes(id));
+    expect(new Set(s.seen).size).toBe(s.seen.length);
+  });
+
+  it("keeps the list of a save that has the version, whatever it holds", () => {
+    const s = normalizeProgress({ ...copy(BEFORE), seenVersion: SEEN_VERSION });
+    expect(s.seen).toEqual(BEFORE.seen);
+    // a save of a later build keeps its own version
+    expect(normalizeProgress({ ...copy(BEFORE), seenVersion: 3 })).toMatchObject({ seen: BEFORE.seen, seenVersion: 3 });
+    // a broken flag counts as none
+    for (const junk of ["x", -2, null, {}]) expect(normalizeProgress({ ...copy(BEFORE), seenVersion: junk }), String(junk)).toMatchObject({ seenVersion: SEEN_VERSION, seen: expect.arrayContaining(["map:spire", "card:road.depot"]) });
+  });
+
+  it("does not see what a match gives", () => {
+    let s = { ...openDay(createProgress(), DAY), stars: 14 };
+    s.goals.ids = [];
+    s = recordMatch(s, win(), DAY).state; // 17 stars: the Depot at 15; the first win
+    expect(s.unlocked).toContain("map:warehouse");
+    expect(s.cards).toContain("moment.firstWin");
+    expect(s.seen).toEqual([]);
+    expect(s.seenVersion).toBe(SEEN_VERSION);
+    // through storage and back
+    const store = new Map();
+    globalThis.localStorage = { setItem: (k, v) => store.set(String(k), String(v)), getItem: (k) => store.get(String(k)) ?? null, removeItem: (k) => store.delete(String(k)) };
+    saveProgress(s);
+    expect(loadProgress().seen).toEqual([]);
+  });
+
+  it("addSeen adds keys once and gives the same state when nothing is new", () => {
+    const s = Object.freeze({ ...createProgress(), seen: Object.freeze(["hero:zip"]) });
+    const next = addSeen(s, ["map:spire", "card:moment.firstWin", "map:spire", "hero:zip"]);
+    expect(next.seen).toEqual(["hero:zip", "map:spire", "card:moment.firstWin"]);
+    expect(next).not.toBe(s);
+    expect(s.seen).toEqual(["hero:zip"]);
+    expect(addSeen(next, ["map:spire"])).toBe(next);
+    expect(addSeen(s, [])).toBe(s);
+    expect(addSeen(s, [7, null, undefined, {}])).toBe(s);
+    expect(normalizeProgress(copy(next)).seen).toEqual(next.seen); // the keys of the new kinds pass a load
   });
 });
 

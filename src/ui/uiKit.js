@@ -10,6 +10,12 @@
 //   `visual` (default `touch`). Press: pointer-down shows it, sliding off cancels, pointer-up plays ui_click and
 //   fires onPress no sooner than MOTION.pressMs after pointer-down (from tickPress). Draw with beginScreen().
 //   An action that throws is logged and fails alone (the game loop goes on).
+//   Touch (harness/design/lobby.md 4 and 7): pointer-down emits ui_down { source, haptic } for the vibration and the
+//   control squashes within MOTION.tapInMs (the primary key sinks into its base instead); a release springs back in
+//   MOTION.tapOutMs. All of it is read from time in render (ui/motion.js press()). With REDUCE FLASHING: the veil
+//   only. Optional control fields: `sound` goes out with ui_click ("pod_open", "back", "confirm", "click", any name
+//   of the synth, or "none" when the scene plays its own voice with sound()); `haptic` ("light", "medium", "none").
+//   A locked control shakes, sounds "pod_locked" and ticks lightly; it does not squash and does not act.
 //   Keyboard focus: the kit draws the focused ring and has no key listener of its own. A scene calls moveFocus(+1
 //   or -1) on Tab or the arrows and pressFocused() on Enter or Space; both use the live hit list (dialog first).
 // Kit log (DEV only): window.__kitLog is rebuilt every frame, one entry per kitLabel():
@@ -22,6 +28,7 @@ import {
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
+import { press as pressShape, pressOver } from "./motion.js";
 import { menuWorld } from "./menuWorld.js";
 import { coinGlyph } from "./powerGlyphs.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLayer } from "../scenes/versus/versusHeroLayer.js";
@@ -118,7 +125,9 @@ export class ScreenBase {
     this.game = null;
     // New parts.
     this.kitPressed = new Map(); // pointer id -> control id (touch controls)
-    this.pressAt = new Map(); // control id -> { downMs, upMs } (upMs null while held)
+    this.pressAt = new Map(); // control id -> { downMs, upMs, from } (upMs null while held; from: the shape at downMs)
+    this.keyIds = new Set(); // controls drawn as the primary key (primary())
+    this.squash = 1; // text scale of the press being painted (kitPress), taken out again in textStyle
     this.pending = null; // { id, fireAtMs, onPress }
     this.shakes = new Map(); // control id -> locked-tap start ms
     this.anims = new Map(); // key -> { value, atMs } (toggle pill, chip select)
@@ -163,6 +172,7 @@ export class ScreenBase {
   resetKitState() {
     this.kitPressed.clear();
     this.pressAt.clear();
+    this.keyIds.clear();
     this.pending = null;
     this.shakes.clear();
     this.anims.clear();
@@ -224,12 +234,14 @@ export class ScreenBase {
 
   // Release on a touch control (pointer-up on it, or pressFocused): click sound, then the locked shake, or an
   // action that fires no sooner than MOTION.pressMs after the press began. A new press replaces a waiting one.
+  // The click carries the sound the control wishes (`sound`); a locked control always sounds locked.
   activate(c, game) {
     const now = nowMs();
-    (game ?? this.game)?.eventBus?.emit("ui_click", { source: c.id });
+    const sound = c.locked ? "pod_locked" : c.sound;
+    (game ?? this.game)?.eventBus?.emit("ui_click", sound ? { source: c.id, sound } : { source: c.id });
     let st = this.pressAt.get(c.id);
     if (!st) {
-      st = { downMs: now, upMs: null };
+      st = { downMs: now, upMs: null, from: 0 };
       this.pressAt.set(c.id, st);
     }
     if (c.locked) {
@@ -259,7 +271,7 @@ export class ScreenBase {
   pressFocused(game) {
     const c = this.focusable().find((x) => x.id === this.focusId);
     if (!c) return false;
-    this.pressAt.set(c.id, { downMs: nowMs(), upMs: null });
+    this.pressDown(c, game);
     this.activate(c, game);
     return true;
   }
@@ -273,11 +285,33 @@ export class ScreenBase {
     if (st && st.upMs == null) st.upMs = ms;
   }
 
-  handlePointerDown(pointer) {
+  // A press begins. Its shape starts from the value on screen, so a press during a release does not jump; ui_down
+  // goes out in the same call, for the vibration (platform/haptics.js).
+  pressDown(c, game) {
+    const now = nowMs();
+    this.pressAt.set(c.id, { downMs: now, upMs: null, from: this.pressValue(c.id, now) });
+    (game ?? this.game)?.eventBus?.emit("ui_down", { source: c.id, haptic: this.hapticOf(c) });
+  }
+
+  // The vibration a press asks for: light on a locked tap, medium on the primary key, none on other presses. A
+  // control may wish its own (`haptic`).
+  hapticOf(c) {
+    if (c.locked) return "light";
+    if (c.haptic) return c.haptic === "none" ? null : c.haptic;
+    return c.kind === "primary" || this.keyIds.has(c.id) ? "medium" : null;
+  }
+
+  // A named voice of the synth (SFX in src/audio/synthAudio.js), in the frame that asks for it: the one way a scene
+  // plays a sound with a picture event. wait: seconds until it starts.
+  sound(name, wait = 0) {
+    this.game?.eventBus?.emit("tower:sfx", wait > 0 ? { name, wait } : { name });
+  }
+
+  handlePointerDown(pointer, game) {
     const c = this.controlAt(this.toDesign(pointer));
     if (c?.touch) {
       this.kitPressed.set(pointer.id, c.id);
-      this.pressAt.set(c.id, { downMs: nowMs(), upMs: null });
+      this.pressDown(c, game);
     } else if (c) {
       this.pressed.set(pointer.id, c.id);
       this.pressT.set(c.id, 1);
@@ -333,6 +367,7 @@ export class ScreenBase {
   startFrame(ctx) {
     const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
     this.dpr = (m && Math.hypot(m.a, m.b)) || Number(this.game?.dpr) || 1;
+    this.squash = 1;
     if (DEV) {
       this.kitLog = [];
       globalThis.__kitLog = this.kitLog;
@@ -499,13 +534,14 @@ export class ScreenBase {
   // ===== New parts (DESIGN-DIRECTION.md section 3) ===========================================================
 
   // Text in screen space at its real px size (2.2): the size comes from fontPx(), the position is mapped through
-  // the current transform (box and press scale) and rounded to whole backing px. Returns the width in design px.
+  // the current transform (box, and the squash of a press) and rounded to whole backing px, so the letters stay
+  // sharp while their control moves. Returns the width in design px.
   kitLabel(ctx, text, x, y, { size = TYPE.t2, role = "caps", color = COLORS.text, align = "left", kind = "label", owner = null } = {}) {
     // Missing data (null or undefined) draws nothing, never the words "undefined" or "null".
     const str = text == null ? "" : String(text);
     if (!str) return 0;
     const m = ctx.getTransform();
-    const st = this.textStyle(ctx, size, role, Math.hypot(m.a, m.b));
+    const st = this.textStyle(ctx, size, role, m);
     const bx = m.a * x + m.c * y + m.e;
     const by = m.b * x + m.d * y + m.f;
     // Letter spacing trails the last letter: move centred and right text so the letters sit on the anchor.
@@ -522,8 +558,7 @@ export class ScreenBase {
     ctx.fillText(str, sx, sy);
     const advance = ctx.measureText(str).width;
     ctx.restore();
-    const unit = this.transform.scale * st.press;
-    const width = (advance - st.track) / unit;
+    const width = (advance - st.track) / st.unitX;
     if (DEV) {
       const left = align === "center" ? sx - advance / 2 : align === "right" ? sx - advance : sx;
       const { offsetX, offsetY, scale } = this.transform;
@@ -542,19 +577,23 @@ export class ScreenBase {
   measureLabel(ctx, text, { size = TYPE.t2, role = "caps" } = {}) {
     if (text == null || text === "") return 0;
     const m = ctx.getTransform();
-    const st = this.textStyle(ctx, size, role, Math.hypot(m.a, m.b));
+    const st = this.textStyle(ctx, size, role, m);
     ctx.save();
     ctx.font = st.font;
     ctx.letterSpacing = `${st.track}px`;
     const advance = ctx.measureText(String(text)).width;
     ctx.restore();
-    return (advance - st.track) / (this.transform.scale * st.press);
+    return (advance - st.track) / st.unitX;
   }
 
-  textStyle(ctx, size, role, unit) {
+  // m: the matrix the text is drawn under. The letters take its area scale, so text in a part that is drawn scaled
+  // scales with it. The squash of a press (kitPress) is taken out: it moves a label and keeps its size, so no letter
+  // changes size or shape under a finger. unitX: real px per design px along x, for widths.
+  textStyle(ctx, size, role, m) {
     const r = ROLE[role] ?? ROLE.caps;
     const box = this.transform.scale;
-    const press = unit / (this.dpr * box) || 1; // 1 at rest, pressScale while pressed
+    const raw = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) / (this.dpr * box * this.squash) || 1;
+    const press = Math.abs(raw - 1) < 1e-9 ? 1 : raw; // 1 at rest and under a squash
     const px = Math.max(1, Math.round(fontPx(size, box) * press * this.dpr)) / this.dpr;
     // Below 800x360 the floor cannot hold: drop tracking first, let the text shrink, warn once (DEV).
     const small = box * TYPE.kMax < 1 - 1e-6;
@@ -563,7 +602,7 @@ export class ScreenBase {
       console.warn(`[uiKit] viewport ${this.width}x${this.height} is under 800x360: kit text drops below its real px size`);
     }
     const track = small ? 0 : Math.round(px * r.track * this.dpr) / this.dpr;
-    return { font: `${r.weight} ${px}px ${r.family}`, px, track, press };
+    return { font: `${r.weight} ${px}px ${r.family}`, px, track, press, unitX: Math.hypot(m.a, m.b) / this.dpr || box };
   }
 
   // A row of text and glyph segments on one line: [{ text, size, role, color } | { glyph: "star" | "check" | "lock" |
@@ -597,9 +636,12 @@ export class ScreenBase {
     return total;
   }
 
-  // Press frame for every new control: scale and surface3 highlight while pressed (highlight only when REDUCE
-  // FLASHING is on), the locked-tap shake, the keyboard focus ring. paint(visualRect, state).
-  kitPress(ctx, c, paint) {
+  // Press frame for every new control (lobby.md 4), all read from time. Down: the veil at once, and within
+  // MOTION.tapInMs a squash to height tapScale and width tapWide. Release: back through EASE.spring in tapOutMs, one
+  // swing past rest. key: the primary key does not scale; its face sinks (state.sink, design px). A locked control
+  // gets the veil and, on release, the shake. With REDUCE FLASHING: the veil only, and a stroke flash for the shake.
+  // Then the keyboard focus ring. paint(visualRect, { pressed: the veil 0..1, lockFlash, shape, sink }).
+  kitPress(ctx, c, paint, { key = false } = {}) {
     const now = nowMs();
     const v = c.visual ?? c.touch;
     const quiet = calm();
@@ -609,14 +651,19 @@ export class ScreenBase {
     if (shakeAt != null && shakeT >= 1) this.shakes.delete(c.id);
     const shaking = shakeT < 1;
     const dx = shaking && !quiet ? 3 * Math.sin(shakeT * Math.PI * 4) : 0;
-    const s = quiet ? 1 : 1 - (1 - MOTION.pressScale) * t;
+    const shape = quiet || c.disabled || c.locked ? 0 : this.pressValue(c.id, now);
+    const sx = key ? 1 : 1 + (MOTION.tapWide - 1) * shape;
+    const sy = key ? 1 : 1 - (1 - MOTION.tapScale) * shape;
     const cx = v.x + v.width / 2;
     const cy = v.y + v.height / 2;
     ctx.save();
     ctx.translate(cx + dx, cy);
-    ctx.scale(s, s);
+    ctx.scale(sx, sy);
     ctx.translate(-cx, -cy);
-    paint(v, { pressed: t, lockFlash: shaking && quiet });
+    const outer = this.squash;
+    this.squash = outer * Math.sqrt(sx * sy);
+    paint(v, { pressed: t, lockFlash: shaking && quiet, shape, sink: key ? MOTION.keySinkPx * shape : 0 });
+    this.squash = outer;
     if (this.focusId === c.id) {
       ctx.beginPath();
       ctx.roundRect(v.x - 3, v.y - 3, v.width + 6, v.height + 6, (c.radius ?? RADII.control) + 3);
@@ -627,16 +674,23 @@ export class ScreenBase {
     ctx.restore();
   }
 
+  // The veil of a press, 0..1: full from the touch on, gone MOTION.releaseMs after the release.
   pressAmount(id, now) {
     const st = this.pressAt.get(id);
     if (!st) return 0;
     if (st.upMs == null || now < st.upMs) return 1;
     const t = (now - st.upMs) / MOTION.releaseMs;
     if (t >= 1) {
-      this.pressAt.delete(id);
+      if (pressOver(st, now)) this.pressAt.delete(id); // the shape may still swing
       return 0;
     }
     return 1 - EASE.outQuad(t);
+  }
+
+  // The shape of a press (ui/motion.js press()): 0 at rest, 1 held down, a little under 0 while the release swings
+  // past rest.
+  pressValue(id, now) {
+    return pressShape(this.pressAt.get(id), now);
   }
 
   // 0..1 progress of a change of `value` under `key` (first sight = done). calmCut: instant when REDUCE FLASHING
@@ -713,12 +767,19 @@ export class ScreenBase {
   }
 
   // 1 Primary: the one filled accent control. hero: d1 label (Home PLAY), else d2 (dialogs, Result).
+  // A thick key: a deep base that stands still, and a face with light from above that sinks MOTION.keySinkPx into
+  // it under a press and comes back up with the spring of every release. The key does not scale.
   primary(ctx, c, text, { sub = "", hero = false } = {}) {
+    this.keyIds.add(c.id);
     this.kitPress(ctx, c, (r, st) => {
       const glow = this.glowSprite(r.width, r.height);
       ctx.drawImage(glow.canvas, r.x - glow.pad, r.y - glow.pad, r.width + glow.pad * 2, r.height + glow.pad * 2);
-      // A thick key: a deep base, and a face with light from above that goes down with the press.
-      panel(ctx, r, { fill: COLORS.accentDeep, stroke: null, radius: RADII.control });
+      // Where the face has gone down, the base no longer shows over it.
+      const down = Math.max(0, st.sink);
+      const body = down > 0 ? rect(r.x, r.y + down, r.width, r.height - down) : r;
+      panel(ctx, body, { fill: COLORS.accentDeep, stroke: null, radius: RADII.control });
+      ctx.save();
+      ctx.translate(0, st.sink);
       const face = rect(r.x, r.y, r.width, r.height - KEY_BASE);
       panel(ctx, face, {
         fill: this.cached(`face:${r.y},${r.height}`, () => {
@@ -731,14 +792,19 @@ export class ScreenBase {
         stroke: null, radius: RADII.control,
       });
       if (hero && !calm()) this.shine(ctx, face);
-      this.highlight(ctx, r, st.pressed);
+      ctx.restore();
+      this.highlight(ctx, body, st.pressed);
+      ctx.save();
+      ctx.translate(0, st.sink);
       const cx = r.x + r.width / 2;
       const cy = r.y + (r.height - KEY_BASE) / 2;
       const main = { size: hero ? TYPE.d1 : TYPE.d2, role: "display", color: COLORS.accentInk };
-      if (this.copiedLabel(ctx, c, cx, cy, { ...main, kind: "primary" })) return;
-      this.kitLabel(ctx, text, cx, sub ? cy - (hero ? 10 : 8) : cy, { ...main, align: "center", kind: "primary", owner: r });
-      if (sub) this.kitLabel(ctx, sub, cx, cy + (hero ? 20 : 14), { color: COLORS.accentInk, align: "center", kind: "sub", owner: r });
-    });
+      if (!this.copiedLabel(ctx, c, cx, cy, { ...main, kind: "primary" })) {
+        this.kitLabel(ctx, text, cx, sub ? cy - (hero ? 10 : 8) : cy, { ...main, align: "center", kind: "primary", owner: r });
+        if (sub) this.kitLabel(ctx, sub, cx, cy + (hero ? 20 : 14), { color: COLORS.accentInk, align: "center", kind: "sub", owner: r });
+      }
+      ctx.restore();
+    }, { key: true });
   }
 
   // 2 Secondary: surface2, 1 px lineStrong, t1 caps label. 3 Outline: the same without fill, destructive only.
@@ -967,7 +1033,7 @@ export class ScreenBase {
   }
 
   // 11 Dialog. spec: { title, lines: [{ text, color }], buttons: [{ id, text, kind: "primary" | "outline" |
-  // "secondary", width, onPress, keepOpen }], safeId, height, bodyTop, instant }. A button closes the dialog
+  // "secondary", width, onPress, keepOpen, sound }], safeId, height, bodyTop, instant }. A button closes the dialog
   // unless keepOpen; back (dialogBack) and a scrim tap choose the safe button. The dialog owns input from open
   // until its close fade ends (hitList); its actions run only while it is open and is still this.dlg.
   openDialog(spec) {
@@ -984,15 +1050,17 @@ export class ScreenBase {
       if (!b?.keepOpen) this.closeDialog();
       b?.onPress?.(this.game);
     };
+    // A button that only closes the sheet sounds like the way back, and so does a tap on the scrim (lobby.md 7).
     d.buttons = layout.buttons.map((b) => ({
       ...b,
+      sound: b.sound ?? (b.onPress || b.keepOpen ? undefined : "back"),
       onPress: (g) => {
         if (!live()) return;
         if (!b.keepOpen) this.closeDialog();
         b.onPress?.(g);
       },
     }));
-    d.controls = [...d.buttons, { id: "dialog:panel", touch: layout.panel, blocker: true }, { id: "dialog:scrim", touch: big, onPress: d.safe }];
+    d.controls = [...d.buttons, { id: "dialog:panel", touch: layout.panel, blocker: true }, { id: "dialog:scrim", touch: big, onPress: d.safe, sound: "back" }];
     d.blocker = { id: "dialog:closing", touch: big, blocker: true };
     this.pending = null; // a screen action still waiting must not run under the dialog
     this.dlg = d;

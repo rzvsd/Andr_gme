@@ -1009,3 +1009,10 @@ existing test files only.
 - owns: `src/config/powers.js`, `src/config/progress.js`, `src/tower/powerMoves.js`, `src/tower/towerWorld.js`, `src/tower/movement.js`, `src/tower/towerReplay.js`, `src/scenes/TowerScene.js`, `src/scenes/HallScene.js`, `src/scenes/WorkshopScene.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`, `src/ui/hallWorld.js`, `src/ui/workshopWorld.js`, `src/ui/islandWorld.js`, `src/ui/doors.js`, `src/ui/powerShow.js`, `src/ui/powerGlyphs.js`, `src/ui/cardGlyph.js`, `src/ui/uiKit.js`, `src/audio/synthAudio.js`, `src/theme/tokens.js`, `dev/screens.html`, `scripts/design-lint.mjs`, the tests of these files
 - risk: normal
 - check: brief `harness/design/hero-hall.md`; `npm test`, build, lint 0; 25 or more simulated rounds per power; browser runs of every screen at 844x390 and 800x360; a match with each power; an old save; the phone.
+
+## T-360 Home as a lobby, a real menu structure, motion that answers
+- status: doing (2026-12-23)
+- depends: T-350
+- owns: `src/theme/tokens.js`, `src/ui/motion.js`, `src/ui/uiKit.js`, `src/ui/frame.js`, `src/ui/lobbyParts.js`, `src/ui/placeCache.js`, `src/ui/menuWorld.js`, `src/ui/roadWorld.js`, `src/core/Game.js`, `src/core/nav.js`, `src/platform/back.js`, `src/platform/haptics.js`, `src/audio/AudioManager.js`, `src/audio/synthAudio.js`, `src/config/marks.js`, `src/config/nextThing.js`, `src/config/progress.js`, `src/scenes/MenuScene.js`, `src/scenes/RoadScene.js`, the other menu scenes, their tests
+- risk: normal
+- check: brief `harness/design/lobby.md`; `npm test`, build, lint 0; films of the real game at 844x390 (cold start, press, every travel kind, calm mode); stills at 800x360 and 891x411; an independent review by film and by code; a phone run.

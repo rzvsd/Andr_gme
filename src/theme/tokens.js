@@ -140,10 +140,91 @@ export const MOTION = Object.freeze({
   flashMs: 600, // an upgrade lights up when it is bought
   walkMs: 1000, // the hero walks to the next stop of the level map
   cheerMs: 1300, // the hero is glad about an upgrade
+  // Lobby, menu structure and menu motion (harness/design/lobby.md 6). The names above keep their values: the match
+  // HUD and the pause overlay read them.
+  tapInMs: 70, // a press goes down
+  tapScale: 0.95, // height of a pressed control
+  tapWide: 1.02, // width of a pressed control
+  tapOutMs: 260, // a release comes back, through EASE.spring
+  keySinkPx: 4, // the face of the primary key goes this deep into its base
+  travelMs: 300, // a place opens from the touched control
+  travelBackMs: 250, // a place closes into it
+  slideMs: 220, // between tabs of one section
+  slidePx: 24,
+  carryMs: 300, // the hero hops to the hero page
+  hopPx: 14,
+  irisMs: 240, // PLAY into a match
+  heroInMs: 140,
+  sheetInMs: 220,
+  sheetOutMs: 120,
+  staggerMs: 40, // between parts that arrive one after another
+  popMs: 220,
+  dropMs: 240, // the hero lands
+  dropPx: 40,
+  brandMs: 1000, // the cold start
+  lightsMs: 300,
+  flyMs: 480, // a star flies to its count
+  flyGapMs: 60,
+  bumpMs: 180, // a count answers a landing
+  bumpScale: 1.18,
+  showMs: 1600, // the whole reward show
+  shineEveryMs: 6500,
+  idleTurnMs: 4000, // one actor at rest gets a turn
+  idleQuietMs: 60000, // without a touch, only breath, blink and the world go on
+  seenMs: 400, // a new thing is seen when its tile was on screen this long
 });
 
 // Easing curves for t in 0..1 (clamped).
 const unit = (t) => Math.min(1, Math.max(0, Number(t) || 0));
+
+// A CSS cubic-bezier(x1, y1, x2, y2) as a curve for t in 0..1: exact at 0 and 1, rising when y1 and y2 are in 0..1.
+// x1 and x2 are held in 0..1, so there is one y for every t. Also exported by src/ui/motion.js.
+export function bezier(x1, y1, x2, y2) {
+  const [px1, px2] = [unit(x1), unit(x2)];
+  const [py1, py2] = [Number(y1) || 0, Number(y2) || 0];
+  // x(s) and y(s) of the curve from (0, 0) to (1, 1), as ((a s + b) s + c) s.
+  const cx = 3 * px1;
+  const bx = 3 * (px2 - px1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * py1;
+  const by = 3 * (py2 - py1) - cy;
+  const ay = 1 - cy - by;
+  const xAt = (s) => ((ax * s + bx) * s + cx) * s;
+  const slopeAt = (s) => (3 * ax * s + 2 * bx) * s + cx;
+  return (t) => {
+    const x = unit(t);
+    if (x === 0 || x === 1) return x;
+    // Newton first; where the curve is too flat for it, halve the range.
+    let s = x;
+    for (let i = 0; i < 8; i += 1) {
+      const dx = xAt(s) - x;
+      if (Math.abs(dx) < 1e-9) return ((ay * s + by) * s + cy) * s;
+      const slope = slopeAt(s);
+      if (Math.abs(slope) < 1e-6) break;
+      s -= dx / slope;
+    }
+    let [lo, hi] = [0, 1];
+    s = x;
+    for (let i = 0; i < 48 && hi - lo > 1e-12; i += 1) {
+      if (xAt(s) < x) lo = s;
+      else hi = s;
+      s = (lo + hi) / 2;
+    }
+    return ((ay * s + by) * s + cy) * s;
+  };
+}
+
+// A curve that goes past 1 once and comes back, without ringing: 1 + (c + 1)(t - 1)^3 + c(t - 1)^2.
+// The share it goes past grows with c: 10 % at 1.70158, 42 % at 4.3.
+function back(c) {
+  return (t) => {
+    const u = unit(t);
+    if (u === 0 || u === 1) return u;
+    return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
+  };
+}
+
+// Every entry is a curve, except `back`, which makes one.
 export const EASE = Object.freeze({
   outQuad: (t) => 1 - (1 - unit(t)) ** 2,
   outQuart: (t) => 1 - (1 - unit(t)) ** 4,
@@ -151,6 +232,13 @@ export const EASE = Object.freeze({
     const u = unit(t);
     return u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2;
   },
+  outQuint: (t) => 1 - (1 - unit(t)) ** 5,
+  inCubic: (t) => unit(t) ** 3,
+  decel: bezier(0.05, 0.7, 0.1, 1), // a place opens: fast, then a long rest
+  accel: bezier(0.3, 0, 0.8, 0.15), // a place leaves
+  back,
+  settle: back(1.70158), // 10 % past: arrivals
+  spring: back(4.3), // a press at 0.95 peaks near 1.02 and rests at 1
 });
 
 // Screens are laid out in a fixed 891 x 411 design box (Galaxy S24 Ultra landscape) and scaled

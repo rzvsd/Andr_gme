@@ -6,37 +6,37 @@
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "INTRO_SECONDS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "SKIP_GUARD_SECONDS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "SLIDE_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "STEP_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "CREATURE_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "REDUCE_FADE_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     }
   ]
 }

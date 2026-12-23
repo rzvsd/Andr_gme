@@ -28,6 +28,22 @@ describe("AudioManager safety guards", () => {
     }).not.toThrow();
     audio.dispose();
   });
+
+  it("takes any wished sound and any named voice without a context, and never throws", () => {
+    const bus = new EventBus();
+    const audio = new AudioManager(bus, { unlocked: true, enabled: true });
+    audio.subscribe();
+    expect(() => {
+      for (const sound of ["pod_open", "back", "none", "no_such_voice", "constructor", "", null, 7, {}, []]) {
+        bus.emit("ui_click", { source: "rail:map", sound });
+        bus.emit("tower:sfx", { name: sound, wait: sound });
+      }
+      bus.emit("ui_click", undefined);
+      bus.emit("ui_down", { source: "play", haptic: "medium" }); // not a sound: vibration only
+    }).not.toThrow();
+    for (const name of ["pod_open", "no_such_voice", "constructor", null]) expect(audio.play(name)).toBe(false);
+    audio.dispose();
+  });
 });
 
 describe("ObjectPool gameplay recycling", () => {

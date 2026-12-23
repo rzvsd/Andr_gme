@@ -63,7 +63,8 @@ This repo uses a file-based harness. Any agent or human can continue the work fr
 | `docs/GAME_DESIGN.md` | Product definition (PRD source) | Planning |
 | `docs/ARCHITECTURE.md` | Module graph, scene lifecycle | Before changing code structure |
 | `DESIGN.md` | UI and visual rules | UI or visual work |
-| `harness/DESIGN-DIRECTION.md` | Home and Settings direction (Phase 8 swarm): tokens, kit, layouts, rubric. Wins over `DESIGN.md` for those screens | Home, Settings or kit work |
+| `harness/DESIGN-DIRECTION.md` | Settings direction and the kit (Phase 8 swarm): tokens, kit, layouts, rubric. Wins over `DESIGN.md` for Settings | Settings or kit work |
+| `harness/design/lobby.md` | Home as a lobby, the menu structure and menu motion. Wins over `DESIGN.md` and `DESIGN-DIRECTION.md` for those | Home, menu structure or menu motion work |
 | `task.md`, `docs/BUILD_PHASES.md` | Historical build checklist | Context only |
 | `docs/AGENT_STATE.md` | Milestone history before the harness | Context only |
 

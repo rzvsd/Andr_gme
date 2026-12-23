@@ -29,6 +29,10 @@ This module is fully decoupled — it only listens to EventBus events.
 | `bullet_dodged`, `versus:dodge` | dodge |
 | `jump` | jump |
 | `ui_click` | click |
+| `ui_click` with `sound` | the voice the control wishes (`pod_open`, `back`, `confirm`, `click`, `pod_locked`); `none` is silent |
+| `tower:sfx` `{ name, wait }` | a named voice in the frame of a picture event; `wait` in seconds (kit helper `sound(name, wait)`) |
+
+`ui_down` `{ source, haptic }` goes out at touch down. It plays no sound: `src/platform/haptics.js` reads it for the vibration.
 
 ## Autoplay rule
 

@@ -1,5 +1,11 @@
 # Design direction: Home and Settings (Blind Duel)
 
+**Superseded for Home on 2026-12-23 (T-360):** the owner asked for a lobby as in the best mobile games, with a richer
+menu structure and smooth motion. `harness/design/lobby.md` wins over this file for Home, the menu structure and menu
+motion. Of this file the kit parts, Settings, the touch sizes, the text floor and the token rules still hold. The
+Home grid, "nothing loops on Home", "nothing 2D over the stage", "nothing opens by itself" and the 250 ms limit on a
+control no longer hold for Home.
+
 Version 1.0, final. Task T-90 drafted v0.1 (Phase 8-D, round 1); T-91 applied the critic panel (section 10).
 Inputs: `DESIGN.md`, `~/.claude/design.md`, `harness/design/come-back-loop.md`, `harness/PRD.md` Phase 8,
 `harness/research/` (audit-home-screens, browse-reference-sites, mobile-game-home-apps, android-canvas-playbook),
