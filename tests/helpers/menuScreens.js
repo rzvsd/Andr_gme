@@ -87,15 +87,23 @@ export function withMatrix(own, dpr = 1) {
 }
 
 // A screen without a browser: `words()` draws one frame and gives every text on it with its colour, `texts()` the text
-// only. `tap` takes a point of the design box through the real pointer path. `went` lists the scenes it asked for.
+// only. `tap` takes a point of the design box through the real pointer path. `went` lists the scenes it asked for,
+// `travels` the same with how it asked to travel there (kind, origin: Game.travel).
 export function openScreen(scene, { state = {}, payload, width = 891, height = 411 } = {}) {
   const store = new Map();
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
   saveProgress({ ...createProgress(), ...state });
   const went = [];
+  const travels = [];
   const sounds = [];
-  const game = { viewWidth: width, viewHeight: height, switchScene: (name, p) => { went.push([name, p]); return true; }, eventBus: { emit: (_n, e) => { if (e?.name) sounds.push(e.name); }, on: () => () => {} } };
+  const clicks = []; // the ui_click of every tap: { source, sound }
+  const game = {
+    viewWidth: width, viewHeight: height,
+    switchScene: (name, p) => { went.push([name, p]); return true; },
+    travel: (name, p, o) => { went.push([name, p]); travels.push({ name, payload: p, ...o }); return true; },
+    eventBus: { emit: (n, e) => { if (n === "ui_click") clicks.push(e); else if (e?.name) sounds.push(e.name); }, on: () => () => {} },
+  };
   const gradient = { addColorStop() {} };
   const sprite = new Proxy({}, { get: (_o, k) => (/Gradient$/.test(String(k)) ? () => gradient : () => {}) });
   vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }), addEventListener() {}, removeEventListener() {} });
@@ -122,7 +130,7 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
     s.handlePointerUp(pointer, game);
     if (s.pending) s.firePending(game);
   };
-  return { s, words, texts, tap, went, sounds, game, point };
+  return { s, words, texts, tap, went, travels, sounds, clicks, game, point };
 }
 
 // Points of the body of a hero in the menu, at the ticks `want` picks; ev: what happens at the first tick. Every fourth

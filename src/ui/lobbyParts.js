@@ -1,0 +1,621 @@
+// The parts of the lobby (harness/design/lobby.md 3 and 4): where each one stands, how it is painted, and the two
+// clocks of its behaviour (the cold start and the idle director). A part that stands still is painted once into a
+// small picture (sprite) at the pixels of the screen and drawn as an image, so a frame at rest builds no gradient and
+// no path. The scene (scenes/MenuScene.js) owns the controls, the save and the hero; nothing here reads the save.
+
+import { SECTIONS } from "../core/nav.js";
+import { yawOf } from "../hero/dots/motion.js";
+import { HERO_RIG_HEIGHT_UNITS } from "../scenes/versus/versusHeroLayer.js";
+import { BRAND, COLORS, EASE, LOBBY, MOTION } from "../theme/tokens.js";
+import { buildFrame } from "./frame.js";
+import { ROOF } from "./menuWorld.js";
+import { Timeline, stagger } from "./motion.js";
+import { powerGlyph } from "./powerGlyphs.js";
+import { checkGlyph, gearGlyph, lockGlyph, rect, star } from "./uiKit.js";
+
+const TAU = Math.PI * 2;
+const P = LOBBY.paint;
+
+// ---------- where things stand (design px) ----------
+export const HERO_TOP = 24; // no look of a hero reaches higher
+export const RIG_MAX = 220;
+export const RAIL = Object.freeze({ x: 48, y: 96, pitch: 74, box: 64, r: 23, discY: 24, wordY: 56, dot: 5, picture: 1.14 });
+export const TODAY = Object.freeze({ window: { x: 38, y: 36, r: 25 }, textX: 76, titleY: 25, lineY: 48, light: { right: 24, y: 25, pitch: 15, r: 4.5 } });
+export const BUBBLE = Object.freeze({ picture: { x: 31, y: 30, r: 21 }, textX: 62, pad: 12, firstY: 21, secondY: 40, tail: { from: 26, to: 58, tipX: 4, drop: 16 } });
+export const KEY = Object.freeze({ mainY: -11, subY: 21, coin: 7 });
+export const BAR = Object.freeze({ star: 8, coin: 9, ring: 17, gear: 1.5, roadY: 16, roadH: 3 });
+export const NAME = Object.freeze({ nameY: 22, subY: 45, sign: 6, shade: { w: 250, h: 74 } });
+
+// The rig of a look on the roof: as big as the lobby shows a hero, smaller for a look that is taller, so its highest
+// toy stays under HERO_TOP.
+export function lobbyRig(def) {
+  return Math.min(RIG_MAX, ((ROOF.y - HERO_TOP) * HERO_RIG_HEIGHT_UNITS) / def.top);
+}
+
+// Design-box geometry of the lobby. Pure, so tests can check the touch rules.
+export function buildLobbyLayout() {
+  const frame = buildFrame({ scene: "menu" });
+  return {
+    frame,
+    wordmark: frame.wordmark,
+    stars: frame.stars.rect,
+    coins: frame.coins.rect,
+    gear: frame.tool.rect,
+    hero: { x: ROOF.x, feetY: ROOF.y },
+    poke: rect(206, 96, 188, 216),
+    bubble: rect(424, 100, 204, 60),
+    today: rect(576, 200, 264, 72),
+    play: rect(576, 284, 264, 100),
+    name: rect(196, 328, 208, 56),
+    rail: SECTIONS.map((s, i) => {
+      const touch = rect(RAIL.x, RAIL.y + RAIL.pitch * i, RAIL.box, RAIL.box);
+      const disc = { x: touch.x + RAIL.box / 2, y: touch.y + RAIL.discY, r: RAIL.r };
+      return { ...s, touch, disc, visual: rect(disc.x - disc.r, disc.y - disc.r, disc.r * 2, disc.r * 2), wordAt: { x: disc.x, y: touch.y + RAIL.wordY } };
+    }),
+  };
+}
+
+// Where the two eyes of a hero are on the roof, as the rig will show them: [{ x, y, rx, ry }] in design px.
+export function eyeSpots(def, rig, turn = 0) {
+  const m = def.member;
+  const unit = (rig / HERO_RIG_HEIGHT_UNITS) * m.size;
+  const a = yawOf(m, true) + turn;
+  const [ex, ey, ez] = m.eyes.at;
+  return [-1, 1].map((side) => ({
+    x: ROOF.x + unit * (side * ex * Math.cos(a) + ez * Math.sin(a)),
+    y: ROOF.y - unit * ey,
+    rx: unit * m.eyes.size[0] * Math.max(0.5, Math.cos(a) * (side < 0 ? 1 : 0.9)),
+    ry: unit * m.eyes.size[1],
+  }));
+}
+
+// ---------- sprites ----------
+// A part painted once. w, h: its box in design px; pad: room round the box for a shade or a thing that breaks its
+// edge; paint(c, px) draws with the box at 0,0 and may return false (not ready: nothing is kept, null comes back).
+export function sprite(cache, key, px, w, h, pad, paint) {
+  const id = `${key}@${px}`;
+  const kept = cache.get(id);
+  if (kept) return kept;
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.ceil((w + pad * 2) * px));
+  canvas.height = Math.max(1, Math.ceil((h + pad * 2) * px));
+  const c = canvas.getContext("2d");
+  if (!c) return null;
+  c.scale(px, px);
+  c.translate(pad, pad);
+  if (paint(c, px) === false) return null;
+  const made = { canvas, pad, w, h, px };
+  cache.set(id, made);
+  return made;
+}
+
+// Draws a sprite with its box at x, y, on whole pixels of the screen while nothing scales it, so a hairline stays one
+// pixel wide.
+export function put(ctx, s, x, y) {
+  if (!s) return;
+  let left = x - s.pad;
+  let top = y - s.pad;
+  let w = s.w + s.pad * 2;
+  let h = s.h + s.pad * 2;
+  const m = ctx.getTransform?.();
+  if (m && m.a > 0 && m.d > 0 && !m.b && !m.c) {
+    left = (Math.round(m.a * left + m.e) - m.e) / m.a;
+    top = (Math.round(m.d * top + m.f) - m.f) / m.d;
+    if (Math.abs(m.a - s.px) < 1e-6 && Math.abs(m.d - s.px) < 1e-6) {
+      w = s.canvas.width / m.a;
+      h = s.canvas.height / m.d;
+    }
+  }
+  ctx.drawImage(s.canvas, left, top, w, h);
+}
+
+// ---------- paint helpers ----------
+function stops(g, list) {
+  list.forEach((c, i) => g?.addColorStop(Array.isArray(c) ? c[0] : i / (list.length - 1), Array.isArray(c) ? c[1] : c));
+  return g;
+}
+const vertical = (c, y0, y1, list) => stops(c.createLinearGradient(0, y0, 0, y1), list);
+const radial = (c, x, y, r, list) => stops(c.createRadialGradient(x, y, 0, x, y, r), list);
+
+function oval(c, x, y, rx, ry, fill) {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, TAU);
+  c.fillStyle = fill;
+  c.fill();
+}
+
+function soft(c, px) {
+  c.shadowColor = LOBBY.shade;
+  c.shadowBlur = LOBBY.soft.blur * px;
+  c.shadowOffsetY = LOBBY.soft.drop * px;
+}
+
+// Dark glass over the painted world: a soft shade under it, light on its upper part, a hairline and a lit upper rim.
+// path(c) traces its outline; h: its height.
+function glassOn(c, px, path, h) {
+  c.save();
+  soft(c, px);
+  path(c);
+  c.fillStyle = COLORS.glass;
+  c.fill();
+  c.restore();
+  c.save();
+  path(c);
+  c.clip();
+  c.fillStyle = vertical(c, 0, h * 0.6, [LOBBY.sheen, LOBBY.sheenOff]);
+  c.fill();
+  c.restore();
+  c.lineWidth = 1;
+  path(c);
+  c.strokeStyle = LOBBY.edge;
+  c.stroke();
+  path(c);
+  c.strokeStyle = vertical(c, 0, h * 0.45, [LOBBY.rim, LOBBY.rimOff]);
+  c.stroke();
+}
+
+// A round window with a picture in it: dark behind, a hairline round it.
+function windowOn(c, x, y, r, draw) {
+  c.save();
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fillStyle = COLORS.dialog;
+  c.fill();
+  c.clip();
+  const drawn = draw(c);
+  c.restore();
+  c.beginPath();
+  c.arc(x, y, r - 0.5, 0, TAU);
+  c.lineWidth = 1.5;
+  c.strokeStyle = COLORS.lineStrong;
+  c.stroke();
+  return drawn;
+}
+
+// ---------- the four pictures of the rail, each round 0,0 on a disc of RAIL.r ----------
+// MAP: a small island in its sea, with a flag on the hill.
+function islandPicture(c) {
+  oval(c, 0, 10, 20, 7.5, vertical(c, 3, 18, [P.sea, P.seaDeep]));
+  c.strokeStyle = P.foam;
+  c.lineWidth = 1.2;
+  c.lineCap = "round";
+  for (const [x, y, w] of [[-13, 13, 6], [9, 14.5, 5]]) {
+    c.beginPath();
+    c.moveTo(x, y);
+    c.quadraticCurveTo(x + w / 2, y - 1.6, x + w, y);
+    c.stroke();
+  }
+  oval(c, 0, 7.5, 15, 5, P.sand);
+  c.beginPath();
+  c.moveTo(-12.5, 6.5);
+  c.bezierCurveTo(-12.5, -6, -3, -12, 1.5, -2.5);
+  c.bezierCurveTo(4, -7.5, 12.5, -6, 12.5, 6.5);
+  c.bezierCurveTo(8, 9.5, -8, 9.5, -12.5, 6.5);
+  c.closePath();
+  c.fillStyle = vertical(c, -10, 8, [P.landTop, P.land]);
+  c.fill();
+  c.strokeStyle = P.pole;
+  c.lineWidth = 1.8;
+  c.beginPath();
+  c.moveTo(-4, -6);
+  c.lineTo(-4, -25);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(-4, -25.5);
+  c.lineTo(8.5, -21);
+  c.lineTo(-4, -16.5);
+  c.closePath();
+  c.fillStyle = P.flag;
+  c.fill();
+}
+
+function eyeOn(c, x, y, r) {
+  oval(c, x, y, r, r * 1.2, P.eye);
+  oval(c, x + r * 0.28, y + r * 0.1, r * 0.56, r * 0.62, P.ink);
+  oval(c, x + r * 0.08, y - r * 0.3, r * 0.2, r * 0.2, P.eye);
+}
+
+// HEROES: the hero in use, in its own colour, with a friend behind it.
+function heroesPicture(c, body) {
+  oval(c, 9.5, -6.5, 10, 10, vertical(c, -16, 4, [P.friend, P.friendDeep]));
+  eyeOn(c, 7.5, -8.5, 2.1);
+  eyeOn(c, 13.5, -8.5, 2.1);
+  oval(c, -3.5, 4.5, 15, 14, body);
+  c.save();
+  c.beginPath();
+  c.ellipse(-3.5, 4.5, 15, 14, 0, 0, TAU);
+  c.clip();
+  c.fillStyle = radial(c, -9, -4, 16, [LOBBY.gloss, LOBBY.glossOff]);
+  c.fillRect(-20, -12, 34, 32);
+  c.fillStyle = vertical(c, 8, 20, [LOBBY.shadeOff, LOBBY.shade]);
+  c.fillRect(-20, 8, 34, 12);
+  c.restore();
+  eyeOn(c, -8, 2, 3.4);
+  eyeOn(c, 1.5, 2, 3.4);
+  c.beginPath();
+  c.arc(-3.2, 8.5, 3.4, TAU * 0.08, TAU * 0.42);
+  c.strokeStyle = P.ink;
+  c.lineWidth = 1.4;
+  c.lineCap = "round";
+  c.stroke();
+}
+
+// ROAD: a road that winds up to a star.
+function roadPicture(c) {
+  c.beginPath();
+  c.moveTo(-15, 19);
+  c.bezierCurveTo(-13, 9, 6, 13, 4, 6);
+  c.bezierCurveTo(3, 1, -5, 1, -5.5, -5);
+  c.lineTo(1.5, -5);
+  c.bezierCurveTo(2, -1, 14, -1, 15, 6);
+  c.bezierCurveTo(16, 16, 2, 12, 2, 19);
+  c.closePath();
+  c.fillStyle = vertical(c, -5, 19, [P.roadDeep, P.road]);
+  c.fill();
+  c.beginPath();
+  c.moveTo(-6.5, 18.5);
+  c.bezierCurveTo(-5, 10.5, 11, 12, 9.5, 6);
+  c.bezierCurveTo(8.5, 0, -2, 1, -2, -4.5);
+  c.setLineDash([3, 3.2]);
+  c.strokeStyle = P.roadLine;
+  c.lineWidth = 1.3;
+  c.stroke();
+  c.setLineDash([]);
+  star(c, -2, -12, 9.5, COLORS.accentDeep);
+  star(c, -2, -13.2, 9.2, COLORS.accent);
+}
+
+// The arched window of a card of the Star Book, w wide and 4 : 3 tall, standing on 0,0.
+function archOn(c, w, h, inset) {
+  const r = w / 2 - inset;
+  c.beginPath();
+  c.moveTo(-r, -inset);
+  c.lineTo(-r, -h + w / 2);
+  c.arc(0, -h + w / 2, r, Math.PI, 0);
+  c.lineTo(r, -inset);
+  c.closePath();
+}
+
+// BOOK: two cards of the Star Book, a star in the window of the first.
+function bookPicture(c) {
+  c.save();
+  c.translate(5, 15);
+  c.rotate(0.24);
+  archOn(c, 22, 29, 0);
+  c.fillStyle = P.cardDeep;
+  c.fill();
+  c.restore();
+  c.save();
+  c.translate(-3.5, 16);
+  c.rotate(-0.14);
+  archOn(c, 24, 32, 0);
+  c.fillStyle = P.card;
+  c.fill();
+  archOn(c, 24, 32, 3);
+  c.fillStyle = vertical(c, -30, -3, [P.nightTop, P.night]);
+  c.fill();
+  star(c, 0, -16.5, 6.5, P.gold);
+  oval(c, -5, -8, 0.9, 0.9, P.eye);
+  oval(c, 5.5, -11, 0.7, 0.7, P.eye);
+  c.restore();
+}
+
+const PICTURES = Object.freeze({ map: islandPicture, heroes: heroesPicture, road: roadPicture, book: bookPicture });
+
+// A disc of the rail: glass, with its picture on it. The picture may break the edge. body: the colour of the hero in use.
+export function railDisc(cache, px, id, body) {
+  const d = RAIL.r * 2;
+  return sprite(cache, `disc:${id}:${id === "heroes" ? body : ""}`, px, d, d, 14, (c) => {
+    glassOn(c, px, (k) => {
+      k.beginPath();
+      k.arc(RAIL.r, RAIL.r, RAIL.r, 0, TAU);
+    }, d);
+    c.translate(RAIL.r, RAIL.r + 1);
+    c.scale(RAIL.picture, RAIL.picture);
+    PICTURES[id](c, body);
+  });
+}
+
+// The mint dot of a disc with something new behind it.
+export function newDot(cache, px) {
+  const r = RAIL.dot;
+  return sprite(cache, "dot", px, r * 2, r * 2, 3, (c) => {
+    oval(c, r, r, r + 2, r + 2, COLORS.bg);
+    oval(c, r, r, r, r, COLORS.accent);
+  });
+}
+export const dotSpot = (disc) => ({ x: disc.x + disc.r * 0.72 - RAIL.dot, y: disc.y - disc.r * 0.72 - RAIL.dot });
+
+// ---------- PLAY ----------
+// The base of the key with its light under it; it stands still.
+export function keyBase(cache, px, w, h) {
+  const pad = LOBBY.glow * 1.6;
+  return sprite(cache, `key:base:${w}x${h}`, px, w, h, pad, (c) => {
+    c.save();
+    c.shadowColor = COLORS.accentGlow;
+    c.shadowBlur = LOBBY.glow * px;
+    c.shadowOffsetY = LOBBY.soft.drop * px;
+    c.beginPath();
+    c.roundRect(0, 0, w, h, LOBBY.radius.key);
+    c.fillStyle = COLORS.accentDeep;
+    c.fill();
+    c.restore();
+    c.beginPath();
+    c.roundRect(0, 0, w, h, LOBBY.radius.key);
+    c.fillStyle = vertical(c, h - LOBBY.keyBase * 2.5, h, [COLORS.accentDeep, LOBBY.keyFoot]);
+    c.fill();
+  });
+}
+
+// The face of the key: light from above, a gloss on its upper half, and it turns away at its lower edge.
+export function keyFace(cache, px, w, h) {
+  const r = LOBBY.radius.key;
+  const fh = h - LOBBY.keyBase;
+  return sprite(cache, `key:face:${w}x${h}`, px, w, fh, 0, (c) => {
+    c.beginPath();
+    c.roundRect(0, 0, w, fh, r);
+    c.fillStyle = vertical(c, 0, fh, [COLORS.accentTop, [0.45, COLORS.accent], COLORS.accent]);
+    c.fill();
+    c.save();
+    c.clip();
+    c.fillStyle = vertical(c, fh * 0.6, fh, [LOBBY.keyShadeOff, LOBBY.keyShade]);
+    c.fillRect(0, fh * 0.6, w, fh * 0.4);
+    c.restore();
+    const inset = 4;
+    c.beginPath();
+    c.roundRect(inset, inset, w - inset * 2, fh * 0.44, [r - inset, r - inset, r * 0.7, r * 0.7]);
+    c.fillStyle = vertical(c, inset, inset + fh * 0.44, [LOBBY.gloss, LOBBY.glossOff]);
+    c.fill();
+    c.beginPath();
+    c.roundRect(0.75, 0.75, w - 1.5, fh - 1.5, r - 0.75);
+    c.lineWidth = 1.5;
+    c.strokeStyle = vertical(c, 0, fh * 0.5, [LOBBY.rim, LOBBY.rimOff]);
+    c.stroke();
+  });
+}
+
+// One band of light crosses the face. t: 0..1. A moving part: drawn live while it runs.
+export function shineBand(ctx, r, t) {
+  if (!(t > 0 && t < 1)) return;
+  const fh = r.height - LOBBY.keyBase;
+  const x = r.x - 70 + (r.width + 140) * EASE.inOutCubic(t);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(r.x, r.y, r.width, fh, LOBBY.radius.key);
+  ctx.clip();
+  ctx.globalAlpha *= LOBBY.shine;
+  ctx.fillStyle = COLORS.impact;
+  ctx.beginPath();
+  ctx.moveTo(x, r.y);
+  ctx.lineTo(x + 34, r.y);
+  ctx.lineTo(x - 2, r.y + fh);
+  ctx.lineTo(x - 36, r.y + fh);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+// ---------- the TODAY card ----------
+// picture: the map of the Daily Duel (a canvas), dim while the Daily is locked.
+export function todayCard(cache, px, w, h, map, picture, locked) {
+  return sprite(cache, `today:${map}:${locked}:${w}x${h}`, px, w, h, LOBBY.soft.blur * 1.6, (c) => {
+    glassOn(c, px, (k) => {
+      k.beginPath();
+      k.roundRect(0, 0, w, h, LOBBY.radius.card);
+    }, h);
+    const { x, y, r } = TODAY.window;
+    windowOn(c, x, y, r, (k) => {
+      if (!picture) return;
+      if (locked) k.globalAlpha = LOBBY.dim;
+      k.drawImage(picture, x - r, y - r, r * 2, r * 2);
+    });
+  });
+}
+
+// A goal light: lit when the goal is done.
+export function goalLight(cache, px, lit) {
+  const r = TODAY.light.r;
+  return sprite(cache, `light:${lit}`, px, r * 2, r * 2, 6, (c) => {
+    if (lit) {
+      c.shadowColor = COLORS.accentGlow;
+      c.shadowBlur = r * px;
+      oval(c, r, r, r, r, COLORS.accent);
+      c.shadowBlur = 0;
+      oval(c, r - 1.2, r - 1.4, 1.3, 1.3, COLORS.accentTop);
+    } else {
+      oval(c, r, r, r, r, LOBBY.track);
+      c.beginPath();
+      c.arc(r, r, r - 0.5, 0, TAU);
+      c.lineWidth = 1;
+      c.strokeStyle = LOBBY.edge;
+      c.stroke();
+    }
+  });
+}
+
+// ---------- the bubble ----------
+// The outline of the bubble with its tail, which points down and left to the head of the hero.
+function bubblePath(c, w, h) {
+  const r = LOBBY.radius.bubble;
+  const t = BUBBLE.tail;
+  c.beginPath();
+  c.moveTo(r, 0);
+  c.lineTo(w - r, 0);
+  c.arcTo(w, 0, w, r, r);
+  c.lineTo(w, h - r);
+  c.arcTo(w, h, w - r, h, r);
+  c.lineTo(t.to, h);
+  c.quadraticCurveTo(t.from + 6, h + 4, t.tipX, h + t.drop);
+  c.quadraticCurveTo(t.from - 10, h + 5, t.from - 8, h - 2.5);
+  c.arcTo(0, h, 0, h - r, r);
+  c.lineTo(0, r);
+  c.arcTo(0, 0, r, 0, r);
+  c.closePath();
+}
+export const bubbleTip = (r) => ({ x: r.x + BUBBLE.tail.tipX, y: r.y + r.height + BUBBLE.tail.drop });
+
+export function bubbleGlass(cache, px, w, h) {
+  return sprite(cache, `bubble:${w}x${h}`, px, w, h, LOBBY.soft.blur * 1.6, (c) => {
+    glassOn(c, px, (k) => bubblePath(k, w, h), h);
+    const { x, y, r } = BUBBLE.picture;
+    windowOn(c, x, y, r, () => true);
+  });
+}
+
+const OF_LOOK = new Set(["hero", "palette", "design", "upgrade"]); // a picture of these shows a look and changes with it
+// What the bubble shows, in its round window. kind and id: the picture of nextThing(); unlit: the dark shape of a
+// hero that is not opened yet. draw: { item(c, kind, id, x, y, r, unlit) -> false while the still is not made,
+// map(id, size) -> a canvas, look: the look id of the hero in use, colors: { power, ... } }. Null until its still is made.
+export function bubblePicture(cache, px, { kind, id, unlit = false }, draw) {
+  const r = BUBBLE.picture.r - 1.5;
+  return sprite(cache, `thing:${kind}:${id}:${unlit}:${OF_LOOK.has(kind) ? draw.look : ""}`, px, r * 2, r * 2, 0, (c) => {
+    c.beginPath();
+    c.arc(r, r, r, 0, TAU);
+    c.clip();
+    if (kind === "map" || kind === "daily") {
+      const image = draw.map(id, r * 2);
+      if (image) c.drawImage(image, 0, 0, r * 2, r * 2);
+      return true;
+    }
+    if (kind === "upgrade") {
+      oval(c, r, r, r, r, draw.colors[id] ?? draw.colors.power);
+      c.fillStyle = radial(c, r * 0.6, r * 0.5, r * 1.2, [LOBBY.gloss, LOBBY.glossOff]);
+      c.fillRect(0, 0, r * 2, r * 2);
+      powerGlyph(c, id, r, r, r * 0.58, COLORS.impact);
+      return true;
+    }
+    if (kind === "goal") {
+      checkGlyph(c, r, r, r * 0.62, COLORS.accent, true);
+      return true;
+    }
+    c.translate(r, r);
+    if (kind === "card") {
+      c.scale(0.8, 0.8);
+      c.translate(0, -1);
+      return bookPicture(c);
+    }
+    if (kind === "level") {
+      c.scale(0.8, 0.8);
+      c.translate(0, 4);
+      return islandPicture(c);
+    }
+    return draw.item(c, kind, id, 0, 0, r, unlit);
+  });
+}
+
+// ---------- the top bar ----------
+export function starGlyph(cache, px, r = BAR.star) {
+  return sprite(cache, `star:${r}`, px, r * 2, r * 2, 2, (c) => star(c, r, r, r, COLORS.accent));
+}
+
+export function gear(cache, px) {
+  const s = 14 * BAR.gear;
+  return sprite(cache, "gear", px, s * 2, s * 2, 0, (c) => {
+    c.translate(s, s);
+    c.scale(BAR.gear, BAR.gear);
+    gearGlyph(c, 0, 0, COLORS.text);
+  });
+}
+
+export function lock(cache, px) {
+  return sprite(cache, "lock", px, 14, 16, 0, (c) => lockGlyph(c, 7, 9, COLORS.muted));
+}
+
+// The road bar under the stars: its track, and the whole of its fill, of which the scene shows a part.
+export function roadBar(cache, px, w, full) {
+  return sprite(cache, `bar:${w}:${full}`, px, w, BAR.roadH, 0, (c) => {
+    c.beginPath();
+    c.roundRect(0, 0, w, BAR.roadH, LOBBY.radius.bar);
+    c.fillStyle = full ? COLORS.accent : LOBBY.track;
+    c.fill();
+  });
+}
+
+// The next gift of the Star Road in a ring. draw as in bubblePicture. Null until its still is made.
+export function giftRing(cache, px, next, draw) {
+  const r = BAR.ring;
+  return sprite(cache, `gift:${next.kind}:${next.id}:${OF_LOOK.has(next.kind) ? draw.look : ""}`, px, r * 2, r * 2, 2, (c) => windowOn(c, r, r, r, (k) => {
+    if (next.kind === "map") {
+      const image = draw.map(next.id, r * 2);
+      if (image) k.drawImage(image, 0, 0, r * 2, r * 2);
+      return true;
+    }
+    return draw.item(k, next.kind, next.id, r, r, r);
+  }));
+}
+
+// ---------- the name under the feet ----------
+// A soft dark behind the name, so it reads on any roof.
+export function nameShade(cache, px) {
+  const { w, h } = NAME.shade;
+  return sprite(cache, "name:shade", px, w, h, 0, (c) => {
+    c.translate(w / 2, h / 2);
+    c.scale(1, h / w);
+    c.fillStyle = radial(c, 0, 0, w / 2, [LOBBY.shade, [0.55, LOBBY.shade], LOBBY.shadeOff]);
+    c.fillRect(-w / 2, -w / 2, w, w);
+  });
+}
+
+// The sign of the superpower of a hero, small, beside its level.
+export function powerSign(cache, px) {
+  const r = NAME.sign;
+  return sprite(cache, "sign:power", px, r * 2, r * 2, 2, (c) => powerGlyph(c, "power", r, r, r * 1.2, COLORS.coin));
+}
+
+export function coin(cache, px, r, paint) {
+  return sprite(cache, `coin:${r}`, px, r * 2, r * 2, 2, (c) => paint(c, r, r, r));
+}
+
+// ---------- the cold start ----------
+// Two eyes in the dark, where the face of the hero will be. open: 0..1 (a blink closes them for a moment).
+export function brandEyes(ctx, spots, color, open, alpha) {
+  if (!(alpha > 0) || !(open > 0)) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = color;
+  for (const e of spots) {
+    ctx.beginPath();
+    ctx.ellipse(e.x, e.y, e.rx, Math.max(0.6, e.ry * open), 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// The clock of the cold start (lobby.md 4), about MOTION.brandMs long, and one shine after it. snap() ends it.
+export function brandTimeline(rail = SECTIONS.length) {
+  const cues = {
+    eyes: { atMs: BRAND.eyesAtMs, ms: MOTION.heroInMs, ease: EASE.outQuad },
+    word: { atMs: BRAND.wordAtMs, ms: MOTION.baseMs, ease: EASE.outQuart },
+    blink: { atMs: BRAND.blinkAtMs, ms: MOTION.blinkMs },
+    lights: { atMs: BRAND.lightsAtMs, ms: MOTION.lightsMs, ease: EASE.outQuad },
+    hero: { atMs: BRAND.heroAtMs, ms: MOTION.dropMs },
+    slot: { atMs: BRAND.slotAtMs, ms: MOTION.baseMs, ease: EASE.inOutCubic },
+    bar: { atMs: BRAND.railAtMs, ms: MOTION.baseMs, ease: EASE.outQuad },
+    name: { atMs: BRAND.cardAtMs, ms: MOTION.baseMs, ease: EASE.outQuad },
+    card: { atMs: BRAND.cardAtMs, ms: MOTION.popMs, ease: EASE.outQuart },
+    bubble: { atMs: BRAND.bubbleAtMs, ms: MOTION.popMs, ease: EASE.settle },
+    play: { atMs: BRAND.playAtMs, ms: MOTION.popMs, ease: EASE.settle },
+    shine: { atMs: BRAND.playAtMs + MOTION.popMs, ms: MOTION.shineMs },
+  };
+  for (let i = 0; i < rail; i += 1) cues[`rail${i}`] = { atMs: BRAND.railAtMs + stagger(i, MOTION.staggerMs), ms: MOTION.popMs, ease: EASE.settle };
+  return new Timeline(cues);
+}
+
+// ---------- the idle director ----------
+// One actor has a turn at a time (lobby.md 4). restMs: how long the lobby has rested (since the last touch, or the end
+// of an arrival). Every MOTION.idleTurnMs a turn begins: PLAY shines about every MOTION.shineEveryMs, and between two
+// shines one of the others acts. Nobody acts in the first turn (a touch pauses the director), with REDUCE FLASHING, or
+// after MOTION.idleQuietMs. It returns { actor, turn, ms } with ms since the turn began, or null.
+export const IDLE_OTHERS = Object.freeze(["look:bubble", "quirk", "look:play", "breath"]);
+export const IDLE_MS = Object.freeze({ shine: MOTION.shineMs, "look:bubble": MOTION.glanceMs, "look:play": MOTION.glanceMs, breath: MOTION.breathMs, quirk: MOTION.glanceMs });
+export function idleTurn(restMs, { calm = false, bubble = true } = {}) {
+  if (calm || !(restMs >= MOTION.idleTurnMs) || restMs >= MOTION.idleQuietMs) return null;
+  const turn = Math.floor(restMs / MOTION.idleTurnMs);
+  const every = Math.max(1, Math.ceil(MOTION.shineEveryMs / MOTION.idleTurnMs));
+  const others = bubble ? IDLE_OTHERS : IDLE_OTHERS.filter((a) => a !== "look:bubble" && a !== "breath");
+  const shines = Math.floor((turn - 1) / every) + 1; // shines up to this turn
+  const actor = (turn - 1) % every === 0 || !others.length ? "shine" : others[Math.max(0, turn - 1 - shines) % others.length];
+  const ms = restMs - turn * MOTION.idleTurnMs;
+  return ms < IDLE_MS[actor] ? { actor, turn, ms } : null;
+}

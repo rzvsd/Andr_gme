@@ -3,6 +3,7 @@ import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScen
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { CHAPTER } from "../src/config/levels.js";
 import { ISLAND, STOPS } from "../src/ui/islandWorld.js";
+import { placeCache } from "../src/ui/placeCache.js";
 import { checkTargets, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
@@ -95,15 +96,15 @@ describe("level ladder screen", () => {
   it("walks the hero on to the next stop after a win, and stands still when nothing changed", () => {
     const { s, game } = openLevels(4);
     const spot = (n) => { const { x, y } = nodeAt(n, 0); return { x, y: y - 9 }; };
-    expect(s.heroSpot(performance.now())).toEqual(spot(5));
+    expect(s.walkSpot(performance.now())).toEqual(spot(5));
     s.onExit();
     saveProgress({ ...loadProgress(), levels: "22223" });
     s.onEnter(game, {});
-    expect(s.heroSpot(s.walk).x).toBeCloseTo(spot(5).x, 3);
-    const half = s.heroSpot(s.walk + 750);
+    expect(s.walkSpot(s.walk).x).toBeCloseTo(spot(5).x, 3);
+    const half = s.walkSpot(s.walk + 750);
     expect(half.x).toBeGreaterThan(spot(5).x);
     expect(half.x).toBeLessThan(spot(6).x);
-    expect(s.heroSpot(s.walk + 5000)).toEqual(spot(6));
+    expect(s.walkSpot(s.walk + 5000)).toEqual(spot(6));
     s.onExit();
     s.onEnter(game, {});
     expect(s.walk).toBe(null);
@@ -121,5 +122,41 @@ describe("level ladder screen", () => {
     expect(shown({})).toEqual([3, 6, 10]);
     expect(shown({ levels: "3333" })).toEqual([6, 10]);
     expect(shown({ levels: "3".repeat(10) })).toEqual([15, 20]);
+  });
+});
+
+// Travel (harness/design/lobby.md 5): PLAY closes the iris on its key, BACK closes to the lobby.
+describe("the level map travels", () => {
+  it("closes the iris on PLAY with the picked level, and closes to the lobby with BACK", () => {
+    for (const [width, height] of [[891, 411], [800, 360]]) {
+      const { s, tap, travels } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: true }, width, height });
+      tap("play");
+      tap("back");
+      const r = s.box.play;
+      const { scale, offsetX, offsetY } = s.transform;
+      expect(travels).toEqual([
+        { name: "versus", payload: { level: 5 }, kind: "iris", origin: { x: offsetX + (r.x + r.width / 2) * scale, y: offsetY + (r.y + r.height / 2) * scale, r: (Math.min(r.width, r.height) / 2) * scale }, lit: false },
+        { name: "menu", payload: undefined, kind: "close", origin: undefined, lit: undefined },
+      ]);
+      expect(s.sceneName).toBe("levels");
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the pictures of three islands at most in the place cache, and the sea with them", () => {
+    placeCache.clear();
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(45), tutorialDone: true } });
+    texts();
+    for (let chapter = 0; chapter < 5; chapter += 1) {
+      s.sail?.(chapter);
+      for (let i = 0; i < 80; i += 1) s.update(1 / 60);
+      texts();
+    }
+    expect(s.islands.size).toBeLessThanOrEqual(3);
+    expect([...placeCache.map.keys()].filter((k) => k.startsWith("island")).length).toBeLessThanOrEqual(3);
+    expect([...placeCache.map.keys()].some((k) => k.startsWith("sea|"))).toBe(true);
+    s.onExit();
+    expect([...placeCache.map.keys()].some((k) => k.startsWith("sea|"))).toBe(true); // kept for the next visit
+    placeCache.clear();
   });
 });

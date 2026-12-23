@@ -86,6 +86,8 @@ export function aboutDialogSpec(version = APP_VERSION) {
 }
 
 export class SettingsScene extends ScreenBase {
+  sceneName = "settings";
+
   constructor() {
     super();
     // Keyboard, as on Home: Tab and the arrows move the kit focus (a dialog's own buttons while it is up), Enter and
@@ -103,14 +105,14 @@ export class SettingsScene extends ScreenBase {
     };
   }
 
-  onEnter(game) {
-    this.enterBase(game);
+  onEnter(game, transition) {
+    this.enterBase(game, transition);
     // Every scene reloads progress on enter (direction 5.3).
     this.progress = loadProgress();
     const L = buildSettingsLayout();
     this.layout = L;
     this.controls = [
-      { id: "back", touch: L.back, onPress: (g) => g?.switchScene?.("menu") },
+      { id: "back", touch: L.back, onPress: (g) => this.goBack(g) }, // the place that opened Settings, else the lobby
       ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
       { id: "reset", touch: L.reset, disabled: isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
       { id: "privacy", touch: L.privacy, onPress: () => this.openDialog(privacyDialogSpec()) },
@@ -143,7 +145,7 @@ export class SettingsScene extends ScreenBase {
   // Storage refused the save: stay here and say so; else TowerScene would start a ranked match, not the tutorial.
   startTutorial(game) {
     if (replayTutorial()) {
-      game?.switchScene?.("versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
+      this.go(game, "versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
       return;
     }
     this.openDialog({
@@ -157,7 +159,7 @@ export class SettingsScene extends ScreenBase {
   // Storage refused a key: stay here and say so in one line; the player must not think the reset happened.
   startOver(game) {
     if (resetProgress()) {
-      game?.switchScene?.("menu");
+      this.go(game, "menu");
       return;
     }
     this.openDialog({

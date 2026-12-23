@@ -1,6 +1,7 @@
 // The menu tree (harness/design/lobby.md 2 and 5): which place lies under which, the word BACK shows, the four sections
 // of the rail with their tabs, and how the picture travels between two places. Pure data and functions: no scene, no
-// DOM, no import. Game.travel, platform/back.js and ui/frame.js read it; the scenes keep their own controls.
+// DOM, no import. Game.travel, platform/back.js, ui/frame.js and the kit (ScreenBase.go, goBack) read it; the scenes keep
+// their own controls.
 
 export const SCENES = Object.freeze(["menu", "levels", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
 
@@ -68,6 +69,9 @@ export function tabOf(scene, payload) {
 // ---------- travel ----------
 export const TRAVEL_KINDS = Object.freeze(["open", "close", "slide", "carry", "iris", "fade"]);
 const MATCH = new Set(["versus", "game_over"]);
+// A PLAY key of these places closes with the iris. Settings starts the tutorial, and the Result a rematch, with the
+// plain fade.
+const PLAY_PLACES = new Set(["menu", "levels", "duel", "hall", "workshop", "road"]);
 const HERO_SPOTS = new Set(["menu", "hall"]); // the hero stands here and hops to the hero page
 const PAGE_TABS = new Set(["workshop"]); // a scene that changes its own tabs
 
@@ -76,11 +80,30 @@ const PAGE_TABS = new Set(["workshop"]); // a scene that changes its own tabs
 // Between two menu places there is never black: a move that is no close, slide or carry is an open.
 export function travelKind(from, to, payload, fromPayload) {
   if (!SCENES.includes(from) || !SCENES.includes(to)) return "fade";
-  if (from === "menu" && to === "versus") return "iris";
+  if (to === "versus" && PLAY_PLACES.has(from)) return "iris";
   if (MATCH.has(from) || MATCH.has(to)) return "fade";
   if ((to === "workshop" && HERO_SPOTS.has(from)) || (from === "workshop" && HERO_SPOTS.has(to))) return "carry";
   if (from === to) return tabOf(to, payload) || PAGE_TABS.has(to) ? "slide" : "fade";
   if (sectionOf(from) === sectionOf(to) && tabOf(from, fromPayload) && tabOf(to, payload)) return "slide";
   if (to === parentOf(from, fromPayload) || to === "menu") return "close";
   return "open";
+}
+
+// ---------- going there ----------
+// For callers without a scene (platform/back.js) and for the kit. Travel when the game has it, else the plain switch
+// with the same arity (no payload: one argument). Returns what the game returns, as a boolean.
+export function goTo(game, name, payload, opts) {
+  if (!game) return false;
+  if (typeof game.travel === "function") return game.travel(name, payload, opts) !== false;
+  if (typeof game.switchScene !== "function") return false;
+  return (payload === undefined ? game.switchScene(name) : game.switchScene(name, payload)) !== false;
+}
+
+// One level up the tree from where the game stands. False on the lobby and in a match.
+export function goUp(game, opts) {
+  const from = game?.currentSceneName;
+  const fromPayload = game?.currentPayload;
+  const target = backTarget(from, fromPayload);
+  if (!target) return false;
+  return goTo(game, target.scene, target.payload, { kind: travelKind(from, target.scene, target.payload, fromPayload), ...opts });
 }

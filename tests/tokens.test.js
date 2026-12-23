@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { ROSTER } from "../src/hero/roster.js";
 import { RULES, UI_COLORS, contrastOnBg, deltaE2000, relLumHex } from "../src/hero/lantern/rules.js";
 import {
+  BRAND,
   COLORS,
   EASE,
   GRID,
   HIT,
+  LOBBY,
   MOTION,
   RADII,
   SPACE,
@@ -236,5 +238,42 @@ describe("hero tints", () => {
   it("measures delta E symmetrically and 0 for one colour", () => {
     expect(deltaE2000(COLORS.accent, COLORS.accent)).toBe(0);
     expect(deltaE2000(COLORS.p1, COLORS.p2)).toBeCloseTo(deltaE2000(COLORS.p2, COLORS.p1), 6);
+  });
+});
+
+// The lobby (harness/design/lobby.md 3, 4): the order of the cold start, the times of the life at rest, the paint.
+describe("lobby tokens", () => {
+  it("orders the cold start: eyes, wordmark, blink, lights, hero, the parts, PLAY last, all inside brandMs", () => {
+    const order = ["eyesAtMs", "wordAtMs", "blinkAtMs", "lightsAtMs", "heroAtMs", "slotAtMs", "railAtMs", "cardAtMs", "bubbleAtMs", "playAtMs"];
+    expect(Object.keys(BRAND)).toEqual(order);
+    for (let i = 1; i < order.length; i += 1) expect(BRAND[order[i]], order[i]).toBeGreaterThan(BRAND[order[i - 1]]);
+    expect(BRAND.playAtMs + MOTION.popMs).toBe(MOTION.brandMs);
+    expect(BRAND.blinkAtMs + MOTION.blinkMs).toBeLessThanOrEqual(BRAND.lightsAtMs); // the blink is over when the lights come
+  });
+
+  it("gives an actor at rest a turn that ends before the next one, and a poke run of two seconds", () => {
+    for (const ms of [MOTION.shineMs, MOTION.glanceMs, MOTION.breathMs]) {
+      expect(ms).toBeGreaterThan(0);
+      expect(ms).toBeLessThan(MOTION.idleTurnMs);
+    }
+    expect(MOTION.breathScale).toBeGreaterThan(1);
+    expect(MOTION.breathScale).toBeLessThanOrEqual(1.06); // a breath, not a pulse
+    expect(MOTION.pokeRunMs).toBe(2000);
+    expect(MOTION.idleQuietMs).toBeGreaterThanOrEqual(60000);
+  });
+
+  it("keeps the radii, the shades and the paint of the lobby as tokens", () => {
+    expect(LOBBY.radius.key).toBeGreaterThanOrEqual(RADII.control);
+    expect(LOBBY.keyBase).toBeGreaterThan(0);
+    for (const [name, hex] of Object.entries({ keyFoot: LOBBY.keyFoot, ...LOBBY.paint })) expect(HEX.test(hex), name).toBe(true);
+    for (const name of ["edge", "rim", "rimOff", "sheen", "sheenOff", "shade", "shadeOff", "gloss", "glossOff", "keyShade", "keyShadeOff", "track"]) {
+      expect(LOBBY[name], name).toMatch(/^rgba\(\d+, \d+, \d+, [\d.]+\)$/);
+    }
+    for (const name of ["dim", "shine", "aura"]) {
+      expect(LOBBY[name], name).toBeGreaterThan(0);
+      expect(LOBBY[name], name).toBeLessThan(1);
+    }
+    // the key is one colour: its deep base is the accent, darker
+    expect(relLumHex(LOBBY.keyFoot)).toBeLessThan(relLumHex(COLORS.accentDeep));
   });
 });

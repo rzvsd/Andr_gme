@@ -172,6 +172,28 @@ export const MOTION = Object.freeze({
   idleTurnMs: 4000, // one actor at rest gets a turn
   idleQuietMs: 60000, // without a touch, only breath, blink and the world go on
   seenMs: 400, // a new thing is seen when its tile was on screen this long
+  // The lobby at rest and under a finger (lobby.md 4).
+  shineMs: 900, // one band of light crosses the PLAY key
+  glanceMs: 1200, // the hero looks at a thing: the bubble, PLAY, the finger
+  breathMs: 900, // the bubble breathes once
+  breathScale: 1.04,
+  pokeRunMs: 2000, // three pokes inside it play a quirk
+  blinkMs: 120, // the eyes in the dark shut and open once
+});
+
+// The cold start of the lobby (lobby.md 4): when each part begins, in ms after the first drawn frame. The last part
+// (PLAY, MOTION.popMs long) ends at MOTION.brandMs; one shine follows.
+export const BRAND = Object.freeze({
+  eyesAtMs: 0, // two eyes open in the dark
+  wordAtMs: 60, // the wordmark, large, under them
+  blinkAtMs: 300,
+  lightsAtMs: 420, // the world fades in
+  heroAtMs: 500, // the hero lands, or later when its rig is built
+  slotAtMs: 540, // the wordmark goes to its small place
+  railAtMs: 600, // the discs, MOTION.staggerMs apart
+  cardAtMs: 680,
+  bubbleAtMs: 740,
+  playAtMs: 780,
 });
 
 // Easing curves for t in 0..1 (clamped).
@@ -297,6 +319,37 @@ export function trackingPx(px) {
 // One frame for every lantern card and one edge for GOLD and GLOW (DDC D-13, D-14). soft: the light in a lit lantern of
 // the level ladder.
 export const CARD_COLORS = Object.freeze({ frame: "#d8c9a3", edge: "#e8cf7a", soft: "rgba(232, 207, 122, 0.24)", peach: "#f2c2b4" });
+
+// The lobby (harness/design/lobby.md 3): the look of its glass, softer and rounder than a page panel, its key, and the
+// paint of the four small pictures on the rail (an island, two heroes, a star on a road, a card of the Star Book).
+export const LOBBY = Object.freeze({
+  radius: Object.freeze({ key: 22, card: 20, bubble: 22, bar: 2 }),
+  keyBase: 8, // design px of the deep base under PLAY
+  soft: Object.freeze({ blur: 16, drop: 5 }), // the shade under a glass part, design px
+  glow: 26, // the blur of the light under PLAY, design px
+  edge: "rgba(255, 255, 255, 0.10)", // the hairline round a glass part
+  rim: "rgba(255, 255, 255, 0.38)", // its upper rim, lit from above
+  rimOff: "rgba(255, 255, 255, 0)",
+  sheen: "rgba(255, 255, 255, 0.07)", // the light on the upper part of the glass
+  sheenOff: "rgba(255, 255, 255, 0)",
+  shade: "rgba(5, 6, 10, 0.5)", // the soft dark under a part and behind a word that stands on the world
+  shadeOff: "rgba(5, 6, 10, 0)",
+  gloss: "rgba(255, 255, 255, 0.30)", // the light on the upper half of the PLAY key
+  glossOff: "rgba(255, 255, 255, 0)",
+  keyFoot: "#0d7a55", // the lowest line of the base of the key
+  keyShade: "rgba(13, 122, 85, 0.42)", // the face of the key turns away at its lower edge
+  keyShadeOff: "rgba(13, 122, 85, 0)",
+  track: "rgba(255, 255, 255, 0.16)", // the road bar before it is filled
+  dim: 0.4, // the picture of a thing that is still locked
+  shine: 0.42, // the band of light on PLAY
+  aura: 0.34, // the light of the hero's own colour behind it
+  paint: Object.freeze({
+    sea: "#2aa7e0", seaDeep: "#0f6fbd", foam: "#d9f3ff", sand: "#ffe7a8", land: "#6cc63f", landTop: "#a5ea62", flag: "#f0564f", pole: "#f3efe6",
+    friend: "#ff7fc0", friendDeep: "#d9489a", eye: "#ffffff", ink: "#10131c",
+    road: "#d5dbf7", roadDeep: "#7f8ac0", roadLine: "#3a426e",
+    card: "#efe3c2", cardDeep: "#b9a878", night: "#1b2760", nightTop: "#3a3f8c", gold: "#ffd766",
+  }),
+});
 
 // "#rrggbb" -> "rgba(r, g, b, a)". Non-hex input is returned unchanged.
 export function withAlpha(hex, alpha) {

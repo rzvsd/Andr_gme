@@ -8,13 +8,13 @@ import { cardProgress } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
-import { BACK_RECT, ScreenBase, glass, panel, rect, rightArrowGlyph, star } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, glass, panel, rect, registerPlace, rightArrowGlyph, star } from "../ui/uiKit.js";
 import { TABLE, drawTurntable, paintWorkshop } from "../ui/workshopWorld.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph, powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
 import { hallHeroes } from "./HallScene.js";
-import { StillCache } from "../ui/lanternCard.js";
+import { menuStills } from "../ui/lanternCard.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
@@ -44,6 +44,7 @@ const TURN_PER_PX = 0.013; // radians
 const TAP_PX = 6;
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const SHOWN_HERE = /^(thing|palette|design):/; // the kinds this page shows; it marks no other as seen
 
 export function itemsOf(kind) {
   if (kind === "upgrades") return UPGRADES.map((u) => u.id);
@@ -78,7 +79,11 @@ export function buildWorkshopLayout(kind, items = itemsOf(kind)) {
   };
 }
 
+registerPlace("workshop", paintWorkshop, 5);
+
 export class WorkshopScene extends ScreenBase {
+  sceneName = "workshop";
+
   constructor(roster = ROSTER) {
     super();
     this.roster = roster;
@@ -91,7 +96,7 @@ export class WorkshopScene extends ScreenBase {
     this.trimTo = null; // the look the next frame trims to, after a tap on the switch
     this.notSaved = false;
     this.turn = 0;
-    this.stills = new StillCache({ count: 40 }); // one picture per tile: at most 9 on a tab
+    this.stills = menuStills; // one picture per tile, kept across visits
     // Keyboard, as on Home and Settings: Tab and the arrows move the kit focus, Enter and Space press it.
     this.onKeyDown = (event) => {
       if (event.repeat) return;
@@ -108,7 +113,7 @@ export class WorkshopScene extends ScreenBase {
 
   // payload: { tab } opens the workshop at that tab.
   onEnter(game, transition) {
-    this.enterBase(game);
+    this.enterBase(game, transition);
     this.progress = loadProgress();
     this.notSaved = false;
     this.turn = 0;
@@ -124,10 +129,11 @@ export class WorkshopScene extends ScreenBase {
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.dropDrag();
-    this.stills.clear();
-    // Every toy, colour and design has now been seen: the dot on the door on Home goes away. The hall marks the heroes.
+    this.stills.again();
+    // Every toy, colour and design has now been seen: their dots go away. The hall marks the heroes, the free duel the
+    // maps, the book its cards: each page what it shows.
     const p = loadProgress();
-    p.seen = [...new Set([...p.seen, ...p.unlocked.filter((k) => !k.startsWith("hero:"))])];
+    p.seen = [...new Set([...p.seen, ...p.unlocked.filter((k) => SHOWN_HERE.test(k))])];
     saveProgress(p);
     this.exitBase();
   }
@@ -136,12 +142,13 @@ export class WorkshopScene extends ScreenBase {
     const box = buildWorkshopLayout(this.tab);
     this.box = box;
     this.controls = [
-      { id: "back", touch: box.back, onPress: (g) => g?.switchScene?.("menu") },
-      { id: "heroes", touch: box.heroes, onPress: (g) => g?.switchScene?.("hall") },
+      { id: "back", touch: box.back, onPress: (g) => this.goBack(g) }, // one level up: the hall
+      { id: "heroes", touch: box.heroes, sound: "back", onPress: (g) => this.go(g, "hall") },
       { id: "prev", touch: box.prev, onPress: () => this.nextHero(-1) },
       { id: "next", touch: box.next, onPress: () => this.nextHero(1) },
       ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, onPress: () => this.setTab(t.id) })),
-      ...box.items.map((it) => ({ id: `item:${it.id}`, touch: it.rect, itemId: it.id, onPress: () => this.pick(it.id) })),
+      // An upgrade has a voice of its own (buy), so its tap makes no click.
+      ...box.items.map((it) => ({ id: `item:${it.id}`, touch: it.rect, itemId: it.id, sound: this.tab === "upgrades" ? "none" : undefined, onPress: () => this.pick(it.id) })),
       ...(this.tab === "thing" ? [
         { id: "small", touch: box.small, onPress: () => this.grow(-1) },
         { id: "big", touch: box.big, onPress: () => this.grow(1) },
@@ -154,7 +161,7 @@ export class WorkshopScene extends ScreenBase {
 
   // A match with the hero in use.
   startMatch(game) {
-    game?.switchScene?.("versus", playPayload(this.progress));
+    this.go(game, "versus", playPayload(this.progress));
   }
 
   get hero() {
@@ -181,13 +188,13 @@ export class WorkshopScene extends ScreenBase {
     this.progress = buyUpgrade(before, this.hero, id);
     if (this.progress === before) {
       this.poor = priceOf(stepsOf(before, this.hero), id) === null ? null : id;
-      if (this.poor) this.game?.eventBus?.emit("tower:sfx", { name: "pod_locked" });
+      this.sound(this.poor ? "pod_locked" : "click"); // too dear, or at its top
       return;
     }
     saveProgress(this.progress);
     this.notSaved = loadProgress().coins !== this.progress.coins;
     this.bought = { id, atMs: nowMs() };
-    this.game?.eventBus?.emit("tower:sfx", { name: "upgrade" });
+    this.sound("upgrade");
   }
 
   setTab(tab) {

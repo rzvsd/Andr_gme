@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SCENES, SECTIONS, TRAVEL_KINDS, backLabel, backTarget, callerOf, depthOf, parentOf, sectionOf, tabOf, tabsOf, travelKind } from "../src/core/nav.js";
+import { SCENES, SECTIONS, TRAVEL_KINDS, backLabel, backTarget, callerOf, depthOf, goTo, goUp, parentOf, sectionOf, tabOf, tabsOf, travelKind } from "../src/core/nav.js";
 import { BOOK_TABS } from "../src/scenes/LanternBookScene.js";
 
 // The menu tree of harness/design/lobby.md 2 and the travel kinds of its section 5.
@@ -138,8 +138,8 @@ describe("the rail", () => {
   });
 });
 
-// Every way the game can go from one scene to another: today's switchScene calls (src/scenes, platform/back.js) and
-// the ways of the brief (rail, name, TODAY card, bubble, the frame's stars, coins, gear and HOME, the gift tickets).
+// Every way the game can go from one scene to another: the go() and switchScene calls of the scenes, the back router
+// (platform/back.js) and the ways of the brief (rail, name, TODAY card, bubble, the frame's stars, coins, gear and HOME, the gift tickets).
 // [from, to, payload of `to`, payload `from` was opened with, kind]
 const WAYS = [
   // the lobby
@@ -159,8 +159,8 @@ const WAYS = [
   ["levels", "duel", undefined, undefined, "slide"],
   ["duel", "levels", undefined, undefined, "slide"],
   ["duel", "menu", undefined, undefined, "close"],
-  ["levels", "versus", { level: 4 }, undefined, "fade"],
-  ["duel", "versus", { daily: false, map: "tower", botRank: 1 }, undefined, "fade"],
+  ["levels", "versus", { level: 4 }, undefined, "iris"], // PLAY closes on the key
+  ["duel", "versus", { daily: false, map: "tower", botRank: 1 }, undefined, "iris"],
   // the heroes
   ["hall", "menu", undefined, { hero: "zip" }, "close"],
   ["hall", "workshop", { tab: "upgrades" }, undefined, "carry"], // UPGRADE, coins
@@ -169,15 +169,15 @@ const WAYS = [
   ["workshop", "workshop", { tab: "upgrades" }, { tab: "thing" }, "slide"], // coins on the hero page
   ["hall", "book", FROM_HALL, undefined, "open"],
   ["book", "hall", { hero: "zip" }, FROM_HALL, "close"],
-  ["hall", "versus", { level: 4 }, undefined, "fade"],
-  ["workshop", "versus", { level: 4 }, undefined, "fade"],
+  ["hall", "versus", { level: 4 }, undefined, "iris"],
+  ["workshop", "versus", { level: 4 }, undefined, "iris"],
   // the road
   ["road", "menu", undefined, { tab: "today" }, "close"],
   ["road", "road", { tab: "today" }, { tab: "road" }, "slide"],
   ["road", "road", { tab: "road" }, { tab: "today" }, "slide"],
   ["road", "workshop", { tab: "thing" }, { tab: "road" }, "open"], // a ticket: SEE IN WORKSHOP
   ["road", "duel", undefined, { tab: "road" }, "open"], // a ticket: PLAY ON IT
-  ["road", "versus", { daily: true }, { tab: "today" }, "fade"], // PLAY DAILY
+  ["road", "versus", { daily: true }, { tab: "today" }, "iris"], // PLAY DAILY
   // the book
   ["book", "menu", undefined, undefined, "close"],
   ["book", "book", { tab: "moments" }, { tab: "creatures" }, "slide"],
@@ -212,13 +212,22 @@ describe("travel", () => {
   });
 
   it("covers every switch the scenes make today", () => {
-    // from a scene file to the scenes it names in switchScene(...); the book and the back router go where a payload says
+    // from a scene file to the scenes it names in go(game, "...") or switchScene("..."); BACK and the back router go
+    // where the tree and a payload say (goBack)
     const files = { menu: "MenuScene", duel: "DuelScene", hall: "HallScene", workshop: "WorkshopScene", levels: "LevelsScene", settings: "SettingsScene", game_over: "GameOverScene", versus: "TowerScene" };
     for (const [from, file] of Object.entries(files)) {
       const src = readFileSync(new URL(`../src/scenes/${file}.js`, import.meta.url), "utf8");
-      for (const [, to] of src.matchAll(/switchScene\??\.?\(\s*"(\w+)"/g)) {
-        expect(WAYS.some(([a, b]) => a === from && b === to), `${from} to ${to}`).toBe(true);
-      }
+      const named = [...src.matchAll(/(?:switchScene\??\.?\(\s*|\bgo\(\s*[\w.?]+\s*,\s*)"(\w+)"/g)].map((m) => m[1]);
+      expect(named.length, `${file} names a scene`).toBeGreaterThanOrEqual(1); // the pattern still finds the calls
+      for (const to of named) expect(WAYS.some(([a, b]) => a === from && b === to), `${from} to ${to}`).toBe(true);
+    }
+  });
+
+  it("no page of the kit switches past the travel: its scenes go through go() and goBack()", () => {
+    for (const file of ["DuelScene", "HallScene", "WorkshopScene", "LevelsScene", "SettingsScene", "GameOverScene", "LanternBookScene"]) {
+      const src = readFileSync(new URL(`../src/scenes/${file}.js`, import.meta.url), "utf8");
+      expect(src, file).not.toMatch(/switchScene/);
+      expect(src, file).toMatch(/sceneName = "\w+";/);
     }
   });
 
@@ -227,11 +236,12 @@ describe("travel", () => {
     for (const from of SCENES) for (const to of SCENES) expect(TRAVEL_KINDS, `${from} to ${to}`).toContain(travelKind(from, to));
   });
 
-  it("fades with a match or a result on either side, but for PLAY on the lobby", () => {
+  it("fades with a match or a result on either side, but for a PLAY key of a menu place", () => {
+    const play = ["menu", "levels", "duel", "hall", "workshop", "road"]; // Settings replays the tutorial with the fade
     for (const other of SCENES) {
       for (const match of ["versus", "game_over"]) {
         expect(travelKind(match, other), `${match} to ${other}`).toBe("fade");
-        expect(travelKind(other, match), `${other} to ${match}`).toBe(other === "menu" && match === "versus" ? "iris" : "fade");
+        expect(travelKind(other, match), `${other} to ${match}`).toBe(match === "versus" && play.includes(other) ? "iris" : "fade");
       }
     }
   });
@@ -268,5 +278,64 @@ describe("travel", () => {
     expect(travelKind(undefined, "menu")).toBe("fade");
     expect(travelKind("menu", "nowhere")).toBe("fade");
     expect(travelKind("menu", "menu")).toBe("fade");
+  });
+});
+
+describe("going there", () => {
+  // A game that travels, and one that only switches (an old build, a test double).
+  const travelling = (at, payload, answer = true) => {
+    const calls = [];
+    return { calls, currentSceneName: at, currentPayload: payload, travel: (...a) => { calls.push(["travel", ...a]); return answer; }, switchScene: (...a) => { calls.push(["switch", ...a]); return answer; } };
+  };
+  const switching = (at, payload, answer = true) => {
+    const calls = [];
+    return { calls, currentSceneName: at, currentPayload: payload, switchScene: (...a) => { calls.push(a); return answer; } };
+  };
+
+  it("travels when the game can, with the payload and what the caller says about the way", () => {
+    const game = travelling("menu");
+    expect(goTo(game, "hall", { hero: "zip" }, { kind: "open", origin: { x: 1, y: 2, r: 3 } })).toBe(true);
+    expect(goTo(game, "settings")).toBe(true);
+    expect(game.calls).toEqual([["travel", "hall", { hero: "zip" }, { kind: "open", origin: { x: 1, y: 2, r: 3 } }], ["travel", "settings", undefined, undefined]]);
+  });
+
+  it("is the plain switch with the same arity where the game has no travel", () => {
+    const game = switching("settings");
+    expect(goTo(game, "versus")).toBe(true);
+    expect(goTo(game, "menu", { from: "settings" }, { kind: "close" })).toBe(true);
+    expect(game.calls).toEqual([["versus"], ["menu", { from: "settings" }]]); // one argument stays one argument
+  });
+
+  it("answers as the game answers, and false without a game", () => {
+    expect(goTo(travelling("menu", undefined, false), "nowhere")).toBe(false);
+    expect(goTo(switching("menu", undefined, false), "nowhere")).toBe(false);
+    expect(goTo(switching("menu", undefined, undefined), "hall")).toBe(true); // a switch that answers nothing went
+    expect(goTo(null, "hall")).toBe(false);
+    expect(goTo({}, "hall")).toBe(false);
+  });
+
+  it("goes one level up the tree with the kind of that way", () => {
+    for (const [at, payload, to, toPayload, kind] of [
+      ["hall", { hero: "zip" }, "menu", undefined, "close"],
+      ["workshop", { tab: "thing" }, "hall", undefined, "carry"],
+      ["levels", undefined, "menu", undefined, "close"],
+      ["book", FROM_HALL, "hall", { hero: "zip" }, "close"],
+      ["book", FROM_RESULT, "game_over", { ...RESULT, seen: true }, "fade"],
+      ["settings", undefined, "menu", undefined, "close"],
+      ["game_over", RESULT, "menu", undefined, "fade"],
+    ]) {
+      const game = travelling(at, payload);
+      expect(goUp(game), at).toBe(true);
+      expect(game.calls, at).toEqual([["travel", to, toPayload, { kind }]]);
+    }
+  });
+
+  it("has no way up from the lobby, from a match and from nowhere", () => {
+    for (const at of ["menu", "versus", null, "nowhere"]) {
+      const game = travelling(at);
+      expect(goUp(game), String(at)).toBe(false);
+      expect(game.calls).toEqual([]);
+    }
+    expect(goUp(null)).toBe(false);
   });
 });

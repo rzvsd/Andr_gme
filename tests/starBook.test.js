@@ -8,6 +8,7 @@ import { CARDS, cardDef, cardsEarned } from "../src/hero/lantern/cards.js";
 import { heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { buildFrame } from "../src/ui/frame.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../src/ui/lanternCard.js";
+import { menusEnd } from "../src/ui/placeCache.js";
 import { FULL, checkTargets, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
@@ -116,7 +117,7 @@ describe("star book", () => {
     const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
     expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["clunk", "dot", "hoop", "zip"]);
     const words = frame().words;
-    expect(words).toEqual(expect.arrayContaining(["STAR BOOK", `${lit.length} / ${all.length}`, "ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "MOMENTS", "BACK"]));
+    expect(words).toEqual(expect.arrayContaining(["STAR BOOK", `${lit.length} / ${all.length}`, "ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "MOMENTS", "HOME"]));
     tap("tab:moments");
     expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", `2 / ${10 + 2}`]));
     expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);
@@ -277,7 +278,10 @@ describe("star book", () => {
         expect(images.length).toBe(shown + (s.opened.card.kind === "creature" && isCardLit(loadProgress(), s.opened.card) ? 0 : 1));
         outside();
       }
+      // The pictures stay for the next visit; they go when a match starts.
       s.onExit();
+      expect(cardStills.map.size).toBeGreaterThan(0);
+      menusEnd();
       expect(cardStills.map.size).toBe(0);
     }
     // a page with more than 24 different pictures: the 25th card draws its glass empty
@@ -327,5 +331,54 @@ describe("star book", () => {
       }
       vi.unstubAllGlobals();
     }
+  });
+});
+
+// Travel and the menu tree (harness/design/lobby.md 5): the book opens at the tab it is given, and BACK goes where
+// the tree says, with the word of that place on it.
+describe("the book in the menu tree", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const withTravel = (open) => {
+    const travels = [];
+    open.s.game.travel = (name, payload, o) => { travels.push([name, payload, o?.kind]); return true; };
+    return travels;
+  };
+
+  it("opens at the tab of its payload, and at HEROES for a tab it does not have", () => {
+    expect(openBook({ payload: { tab: "moments" } }).s.tab).toBe("moments");
+    expect(openBook({ payload: { tab: "nowhere" } }).s.tab).toBe("creatures");
+    expect(openBook().s.tab).toBe("creatures");
+    expect(openBook({ payload: { card: "creature.dot", tab: "moments" } }).s.tab).toBe("creatures"); // the card wins
+  });
+
+  it("closes to the lobby, to the hall that opened it, and fades back to a result", () => {
+    const home = openBook();
+    const a = withTravel(home);
+    home.tap("back");
+    expect([a, home.frame().words.includes("HOME")]).toEqual([[["menu", undefined, "close"]], true]);
+    const hall = openBook({ payload: { back: { scene: "hall", payload: { hero: "zip" } } } });
+    const b = withTravel(hall);
+    expect(hall.frame().words).toContain("HALL");
+    hall.tap("back");
+    expect(b).toEqual([["hall", { hero: "zip" }, "close"]]);
+    const result = openBook({ payload: { card: "moment.firstWin", back: { scene: "game_over", payload: { won: true, seen: true } } }, state: FULL });
+    const c = withTravel(result);
+    result.run(400);
+    result.s.goBack(result.s.game); // the open card closes first
+    expect(c).toEqual([]);
+    result.run(400);
+    result.s.goBack(result.s.game);
+    expect(c).toEqual([["game_over", { won: true, seen: true }, "fade"]]);
+    expect(result.s.sceneName).toBe("book");
+  });
+
+  it("remembers the tabs that were shown, for the marks of their cards", () => {
+    const { s, tap } = openBook({ state: MID });
+    expect([...s.shownTabs]).toEqual(["creatures"]);
+    tap("tab:moments");
+    expect([...s.shownTabs]).toEqual(["creatures", "moments"]);
   });
 });

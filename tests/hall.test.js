@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HallScene, buildHallLayout, hallHeroes } from "../src/scenes/HallScene.js";
 import { DuelScene, buildDuelLayout } from "../src/scenes/DuelScene.js";
-import { loadProgress } from "../src/config/progress.js";
+import { createProgress, loadProgress, openDay, recordMatch } from "../src/config/progress.js";
+import { marks, newLeaves } from "../src/config/marks.js";
+import { nextThing } from "../src/config/nextThing.js";
+import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
+import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
+import { menuStills } from "../src/ui/lanternCard.js";
 import { POWERS } from "../src/config/powers.js";
 import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
 import { area, checkTargets, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
@@ -101,5 +106,116 @@ describe("free duel", () => {
     tap("play");
     expect(went).toEqual([["versus", { daily: false, map: "warehouse", botRank: 2 }]]);
     expect(loadProgress()).toMatchObject({ playMode: "duel", equipped: { map: "warehouse" } });
+  });
+});
+
+// Travel (harness/design/lobby.md 5): each key goes through the game's travel, from its own rect; BACK is one level
+// up the menu tree. An origin is the middle of the control in CSS px.
+describe("the hall travels", () => {
+  const middle = (s, r) => ({ x: s.transform.offsetX + (r.x + r.width / 2) * s.transform.scale, y: s.transform.offsetY + (r.y + r.height / 2) * s.transform.scale, r: (Math.min(r.width, r.height) / 2) * s.transform.scale });
+
+  it("opens the book and the hero page from their keys, closes to the lobby, and closes the iris on PLAY", () => {
+    for (const [width, height] of [[891, 411], [800, 360]]) {
+      const { s, tap, travels } = openScreen(new HallScene(), { state: { levels: "2222222", tutorialDone: true }, width, height });
+      for (const id of ["book", "upgrade", "back", "play"]) tap(id);
+      expect(travels.map((t) => [t.name, t.kind])).toEqual([["book", "open"], ["workshop", "carry"], ["menu", "close"], ["versus", "iris"]]);
+      expect(travels[0]).toMatchObject({ payload: { back: { scene: "hall", payload: { hero: s.hero } } }, origin: middle(s, s.box.book) });
+      expect(travels[1]).toMatchObject({ payload: { tab: "upgrades" }, origin: middle(s, s.box.side) });
+      expect(travels[2].origin).toBeUndefined(); // the game knows where the hall was opened from
+      expect(travels[3]).toMatchObject({ origin: middle(s, s.box.play), lit: false }); // on the key: the hall has no hero spot
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("says where its keys to the book and to the hero page are, for a way back with no opener on record", () => {
+    const { s } = openScreen(new HallScene());
+    expect([s.originOf("workshop"), s.originOf("book"), s.originOf("menu"), s.originOf("versus")]).toEqual([s.box.side, s.box.book, null, null]);
+    expect(s.sceneName).toBe("hall");
+  });
+
+  it("one tap makes one sound: a key its own, a pod the voice of its hero and no click", () => {
+    const { s, tap, clicks, sounds } = openScreen(new HallScene(), { state: { levels: "2222222", tutorialDone: true } });
+    const other = s.heroes.findIndex((id, i) => i !== s.chosen && s.isOpen(id));
+    tap(`pod:${s.heroes[other]}`); // another pod steps forward
+    expect([clicks.map((c) => c.sound), sounds]).toEqual([["none"], ["pod_open"]]);
+    tap(`pod:${s.hero}`); // the pod in front: the plain click
+    expect([clicks.at(-1).sound, sounds]).toEqual([undefined, ["pod_open"]]);
+    const locked = s.heroes.findIndex((id) => !s.isOpen(id));
+    tap(`pod:${s.heroes[locked]}`);
+    expect([clicks.at(-1).sound, sounds.at(-1)]).toEqual(["none", "pod_locked"]);
+    clicks.length = 0;
+    tap("book");
+    tap("back");
+    expect(clicks.map((c) => [c.source, c.sound])).toEqual([["book", "pod_open"], ["back", undefined]]); // "back" sounds as the way back by its name
+    expect(sounds).toHaveLength(2);
+  });
+
+  it("keeps its stills for the next visit, and draws the pods at rest from pictures painted once", () => {
+    const hall = new HallScene();
+    const { s, texts } = openScreen(hall);
+    expect(s.stills).toBe(menuStills);
+    s.doors = s.doors.map((d, i) => (i === s.chosen ? 0 : d)); // the doors of the pod in front stand open
+    const made = vi.spyOn(document, "createElement");
+    texts();
+    const first = made.mock.calls.length;
+    expect(s.pods.size).toBe(2 * s.heroes.length); // behind the hero and the glass in front, for every pod
+    texts();
+    texts();
+    expect(made.mock.calls.length).toBe(first);
+    const kept = vi.spyOn(menuStills, "clear");
+    s.onExit();
+    expect(kept).not.toHaveBeenCalled();
+  });
+});
+
+// A mark goes where the player saw the thing (harness/design/lobby.md 3): the free duel shows its maps, the book the
+// cards of the tabs that were shown, the workshop its toys, colours and designs. No page clears what it did not show.
+describe("marks clear where the player sees the thing", () => {
+  const DAY = "2026-12-23";
+  // One won match at 14 stars: the Depot (15) and its card, the first win and its card.
+  function afterTheMatch() {
+    const p = { ...openDay(createProgress(), DAY), stars: 14, tutorialDone: true, matches: 3, unlocked: ["thing:moon", "palette:mint"], seen: ["thing:moon", "palette:mint"] };
+    p.goals.ids = [];
+    p.daily = { day: DAY, played: true, won: false, score: [0, 3], rounds: [] };
+    return recordMatch(p, { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true] }, DAY).state;
+  }
+  const dots = (p) => Object.entries(marks(p).sections).filter(([, on]) => on).map(([s]) => s);
+  const line = (p) => nextThing(p, DAY).lines.join(" / ");
+  // A visit: enter the scene on the save, leave it; the save afterwards.
+  function visit(scene, save, payload) {
+    openScreen(scene, { state: save, payload });
+    scene.onExit();
+    const after = loadProgress();
+    vi.unstubAllGlobals();
+    return after;
+  }
+
+  it("each page clears what it showed, and nothing else", () => {
+    let p = afterTheMatch();
+    expect(newLeaves(p)).toEqual(["map:warehouse", "card:moment.firstWin", "card:moment.rank2", "card:road.firstSteps", "card:road.depot"]);
+    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW MAP / DEPOT"]);
+    p = visit(new WorkshopScene(), p);
+    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW MAP / DEPOT"]); // the workshop shows no map
+    p = visit(new HallScene(), p);
+    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW MAP / DEPOT"]);
+    p = visit(new DuelScene(), p);
+    expect([dots(p), line(p)]).toEqual([["book"], "NEW CARD / FIRST WIN"]);
+    expect(p.seen).toContain("map:warehouse");
+    expect(p.seen).not.toContain("map:spire"); // locked on the page: its mark waits
+    // the book, HEROES tab only: the cards of MOMENTS stay new
+    p = visit(new LanternBookScene(), p);
+    expect([dots(p), marks(p).tabs.book]).toEqual([["book"], { creatures: false, moments: true }]);
+    // the book opened at the card (the bubble's target), which lies on MOMENTS
+    p = visit(new LanternBookScene(), p, { card: "moment.firstWin", tab: "moments" });
+    expect([dots(p), newLeaves(p)]).toEqual([[], []]);
+    expect(nextThing(p, DAY).kind).toBe("road");
+  });
+
+  it("the workshop marks its toys, colours and designs seen, and leaves a hero and a map new", () => {
+    const save = { tutorialDone: true, unlocked: ["thing:moon", "palette:mint", "design:stripes", "map:warehouse", "hero:clunk"], seen: [] };
+    const p = visit(new WorkshopScene(), save);
+    expect(p.seen).toEqual(expect.arrayContaining(["thing:moon", "palette:mint", "design:stripes"]));
+    expect(p.seen).not.toContain("map:warehouse");
+    expect(p.seen).not.toContain("hero:clunk");
   });
 });

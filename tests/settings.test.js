@@ -374,3 +374,50 @@ describe("settings screen", () => {
     expect(game.switchScene).toHaveBeenCalledWith("versus");
   });
 });
+
+// Travel and the menu tree (harness/design/lobby.md 5): BACK closes to the place that opened Settings, else to the
+// lobby; REPLAY TUTORIAL keeps the fade into the match.
+describe("settings in the menu tree", () => {
+  const PROGRESS_KEY = "bullet-dodge-arena:progress_v1";
+
+  async function enterSettings(payload, progress) {
+    if (progress) localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    const { loadSettings } = await import("../src/config/settings.js");
+    loadSettings({ systemReduce: false });
+    const { SettingsScene } = await import("../src/scenes/SettingsScene.js");
+    const scene = new SettingsScene();
+    const travels = [];
+    const game = {
+      viewWidth: 844, viewHeight: 390,
+      switchScene: vi.fn(() => true),
+      travel: (name, p, o) => { travels.push([name, p, o?.kind]); return true; },
+      audioManager: { setEnabled: vi.fn() }, musicManager: { setEnabled: vi.fn() }, eventBus: { emit: vi.fn() },
+    };
+    scene.onEnter(game, { from: "menu", to: "settings", payload });
+    return { scene, game, travels, control: (id) => scene.hitList().find((c) => c.id === id) ?? scene.controls.find((c) => c.id === id) };
+  }
+
+  beforeEach(() => {
+    vi.resetModules();
+    globalThis.localStorage = createStorageMock();
+  });
+
+  it("closes to the lobby with BACK, and to the place that opened it when it has one", async () => {
+    const home = await enterSettings();
+    home.control("back").onPress(home.game);
+    expect(home.travels).toEqual([["menu", undefined, "close"]]);
+    expect([home.scene.sceneName, home.game.switchScene.mock.calls.length]).toEqual(["settings", 0]);
+    home.scene.onExit();
+    const hall = await enterSettings({ back: { scene: "hall", payload: { hero: "zip" } } });
+    hall.control("back").onPress(hall.game);
+    expect(hall.travels).toEqual([["hall", { hero: "zip" }, "close"]]);
+    hall.scene.onExit();
+  });
+
+  it("keeps the fade for REPLAY TUTORIAL: Settings is no place a match is played from", async () => {
+    const { scene, game, travels, control } = await enterSettings(undefined, { stars: 3, tutorialDone: true });
+    control("tutorial").onPress(game);
+    expect(travels).toEqual([["versus", undefined, "fade"]]);
+    scene.onExit();
+  });
+});

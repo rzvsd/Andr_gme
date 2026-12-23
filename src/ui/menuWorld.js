@@ -5,7 +5,7 @@
 // view, also outside the design box.
 // The colours live here and not in tokens.js: they are the paint of three pictures, no UI part uses them.
 
-import { TINTS, withAlpha } from "../theme/tokens.js";
+import { COLORS, TINTS, withAlpha } from "../theme/tokens.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 
 const PAINT = Object.freeze({
@@ -26,7 +26,13 @@ const BOXES = ["#8a3d2c", "#1f6a66", "#7c6a26", "#3a4a78"]; // DEPOT containers
 const LIGHT = Object.freeze({ x: 206, y: 196, r: 112 }); // the big light, behind the creature on its ledge
 // Where the creature stands: the top of the ledge and its right end. Home and the creature screen share this one.
 export const LEDGE = Object.freeze({ y: 316, right: 372 });
+// The roof of the lobby (harness/design/lobby.md 3): a longer ledge, the hero at x, the big light beside it.
+export const ROOF = Object.freeze({ y: 322, right: 520, x: 300 });
+export const ROOF_LIGHT = Object.freeze({ x: 392, y: 176 });
 const LEDGE_H = 13;
+const ROOF_H = 16;
+const ROOF_AERIAL = Object.freeze({ x: 168, h: 58 });
+const RIM = Object.freeze({ top: 92, left: 150, dark: 0.55 }); // the calmer rim of the lobby's picture: under the top bar and the rail
 const FADE_MS = 400;
 const MAX_PX = 2; // painted px per CSS px at most
 const MAX_WORLDS = 4; // painted worlds kept: about 6 MB each on a phone
@@ -144,7 +150,7 @@ function disc(ctx, P, { x, y }) {
   ctx.stroke();
 }
 
-function near(ctx, v, rnd, P, id, stage, at) {
+function near(ctx, v, rnd, P, id, stage, at, open) {
   if (id === "tower") buildings(ctx, v, rnd, P, { base: 372, min: 20, max: 92, color: P.mid, lit: 0.13, wide: 78 });
   else {
     for (let x = v.left - 10; x < v.right + 30;) {
@@ -158,11 +164,23 @@ function near(ctx, v, rnd, P, id, stage, at) {
   }
   ctx.fillStyle = vertical(ctx, 250, v.bottom, [withAlpha(P.ground, 0), withAlpha(P.ground, 0.92)]);
   ctx.fillRect(v.left, 250, v.width, v.bottom - 250);
-  // the right half is calmer: the words stand there
-  const calm = gradient(ctx.createLinearGradient(330, 0, 560, 0), [withAlpha(P.ground, 0), withAlpha(P.ground, 0.5)]);
-  ctx.fillStyle = calm;
-  ctx.fillRect(330, 0, v.right - 330, v.bottom);
+  if (open) {
+    // the lobby: only the rim of the picture is calmer, where its small words stand on the world
+    ctx.fillStyle = gradient(ctx.createLinearGradient(0, 0, 0, RIM.top), [withAlpha(P.ground, RIM.dark), withAlpha(P.ground, 0)]);
+    ctx.fillRect(v.left, 0, v.width, RIM.top);
+    ctx.fillStyle = gradient(ctx.createLinearGradient(v.left, 0, RIM.left, 0), [withAlpha(P.ground, RIM.dark), withAlpha(P.ground, 0)]);
+    ctx.fillRect(v.left, 0, RIM.left - v.left, v.bottom);
+  } else {
+    // the right half is calmer: the words stand there
+    const calm = gradient(ctx.createLinearGradient(330, 0, 560, 0), [withAlpha(P.ground, 0), withAlpha(P.ground, 0.5)]);
+    ctx.fillStyle = calm;
+    ctx.fillRect(330, 0, v.right - 330, v.bottom);
+  }
   if (!stage) return;
+  if (open) {
+    roof(ctx, v, P, stage);
+    return;
+  }
   const { y, right } = stage;
   const h = LEDGE_H;
   ctx.fillStyle = vertical(ctx, y + h, v.bottom, [withAlpha(P.ground, 0.96), withAlpha(P.ground, 0.6)]);
@@ -174,9 +192,49 @@ function near(ctx, v, rnd, P, id, stage, at) {
   ctx.fillRect(v.left, y, right - v.left, 2);
   for (let x = 62; x < right - 20; x += 42) circle(ctx, x, y + 7, 1.6, withAlpha(P.ground, 0.8)); // bolts
   ctx.save(); // the creature lights its ledge
-  ctx.translate(at.x, y + 3);
+  ctx.translate(stage.x ?? at.x, y + 3);
   ctx.scale(1, 0.12);
   circle(ctx, 0, 0, 130, radial(ctx, 0, 0, 130, [withAlpha(P.lamp, 0.75), withAlpha(P.lamp, 0)]));
+  ctx.restore();
+}
+
+// The roof of the lobby: the house under it as one dark mass, a slab with a lit upper edge, an aerial and a vent
+// that say "roof", and the light of the hero on the slab.
+function roof(ctx, v, P, stage) {
+  const { y, right } = stage;
+  const h = ROOF_H;
+  ctx.fillStyle = vertical(ctx, y + h, v.bottom, [withAlpha(P.ground, 0.98), withAlpha(P.ground, 0.9)]);
+  ctx.fillRect(v.left, y + h, right - 14 - v.left, v.bottom - y - h);
+  // what stands on the roof, behind the hero
+  const a = ROOF_AERIAL;
+  ctx.fillStyle = P.mid;
+  ctx.fillRect(a.x - 1.2, y - a.h, 2.4, a.h);
+  ctx.fillRect(a.x - 9, y - a.h * 0.72, 18, 1.8);
+  ctx.fillRect(a.x - 5.5, y - a.h * 0.86, 11, 1.8);
+  ctx.fillRect(a.x + 16, y - 15, 26, 15);
+  ctx.fillStyle = withAlpha(P.edge, 0.35);
+  ctx.fillRect(a.x + 16, y - 15, 26, 1.5);
+  ctx.fillStyle = withAlpha(P.ground, 0.7);
+  for (let x = a.x + 20; x < a.x + 40; x += 5) ctx.fillRect(x, y - 11, 2, 8);
+  circle(ctx, a.x, y - a.h, 7, radial(ctx, a.x, y - a.h, 7, [withAlpha(P.lamp, 0.5), withAlpha(P.lamp, 0)]));
+  circle(ctx, a.x, y - a.h, 1.8, P.lamp);
+  // the slab
+  shape(ctx, [[v.left, y], [right, y], [right, y + h - 5], [right - 6, y + h], [v.left, y + h]], P.mid);
+  ctx.fillStyle = vertical(ctx, y, y + h, [withAlpha(P.edge, 0.55), withAlpha(P.edge, 0.05)]);
+  ctx.fillRect(v.left, y, right - v.left, h);
+  ctx.fillStyle = P.edge;
+  ctx.fillRect(v.left, y, right - v.left, 2);
+  ctx.fillStyle = vertical(ctx, y + h, y + h + 9, [withAlpha(P.ground, 0.9), withAlpha(P.ground, 0)]); // the slab shades the wall
+  ctx.fillRect(v.left, y + h, right - 14 - v.left, 9);
+  ctx.save(); // the hero lights its roof
+  ctx.translate(stage.x, y + 3);
+  ctx.scale(1, 0.12);
+  circle(ctx, 0, 0, 150, radial(ctx, 0, 0, 150, [withAlpha(P.lamp, 0.8), withAlpha(P.lamp, 0)]));
+  ctx.restore();
+  ctx.save(); // and stands on it
+  ctx.translate(stage.x, y + 2.5);
+  ctx.scale(1, 0.085);
+  circle(ctx, 0, 0, 66, radial(ctx, 0, 0, 66, [withAlpha(P.ground, 0.7), [0.6, withAlpha(P.ground, 0.5)], withAlpha(P.ground, 0)]));
   ctx.restore();
 }
 
@@ -211,14 +269,14 @@ const MOTES = Array.from({ length: 26 }, (_, i) => {
 // Someone is out there: pairs of eyes in the dark that blink. x, y, hero.
 const EYES = Object.freeze([[28, 270, "ray"], [366, 246, "gulp"], [866, 100, "clunk"], [330, 292, "zip"], [868, 262, "hoop"]]);
 
-function lights(ctx, v, P, now, bright) {
+function lights(ctx, v, P, now, bright, eyes) {
   for (const m of MOTES) {
     const y = v.bottom - ((m.y * 460 + (now / 1000) * m.speed) % (v.bottom + 20));
     const x = v.left + m.x * v.width + Math.sin(now / 2300 + m.sway) * 9;
     ctx.globalAlpha = bright * (0.18 + 0.5 * Math.sin(now / 1300 + m.sway) ** 2);
     circle(ctx, x, y, m.r, P.mote);
   }
-  EYES.forEach(([x, y, hero], i) => {
+  eyes.forEach(([x, y, hero], i) => {
     const t = (now + i * 1730) % (5200 + i * 700);
     const open = Math.min(1, Math.abs(t - 120) / 120); // shut for a moment, then open again
     ctx.globalAlpha = bright * 0.85;
@@ -248,7 +306,7 @@ const put = (ctx, p) => ctx.drawImage(p.canvas, p.left, p.top, p.width, p.height
 
 const worldId = (id) => (PAINT[id] ? id : getMap(id).look); // a made map has the world of its look
 
-const layerKey = (id, stage, at, veil) => `${id}:${stage?.y}:${at.x},${at.y}:${veil}`;
+const layerKey = (id, stage, at, veil, open) => `${id}:${stage?.y},${stage?.right},${stage?.x}:${at.x},${at.y}:${veil}:${open}`;
 
 class MenuWorld {
   constructor() {
@@ -262,14 +320,16 @@ class MenuWorld {
 
   // Draws the world over the whole view. The context is in CSS px, before the design-box transform.
   // stage: a ledge like LEDGE, or null; light: the place of the big light; veil: 0..1, how much of it a dark cover hides (screens full of words).
-  draw(ctx, { width, height, transform, dpr = 1, map, now, quiet = false, stage = null, light = LIGHT, veil = 0, ahead = false }) {
+  // open: the right half keeps its light (the lobby). eyes: the pairs of eyes in the dark, [x, y, hero] each.
+  // bright: 0..1, the lights come on (0 is black).
+  draw(ctx, { width, height, transform, dpr = 1, map, now, quiet = false, stage = null, light = LIGHT, veil = 0, ahead = false, open = false, eyes = EYES, bright = 1 }) {
     if (typeof document === "undefined" || !(width > 0)) return;
     const { scale, offsetX, offsetY } = transform;
     const top = offsetY / scale;
     const v = { left: -offsetX / scale, right: (width - offsetX) / scale, top, bottom: height / scale };
     v.width = v.right - v.left;
     const px = Math.min(MAX_PX, dpr) * scale; // so a picture has the pixels of the screen
-    const look = { v, px, stage, top, at: light, veil };
+    const look = { v, px, stage, top, at: light, veil, open };
     const size = `${width}x${height}x${dpr}`;
     if (size !== this.size) {
       this.layers.clear();
@@ -291,18 +351,25 @@ class MenuWorld {
     this.#one(ctx, id, look, clock);
     ctx.globalAlpha = 1;
     if (ahead && t >= 1 && now - this.paintedAt > AHEAD_MS) {
-      const next = MAP_IDS.find((m) => !this.layers.has(layerKey(m, stage, light, veil)));
+      const next = MAP_IDS.find((m) => !this.layers.has(layerKey(m, stage, light, veil, open)));
       if (next) this.#pictures(next, look, now);
     }
-    if (t >= 1 && !quiet) lights(ctx, v, PAINT[id], now, 1 - veil);
+    if (t >= 1 && !quiet && bright > 0) lights(ctx, v, PAINT[id], now, (1 - veil) * bright, eyes);
     ctx.restore();
+    if (bright < 1) { // the lights are not on yet
+      ctx.save();
+      ctx.globalAlpha = 1 - Math.max(0, bright);
+      ctx.fillStyle = COLORS.bg;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
   }
 
   // The painted pictures of a map, painted at the first use: the whole view, and for a turning part what is behind and
   // in front of it.
-  #pictures(id, { v, px, stage, top, at, veil }, now) {
+  #pictures(id, { v, px, stage, top, at, veil, open }, now) {
     const P = PAINT[id];
-    const key = layerKey(id, stage, at, veil);
+    const key = layerKey(id, stage, at, veil, open);
     let set = this.layers.get(key);
     if (set) this.layers.delete(key); // set again below: the last used stands at the end
     else {
@@ -324,7 +391,7 @@ class MenuWorld {
       const front = (c) => {
         c.save();
         c.translate(0, top);
-        near(c, v, seeded(seed + 1000), P, id, stage, at);
+        near(c, v, seeded(seed + 1000), P, id, stage, at, open);
         c.restore();
       };
       const whole = { left: v.left, top: 0, width: v.width, height: v.bottom };
@@ -377,5 +444,17 @@ export function mapPicture(id, w, h, px) {
   const rnd = seeded(MAP_IDS.indexOf(worldId(id)) * 31 + 7);
   FAR[worldId(id)](ctx, v, rnd, P, LIGHT);
   turning(ctx, worldId(id), P, 0, new Date(2026, 0, 1, 10, 10), LIGHT);
+  return canvas;
+}
+
+// A soft round light of one colour, for the hero on its roof: r design px, painted once by the caller's cache.
+export function lightPicture(color, r, px, strength = 0.4) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = Math.ceil(r * 2 * px);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.scale(px, px);
+  ctx.fillStyle = radial(ctx, r, r, r, [withAlpha(color, strength), [0.5, withAlpha(color, strength * 0.35)], withAlpha(color, 0)]);
+  ctx.fillRect(0, 0, r * 2, r * 2);
   return canvas;
 }

@@ -1,4 +1,5 @@
-import { BOT_RANKS, equip, isUnlocked, loadProgress, roadStep, saveProgress } from "../config/progress.js";
+import { BOT_RANKS, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress } from "../config/progress.js";
+import { seeLeaves } from "../config/marks.js";
 import { playPayload } from "../config/levels.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { BACK_RECT, ScreenBase, glass, rect } from "../ui/uiKit.js";
@@ -29,6 +30,8 @@ export function buildDuelLayout() {
 }
 
 export class DuelScene extends ScreenBase {
+  sceneName = "duel";
+
   constructor() {
     super();
     this.box = buildDuelLayout();
@@ -42,11 +45,11 @@ export class DuelScene extends ScreenBase {
     };
   }
 
-  onEnter(game) {
-    this.enterBase(game);
+  onEnter(game, transition) {
+    this.enterBase(game, transition);
     this.progress = loadProgress();
     this.controls = [
-      { id: "back", touch: this.box.back, onPress: (g) => g?.switchScene?.("menu") },
+      { id: "back", touch: this.box.back, onPress: (g) => this.goBack(g) },
       ...this.box.maps.map((m) => ({ id: `map:${m.id}`, touch: m.rect, mapId: m.id, locked: !isUnlocked(this.progress, "map", m.id), onPress: () => this.pickMap(m.id) })),
       { id: "play", kind: "primary", touch: this.box.play, onPress: (g) => this.play(g) },
     ];
@@ -54,8 +57,12 @@ export class DuelScene extends ScreenBase {
     globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
+  // The maps on this page have been seen: an open one loses its dot, a locked one keeps its mark for later.
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    const p = loadProgress();
+    const seen = seeLeaves(p, this.box.maps.map((m) => itemKey("map", m.id)));
+    if (seen !== p) saveProgress(seen);
     this.exitBase();
   }
 
@@ -67,7 +74,7 @@ export class DuelScene extends ScreenBase {
 
   play(game) {
     this.progress = saveProgress({ ...loadProgress(), playMode: "duel" });
-    game?.switchScene?.("versus", playPayload(this.progress));
+    this.go(game, "versus", playPayload(this.progress));
   }
 
   update(dt) {

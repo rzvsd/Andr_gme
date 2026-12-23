@@ -5,12 +5,13 @@ import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
 import { lookOf } from "./versus/versusHeroLayer.js";
-import { BACK_RECT, ScreenBase, glass, panel, rect } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, glass, panel, rect, registerPlace, registerWarm } from "../ui/uiKit.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
-import { StillCache } from "../ui/lanternCard.js";
+import { menuStills } from "../ui/lanternCard.js";
+import { placeCache } from "../ui/placeCache.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE, colX, span } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
@@ -63,12 +64,24 @@ export function nodeAt(n, at) {
   return { x: stop.x + (chapterOf(n) - at) * STEP, y: stop.y, r: NODE_R };
 }
 
+// The picture of an island lives in the place cache, so the lobby can paint the next one ahead.
+const islandPx = (dpr, scale) => Math.min(PX_MAX, dpr) * scale;
+const islandKey = (chapter, px) => `island:${chapter}@${px}`;
+registerPlace("sea", paintSea, 3);
+registerWarm((view) => {
+  const chapter = chapterOf(nextLevel(loadProgress()));
+  const px = islandPx(view.dpr, view.scale);
+  return [{ key: islandKey(chapter, px), rank: 4, build: () => islandPicture(chapter, px) }];
+});
+
 export class LevelsScene extends ScreenBase {
+  sceneName = "levels";
+
   constructor() {
     super();
     this.box = buildLevelsLayout();
-    this.stills = new StillCache();
-    this.islands = new Map(); // chapter -> its picture, the last used at the end
+    this.stills = menuStills; // kept across visits
+    this.islands = new Set(); // the keys of its islands in the place cache, the last used at the end
     this.onKeyDown = (event) => {
       if (event.repeat && !event.code.startsWith("Arrow")) return;
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.pick(this.picked + (event.code === "ArrowLeft" ? -1 : 1));
@@ -82,7 +95,7 @@ export class LevelsScene extends ScreenBase {
 
   // payload: { level: n } opens the map at that level, else it opens at the next one.
   onEnter(game, transition) {
-    this.enterBase(game);
+    this.enterBase(game, transition);
     this.progress = loadProgress();
     const before = this.next;
     this.next = nextLevel(this.progress);
@@ -100,13 +113,8 @@ export class LevelsScene extends ScreenBase {
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
-    this.stills.clear();
+    this.stills.again();
     this.exitBase();
-  }
-
-  onResize(width, height) {
-    super.onResize(width, height);
-    this.islands?.clear();
   }
 
   // Shows level n on the ticket and sails to its island.
@@ -134,13 +142,13 @@ export class LevelsScene extends ScreenBase {
   play(game) {
     if (!this.open) return;
     if (this.progress.playMode !== "levels") saveProgress({ ...loadProgress(), playMode: "levels" });
-    game?.switchScene?.("versus", { level: this.picked });
+    this.go(game, "versus", { level: this.picked });
   }
 
   layout() {
     const { box, goal } = this;
     this.controls = [
-      { id: "back", touch: box.back, onPress: (g) => g?.switchScene?.("menu") },
+      { id: "back", touch: box.back, onPress: (g) => this.goBack(g) },
       { id: "prev", touch: box.pager.prev, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
       { id: "next", touch: box.pager.next, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
       { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => this.pick(this.next) },
@@ -234,13 +242,13 @@ export class LevelsScene extends ScreenBase {
     const actors = heroes.map((heroId, i) => ({
       slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.3,
     }));
-    const me = this.heroSpot(now);
+    const me = this.walkSpot(now);
     if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });
     this.renderHeroes(game, RIG, actors);
   }
 
-  // Where the hero stands, or walks: a hop from the stop before to the next level.
-  heroSpot(now) {
+  // Where the hero stands, or walks: a hop from the stop before to the next level. Design px.
+  walkSpot(now) {
     const to = nodeAt(this.next, this.at);
     const t = this.walk === null ? 1 : clamp((now - this.walk - MOTION.baseMs) / MOTION.walkMs, 0, 1);
     if (t >= 1) return { x: to.x, y: to.y - 9 };
@@ -250,18 +258,27 @@ export class LevelsScene extends ScreenBase {
   }
 
   islandOf(chapter) {
-    let picture = this.islands.get(chapter);
-    if (picture) this.islands.delete(chapter);
-    else picture = islandPicture(chapter, Math.min(PX_MAX, this.dpr) * this.transform.scale);
-    this.islands.set(chapter, picture);
-    if (this.islands.size > KEPT) this.islands.delete(this.islands.keys().next().value);
+    const px = islandPx(this.dpr, this.transform.scale);
+    const key = islandKey(chapter, px);
+    const picture = placeCache.take(key, () => islandPicture(chapter, px));
+    this.islands.delete(key);
+    this.islands.add(key);
+    if (this.islands.size > KEPT) {
+      const old = this.islands.values().next().value;
+      this.islands.delete(old);
+      placeCache.drop(old);
+    }
     return picture;
+  }
+
+  hasIsland(chapter) {
+    return placeCache.has(islandKey(chapter, islandPx(this.dpr, this.transform.scale)));
   }
 
   // While the map rests, the islands on both sides are painted, so a swipe does not wait.
   paintAhead(now) {
     if (!this.settled || now - this.enteredMs < 700) return;
-    const ch = [this.goal + 1, this.goal - 1].find((k) => k >= 0 && k <= chapterOf(this.last) && !this.islands.has(k));
+    const ch = [this.goal + 1, this.goal - 1].find((k) => k >= 0 && k <= chapterOf(this.last) && !this.hasIsland(k));
     if (ch === undefined) return;
     this.islandOf(ch);
     this.enteredMs = now; // one at a time

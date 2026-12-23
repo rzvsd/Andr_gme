@@ -6,8 +6,9 @@ import { EV } from "../src/hero/lantern/rigState.js";
 import { RULES } from "../src/hero/lantern/rules.js";
 import { CARD_COLORS, TINTS, TYPE } from "../src/theme/tokens.js";
 import { CARDS, CARD_PROPS, cardDef } from "../src/hero/lantern/cards.js";
-import { STILL_BOX, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
-import { DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard } from "../src/ui/lanternCard.js";
+import { STILL_BOX, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
+import { busy, menusEnd } from "../src/ui/placeCache.js";
+import { DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, menuStills } from "../src/ui/lanternCard.js";
 import { PROPS, buildProp } from "../src/ui/cardProps.js";
 import * as THREE from "three";
 import { FULL, menuPoints, useBakedMeshes } from "./helpers/menuScreens.js";
@@ -262,5 +263,62 @@ describe("star card", () => {
     big.clear();
     expect([big.map.size, big.bytes]).toEqual([0, 0]);
     expect(closed).toHaveLength(41);
+  });
+});
+
+// The stills live across the menu places (harness/design/lobby.md 5): a place that is entered again makes none, no
+// still is made while a place travels, and all of them are given back when a match starts.
+describe("the stills of the menus", () => {
+  const still = (w = 10, h = 10) => ({ width: w, height: h, close() {} });
+  afterEach(() => {
+    busy.travel = false;
+    menusEnd();
+  });
+
+  it("makes no still while a place travels, and hands out the ones it has", () => {
+    const cache = new StillCache();
+    let made = 0;
+    const make = () => { made += 1; return still(); };
+    const first = cache.get("dot", make);
+    busy.travel = true;
+    expect(cache.get("dot", make)).toBe(first);
+    expect(cache.get("zip", make)).toBeNull(); // the caller draws its stand-in for these frames
+    expect([made, cache.made]).toEqual([1, 1]);
+    busy.travel = false;
+    expect(cache.get("zip", make)).not.toBeNull();
+    expect(cache.made).toBe(2);
+  });
+
+  it("tries again after a scene is left when a still failed, and keeps what it has", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const cache = new StillCache();
+    cache.get("dot", () => still());
+    expect(cache.get("zip", () => { throw new Error("no picture"); })).toBeNull();
+    expect(cache.get("nap", () => still())).toBeNull(); // nothing new until the scene is left
+    cache.again();
+    expect(cache.get("nap", () => still())).not.toBeNull();
+    expect([...cache.map.keys()]).toEqual(["dot", "nap"]);
+    vi.restoreAllMocks();
+  });
+
+  it("the menu places share one cache of 96 stills, and it is emptied with the cards' when the menus end", () => {
+    expect(menuStills.limit.count).toBe(96);
+    const closed = [];
+    menuStills.get("look|dot|false|false|101", () => ({ width: 84, height: 101, close: () => closed.push("menu") }));
+    cardStills.get("c dot", () => ({ width: 88, height: 117, close: () => closed.push("card") }));
+    menusEnd();
+    expect([menuStills.map.size, cardStills.map.size, closed.sort()]).toEqual([0, 0, ["card", "menu"]]);
+  });
+
+  it("reads a look once: the same look gives the same hero, and 64 looks are kept", () => {
+    const a = getHeroDef("dot");
+    expect(getHeroDef("dot")).toBe(a);
+    const look = heroLookId("zip", firstWorld("zip"));
+    expect(getHeroDef(look)).toBe(getHeroDef(look));
+    expect(getHeroDef(look).id).toBe("zip");
+    expect(getHeroDef("clunk")).not.toBe(getHeroDef(look));
+    for (let i = 0; i < 70; i += 1) getHeroDef(`nobody${i}`); // unknown ids fall back to Dot, each under its own key
+    expect(getHeroDef("dot")).not.toBe(a); // pushed out by 64 newer ones, and read again
+    expect(getHeroDef("dot").id).toBe("dot");
   });
 });

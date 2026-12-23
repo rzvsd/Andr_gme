@@ -1517,3 +1517,51 @@ describe("the level ladder", () => {
     expect(recordMatch(s, win({ challenge: true, level: { n: 24, rank: 3 }, map: c.map }), DAY).state).toMatchObject({ levels: "", levelLosses: 0, botRank: 0 });
   });
 });
+
+import { handleBack } from "../src/platform/back.js";
+// Android Back and Escape on a menu page: the page's own way back (with its travel), else one level up the menu tree.
+describe("android back goes up the menu tree", () => {
+  const game = (at, scene = {}, payload) => {
+    const calls = [];
+    return { calls, currentSceneName: at, currentScene: scene, currentPayload: payload, travel: (...a) => { calls.push(["travel", ...a]); return true; }, switchScene: (...a) => { calls.push(["switch", ...a]); return true; } };
+  };
+
+  it("lets a scene take Back first: an open dialog or card closes, and nothing else happens", () => {
+    const g = game("hall", { onBack: () => true, goBack: () => { throw new Error("not asked"); } });
+    handleBack(g);
+    expect(g.calls).toEqual([]);
+  });
+
+  it("uses the page's own way back, as its BACK key does", () => {
+    const asked = [];
+    const g = game("workshop", { onBack: () => false, goBack: (with_) => { asked.push(with_); return true; } });
+    handleBack(g);
+    expect([asked, g.calls]).toEqual([[g], []]);
+  });
+
+  it("goes one level up the tree from a scene without a way back of its own", () => {
+    for (const [at, payload, to, toPayload, kind] of [
+      ["hall", undefined, "menu", undefined, "close"],
+      ["workshop", undefined, "hall", undefined, "carry"],
+      ["book", { back: { scene: "hall", payload: { hero: "zip" } } }, "hall", { hero: "zip" }, "close"],
+      ["game_over", undefined, "menu", undefined, "fade"],
+    ]) {
+      const g = game(at, {}, payload);
+      handleBack(g);
+      expect(g.calls, at).toEqual([["travel", to, toPayload, { kind }]]);
+    }
+  });
+
+  it("goes Home from a scene the tree does not know, pauses a match, and leaves the lobby alone", () => {
+    const lost = game("lab");
+    handleBack(lost);
+    expect(lost.calls).toEqual([["switch", "menu"]]);
+    const paused = [];
+    const match = game("versus", { paused: false, setPaused: (v) => paused.push(v) });
+    handleBack(match);
+    expect([paused, match.calls]).toEqual([[true], []]);
+    const home = game("menu", { goBack: () => { throw new Error("not asked"); } });
+    handleBack(home);
+    expect(home.calls).toEqual([]);
+  });
+});

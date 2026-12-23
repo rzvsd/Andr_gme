@@ -7,10 +7,10 @@ import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLa
 import { POD_COLORS, drawGlass, drawPod, insidePod, paintHall, tubeOf } from "../ui/hallWorld.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
-import { StillCache } from "../ui/lanternCard.js";
+import { menuStills } from "../ui/lanternCard.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
-import { BACK_RECT, ScreenBase, glass, inRect, lockGlyph, rect } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, glass, inRect, lockGlyph, rect, registerPlace, registerWarm } from "../ui/uiKit.js";
 import { cardGlyph } from "../ui/cardGlyph.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, RADII, SPACE, TYPE } from "../theme/tokens.js";
 
@@ -29,6 +29,8 @@ const STEP_PX = 74; // a swipe of this length goes one pod on
 const TAP_PX = 8;
 const SIGN_R = 15; // the sign over a pod
 const LOCKED_ALPHA = 0.62;
+const REST = 0.001; // nearer than this to its goal, a pod or a door stands still
+const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn nowhere
 const mix = (a, b, t) => a + (b - a) * t;
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -68,12 +70,42 @@ export function buildHallLayout(chosen = 0, count = hallHeroes().length) {
   };
 }
 
+// Where a hero stands in a pod, and how big: with all its toys it stays under the cap.
+function standIn(pod, def) {
+  const t = tubeOf(pod, pod);
+  const height = t.height - 12;
+  return { x: pod.x + pod.width / 2, feetY: t.y + t.height - 3, rig: Math.min(height * 0.86, t.width * 0.94, (height * HERO_RIG_HEIGHT_UNITS) / def.top) };
+}
+
+// The height of the still of a hero in a pod, design px. Two sizes are kept: in the row, and in front (near).
+const stillHeight = (def, near) => (standIn(podRow([near ? 1 : 0])[0], def).rig / HERO_RIG_HEIGHT_UNITS) * 3;
+
+// The hall is painted ahead while the lobby rests (the kit, Game.idleWork): its picture, then the stills of the
+// heroes in the row, one per slot. The first draw of a hero stops the picture for a moment, so no place pays it
+// while it opens (harness/evidence/T-360/hall-spikes.md).
+registerPlace("hall", paintHall, 1);
+registerWarm((view) => hallHeroes().map((id, i) => ({
+  key: `hall:still:${id}`,
+  rank: 2 + i / 100,
+  work() {
+    const progress = loadProgress();
+    const made = menuStills.made;
+    const def = getHeroDef(lookOf(progress, id));
+    const glowUp = isUnlocked(progress, "hero", id) && wearsGlowUp(progress, id);
+    const drawn = drawItem(NO_CTX, { stills: menuStills, progress, kind: "hero", id, x: 0, bottom: 0, height: stillHeight(def, false), px: view.scale * view.dpr, glowUp });
+    return !drawn ? "wait" : menuStills.made > made ? "done" : "none";
+  },
+})));
+
 export class HallScene extends ScreenBase {
+  sceneName = "hall";
+
   constructor(roster = ROSTER) {
     super();
     this.roster = roster;
     this.heroes = hallHeroes(roster);
-    this.stills = new StillCache({ count: 24 });
+    this.stills = menuStills; // kept across visits
+    this.pods = new Map(); // the pictures of the pods at rest
     this.turnOf = 0;
     this.onKeyDown = (event) => {
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.choose(this.chosen + (event.code === "ArrowLeft" ? -1 : 1));
@@ -88,7 +120,7 @@ export class HallScene extends ScreenBase {
 
   // payload: { hero } opens the hall at that hero; else at one that is new, else at the hero in use.
   onEnter(game, transition) {
-    this.enterBase(game);
+    this.enterBase(game, transition);
     this.progress = loadProgress();
     this.drag = null;
     this.fresh = new Set(this.heroes.filter((id) => this.isOpen(id) && !FREE.hero.includes(id) && !this.progress.seen.includes(itemKey("hero", id))));
@@ -103,7 +135,7 @@ export class HallScene extends ScreenBase {
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
-    this.stills.clear();
+    this.stills.again();
     const p = loadProgress();
     p.seen = [...new Set([...p.seen, ...this.heroes.filter((id) => isUnlocked(p, "hero", id)).map((id) => itemKey("hero", id))])];
     saveProgress(p);
@@ -134,6 +166,7 @@ export class HallScene extends ScreenBase {
     }
     this.chosen = to;
     this.chosenAtMs = nowMs();
+    for (const key of this.pods.keys()) if (key.startsWith("1|")) this.pods.delete(key); // one large pod is kept
     if (!quiet) {
       this.use();
       this.game?.eventBus?.emit("tower:sfx", { name: this.isOpen(this.hero) ? "pod_open" : "pod_locked" });
@@ -146,21 +179,27 @@ export class HallScene extends ScreenBase {
     const open = this.isOpen(this.hero);
     this.box = box;
     this.controls = [
-      { id: "back", touch: box.back, onPress: (g) => g?.switchScene?.("menu") },
-      { id: "book", touch: box.book, onPress: (g) => g?.switchScene?.("book", { back: { scene: "hall", payload: { hero: this.hero } } }) },
-      ...this.heroes.map((id, i) => ({ id: `pod:${id}`, touch: box.pods[i], onPress: () => this.choose(i) })),
-      ...(open ? [{ id: "upgrade", touch: box.side, onPress: (g) => { this.use(); g?.switchScene?.("workshop", { tab: "upgrades" }); } }] : []),
+      { id: "back", touch: box.back, onPress: (g) => this.goBack(g) },
+      { id: "book", touch: box.book, sound: "pod_open", onPress: (g) => this.go(g, "book", { back: { scene: "hall", payload: { hero: this.hero } } }) },
+      // A pod that steps forward has its own voice (choose); a tap on the one in front is a plain click.
+      ...this.heroes.map((id, i) => ({ id: `pod:${id}`, touch: box.pods[i], sound: i === this.chosen ? undefined : "none", onPress: () => this.choose(i) })),
+      ...(open ? [{ id: "upgrade", touch: box.side, sound: "pod_open", onPress: (g) => { this.use(); this.go(g, "workshop", { tab: "upgrades" }); } }] : []),
       open
-        ? { id: "play", kind: "primary", touch: box.play, onPress: (g) => { this.use(); g?.switchScene?.("versus", playPayload(this.progress)); } }
+        ? { id: "play", kind: "primary", touch: box.play, onPress: (g) => { this.use(); this.go(g, "versus", playPayload(this.progress)); } }
         : { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.playNext(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
 
+  // The control that leads to `from`: a close from there ends on it (Game.travel).
+  originOf(from) {
+    return from === "workshop" ? this.box.side : from === "book" ? this.box.book : null;
+  }
+
   // The next level: the way to a locked hero.
   playNext(game) {
     this.progress = saveProgress({ ...loadProgress(), playMode: "levels" });
-    game?.switchScene?.("versus", playPayload(this.progress));
+    this.go(game, "versus", playPayload(this.progress));
   }
 
   // ---------- a finger along the pods ----------
@@ -198,11 +237,13 @@ export class HallScene extends ScreenBase {
   update(dt) {
     this.tickPress(dt);
     const k = this.reduceFlashing ? 1 : 1 - Math.exp(-dt * GROW_RATE);
+    // Near its goal a value takes it, so a pod at rest stands exactly where the layout has it.
+    const toward = (v, to, rate) => (Math.abs(to - v) < REST ? to : mix(v, to, rate));
     this.grow.forEach((g, i) => {
       const on = i === this.chosen;
-      this.grow[i] = mix(g, on ? 1 : 0, k);
+      this.grow[i] = toward(g, on ? 1 : 0, k);
       const doorTo = on && this.isOpen(this.heroes[i]) && this.grow[i] > 0.8 ? 0 : 1;
-      this.doors[i] = mix(this.doors[i], doorTo, k * 0.7);
+      this.doors[i] = toward(this.doors[i], doorTo, k * 0.7);
     });
   }
 
@@ -212,6 +253,9 @@ export class HallScene extends ScreenBase {
     const c = (id) => this.byId.get(id);
     this.px = this.transform.scale * (Number(game?.dpr) || 1);
     this.turnOf = (this.turnOf + 1) % this.heroes.length; // one pod a frame may make a new picture
+    if (this.podsPx !== this.px) this.pods.clear();
+    this.podsPx = this.px;
+    this.still = this.grow.every((g, i) => g === (i === this.chosen ? 1 : 0)); // every pod stands where the layout has it
     this.beginPlace(ctx, "hall", paintHall);
 
     this.backButton(ctx, c("back"));
@@ -247,11 +291,8 @@ export class HallScene extends ScreenBase {
     return i === this.chosen && this.isOpen(this.heroes[i]) && this.grow[i] > 0.97;
   }
 
-  // Where a hero stands in a pod, and how big: with all its toys it stays under the cap.
   standIn(pod, def) {
-    const t = tubeOf(pod, pod);
-    const height = t.height - 12;
-    return { x: pod.x + pod.width / 2, feetY: t.y + t.height - 3, rig: Math.min(height * 0.86, t.width * 0.94, (height * HERO_RIG_HEIGHT_UNITS) / def.top) };
+    return standIn(pod, def);
   }
 
   drawHero(ctx, id, i, pod) {
@@ -262,8 +303,15 @@ export class HallScene extends ScreenBase {
     const light = open ? 0.72 + 0.28 * g : 0.1 + 0.3 * g;
     const def = getHeroDef(lookOf(p, id));
     const { x, feetY, rig } = this.standIn(pod, def);
+    const shut = open ? this.doors[i] : 1;
+    const inUse = p.equipped.hero === id;
+    // At rest the pod comes from two pictures: what is behind the hero, and the glass in front of it.
+    const kept = this.still && (shut === 0 || shut === 1) ? `${g}|${id}|${open}|${shut}|${inUse}` : null;
+    const w = pod.width;
     this.kitPress(ctx, { ...this.byId.get(`pod:${id}`), visual: pod }, () => {
-      drawPod(ctx, pod, pod, { color, light, beam: g });
+      const back = (c) => drawPod(c, pod, pod, { color, light, beam: g });
+      if (kept) this.podPicture(ctx, `${kept}|back`, pod, { x: -w / 2 - 1, y: (g ? 0 : pod.y - 3) - pod.y, width: 2 * w + 2, height: pod.height + w * 0.2 + 2 + (g ? pod.y : 3) }, back);
+      else back(ctx);
       if (g > 0.6) {
         insidePod(ctx, pod, pod, () => {
           ctx.globalAlpha *= ((g - 0.6) / 0.4) * (open ? 1 : 0.8);
@@ -271,10 +319,36 @@ export class HallScene extends ScreenBase {
         });
       }
       if (!this.isLive(i)) this.drawStill(ctx, id, i, { x, feetY, rig, open });
-      drawGlass(ctx, pod, pod, { color, light, shut: open ? this.doors[i] : 1, chosen: p.equipped.hero === id ? COLORS.accent : null });
+      const front = (c) => drawGlass(c, pod, pod, { color, light, shut, chosen: inUse ? COLORS.accent : null });
+      if (kept) this.podPicture(ctx, `${kept}|front`, pod, { x: -3, y: -5, width: w + 6, height: pod.height + 9 }, front);
+      else front(ctx);
       this.drawPlate(ctx, id, i, pod, open);
       this.drawSign(ctx, id, pod, open, g, color);
     });
+  }
+
+  // Draws paint(ctx) for this pod from a picture that is painted once. part: the rect it may touch, from the corner
+  // of the pod. The picture lies on whole device px, so it is as sharp as the live drawing; under a press it is scaled.
+  podPicture(ctx, key, pod, part, paint) {
+    const px = this.px;
+    const at = { x: pod.x + part.x, y: pod.y + part.y };
+    let canvas = this.pods.get(key);
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(part.width * px);
+      canvas.height = Math.ceil(part.height * px);
+      const c = canvas.getContext("2d");
+      c.setTransform(px, 0, 0, px, -at.x * px, -at.y * px);
+      paint(c);
+      this.pods.set(key, canvas);
+    }
+    const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+    if (m && m.b === 0 && m.c === 0 && Math.abs(m.a - px) < 1e-6 && Math.abs(m.d - px) < 1e-6) {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(canvas, Math.round(m.e + at.x * px), Math.round(m.f + at.y * px));
+      ctx.restore();
+    } else ctx.drawImage(canvas, at.x, at.y, canvas.width / px, canvas.height / px);
   }
 
   drawStill(ctx, id, i, { x, feetY, rig, open }) {
@@ -283,10 +357,8 @@ export class HallScene extends ScreenBase {
     const at = { stills: this.stills, progress: this.progress, kind: "hero", id, x, bottom: feetY, glowUp: open && wearsGlowUp(this.progress, id) };
     // Two sizes are kept: in the row and in front. On the way between them the nearer one is stretched.
     const def = getHeroDef(lookOf(this.progress, id));
-    const size = (pod) => (this.standIn(pod, def).rig / HERO_RIG_HEIGHT_UNITS) * 3;
     const near = this.grow[i] > 0.5;
-    const pods = podRow([near ? 1 : 0]);
-    const kept = size(pods[0]);
+    const kept = stillHeight(def, near);
     const k = ((rig / HERO_RIG_HEIGHT_UNITS) * 3) / kept;
     ctx.translate(x, feetY);
     ctx.scale(k, k);

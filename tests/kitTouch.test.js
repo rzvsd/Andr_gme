@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
 import { loadSettings, saveSettings } from "../src/config/settings.js";
-import { COLORS, MOTION } from "../src/theme/tokens.js";
-import { ScreenBase, rect } from "../src/ui/uiKit.js";
+import { COLORS, MOTION, designBoxTransform } from "../src/theme/tokens.js";
+import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
+import { warmOne } from "../src/ui/placeCache.js";
+import { ScreenBase, registerWarm, rect } from "../src/ui/uiKit.js";
 
 // A touch that answers (harness/design/lobby.md 4 and 7): the press of every kit control as a picture read from
 // time, the sound its click carries, and the vibration at touch down.
@@ -603,5 +605,226 @@ describe("vibration (platform/haptics.js)", () => {
     await settle();
     process.off("unhandledRejection", failed);
     expect(failed).not.toHaveBeenCalled();
+  });
+});
+
+// Going to another place (harness/design/lobby.md 5): the kit asks the game to travel, from the control that was
+// pressed, and keeps what the place was opened with.
+describe("going to another place", () => {
+  const DISC = { id: "rail:heroes", touch: rect(48, 160, 64, 68), visual: rect(57, 171, 46, 46) };
+  // A kit screen named as a place of the menu tree, on a game that lists its travels.
+  function openPlace({ sceneName = "menu", payload, controls = [DISC, PLAY], width = 891, height = 411, travel = true, answer = true, heroSpot } = {}) {
+    const kit = openKit({ controls, width, height });
+    const { s } = kit;
+    const went = [];
+    Object.assign(s.game, { viewWidth: width, viewHeight: height, switchScene: (...a) => { went.push(["switch", ...a]); return answer; } });
+    if (travel) s.game.travel = (...a) => { went.push(["travel", ...a]); return answer; };
+    s.sceneName = sceneName;
+    s.payload = payload;
+    if (heroSpot) s.heroSpot = heroSpot;
+    const press = (c, action) => {
+      s.controls.find((k) => k.id === c.id).onPress = action;
+      kit.down(c);
+      kit.up(c, MOTION.pressMs + 5);
+    };
+    return { ...kit, went, press };
+  }
+
+  it("knows the pressed control only while its action runs, also when the action throws", () => {
+    const { s, press } = openPlace();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    let during = null;
+    expect(s.fired).toBeNull();
+    press(DISC, () => { during = s.fired; });
+    expect(during).toEqual({ id: "rail:heroes", rect: DISC.visual });
+    expect(s.fired).toBeNull();
+    press(PLAY, () => { throw new Error("broken action"); });
+    expect(s.fired).toBeNull();
+  });
+
+  it("opens a place from the middle of the pressed control, in CSS px on any screen", () => {
+    for (const [width, height] of [[891, 411], [800, 360], [844, 390]]) {
+      const { s, went, press } = openPlace({ width, height });
+      press(DISC, (g) => s.go(g, "hall", { hero: "zip" }));
+      const { scale, offsetX, offsetY } = designBoxTransform(width, height);
+      expect(went).toEqual([["travel", "hall", { hero: "zip" }, { kind: "open", origin: { x: offsetX + 80 * scale, y: offsetY + 194 * scale, r: 23 * scale }, lit: undefined }]]);
+    }
+  });
+
+  it("takes the kind from the menu tree: open down, close up with no origin of its own, carry to the hero page", () => {
+    const { s, went, press } = openPlace({ sceneName: "hall" });
+    press(DISC, (g) => s.go(g, "workshop", { tab: "upgrades" }));
+    press(DISC, (g) => s.go(g, "menu"), 400);
+    expect(went.map(([, name, , o]) => [name, o.kind, Boolean(o.origin)])).toEqual([["workshop", "carry", true], ["menu", "close", false]]);
+  });
+
+  it("goes back one level up the tree, or to the place that opened this one", () => {
+    for (const [sceneName, payload, to, toPayload, kind] of [
+      ["hall", undefined, "menu", undefined, "close"],
+      ["workshop", { tab: "thing" }, "hall", undefined, "carry"],
+      ["book", { back: { scene: "hall", payload: { hero: "zip" } } }, "hall", { hero: "zip" }, "close"],
+      ["settings", undefined, "menu", undefined, "close"],
+    ]) {
+      const { s, went } = openPlace({ sceneName, payload });
+      expect(s.goBack(s.game), sceneName).toBe(true);
+      expect(went, sceneName).toEqual([["travel", to, toPayload, { kind, origin: undefined, lit: undefined }]]);
+    }
+    const { s, went } = openPlace({ sceneName: "menu" });
+    expect([s.goBack(s.game), went]).toEqual([false, []]);
+  });
+
+  it("closes the iris on the pressed key and keeps the key down until the match is there", () => {
+    const { s, went, press, frame } = openPlace({ sceneName: "hall" });
+    frame(-16);
+    press(PLAY, (g) => s.go(g, "versus", { level: 4 }));
+    expect(went).toEqual([["travel", "versus", { level: 4 }, { kind: "iris", origin: { x: 708, y: 334, r: 50 }, lit: false }]]);
+    expect(s.pressAt.get("play").upMs).toBeNull(); // still down
+  });
+
+  it("closes the iris on the hero where the place has one, and the hero stays lit", () => {
+    const { s, went, press } = openPlace({ heroSpot: () => ({ x: 250, y: 190 }) });
+    press(PLAY, (g) => s.go(g, "versus"));
+    expect(went[0][3]).toEqual({ kind: "iris", origin: { x: 250, y: 190 }, lit: true });
+    press(PLAY, (g) => s.go(g, "versus", undefined, { origin: { x: 1, y: 2 } }), 500);
+    expect(went[1][3]).toEqual({ kind: "iris", origin: { x: 1, y: 2 }, lit: true });
+  });
+
+  it("lets the key up again when the game did not go, and answers false", () => {
+    const { s, press } = openPlace({ sceneName: "hall", answer: false });
+    let went = null;
+    press(PLAY, (g) => { went = s.go(g, "versus"); });
+    expect(went).toBe(false);
+    expect(s.pressAt.get("play").upMs).not.toBeNull();
+  });
+
+  it("is the plain switch, with the same arity, on a game without travel", () => {
+    const { s, went } = openPlace({ sceneName: "settings", travel: false });
+    expect(s.go(s.game, "versus")).toBe(true);
+    expect(s.go(s.game, "menu", { from: "settings" })).toBe(true);
+    expect(s.goBack(s.game)).toBe(true);
+    expect(went).toEqual([["switch", "versus"], ["switch", "menu", { from: "settings" }], ["switch", "menu"]]);
+  });
+
+  it("shows another page of the same place with a slide inside a rect, or at once without travel", () => {
+    const { s, went } = openPlace({ sceneName: "workshop", width: 800, height: 360 });
+    let shown = 0;
+    expect(s.goPage(s.game, { tab: "thing" }, () => { shown += 1; }, { region: rect(300, 80, 500, 290), dir: -1 })).toBe(true);
+    const [, name, payload, o] = went[0];
+    const { scale, offsetX, offsetY } = designBoxTransform(800, 360);
+    expect([name, payload, o.kind, o.dir]).toEqual(["workshop", { tab: "thing" }, "slide", -1]);
+    expect(o.region).toEqual({ x: offsetX + 300 * scale, y: offsetY + 80 * scale, width: 500 * scale, height: 290 * scale });
+    expect(shown).toBe(0); // the game runs the change when it has its copy
+    o.change();
+    expect([shown, s.payload]).toEqual([1, { tab: "thing" }]);
+    const plain = openPlace({ sceneName: "workshop", travel: false });
+    expect(plain.s.goPage(plain.s.game, { tab: "design" }, () => { shown += 1; })).toBe(true);
+    expect([shown, plain.s.payload, plain.went]).toEqual([2, { tab: "design" }, []]);
+  });
+
+  it("keeps what it was opened with and how it arrived, and takes its name from the first transition", () => {
+    const s = new ScreenBase();
+    const game = { eventBus: new EventBus(), viewWidth: 891, viewHeight: 411, dpr: 1 };
+    s.enterBase(game, { from: "menu", to: "hall", payload: { hero: "zip" }, travel: { kind: "open", origin: { x: 1, y: 2 }, ms: 300 } });
+    expect([s.sceneName, s.payload, s.arrival]).toEqual(["hall", { hero: "zip" }, { kind: "open", origin: { x: 1, y: 2 }, ms: 300 }]);
+    s.enterBase(game, { from: "versus", to: "other" });
+    expect([s.sceneName, s.payload, s.arrival]).toEqual(["hall", undefined, null]);
+    s.exitBase();
+  });
+
+  it("writes on BACK where it leads, as the menu tree says", () => {
+    const word = (sceneName, payload) => {
+      const { s, ctx, frame } = openPlace({ sceneName, payload, controls: [{ id: "back", touch: rect(48, 20, 110, 48) }] });
+      frame(0, () => s.backButton(ctx, s.controls[0]));
+      return ctx.drawn.filter((d) => d.op === "text").map((d) => d.text).join(" ");
+    };
+    expect(word("hall")).toBe("HOME");
+    expect(word("workshop")).toBe("HALL");
+    expect(word("book", { back: { scene: "hall", payload: { hero: "zip" } } })).toBe("HALL");
+    expect(word("nowhere")).toBe("BACK");
+  });
+});
+
+describe("what a scene keeps", () => {
+  it("keeps its cache when it is entered again at the same size, and gives it back at another size", () => {
+    const s = new ScreenBase();
+    const game = { eventBus: new EventBus(), viewWidth: 891, viewHeight: 411, dpr: 2 };
+    s.enterBase(game, {});
+    let built = 0;
+    const build = () => { built += 1; return { picture: built }; };
+    s.cached("panel", build);
+    s.exitBase();
+    s.enterBase(game, {});
+    expect([s.cached("panel", build).picture, built, s.cacheSize]).toEqual([1, 1, 1]);
+    s.onResize(891, 411, game);
+    expect(s.cacheSize).toBe(1);
+    s.onResize(844, 390, game);
+    expect(s.cacheSize).toBe(0);
+    s.onResize(844, 390, { ...game, dpr: 1 }); // the same px, another density
+    s.cached("panel", build);
+    s.onResize(844, 390, { ...game, dpr: 1 });
+    expect([built, s.cacheSize]).toEqual([2, 1]);
+    s.exitBase();
+  });
+
+  it("holds 64 things at most: the oldest goes first", () => {
+    const s = new ScreenBase();
+    s.onResize(891, 411);
+    for (let i = 0; i < 70; i += 1) s.cached(`k${i}`, () => ({ i }));
+    expect(s.cacheSize).toBe(64);
+    let again = 0;
+    s.cached("k0", () => { again += 1; return {}; });
+    s.cached("k69", () => { again += 1; return {}; });
+    expect(again).toBe(1); // k0 was dropped, k69 is there
+  });
+
+  it("lists what is painted ahead only when the size of the screen is known", () => {
+    const views = [];
+    registerWarm((view) => { views.push(view); return []; });
+    const s = new ScreenBase();
+    const game = { eventBus: new EventBus(), idleJobs: new Set(), dpr: 2 };
+    s.enterBase(game, {}); // entered before the first resize: a picture for a screen of 1 px would be made
+    expect([views.length, game.idleJobs.size]).toEqual([0, 0]);
+    Object.assign(game, { viewWidth: 844, viewHeight: 390 });
+    s.onResize(844, 390, game);
+    expect(views).toEqual([{ width: 844, height: 390, dpr: 2, scale: designBoxTransform(844, 390).scale }]);
+    expect(game.idleJobs.has(warmOne)).toBe(true);
+    s.exitBase();
+  });
+
+  it("says that heroes are drawn this frame, so a travel copies them too", () => {
+    const { s } = openKit();
+    const game = { ...s.game, heroDrawn: false };
+    vi.spyOn(heroLayer, "safeRender").mockImplementation(() => {});
+    vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
+    s.renderHeroes(game, 100, []);
+    expect(game.heroDrawn).toBe(false);
+    s.renderHeroes(game, 100, [{ slot: "hall", heroId: "dot", x: 100, feetY: 300, facing: 1 }]);
+    expect(game.heroDrawn).toBe(true);
+  });
+});
+
+describe("the vibration of a dialog", () => {
+  const downs = (sent) => sent.filter(([name]) => name === "ui_down").map(([, payload]) => payload.haptic);
+
+  it("a button of a dialog starts no match, so it does not tick, whatever its kind; a wish for medium is kept", () => {
+    const { s, sent, at } = openKit();
+    s.openDialog({ title: "TODAY", lines: [], buttons: [{ id: "today:later", text: "LATER", kind: "secondary" }, { id: "today:close", text: "CLOSE", kind: "primary" }], safeId: "today:close", instant: true });
+    s.dlg.buttons.forEach((b, i) => { at(i * 300); s.handlePointerDown(centre(b, i + 1), s.game); });
+    expect(downs(sent)).toEqual([null, null]);
+    s.dlg = null;
+    s.openDialog({ title: "A FRIEND ASKS", lines: [], buttons: [{ id: "ask:later", text: "LATER", kind: "secondary" }, { id: "ask:play", text: "PLAY", kind: "primary", haptic: "medium" }], safeId: "ask:later", instant: true });
+    at(900);
+    s.handlePointerDown(centre(s.dlg.buttons[1], 5), s.game);
+    expect(downs(sent)).toEqual([null, null, "medium"]);
+  });
+
+  it("the key of the screen under a closed dialog ticks again", () => {
+    const { s, sent, frame, down } = openKit();
+    frame(-16);
+    s.openDialog({ title: "TODAY", lines: [], buttons: [{ id: "today:close", text: "CLOSE", kind: "primary" }], safeId: "today:close", instant: true });
+    s.closeDialog?.();
+    s.dlg = null;
+    down(PLAY, 600);
+    expect(downs(sent)).toEqual(["medium"]);
   });
 });

@@ -35,15 +35,25 @@ export function lookWith(progress, kind, id) {
 
 // Hero id or look id in; out: the fields a screen reads, `member` (the def the rig is made of) and `world`. Old hero ids
 // map to the hero in their place; an unknown id gives Dot.
+// A screen asks for the same looks every frame, and reading the code of a world is not free: the last DEFS_KEPT
+// answers are kept. They are frozen, and nothing changes a world in place.
+const DEFS_KEPT = 64;
+const defs = new Map();
 export function getHeroDef(heroId) {
-  const [id, code] = String(heroId ?? "").split("~");
+  const key = String(heroId ?? "");
+  const kept = defs.get(key);
+  if (kept) return kept;
+  const [id, code] = key.split("~");
   const member = getMember(creatureId(id)) ?? getMember("dot");
   const world = decodeWorld(code) ?? firstWorld(member.id);
-  return Object.freeze({
+  const def = Object.freeze({
     id: member.id, name: member.name, kind: member.kind, bio: member.bio, member, world,
     top: topOf(member, world), // height in units, with everything on it
     colors: Object.freeze({ body: COLOURS[world.colour].pal?.[0] ?? member.pal[0], tint: TINTS[member.id] }),
   });
+  defs.set(key, def);
+  if (defs.size > DEFS_KEPT) defs.delete(defs.keys().next().value);
+  return def;
 }
 
 // Lights for the props of the cards only: a hero brings its own light (hero/dots/buildDot.js).

@@ -8,6 +8,7 @@ import { DESIGN_BOX, SPACE } from "../src/theme/tokens.js";
 import { CARDS, cardsEarned } from "../src/hero/lantern/cards.js";
 import { heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { cardStills } from "../src/ui/lanternCard.js";
+import { menusEnd } from "../src/ui/placeCache.js";
 import { checkTargets, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
@@ -336,7 +337,10 @@ describe("result card moment", () => {
     const ready = made.mock.calls.length;
     for (let i = 0; i < 150; i += 1) { texts(); run(17); }
     expect([ready, made.mock.calls.length]).toEqual([6, 6]);
+    // The pictures stay (the book and the way back show the same cards); they go when a match starts.
     s.onExit();
+    expect(cardStills.map.size).toBe(6);
+    menusEnd();
     expect(cardStills.map.size).toBe(0);
   });
 
@@ -346,5 +350,49 @@ describe("result card moment", () => {
     expect(nextCardLine(own({ wins: 9, stars: 39 }))).toBe("WIN 1 MORE DUEL: 10 WINS"); // the Star Road panel has Hoop and its stars
     expect(nextCardLine(own({ wins: 1, heroWins: { dot: 9 } }))).toBe("WIN 1 MORE DUEL WITH DOT: NIGHT LIGHTS");
     expect(nextCardLine({ ...own({}), cards: CARDS.map((c) => c.id) })).toBe(null);
+  });
+});
+
+// Travel (harness/design/lobby.md 5): a result has no place in the menu tree, so every way out of it is the fade.
+describe("the result leaves with the fade", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+  const withTravel = (open) => {
+    const travels = [];
+    open.s.game.travel = (name, payload, o) => { travels.push([name, o?.kind, o?.origin]); return true; };
+    return travels;
+  };
+
+  it("fades into the rematch, to the level map of the ladder and to the lobby, with no origin", () => {
+    const ladder = openResult({ state: { levels: "33", tutorialDone: true }, match: { level: { n: 3, rank: 1 } } });
+    const a = withTravel(ladder);
+    ladder.run(4000);
+    ladder.tap("rematch");
+    ladder.tap("menu");
+    expect(a).toEqual([["versus", "fade", undefined], ["levels", "fade", undefined]]);
+    const duel = openResult();
+    const b = withTravel(duel);
+    duel.run(4000);
+    duel.tap("menu");
+    expect(b).toEqual([["menu", "fade", undefined]]);
+    expect(duel.s.sceneName).toBe("game_over");
+  });
+
+  it("fades into the book from a card", () => {
+    const book = openResult({ summary: { cards: ["creature.zip", "moment.firstWin", "moment.rank2", "road.firstSteps"] }, scenes: ["book"] });
+    const travels = withTravel(book);
+    book.run(2500);
+    book.tap("face:1");
+    expect(travels).toEqual([["book", "fade", undefined]]);
+  });
+
+  it("SHARE starts no match, so it does not tick as the key of a match does", () => {
+    const { s } = openResult({ match: { daily: true } });
+    const share = s.controls.find((c) => c.id === "share");
+    expect(share && s.hapticOf(share)).toBeNull();
+    const again = openResult();
+    expect(again.s.hapticOf(again.s.controls.find((c) => c.id === "rematch"))).toBe("medium");
   });
 });

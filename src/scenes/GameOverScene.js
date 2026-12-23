@@ -151,6 +151,8 @@ export function nextCardLine(state) {
 }
 
 export class GameOverScene extends ScreenBase {
+  sceneName = "game_over";
+
   constructor() {
     super();
     // Tab and the arrows move the kit focus; Enter and Space press the focused control (the main action when
@@ -167,13 +169,13 @@ export class GameOverScene extends ScreenBase {
         this.pressFocused(this.game);
         event.preventDefault?.();
       } else if (event.code === "Escape") {
-        this.game?.switchScene?.("menu");
+        this.go(this.game, "menu");
       }
     };
   }
 
   onEnter(game, transition) {
-    this.enterBase(game);
+    this.enterBase(game, transition);
     const payload = transition?.payload ?? transition ?? {};
     this.result = payload;
     this.summary = payload.progress ?? null;
@@ -215,11 +217,11 @@ export class GameOverScene extends ScreenBase {
     const early = () => scene.cardMs < scene.times.shown;
     this.controls = [
       this.daily
-        ? { id: "share", touch: box.primary, kind: "primary", onPress: () => this.share() }
+        ? { id: "share", touch: box.primary, kind: "primary", haptic: "none", onPress: () => this.share() } // starts no match
         : { id: "rematch", touch: box.primary, kind: "primary", onPress: (g) => this.rematch(g) },
       ...(box.challenge ? [{ id: "challenge", touch: box.challenge, onPress: () => this.sendChallenge() }] : []),
       // After a level this button goes to the level map, where the hero walks on.
-      { id: "menu", touch: box.secondary, onPress: (g) => (this.ladder && g?.switchScene?.("levels")) || g?.switchScene?.("menu") },
+      { id: "menu", touch: box.secondary, onPress: (g) => (this.ladder && this.go(g, "levels")) || this.go(g, "menu") },
       ...(box.card ? [{ id: "card", rect: box.card, get disabled() { return scene.cardMs >= scene.times.end && !scene.hasBook(); }, onPress: (g) => this.pressCard(g) }] : []),
       ...(box.play ? [{ id: "play", touch: box.play, get disabled() { return early() || !isUnlocked(scene.progress, "hero", scene.guest); }, onPress: () => this.playGuest() }] : []),
       ...box.faces.map((r, i) => ({ id: `face:${i}`, rect: r, get disabled() { return early(); }, onPress: (g) => this.pressFace(g, i + 1) })),
@@ -231,7 +233,7 @@ export class GameOverScene extends ScreenBase {
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
-    cardStills.clear();
+    cardStills.again();
     this.exitBase();
   }
 
@@ -248,15 +250,15 @@ export class GameOverScene extends ScreenBase {
   rematch(game) {
     // After a friend's challenge, TRY AGAIN plays the same challenge.
     if (this.result?.challenge) {
-      game?.switchScene?.("versus", { challenge: this.result.challenge });
+      this.go(game, "versus", { challenge: this.result.challenge });
       return;
     }
     if (this.ladder) {
-      game?.switchScene?.("versus", { level: this.levelAfter() });
+      this.go(game, "versus", { level: this.levelAfter() });
       return;
     }
     const p = loadProgress();
-    game?.switchScene?.("versus", { daily: false, map: p.equipped.map, botRank: p.botRank });
+    this.go(game, "versus", { daily: false, map: p.equipped.map, botRank: p.botRank });
   }
 
   // On the ladder: the level the main button starts, never one past the next level of the save. A phone that saves
@@ -295,7 +297,7 @@ export class GameOverScene extends ScreenBase {
   // The Lantern Book at a card, or at its start. BACK there comes here again, to this result as it ended.
   openBook(game, card) {
     const back = { scene: "game_over", payload: { ...this.result, seen: true } };
-    return Boolean(game?.switchScene?.("book", { ...(card && { card: card.id }), back }));
+    return this.go(game, "book", { ...(card && { card: card.id }), back });
   }
 
   // A small card opens the Lantern Book at that card. Without a "book" scene (T-215) it changes places with the big

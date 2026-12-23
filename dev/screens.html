@@ -37,6 +37,8 @@
   <script type="module">
     import { createProgress, dayKey, goalsFor, GOALS, itemKey, loadProgress, PROGRESS_STORAGE_KEY, recordMatch, ROAD, saveProgress, seededRandom } from "/src/config/progress.js";
     import { cardsEarned } from "/src/hero/lantern/cards.js";
+    import { SIZES, THINGS } from "/src/hero/dots/things.js";
+    import { EMPTY_WORLD, addThing, encodeWorld, sizeThing } from "/src/hero/dots/world.js";
     import { heroLayer } from "/src/scenes/versus/versusHeroLayer.js";
     import { save } from "/src/utils/storage.js";
     import { designBoxTransform } from "/src/theme/tokens.js";
@@ -96,6 +98,12 @@
     const atLevel = (n) => ({ ...mid(), levels: Array.from({ length: n - 1 }, (_, i) => "3231332"[i % 7]).join("") });
 
     const wearing = (map, hero) => { const p = allUnlocked(); return { ...p, equipped: { ...p.equipped, map, hero } }; };
+    // The hero in use with every toy on it, each at its largest: the tallest look a screen has to hold.
+    const allToys = (hero = "dot") => {
+      const p = wearing("tower", hero);
+      const world = THINGS.reduce((w, t) => sizeThing(addThing(w, t.id), t.id, SIZES.length), EMPTY_WORLD);
+      return { ...p, worlds: { ...p.worlds, [hero]: encodeWorld(world) } };
+    };
 
     // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering) }
     const SCREENS = {
@@ -107,6 +115,9 @@
         depot: { fixture: () => ({ ...wearing("warehouse", "hoop"), playMode: "duel" }), scene: "menu" },
         spire: { fixture: () => ({ ...wearing("spire", "gulp"), playMode: "duel" }), scene: "menu" },
         level: { fixture: () => atLevel(26), scene: "menu" },
+        toys: { fixture: allToys, scene: "menu" },
+        ray: { fixture: () => wearing("tower", "ray"), scene: "menu" },
+        nap: { fixture: () => wearing("spire", "nap"), scene: "menu" },
       },
       // Rects from DESIGN-DIRECTION.md 5.2 (until T-96 lands buildSettingsLayout()). RESET PROGRESS needs a save
       // that is not fresh. tap() checks that the point hits a control and that a dialog opens.

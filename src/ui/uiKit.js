@@ -16,6 +16,12 @@
 //   only. Optional control fields: `sound` goes out with ui_click ("pod_open", "back", "confirm", "click", any name
 //   of the synth, or "none" when the scene plays its own voice with sound()); `haptic` ("light", "medium", "none").
 //   A locked control shakes, sounds "pod_locked" and ticks lightly; it does not squash and does not act.
+//   Only a key that starts a match ticks medium: the primary key of a screen. A dialog button does not, and a primary
+//   key that starts no match says `haptic: "none"`.
+//   Places (lobby.md 5): a scene names itself (`sceneName`) and changes place with go(game, name, payload, opts) and
+//   goBack(game). The kit knows the control whose action runs (`fired`), so an open grows from it; a scene may give
+//   originOf(from, fromPayload) -> the design rect of its control that leads to `from`, and heroSpot() -> the point in
+//   CSS px a PLAY iris closes on.
 //   Keyboard focus: the kit draws the focused ring and has no key listener of its own. A scene calls moveFocus(+1
 //   or -1) on Tab or the arrows and pressFocused() on Enter or Space; both use the live hit list (dialog first).
 // Kit log (DEV only): window.__kitLog is rebuilt every frame, one entry per kitLabel():
@@ -28,6 +34,9 @@ import {
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
+import { backLabel, backTarget, goTo, travelKind } from "../core/nav.js";
+import { originFrom } from "../core/travel.js";
+import { busy, menusEnd, placeCache, restAhead, wantAhead, warmOne } from "./placeCache.js";
 import { press as pressShape, pressOver } from "./motion.js";
 import { menuWorld } from "./menuWorld.js";
 import { coinGlyph } from "./powerGlyphs.js";
@@ -48,6 +57,31 @@ const ROLE = Object.freeze({
 const GLOW_BLUR = 28; // design px
 const FAR_LIGHT = Object.freeze({ x: 730, y: 60 }); // on a screen without a creature the big light stands top right
 const PLACE_PX = 2; // painted px per CSS px of a place, at most
+const CACHE_MAX = 64; // entries of a scene's own cache; the oldest goes first
+// What is done ahead while the lobby rests (Game.idleWork), so the first frame of a place is cheap. A scene lists
+// its part when its file loads. rank: the lower goes first.
+// - a place with a painted look (beginPlace): its name and paint;
+// - anything else as a warmer: (view) => [{ key, rank, build | work }] for a view { width, height, dpr, scale }.
+//   build() gives a picture for the place cache under `key`; work() is as ui/placeCache.js wantAhead has it.
+const PLACE_PAINTS = new Map(); // name -> { paint, rank }
+const WARMERS = [];
+export function registerPlace(name, paint, rank = 9) {
+  PLACE_PAINTS.set(name, { paint, rank });
+}
+export function registerWarm(list) {
+  WARMERS.push(list);
+}
+// The menus give their stills back when a match starts. One listener per game.
+const watched = new WeakSet();
+function watchMatch(game) {
+  const bus = game.eventBus;
+  if (typeof bus?.on !== "function" || watched.has(bus)) return;
+  watched.add(bus);
+  bus.on("scene:switch", (e) => {
+    if (e?.to === "versus") menusEnd();
+  });
+}
+let viewSize = ""; // the size of the screen the shared pictures were made for
 const KEY_BASE = 6; // design px of the deep base under a primary
 const SHINE = Object.freeze({ everyMs: 5200, ms: 900 });
 export const BACK_RECT = Object.freeze(rect(GRID.left, GRID.bandTop, span(2), HIT.touch));
@@ -128,21 +162,40 @@ export class ScreenBase {
     this.pressAt = new Map(); // control id -> { downMs, upMs, from } (upMs null while held; from: the shape at downMs)
     this.keyIds = new Set(); // controls drawn as the primary key (primary())
     this.squash = 1; // text scale of the press being painted (kitPress), taken out again in textStyle
-    this.pending = null; // { id, fireAtMs, onPress }
+    this.pending = null; // { id, fireAtMs, onPress, rect }
+    this.fired = null; // { id, rect } of the control whose action runs right now, else null
+    this.sceneName = null; // the name this scene is registered with; a scene sets it as a class field
+    this.payload = undefined; // what the place was opened with
+    this.arrival = null; // the travel it arrived by ({ kind, origin, ms }), or null after a plain switch
     this.shakes = new Map(); // control id -> locked-tap start ms
     this.anims = new Map(); // key -> { value, atMs } (toggle pill, chip select)
     this.copied = new Map(); // control id -> ms until COPIED shows
-    this.cache = new Map(); // glow sprites and gradients, cleared on resize
+    this.cache = new Map(); // glow sprites and gradients, cleared when the size of the screen changes
+    this.cacheFor = ""; // the size the cache was filled at
     this.dlg = null;
     this.focusId = null; // keyboard focus ring
     this.dpr = 1;
     this.kitLog = [];
   }
 
-  onResize(width, height) {
+  // The cache lives as long as the size of the screen: every key is made of sizes and ids, never of the save, so a
+  // kept entry is not stale and a place that is entered again repaints nothing.
+  onResize(width, height, game = this.game) {
     this.width = Math.max(1, Number(width) || 1);
     this.height = Math.max(1, Number(height) || 1);
     this.transform = designBoxTransform(this.width, this.height);
+    const size = `${this.width}x${this.height}@${Number(game?.dpr) || 1}`;
+    if (game && size !== viewSize) {
+      // A new size of the screen: the place pictures and the stills of the old one are given back.
+      if (viewSize) {
+        placeCache.clear();
+        menusEnd();
+      }
+      viewSize = size;
+      if (this.game === game) this.listWarm(game); // what is painted ahead is for this size
+    }
+    if (size === this.cacheFor) return;
+    this.cacheFor = size;
     this.cache.clear();
   }
 
@@ -150,15 +203,33 @@ export class ScreenBase {
     return this.cache.size;
   }
 
-  enterBase(game) {
+  // transition: what Game hands to onEnter. payload: what this place was opened with. arrival: the travel it arrived
+  // by ({ kind, origin }), or null after a plain switch.
+  enterBase(game, transition) {
     this.game = game;
+    this.sceneName ??= transition?.to ?? null;
+    this.payload = transition?.payload;
+    this.arrival = transition?.travel ?? null;
     this.pressed.clear();
     this.pressT.clear();
     this.resetKitState();
-    this.onResize(game?.viewWidth, game?.viewHeight);
+    this.onResize(game?.viewWidth, game?.viewHeight, game);
     this.reduceFlashing = calm();
     this.map = loadProgress().equipped.map; // the world behind the screen
     heroLayer.setLightPreset("menu");
+    this.listWarm(game);
+  }
+
+  // Lists what to paint ahead for this size of screen, and leaves the scene its first frames before any of it.
+  listWarm(game) {
+    if (!game?.idleJobs || !(this.width > 1 && this.height > 1)) return; // no size yet: the first resize lists it
+    game.idleJobs.add(warmOne);
+    watchMatch(game);
+    const dpr = Number(game.dpr) || 1;
+    const view = { width: this.width, height: this.height, dpr, scale: this.transform.scale };
+    const places = [...PLACE_PAINTS].map(([name, { paint, rank }]) => ({ key: this.placeKey(name, dpr), rank, build: () => this.paintPlace(paint, dpr) }));
+    wantAhead([...places, ...WARMERS.flatMap((list) => list(view) ?? [])].sort((a, b) => a.rank - b.rank));
+    restAhead(nowMs());
   }
 
   exitBase() {
@@ -194,11 +265,58 @@ export class ScreenBase {
     const p = this.pending;
     this.pending = null;
     // A failed action fails alone. From tickPress (scene.update) a throw would stop the game loop.
+    this.fired = { id: p.id, rect: p.rect };
     try {
       p.onPress?.(game ?? this.game);
     } catch (e) {
       console.error(`[uiKit] action "${p.id}" failed`, e);
+    } finally {
+      this.fired = null;
     }
+  }
+
+  // To another place (lobby.md 5): the travel when the game has it, else the plain switch with the same arity. The
+  // kind comes from the menu tree unless opts names one. An open grows from the control whose action runs. An iris
+  // closes on opts.origin or on heroSpot() (the hero stays lit), else on the pressed key (all goes dark), and the key
+  // stays down until the match is there. Returns what the game returns, as a boolean.
+  go(game, name, payload, opts = {}) {
+    const g = game ?? this.game;
+    const kind = opts.kind ?? travelKind(this.sceneName, name, payload, this.payload);
+    const fired = this.fired;
+    const key = fired ? originFrom(fired.rect, this.transform) : undefined;
+    let { origin, lit } = opts;
+    if (kind === "iris") {
+      const spot = origin ?? this.heroSpot?.();
+      lit ??= Boolean(spot);
+      origin = spot ?? key;
+      if (fired) this.holdPress(fired.id);
+    } else if (kind === "open" || kind === "carry") origin ??= key;
+    const went = goTo(g, name, payload, { ...opts, kind, origin, lit });
+    if (!went && kind === "iris" && fired) this.releasePress(fired.id, nowMs());
+    return went;
+  }
+
+  // One level up the menu tree, or to the place that opened this one. False where there is no way up.
+  goBack(game) {
+    const target = backTarget(this.sceneName, this.payload);
+    return target ? this.go(game, target.scene, target.payload) : false;
+  }
+
+  // Another page of the same place (a tab): `change` shows it. The old page slides away inside `region` (a design
+  // rect; the whole screen without one) to the side `dir`, when the game travels; else it is a cut.
+  goPage(game, payload, change, { region = null, dir = 1 } = {}) {
+    const g = game ?? this.game;
+    const turn = () => {
+      this.payload = payload;
+      change();
+    };
+    if (typeof g?.travel !== "function") {
+      turn();
+      return true;
+    }
+    const { scale, offsetX, offsetY } = this.transform;
+    const css = region && { x: offsetX + region.x * scale, y: offsetY + region.y * scale, width: region.width * scale, height: region.height * scale };
+    return g.travel(this.sceneName, payload, { kind: "slide", region: css, dir, change: turn }) !== false;
   }
 
   toDesign(pointer) {
@@ -252,7 +370,7 @@ export class ScreenBase {
     // The press stays visible until the action fires.
     const fireAtMs = st.downMs + MOTION.pressMs;
     st.upMs = Math.max(now, fireAtMs);
-    this.pending = { id: c.id, fireAtMs, onPress: c.onPress };
+    this.pending = { id: c.id, fireAtMs, onPress: c.onPress, rect: c.visual ?? c.touch };
     if (now >= fireAtMs) this.firePending(game);
   }
 
@@ -285,6 +403,12 @@ export class ScreenBase {
     if (st && st.upMs == null) st.upMs = ms;
   }
 
+  // The control stays pressed until the scene is left (an iris closes on a key that is down).
+  holdPress(id) {
+    const st = this.pressAt.get(id);
+    if (st) st.upMs = null;
+  }
+
   // A press begins. Its shape starts from the value on screen, so a press during a release does not jump; ui_down
   // goes out in the same call, for the vibration (platform/haptics.js).
   pressDown(c, game) {
@@ -293,11 +417,13 @@ export class ScreenBase {
     (game ?? this.game)?.eventBus?.emit("ui_down", { source: c.id, haptic: this.hapticOf(c) });
   }
 
-  // The vibration a press asks for: light on a locked tap, medium on the primary key, none on other presses. A
-  // control may wish its own (`haptic`).
+  // The vibration a press asks for: light on a locked tap, medium on the key that starts a match (the primary key of
+  // a screen), none on other presses. A button of a dialog starts no match, whatever its kind. A control may wish
+  // its own (`haptic`): "none" on a primary key that starts no match, "medium" on a dialog button that starts one.
   hapticOf(c) {
     if (c.locked) return "light";
     if (c.haptic) return c.haptic === "none" ? null : c.haptic;
+    if (this.dlg?.controls?.includes(c)) return null;
     return c.kind === "primary" || this.keyIds.has(c.id) ? "medium" : null;
   }
 
@@ -347,7 +473,12 @@ export class ScreenBase {
     const c = this.controlAt(this.toDesign(pointer));
     if (c && c.id === id) {
       game?.eventBus?.emit("ui_click", { source: id });
-      c.onPress(game ?? this.game);
+      this.fired = { id, rect: c.rect };
+      try {
+        c.onPress(game ?? this.game);
+      } finally {
+        this.fired = null;
+      }
     }
     return true;
   }
@@ -365,6 +496,7 @@ export class ScreenBase {
   // Draw helpers ------------------------------------------------------------
   // Per frame: the backing scale (dpr) the canvas is drawn at, and a fresh kit log.
   startFrame(ctx) {
+    busy.travel = Boolean(this.game?.travelling);
     const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
     this.dpr = (m && Math.hypot(m.a, m.b)) || Number(this.game?.dpr) || 1;
     this.squash = 1;
@@ -388,27 +520,35 @@ export class ScreenBase {
   }
 
   // A place with a look of its own (the hero hall, the workshop, the level map): paint(ctx, view) draws what stands
-  // still, once per screen size, over the whole view in design px. Pair with endBox().
+  // still, once per screen size, over the whole view in design px. The picture lives in the place cache, so it can be
+  // painted ahead and survives the scene. Pair with endBox().
   beginPlace(ctx, key, paint) {
     this.startFrame(ctx);
     const { scale, offsetX, offsetY } = this.transform;
-    const picture = this.cached(`place:${key}`, () => {
-      const v = { left: -offsetX / scale, right: (this.width - offsetX) / scale, top: -offsetY / scale, bottom: (this.height - offsetY) / scale };
-      const px = Math.min(PLACE_PX, this.dpr);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.ceil(this.width * px);
-      canvas.height = Math.ceil(this.height * px);
-      const c = canvas.getContext("2d");
-      c.scale(px, px);
-      c.translate(offsetX, offsetY);
-      c.scale(scale, scale);
-      paint(c, { ...v, width: v.right - v.left, height: v.bottom - v.top });
-      return canvas;
-    });
+    const picture = placeCache.take(this.placeKey(key, this.dpr), () => this.paintPlace(paint, this.dpr));
     ctx.save();
     ctx.drawImage(picture, 0, 0, this.width, this.height);
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
+  }
+
+  placeKey(name, dpr) {
+    return `${name}|${this.width}x${this.height}@${Math.min(PLACE_PX, dpr)}`;
+  }
+
+  paintPlace(paint, dpr) {
+    const { scale, offsetX, offsetY } = this.transform;
+    const v = { left: -offsetX / scale, right: (this.width - offsetX) / scale, top: -offsetY / scale, bottom: (this.height - offsetY) / scale };
+    const px = Math.min(PLACE_PX, dpr);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(this.width * px);
+    canvas.height = Math.ceil(this.height * px);
+    const c = canvas.getContext("2d");
+    c.scale(px, px);
+    c.translate(offsetX, offsetY);
+    c.scale(scale, scale);
+    paint(c, { ...v, width: v.right - v.left, height: v.bottom - v.top });
+    return canvas;
   }
 
   beginBox(ctx) {
@@ -486,6 +626,9 @@ export class ScreenBase {
   renderHeroes(game, rigHeight, actors) {
     if (!heroLayer.isAvailable()) return false;
     const { scale, offsetX, offsetY } = this.transform;
+    // Game.travel copies the hero canvas only in a frame that drew heroes.
+    const g = game ?? this.game;
+    if (g && actors.length) g.heroDrawn = true;
     return heroLayer.safeRender({
       width: this.width,
       height: this.height,
@@ -753,7 +896,7 @@ export class ScreenBase {
     sctx.shadowBlur = GLOW_BLUR * unit;
     panel(sctx, rect(pad, pad, w, h), { fill: COLORS.accentGlow, stroke: null, radius: RADII.control });
     g = { canvas, pad };
-    this.cache.set(key, g);
+    this.keep(key, g);
     return g;
   }
 
@@ -761,9 +904,15 @@ export class ScreenBase {
     let v = this.cache.get(key);
     if (!v) {
       v = build();
-      this.cache.set(key, v);
+      this.keep(key, v);
     }
     return v;
+  }
+
+  // Into the scene's cache; over CACHE_MAX entries the oldest goes.
+  keep(key, value) {
+    this.cache.set(key, value);
+    if (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value);
   }
 
   // 1 Primary: the one filled accent control. hero: d1 label (Home PLAY), else d2 (dialogs, Result).
@@ -877,7 +1026,8 @@ export class ScreenBase {
   }
 
   // 12 Back button: icon pill with the back arrow, at BACK_RECT on every screen that has one.
-  backButton(ctx, c, text = "BACK") {
+  // The word is the place BACK leads to (core/nav.js backLabel): HOME, HALL, RESULT.
+  backButton(ctx, c, text = backLabel(this.sceneName, this.payload) || "BACK") {
     this.iconPill(ctx, c, text, "back");
   }
 

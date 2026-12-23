@@ -1,3 +1,4 @@
+import { seeLeaves } from "../config/marks.js";
 import { equip, isUnlocked, loadProgress, saveProgress } from "../config/progress.js";
 import { makeCards } from "../hero/lantern/cards.js";
 import { ROSTER } from "../hero/roster.js";
@@ -76,6 +77,8 @@ export function buildBookLayout(counts = [], scrollY = 0, scrollX = []) {
 }
 
 export class LanternBookScene extends ScreenBase {
+  sceneName = "book";
+
   constructor(roster = ROSTER) {
     super();
     // A creature without a def cannot be drawn: its cards are left out.
@@ -91,26 +94,31 @@ export class LanternBookScene extends ScreenBase {
     };
   }
 
-  // payload: { card: id, back: { scene, payload } }. With a card the book opens at it, with the card open.
+  // payload: { card: id, tab: id, back: { scene, payload } }. With a card the book opens at it, with the card open;
+  // else at the tab. BACK goes to `back` (core/nav.js backTarget), else to the lobby.
   onEnter(game, transition) {
-    this.enterBase(game);
+    this.enterBase(game, transition);
     const payload = transition?.payload ?? {};
-    this.back = payload.back ?? { scene: "menu" };
+    this.shownTabs = new Set(); // the tabs the player saw on this visit
     this.progress = loadProgress();
     this.notSaved = false;
     this.t = 0;
     this.drag = null;
     this.made = new Set(); // the pictures drawn so far, the last used at the end, as the still cache keeps them
     const card = this.cards.find((c) => c.id === payload.card);
-    this.setTab(card && !card.creature ? "moments" : "creatures");
+    this.setTab(card ? (card.creature ? "creatures" : "moments") : BOOK_TABS.some(([id]) => id === payload.tab) ? payload.tab : "creatures");
     if (card) {
       this.showCard(card);
       this.openCard(card);
     }
   }
 
+  // The cards of the tabs that were shown have been seen; the cards of a tab that was not opened stay new.
   onExit() {
-    cardStills.clear();
+    cardStills.again();
+    const p = loadProgress();
+    const seen = seeLeaves(p, [...this.shownTabs].flatMap((tab) => this.shelfLists[tab].flatMap((s) => s.cards.map((c) => `card:${c.id}`))));
+    if (seen !== p) saveProgress(seen);
     this.exitBase();
   }
 
@@ -120,6 +128,7 @@ export class LanternBookScene extends ScreenBase {
 
   setTab(tab) {
     this.tab = tab;
+    this.shownTabs?.add(tab);
     this.scrollY = 0;
     this.scrollX = this.shelves.map(() => 0);
     this.snapX = this.shelves.map(() => 0);
@@ -152,8 +161,9 @@ export class LanternBookScene extends ScreenBase {
 
   // BACK closes an open card first, then goes where the book came from.
   goBack(game) {
-    if (this.opened) this.closeCard();
-    else game?.switchScene?.(this.back.scene, this.back.payload);
+    if (!this.opened) return super.goBack(game);
+    this.closeCard();
+    return true;
   }
 
   // Scrolls so the shelf of `card` is at the top and the card is on the screen.

@@ -9,6 +9,7 @@ import { kindled } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId, lookOf } from "../scenes/versus/versusHeroLayer.js";
 import { CARD_COLORS, COLORS, TINTS, TYPE, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 import { buildProp } from "./cardProps.js";
+import { busy, whenMenusEnd } from "./placeCache.js";
 import { bar, label, rect } from "./uiKit.js";
 
 export const GRID_CARD_W = 88; // 88 x 117 in the Lantern Book
@@ -47,10 +48,13 @@ export class StillCache {
     this.map = new Map(); // key -> bitmap, the last used at the end
     this.bytes = 0;
     this.failed = false;
+    this.made = 0; // the stills made so far
   }
 
   // `make` gives an ImageBitmap, or null without WebGL (then nothing is kept). An error in it must not stop the game
-  // loop: it is logged, and no new still is made until the next clear().
+  // loop: it is logged, and no new still is made until the next clear() or again().
+  // While a place travels (Game.travel) no still is made: a still stops the picture for a moment. The caller shows
+  // its stand-in for those frames.
   get(key, make) {
     const kept = this.map.get(key);
     if (kept) {
@@ -58,7 +62,7 @@ export class StillCache {
       this.map.set(key, kept);
       return kept;
     }
-    if (this.failed) return null;
+    if (this.failed || busy.travel) return null;
     let still;
     try {
       still = make();
@@ -67,6 +71,7 @@ export class StillCache {
       console.error("[lanternCard] a still failed; cards show no new picture until the scene is left.", error);
     }
     if (!still) return null;
+    this.made += 1;
     this.map.set(key, still);
     this.bytes += still.width * still.height * 4;
     while (this.map.size > 1 && (this.map.size > this.limit.count || this.bytes > this.limit.bytes)) this.#drop(this.map.keys().next().value);
@@ -84,10 +89,21 @@ export class StillCache {
     for (const key of [...this.map.keys()]) this.#drop(key);
     this.failed = false;
   }
-}
 
-// A scene that draws cards calls `cardStills.clear()` in its onExit.
+  // A scene is left: the stills stay, and a still that failed may be tried again.
+  again() {
+    this.failed = false;
+  }
+}
+// The stills of the cards, and the stills of the menu places (heroes in their pods, the tiles of the workshop, the
+// hero on the level map). Both live across scenes, so a place that is entered again makes none; they are given back
+// when a match starts and when the size of the screen changes.
 export const cardStills = new StillCache();
+export const menuStills = new StillCache({ count: 96 });
+whenMenusEnd(() => {
+  cardStills.clear();
+  menuStills.clear();
+});
 
 function snapshot(look, prop, lit, w, h, glowUp) {
   const def = getHeroDef(look);

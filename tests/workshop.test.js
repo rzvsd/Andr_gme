@@ -6,6 +6,7 @@ import { COLOURS, addThing, firstWorld } from "../src/hero/dots/world.js";
 import { deltaE2000 } from "../src/hero/lantern/rules.js";
 import { COLORS } from "../src/theme/tokens.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
+import { menuStills } from "../src/ui/lanternCard.js";
 import { checkTargets, contrast, onBg, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
@@ -83,11 +84,12 @@ describe("workshop", () => {
     }
   });
 
-  it("starts a match with PLAY as the hero in use, and goes to the hall", () => {
+  it("starts a match with PLAY as the hero in use, and goes to the hall: BACK is one level up, and says so", () => {
     const { s, texts, tap, went } = openWorkshop({ state: { equipped: { hero: "clunk" } } });
-    expect(texts()).toEqual(expect.arrayContaining(["PLAY", "AS CLUNK"]));
+    expect(texts()).toEqual(expect.arrayContaining(["PLAY", "AS CLUNK", "HALL", "HEROES"]));
+    expect(texts()).not.toContain("BACK");
     for (const id of ["play", "heroes", "back"]) tap(id);
-    expect(went).toEqual([["versus", { level: 1 }], ["hall", undefined], ["menu", undefined]]);
+    expect(went).toEqual([["versus", { level: 1 }], ["hall", undefined], ["hall", undefined]]);
     saveProgress({ ...loadProgress(), playMode: "duel" });
     s.progress = loadProgress();
     tap("play");
@@ -175,5 +177,40 @@ describe("planet colours", () => {
       expect(deltaE2000(A.pal[0], A.pal[1]), `${a} land`).toBeGreaterThanOrEqual(12);
       for (const [b, B] of own.slice(i + 1)) expect(deltaE2000(A.pal[0], B.pal[0]), `${a} vs ${b}`).toBeGreaterThanOrEqual(12);
     }
+  });
+});
+
+// Travel (harness/design/lobby.md 5): BACK and HEROES lead one level up, to the hall; PLAY closes the iris on its key.
+describe("the workshop travels", () => {
+  const middle = (s, r) => ({ x: s.transform.offsetX + (r.x + r.width / 2) * s.transform.scale, y: s.transform.offsetY + (r.y + r.height / 2) * s.transform.scale, r: (Math.min(r.width, r.height) / 2) * s.transform.scale });
+
+  it("carries the hero back to the hall from BACK and from HEROES, and closes the iris on PLAY", () => {
+    for (const [width, height] of [[891, 411], [800, 360]]) {
+      const { s, tap, travels, clicks } = openWorkshop({ state: { equipped: { hero: "clunk" } }, width, height });
+      for (const id of ["back", "heroes", "play"]) tap(id);
+      expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([["hall", undefined, "carry"], ["hall", undefined, "carry"], ["versus", { level: 1 }, "iris"]]);
+      expect(travels[2]).toMatchObject({ origin: middle(s, s.box.play), lit: false });
+      expect(clicks.map((c) => [c.source, c.sound])).toEqual([["back", undefined], ["heroes", "back"], ["play", undefined]]); // both ways back sound as the way back
+      expect(s.sceneName).toBe("workshop");
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("one tap on an upgrade makes one sound: the upgrade, or the locked voice when the coins are short", () => {
+    const rich = openWorkshop({ state: { coins: 999 }, payload: { tab: "upgrades" } });
+    rich.tap("item:power");
+    expect([rich.clicks.map((c) => c.sound), rich.sounds]).toEqual([["none"], ["upgrade"]]);
+    vi.unstubAllGlobals();
+    const poor = openWorkshop({ state: { coins: 0 }, payload: { tab: "upgrades" } });
+    poor.tap("item:power");
+    expect([poor.clicks.map((c) => c.sound), poor.sounds]).toEqual([["none"], ["pod_locked"]]);
+  });
+
+  it("keeps the stills of its tiles for the next visit", () => {
+    const { s } = openWorkshop();
+    expect(s.stills).toBe(menuStills);
+    const cleared = vi.spyOn(menuStills, "clear");
+    s.onExit();
+    expect(cleared).not.toHaveBeenCalled();
   });
 });
