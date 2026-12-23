@@ -1016,3 +1016,54 @@ existing test files only.
 - owns: `src/theme/tokens.js`, `src/ui/motion.js`, `src/ui/uiKit.js`, `src/ui/frame.js`, `src/ui/lobbyParts.js`, `src/ui/placeCache.js`, `src/ui/menuWorld.js`, `src/ui/roadWorld.js`, `src/core/Game.js`, `src/core/nav.js`, `src/platform/back.js`, `src/platform/haptics.js`, `src/audio/AudioManager.js`, `src/audio/synthAudio.js`, `src/config/marks.js`, `src/config/nextThing.js`, `src/config/progress.js`, `src/scenes/MenuScene.js`, `src/scenes/RoadScene.js`, the other menu scenes, their tests
 - risk: normal
 - check: brief `harness/design/lobby.md`; `npm test`, build, lint 0; films of the real game at 844x390 (cold start, press, every travel kind, calm mode); stills at 800x360 and 891x411; an independent review by film and by code; a phone run.
+
+# Menu run, phase M-3: screens (swarm, 2026-12-24)
+Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 655c2f1, a79dcde). Brief for all: `harness/design/lobby.md`.
+
+## T-361 One top bar on every page, MAP tabs
+- status: doing (2026-12-24)
+- depends: T-360 (reads the kit and travel of a79dcde)
+- owns: `src/ui/frame.js`, `src/ui/uiKit.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js` (bar), `src/ui/islandWorld.js`, `tests/frame.test.js`, `tests/kitTouch.test.js`, `tests/levels.test.js`, `tests/duel.test.js`, `dev/screens.html`, `scripts/design-lint.mjs`
+- risk: normal
+- proves: A-361
+- check: `npm test`, lint 0; stills of both MAP pages at three sizes; strip of the tab slide with a still bar
+
+## T-362 ROAD: the road of stars and TODAY
+- status: todo
+- depends: T-361 (uses its bar)
+- owns: `src/scenes/RoadScene.js`, `src/ui/roadWorld.js`, `src/main.js`, `src/ui/placeCache.js`, `tests/road.test.js`, `tests/placeCache.test.js`
+- risk: normal
+- proves: A-362
+- check: `tests/road.test.js`; stills for three saves; strips of open, swipe, ticket, tab, close, PLAY DAILY
+
+## T-363 Hero hall and hero page under the bar, marks per tile
+- status: todo
+- depends: T-361 (uses its bar)
+- owns: `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `tests/hall.test.js`, `tests/workshop.test.js`
+- risk: normal
+- proves: A-363
+- check: own tests; stills of the hall and four tabs; strips of the walk there and back
+
+## T-364 Book with RECORDS, Settings and free duel under the bar
+- status: todo
+- depends: T-361 (uses its bar)
+- owns: `src/scenes/LanternBookScene.js`, `src/ui/lanternCard.js`, `src/scenes/SettingsScene.js`, `src/scenes/DuelScene.js` (content), `src/scenes/GameOverScene.js`, `src/config/progress.js`, `tests/progress.test.js`, `tests/starBook.test.js`, `tests/starCard.test.js`, `tests/settings.test.js`, `tests/duel.test.js`, `tests/result.test.js`
+- risk: normal
+- proves: A-362
+- check: own tests, also with an old save; stills of the three tabs, Settings and free duel
+
+## T-365 Rewards that fly, last rough edges of Home
+- status: todo
+- depends: T-361 (Home's counters are drawn by its bar)
+- owns: `src/scenes/MenuScene.js`, `src/ui/lobbyParts.js`, `src/ui/menuWorld.js`, `src/theme/tokens.js`, `tests/home.test.js`, `tests/tokens.test.js`
+- risk: normal
+- proves: A-364
+- check: `tests/home.test.js`; strips of a win with 4 stars, a loss with 1, a tap in the middle, calm mode
+
+## T-366 WP-INT: wiring, whole-menu panel, phone, report
+- status: todo
+- depends: T-361..T-365 (reviews the joined result)
+- owns: handoffs from T-361..T-365, `docs/`, `DESIGN.md`, `harness/evidence/T-366/`
+- risk: normal
+- proves: A-360, A-365, A-366
+- check: `npm test`, `npm run build`, lint 0; four-reviewer panel passes in one round; 20 journeys on the phone

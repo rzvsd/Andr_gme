@@ -333,3 +333,29 @@ must feel made by a studio: calm, ordered, one loud thing.
 - Phase C default (Q-2, we proceed): the fall gets faster (42 u/s² down, 30 up), which changes the jump players know. Default: adopt it; the owner judges it on the phone in T-216 and can return to 30.
 - Phase C default (Q-3, we proceed): old hats become small caps on a side anchor of each creature, ids kept; old palettes become pale shell paints (coral shifts to peach, sky to pale steel). Default: yes; the other choice is to retire hats.
 - Phase C default (Q-4, we proceed): Taper and Lug keep the names the owner saw on the options page, though the player critic finds them weak (P-03). Default: keep; the owner can ask for new names.
+
+## Menu run (2026-12-24): the menu and the first page, swarm
+Owner, 2026-12-23: "we need to go even more into smoothness. Into elegancy. I talk specifically about the menu and what
+first page shows, how it behaves. Is too simplistic", "First screen and also the menu orchestration, the menu hierarchy.
+Is not so simple as ours". 2026-12-24: "yea is fine continue", then `/harness:swarm` with no goal.
+**Goal:** a player opens the game into a living lobby, always knows where they are and what comes next, and moves between
+places without a cut or a stop. Brief: `harness/design/lobby.md`. **Quality bar:** the Home of commit a79dcde.
+
+| Decision (2026-12-24) | Why |
+|---|---|
+| The command is read as swarm mode for T-360, which was running; goal change = extend. Told to the owner in the thread | It came right after "continue" on this work, and no other goal was given |
+| The Phase C swarm state is closed, not resumed | Its 21 tasks are done and merged (PR 6), and its cast was replaced by the Dot family |
+| One branch, one work folder: WPs have disjoint files and no worktree or branch of their own; the orchestrator commits | This run may push one branch, the owner wants the work kept in this folder, and the PC has 8 GB of memory |
+| No PR per WP. One PR into `main_2` only on the owner's yes | Every merge into `main_2` publishes the game |
+| At most 2 agents at once, one browser each | Memory and processor of this PC |
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-360 | No black and no cut between menu places; a repeat visit has no frame over 50 ms in the desktop browser; REDUCE FLASHING gives a 150 ms cross-fade | films, frame log | open (T-366) |
+| A-361 | Every page shares one top bar: BACK names its target, stars and coins stand still between pages; every page is within two taps of Home | tests, stills at 800x360, 844x390 and 891x411 | open (T-361) |
+| A-362 | ROAD, TODAY and RECORDS are real pages and each number on them equals the save | tests, stills for a new, a middle and a rich save | open (T-362, T-364) |
+| A-363 | A "new" dot clears only when its own tile was on screen for 400 ms | tests with real scenes | open (T-363) |
+| A-364 | After a win the stars fly and count true, in 1.6 s at most; any tap ends it at the true values | tests, film | open (T-365) |
+| A-365 | The whole-menu panel passes in one round (build and tests, behaviour 4.5 of 5 or more, rubric, product) | `harness/evidence/T-366/` | open (T-366) |
+| A-366 | On the owner's phone the menu keeps 55 frames a second or more in 20 journeys | phone log | open (T-366) |
+| A-367 | The owner played it and said yes to the merge | owner's words | open |

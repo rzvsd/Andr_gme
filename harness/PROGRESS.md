@@ -33,13 +33,14 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
-- **Mode:** swarm (Phase C characters, 2026-12-11; the launch work of T-22, T-43 and T-56 runs in other threads in normal mode)
-- **Phase:** C-1 build (T-66 done 2026-12-17: `harness/DESIGN-DIRECTION-CHARACTERS.md` v2 after 69 critic points; A-62 pass). Owner added a big creature collection and earned cards on 2026-12-16.
-- **Swarm state:** running
-- **Integration branch:** `claude/project-thread-axop0g` (worked from worktree `.claude/worktrees/festive-wiles-c20464` since 2026-12-16; push with `git push origin HEAD:claude/project-thread-axop0g`)
-- **Base commit:** b1386fd
-- **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
-- **Greenfield:** no
-- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
+- **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
+- **Phase:** M-3 screens (build wave running)
+- **Swarm state:** running
+- **Integration branch:** `claude/project-thread-68to8e` (the only branch this run pushes)
+- **Base commit:** 379e75f (`main_2`, merge of PR 14)
+- **Run id:** build wave wf_cdd4c64a-176
+- **Greenfield:** no
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361 bar and MAP tabs ✱ · T-362 ROAD, T-363 heroes, T-364 book, T-365 rewards ○ · WP reviews ○ · T-366 whole-menu panel ○ · phone ○ · cutover (owner's yes) ○
+- **Next action:** when the build wave ends, check and commit it, then run the review loops for T-361..T-365.
