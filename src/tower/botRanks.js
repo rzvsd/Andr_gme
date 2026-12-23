@@ -6,12 +6,12 @@
 // look can be wrong. dodge: chance to jump over a shot.
 
 const RANKS = [
-  { reaction: 0.7, shootEvery: 0.85, hesitate: 0.25, hear: 13, sight: 7, range: 13, pickupChance: 0.2, track: 2.5, fuzz: 2.5, dodge: 0.1 },
-  { reaction: 0.55, shootEvery: 0.7, hesitate: 0.15, hear: 15, sight: 8, range: 15, pickupChance: 0.25, track: 2, fuzz: 2, dodge: 0.24 },
-  { reaction: 0.45, shootEvery: 0.62, hesitate: 0.12, hear: 16, sight: 9, range: 16, pickupChance: 0.3, track: 1.8, fuzz: 2, dodge: 0.32 },
-  { reaction: 0.35, shootEvery: 0.52, hesitate: 0.07, hear: 18, sight: 10, range: 18, pickupChance: 0.35, track: 1.3, fuzz: 1.2, dodge: 0.45 },
-  { reaction: 0.28, shootEvery: 0.44, hesitate: 0.03, hear: 21, sight: 11, range: 20, pickupChance: 0.4, track: 0.9, fuzz: 0.6, dodge: 0.58 },
-  { reaction: 0.2, shootEvery: 0.36, hesitate: 0, hear: 24, sight: 12, range: 22, pickupChance: 0.45, track: 0.5, fuzz: 0, dodge: 0.7 },
+  { reaction: 0.45, shootEvery: 0.5, hesitate: 0.12, hear: 14, sight: 8, range: 14, pickupChance: 0.2, track: 2.2, fuzz: 2.2, dodge: 0.2 },
+  { reaction: 0.4, shootEvery: 0.46, hesitate: 0.09, hear: 15, sight: 8.5, range: 15, pickupChance: 0.25, track: 2, fuzz: 2, dodge: 0.27 },
+  { reaction: 0.37, shootEvery: 0.44, hesitate: 0.07, hear: 17, sight: 9, range: 16, pickupChance: 0.3, track: 1.7, fuzz: 1.7, dodge: 0.33 },
+  { reaction: 0.33, shootEvery: 0.41, hesitate: 0.05, hear: 19, sight: 10, range: 18, pickupChance: 0.35, track: 1.3, fuzz: 1.2, dodge: 0.41 },
+  { reaction: 0.28, shootEvery: 0.37, hesitate: 0.03, hear: 21, sight: 11, range: 20, pickupChance: 0.4, track: 0.9, fuzz: 0.6, dodge: 0.5 },
+  { reaction: 0.21, shootEvery: 0.32, hesitate: 0.01, hear: 24, sight: 12, range: 22, pickupChance: 0.45, track: 0.5, fuzz: 0, dodge: 0.6 },
 ].map(Object.freeze);
 
 export const BOT_RANK_COUNT = RANKS.length;
@@ -23,7 +23,7 @@ export function botParams(rank = 0) {
 
 // The levels (config/levels.js) grow a rival in small steps: `power` 0..5 lies between two ranks, and above 5 (LEGEND)
 // it goes on toward MASTER at 9.
-const MASTER = { reaction: 0.15, shootEvery: 0.3, hesitate: 0, hear: 28, sight: 13, range: 24, pickupChance: 0.5, track: 0.3, fuzz: 0, dodge: 0.8 };
+const MASTER = { reaction: 0.14, shootEvery: 0.27, hesitate: 0, hear: 28, sight: 13.5, range: 24, pickupChance: 0.5, track: 0.3, fuzz: 0, dodge: 0.8 };
 export const POWER_MAX = 9;
 
 export function powerParams(power = 0) {
