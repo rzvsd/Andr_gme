@@ -1,22 +1,26 @@
-// The creature roster (DDC 7.1, 7.5, 7.6): who is in the cast and how each one is earned. Pure: no storage, no DOM.
-// Old hero ids (saves before version 2) map to creatures here, in one place (DDC 8.4).
-import { CREATURES } from "./lantern/creatures.js";
+// The cast (DDC 7.1, 7.5, 7.6): who is in it and how each one is earned. Pure: no storage, no DOM.
+// The heroes of today are the Dot family. Saves and challenge links hold the ids of the two casts before it (the first
+// fighters and the Lantern Folk): they map to the Dot family here, in one place (DDC 8.4).
+import { FAMILY } from "./dots/family/index.js";
 
-const OLD_IDS = new Map([
-  ["pudd", "bonkle"],
-  ["chonk", "lug"],
-  ["ninja", "fizz"],
-  ["vector", "taper"],
-  ["original", "bonkle"],
-]);
+const OLD_IDS = new Map(Object.entries({
+  dot: ["pudd", "original", "bonkle"],
+  clunk: ["chonk", "lug"],
+  zip: ["ninja", "fizz"],
+  hoop: ["vector", "taper"],
+  nova: ["dottle"],
+  nap: ["tuft"],
+  ray: ["glint"],
+  gulp: ["poff"],
+}).flatMap(([id, old]) => old.map((from) => [from, id])));
 
-// Old id in, creature id out. Any other id passes unchanged, so it is safe to run again and again.
+// Old id in, hero id out. Any other id passes unchanged, so it is safe to run again and again.
 export const creatureId = (id) => OLD_IDS.get(id) ?? id;
 
-export const STARTERS = Object.freeze(["taper", "bonkle", "lug", "fizz"]);
+export const STARTERS = Object.freeze(["dot", "clunk", "zip", "hoop"]);
 
-// One row per def of creatures.js. `ready`: the creature can be drawn. A row without it is never a bot and never shown as new.
-export const ROSTER = Object.freeze(CREATURES.map(({ id, name, kin, earn }) => Object.freeze({ id, name, kin, earn, ready: true })));
+// One row per def of dots/family. `ready`: the hero can be drawn. A row without it is never a bot and never shown as new.
+export const ROSTER = Object.freeze(FAMILY.map(({ id, name, kin, earn }) => Object.freeze({ id, name, kin, earn, ready: true })));
 
 // One rule per earn kind, over the progress state. `rounds` and `rank` (DDC 7.5) have no creature yet: the WP that
 // adds the first one adds its rule here. Secret ids start with the map prefix ("depot.chicken").

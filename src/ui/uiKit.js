@@ -17,7 +17,7 @@
 //   ("primary" once per primary control, "sub" for its sub line, "label" for free labels).
 
 import {
-  COLORS, DESIGN_BOX, EASE, FONTS, GRID, HIT, MOTION, RADII, STAR_R, TYPE, colX, designBoxTransform, displayFont, fontPx, span,
+  COLORS, DESIGN_BOX, EASE, FONTS, GRID, HIT, MOTION, RADII, SPACE, STAR_R, TYPE, colX, designBoxTransform, displayFont, fontPx, span,
   textFont, trackingPx, withAlpha,
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
@@ -443,6 +443,9 @@ export class ScreenBase {
         win: a.win,
         glowUp: a.glowUp,
         trim: a.trim,
+        arm: a.arm,
+        turn: a.turn,
+        poke: a.poke,
       })),
     });
   }
@@ -753,7 +756,8 @@ export class ScreenBase {
       this.highlight(ctx, r, st.pressed);
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
-      const opts = { size: TYPE.t1, color: c.disabled ? COLORS.dim : COLORS.text };
+      const size = this.measureLabel(ctx, text, { size: TYPE.t1 }) > r.width - 2 * SPACE.s3 ? TYPE.t2 : TYPE.t1; // a long word in a narrow button
+      const opts = { size, color: c.disabled ? COLORS.dim : COLORS.text };
       if (this.copiedLabel(ctx, c, cx, cy, { ...opts, kind })) return;
       this.kitLabel(ctx, text, cx, sub ? cy - 8 : cy, { ...opts, align: "center", kind, owner: r });
       if (sub) this.kitLabel(ctx, sub, cx, cy + 12, { color: COLORS.muted, align: "center", kind: "sub", owner: r });
@@ -892,7 +896,7 @@ export class ScreenBase {
 
   // 13a Stage light: spotlight cone from the band (y 76) to the feet and a grey floor glow. The rig itself is drawn by
   // renderHeroes() after endBox(); without WebGL a disc in heroColor stands in.
-  // The creature is a lantern: a soft light of its own family behind it, breathing slowly.
+  // A soft light in the colour of the hero behind it, breathing slowly.
   stageLight(ctx, { x, feetY, rig, heroColor = COLORS.muted, tint = COLORS.text }) {
     const y = feetY - rig * 0.5;
     const r = rig * 0.95;

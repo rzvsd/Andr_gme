@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
 import { AudioManager, uiClickSound } from "../src/audio/AudioManager.js";
 import { SFX, VOICE_PEAK } from "../src/audio/synthAudio.js";
-import { CREATURES, getCreature } from "../src/hero/lantern/creatures.js";
+import { FAMILY, getMember } from "../src/hero/dots/family/index.js";
 import { creatureSfx, voiceSfx } from "../src/hero/lantern/voices.js";
 import { MusicManager } from "../src/audio/MusicManager.js";
 
@@ -208,8 +208,8 @@ describe("creature voices (T-206)", () => {
 
   // The boost evens out what a filter or a short tone loses; the loudness window (3 dB) is measured in a browser
   // (harness/evidence/T-210). The range keeps a typo in a boost from making one voice far louder or silent.
-  it("has a sound for every preset of every creature: layers add to VOICE_PEAK before the boost, boosts in range", () => {
-    const presets = new Set(CREATURES.flatMap((def) => MOMENTS.map((moment) => def.sounds[moment])));
+  it("has a sound for every preset of every hero: layers add to VOICE_PEAK before the boost, boosts in range", () => {
+    const presets = new Set(FAMILY.flatMap((def) => MOMENTS.map((moment) => def.sounds[moment])));
     for (const preset of presets) {
       const { peak, boosts, starts } = listen((ctx) => SFX[voiceSfx(preset)](ctx, ctx.destination));
       expect(peak, preset).toBeCloseTo(VOICE_PEAK, 6);
@@ -222,28 +222,28 @@ describe("creature voices (T-206)", () => {
     }
   });
 
-  it("a landing never sounds like a shot, a hit or another creature's landing", () => {
-    const shots = new Set(CREATURES.map((def) => def.sounds.shot));
-    const hits = new Set(CREATURES.map((def) => def.sounds.hit));
-    expect(shots.size).toBe(CREATURES.length);
-    expect(new Set(CREATURES.map((def) => def.sounds.land)).size).toBe(CREATURES.length);
-    for (const def of CREATURES) {
+  it("a landing never sounds like a shot, a hit or another hero's landing", () => {
+    const shots = new Set(FAMILY.map((def) => def.sounds.shot));
+    const hits = new Set(FAMILY.map((def) => def.sounds.hit));
+    expect(shots.size).toBe(FAMILY.length);
+    expect(new Set(FAMILY.map((def) => def.sounds.land)).size).toBe(FAMILY.length);
+    for (const def of FAMILY) {
       expect(shots.has(def.sounds.land), `${def.id} land = a shot`).toBe(false);
       expect(hits.has(def.sounds.land), `${def.id} land = a hit`).toBe(false);
     }
-    expect(getCreature("lug").sounds.land).toBe("thud");
-    expect(getCreature("fizz").sounds.land).toBe("click");
+    expect(getMember("clunk").sounds.land).toBe("thud");
+    expect(getMember("zip").sounds.land).toBe("click");
   });
 
-  it("the voice after a blow tells who was hit: no two creatures share a hit sound", () => {
-    expect(new Set(CREATURES.map((def) => def.sounds.hit)).size).toBe(CREATURES.length);
+  it("the voice after a blow tells who was hit: no two heroes share a hit sound", () => {
+    expect(new Set(FAMILY.map((def) => def.sounds.hit)).size).toBe(FAMILY.length);
   });
 
-  it("the voice after the kill blow tells who fell: no two creatures share a knockout sound", () => {
-    expect(new Set(CREATURES.map((def) => def.sounds.ko)).size).toBe(CREATURES.length);
+  it("the voice after the kill blow tells who fell: no two heroes share a knockout sound", () => {
+    expect(new Set(FAMILY.map((def) => def.sounds.ko)).size).toBe(FAMILY.length);
   });
 
-  it("a creature sounds like itself; a hit and a knockout add its voice to the shared blow; other fighters keep theirs", () => {
+  it("a hero sounds like itself; a hit and a knockout add its voice to the shared blow; other fighters keep theirs", () => {
     const bus = new EventBus();
     const audio = new AudioManager(bus, { unlocked: true });
     const played = [];
@@ -254,7 +254,7 @@ describe("creature voices (T-206)", () => {
       bus.emit(event, payload);
       return [...played];
     };
-    for (const def of CREATURES) {
+    for (const def of FAMILY) {
       const voice = def.id;
       expect(heard("bullet_fired", { voice })).toEqual([voiceSfx(def.sounds.shot)]);
       expect(heard("land", { voice })).toEqual([voiceSfx(def.sounds.land)]);
@@ -276,7 +276,7 @@ describe("creature voices (T-206)", () => {
     vi.spyOn(console, "info").mockImplementation(() => {});
     const { starts } = listen((ctx) => {
       const audio = new AudioManager(bus, { audioContextFactory: () => ctx, unlocked: true }).subscribe();
-      bus.emit("versus:player_hit", { voice: "bonkle" });
+      bus.emit("versus:player_hit", { voice: "dot" });
       audio.dispose();
     });
     vi.restoreAllMocks();

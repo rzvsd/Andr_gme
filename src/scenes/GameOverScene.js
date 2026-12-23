@@ -3,7 +3,7 @@ import { CARDS, ROAD_CARDS, cardDef, cardProgress } from "../hero/lantern/cards.
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { cardRect, cardRig, cardStills, drawCard, isCardLit } from "../ui/lanternCard.js";
 import { ScreenBase, label, glass, panel, rect, star } from "../ui/uiKit.js";
-import { getHeroDef } from "./versus/versusHeroLayer.js";
+import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 import { getSettings } from "../config/settings.js";
 import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
 import * as haptics from "../platform/haptics.js";
@@ -128,7 +128,7 @@ export function cardMoment(ms, reduceFlashing) {
   };
 }
 
-// The unearned card with the largest part of its rule done, as one line: "WIN WITH 2 MORE CREATURES: GLINT". The words
+// The unearned card with the largest part of its rule done, as one line: "WIN WITH 2 MORE HEROES: RAY". The words
 // come from the rule of the card, so a new card needs nothing here. A card for stars is left out: the Star Road beside
 // the line names the next step and its stars. Null when nothing is left.
 export function nextCardLine(state) {
@@ -143,9 +143,9 @@ export function nextCardLine(state) {
   const { card, left } = best;
   let { rule } = card;
   if (card.target > 1) rule = rule.replace(/\d+/, `${left} MORE`);
-  if (left === 1) rule = rule.replace(/\b(DUEL|GOAL|CREATURE)S\b/, "$1");
+  if (left === 1) rule = rule.replace(/\b(DUEL|GOAL|HERO)E?S\b/, "$1");
   if (card.title.split(" ").every((word) => rule.includes(word))) return rule; // "FIND BOTH SECRETS IN TOWER"
-  return `${rule}: ${card.id.startsWith("moment.glowup.") ? "GLOW-UP" : card.title}`; // the rule of a glow-up names the creature
+  return `${rule}: ${card.id.startsWith("moment.glowup.") ? "NIGHT LIGHTS" : card.title}`; // the rule of the night lights names the hero
 }
 
 export class GameOverScene extends ScreenBase {
@@ -424,7 +424,7 @@ export class GameOverScene extends ScreenBase {
     }
 
     // The rig draws on its own canvas, so it can go first; without WebGL a disc in the body colour stands in (as Home).
-    const look = this.result?.playerLook ?? this.progress.equipped.hero;
+    const look = this.result?.playerLook ?? lookOf(this.progress);
     const drawn = this.renderHeroes(game, stage.rig, [
       {
         slot: "result-p1", heroId: look, x: stage.x, feetY: FEET_Y, facing: 1, dim: won ? 1 : LOSS_DIM, rim: won ? COLORS.p1 : COLORS.dim, win: won && !this.seen,
@@ -450,7 +450,7 @@ export class GameOverScene extends ScreenBase {
     const card = cards[0];
     const look = { px: this.transform.scale * (Number(game?.dpr) || 1), nowMs: this.t * 1000, reduceFlashing, dim: PICTURE_ALPHA };
     // Before it shows, the guest stands out of the view: its rig is made then, not in the moment.
-    const waiting = this.guest && { slot: "result-guest", heroId: this.guest, x: OFF_STAGE_X, feetY: FEET_Y, facing: 1, dim: 0, win: false };
+    const waiting = this.guest && { slot: "result-guest", heroId: lookOf(this.progress, this.guest), x: OFF_STAGE_X, feetY: FEET_Y, facing: 1, dim: 0, win: false };
     if (ms < 0) {
       // Make the pictures now, one a frame, so the moment itself does not wait for them.
       this.warm ??= [
@@ -503,7 +503,7 @@ export class GameOverScene extends ScreenBase {
     const { x, feetY } = there ? { x: stage.guestX, feetY: FEET_Y } : cardRig(ctx, card, state, r); // a swap skips to the end
     const light = there ? 2 * m.step - 1 : 1 - 2 * m.step;
     return {
-      slot: "result-guest", heroId: this.guest, x, feetY, facing: 1, dim: m.alpha * light * (won ? 1 : LOSS_DIM),
+      slot: "result-guest", heroId: lookOf(this.progress, this.guest), x, feetY, facing: 1, dim: m.alpha * light * (won ? 1 : LOSS_DIM),
       rim: won ? COLORS.p1 : COLORS.dim, win: there && won && !this.seen,
     };
   }
@@ -515,7 +515,8 @@ export class GameOverScene extends ScreenBase {
     glass(ctx, r, { stroke: COLORS.line, radius: RADII.panel });
     const x = r.x + ROWS.inset;
     this.kitLabel(ctx, "STARS", x, r.y + ROWS.head, { color: COLORS.muted, owner: r });
-    const rows = starRows(s.breakdown);
+    const grows = this.kept && s.grows > 0; // the toys on the planet can grow one more step (hero/dots/world.js)
+    const rows = [...starRows(s.breakdown, STAR_ROWS_MAX - (grows ? 1 : 0)), ...(grows ? [{ label: "TOYS CAN GROW", stars: s.grows, plain: true }] : [])];
     const starX = r.x + r.width - ROWS.inset - STAR_R.small; // the star's right edge on the panel's text inset
     rows.forEach((b, i) => {
       ctx.save();
@@ -523,7 +524,7 @@ export class GameOverScene extends ScreenBase {
       const y = r.y + ROWS.first + i * ROWS.pitch;
       this.kitLabel(ctx, b.label, x, y, { owner: r });
       this.kitLabel(ctx, `+${b.stars}`, starX - STAR_R.small - SPACE.s1, y, { color: COLORS.accent, align: "right", owner: r });
-      star(ctx, starX, y, STAR_R.small);
+      if (!b.plain) star(ctx, starX, y, STAR_R.small);
       ctx.restore();
     });
     if (this.kept && s.rankTo !== s.rankFrom) {
@@ -589,10 +590,10 @@ export class GameOverScene extends ScreenBase {
       this.kitLabel(ctx, `NEW ${KIND_NAMES[u.kind]}`, cx, card.y + UNLOCK.kind, { color: COLORS.accent, owner: card });
       // Two or more steps in one match: the count of the rest sits on the right of the NEW line (they are all worn
       // on the creature screen); the hint keeps saying where the item on the card is.
-      const more = u.kind === "map" ? "IN CREATURES" : "MORE";
+      const more = u.kind === "map" ? "IN HEROES" : "MORE";
       if (fresh.length > 1) this.kitLabel(ctx, `+${fresh.length - 1} ${more}`, card.x + card.width - UNLOCK.pad, card.y + UNLOCK.kind, { color: COLORS.muted, align: "right", owner: card });
       this.kitLabel(ctx, itemName(u.kind, u.id), cx, card.y + UNLOCK.name, { size: TYPE.d2, role: "display", owner: card });
-      this.kitLabel(ctx, u.kind === "map" ? "PICK IT ON HOME" : "WEAR IT IN CREATURES", cx, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
+      this.kitLabel(ctx, u.kind === "map" ? "PICK IT ON HOME" : u.kind === "hero" ? "PICK IT IN HEROES" : "PUT IT ON IN HEROES", cx, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
       ctx.restore();
     } else if (road.next) {
       const left = road.next.stars - stars;

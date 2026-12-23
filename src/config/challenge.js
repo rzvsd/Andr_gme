@@ -7,7 +7,7 @@
 
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
 import { EASE_MAX, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank } from "./levels.js";
-import { ROSTER } from "../hero/roster.js";
+import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { itemName } from "../ui/itemNames.js";
 
@@ -28,6 +28,9 @@ export function encodeChallenge(c) {
   return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds].join(".");
 }
 
+// The hero of an id in a link, also of an old one; null when there is none.
+const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
+
 // Returns a challenge, or null for anything that is not a whole, possible result. A link is typed by people and
 // read by chat apps, so nothing in it is trusted.
 export function decodeChallenge(code) {
@@ -35,8 +38,9 @@ export function decodeChallenge(code) {
   if (parts.length !== 7) return null;
   if (parts[0] === String(LEVEL_CHALLENGE_VERSION)) return decodeLevel(parts);
   if (parts[0] !== String(CHALLENGE_VERSION)) return null;
-  const [, map, botHero, rankText, twistText, scoreText, roundsText] = parts;
-  if (!MAP_IDS.includes(map) || !ROSTER.some((c) => c.id === botHero)) return null;
+  const [, map, heroText, rankText, twistText, scoreText, roundsText] = parts;
+  const botHero = heroIn(heroText);
+  if (!MAP_IDS.includes(map) || !botHero) return null;
   if (!/^\d$/.test(rankText) || Number(rankText) >= BOT_RANKS.length) return null;
   const twist = twistText === "x" ? null : twistText;
   if (twist !== null && !Object.hasOwn(DAILY_TWISTS, twist)) return null;
@@ -49,8 +53,8 @@ function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, round
   if (rules !== String(LEVEL_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
   if (!/^\d$/.test(easeText) || Number(easeText) > EASE_MAX) return null;
   const level = easedLevel(Number(levelText), Number(easeText));
-  const botHeroes = heroesText.split("-");
-  if (botHeroes.length !== level.rivals.length || !botHeroes.every((id) => ROSTER.some((c) => c.id === id))) return null;
+  const botHeroes = heroesText.split("-").map(heroIn);
+  if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
   const played = decodeResult(scoreText, roundsText);
   return played && Object.freeze({
     level: level.n, ease: level.ease, botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,

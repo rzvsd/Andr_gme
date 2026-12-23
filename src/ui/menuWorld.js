@@ -5,7 +5,7 @@
 // view, also outside the design box.
 // The colours live here and not in tokens.js: they are the paint of three pictures, no UI part uses them.
 
-import { KIN, withAlpha } from "../theme/tokens.js";
+import { TINTS, withAlpha } from "../theme/tokens.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 
 const PAINT = Object.freeze({
@@ -208,8 +208,8 @@ const MOTES = Array.from({ length: 26 }, (_, i) => {
   const rnd = seeded(i * 7919 + 104729);
   return { x: rnd(), y: rnd(), r: 0.8 + rnd() * 1.7, speed: 5 + rnd() * 9, sway: rnd() * 6.3 };
 });
-// Someone is out there: pairs of eyes in the dark that blink. x, y, kin.
-const EYES = Object.freeze([[28, 270, "wick"], [366, 246, "spore"], [866, 100, "glowbug"], [330, 292, "prism"], [868, 262, "paper"]]);
+// Someone is out there: pairs of eyes in the dark that blink. x, y, hero.
+const EYES = Object.freeze([[28, 270, "ray"], [366, 246, "gulp"], [866, 100, "clunk"], [330, 292, "zip"], [868, 262, "hoop"]]);
 
 function lights(ctx, v, P, now, bright) {
   for (const m of MOTES) {
@@ -218,11 +218,11 @@ function lights(ctx, v, P, now, bright) {
     ctx.globalAlpha = bright * (0.18 + 0.5 * Math.sin(now / 1300 + m.sway) ** 2);
     circle(ctx, x, y, m.r, P.mote);
   }
-  EYES.forEach(([x, y, kin], i) => {
+  EYES.forEach(([x, y, hero], i) => {
     const t = (now + i * 1730) % (5200 + i * 700);
     const open = Math.min(1, Math.abs(t - 120) / 120); // shut for a moment, then open again
     ctx.globalAlpha = bright * 0.85;
-    ctx.fillStyle = KIN[kin];
+    ctx.fillStyle = TINTS[hero];
     for (const dx of [-4, 4]) {
       ctx.beginPath();
       ctx.ellipse(x + dx, y, 2, 2.8 * open, 0, 0, Math.PI * 2);

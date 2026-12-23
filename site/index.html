@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blind Duel</title>
-  <meta name="claude:search" content="Landing page of Blind Duel, a free one-on-one shooting game in the dark. A visitor taps a dark tower to find seven hidden light creatures, watches a match clip, sees the eight creatures and three maps, and opens the browser game. Dark night look that ends in warm lamp light.">
+  <meta name="claude:search" content="Landing page of Blind Duel, a free one-on-one shooting game in the dark. A visitor taps a dark tower to find seven hidden heroes, watches a match clip, sees the eight heroes of the Dot family, a planet you build on and three maps, and opens the browser game. Dark night look that ends in warm lamp light.">
   <meta name="description" content="A one-on-one shootout in the dark. Every shot lights the room and gives you away. Play free in your browser.">
   <meta name="theme-color" content="#05060a">
   <meta property="og:title" content="Blind Duel">
@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://rzvsd.github.io/Andr_gme/share.jpg">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="500">
-  <meta property="og:image:alt" content="Blind Duel: a light bulb creature and a candle creature face each other at night">
+  <meta property="og:image:alt" content="Blind Duel: Dot, a small planet with a house on its head, faces Clunk, a green meteor, at night">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./media/icon.png">
   <link rel="stylesheet" href="./site.css">
@@ -52,15 +52,21 @@
         <p class="small">First to 3 knockouts. About two minutes a match.</p>
       </div>
       <figure>
-        <div class="phone"><video id="clip" src="./media/duel.mp4" poster="./media/duel.webp" width="1266" height="584" muted loop playsinline preload="metadata" aria-label="Recorded match: two creatures trade shots in the dark, one is knocked out, and the replay runs with the lights on."></video></div>
+        <div class="phone"><video id="clip" src="./media/duel.mp4" poster="./media/duel.webp" width="1266" height="584" muted loop playsinline preload="metadata" aria-label="Recorded match: two heroes trade shots in the dark, one is knocked out, and the replay runs with the lights on."></video></div>
         <button id="clip-toggle" type="button">Play clip</button>
       </figure>
     </section>
 
     <section class="folk" aria-labelledby="folk-title">
-      <h2 id="folk-title">Meet the Lantern Folk</h2>
-      <p class="lead">Eight small creatures that make their own light. None is stronger than another. Two are yours from the start, and you earn the rest by playing.</p>
+      <h2 id="folk-title">Meet Dot and the family</h2>
+      <p class="lead">Eight small things that fell out of the sky. None is stronger than another. Two are yours from the start, and you earn the rest by playing.</p>
       <ul id="folk"></ul>
+    </section>
+
+    <section class="build" aria-labelledby="build-title">
+      <h2 id="build-title">Build a world on your hero</h2>
+      <p class="lead">Win toys, colours and designs. Put the toys where you like and make them grow. Your rival sees what you built.</p>
+      <div class="worlds" id="worlds"></div>
     </section>
 
     <section class="maps" aria-label="Three maps">

@@ -1,18 +1,13 @@
-// Glow-up (DDC 7.9). After 10 match wins with one creature (the moment its card turns GOLD and its glow-up card is
-// earned) the player may switch it to its brighter look in the Locker: `def.glowUp.tint` on the face and the glass and
-// one extra light part (creatures.js). Cosmetic only: the hit box, speed, jump and shots never read it.
+// Night lights: the glow-up of the Dot family (DDC 7.9). After 10 match wins with one hero (the moment its card turns GOLD
+// and its card "AT NIGHT" is earned) the player may switch them on in the Locker: the night side of the planet, with the
+// lights of its towns. Cosmetic only: the hit box, speed, jump and shots never read it.
 // The rules are pure; `wearGlowUp` puts the look on a rig.
 import { cardDef, cardProgress } from "./cards.js";
-import { getCreature } from "./creatures.js";
 import { creatureId } from "../roster.js";
 
+// The card of the night lights: its rule is their rule, so the two never disagree. Null for an id that is no hero.
 export const glowUpCardId = (id) => `moment.glowup.${creatureId(id)}`;
-
-// The glow-up card of a creature: its rule is the rule of the glow-up, so the two never disagree. Null for a creature
-// without glow-up data.
-export function glowUpCard(id) {
-  return getCreature(creatureId(id))?.glowUp ? cardDef(glowUpCardId(id)) : null;
-}
+export const glowUpCard = (id) => cardDef(glowUpCardId(id));
 
 export function glowUpOpen(state, id) {
   const card = glowUpCard(id);
@@ -21,12 +16,12 @@ export function glowUpOpen(state, id) {
   return count >= target;
 }
 
-// The saved switch is on and the glow-up is open.
+// The saved switch is on and the night lights are open.
 export function wearsGlowUp(state, id) {
   return glowUpOpen(state, id) && (state.glowUps ?? []).includes(creatureId(id));
 }
 
-// The card hook: the creature a glow-up card shows in its glow-up look; null for every other card.
+// The card hook: the hero a card shows in its night lights; null for every other card.
 export function glowUpOfCard(cardId) {
   const card = cardDef(cardId);
   return card?.creature && card.id === glowUpCardId(card.creature) ? card.creature : null;

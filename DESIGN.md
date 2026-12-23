@@ -24,7 +24,7 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   Home and Settings sit on a 12-column grid from x 48 to 840 (`colX(n)`, `span(k)` in `tokens.js`).
 - Touch, the 48/56/10 rule (Home and Settings): every touch rect is at least 56x56 (`HIT.touch`), touch rects
   are at least 10 apart (`HIT.touchGap`), and every touch rect lies at x 48 or more from the box edge
-  (inside `GRID.left`..`GRID.right`). `SPACE.noTapX` 40 stays the hard floor. The creature screen and the Lantern
+  (inside `GRID.left`..`GRID.right`). `SPACE.noTapX` 40 stays the hard floor. The hero screen and the Star
   Book bar follow it too. Match, Pause and Result keep the old rule: 48 px targets with 8 px gaps. One primary button per screen (accent, glow).
 - The menu is a place, not a black page (owner, 2026-12-22: "too simple, too plain"). Behind every menu screen stands
   the painted night world of the map in use (`src/ui/menuWorld.js`): moonlit city, depot with a turning fan, clock
@@ -41,18 +41,20 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   REDUCE FLASHING (Settings) turns the scene fade into a cut on every scene change, and turns off movement
   and scale on the menu screens. Fades of information stay on Home and in dialogs; after a match, the Home
   road and the Result rows, road and unlock card show the new value at once. The match reads it too (DDC 4.4).
-- Theme: Lantern Folk, small light creatures in a dark tower (owner pick 2026-12-16). Rules and
-  numbers: `harness/DESIGN-DIRECTION-CHARACTERS.md` (DDC). Creature data in
-  `src/hero/lantern/creatures.js`; family tints (`KIN`), card colours (`CARD_COLORS`) and team
-  colours (`TEAM_COLORS`) in `src/theme/tokens.js`; caps and paints in `src/hero/cosmetics.js`.
-- Every fighter is a creature rig (`src/hero/lantern/buildLantern.js`). On the 2D screens it draws
+- Theme: the Dot family, eight things from the sky (owner pick 2026-12-22, in place of the Lantern Folk): Dot the
+  planet, Clunk the meteor, Zip the comet, Hoop the ringed planet, Nova the star, Nap the moon, Ray the sun, Gulp the
+  black hole. Brief: `harness/design/dot-family.md`. The rules on light, reveals and sound of
+  `harness/DESIGN-DIRECTION-CHARACTERS.md` (DDC) still hold; its chapters about the creatures do not. Hero data in
+  `src/hero/dots/family/`; hero tints (`TINTS`), card colours (`CARD_COLORS`) and team colours (`TEAM_COLORS`) in
+  `src/theme/tokens.js`; toys, colours and designs of a world in `src/hero/dots/world.js` and `things.js`.
+- Every fighter is a hero rig (`src/hero/dots/buildDot.js`). On the 2D screens it draws
   on the `#hero-canvas` overlay; in the match it draws in the world's own WebGL canvas. Anything
   that must sit above a fighter (HUD, dialogs) is drawn on the 2D canvas, so keep fighters out of
   the HUD band.
-- The light is the character: a creature shows for the rival only in a reveal (shot, hit, flare,
+- The light is the character: a hero shows for the rival only in a reveal (shot, hit, flare,
   lamp, lit phase), and its face light flares first (DDC P1, P4).
-- Looks never change play: caps, paints and the glow-up are the look only. The bot always plays
-  plain. All creatures share one set of gameplay numbers (DDC P2).
+- Looks never change play: toys, colours, designs and the night lights are the look only. The world
+  on a bot's head tells its strength. All heroes share one set of gameplay numbers (DDC P2).
 - The arena is dark. Each map's colours come from `src/tower/mapThemes.js`; theme meshes are black
   in the dark. Nothing is drawn that the rules say is hidden.
 - Platform edges must stay visible on a phone at full brightness and in a dim room; test both.
@@ -71,20 +73,21 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   That button is the biggest and brightest thing on the screen.
 - No help text, control hints, taglines or meta text on any screen. If a screen needs them, fix the
   layout.
-- Home: the fighter on its stage left (tap: the creature screen; the plate says how many creatures you have), the Star Road line, today's goals and the map chips
+- Home: the fighter on its stage left (tap: the hero screen; the plate says how many heroes you have), the Star Road line, today's goals and the map chips
   right, the Daily Duel and PLAY on the bottom line. One tap from cold start to a match with the saved
   defaults. Settings: one page, every option one tap, applied and saved at once, no Save button.
-- Creature screen: a picture on every tile, the creature at the same place and size as on Home, PLAY at the
+- Hero screen: a picture on every tile, the hero at the same place and size as on Home, PLAY at the
   place it has on Home. A locked item shows dark with its count; a tap shows it on the stage with its rule.
 - Match: HUD is two pills under 8 percent of the height at the top corners; mute button bottom right.
   Reveals carry a team rim light and a floor spill; kills get a freeze frame with the bullet path.
 - Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the STARS
   and STAR ROAD panels, REMATCH primary (SHARE after the Daily Duel). After a copy, COPIED shows in place of
   SHARE; there is no toast.
-- Words: creatures are CREATURES everywhere (code name of the screen: `LockerScene`), with CAPS and COLOURS;
+- Words: the cast are HEROES everywhere (code name of the screen: `LockerScene`), with TOYS, COLOURS and DESIGNS;
+  the card book is the STAR BOOK, a hero's extra look is NIGHT LIGHTS;
   LOCKER is only the map object.
 - Back: Android back and desktop Escape always do something: a dialog closes with its safe answer,
-  Settings, the creature screen and Result go Home, the match pauses, Home goes to the background. Result first waits
+  Settings, the hero screen and Result go Home, the match pauses, Home goes to the background. Result first waits
   out its 0.8 s input guard (`RESULT_INPUT_GUARD_SECONDS`), so a held key from the match does not skip it.
 - Every shown button works. No dead buttons (regression: BUG-023).
 - Every HUD label shows its value (regression: BUG-026).
