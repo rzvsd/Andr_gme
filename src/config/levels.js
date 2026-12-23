@@ -14,7 +14,7 @@ import { ROSTER, creatureId } from "../hero/roster.js";
 import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, nextLevel } from "./progress.js";
 
-export const LEVEL_RULES = 1;
+export const LEVEL_RULES = 2;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 

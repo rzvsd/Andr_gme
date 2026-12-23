@@ -544,19 +544,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (!bot.saw) bot.shootT = Math.max(bot.shootT, BOT.reaction);
       bot.saw = true;
       if (!vertical) f.facing = Math.sign(dx) || 1; // turning would swing the PLUMB muzzle off the column
-      // From a crate top the shot flies over a rival on the floor, so the bot steps off on the rival's side first. At
-      // point blank the bullet is past the body after its first tick, so the bot walks on, through the rival, until it
-      // has room. It turns round at a crate, an arena wall or a floor end. A crate that stops it is reason enough to
-      // shoot: in the pit between two crates there never is room.
-      const pointBlank = MUZZLE.x + (WEAPONS[f.weapon].speed ?? 0) * dt - BODY_HALF + 0.01; // past the box edge
-      const aimed = vertical || (level && (Math.abs(dx) > pointBlank || (f.blocked && Boolean(bot.aside))));
-      if (!aimed && level) {
-        // It keeps its side until it has room. A side chosen on this tick is not turned by an old crate stop.
-        if (!bot.aside) bot.aside = Math.sign(f.vx) || f.facing;
-        else if (f.blocked) bot.aside *= -1;
-        if (!hasRoom(f, f.x + bot.aside * 0.3)) bot.aside *= -1;
-        input.moveX = bot.aside * 0.5;
-      } else if (!vertical) {
+      // From a crate top the shot flies over a rival on the floor, so the bot steps off on the rival's side first. It
+      // shoots at every distance: a shot also meets a rival inside the shooter (spawnBullet `from`).
+      const aimed = vertical || level;
+      if (!vertical) {
         bot.aside = 0;
         if (!aimed && dyFoe < 0) input.moveX = f.facing * 0.5;
         // It closes in while it fights, but does not walk off its floor.

@@ -1320,7 +1320,7 @@ describe("the level ladder", () => {
       const weapons = Object.entries(markedWeapons(l.marks)).filter(([id]) => l.arms.includes(id));
       return JSON.stringify([{ ...l, rivals }, weapons, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([1, 2236365119]);
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([2, 146794426]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
@@ -1360,15 +1360,15 @@ describe("the level ladder", () => {
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {
     const played = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "dot"), score: [3, 1], rounds: [true, false, true, true] };
     const code = encodeChallenge(played);
-    expect(code).toBe(`2.1.24.2.${played.botHeroes.join("-")}.31.1011`);
+    expect(code).toBe(`2.2.24.2.${played.botHeroes.join("-")}.31.1011`);
     const c = challengeFromHash(new URL(challengeLink(played, "https://example.test/play/")).hash);
     expect(c).toMatchObject({ ...played, map: levelFor(24).map, twist: null });
     expect(easedLevel(c.level, c.ease)).toEqual(easedLevel(24, 2));
     expect(challengeText(c, "https://example.test/play/#c=x")).toContain(`WON 3-1 · LEVEL 24 · ${KINDS[levelFor(24).kind]}`);
     const hero = played.botHeroes[0];
     for (const bad of [
-      `2.2.24.0.${hero}.31.1011`, `2.1.0.0.${hero}.31.1011`, `2.1.1000000.0.${hero}.31.1011`, `2.1.1.9.${hero}.31.1011`, "2.1.1.0.nobody.31.1011",
-      `2.1.1.0.${hero}-${hero}.31.1011`, `2.1.1.0.${hero}.21.101`, `3.1.1.0.${hero}.31.1011`,
+      `2.1.24.0.${hero}.31.1011`, `2.2.0.0.${hero}.31.1011`, `2.2.1000000.0.${hero}.31.1011`, `2.2.1.9.${hero}.31.1011`, "2.2.1.0.nobody.31.1011",
+      `2.2.1.0.${hero}-${hero}.31.1011`, `2.2.1.0.${hero}.21.101`, `3.1.1.0.${hero}.31.1011`,
     ]) expect(decodeChallenge(bad), bad).toBe(null);
     const s = createProgress();
     expect(recordMatch(s, win({ challenge: true, level: { n: 24, rank: 3 }, map: c.map }), DAY).state).toMatchObject({ levels: "", levelLosses: 0, botRank: 0 });
