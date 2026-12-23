@@ -1,0 +1,74 @@
+// temporary: simulated rounds per power, not committed
+import { readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { beforeAll, it, vi } from "vitest";
+import { createTowerWorld } from "../src/tower/towerWorld.js";
+import { botParams } from "../src/tower/botRanks.js";
+import { seededRandom } from "../src/config/progress.js";
+import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
+import { FAMILY } from "../src/hero/dots/family/index.js";
+import { loadMesh } from "../src/hero/dots/load.js";
+import { kitOf } from "../src/config/powers.js";
+const stub = () => ({ domElement: {}, info: { render: { calls: 0, triangles: 0 }, programs: [] }, compile() {}, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {} });
+const env = process.env;
+beforeAll(async () => {
+  vi.stubGlobal("fetch", async (url) => {
+    const file = readFileSync(new URL(`../src/hero/dots/baked/${String(url).split("/").at(-1)}`, import.meta.url));
+    return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) };
+  });
+  await Promise.all([...FAMILY.map((m) => m.id), "things", "arms"].map((id) => loadMesh(id, "small")));
+  vi.unstubAllGlobals();
+});
+export function wise(world, hero, value) {
+  const { p1, bots } = world;
+  const foes = bots.filter((b) => b.ko <= 0 && !b.locker);
+  const shot = false;
+  return foes.some((g) => {
+    const dx = g.x - p1.x, dy = Math.abs(g.y - p1.y), ax = Math.abs(dx), ahead = dx * p1.facing > 0;
+    if (!(world.isLit() || g.reveal > 0 || ax < 9)) return false;
+    switch (hero) {
+      case "dot": return dy < 1.5 && ax < 10;
+      case "clunk": return dy < 2 && ax < value * 0.8;
+      case "zip": return dy < 1.2 && ahead && ax < value * 0.9;
+      case "hoop": return dy < 1 && ahead && ax < value * 0.9;
+      case "nap": return Math.hypot(dx, dy) < 6.5;
+      case "nova": return Math.hypot(dx, dy) < 8;
+      case "ray": return dy < 1.5 && ax < 12;
+      default: return dy < 1.5 && ahead && ax < 9;
+    }
+  });
+}
+it("sim", () => {
+  const rounds = Number(env.ROUNDS ?? 60), rank = Number(env.RANK ?? 0), mine = Number(env.MINE ?? rank), step = Number(env.STEP ?? 0);
+  const full = { power: step, charge: Number(env.CHARGE ?? 0), hearts: Number(env.HEARTS ?? 0), speed: Number(env.SPEED ?? 0) };
+  for (const hero of (env.HEROES ?? "none,dot,clunk,zip,hoop,nap,nova,ray,gulp").split(",")) {
+    let won = 0, played = 0, uses = 0, hits = 0, secs = 0;
+    const maps = ["tower", "warehouse", "spire"];
+    for (const [mi, map] of maps.entries()) {
+      const kit = hero === "none" ? null : kitOf({ upgrades: { [hero]: full } }, hero);
+      const random = seededRandom(100 + mi);
+      let winner = null;
+      let byPower = 0;
+      const world = createTowerWorld([getHeroDef(hero === "none" ? "dot" : hero), getHeroDef("hoop")], (k, d) => {
+        if (k === "ko") winner = d.winner;
+        if (k === "power") uses += 1;
+      }, { map, botRank: rank, kit, makeRenderer: stub, random });
+      world.resize(844, 390, 1);
+      world.p1.skill = botParams(mine);
+      for (let n = 0; n < rounds / maps.length; n += 1) {
+        world.resetRound(n);
+        world.setLit(false);
+        winner = null;
+        for (let i = 0; i < 60 * 120 && winner === null; i += 1) {
+          if (i === 3600) world.setLit(true);
+          const input = { ...world.autoInput(1 / 60), powerEdge: Boolean(world.power && world.power.charge >= 1 && wise(world, hero, kit.value)) };
+          world.step(1 / 60, input);
+          secs += 1 / 60;
+        }
+        played += 1;
+        if (winner === 0) won += 1;
+      }
+      world.dispose();
+    }
+    appendFileSync(env.OUT, `${hero.padEnd(6)} rank ${rank} mine ${mine} step ${JSON.stringify(full)} won ${won}/${played} = ${Math.round((100 * won) / played)}%  uses/round ${(uses / played).toFixed(2)}  sec/round ${(secs / played).toFixed(1)}\n`);
+  }
+}, 600000);

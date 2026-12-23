@@ -1,4 +1,4 @@
-// Android Back, desktop Escape and app pause. Back in a match pauses (a second Back resumes); on Locker,
+// Android Back, desktop Escape and app pause. Back in a match pauses (a second Back resumes); in the hall, the workshop, the maps,
 // Settings and Result it goes Home; the Lantern Book goes back to where it came from; on Home it puts the app in
 // the background. Leaving the app in a match pauses it. A scene can take Back first with an optional onBack(game)
 // that returns true (a dialog or an open card closes).

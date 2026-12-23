@@ -23,6 +23,7 @@ import {
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
 import { menuWorld } from "./menuWorld.js";
+import { coinGlyph } from "./powerGlyphs.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLayer } from "../scenes/versus/versusHeroLayer.js";
 
 export const rect = (x, y, width, height) => ({ x, y, width, height });
@@ -39,6 +40,7 @@ const ROLE = Object.freeze({
 });
 const GLOW_BLUR = 28; // design px
 const FAR_LIGHT = Object.freeze({ x: 730, y: 60 }); // on a screen without a creature the big light stands top right
+const PLACE_PX = 2; // painted px per CSS px of a place, at most
 const KEY_BASE = 6; // design px of the deep base under a primary
 const SHINE = Object.freeze({ everyMs: 5200, ms: 900 });
 export const BACK_RECT = Object.freeze(rect(GRID.left, GRID.bandTop, span(2), HIT.touch));
@@ -350,6 +352,30 @@ export class ScreenBase {
     ctx.scale(scale, scale);
   }
 
+  // A place with a look of its own (the hero hall, the workshop, the level map): paint(ctx, view) draws what stands
+  // still, once per screen size, over the whole view in design px. Pair with endBox().
+  beginPlace(ctx, key, paint) {
+    this.startFrame(ctx);
+    const { scale, offsetX, offsetY } = this.transform;
+    const picture = this.cached(`place:${key}`, () => {
+      const v = { left: -offsetX / scale, right: (this.width - offsetX) / scale, top: -offsetY / scale, bottom: (this.height - offsetY) / scale };
+      const px = Math.min(PLACE_PX, this.dpr);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(this.width * px);
+      canvas.height = Math.ceil(this.height * px);
+      const c = canvas.getContext("2d");
+      c.scale(px, px);
+      c.translate(offsetX, offsetY);
+      c.scale(scale, scale);
+      paint(c, { ...v, width: v.right - v.left, height: v.bottom - v.top });
+      return canvas;
+    });
+    ctx.save();
+    ctx.drawImage(picture, 0, 0, this.width, this.height);
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+  }
+
   beginBox(ctx) {
     this.startFrame(ctx);
     const { scale, offsetX, offsetY } = this.transform;
@@ -540,8 +566,8 @@ export class ScreenBase {
     return { font: `${r.weight} ${px}px ${r.family}`, px, track, press };
   }
 
-  // A row of text and glyph segments on one line: [{ text, size, role, color } | { glyph: "star" | "check" | "lock",
-  // color, r }]. Texts are 8 apart, a glyph sits 6 from its neighbour. align "right" ends the row at x, "center"
+  // A row of text and glyph segments on one line: [{ text, size, role, color } | { glyph: "star" | "check" | "lock" |
+  // "coin" | a function (ctx, x, y, r, color), color, r }]. Texts are 8 apart, a glyph sits 6 from its neighbour. align "right" ends the row at x, "center"
   // centres it on x.
   kitLine(ctx, segments, x, y, { align = "left", color = COLORS.text, owner = null, kind = "label" } = {}) {
     const parts = segments.map((s) => {
@@ -563,6 +589,8 @@ export class ScreenBase {
       if (p.glyph === "star") star(ctx, cx + p.r, y, p.r, c);
       else if (p.glyph === "lock") lockGlyph(ctx, cx + p.r, y, c);
       else if (p.glyph === "check") checkGlyph(ctx, cx + p.r, y, p.r, c, p.done ?? true);
+      else if (p.glyph === "coin") coinGlyph(ctx, cx + p.r, y, p.r);
+      else if (p.glyph) p.glyph(ctx, cx + p.r, y, p.r, c);
       else this.kitLabel(ctx, p.text, cx, y, { size: p.size, role: p.role, color: c, kind, owner });
       cx += p.w;
     }

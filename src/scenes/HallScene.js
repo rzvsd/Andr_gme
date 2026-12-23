@@ -1,0 +1,392 @@
+import { playPayload } from "../config/levels.js";
+import { POWERS, gainText, heroLevel, stepsOf } from "../config/powers.js";
+import { FREE, equip, isUnlocked, itemKey, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
+import { wearsGlowUp } from "../hero/lantern/glowups.js";
+import { ROSTER } from "../hero/roster.js";
+import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
+import { POD_COLORS, drawGlass, drawPod, insidePod, paintHall, tubeOf } from "../ui/hallWorld.js";
+import { itemName } from "../ui/itemNames.js";
+import { drawItem } from "../ui/itemPicture.js";
+import { StillCache } from "../ui/lanternCard.js";
+import { powerGlyph } from "../ui/powerGlyphs.js";
+import { powerShow } from "../ui/powerShow.js";
+import { BACK_RECT, ScreenBase, glass, inRect, lockGlyph, rect } from "../ui/uiKit.js";
+import { cardGlyph } from "../ui/cardGlyph.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, RADII, SPACE, TYPE } from "../theme/tokens.js";
+
+// The hero hall (harness/design/hero-hall.md): every hero stands in its own glass pod, with the sign of its superpower
+// over it. The chosen pod steps forward, opens, and shows the power; the strip under it says what the power does. A
+// locked hero is behind glass and says which level opens it. A tap on an open hero puts it in use; UPGRADE opens the
+// workshop for it. A swipe or the arrows walk along the pods.
+
+const FEET_Y = 282; // where the pods stand; the chosen one is nearer
+const NEAR_Y = 294;
+const SMALL = Object.freeze({ width: 82, height: 148, cap: 9, base: 36 });
+const BIG = Object.freeze({ width: 158, height: 212, cap: 12, base: 42 });
+const GAP = 7;
+const GROW_RATE = 11; // per second
+const STEP_PX = 74; // a swipe of this length goes one pod on
+const TAP_PX = 8;
+const SIGN_R = 15; // the sign over a pod
+const LOCKED_ALPHA = 0.62;
+const mix = (a, b, t) => a + (b - a) * t;
+const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+// The heroes along the hall, in the order in which they open.
+export const hallHeroes = (roster = ROSTER) => roster.filter((c) => c.ready).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id);
+
+// The row of pods for how far each one has stepped forward (0..1).
+export function podRow(grow) {
+  const widths = grow.map((g) => mix(SMALL.width, BIG.width, g));
+  let x = (DESIGN_BOX.width - widths.reduce((sum, w) => sum + w, 0) - GAP * (grow.length - 1)) / 2;
+  return grow.map((g, i) => {
+    const height = mix(SMALL.height, BIG.height, g);
+    const pod = { ...rect(x, mix(FEET_Y, NEAR_Y, g) - height, widths[i], height), cap: mix(SMALL.cap, BIG.cap, g), base: mix(SMALL.base, BIG.base, g) };
+    x += widths[i] + GAP;
+    return pod;
+  });
+}
+
+// Where everything is at rest, with pod `chosen` in front.
+export function buildHallLayout(chosen = 0, count = hallHeroes().length) {
+  const y = GRID.bottom - 78;
+  const strip = rect(GRID.left, y, GRID.right - GRID.left, 78);
+  const line = y + (strip.height - HIT.primary) / 2;
+  const play = rect(GRID.right - 7 - 176, line, 176, HIT.primary);
+  return {
+    back: BACK_RECT,
+    title: { x: 184, y: (GRID.bandTop + GRID.bandBottom) / 2 },
+    book: rect(GRID.right - 146, GRID.bandTop, 146, HIT.touch),
+    coins: { x: GRID.right - 146 - SPACE.s5, y: (GRID.bandTop + GRID.bandBottom) / 2 },
+    pods: podRow(Array.from({ length: count }, (_, i) => (i === chosen ? 1 : 0))),
+    swipe: rect(0, 80, DESIGN_BOX.width, NEAR_Y - 80),
+    strip,
+    sign: { x: strip.x + 41, y: y + strip.height / 2, r: 27 },
+    text: { x: strip.x + 82, ys: [y + 20, y + 42, y + 61] },
+    side: rect(play.x - HIT.touchGap - 132, line, 132, HIT.primary), // UPGRADE, or what opens a locked hero
+    play,
+  };
+}
+
+export class HallScene extends ScreenBase {
+  constructor(roster = ROSTER) {
+    super();
+    this.roster = roster;
+    this.heroes = hallHeroes(roster);
+    this.stills = new StillCache({ count: 24 });
+    this.turnOf = 0;
+    this.onKeyDown = (event) => {
+      if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.choose(this.chosen + (event.code === "ArrowLeft" ? -1 : 1));
+      else if (event.repeat) return;
+      else if (event.code === "Tab") this.moveFocus(event.shiftKey ? -1 : 1);
+      else if (event.code === "Enter" || event.code === "Space") {
+        if (!this.pressFocused(this.game)) this.byId.get("play").onPress(this.game);
+      } else return;
+      event.preventDefault?.();
+    };
+  }
+
+  // payload: { hero } opens the hall at that hero; else at one that is new, else at the hero in use.
+  onEnter(game, transition) {
+    this.enterBase(game);
+    this.progress = loadProgress();
+    this.drag = null;
+    this.fresh = new Set(this.heroes.filter((id) => this.isOpen(id) && !FREE.hero.includes(id) && !this.progress.seen.includes(itemKey("hero", id))));
+    const asked = transition?.payload?.hero;
+    const first = this.heroes.includes(asked) ? asked : [...this.fresh][0] ?? this.progress.equipped.hero;
+    this.chosen = -1;
+    this.choose(Math.max(0, this.heroes.indexOf(first)), { quiet: true });
+    this.grow = this.heroes.map((_, i) => (i === this.chosen ? 1 : 0));
+    this.doors = this.heroes.map((_, i) => (this.reduceFlashing && i === this.chosen && this.isOpen(this.heroes[i]) ? 0 : 1));
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
+  }
+
+  onExit() {
+    globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    this.stills.clear();
+    const p = loadProgress();
+    p.seen = [...new Set([...p.seen, ...this.heroes.filter((id) => isUnlocked(p, "hero", id)).map((id) => itemKey("hero", id))])];
+    saveProgress(p);
+    this.exitBase();
+  }
+
+  isOpen(id) {
+    return isUnlocked(this.progress, "hero", id);
+  }
+
+  get hero() {
+    return this.heroes[this.chosen];
+  }
+
+  // The hero in front is the hero in use from now on, if it is open.
+  use() {
+    const id = this.hero;
+    if (this.isOpen(id) && this.progress.equipped.hero !== id) this.progress = saveProgress(equip(loadProgress(), "hero", id));
+  }
+
+  // Pod i steps forward. quiet: the hall opens there, which does not change the hero in use yet.
+  choose(i, { quiet = false } = {}) {
+    const to = Math.min(this.heroes.length - 1, Math.max(0, i));
+    if (to === this.chosen) {
+      this.use();
+      this.poked = true;
+      return;
+    }
+    this.chosen = to;
+    this.chosenAtMs = nowMs();
+    if (!quiet) {
+      this.use();
+      this.game?.eventBus?.emit("tower:sfx", { name: this.isOpen(this.hero) ? "pod_open" : "pod_locked" });
+    }
+    this.layout();
+  }
+
+  layout() {
+    const box = buildHallLayout(this.chosen, this.heroes.length);
+    const open = this.isOpen(this.hero);
+    this.box = box;
+    this.controls = [
+      { id: "back", touch: box.back, onPress: (g) => g?.switchScene?.("menu") },
+      { id: "book", touch: box.book, onPress: (g) => g?.switchScene?.("book", { back: { scene: "hall", payload: { hero: this.hero } } }) },
+      ...this.heroes.map((id, i) => ({ id: `pod:${id}`, touch: box.pods[i], onPress: () => this.choose(i) })),
+      ...(open ? [{ id: "upgrade", touch: box.side, onPress: (g) => { this.use(); g?.switchScene?.("workshop", { tab: "upgrades" }); } }] : []),
+      open
+        ? { id: "play", kind: "primary", touch: box.play, onPress: (g) => { this.use(); g?.switchScene?.("versus", playPayload(this.progress)); } }
+        : { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.playNext(g) },
+    ];
+    this.byId = new Map(this.controls.map((c) => [c.id, c]));
+  }
+
+  // The next level: the way to a locked hero.
+  playNext(game) {
+    this.progress = saveProgress({ ...loadProgress(), playMode: "levels" });
+    game?.switchScene?.("versus", playPayload(this.progress));
+  }
+
+  // ---------- a finger along the pods ----------
+  handlePointerDown(pointer) {
+    const p = this.toDesign(pointer);
+    if (!this.drag && inRect(p, this.box.swipe)) this.drag = { id: pointer.id, x: p.x, from: this.chosen, moved: false };
+    return super.handlePointerDown(pointer);
+  }
+
+  handlePointerMove(pointer) {
+    const d = this.drag;
+    if (d?.id !== pointer.id) return super.handlePointerMove(pointer);
+    const dx = this.toDesign(pointer).x - d.x;
+    if (!d.moved && Math.abs(dx) > TAP_PX) {
+      d.moved = true;
+      super.handlePointerCancel(pointer); // a swipe taps nothing
+    }
+    if (!d.moved) return true;
+    const to = Math.min(this.heroes.length - 1, Math.max(0, d.from - Math.round(dx / STEP_PX)));
+    if (to !== this.chosen) this.choose(to);
+    return true;
+  }
+
+  handlePointerUp(pointer, game) {
+    const moved = this.drag?.id === pointer.id && this.drag.moved;
+    if (this.drag?.id === pointer.id) this.drag = null;
+    return moved ? true : super.handlePointerUp(pointer, game);
+  }
+
+  handlePointerCancel(pointer) {
+    if (this.drag?.id === pointer.id) this.drag = null;
+    return super.handlePointerCancel(pointer);
+  }
+
+  update(dt) {
+    this.tickPress(dt);
+    const k = this.reduceFlashing ? 1 : 1 - Math.exp(-dt * GROW_RATE);
+    this.grow.forEach((g, i) => {
+      const on = i === this.chosen;
+      this.grow[i] = mix(g, on ? 1 : 0, k);
+      const doorTo = on && this.isOpen(this.heroes[i]) && this.grow[i] > 0.8 ? 0 : 1;
+      this.doors[i] = mix(this.doors[i], doorTo, k * 0.7);
+    });
+  }
+
+  // ---------- drawing ----------
+  render(ctx, _alpha, game) {
+    const { box, progress: p } = this;
+    const c = (id) => this.byId.get(id);
+    this.px = this.transform.scale * (Number(game?.dpr) || 1);
+    this.turnOf = (this.turnOf + 1) % this.heroes.length; // one pod a frame may make a new picture
+    this.beginPlace(ctx, "hall", paintHall);
+
+    this.backButton(ctx, c("back"));
+    const w = this.kitLabel(ctx, "HERO HALL", box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
+    const open = this.heroes.filter((id) => this.isOpen(id)).length;
+    this.kitLabel(ctx, `${open} / ${this.heroes.length}`, box.title.x + w + 14, box.title.y + 1, { size: TYPE.t1, color: COLORS.muted });
+    this.kitLine(ctx, [{ glyph: "coin", r: 9 }, { text: String(p.coins), size: TYPE.t1, role: "display" }], box.coins.x, box.coins.y, { align: "right" });
+    this.iconPill(ctx, c("book"), "STAR BOOK", cardGlyph);
+
+    const row = podRow(this.grow);
+    this.heroes.forEach((id, i) => i !== this.chosen && this.drawHero(ctx, id, i, row[i]));
+    this.drawHero(ctx, this.hero, this.chosen, row[this.chosen]);
+    this.drawStrip(ctx);
+    this.endBox(ctx);
+    this.drawLive(game, row[this.chosen]);
+  }
+
+  // The chosen hero is the real one, once its pod stands in front. A locked hero stays a picture behind the glass.
+  drawLive(game, pod) {
+    const id = this.hero;
+    const poke = this.poked;
+    this.poked = false;
+    if (!this.isLive(this.chosen)) {
+      this.renderHeroes(game, 100, []);
+      return;
+    }
+    const look = lookOf(this.progress, id);
+    const { rig, x, feetY } = this.standIn(pod, getHeroDef(look));
+    this.renderHeroes(game, rig, [{ slot: "hall", heroId: look, x, feetY, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(this.progress, id), poke, arm: null }]);
+  }
+
+  isLive(i) {
+    return i === this.chosen && this.isOpen(this.heroes[i]) && this.grow[i] > 0.97;
+  }
+
+  // Where a hero stands in a pod, and how big: with all its toys it stays under the cap.
+  standIn(pod, def) {
+    const t = tubeOf(pod, pod);
+    const height = t.height - 12;
+    return { x: pod.x + pod.width / 2, feetY: t.y + t.height - 3, rig: Math.min(height * 0.86, t.width * 0.94, (height * HERO_RIG_HEIGHT_UNITS) / def.top) };
+  }
+
+  drawHero(ctx, id, i, pod) {
+    const p = this.progress;
+    const open = this.isOpen(id);
+    const g = this.grow[i];
+    const color = POD_COLORS[id];
+    const light = open ? 0.72 + 0.28 * g : 0.1 + 0.3 * g;
+    const def = getHeroDef(lookOf(p, id));
+    const { x, feetY, rig } = this.standIn(pod, def);
+    this.kitPress(ctx, { ...this.byId.get(`pod:${id}`), visual: pod }, () => {
+      drawPod(ctx, pod, pod, { color, light, beam: g });
+      if (g > 0.6) {
+        insidePod(ctx, pod, pod, () => {
+          ctx.globalAlpha *= ((g - 0.6) / 0.4) * (open ? 1 : 0.8);
+          powerShow(ctx, id, x, feetY - rig * 0.52, rig * 0.5, def.colors.tint, nowMs() - this.chosenAtMs, this.reduceFlashing);
+        });
+      }
+      if (!this.isLive(i)) this.drawStill(ctx, id, i, { x, feetY, rig, open });
+      drawGlass(ctx, pod, pod, { color, light, shut: open ? this.doors[i] : 1, chosen: p.equipped.hero === id ? COLORS.accent : null });
+      this.drawPlate(ctx, id, i, pod, open);
+      this.drawSign(ctx, id, pod, open, g, color);
+    });
+  }
+
+  drawStill(ctx, id, i, { x, feetY, rig, open }) {
+    ctx.save();
+    if (!open) ctx.globalAlpha *= LOCKED_ALPHA;
+    const at = { stills: this.stills, progress: this.progress, kind: "hero", id, x, bottom: feetY, glowUp: open && wearsGlowUp(this.progress, id) };
+    // Two sizes are kept: in the row and in front. On the way between them the nearer one is stretched.
+    const def = getHeroDef(lookOf(this.progress, id));
+    const size = (pod) => (this.standIn(pod, def).rig / HERO_RIG_HEIGHT_UNITS) * 3;
+    const near = this.grow[i] > 0.5;
+    const pods = podRow([near ? 1 : 0]);
+    const kept = size(pods[0]);
+    const k = ((rig / HERO_RIG_HEIGHT_UNITS) * 3) / kept;
+    ctx.translate(x, feetY);
+    ctx.scale(k, k);
+    const drawn = drawItem(ctx, { ...at, x: 0, bottom: 0, height: kept, px: this.px, ready: () => near || this.turnOf === i });
+    if (!drawn) {
+      ctx.beginPath();
+      ctx.arc(0, -kept * 0.3, kept * 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = def.colors.body;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // The name and one line: how strong the hero is, or the level that opens it.
+  drawPlate(ctx, id, i, pod, open) {
+    const g = this.grow[i];
+    const x = pod.x + pod.width / 2;
+    const y = pod.y + pod.height - pod.base;
+    const big = g > 0.5;
+    this.kitLabel(ctx, itemName("hero", id), x, y + (big ? 15 : 12), { size: big ? TYPE.t1 : TYPE.t2, role: big ? "display" : "caps", align: "center", color: open ? COLORS.text : COLORS.muted, kind: "chip", owner: pod });
+    const row = open
+      ? this.fresh.has(id) ? [{ text: "NEW" }] : [{ glyph: flash, r: 5 }, { text: String(heroLevel(stepsOf(this.progress, id))) }]
+      : [{ text: `LEVEL ${this.levelOf(id)}` }];
+    this.kitLine(ctx, row, x, y + (big ? 32 : 26), { align: "center", color: open ? COLORS.accent : COLORS.text, kind: "chip", owner: pod });
+  }
+
+  levelOf(id) {
+    return this.roster.find((c) => c.id === id).earn.value ?? 0;
+  }
+
+  // The sign of the superpower on the cap of the pod.
+  drawSign(ctx, id, pod, open, g, color) {
+    const x = pod.x + pod.width / 2;
+    const r = SIGN_R * (1 - g); // the strip shows it large for the pod in front
+    if (r < 3) return;
+    const y = pod.y - 13;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = open ? color : COLORS.dialog;
+    ctx.fill();
+    ctx.strokeStyle = open ? COLORS.text : COLORS.dim;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    powerGlyph(ctx, id, x, y, r * 0.62, open ? COLORS.impact : COLORS.muted);
+    if (!open) lockBadge(ctx, x + r * 0.95, y + r * 0.6, 9);
+  }
+
+  drawStrip(ctx) {
+    const { box, progress: p } = this;
+    const id = this.hero;
+    const c = (key) => this.byId.get(key);
+    const open = this.isOpen(id);
+    const power = POWERS[id];
+    const steps = stepsOf(p, id);
+    glass(ctx, box.strip, { stroke: COLORS.lineStrong, radius: RADII.panel });
+    const { x, y, r } = box.sign;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = POD_COLORS[id];
+    ctx.fill();
+    ctx.strokeStyle = COLORS.text;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    powerGlyph(ctx, id, x, y, r * 0.64, COLORS.impact);
+    if (!open) lockBadge(ctx, x + r * 0.78, y + r * 0.7, 11);
+    const o = { owner: box.strip };
+    this.kitLabel(ctx, power.name, box.text.x, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, power.line, box.text.x, box.text.ys[1], o);
+    this.kitLabel(ctx, `${power.gain.label} ${gainText(id, "power", steps.power)} · READY IN ${gainText(id, "charge", steps.charge)}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
+
+    if (open) {
+      this.secondary(ctx, c("upgrade"), "UPGRADE");
+      this.primary(ctx, c("play"), "PLAY", { sub: `AS ${itemName("hero", id)}` });
+      return;
+    }
+    const level = this.levelOf(id);
+    const s = box.side;
+    this.kitLine(ctx, [{ glyph: "lock" }, { text: `BEAT LEVEL ${level}` }], s.x + s.width / 2, s.y + 14, { align: "center", owner: box.strip });
+    this.progressBar(ctx, rect(s.x, s.y + 28, s.width, 8), p.levels.length / level);
+    this.kitLabel(ctx, `${p.levels.length} / ${level}`, s.x + s.width / 2, s.y + 51, { align: "center", color: COLORS.muted, owner: box.strip });
+    this.primary(ctx, c("play"), "PLAY", { sub: `LEVEL ${nextLevel(p)} AS ${itemName("hero", p.equipped.hero)}` });
+  }
+}
+
+function lockBadge(ctx, x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = COLORS.dialog;
+  ctx.fill();
+  ctx.strokeStyle = COLORS.text;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(x, y - 0.5);
+  ctx.scale(r / 11, r / 11);
+  lockGlyph(ctx, 0, 0, COLORS.text);
+  ctx.restore();
+}
+
+// How strong a hero is: the flash of POWER.
+function flash(ctx, x, y, r, color) {
+  powerGlyph(ctx, "power", x, y, r * 1.2, color);
+}

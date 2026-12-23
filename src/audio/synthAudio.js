@@ -451,6 +451,8 @@ const POWER_SOUNDS = {
   power_ray: voice(...[392, 523, 659, 784].map((f, i) => ({ part: 0.25, type: "triangle", from: f, to: f, dur: 0.75 - i * 0.08, at: i * 0.07, attack: 0.05 }))),
   power_gulp: voice({ part: 0.7, from: 240, to: 48, dur: 0.6, attack: 0.03 }, { part: 0.3, boost: 3, filter: "lowpass", from: 1400, to: 120, dur: 0.6 }),
   power_ready: voice({ part: 0.4, from: 1047, to: 1047, dur: 0.14 }, { part: 0.4, from: 1568, to: 1568, dur: 0.24, at: 0.09 }),
+  pod_open: voice({ part: 0.3, type: "sine", from: 320, to: 760, dur: 0.16 }, { part: 0.25, type: "triangle", from: 1180, to: 1180, dur: 0.14, at: 0.1 }),
+  pod_locked: voice({ part: 0.3, type: "triangle", from: 300, to: 210, dur: 0.12 }),
   coin: voice({ part: 0.3, type: "triangle", from: 1976, to: 1976, dur: 0.07 }, { part: 0.35, type: "triangle", from: 2637, to: 2637, dur: 0.22, at: 0.06 }),
   upgrade: voice(...[523, 659, 784, 1047].map((f, i) => ({ part: 0.4, type: "triangle", from: f, to: f, dur: 0.2 + i * 0.05, at: i * 0.07 }))),
 };

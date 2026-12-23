@@ -1,0 +1,203 @@
+// The hero hall (harness/design/hero-hall.md): a long steel hall with a row of glass pods. paintHall() is the part that
+// stands still: the walls, the lamps and the shining floor, painted once per screen size (ScreenBase.beginPlace).
+// drawPod() and drawGlass() draw one pod, live. Coordinates are design px. The colours live here: they are paint, no UI part.
+import { withAlpha } from "../theme/tokens.js";
+
+const STEEL = Object.freeze({
+  sky: ["#0a1220", "#16253a", "#2a4160"], panel: "#1f3149", edge: "#7fa2cc", dark: "#0a111c", lamp: "#e9f6ff", glow: "#7cc4ff",
+  floor: ["#2c4566", "#142236", "#080d16"], metal: ["#d9e6f6", "#8aa0bd", "#465a76", "#24344b"], shade: "#101a29",
+});
+// The light in the pod of each hero.
+export const POD_COLORS = Object.freeze({
+  dot: "#2f6bff", clunk: "#7fae12", zip: "#12a8d6", hoop: "#e0479b", nap: "#8a6bd1", nova: "#f0a800", ray: "#ff6a1f", gulp: "#6a2fe0",
+});
+export const FLOOR_Y = 262;
+export const FEET = 294; // where the pod in front stands
+const FAR = Object.freeze({ x: 445, y: 176 }); // where all lines of the hall meet
+
+function vertical(ctx, y0, y1, stops) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  stops.forEach((c, i) => g?.addColorStop(i / (stops.length - 1), c));
+  return g;
+}
+
+function radial(ctx, x, y, r, stops) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  stops.forEach((c, i) => g?.addColorStop(i / (stops.length - 1), c));
+  return g;
+}
+
+function poly(ctx, points, fill) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+// A point on the way from (x, y) to the far end: 0 is here, 1 is the far end.
+const deep = (x, y, t) => [x + (FAR.x - x) * t, y + (FAR.y - y) * t];
+
+export function paintHall(ctx, v) {
+  ctx.fillStyle = vertical(ctx, v.top, FLOOR_Y, STEEL.sky);
+  ctx.fillRect(v.left, v.top, v.width, FLOOR_Y - v.top);
+  const [L, R, T] = [Math.min(-60, v.left), Math.max(951, v.right), Math.min(-70, v.top)];
+  // The far gate and its light
+  ctx.fillStyle = radial(ctx, FAR.x, FAR.y, 330, [withAlpha(STEEL.glow, 0.62), withAlpha(STEEL.glow, 0.16), withAlpha(STEEL.glow, 0)]);
+  ctx.fillRect(v.left, v.top, v.width, FLOOR_Y - v.top);
+  // Ribs of the hall, the near ones last
+  const DEPTH = [0.86, 0.76, 0.63, 0.46, 0.24];
+  DEPTH.forEach((t, i) => {
+    const [x0, y0] = deep(L, T, t);
+    const [x1] = deep(R, T, t);
+    const y1 = FAR.y + (FLOOR_Y + 150 - FAR.y) * (1 - t);
+    const w = 5 + i * 7;
+    const cut = (x1 - x0) * 0.1;
+    const frame = (inset) => [[x0 + inset, y1], [x0 + inset, y0 + cut + inset * 0.4], [x0 + cut + inset * 0.4, y0 + inset], [x1 - cut - inset * 0.4, y0 + inset], [x1 - inset, y0 + cut + inset * 0.4], [x1 - inset, y1]];
+    const [outer, inner] = [frame(0), frame(w)];
+    poly(ctx, [...outer, ...inner.reverse()], withAlpha(i % 2 ? "#33506f" : "#294360", 0.95));
+    ctx.beginPath();
+    frame(w).forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.strokeStyle = withAlpha(STEEL.lamp, 0.34 + i * 0.1);
+    ctx.lineWidth = 1 + i * 0.45;
+    ctx.stroke();
+  });
+  // Soft light from lamps under the roof
+  for (const x of [FAR.x - 250, FAR.x + 250]) {
+    ctx.fillStyle = radial(ctx, x, 8, 230, [withAlpha(STEEL.lamp, 0.4), withAlpha(STEEL.glow, 0.12), withAlpha(STEEL.glow, 0)]);
+    ctx.fillRect(x - 230, v.top, 460, 240);
+  }
+  ctx.fillStyle = vertical(ctx, v.top, 92, [withAlpha(STEEL.dark, 0.82), withAlpha(STEEL.dark, 0.6), withAlpha(STEEL.dark, 0)]);
+  ctx.fillRect(v.left, v.top, v.width, 92 - v.top);
+  // The floor shines: long lines to the far end and the light of the gate in it
+  ctx.fillStyle = vertical(ctx, FLOOR_Y, v.bottom, STEEL.floor);
+  ctx.fillRect(v.left, FLOOR_Y, v.width, v.bottom - FLOOR_Y);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(v.left, FLOOR_Y, v.width, v.bottom - FLOOR_Y);
+  ctx.clip();
+  for (let i = -9; i <= 9; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(FAR.x + i * 46, FLOOR_Y);
+    ctx.lineTo(FAR.x + i * 46 * ((v.bottom - FAR.y) / (FLOOR_Y - FAR.y)), v.bottom);
+    ctx.strokeStyle = withAlpha(STEEL.edge, 0.16);
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  for (const y of [272, 290, 318, 360, 420]) {
+    ctx.fillStyle = withAlpha(STEEL.edge, 0.12);
+    ctx.fillRect(v.left, y, v.width, 1.2);
+  }
+  ctx.translate(FAR.x, FLOOR_Y);
+  ctx.scale(1, 0.3);
+  ctx.fillStyle = radial(ctx, 0, 0, 420, [withAlpha(STEEL.lamp, 0.42), withAlpha(STEEL.glow, 0.14), withAlpha(STEEL.glow, 0)]);
+  ctx.fillRect(-450, 0, 900, 520);
+  ctx.restore();
+  ctx.fillStyle = withAlpha(STEEL.lamp, 0.5);
+  ctx.fillRect(v.left, FLOOR_Y - 1, v.width, 1.5);
+}
+
+// The glass tube of a pod inside its box: under the cap, over the base.
+export const tubeOf = (r, { cap, base }) => ({ x: r.x + 5, y: r.y + cap, width: r.width - 10, height: r.height - cap - base });
+
+function tubePath(ctx, t) {
+  const top = Math.min(t.width / 2, t.height * 0.34);
+  ctx.beginPath();
+  ctx.roundRect(t.x, t.y, t.width, t.height, [top, top, 4, 4]);
+}
+
+// The tube as a clip for what happens inside a pod.
+export function insidePod(ctx, r, parts, paint) {
+  ctx.save();
+  tubePath(ctx, tubeOf(r, parts));
+  ctx.clip();
+  paint();
+  ctx.restore();
+}
+
+// Behind the hero: the light on the floor, the lit tube, the cap with its lamp. light: 0..1; beam: the light from the
+// roof on the pod in front, 0..1.
+export function drawPod(ctx, r, parts, { color, light, beam = 0 }) {
+  const t = tubeOf(r, parts);
+  const cx = r.x + r.width / 2;
+  const foot = r.y + r.height;
+  if (beam > 0.02) {
+    poly(ctx, [[cx - 34, 0], [cx + 34, 0], [cx + r.width * 0.78, foot], [cx - r.width * 0.78, foot]], vertical(ctx, 0, foot, [withAlpha(STEEL.lamp, 0.3 * beam), withAlpha(color, 0.2 * beam), withAlpha(color, 0)]));
+  }
+  ctx.save();
+  ctx.translate(cx, foot);
+  ctx.scale(1, 0.2);
+  ctx.fillStyle = radial(ctx, 0, 0, r.width * 0.95, [withAlpha(color, 0.75 * light + 0.12), withAlpha(color, 0)]);
+  ctx.fillRect(-r.width, -r.width, r.width * 2, r.width * 2);
+  ctx.restore();
+
+  tubePath(ctx, t);
+  ctx.fillStyle = STEEL.dark;
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.globalAlpha = 0.28 + 0.72 * light;
+  ctx.fillStyle = vertical(ctx, t.y, t.y + t.height, [withAlpha(color, 0.55), withAlpha(color, 0.9), color]);
+  ctx.fillRect(t.x, t.y, t.width, t.height);
+  ctx.fillStyle = radial(ctx, cx, t.y + 2, t.height * 0.95, [withAlpha(STEEL.lamp, 0.85), withAlpha(STEEL.lamp, 0.2), withAlpha(STEEL.lamp, 0)]);
+  ctx.fillRect(t.x, t.y, t.width, t.height);
+  ctx.globalAlpha = 1;
+  // the round floor of the pod
+  ctx.beginPath();
+  ctx.ellipse(cx, t.y + t.height, t.width * 0.62, t.width * 0.13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = withAlpha(STEEL.dark, 0.45);
+  ctx.fill();
+  ctx.restore();
+}
+
+// In front of the hero: the glass (shut: 1, slid away: 0), the metal around it, and the base that carries the name.
+export function drawGlass(ctx, r, parts, { color, light, shut, chosen = null }) {
+  const t = tubeOf(r, parts);
+  const cx = r.x + r.width / 2;
+  ctx.save();
+  tubePath(ctx, t);
+  ctx.clip();
+  if (shut > 0.01) {
+    // Two doors that slide to the sides
+    const half = (t.width / 2) * shut;
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? t.x : t.x + t.width - half;
+      ctx.fillStyle = withAlpha(STEEL.lamp, 0.1);
+      ctx.fillRect(x, t.y, half, t.height);
+    }
+    ctx.globalAlpha = shut;
+    const s = t.width;
+    poly(ctx, [[t.x + s * 0.1, t.y + t.height], [t.x + s * 0.42, t.y], [t.x + s * 0.62, t.y], [t.x + s * 0.3, t.y + t.height]], withAlpha(STEEL.lamp, 0.13));
+    poly(ctx, [[t.x + s * 0.38, t.y + t.height], [t.x + s * 0.7, t.y], [t.x + s * 0.76, t.y], [t.x + s * 0.44, t.y + t.height]], withAlpha(STEEL.lamp, 0.13));
+    ctx.fillStyle = withAlpha(STEEL.lamp, 0.35);
+    ctx.fillRect(cx - 0.6, t.y, 1.2, t.height);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  tubePath(ctx, t);
+  ctx.strokeStyle = withAlpha(STEEL.metal[0], 0.55 + 0.35 * light);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // cap
+  const w = r.width * 0.44;
+  ctx.fillStyle = vertical(ctx, r.y - 3, t.y + 4, STEEL.metal);
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, r.y - 1, w, parts.cap + 3, [6, 6, 3, 3]);
+  ctx.fill();
+  ctx.fillStyle = withAlpha(STEEL.lamp, 0.35 + 0.65 * light);
+  ctx.fillRect(cx - w * 0.32, t.y - 1, w * 0.64, 2.4);
+
+  // base
+  const y = t.y + t.height;
+  const h = parts.base;
+  ctx.beginPath();
+  ctx.roundRect(r.x, y, r.width, h, [5, 5, 9, 9]);
+  ctx.fillStyle = vertical(ctx, y, y + h, ["#3b4f6b", "#22324a", "#142033"]);
+  ctx.fill();
+  ctx.strokeStyle = chosen ?? withAlpha(STEEL.metal[0], 0.3);
+  ctx.lineWidth = chosen ? 2 : 1;
+  ctx.stroke();
+  ctx.fillStyle = light > 0.5 ? color : withAlpha(color, 0.5);
+  ctx.fillRect(r.x + 6, y + 1.5, r.width - 12, 2);
+}

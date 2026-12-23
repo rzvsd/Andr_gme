@@ -1002,3 +1002,10 @@ existing test files only.
 - risk: normal
 - proves: A-340..A-344
 - check: brief `harness/design/dot-family.md`; `npm test`, both builds, lint 0; browser runs at 844x390 of every screen and of a match in the dark and in the light; the web page at 1280x800 and 390x844; an old save.
+
+## T-350 Hero hall, superpowers, workshop with upgrades, level map as islands
+- status: done (2026-12-23, `harness/evidence/T-350/report.md`); the merge into `main_2` and the owner's play verdict open
+- depends: T-330, T-340
+- owns: `src/config/powers.js`, `src/config/progress.js`, `src/tower/powerMoves.js`, `src/tower/towerWorld.js`, `src/tower/movement.js`, `src/tower/towerReplay.js`, `src/scenes/TowerScene.js`, `src/scenes/HallScene.js`, `src/scenes/WorkshopScene.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`, `src/ui/hallWorld.js`, `src/ui/workshopWorld.js`, `src/ui/islandWorld.js`, `src/ui/doors.js`, `src/ui/powerShow.js`, `src/ui/powerGlyphs.js`, `src/ui/cardGlyph.js`, `src/ui/uiKit.js`, `src/audio/synthAudio.js`, `src/theme/tokens.js`, `dev/screens.html`, `scripts/design-lint.mjs`, the tests of these files
+- risk: normal
+- check: brief `harness/design/hero-hall.md`; `npm test`, build, lint 0; 25 or more simulated rounds per power; browser runs of every screen at 844x390 and 800x360; a match with each power; an old save; the phone.

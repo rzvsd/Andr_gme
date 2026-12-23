@@ -116,14 +116,25 @@
         privacy: { fixture: mid, scene: "settings", tap: { x: 456, y: 328, width: 180, height: 56 } },
         about: { fixture: mid, scene: "settings", tap: { x: 660, y: 328, width: 180, height: 56 } },
       },
-      locker: {
-        hero: { fixture: mid, scene: "locker" },
-        toys: { fixture: mid, scene: "locker", payload: { tab: "thing" } },
-        palette: { fixture: mid, scene: "locker", payload: { tab: "palette" } },
-        design: { fixture: () => atLevel(26), scene: "locker", payload: { tab: "design" } },
-        first: { fixture: null, scene: "locker" },
-        all: { fixture: allUnlocked, scene: "locker" },
-        locked: { fixture: mid, scene: "locker", payload: { preview: "hoop" } },
+      duel: {
+        mid: { fixture: mid, scene: "duel" },
+        all: { fixture: () => wearing("spire", "gulp"), scene: "duel" },
+      },
+      hall: {
+        start: { fixture: () => atLevel(5), scene: "hall" },
+        first: { fixture: null, scene: "hall" },
+        locked: { fixture: () => atLevel(8), scene: "hall", payload: { hero: "gulp" } },
+        nova: { fixture: () => ({ ...allUnlocked(), upgrades: { nova: { power: 2, charge: 1, speed: 3 } } }), scene: "hall", payload: { hero: "nova" } },
+        all: { fixture: allUnlocked, scene: "hall" },
+      },
+      workshop: {
+        start: { fixture: () => ({ ...atLevel(5), coins: 150 }), scene: "workshop" },
+        first: { fixture: null, scene: "workshop" },
+        upgrades: { fixture: () => ({ ...allUnlocked(), equipped: { ...allUnlocked().equipped, hero: "nova" }, upgrades: { nova: { power: 2, charge: 1, speed: 3 } } }), scene: "workshop" },
+        toys: { fixture: mid, scene: "workshop", payload: { tab: "thing" } },
+        palette: { fixture: mid, scene: "workshop", payload: { tab: "palette" } },
+        design: { fixture: () => atLevel(26), scene: "workshop", payload: { tab: "design" } },
+        locked: { fixture: mid, scene: "workshop", payload: { tab: "palette", preview: "rose" } },
       },
       levels: {
         first: { fixture: null, scene: "levels" },

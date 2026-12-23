@@ -11,7 +11,7 @@ import { ROSTER, kindled } from "../src/hero/roster.js";
 import { glowUpCard, glowUpCardId, glowUpOfCard, glowUpOpen, wearsGlowUp } from "../src/hero/lantern/glowups.js";
 import { COLOURS, DESIGNS, addThing, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed, sizeThing } from "../src/hero/dots/world.js";
 import { THINGS } from "../src/hero/dots/things.js";
-import { LockerScene, buildLockerLayout, itemsOf } from "../src/scenes/LockerScene.js";
+import { WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/WorkshopScene.js";
 import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
 import { POWERS, UPGRADES, gainText, kitOf, stepsOf } from "../src/config/powers.js";
@@ -316,7 +316,7 @@ import { backAction } from "../src/platform/back.js";
 describe("android back", () => {
   it("pauses a match, leaves sub screens for Home, and minimizes on Home", () => {
     expect(backAction("versus")).toBe("pause");
-    expect(backAction("locker")).toBe("menu");
+    for (const place of ["hall", "workshop", "levels", "duel"]) expect(backAction(place)).toBe("menu");
     expect(backAction("game_over")).toBe("menu");
     expect(backAction("menu")).toBe("minimize");
     expect(backAction("book")).toBe("book");
@@ -969,7 +969,7 @@ describe("cards of the Star Book (DDC 7.7)", () => {
   });
 });
 
-// DDC 7.9: the night lights open at 10 wins with one hero, the Locker switch puts it on with a 0.6 s trim moment, and it
+// DDC 7.9: the night lights open at 10 wins with one hero, the switch in the workshop puts it on with a 0.6 s trim moment, and it
 // changes nothing in play.
 describe("night lights (DDC 7.9)", () => {
   let store;
@@ -978,11 +978,11 @@ describe("night lights (DDC 7.9)", () => {
     globalThis.localStorage = { setItem: (k, v) => store.set(String(k), String(v)), getItem: (k) => store.get(String(k)) ?? null };
   });
 
-  // The Locker without a browser: `texts()` draws one frame and returns its texts; `tap` goes through the pointer path.
-  function locker(state = {}, roster = ROSTER) {
+  // The workshop without a browser, on COLOURS: `texts()` draws one frame and returns its texts; `tap` goes through the pointer path.
+  function workshop(state = {}, roster = ROSTER) {
     saveProgress({ ...createProgress(), ...state });
-    const s = new LockerScene(roster);
-    s.onEnter({ viewWidth: 891, viewHeight: 411 });
+    const s = new WorkshopScene(roster);
+    s.onEnter({ viewWidth: 891, viewHeight: 411 }, { payload: { tab: "palette" } });
     const gradient = { addColorStop() {} };
     let out = [];
     const sprite = new Proxy({}, { get: () => () => {} }); // the glow under PLAY is drawn once on its own canvas
@@ -1040,11 +1040,11 @@ describe("night lights (DDC 7.9)", () => {
   });
 
   it("puts the switch, or the three buttons of a toy, on the bottom line beside PLAY with the touch rules", () => {
-    for (const kind of ["hero", "thing", "palette", "design"]) {
-      const b = buildLockerLayout(kind);
+    for (const kind of ["upgrades", "thing", "palette", "design"]) {
+      const b = buildWorkshopLayout(kind);
       expect(b.items.map((it) => it.id)).toEqual(itemsOf(kind));
-      const line = kind === "thing" ? [b.small, b.big, b.off] : [b.glow];
-      const rects = [b.back, b.book, b.play, ...line, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect)];
+      const line = kind === "thing" ? [b.small, b.big, b.off] : kind === "upgrades" ? [] : [b.glow];
+      const rects = [b.back, b.heroes, b.prev, b.next, b.play, ...line, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect)];
       for (const r of rects) {
         expect(r.x + r.width, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.width - SPACE.insetX);
         expect(r.y + r.height, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
@@ -1058,7 +1058,7 @@ describe("night lights (DDC 7.9)", () => {
   });
 
   it("shows the lock and the wins before 10 wins; a tap shows the look and the rule and saves nothing", () => {
-    const { s, texts, tap } = locker({ heroWins: { dot: 9 } });
+    const { s, texts, tap } = workshop({ heroWins: { dot: 9 } });
     expect(texts()).toEqual(expect.arrayContaining(["NIGHT LIGHTS", "9 / 10 WINS"]));
     expect(texts()).not.toContain("OFF");
     tap("glow");
@@ -1067,12 +1067,13 @@ describe("night lights (DDC 7.9)", () => {
     expect(loadProgress().glowUps).toEqual([]);
     tap("glow");
     expect(s.peek).toBe(false);
-    tap("item:clunk");
+    tap("glow");
+    tap("next");
     expect([s.peek, loadProgress().equipped.hero]).toEqual([false, "clunk"]);
   });
 
   it.each([["palette"], ["design"]])("ends the preview of a locked %s on a tap of the locked switch: one look, one rule", (tab) => {
-    const { s, texts, tap } = locker({ heroWins: { dot: 7 } });
+    const { s, texts, tap } = workshop({ heroWins: { dot: 7 } });
     tap(`tab:${tab}`);
     tap(`item:${s.box.items[1].id}`); // the first one after OWN is locked
     expect(texts().some((t) => /^(REACH \d+ STARS|BEAT LEVEL \d+)$/.test(t))).toBe(true);
@@ -1086,7 +1087,7 @@ describe("night lights (DDC 7.9)", () => {
   });
 
   it("switches it on and off at 10 wins, saved, with a trim moment each time", () => {
-    const { s, texts, tap } = locker({ heroWins: { dot: 10 } });
+    const { s, texts, tap } = workshop({ heroWins: { dot: 10 } });
     expect(texts()).toEqual(expect.arrayContaining(["NIGHT LIGHTS", "OFF"]));
     tap("glow");
     expect([loadProgress().glowUps, s.trimTo]).toEqual([["dot"], true]);
@@ -1098,11 +1099,11 @@ describe("night lights (DDC 7.9)", () => {
   });
 
   it("hands the look and the trim to the hero layer with the actor: the trim once, a previewed hero plain", () => {
-    const { s, texts, tap } = locker({ heroWins: { dot: 10 }, glowUps: ["dot"] });
+    const { s, texts, tap } = workshop({ heroWins: { dot: 10 }, glowUps: ["dot"] });
     const entries = [];
     s.renderHeroes = (_game, _rig, list) => entries.push(...list);
     texts();
-    expect(entries.at(-1)).toMatchObject({ slot: "locker-p1", heroId: heroLookId("dot", firstWorld("dot")), glowUp: true, trim: undefined });
+    expect(entries.at(-1)).toMatchObject({ slot: "workshop", heroId: heroLookId("dot", firstWorld("dot")), glowUp: true, trim: undefined });
     tap("glow"); // OFF
     texts();
     expect(entries.at(-1)).toMatchObject({ glowUp: false, trim: false }); // the next frame starts the trim
@@ -1113,25 +1114,22 @@ describe("night lights (DDC 7.9)", () => {
     texts();
     expect(entries.filter((e) => e.trim === true)).toHaveLength(1);
     expect(entries.at(-1)).toMatchObject({ glowUp: true, trim: true });
-    tap("item:zip"); // a hero that is not earned yet: its plain look
+    tap("next"); // another hero has its own switch
     texts();
     expect(entries.at(-1).glowUp).toBe(false);
-    expect(entries.at(-1).heroId.split("~")[0]).toBe("zip");
+    expect(entries.at(-1).heroId.split("~")[0]).toBe("clunk");
   });
 
-  it("hides the switch while another hero is previewed, and on TOYS", () => {
-    const { s, texts, tap } = locker({ heroWins: { dot: 10 } });
-    tap("item:zip"); // not earned yet
-    expect(texts()).not.toContain("NIGHT LIGHTS");
-    expect(s.controls.find((c) => c.id === "glow").disabled).toBe(true);
-    tap("tab:palette");
-    expect(texts()).toContain("NIGHT LIGHTS");
-    tap("tab:thing");
-    expect(texts()).not.toContain("NIGHT LIGHTS");
+  it("shows the switch on COLOURS and DESIGNS only", () => {
+    const { s, texts, tap } = workshop({ heroWins: { dot: 10 } });
+    for (const [tab, shown] of [["upgrades", false], ["palette", true], ["thing", false], ["design", true]]) {
+      tap(`tab:${tab}`);
+      expect([tab, texts().includes("NIGHT LIGHTS"), s.controls.some((c) => c.id === "glow")]).toEqual([tab, shown, shown]);
+    }
   });
 
   it("says NOT SAVED ON THIS PHONE when the phone refuses the switch or a pick", () => {
-    const { texts, tap } = locker({ heroWins: { dot: 10 } });
+    const { texts, tap } = workshop({ heroWins: { dot: 10 } });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     localStorage.setItem = () => {
       throw new Error("full");
@@ -1242,14 +1240,14 @@ describe("the last Star Road step (T-217)", () => {
     expect(itemsOf("palette")).toEqual(Object.keys(COLOURS));
   });
 
-  it("draws every tab of the Locker for a new save and for an old one", () => {
+  it("draws every tab of the workshop for a new save and for an old one", () => {
     for (const state of [createProgress(), normalizeProgress({ ...copy(V1), stars: 250, equipped: { hero: "pudd", hat: "crown" } })]) {
       saveProgress(state);
-      const s = new LockerScene();
+      const s = new WorkshopScene();
       s.onEnter({ viewWidth: 891, viewHeight: 411 });
       const sprite = new Proxy({}, { get: () => () => {} });
       vi.stubGlobal("document", { getElementById: () => null, createElement: () => ({ getContext: () => sprite }) });
-      for (const [tab, name] of [["hero", "GULP"], ["thing", "UFO"], ["palette", "GALAXY"], ["design", "ZIGZAG"]]) {
+      for (const [tab, name] of [["upgrades", "HEARTS"], ["thing", "UFO"], ["palette", "GALAXY"], ["design", "ZIGZAG"]]) {
         s.setTab(tab);
         const out = [];
         const ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, {

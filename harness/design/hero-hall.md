@@ -16,16 +16,20 @@ black shapes with a number. Heroes did not differ in play. Toys and colours exis
 3. **Coins** come from play only: the first win of a level, its flames, champions, duels, the Daily. They are never sold.
    Stars stay a running total for the Star Road. An old save gets the coins of the levels it has beaten.
 4. **Upgrades per hero:** POWER, CHARGE, HEARTS, SPEED. Never shots or reload (the owner's 3 shots, 3 s rule). They count in
-   levels and free duels. The Daily and friend challenges use the plain hero, so everybody plays the same match.
+   levels and free duels. HEARTS gives one heart at most: with two, a full hero won 94 to 100 % against LEGEND. The Daily and friend challenges use the plain hero, so everybody plays the same match.
 5. **Robots use no powers** in this version. Level rules do not change (`LEVEL_RULES` stays 2), so level links stay valid.
 6. **Four places, each with its own light, colours and way to move:**
 
 | Place | Scene | Looks like | Move |
 |---|---|---|---|
-| Home | `MenuScene` | the rooftop at night | three picture doors, PLAY |
+| Home | `MenuScene` | the rooftop at night | three picture doors, FREE DUEL (`DuelScene`), PLAY |
 | Hero hall | `HallScene` | a dark steel hall, lit glass pods, a shining floor | swipe along the pods |
-| Workshop | `LockerScene` | a warm garage with a turntable | tabs: UPGRADES, TOYS, COLOURS, DESIGNS |
+| Workshop | `WorkshopScene` (was `LockerScene`) | a warm garage with a turntable | tabs: UPGRADES, TOYS, COLOURS, DESIGNS |
 | Level map | `LevelsScene` | islands in the sea in daylight, one per 10 levels | swipe between islands |
+
+7. **PLAY on Home is always the next level.** A free duel has its own page with the three maps. After a level the Result
+   has MAP in the place of MENU, and on the map the hero walks on to the next stop.
+8. **A look into a pod changes nothing.** The hall opens at a new hero; a tap on a pod, UPGRADE or PLAY puts it in use.
 
 ## Checks
 - `npm test`, `npm run build`, `npm run lint:design` 0.

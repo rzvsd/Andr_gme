@@ -33,15 +33,18 @@ build is `harness/evidence/T-216/usage-map.md`: 51 modules, each one used.
 ```
 main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   |
-  +-- scenes/MenuScene.js        Home: the player's hero, PLAY, map and rank
+  +-- scenes/MenuScene.js        Home: the player's hero, three picture doors (ui/doors.js), PLAY = the next level
   +-- scenes/TowerScene.js       the match ("versus"): rules, HUD, input, pause
   |     +-- tower/towerWorld.js  arena, fighter state, weapons, bot, replay (WebGL, own canvas)
   |           +-- tower/fighterView.js   one hero rig per fighter (hero/dots)
+  |           +-- tower/powerMoves.js    the superpower of each hero (numbers: config/powers.js)
   |           +-- tower/movement.js, lamps.js, lightPool.js, mapThemes.js, mapArms.js, mapEvents.js, eggs.js,
   |               towerMaps.js, mapMaker.js (maps from a number), levelArms.js, towerData.js, botRanks.js, towerReplay.js
-  +-- scenes/LevelsScene.js      the level ladder: path, one level's panel, PLAY
+  +-- scenes/HallScene.js        the hero hall: eight pods, superpowers, what opens a hero (ui/hallWorld.js, ui/powerShow.js)
+  +-- scenes/WorkshopScene.js    upgrades, toys, colours, designs, the night lights switch (ui/workshopWorld.js)
+  +-- scenes/LevelsScene.js      the level map: one island per ten levels, the ticket of a level (ui/islandWorld.js)
+  +-- scenes/DuelScene.js        the free duel: three maps
   +-- scenes/GameOverScene.js    Result: stars, road, the card moment
-  +-- scenes/LockerScene.js      heroes, toys, colours, designs, the night lights switch
   +-- scenes/LanternBookScene.js every card, on shelves
   |
   +-- hero/dots/*         the Dot family: one file per hero (family/), rig (buildDot.js), motion, paint (one shader per hero),
@@ -51,7 +54,7 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   +-- scenes/versus/versusHeroLayer.js    Three.js heroes on #hero-canvas for the 2D screens
   +-- ui/uiKit.js, ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
   +-- config/levels.js (level n from rules: map, arms, rivals, words), config/challenge.js (links)
-  +-- config/progress.js (save v2), config/settings.js, theme/tokens.js, theme/fonts.js
+  +-- config/powers.js (powers, upgrades, prices), config/progress.js (save v2, coins), config/settings.js, theme/tokens.js, theme/fonts.js
   +-- audio/*, platform/back.js (Android back), platform/share.js
 ```
 
@@ -59,8 +62,11 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
 ```
 MENU --PLAY--> VERSUS (TowerScene) --match end--> GAME_OVER --REMATCH--> VERSUS
   |                 | pause overlay inside the scene       |--card--> BOOK
-  +--LEVELS--> LEVELS --PLAY--> VERSUS                     |--NEXT LEVEL--> VERSUS
-  +--LOCKER--> LOCKER --STAR BOOK--> BOOK                  +--MENU--> MENU
+  +--LEVEL MAP--> LEVELS --PLAY--> VERSUS                  |--NEXT LEVEL--> VERSUS
+  +--HERO HALL--> HALL --STAR BOOK--> BOOK                 |--MAP (after a level)--> LEVELS
+  |                 +--UPGRADE--> WORKSHOP                 +--MENU--> MENU
+  +--WORKSHOP--> WORKSHOP --HEROES--> HALL
+  +--FREE DUEL--> DUEL --PLAY--> VERSUS
 Android Back (platform/back.js): in a match it pauses, on Home it puts the app away, in the book it closes the
 open card or goes back, anywhere else it goes Home.
 ```
@@ -69,7 +75,7 @@ open card or goes back, anywhere else it goes Home.
 - Scene contract: `onEnter`, `onExit`, `update(dt, game)`, `render(ctx, alpha, game)`, `onResize`.
 - The world owns fighter state and rules. `fighterView.js` only draws: the world sets the `ev` bits of a fighter in a
   step and calls `endStep`; the view never writes back. Looks (toys, colours, designs, night lights) never change gameplay
-  numbers; a seeded test in `tests/towerMaps.test.js` compares the states.
+  numbers; superpowers and upgrades do, through `kitOf` in `config/powers.js`. A seeded test in `tests/towerMaps.test.js` compares the states.
 - The save is read by scenes, never in a game tick. TowerScene passes `glowUp` to `createTowerWorld` once.
 - One light set per hero layer preset; the match has a fixed light pool (5 point lights).
 

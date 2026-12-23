@@ -86,7 +86,7 @@ describe("design tokens", () => {
     });
     expect(TYPE).toMatchObject({ d0: 56, d1: 32, d2: 24, t1: 16, t2: 12, min: 11, trackCaps: 0.1 });
     expect(HIT).toMatchObject({ min: 48, gap: 8, primary: 64, secondary: 48, compact: 40 });
-    expect(RADII).toEqual({ panel: 14, control: 12 });
+    expect(RADII).toEqual({ panel: 14, control: 12, tag: 10, bar: 5 });
     expect(MOTION).toMatchObject({ pressMs: 90, releaseMs: 180, revealMs: 300, fadeMs: 150, pressScale: 0.96 });
   });
 

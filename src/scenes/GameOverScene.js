@@ -12,6 +12,8 @@ import { shareText as shareCard } from "../platform/share.js";
 import { challengeLink, challengePage, challengeText, verdict, withDailyLink } from "../config/challenge.js";
 import { KINDS, levelFor } from "../config/levels.js";
 import { flames } from "../ui/levelGlyphs.js";
+import { POWERS } from "../config/powers.js";
+import { powerGlyph } from "../ui/powerGlyphs.js";
 import { Capacitor } from "@capacitor/core";
 import { CARD_COLORS, COLORS, EASE, MOTION, RADII, SPACE, STAR_R, TYPE } from "../theme/tokens.js";
 
@@ -142,7 +144,7 @@ export function nextCardLine(state) {
   if (!best) return null;
   const { card, left } = best;
   let { rule } = card;
-  if (card.target > 1) rule = rule.replace(/\d+/, `${left} MORE`);
+  if (card.target > 1 && !/^BEAT LEVEL/.test(rule)) rule = rule.replace(/\d+/, `${left} MORE`);
   if (left === 1) rule = rule.replace(/\b(DUEL|GOAL|HERO)E?S\b/, "$1");
   if (card.title.split(" ").every((word) => rule.includes(word))) return rule; // "FIND BOTH SECRETS IN TOWER"
   return `${rule}: ${card.id.startsWith("moment.glowup.") ? "NIGHT LIGHTS" : card.title}`; // the rule of the night lights names the hero
@@ -216,7 +218,8 @@ export class GameOverScene extends ScreenBase {
         ? { id: "share", touch: box.primary, kind: "primary", onPress: () => this.share() }
         : { id: "rematch", touch: box.primary, kind: "primary", onPress: (g) => this.rematch(g) },
       ...(box.challenge ? [{ id: "challenge", touch: box.challenge, onPress: () => this.sendChallenge() }] : []),
-      { id: "menu", touch: box.secondary, onPress: (g) => g?.switchScene?.("menu") },
+      // After a level this button goes to the level map, where the hero walks on.
+      { id: "menu", touch: box.secondary, onPress: (g) => (this.ladder && g?.switchScene?.("levels")) || g?.switchScene?.("menu") },
       ...(box.card ? [{ id: "card", rect: box.card, get disabled() { return scene.cardMs >= scene.times.end && !scene.hasBook(); }, onPress: (g) => this.pressCard(g) }] : []),
       ...(box.play ? [{ id: "play", touch: box.play, get disabled() { return early() || !isUnlocked(scene.progress, "hero", scene.guest); }, onPress: () => this.playGuest() }] : []),
       ...box.faces.map((r, i) => ({ id: `face:${i}`, rect: r, get disabled() { return early(); }, onPress: (g) => this.pressFace(g, i + 1) })),
@@ -391,7 +394,14 @@ export class GameOverScene extends ScreenBase {
       this.drawStars(ctx, box.stars, s);
       if (box.road) this.drawRoad(ctx, box.road, s);
       else this.drawRoadLine(ctx, box.roadLine, s);
-      let line = this.notSaved ? "NOT SAVED ON THIS PHONE" : this.nextLine;
+      const power = this.guest && !this.notSaved ? POWERS[this.guest] : null; // what the new hero can do
+      let line = this.notSaved ? "NOT SAVED ON THIS PHONE" : power ? null : this.nextLine;
+      if (power) {
+        this.kitLine(ctx, [
+          { glyph: (g, x, y, r, color) => powerGlyph(g, this.guest, x, y, r * 1.5, color), r: 6 },
+          { text: "NEW POWER:" }, { text: power.name, color: COLORS.accent },
+        ], box.nextLine.x, box.nextLine.y);
+      }
       // Too long for the column on a small phone: the rule stands alone, without the name of its card.
       if (line && this.measureLabel(ctx, line) > box.stars.width) line = line.split(": ")[0];
       if (line) this.kitLabel(ctx, line, box.nextLine.x, box.nextLine.y, { color: this.notSaved ? COLORS.text : COLORS.muted });
@@ -412,7 +422,7 @@ export class GameOverScene extends ScreenBase {
       this.primary(ctx, c("rematch"), "REMATCH", { sub: `${moved ? "NEXT: " : ""}${vs}` });
     }
     if (box.challenge) this.secondary(ctx, c("challenge"), "CHALLENGE", { sub: "A FRIEND" });
-    this.secondary(ctx, c("menu"), "MENU");
+    this.secondary(ctx, c("menu"), this.ladder ? "MAP" : "MENU");
     const shown = clamp01((this.cardMs - this.times.shown) / MOTION.fadeMs);
     if (box.play && shown > 0 && isUnlocked(this.progress, "hero", this.guest)) {
       const on = this.progress.equipped.hero === this.guest;
@@ -515,6 +525,8 @@ export class GameOverScene extends ScreenBase {
     glass(ctx, r, { stroke: COLORS.line, radius: RADII.panel });
     const x = r.x + ROWS.inset;
     this.kitLabel(ctx, "STARS", x, r.y + ROWS.head, { color: COLORS.muted, owner: r });
+    const coins = this.kept && s.coins ? s.coins.to - s.coins.from : 0;
+    if (coins) this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${coins}` }], r.x + r.width - ROWS.inset, r.y + ROWS.head, { align: "right", owner: r });
     const grows = this.kept && s.grows > 0; // the toys on the planet can grow one more step (hero/dots/world.js)
     const rows = [...starRows(s.breakdown, STAR_ROWS_MAX - (grows ? 1 : 0)), ...(grows ? [{ label: "TOYS CAN GROW", stars: s.grows, plain: true }] : [])];
     const starX = r.x + r.width - ROWS.inset - STAR_R.small; // the star's right edge on the panel's text inset
@@ -590,10 +602,10 @@ export class GameOverScene extends ScreenBase {
       this.kitLabel(ctx, `NEW ${KIND_NAMES[u.kind]}`, cx, card.y + UNLOCK.kind, { color: COLORS.accent, owner: card });
       // Two or more steps in one match: the count of the rest sits on the right of the NEW line (they are all worn
       // on the creature screen); the hint keeps saying where the item on the card is.
-      const more = u.kind === "map" ? "IN HEROES" : "MORE";
+      const more = "MORE";
       if (fresh.length > 1) this.kitLabel(ctx, `+${fresh.length - 1} ${more}`, card.x + card.width - UNLOCK.pad, card.y + UNLOCK.kind, { color: COLORS.muted, align: "right", owner: card });
       this.kitLabel(ctx, itemName(u.kind, u.id), cx, card.y + UNLOCK.name, { size: TYPE.d2, role: "display", owner: card });
-      this.kitLabel(ctx, u.kind === "map" ? "PICK IT ON HOME" : u.kind === "hero" ? "PICK IT IN HEROES" : "PUT IT ON IN HEROES", cx, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
+      this.kitLabel(ctx, u.kind === "map" ? "PLAY IT IN FREE DUEL" : u.kind === "hero" ? "PICK IT IN THE HALL" : "IT IS IN THE WORKSHOP", cx, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
       ctx.restore();
     } else if (road.next) {
       const left = road.next.stars - stars;

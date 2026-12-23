@@ -111,7 +111,7 @@ export function span(k) {
   return (GRID.col + GRID.gutter) * k - GRID.gutter;
 }
 
-export const RADII = Object.freeze({ panel: 14, control: 12 });
+export const RADII = Object.freeze({ panel: 14, control: 12, tag: 10, bar: 5 });
 // Star glyph radii: small (lock chips, Result rows, Home TODAY and road lines) and count (the Star Road count).
 export const STAR_R = Object.freeze({ small: 5, count: 7 });
 
@@ -137,6 +137,9 @@ export const MOTION = Object.freeze({
   slowMs: 400, // road bar step after a match
   holdMs: 2000, // COPIED held in place of SHARE
   risePx: 8, // entrance and dialog rise
+  flashMs: 600, // an upgrade lights up when it is bought
+  walkMs: 1000, // the hero walks to the next stop of the level map
+  cheerMs: 1300, // the hero is glad about an upgrade
 });
 
 // Easing curves for t in 0..1 (clamped).

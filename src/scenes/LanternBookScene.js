@@ -4,7 +4,7 @@ import { ROSTER } from "../hero/roster.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../ui/lanternCard.js";
 import { BACK_RECT, ScreenBase, label, panel, rect } from "../ui/uiKit.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, GRID, HIT, MOTION, TINTS, TYPE, withAlpha } from "../theme/tokens.js";
-import { chevron } from "./LockerScene.js";
+import { chevron } from "./WorkshopScene.js";
 
 // The Star Book (DDC 7.10, where it is the Lantern Book): every card, lit or not, on shelves. HEROES has one shelf per
 // family (kin), MOMENTS one per kind of the other cards. The rows

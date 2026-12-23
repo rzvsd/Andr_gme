@@ -161,6 +161,9 @@ const SIGNS = {
 };
 
 // id: a hero (its superpower) or an upgrade ("power", "charge", "hearts", "speed").
+// The discs behind the signs of the upgrades; POWER takes the colour of the hero.
+export const UPGRADE_COLORS = Object.freeze({ charge: "#1f9bd6", hearts: "#e8455c", speed: "#e08a1e" });
+
 export function powerGlyph(ctx, id, x, y, s, color) {
   ctx.save();
   ctx.translate(x, y);

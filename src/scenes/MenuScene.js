@@ -1,44 +1,57 @@
-﻿import {
-  BOT_RANKS, DAILY_TWISTS, GOALS, STARS, dailyFor, dayKey, equip, isUnlocked, loadProgress, nextLevel, openDay, roadProgress,
-  roadStep, saveProgress, shareText,
+import {
+  BOT_RANKS, DAILY_TWISTS, FREE, GOALS, STARS, dailyFor, dayKey, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText,
 } from "../config/progress.js";
 import { getSettings } from "../config/settings.js";
-import { MAP_IDS } from "../tower/towerMaps.js";
+import { POWERS, UPGRADES, heroLevel, priceOf, stepsOf } from "../config/powers.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { getHeroDef, heroLayer, lookOf } from "./versus/versusHeroLayer.js";
 import { ROSTER } from "../hero/roster.js";
-import { ScreenBase, checkGlyph, glass, rect } from "../ui/uiKit.js";
+import { ScreenBase, checkGlyph, glass, panel, rect } from "../ui/uiKit.js";
 import { StillCache } from "../ui/lanternCard.js";
 import { LEDGE, mapPicture } from "../ui/menuWorld.js";
-import { FIGHTER, itemsOf, rigFor } from "./LockerScene.js";
+import { DOOR_COLORS, doorPictures } from "../ui/doors.js";
+import { POD_COLORS } from "../ui/hallWorld.js";
+import { powerGlyph } from "../ui/powerGlyphs.js";
+import { hallHeroes } from "./HallScene.js";
+import { rigFor } from "./WorkshopScene.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengePage, goalLine, withDailyLink } from "../config/challenge.js";
-import { KINDS, levelFor, playPayload, playsLevel } from "../config/levels.js";
+import { CHAPTER, levelFor, playPayload, playsLevel } from "../config/levels.js";
 import { Capacitor } from "@capacitor/core";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, SPACE, STAR_R, TYPE, colX, span } from "../theme/tokens.js";
 
-// Home, option 2 "Corner PLAY" (harness/DESIGN-DIRECTION.md 5.1). Left: the fighter on its stage (tap: the creature screen).
-// Right: the Star Road line, today's goals, what PLAY starts, then the Daily Duel and PLAY on the bottom line.
-// PLAY starts the next level of the ladder; LEVELS opens the ladder. A tap on a map chip makes PLAY a free duel on that
-// map. One tap on PLAY from a cold start starts a match. Nothing opens by itself, except the card of a friend's challenge
-// when the game was opened from a challenge link (main.js puts it in game.challenge).
+// Home (harness/design/hero-hall.md): the hero in use on its roof at night, and three picture doors to the places of the
+// game: the hero hall, the workshop and the level map. Over the doors the Star Road and the goals of the day; under them
+// the Daily Duel, the free duel and PLAY, which starts the next level. One tap on PLAY from a cold start starts a match.
+// Nothing opens by itself, except the card of a friend's challenge when the game was opened from a challenge link
+// (main.js puts it in game.challenge).
 
 const RIGHT = { x: colX(5), width: span(7) }; // 388..840
 const CHECK_R = 7;
 const TILE_CHECK_R = 8; // the check before the Daily result
-const MAP_CHIP_W = 84;
-const PAD = SPACE.s4; // kit padding inside the plate and the tile
-// Daily tile text rows (centres, from the tile top): title, second line, third line, the lock line.
-const TILE_ROWS = Object.freeze({ title: 28, second: 54, third: 72, lock: 63 });
+const PAD = SPACE.s3; // kit padding inside the plate and the tiles
+const DOORS = Object.freeze([
+  { id: "hall", name: "HERO HALL", },
+  { id: "workshop", name: "WORKSHOP", },
+  { id: "levels", name: "LEVEL MAP", },
+]);
+const DOOR_FOOT = 40; // the words of a door
+// Text rows of the two tiles on the bottom line (centres, from the tile top): title, second line, third line, the lock line.
+const TILE_ROWS = Object.freeze({ title: 24, second: 50, third: 68, lock: 58 });
 
-// Design-box geometry of the Home screen (direction 5.1). Pure, so tests can check the touch and grid rules.
+// Design-box geometry of the Home screen. Pure, so tests can check the touch and grid rules.
 export function buildMenuLayout() {
-  const bottomLine = GRID.bottom - HIT.hero; // 296: Daily and PLAY
-  const chipY = bottomLine - GRID.row - HIT.touch; // 228
-  const mapsX = RIGHT.x + RIGHT.width - MAP_IDS.length * MAP_CHIP_W - (MAP_IDS.length - 1) * HIT.touchGap;
+  const gap = HIT.touchGap;
+  const bottomLine = GRID.bottom - HIT.hero; // 296: Daily, free duel and PLAY
+  const topLine = GRID.bandBottom + gap; // 86
+  const doorY = topLine + HIT.touch + gap; // 152
+  const doorW = (RIGHT.width - gap * 2) / 3; // 144
   const stage = rect(colX(0), GRID.top, span(5), GRID.bottom - GRID.top);
+  const dailyW = 140;
+  const duelW = 116;
+  const roadW = doorW * 2 + gap;
   return {
     wordmark: { x: GRID.left, y: 40 },
     day: { x: GRID.left, y: 66 },
@@ -46,18 +59,18 @@ export function buildMenuLayout() {
       touch: rect(colX(9), GRID.bandTop, span(3), HIT.touch),
       visual: rect(colX(9), GRID.bandTop + (HIT.touch - HIT.min) / 2, span(3), HIT.min),
     },
+    coins: { x: colX(9) - SPACE.s5, y: (GRID.bandTop + GRID.bandBottom) / 2 },
     stage,
-    plate: rect(colX(1), GRID.bottom - HIT.touch, span(3), HIT.touch),
-    fighter: { x: stage.x + stage.width / 2, feetY: FIGHTER.feetY, rig: FIGHTER.rig },
-    info: rect(RIGHT.x, 84, RIGHT.width, 134), // the glass panel of the road and the goals
-    road: { x: RIGHT.x + PAD, y: 104, width: RIGHT.width - PAD * 2 - 48 }, // header line centre; the bar is its rule at y + 12
-    prize: { x: RIGHT.x + RIGHT.width - PAD - 22, y: 110, r: 22 }, // the picture of the next unlock, at the end of the road
-    today: { x: RIGHT.x + PAD, y: 146, width: RIGHT.width - PAD * 2 },
-    goals: { checkX: RIGHT.x + PAD + CHECK_R, labelX: RIGHT.x + PAD + 22, rightX: RIGHT.x + RIGHT.width - PAD, ys: [166, 184, 202] },
-    levels: rect(RIGHT.x, chipY, mapsX - HIT.touchGap - RIGHT.x, HIT.touch),
-    maps: MAP_IDS.map((id, i) => ({ id, rect: rect(mapsX + i * (MAP_CHIP_W + HIT.touchGap), chipY, MAP_CHIP_W, HIT.touch) })),
-    daily: rect(colX(5), bottomLine, span(3), HIT.hero),
-    play: rect(colX(8), bottomLine, span(4), HIT.hero),
+    plate: rect(colX(1) - 14, GRID.bottom - HIT.touch, span(3) + 28, HIT.touch),
+    fighter: { x: 188, feetY: LEDGE.y, rig: 180 },
+    roadBox: rect(RIGHT.x, topLine, roadW, HIT.touch),
+    road: { x: RIGHT.x + PAD, y: topLine + 20, width: roadW - PAD * 2 - 46 }, // header line centre; the bar is its rule at y + 12
+    prize: { x: RIGHT.x + roadW - PAD - 18, y: topLine + HIT.touch / 2, r: 20 }, // the picture of the next unlock, at the end of the road
+    today: rect(RIGHT.x + roadW + gap, topLine, doorW, HIT.touch),
+    doors: DOORS.map(({ id }, i) => ({ id, rect: rect(RIGHT.x + i * (doorW + gap), doorY, doorW, bottomLine - gap - doorY) })),
+    daily: rect(RIGHT.x, bottomLine, dailyW, HIT.hero),
+    duel: rect(RIGHT.x + dailyW + gap, bottomLine, duelW, HIT.hero),
+    play: rect(RIGHT.x + dailyW + duelW + gap * 2, bottomLine, RIGHT.width - dailyW - duelW - gap * 2, HIT.hero),
   };
 }
 
@@ -166,46 +179,62 @@ export class MenuScene extends ScreenBase {
     const p = this.progress;
     this.controls = [
       { id: "settings", touch: box.settings.touch, visual: box.settings.visual, onPress: (g) => g?.switchScene?.("settings") },
-      { id: "stage", touch: box.stage, visual: box.plate, onPress: (g) => g?.switchScene?.("locker") },
-      { id: "levels", kind: "chip", touch: box.levels, onPress: (g) => this.openLevels(g) },
-      ...box.maps.map((m) => ({
-        id: `map:${m.id}`,
-        kind: "chip",
-        touch: m.rect,
-        mapId: m.id,
-        locked: !isUnlocked(p, "map", m.id),
-        onPress: () => this.pickMap(m.id),
-      })),
+      { id: "stage", touch: box.stage, visual: box.plate, onPress: (g) => g?.switchScene?.("hall", { hero: p.equipped.hero }) },
+      { id: "today", touch: box.today, onPress: () => this.openToday() },
+      ...box.doors.map((d) => ({ id: `door:${d.id}`, touch: d.rect, onPress: (g) => g?.switchScene?.(d.id) })),
+      { id: "duel", touch: box.duel, onPress: (g) => g?.switchScene?.("duel") },
       { id: "daily", touch: box.daily, locked: p.matches === 0, onPress: (g) => this.pressDaily(g) },
       { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.startMatch(g, false) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
-    this.level = playsLevel(p) ? levelFor(playPayload(p).level) : null; // what PLAY starts; null: a free duel
-    // The look changes only with the progress, which is reloaded here (the map pick does not touch it).
+    this.level = playsLevel(this.asLevels(p)) ? levelFor(nextLevel(p)) : null; // what PLAY starts; null: the tutorial again
+    // The look changes only with the progress, which is reloaded here.
+    const { hero } = p.equipped;
     const lookId = lookOf(p);
     const def = getHeroDef(lookId);
-    const heroes = itemsOf("hero");
+    const heroes = hallHeroes();
+    const open = heroes.filter((id) => isUnlocked(p, "hero", id));
+    const isNew = (key) => !(p.seen ?? []).includes(key);
     this.look = {
-      lookId,
-      rig: rigFor(def),
-      name: itemName("hero", p.equipped.hero),
-      owned: `${heroes.filter((id) => isUnlocked(p, "hero", id)).length} / ${heroes.length} HEROES`,
+      lookId, hero,
+      rig: rigFor(def, box.fighter.feetY),
+      name: itemName("hero", hero),
+      power: POWERS[hero].name,
+      level: heroLevel(stepsOf(p, hero)),
       heroColor: def.colors.body,
       tint: def.colors.tint,
-      glowUp: wearsGlowUp(p, p.equipped.hero),
-      dot: this.hasNewInLocker(),
+      glowUp: wearsGlowUp(p, hero),
+    };
+    // The words on the doors, and a mark on a door with something new behind it
+    const steps = stepsOf(p, hero);
+    this.doors = {
+      hall: { sub: `${open.length} / ${heroes.length} HEROES`, news: open.some((id) => !FREE.hero.includes(id) && isNew(itemKey("hero", id))) ? "NEW" : "" },
+      workshop: {
+        sub: "UPGRADES",
+        news: p.unlocked.some((k) => /^(thing|palette|design):/.test(k) && isNew(k)) ? "NEW" : UPGRADES.some((u) => (priceOf(steps, u.id) ?? Infinity) <= p.coins) ? "READY" : "",
+      },
+      levels: { sub: `LEVEL ${nextLevel(p)}`, news: "" },
     };
   }
 
-  pickMap(id) {
-    if (!isUnlocked(this.progress, "map", id)) return;
-    this.progress = saveProgress({ ...equip(loadProgress(), "map", id), playMode: "duel" });
-    this.buildControls();
+  // PLAY on Home is the next level, also after a free duel.
+  asLevels(p) {
+    return { ...p, playMode: "levels" };
   }
 
-  openLevels(game) {
-    this.progress = saveProgress({ ...loadProgress(), playMode: "levels" }); // read again: another tab may have saved
-    game?.switchScene?.("levels");
+  // The goals of the day and the stars they give.
+  openToday() {
+    const p = this.progress;
+    this.openDialog({
+      title: `TODAY · ${STARS.goal} STARS EACH`,
+      lines: p.goals.ids.filter((id) => GOALS[id]).map((id) => {
+        const done = p.goals.done.includes(id);
+        const { label, target } = GOALS[id];
+        return { text: `${done ? "Done" : `${Math.min(target, p.goals.counts[id] ?? 0)} of ${target}`} · ${sentence(label)}`, color: done ? COLORS.accent : COLORS.text };
+      }),
+      buttons: [{ id: "today:close", text: "CLOSE", kind: "primary" }],
+      safeId: "today:close",
+    });
   }
 
   pressDaily(game) {
@@ -244,15 +273,16 @@ export class MenuScene extends ScreenBase {
 
   startMatch(game, daily) {
     if (!game) return;
-    game.switchScene("versus", daily ? { daily } : playPayload(this.progress));
+    if (daily) {
+      game.switchScene("versus", { daily });
+      return;
+    }
+    this.progress = saveProgress(this.asLevels(loadProgress())); // read again: another tab may have saved
+    game.switchScene("versus", playPayload(this.progress));
   }
 
   update(dt) {
     this.tickPress(dt);
-  }
-
-  hasNewInLocker() {
-    return this.progress.unlocked.some((k) => !k.startsWith("map:") && !(this.progress.seen ?? []).includes(k));
   }
 
   render(ctx, _alpha, game) {
@@ -262,24 +292,18 @@ export class MenuScene extends ScreenBase {
     const quiet = calm();
     const c = (id) => this.byId.get(id);
     this.px = this.transform.scale * (Number(game?.dpr) || 1);
-    this.beginScreen(ctx, { map: this.level?.map ?? p.equipped.map, stage: LEDGE, ahead: true });
+    this.beginScreen(ctx, { map: p.equipped.map, stage: LEDGE });
 
     // Top band: the wordmark, the days played, SETTINGS.
     this.kitLabel(ctx, "BLIND DUEL", box.wordmark.x, box.wordmark.y, { size: TYPE.d1, role: "display" });
     if (p.dayCount > 0) this.kitLabel(ctx, `DAY ${p.dayCount}`, box.day.x, box.day.y, { color: COLORS.muted });
     this.iconPill(ctx, c("settings"), "SETTINGS");
+    this.kitLine(ctx, [{ glyph: "coin", r: 9 }, { text: String(p.coins), size: TYPE.t1, role: "display" }], box.coins.x, box.coins.y, { align: "right" });
 
     // Left: the fighter's stage (2D part; the rig is drawn after endBox).
     const look = this.look;
-    this.fighterStage(ctx, c("stage"), {
-      name: look.name,
-      sub: look.owned,
-      plate: box.plate,
-      fighter: box.fighter,
-      heroColor: look.heroColor,
-      tint: look.tint,
-      dot: look.dot,
-    });
+    this.stageLight(ctx, { ...box.fighter, heroColor: look.heroColor, tint: look.tint });
+    this.kitPress(ctx, c("stage"), (r, st) => this.drawPlate(ctx, r, st, look));
 
     // Right: the blocks and both actions enter together (fade and rise; fade only with REDUCE FLASHING).
     ctx.save();
@@ -289,19 +313,15 @@ export class MenuScene extends ScreenBase {
       ctx.globalAlpha = a;
       if (!quiet) ctx.translate(0, MOTION.risePx * (1 - a));
     }
-    glass(ctx, box.info, { stroke: COLORS.line, radius: RADII.panel });
+    glass(ctx, box.roadBox, { stroke: COLORS.line });
     this.drawRoad(ctx, p, now, quiet);
-    this.drawGoals(ctx, p, now, quiet);
-    const next = levelFor(nextLevel(p));
-    this.chip(ctx, c("levels"), "LEVELS", { selected: Boolean(this.level), picture: this.mapCard(next.map, box.levels) });
-    for (const m of box.maps) {
-      const step = roadStep({ kind: "map", id: m.id });
-      this.chip(ctx, c(`map:${m.id}`), itemName("map", m.id), { selected: !this.level && p.equipped.map === m.id, lockAt: step?.stars, picture: this.mapCard(m.id, m.rect) });
-    }
+    this.tile(ctx, c("today"), (r) => this.drawToday(ctx, r, p, now, quiet));
+    for (const d of box.doors) this.kitPress(ctx, c(`door:${d.id}`), (r, st) => this.drawDoor(ctx, r, st, d.id, now));
     this.tile(ctx, c("daily"), (r) => this.drawDaily(ctx, r, p));
+    this.tile(ctx, c("duel"), (r) => this.drawDuel(ctx, r, p));
     // Until the tutorial is done (first duel, or REPLAY TUTORIAL), the next PLAY is the tutorial at ROOKIE.
     const rank = p.tutorialDone ? (BOT_RANKS[p.botRank] ?? BOT_RANKS[0]) : BOT_RANKS[0];
-    const sub = this.level ? `LEVEL ${this.level.n} · ${KINDS[this.level.kind]}` : p.matches < 3 || !p.tutorialDone ? `${rank} · FIRST TO 3` : `VS ${rank}`;
+    const sub = this.level ? `LEVEL ${this.level.n}` : `${rank} · FIRST TO 3`;
     this.primary(ctx, c("play"), "PLAY", { sub, hero: true });
     ctx.restore();
 
@@ -349,9 +369,9 @@ export class MenuScene extends ScreenBase {
       { text: String(shownStars), size: TYPE.t1, role: "display", color: COLORS.text },
     ];
     const right = road.done
-      ? [{ text: "ROAD DONE ·", color: COLORS.muted }, { text: `BEST STREAK ${p.bestStreak}`, color: COLORS.text }]
+      ? [{ text: `BEST STREAK ${p.bestStreak}`, color: COLORS.text }]
       : [{ text: `${KIND_NAMES[road.next.kind]} ${itemName(road.next.kind, road.next.id)}`, color: COLORS.text }, { text: `AT ${road.next.stars}`, color: COLORS.muted }, { glyph: "star", r: STAR_R.small, color: COLORS.muted }];
-    this.block(ctx, road.done ? { ...r, width: this.layoutBox.today.width } : r, { left, right, fraction: road.done ? 1 : roadProgress(barStars).fraction });
+    this.block(ctx, road.done ? { ...r, width: this.layoutBox.roadBox.width - PAD * 2 } : r, { left, right, fraction: road.done ? 1 : roadProgress(barStars).fraction });
     if (!road.done) this.drawPrize(ctx, p, road.next);
   }
 
@@ -361,7 +381,7 @@ export class MenuScene extends ScreenBase {
   }
 
   // The map of the day fills the right side of its tile and runs out under the words.
-  dailyPicture(ctx, r, map, locked) {
+  dailyPicture(ctx, r, map, locked, shift = 40) {
     const image = this.mapCard(map, r);
     if (!image) return;
     ctx.save();
@@ -370,7 +390,7 @@ export class MenuScene extends ScreenBase {
     ctx.clip();
     ctx.save();
     ctx.globalAlpha *= locked ? 0.25 : 0.9;
-    ctx.drawImage(image, r.x + 40, r.y, r.width, r.height);
+    ctx.drawImage(image, r.x + shift, r.y, r.width, r.height);
     ctx.restore();
     ctx.fillStyle = this.cached(`daily:${r.x}`, () => {
       const g = ctx.createLinearGradient(r.x, 0, r.x + r.width, 0);
@@ -407,34 +427,82 @@ export class MenuScene extends ScreenBase {
     ctx.stroke();
   }
 
-  // TODAY block: the reward per goal on the header, then one row per goal (done: check and the whole row muted).
-  drawGoals(ctx, p, now, quiet) {
-    const t = this.layoutBox.today;
-    const g = this.layoutBox.goals;
-    this.block(ctx, t, {
-      left: "TODAY",
-      right: [{ text: `+${STARS.goal}`, color: COLORS.muted }, { glyph: "star", r: STAR_R.small, color: COLORS.muted }],
-      rule: false,
+  // The hero in use: its name, its superpower and how strong it is.
+  drawPlate(ctx, r, st, look) {
+    glass(ctx, r);
+    this.highlight(ctx, r, st.pressed);
+    const [x, y] = [r.x + 30, r.y + r.height / 2];
+    ctx.beginPath();
+    ctx.arc(x, y, 18, 0, Math.PI * 2);
+    ctx.fillStyle = POD_COLORS[look.hero];
+    ctx.fill();
+    ctx.strokeStyle = COLORS.text;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    powerGlyph(ctx, look.hero, x, y, 11.5, COLORS.impact);
+    const o = { kind: "plate", owner: r };
+    this.kitLabel(ctx, look.name, r.x + 58, r.y + 21, { ...o, size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, look.power, r.x + 58, r.y + 42, { ...o, color: COLORS.muted });
+    this.kitLine(ctx, [{ glyph: (c, gx, gy, gr, color) => powerGlyph(c, "power", gx, gy, gr * 1.2, color), r: 5, color: COLORS.coin }, { text: String(look.level) }], r.x + r.width - 14, y, { ...o, align: "right" });
+  }
+
+  // A door: the place behind it as a picture, its name, one line, and a mark when something waits there.
+  drawDoor(ctx, r, st, id, now) {
+    const { name } = DOORS.find((d) => d.id === id);
+    const { sub, news } = this.doors[id];
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
+    ctx.clip();
+    doorPictures[id](ctx, r, {
+      progress: this.progress, stills: this.stills, px: this.px, chapter: Math.floor((nextLevel(this.progress) - 1) / CHAPTER),
+      cached: (key, build) => this.cached(`door:${key}@${this.px}`, build), ms: this.reduceFlashing ? 0 : now,
     });
-    p.goals.ids.slice(0, g.ys.length).forEach((id, i) => {
-      const goal = GOALS[id];
-      if (!goal) return;
-      const y = g.ys[i];
+    ctx.fillStyle = COLORS.scrim;
+    ctx.fillRect(r.x, r.y + r.height - DOOR_FOOT, r.width, DOOR_FOOT);
+    ctx.restore();
+    this.highlight(ctx, r, st.pressed);
+    ctx.beginPath();
+    ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
+    ctx.strokeStyle = DOOR_COLORS[id];
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const o = { kind: "door", owner: r };
+    const y = r.y + r.height - DOOR_FOOT;
+    this.kitLabel(ctx, name, r.x + 11, y + 14, { ...o, role: "display" });
+    this.kitLabel(ctx, sub, r.x + 11, y + 29, { ...o, color: COLORS.muted, role: "body" });
+    if (!news) return;
+    const w = this.measureLabel(ctx, news) + 16;
+    const tag = rect(r.x + r.width - w - 7, r.y + 7, w, 20);
+    panel(ctx, tag, { fill: COLORS.accent, stroke: null, radius: RADII.tag });
+    this.kitLabel(ctx, news, tag.x + w / 2, tag.y + 10.5, { ...o, align: "center", color: COLORS.accentInk });
+  }
+
+  // TODAY: one check for each goal of the day. A tap opens the list.
+  drawToday(ctx, r, p, now, quiet) {
+    const o = { kind: "tile", owner: r };
+    this.kitLabel(ctx, "TODAY", r.x + PAD, r.y + 18, o);
+    this.kitLine(ctx, [{ text: `+${STARS.goal}`, color: COLORS.muted }, { glyph: "star", r: STAR_R.small, color: COLORS.muted }], r.x + r.width - PAD, r.y + 18, { ...o, align: "right" });
+    p.goals.ids.forEach((id, i) => {
       const done = p.goals.done.includes(id);
-      const color = done ? COLORS.muted : COLORS.text;
-      if (done) {
-        // A goal done in the match just played: its check fades in (at once with REDUCE FLASHING).
-        const fresh = this.step && !quiet && !this.step.fromDone.includes(id);
-        ctx.save();
-        if (fresh) ctx.globalAlpha *= EASE.outQuad((now - this.step.atMs) / MOTION.fadeMs);
-        checkGlyph(ctx, g.checkX, y, CHECK_R, COLORS.accent, true);
-        ctx.restore();
-      } else {
-        checkGlyph(ctx, g.checkX, y, CHECK_R, COLORS.accent, false);
-      }
-      this.kitLabel(ctx, goal.label, g.labelX, y, { color });
-      this.kitLabel(ctx, `${Math.min(goal.target, p.goals.counts[id] ?? 0)}/${goal.target}`, g.rightX, y, { color, align: "right" });
+      // A goal done in the match just played: its check fades in (at once with REDUCE FLASHING).
+      const fresh = done && this.step && !quiet && !this.step.fromDone.includes(id);
+      ctx.save();
+      if (fresh) ctx.globalAlpha *= EASE.outQuad((now - this.step.atMs) / MOTION.fadeMs);
+      checkGlyph(ctx, r.x + PAD + 8 + i * 24, r.y + 39, 8, COLORS.accent, done);
+      ctx.restore();
     });
+    const done = p.goals.ids.filter((id) => p.goals.done.includes(id)).length;
+    this.kitLabel(ctx, `${done} / ${p.goals.ids.length}`, r.x + r.width - PAD, r.y + 39, { ...o, align: "right" });
+  }
+
+  // The free duel: a map of the player's choice, chosen on its own page.
+  drawDuel(ctx, r, p) {
+    this.dailyPicture(ctx, r, p.equipped.map, false, 0);
+    const o = { kind: "tile", owner: r };
+    this.kitLabel(ctx, "FREE DUEL", r.x + PAD, r.y + TILE_ROWS.title, o);
+    this.kitLabel(ctx, itemName("map", p.equipped.map), r.x + PAD, r.y + TILE_ROWS.second, o);
+    this.kitLabel(ctx, `VS ${BOT_RANKS[p.botRank] ?? BOT_RANKS[0]}`, r.x + PAD, r.y + TILE_ROWS.third, { ...o, color: COLORS.muted });
   }
 
   // Daily tile content. Locked until the first duel; done: the result and when the next one comes.
@@ -444,7 +512,7 @@ export class MenuScene extends ScreenBase {
     const d = this.daily;
     this.dailyPicture(ctx, r, d.map, p.matches === 0);
     if (p.matches === 0) {
-      this.kitLabel(ctx, "DAILY DUEL", x, r.y + TILE_ROWS.title, { ...o, size: TYPE.t1, color: COLORS.muted });
+      this.kitLabel(ctx, "DAILY DUEL", x, r.y + TILE_ROWS.title, { ...o, color: COLORS.muted });
       this.kitLine(ctx, [{ glyph: "lock" }, { text: "AFTER 1 DUEL" }], x, r.y + TILE_ROWS.lock, { ...o, color: COLORS.muted });
     } else if (p.daily.played) {
       const score = p.daily.score ?? [0, 0];
@@ -456,7 +524,7 @@ export class MenuScene extends ScreenBase {
       this.kitLabel(ctx, `DAILY #${d.number}`, x, r.y + TILE_ROWS.second, { ...o, color: COLORS.muted });
       this.kitLabel(ctx, "NEW TOMORROW", x, r.y + TILE_ROWS.third, { ...o, color: COLORS.muted });
     } else {
-      this.kitLabel(ctx, "DAILY DUEL", x, r.y + TILE_ROWS.title, { ...o, size: TYPE.t1 });
+      this.kitLabel(ctx, "DAILY DUEL", x, r.y + TILE_ROWS.title, o);
       this.kitLabel(ctx, `#${d.number} · ${itemName("map", d.map)}`, x, r.y + TILE_ROWS.second, { ...o, color: COLORS.muted });
       this.kitLabel(ctx, DAILY_TWISTS[d.twist].label, x, r.y + TILE_ROWS.third, { ...o, color: COLORS.muted });
     }
