@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { PlaceCache, WARM_GAP_MS, aheadCount, busy, menusEnd, placeCache, restAhead, wantAhead, warmOne, whenMenusEnd } from "../src/ui/placeCache.js";
+import { PlaceCache, NEXT_GAP_MS, WARM_GAP_MS, aheadCount, busy, menusEnd, placeCache, restAhead, wantAhead, warmOne, whenMenusEnd } from "../src/ui/placeCache.js";
 
 // The pictures of the menu places and the work done ahead while the lobby rests (harness/design/lobby.md 5).
 const picture = (width, height, name = "") => ({ width, height, name });
@@ -61,22 +61,24 @@ describe("the place cache", () => {
 describe("work ahead", () => {
   beforeEach(() => {
     placeCache.clear();
-    placeCache.paintedMs = Number.NEGATIVE_INFINITY;
+    placeCache.paintedMs = placeCache.aheadMs = Number.NEGATIVE_INFINITY;
     wantAhead([]);
   });
 
-  it("does one listed piece a slot, in the order of the list, and none sooner than the gap after a paint", () => {
+  it("does one listed piece a slot, in the order of the list, with a short pause between two", () => {
     const built = [];
     const entry = (key) => ({ key, build: () => { built.push(key); return picture(10, 10); } });
     wantAhead([entry("hall"), entry("sea"), entry("workshop")]);
     expect(aheadCount()).toBe(3);
     expect(warmOne(1000)).toBe(true);
-    expect(warmOne(1000 + WARM_GAP_MS - 1)).toBe(false); // too soon after the last one
-    expect(warmOne(1000 + WARM_GAP_MS)).toBe(true);
-    expect(warmOne(1000 + 2 * WARM_GAP_MS)).toBe(true);
-    expect(warmOne(1000 + 9 * WARM_GAP_MS)).toBe(false); // nothing is left
+    expect(warmOne(1000 + NEXT_GAP_MS - 1)).toBe(false); // too soon after the last one
+    expect(warmOne(1000 + NEXT_GAP_MS)).toBe(true);
+    expect(warmOne(1000 + 2 * NEXT_GAP_MS)).toBe(true);
+    expect(warmOne(1000 + 9 * NEXT_GAP_MS)).toBe(false); // nothing is left
     expect([built, aheadCount(), placeCache.has("hall"), placeCache.has("workshop")]).toEqual([["hall", "sea", "workshop"], 0, true, true]);
     expect(WARM_GAP_MS).toBeGreaterThanOrEqual(500);
+    expect(NEXT_GAP_MS).toBeGreaterThanOrEqual(100); // several frames of rest
+    expect(placeCache.paintedMs).toBe(Number.NEGATIVE_INFINITY); // work ahead is no paint of a scene
   });
 
   it("waits the gap after a scene painted a place itself, and after a scene was entered", () => {
@@ -87,7 +89,7 @@ describe("work ahead", () => {
     expect(warmOne(5000 + WARM_GAP_MS)).toBe(false);
     expect(warmOne(6000 + WARM_GAP_MS)).toBe(true);
     restAhead(100); // an older moment never shortens the pause
-    expect(placeCache.paintedMs).toBe(6000 + WARM_GAP_MS);
+    expect(placeCache.paintedMs).toBe(6000);
   });
 
   it("does not list or paint what the cache already has", () => {
@@ -121,7 +123,7 @@ describe("work ahead", () => {
     expect(warmOne(1000)).toBe(true); // a waits, b had nothing to do, c used the slot
     expect([calls, aheadCount()]).toEqual([["a", "b", "c"], 2]);
     calls.length = 0;
-    expect(warmOne(1000 + WARM_GAP_MS - 1)).toBe(false);
+    expect(warmOne(1000 + NEXT_GAP_MS - 1)).toBe(false);
     expect(calls).toEqual([]); // not even asked inside the gap
     ready = true;
     expect(warmOne(1000 + WARM_GAP_MS)).toBe(true);

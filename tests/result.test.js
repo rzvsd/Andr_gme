@@ -4,12 +4,12 @@ import { createProgress, loadProgress, recordMatch, saveProgress } from "../src/
 import { KINDS, levelFor } from "../src/config/levels.js";
 import { POWERS } from "../src/config/powers.js";
 import { EMPTY_WORLD } from "../src/hero/dots/world.js";
-import { DESIGN_BOX, SPACE } from "../src/theme/tokens.js";
+import { DESIGN_BOX, MOTION, SPACE } from "../src/theme/tokens.js";
 import { CARDS, cardsEarned } from "../src/hero/lantern/cards.js";
 import { heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { cardStills } from "../src/ui/lanternCard.js";
 import { menusEnd } from "../src/ui/placeCache.js";
-import { checkTargets, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
+import { checkTargets, later, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -319,6 +319,10 @@ describe("result card moment", () => {
     vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
     const { run, words, pictures } = openResult({ summary: { cards: ["moment.firstWin", "moment.rank2"] } });
     run(CARD_START_MS + 2000);
+    words();
+    words(); // the picture is there
+    later(MOTION.heroInMs); // and has come up
+    pictures.length = 0;
     const text = words().filter((w) => ["FIRST WIN", "WIN A DUEL"].includes(w.text));
     expect(text.map((w) => w.alpha)).toEqual([1, 1]);
     expect(pictures).toEqual([0.78, 0.78]); // the big card and one small card

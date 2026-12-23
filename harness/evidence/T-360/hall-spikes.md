@@ -4,6 +4,10 @@ Measured 2026-12-23 on this PC (Intel UHD, ANGLE D3D11, 844x390, dpr 2, real tim
 cut off before its report; this file is written from its saved runs (rAF gaps, time inside `game.render`, self time per
 function). Other work used the CPU during most runs, so the function names count more than the wall times.
 
+> Correction, later the same day: the build showed that the stop at the first opening sits on the GPU side (the first draw of the
+> new pictures), not mainly in the shader link named below. Drawing the hall once off-screen while Home rests cut it from
+> 217-333 ms to 17-67 ms (headless desktop browser, not yet measured on a phone).
+
 ## 1. The cause of the big spikes: a shader program is linked inside the frame
 On the first visit of a session the hall makes its stills one per frame. Time of each `heroLayer.snapshot`, in order:
 

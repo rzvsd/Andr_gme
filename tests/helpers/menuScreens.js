@@ -8,7 +8,7 @@ import { bendPoint, createDotMotion } from "../../src/hero/dots/motion.js";
 import { EMPTY_WORLD } from "../../src/hero/dots/world.js";
 import { createRigState } from "../../src/hero/lantern/rigState.js";
 import { RULES, relLumHex } from "../../src/hero/lantern/rules.js";
-import { COLORS, DESIGN_BOX, GRID, HIT, SPACE, colX } from "../../src/theme/tokens.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, SPACE, colX } from "../../src/theme/tokens.js";
 import { cardsEarned } from "../../src/hero/lantern/cards.js";
 import { readFileSync } from "node:fs";
 
@@ -96,12 +96,13 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
   saveProgress({ ...createProgress(), ...state });
   const went = [];
   const travels = [];
+  const pages = []; // the slides to another page of the same scene: { payload, region, spare, dir }
   const sounds = [];
   const clicks = []; // the ui_click of every tap: { source, sound }
   const game = {
     viewWidth: width, viewHeight: height,
     switchScene: (name, p) => { went.push([name, p]); return true; },
-    travel: (name, p, o) => { went.push([name, p]); travels.push({ name, payload: p, ...o }); return true; },
+    travel: (name, p, o) => { if (o?.change) { pages.push({ payload: p, ...o }); o.change(); return true; } went.push([name, p]); travels.push({ name, payload: p, ...o }); return true; },
     eventBus: { emit: (n, e) => { if (n === "ui_click") clicks.push(e); else if (e?.name) sounds.push(e.name); }, on: () => () => {} },
   };
   const gradient = { addColorStop() {} };
@@ -130,7 +131,22 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
     s.handlePointerUp(pointer, game);
     if (s.pending) s.firePending(game);
   };
-  return { s, words, texts, tap, went, travels, sounds, clicks, game, point };
+  return { s, words, texts, tap, went, travels, pages, sounds, clicks, game, point };
+}
+
+// Lets `ms` pass on the clock the scenes read, for good.
+let skewMs = 0;
+const realNow = performance.now.bind(performance);
+export function later(ms) {
+  skewMs += ms;
+  if (performance.now !== skewed) performance.now = skewed;
+}
+const skewed = () => realNow() + skewMs;
+// A page that stands long enough to count as seen (ScreenBase.lookAt); `draw` draws one frame.
+export function stand(draw, ms = MOTION.seenMs) {
+  draw();
+  later(ms);
+  draw();
 }
 
 // Points of the body of a hero in the menu, at the ticks `want` picks; ev: what happens at the first tick. Every fourth

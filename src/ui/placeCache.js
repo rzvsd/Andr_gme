@@ -4,7 +4,8 @@
 // (a canvas), counted as width x height x 4 bytes.
 
 const BUDGET_BYTES = 32 * 1024 * 1024;
-export const WARM_GAP_MS = 700; // nothing is done ahead sooner than this after the last paint
+export const WARM_GAP_MS = 700; // nothing is done ahead sooner than this after a scene was entered or painted itself
+export const NEXT_GAP_MS = 300; // the pause between two pieces of work ahead: a piece can stop the picture for 50 to 150 ms
 const bytesOf = (picture) => Math.max(0, Number(picture?.width) || 0) * Math.max(0, Number(picture?.height) || 0) * 4;
 const clockMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -14,6 +15,7 @@ export class PlaceCache {
     this.map = new Map(); // key -> picture, the last used at the end
     this.bytes = 0;
     this.paintedMs = Number.NEGATIVE_INFINITY; // when the last picture was painted
+    this.aheadMs = Number.NEGATIVE_INFINITY; // when the last piece of work ahead was done
   }
 
   has(key) {
@@ -70,10 +72,11 @@ export function restAhead(now = clockMs()) {
   placeCache.paintedMs = Math.max(placeCache.paintedMs, now);
 }
 
-// Does one listed piece of work when nothing was painted for WARM_GAP_MS. True when it did. A job of Game.idleWork:
+// Does one listed piece of work when no scene painted for WARM_GAP_MS and the last piece is NEXT_GAP_MS old: a player
+// opens a place in the first seconds, and what it needs should be there by then. True when it did. A job of Game.idleWork:
 // the lobby calls it on frames where it is at rest.
 export function warmOne(now = clockMs()) {
-  if (now - placeCache.paintedMs < WARM_GAP_MS) return false;
+  if (now - placeCache.paintedMs < WARM_GAP_MS || now - placeCache.aheadMs < NEXT_GAP_MS) return false;
   for (const [key, entry] of wanted) {
     if (entry.work) {
       const answer = entry.work();
@@ -83,9 +86,11 @@ export function warmOne(now = clockMs()) {
     } else {
       wanted.delete(key);
       if (placeCache.has(key)) continue;
+      const before = placeCache.paintedMs;
       placeCache.take(key, entry.build, now);
+      placeCache.paintedMs = before; // this was no scene
     }
-    placeCache.paintedMs = now; // one piece of work per slot, also when a build gave nothing
+    placeCache.aheadMs = now; // one piece of work per slot, also when a build gave nothing
     return true;
   }
   return false;

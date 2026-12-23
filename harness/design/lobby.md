@@ -69,10 +69,10 @@ The primary key of a page ends at 840,384.
 World edge to edge, no right-half veil. Ledge at y 322 up to x 520; the big light at 392,176, beside the hero.
 | Element | Rect or place | Content | Weight |
 |---|---|---|---|
-| Hero | x 300, feet 322, rig up to 220 (smaller for a tall look, top never above y 24); poke rect 206,96,188,216 | hero in use, empty hands, turned to the player | 5 |
+| Hero | x 300, feet 322, rig up to 264 (smaller for a tall look, top never above y 24); poke rect 176,64,248,248 | hero in use, empty hands, turned to the player | 5 |
 | PLAY | 576,284,264,100 | PLAY 32 px; LEVEL n · UP TO +c | 5 |
 | TODAY card | 576,200,264,72, glass | round window with the Daily's map; DAILY DUEL and its twist, result or lock; three goal lights | 3 |
-| Bubble | 452,100,172,60, glass, tail to the hero | picture of the next thing, two short lines | 3 |
+| Bubble | 452,100,152,60, glass, tail to the hero | picture of the next thing, two short lines | 3 |
 | Rail | 48, 96 + 74 n, 64x64, n 0..3 | painted emblem on a glass disc and a 12 px word: MAP, HEROES, ROAD, BOOK; a dot when something new waits | 2 |
 | Name | touch 196,328,208,56, no box | name 24 px; superpower and level 12 px | 2 |
 | Stars, coins, gear, wordmark | frame rects | no boxes | 1 to 2 |
@@ -84,7 +84,7 @@ Every move is a function of time read in `render` (as the kit does today), start
 scene, and ends at once on any tap; the tap still counts. All times and distances are `MOTION` tokens.
 
 **Cold start, once per app start (about 1 s).** Black; the hero's two eyes open (2D, in its tint) where its face will
-be; the wordmark (56 px) rises under them; one blink; lights on (the world fades in, 300 ms); the hero lands when its
+be; the wordmark (56 px) rises on the roof front (y 356), gone at 790 ms when the hero name comes in; one blink; lights on (the world fades in, 300 ms); the hero lands when its
 rig is built (drop 40 px, the `poke()` squash); the wordmark cross-fades to its 16 px slot; rail discs pop 40 ms
 apart; TODAY card and bubble rise; PLAY last, 0.9 to 1 with a small overshoot, then one shine. PLAY's rect takes
 taps from the first frame. No sound in the brand moment: audio is locked until the first touch.
@@ -111,7 +111,7 @@ over it. Nothing live is ever drawn through a scale. Input belongs to the new sc
 starts the next travel from the picture on screen.
 | Kind | When | What the player sees | ms |
 |---|---|---|---|
-| open | lobby to a section; any control that opens a page | the new place shows through a circle growing from the touched control; its heroes show only inside the circle | 300, decelerating |
+| open | lobby to a section; any control that opens a page | the new place shows through a circle growing from the touched control; its heroes show only inside the circle | 300, outQuad: it moves from the first frame |
 | close | BACK to the parent | the place closes into the control it came from; that control pops; the lobby hero lands when the circle has passed | 250 |
 | slide | between tabs of one section | the old page moves 24 px and fades, the new one stands | 220 |
 | carry | lobby or hall to the hero page and back | the same hero rig hops to its new spot (one shared slot, never destroyed); the 2D picture dissolves | 300 |

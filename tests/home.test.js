@@ -1,18 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MenuScene } from "../src/scenes/MenuScene.js";
-import { BUBBLE, HERO_TOP, RIG_MAX, buildLobbyLayout, dotSpot, idleTurn, lobbyRig, newDot } from "../src/ui/lobbyParts.js";
-import { ROOF, menuWorld } from "../src/ui/menuWorld.js";
+import { HallScene } from "../src/scenes/HallScene.js";
+import { LevelsScene } from "../src/scenes/LevelsScene.js";
+import { BUBBLE, EDGE_TOP, HERO_TOP, RIG_MAX, buildLobbyLayout, dotSpot, idleTurn, lobbyRig, newDot, rewardShow } from "../src/ui/lobbyParts.js";
+import { ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
 import { leaves, marks } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
 import { POWERS } from "../src/config/powers.js";
-import { dayKey, loadProgress, saveProgress } from "../src/config/progress.js";
+import { createProgress, dailyFor, dayKey, loadProgress, recordMatch, roadProgress, saveProgress } from "../src/config/progress.js";
 import { saveSettings } from "../src/config/settings.js";
 import { SECTIONS } from "../src/core/nav.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { SIZES, THINGS } from "../src/hero/dots/things.js";
 import { EMPTY_WORLD, addThing, sizeThing } from "../src/hero/dots/world.js";
 import { BRAND, GRID, HIT, MOTION } from "../src/theme/tokens.js";
-import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
+import { createDotMotion } from "../src/hero/dots/motion.js";
+import { createRigState, EV } from "../src/hero/lantern/rigState.js";
+import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { FULL, area, gap, menuPoints, openScreen, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
@@ -51,6 +55,55 @@ function frame(s) {
   });
   s.render(new Proxy(own, { get: (o, k) => o[k] ?? (PATHS.includes(k) ? () => { out.paths += 1; } : () => {}), set: () => true }), 1, null);
   return out;
+}
+
+// A hero layer without WebGL: the real motion, stepped at 60 Hz as the real layer steps it, at any frame rate. It keeps
+// what each frame showed: the act, the squash, the opacity, the height of the highest toy.
+function fakeLayer() {
+  const shown = [];
+  let last = null;
+  let clock = 0;
+  vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
+  vi.spyOn(heroLayer, "prepare").mockResolvedValue();
+  vi.spyOn(heroLayer, "setLightPreset").mockImplementation(() => {});
+  vi.spyOn(heroLayer, "snapshot").mockReturnValue(null);
+  vi.spyOn(heroLayer, "toy").mockReturnValue(null);
+  vi.spyOn(heroLayer, "clear").mockImplementation(() => heroLayer.actors.clear());
+  vi.spyOn(heroLayer, "safeRender").mockImplementation(({ actors, nowMs, unitPx }) => {
+    clock += last == null ? 1 / 60 : Math.min(0.1, (nowMs - last) / 1000);
+    last = nowMs;
+    const ticks = Math.floor(clock * 60 + 1e-6);
+    clock -= ticks / 60;
+    if (!actors.length) heroLayer.actors.clear();
+    for (const e of actors) {
+      const def = getHeroDef(e.heroId);
+      if (!heroLayer.actors.has(e.slot)) {
+        const motion = createDotMotion(def.member, { menu: true });
+        motion.setWorld(def.world);
+        heroLayer.actors.set(e.slot, { motion, state: createRigState(), place: { visible: true }, won: false });
+      }
+      const a = heroLayer.actors.get(e.slot);
+      for (let i = 0; i < ticks; i += 1) {
+        a.state.ev = e.win && !a.won ? EV.win : 0;
+        a.won = Boolean(e.win);
+        a.motion.step(a.state, 1 / 60);
+      }
+      if (e.poke) a.motion.poke();
+      const { sq, bob, act, lookTo } = a.motion.state;
+      shown.push({ t, act, sq, bob, look: [...lookTo], turn: e.turn, top: e.y - (def.top + (sq - 1) * def.member.top * def.member.size + bob * def.member.size) * unitPx });
+    }
+    return true;
+  });
+  heroLayer.actors.clear();
+  return shown;
+}
+// Frames of a scene for `ms` at `hz`; each(s) after every frame.
+function run(s, ms, hz = 60, each = () => {}) {
+  for (const end = t + ms; t < end;) {
+    t += 1000 / hz;
+    frame(s);
+    each(s);
+  }
 }
 
 // The rail discs that show a dot in a frame.
@@ -100,9 +153,9 @@ describe("lobby layout (harness/design/lobby.md 3)", () => {
     const { s } = openScreen(new MenuScene(), { state: DONE });
     const bubble = () => s.controls.find((c) => c.id === "bubble").touch;
     frame(s);
-    expect(bubble()).toEqual(b.bubble); // two short lines: about 200 wide
+    expect(bubble()).toEqual(b.bubble); // two short lines
     const room = b.bubble.width - BUBBLE.textX - BUBBLE.pad;
-    for (const [letters, least, most] of [[30, b.bubble.width + 30 * 6 - room - 2, GRID.right - b.bubble.x - 1], [80, GRID.right - b.bubble.x, GRID.right - b.bubble.x]]) {
+    for (const [letters, least, most] of [[30, b.bubble.width + 30 * 6 - room - 2, GRID.right - b.bubble.x - 1], [90, GRID.right - b.bubble.x, GRID.right - b.bubble.x]]) {
       s.thing = { ...s.thing, id: `long${letters}`, lines: ["A", "W".repeat(letters)] }; // the test font: 6 px a letter, less the space after the last
       frame(s);
       const { width, ...rest } = bubble();
@@ -248,9 +301,12 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
   it("plays the brand moment once per start: the eyes and the wordmark, then the lobby", () => {
     cold();
     const { s, game } = openScreen(new MenuScene(), { state: DONE });
+    t += 80; // the first frame comes late: the clock starts with it
+    expect(frame(s).texts).toEqual([]);
+    expect(s.brand.elapsed(t)).toBe(0);
     t += BRAND.blinkAtMs;
     expect(frame(s).texts).toEqual(["BLIND DUEL"]); // the dark, the wordmark, no control drawn
-    t = 1000 + MOTION.brandMs + MOTION.shineMs + MOTION.dropMs;
+    t += MOTION.brandMs + MOTION.shineMs + MOTION.dropMs;
     expect(frame(s).texts).toEqual(expect.arrayContaining(REST));
     expect(s.brand).toBeNull();
     s.onExit();
@@ -316,7 +372,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, stars: 10, matches: 3 } });
     s.onExit();
     const p = loadProgress();
-    saveProgress({ ...p, stars: 14, wins: p.wins + 1, matches: p.matches + 1 });
+    saveProgress({ ...p, stars: 14, wins: p.wins + 1, streak: 1, matches: p.matches + 1 });
     t += 5000;
     s.onEnter(game, { from: "game_over" });
     expect(s.won).toBe(true);
@@ -325,6 +381,109 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     const { texts } = frame(s);
     expect(texts).toContain("14");
     expect(texts).not.toContain("10");
+  });
+
+  // After a match: from one save to the next, on a lobby that was there before the match.
+  function after(before, change, o = {}) {
+    const open = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, ...before } });
+    if (o.calm) { saveSettings({ reduceFlashing: true }); calmOn = true; }
+    open.s.onExit();
+    saveProgress(change(loadProgress()));
+    t += 5000;
+    open.s.onEnter(open.game, { from: "game_over" });
+    return open;
+  }
+
+  it("shows the final counts and lit goals at once on a tap during the count, and the tap counts", () => {
+    const done = (p) => ({ ...p, stars: 39, coins: 90, goals: { ...p.goals, done: [p.goals.ids[0]] } });
+    const { s, tap, went } = after({ stars: 27, coins: 40 }, done);
+    frame(s);
+    t += MOTION.revealMs + 60;
+    expect(frame(s).texts).not.toContain("39");
+    tap("rail:book");
+    const { texts } = frame(s);
+    expect(texts).toEqual(expect.arrayContaining(["39", "90"]));
+    expect([s.step, s.enterAtMs, s.heroFade]).toEqual([null, null, 1]);
+    expect(went).toEqual([["book", undefined]]);
+  });
+
+  it("starts the count with the first drawn frame, however late it comes", () => {
+    const { s } = after({ stars: 10 }, (p) => ({ ...p, stars: 14 }));
+    t += 900;
+    expect(frame(s).texts).toContain("10");
+    expect(s.enterAtMs).toBe(t);
+    expect(s.step.atMs).toBe(t + MOTION.revealMs);
+  });
+
+  it("shows the end state at once after a match with REDUCE FLASHING", () => {
+    const { s } = after({ stars: 27, coins: 240 }, (p) => ({ ...p, stars: 30, coins: 255 }), { calm: true });
+    expect(frame(s).texts).toEqual(expect.arrayContaining(["30", "255"]));
+  });
+
+  it("does not hop after a win that was followed by a lost rematch", () => {
+    const match = (won) => ({ won, playerScore: won ? 3 : 1, botScore: won ? 1 : 3, rounds: won ? [true, false, true, true] : [true, false, false, false], botHero: "clunk" });
+    const play = (...wins) => (p) => wins.reduce((q, won) => recordMatch(q, match(won), dayKey()).state, p);
+    expect(after({}, play(true, false)).s.won).toBe(false);
+    expect(after({}, play(false, true)).s.won).toBe(true);
+    expect(after({}, play(false)).s.won).toBe(false);
+  });
+
+  it("holds a reached gift full, then the next one takes its place, inside the show", () => {
+    const from = { stars: 27, coins: 240 };
+    const to = { stars: 30, coins: 255 };
+    const full = MOTION.slowMs;
+    const at = (ms) => rewardShow(from, to, ms);
+    expect([at(0).stars, at(0).coins, at(0).road.next.id]).toEqual([27, 240, "mill"]);
+    expect([at(full).stars, at(full).coins, at(full).road.next.id, at(full).road.fraction, at(full).next]).toEqual([30, 255, "mill", 1, 0]);
+    expect(at(full + MOTION.bumpMs).ring).toBeCloseTo(MOTION.bumpScale, 5);
+    expect(at(full + MOTION.giftHoldMs).next).toBe(0);
+    expect(at(full + MOTION.giftHoldMs + MOTION.baseMs / 2).next).toBeCloseTo(0.5, 5);
+    const end = at(full + MOTION.giftHoldMs + MOTION.baseMs);
+    expect([end.next, end.ring, end.starBump, end.over]).toEqual([1, 1, 1, true]);
+    // No gift: one bump, and the bar goes on.
+    const plain = rewardShow({ stars: 10, coins: 5 }, { stars: 13, coins: 5 }, full);
+    expect([plain.road.fraction, plain.ring, plain.coinBump]).toEqual([roadProgress(13).fraction, 1, 1]);
+    // The last gift: no step comes after it.
+    expect(rewardShow({ stars: 238, coins: 0 }, { stars: 241, coins: 0 }, full).road.next.id).toBe("ufo");
+  });
+
+  it("never shows the hero with the eyes of the dark still open, and drops it on the wordmark", () => {
+    cold();
+    const shown = fakeLayer();
+    const { s } = openScreen(new MenuScene(), { state: DONE });
+    // The only ellipses with the colour of the hero that the scene itself draws are the eyes in the dark.
+    let eyes = 0;
+    const seen = [];
+    vi.spyOn(menuWorld, "draw").mockImplementation(() => {});
+    for (let i = 0; i < 75; i += 1) {
+      eyes = frame(s).paths; // beginPath and ellipse of the two eyes
+      seen.push([eyes > 0, s.heroFade]);
+      t += 16;
+    }
+    expect(seen.some(([open]) => open)).toBe(true);
+    expect(seen.some(([, fade]) => fade === 1)).toBe(true);
+    // PLAY's shine is a path too; it runs after the hero stands.
+    for (const [open, fade] of seen.slice(0, 48)) expect(open && fade > 0).toBe(false);
+    expect(Math.min(...shown.map((x) => x.top))).toBeGreaterThan(-4); // it does not come from outside the screen
+  });
+
+  it("opens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it", () => {
+    const challenge = { score: [3, 1], botRank: 1, botHero: "clunk", map: "tower", twist: null, level: 0 };
+    for (const [id, want] of [["challenge:later", []], ["challenge:play", ["versus", "fade"]]]) {
+      cold();
+      const { s, game, went, travels, point } = openScreen(new MenuScene(), { state: DONE });
+      s.onExit();
+      cold();
+      game.challenge = challenge;
+      s.onEnter(game, {});
+      expect(game.challenge).toBeNull();
+      expect(frame(s).texts).toEqual(expect.arrayContaining(["A FRIEND'S CHALLENGE", "PLAY", "LATER"]));
+      const r = s.hitList().find((c) => c.id === id).touch;
+      s.handlePointerDown(point(r.x + r.width / 2, r.y + r.height / 2), game);
+      s.handlePointerUp(point(r.x + r.width / 2, r.y + r.height / 2), game);
+      if (s.pending) s.firePending(game);
+      expect(went.length ? [went[0][0], travels[0].kind] : []).toEqual(want);
+    }
   });
 });
 
@@ -363,5 +522,234 @@ describe("lobby at rest", () => {
     const rest = frame(s);
     expect(rest.images.length).toBeGreaterThanOrEqual(20); // the parts are pictures
     expect([rest.gradients, rest.paths]).toEqual([0, 0]);
+  });
+
+  it("counts the rest from the release of a long hold, not from the touch", () => {
+    // On a card, and the finger slides off it: nothing is pressed, so only the hold itself can have moved the clock.
+    const { s, point, game, went } = openScreen(new MenuScene(), { state: DONE });
+    const { x, y } = s.byId.get("today").touch;
+    frame(s);
+    s.handlePointerDown(point(x + 20, y + 20), game);
+    run(s, MOTION.idleTurnMs + 400);
+    s.handlePointerMove(point(300, 20));
+    s.handlePointerUp(point(300, 20), game);
+    expect(went).toEqual([]);
+    frame(s);
+    expect(idleTurn(t - s.restAtMs)).toBeNull();
+    expect(t - s.restAtMs).toBeLessThan(50);
+  });
+
+  it("shows the family on the roofs: eyes for a locked hero, and one window for each beaten level", () => {
+    const { s } = openScreen(new MenuScene(), { state: { ...DONE, levels: "333" } });
+    expect(s.friends).toHaveLength(FAMILY.length - 1);
+    expect(s.friends.map((f) => f.hero)).not.toContain("dot");
+    expect(s.friends.filter((f) => f.open).map((f) => f.hero)).toContain("zip");
+    expect(s.beaten).toBe(3);
+    // Every map has room for all the windows, and a place for each friend, at the three check sizes.
+    for (const [width, height] of [[844, 390], [800, 360], [891, 411]]) {
+      for (const map of ["tower", "warehouse", "spire"]) {
+        const b = openScreen(new MenuScene(), { state: { ...DONE, levels: "3".repeat(70), equipped: { ...createProgress().equipped, map } }, width, height });
+        menuWorld.layers.clear();
+        frame(b.s);
+        const [set] = [...menuWorld.layers.values()];
+        expect([map, set.cells.length, set.lit]).toEqual([map, WINDOWS, WINDOWS]);
+        expect(set.perches.filter(Boolean).length, `${map} ${width}`).toBe(FAMILY.length - 1);
+      }
+    }
+    menuWorld.layers.clear();
+  });
+});
+
+describe("the hero of the lobby acts (a real motion, no WebGL)", () => {
+  const ACTS = ["bounce", "spin", "yawn", "shades", "stomp", "gulp"];
+  const at = (s, point, game, up) => s[up ? "handlePointerUp" : "handlePointerDown"](point(300, 200), game);
+
+  it("gives way within two frames of a touch, stays pressed under the finger, and follows it with its eyes", () => {
+    const shown = fakeLayer();
+    const { s, point, game } = openScreen(new MenuScene(), { state: DONE });
+    run(s, 1000);
+    const rest = shown.at(-1).sq;
+    at(s, point, game);
+    run(s, 34);
+    expect(shown.at(-1).sq).toBeLessThan(rest - 0.05);
+    run(s, 1500);
+    expect(shown.at(-1).sq).toBeLessThan(0.97); // it rests under the finger
+    s.handlePointerMove(point(400, 110));
+    run(s, 34);
+    const right = shown.at(-1).look;
+    s.handlePointerMove(point(190, 290));
+    run(s, 34);
+    const left = shown.at(-1).look;
+    expect(right[0] - left[0]).toBeGreaterThan(0.5);
+    expect(right[1]).toBeGreaterThan(left[1]);
+    at(s, point, game, true);
+    run(s, 1500);
+    expect(shown.at(-1).sq).toBeGreaterThan(0.97);
+  });
+
+  it("plays the quirk of the third poke and of the director at 60, 90 and 120 Hz", () => {
+    for (const hz of [60, 90, 120]) {
+      const shown = fakeLayer();
+      const { s, tap } = openScreen(new MenuScene(), { state: DONE });
+      run(s, 300, hz);
+      for (let i = 0; i < 3; i += 1) { tap("hero"); run(s, 200, hz); }
+      expect(ACTS, `third poke at ${hz} Hz`).toContain(shown.at(-1).act);
+      run(s, 3000, hz);
+      expect(s.quirkNow).toBe(false);
+      const from = shown.length;
+      run(s, MOTION.idleTurnMs * 8, hz);
+      const acts = shown.slice(from).map((x) => x.act);
+      const starts = acts.filter((a, i) => ACTS.includes(a) && acts[i - 1] === "idle").length;
+      expect(starts, `director at ${hz} Hz`).toBeGreaterThanOrEqual(1);
+      expect(starts, `director at ${hz} Hz`).toBeLessThanOrEqual(2); // its own habit is held back
+      vi.restoreAllMocks();
+      vi.spyOn(performance, "now").mockImplementation(() => t);
+    }
+  });
+
+  it("looks clearly at the bubble and at PLAY, with a small turn of its body, and turns back", () => {
+    const shown = fakeLayer();
+    const { s } = openScreen(new MenuScene(), { state: DONE });
+    frame(s);
+    const rest = shown.at(-1).turn;
+    run(s, MOTION.idleTurnMs * 8);
+    const looks = shown.filter((x) => Math.abs(x.turn - rest - MOTION.glanceTurn) < 1e-6).map((x) => x.look.join());
+    expect(new Set(looks).size).toBe(2);
+    for (const look of new Set(looks)) expect(Math.hypot(...look.split(",").map((v, i) => v - [0.16, 0.03][i]))).toBeGreaterThan(0.4);
+    expect(shown.at(-1).turn).toBeCloseTo(rest, 6);
+  });
+
+  it("keeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy", () => {
+    for (const member of FAMILY) {
+      for (const world of [null, fullWorld]) {
+        const shown = fakeLayer();
+        const base = createProgress();
+        const state = { ...DONE, matches: 3, levels: "3".repeat(60), equipped: { ...base.equipped, hero: member.id }, ...(world ? { worlds: { [member.id]: heroLookId("x", world).split("~")[1] } } : {}) };
+        const { s, game, tap } = openScreen(new MenuScene(), { state });
+        expect(s.look.hero).toBe(member.id);
+        s.onExit();
+        saveProgress({ ...loadProgress(), wins: 9, streak: 1 });
+        s.onEnter(game, { from: "game_over" });
+        run(s, 2200);
+        const win = shown.filter((x) => x.act === "win");
+        expect(win.length, member.id).toBeGreaterThan(80);
+        expect(s.won, member.id).toBe(false);
+        for (let i = 0; i < 3; i += 1) { tap("hero"); run(s, 250); }
+        run(s, 2600);
+        const top = Math.min(...shown.map((x) => x.top)) / s.transform.scale;
+        expect(top, `${member.id}${world ? " with toys" : ""}`).toBeGreaterThanOrEqual(EDGE_TOP);
+        vi.restoreAllMocks();
+        vi.spyOn(performance, "now").mockImplementation(() => t);
+      }
+    }
+  });
+
+  it("leaves while a sheet is up and comes back after it", () => {
+    const shown = fakeLayer();
+    const { s } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
+    run(s, 200);
+    s.openToday();
+    const before = shown.length;
+    run(s, 200);
+    expect(shown.length).toBe(before); // no hero over the sheet
+    s.closeDialog();
+    run(s, MOTION.fadeMs + 20);
+    expect(s.heroFade).toBeLessThan(1);
+    run(s, MOTION.fadeMs + 20);
+    expect([s.heroFade, shown.length > before]).toEqual([1, true]);
+  });
+});
+
+describe("lobby sheets, keys and the day", () => {
+  const press = (o, id) => {
+    const r = o.s.hitList().find((c) => c.id === id).touch;
+    const p = o.point(r.x + r.width / 2, r.y + r.height / 2);
+    o.s.handlePointerDown(p, o.game);
+    o.s.handlePointerUp(p, o.game);
+    if (o.s.pending) o.s.firePending(o.game);
+  };
+
+  it("offers the Daily Duel as the one key of the TODAY sheet, and starts it", () => {
+    const o = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
+    o.s.openToday();
+    const kinds = Object.fromEntries(o.s.dlg.buttons.map((b) => [b.id, b.kind]));
+    expect(kinds).toEqual({ "today:close": "secondary", "today:daily": "primary" });
+    press(o, "today:daily");
+    expect(o.went).toEqual([["versus", { daily: true }]]);
+    expect(o.travels[0].kind).toBe("fade"); // the hero is away: no iris
+  });
+
+  it("shows the result of a played Daily Duel with SHARE, and CLOSE is the key of a sheet with nothing to play", () => {
+    const o = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, daily: { day: dayKey(), played: true, won: true, score: [3, 1], rounds: [true, false, true, true] } } });
+    o.s.openToday();
+    expect(Object.fromEntries(o.s.dlg.buttons.map((b) => [b.id, b.kind]))).toEqual({ "today:result": "secondary", "today:close": "primary" });
+    press(o, "today:result");
+    expect(o.texts()).toEqual(expect.arrayContaining([`DAILY #${dailyFor(dayKey()).number}`, "SHARE", "CLOSE"]));
+    const share = vi.spyOn(o.s, "share").mockResolvedValue();
+    press(o, "card:share");
+    expect(share).toHaveBeenCalledTimes(1);
+    expect(o.s.dialogOpen).toBe(true);
+    const fresh = openScreen(new MenuScene(), { state: DONE });
+    fresh.s.openToday();
+    expect(fresh.s.dlg.buttons.map((b) => [b.id, b.kind])).toEqual([["today:close", "primary"]]);
+  });
+
+  it("changes the day over midnight: a new Daily, new goals, no old sheet", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 20, 23, 59));
+      const { s } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
+      const { number } = s.daily;
+      s.openToday();
+      vi.setSystemTime(new Date(2026, 11, 21, 0, 1));
+      document.visibilityState = "visible";
+      s.onVisible();
+      expect(s.daily.number).toBe(number + 1);
+      expect(s.progress.goals.day).toBe(dayKey());
+      expect(s.dialogOpen).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("starts the match with Enter, and with Tab the focused control", () => {
+    const key = (code) => ({ code, preventDefault() {} });
+    const a = openScreen(new MenuScene(), { state: DONE });
+    a.s.onKeyDown(key("Enter"));
+    expect(a.went).toEqual([["versus", { level: 1 }]]);
+    const b = openScreen(new MenuScene(), { state: DONE });
+    b.s.onKeyDown(key("Tab"));
+    b.s.onKeyDown(key("Tab"));
+    expect(b.s.focusId).toBe("today");
+    b.s.onKeyDown(key("Enter"));
+    if (b.s.pending) b.s.firePending(b.game);
+    expect(b.went).toEqual([["road", { tab: "today" }]]);
+  });
+
+  it("leads to every page of the menu in two taps", () => {
+    const reached = new Map([["menu", 0]]);
+    // Every control of a page that leads somewhere, pressed on a page of its own.
+    const from = (make, taps) => {
+      const first = openScreen(make(), { state: { ...DONE, matches: 3 } });
+      frame(first.s);
+      for (const { id } of first.s.controls) {
+        const o = openScreen(make(), { state: { ...DONE, matches: 3 } });
+        frame(o.s);
+        o.s.controls.find((c) => c.id === id)?.onPress?.(o.game);
+        for (const [scene] of o.went) if (!reached.has(scene)) reached.set(scene, taps);
+      }
+    };
+    from(() => new MenuScene(), 1);
+    from(() => new LevelsScene(), 2);
+    from(() => new HallScene(), 2);
+    for (const scene of ["versus", "levels", "duel", "hall", "workshop", "road", "book", "settings"]) expect(reached.get(scene), scene).toBeLessThanOrEqual(2);
+  });
+
+  it("closes a place into the control that leads to it", () => {
+    const { s } = openScreen(new MenuScene(), { state: DONE });
+    const disc = (id) => s.layoutBox.rail.find((r) => r.id === id).visual;
+    expect(["levels", "duel", "hall", "workshop", "road", "book"].map((from) => s.originOf(from))).toEqual(["map", "map", "heroes", "heroes", "road", "book"].map(disc));
+    expect(s.originOf("settings")).toBe(s.layoutBox.gear);
+    expect(s.originOf("versus")).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BOOK_TABS, LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
+import { marks } from "../src/config/marks.js";
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { firstWorld } from "../src/hero/dots/world.js";
 import { ROSTER } from "../src/hero/roster.js";
@@ -9,7 +10,7 @@ import { heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { buildFrame } from "../src/ui/frame.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../src/ui/lanternCard.js";
 import { menusEnd } from "../src/ui/placeCache.js";
-import { FULL, checkTargets, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
+import { FULL, checkTargets, stand, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -375,10 +376,29 @@ describe("the book in the menu tree", () => {
     expect(result.s.sceneName).toBe("book");
   });
 
-  it("remembers the tabs that were shown, for the marks of their cards", () => {
-    const { s, tap } = openBook({ state: MID });
-    expect([...s.shownTabs]).toEqual(["creatures"]);
+  it("remembers the tabs that stood long enough, for the marks of their cards", () => {
+    const { s, tap, frame } = openBook({ state: MID });
+    frame();
     tap("tab:moments");
-    expect([...s.shownTabs]).toEqual(["creatures", "moments"]);
+    expect([...s.looked]).toEqual([]); // HEROES was only passed
+    stand(frame);
+    expect([...s.looked]).toEqual(["moments"]);
+    tap("tab:creatures");
+    stand(frame);
+    expect([...s.looked]).toEqual(["moments", "creatures"]);
+    s.onExit();
+    expect(marks(loadProgress()).tabs.book).toEqual({ creatures: false, moments: false });
+  });
+
+  it("slides the shelves to another tab and keeps the way back to the caller", () => {
+    const back = { scene: "game_over", payload: { won: true } };
+    const { s, tap } = openBook({ state: MID, payload: { tab: "creatures", back } });
+    const pages = [];
+    s.game.travel = (name, payload, o) => { pages.push([name, payload.tab, o.kind, o.dir]); expect(s.tab).not.toBe(payload.tab); o.change(); return true; };
+    tap("tab:moments");
+    tap("tab:creatures");
+    expect(pages).toEqual([["book", "moments", "slide", 1], ["book", "creatures", "slide", -1]]);
+    expect(s.payload.back).toBe(back);
+    expect(s.tab).toBe("creatures");
   });
 });

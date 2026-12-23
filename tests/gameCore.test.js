@@ -810,12 +810,66 @@ describe("travel", () => {
     expect([game.currentSceneName, game.curtain.shown]).toEqual(["versus", false]);
   });
 
-  it("cuts into the match without an iris when REDUCE FLASHING is on", () => {
+  it("cross-fades into the match when REDUCE FLASHING is on, and gives the memory of the copy back", () => {
     const game = startGame();
     game.switchScene("menu");
     saveSettings({ reduceFlashing: true });
     expect(game.travel("versus", undefined, { kind: "iris", origin: RAIL })).toBe(true);
-    expect([game.currentSceneName, game.travelling]).toEqual(["versus", false]);
+    frame(game);
+    expect([game.currentSceneName, game.run?.kind, game.curtain.shown]).toEqual(["versus", "calm", true]);
+    for (let i = 0; i < 20; i += 1) frame(game);
+    expect([game.travelling, game.curtain.shown, game.curtain.canvas.width]).toEqual([false, false, 1]);
+  });
+
+  // The end of a close: the hero of the place lands when the edge passes it, the control it closed into pops.
+  const landing = (events, calmly = false) => {
+    const lobby = { heroSpot: () => ({ x: 640, y: 360 }), heroLands: () => events.push(["lands", clock]), closedInto: (at) => events.push(["pops", clock, at.x]), handlePointerDown: () => true };
+    const game = startGame([], { menu: lobby });
+    game.switchScene("menu");
+    game.travel("hall", undefined, { kind: "open", origin: RAIL });
+    for (let i = 0; i < 40; i += 1) frame(game);
+    expect(events).toEqual([]);
+    if (calmly) saveSettings({ reduceFlashing: true });
+    game.travel("menu", undefined, { kind: "close" });
+    return game;
+  };
+
+  it("lands the hero and pops the control at the end of a close, once each", () => {
+    const events = [];
+    const game = landing(events);
+    for (let i = 0; i < 60; i += 1) frame(game);
+    expect(events.map(([what]) => what)).toEqual(["lands", "pops"]);
+    expect(events[0][1]).toBeLessThan(events[1][1]);
+    expect(events[1][2]).toBe(RAIL.x);
+  });
+
+  it("does neither with REDUCE FLASHING, nor after the player touched the screen on the way", () => {
+    const events = [];
+    const quiet = landing(events, true);
+    for (let i = 0; i < 60; i += 1) frame(quiet);
+    saveSettings({ reduceFlashing: false });
+    const game = landing(events);
+    frame(game);
+    game.handlePointerDown({ clientX: 600, clientY: 300, pointerId: 1, preventDefault() {} });
+    for (let i = 0; i < 60; i += 1) frame(game);
+    expect([game.currentSceneName, events]).toEqual(["menu", []]);
+  });
+
+  it("holds the whole copy over a place that was never drawn until frames come on time, 300 ms at most", () => {
+    const start = (drawn) => {
+      const game = startGame([], { hall: { drawn } });
+      game.switchScene("menu");
+      game.travel("hall", undefined, { kind: "open", origin: RAIL });
+      frame(game);
+      draws.length = 0;
+      return game;
+    };
+    const moves = (game, gaps) => gaps.map((ms) => { frame(game, ms); return radii().length > 0; });
+    const F = 1000 / 60;
+    expect(moves(start(true), [F, F, F])).toEqual([false, true, true]);
+    expect(moves(start(false), [F, F, 200, F, F, F, F])).toEqual([false, false, false, false, false, false, true]);
+    const slow = start(false); // a phone that never comes on time: the move starts all the same
+    expect(moves(slow, [F, 100, 100, 100, 100]).at(-1)).toBe(true);
   });
 
   it("ends a travel when the scene is switched plainly, and gives the memory of the copy back", () => {

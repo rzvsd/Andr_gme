@@ -4,6 +4,7 @@
 // no path. The scene (scenes/MenuScene.js) owns the controls, the save and the hero; nothing here reads the save.
 
 import { SECTIONS } from "../core/nav.js";
+import { roadProgress } from "../config/progress.js";
 import { yawOf } from "../hero/dots/motion.js";
 import { HERO_RIG_HEIGHT_UNITS } from "../scenes/versus/versusHeroLayer.js";
 import { BRAND, COLORS, EASE, LOBBY, MOTION } from "../theme/tokens.js";
@@ -18,10 +19,11 @@ const P = LOBBY.paint;
 
 // ---------- where things stand (design px) ----------
 export const HERO_TOP = 24; // no look of a hero reaches higher
-export const RIG_MAX = 220;
-export const RAIL = Object.freeze({ x: 48, y: 96, pitch: 74, box: 64, r: 23, discY: 24, wordY: 56, dot: 5, picture: 1.14 });
+export const EDGE_TOP = 4; // no hop and no stretch reaches higher
+export const RIG_MAX = 264;
+export const RAIL = Object.freeze({ x: 48, y: 96, pitch: 74, box: 64, r: 26, discY: 25, wordY: 58, dot: 5, picture: 1.22 });
 export const TODAY = Object.freeze({ window: { x: 38, y: 36, r: 25 }, textX: 76, titleY: 25, lineY: 48, light: { right: 24, y: 25, pitch: 15, r: 4.5 } });
-export const BUBBLE = Object.freeze({ picture: { x: 31, y: 30, r: 21 }, textX: 62, pad: 12, firstY: 21, secondY: 40, tail: { from: 26, to: 58, tipX: 4, drop: 16 } });
+export const BUBBLE = Object.freeze({ picture: { x: 31, y: 30, r: 21 }, textX: 62, pad: 14, firstY: 20, secondY: 41, tail: { from: 26, to: 58, tipX: 4, drop: 16 } });
 export const KEY = Object.freeze({ mainY: -11, subY: 21, coin: 7 });
 export const BAR = Object.freeze({ star: 8, coin: 9, ring: 17, gear: 1.5, roadY: 16, roadH: 3 });
 export const NAME = Object.freeze({ nameY: 22, subY: 45, sign: 6, shade: { w: 250, h: 74 } });
@@ -30,6 +32,24 @@ export const NAME = Object.freeze({ nameY: 22, subY: 45, sign: 6, shade: { w: 25
 // toy stays under HERO_TOP.
 export function lobbyRig(def) {
   return Math.min(RIG_MAX, ((ROOF.y - HERO_TOP) * HERO_RIG_HEIGHT_UNITS) / def.top);
+}
+
+// How much of its own jump a hero may show on the roof, so its highest toy stays on the screen. JUMPS: how high the acts
+// of hero/dots/motion.js go, in units of the body. A jump gets HOP_SHARE of the room over the hero and at least
+// MOTION.hopPx; the rest is for the stretch of the body. at: seconds since the act began.
+// It returns { hop: the share of the jump that shows, tall: the most the body may stretch }.
+const HOP_SHARE = 0.7;
+const SPRING_OVER = 3; // px: a spring goes a little past the stretch it may have
+const JUMPS = Object.freeze({ win: 0.62, bounce: 0.24, spin: 0.18 });
+const TWIRL_S = 0.8; // seconds into a win: the second jump is a small bounce
+const roofRoom = (def, rig) => ROOF.y - EDGE_TOP - (def.top * rig) / HERO_RIG_HEIGHT_UNITS; // px over its highest toy
+export const dropOf = (def, rig) => Math.min(MOTION.dropPx, Math.max(MOTION.hopPx, roofRoom(def, rig))); // the cold start: it drops from there
+export function jumpRoom(def, rig, act, at = 0) {
+  const unit = rig / HERO_RIG_HEIGHT_UNITS;
+  const room = roofRoom(def, rig);
+  const jump = (JUMPS[act] ?? 0) * def.member.size * unit;
+  const hop = jump ? Math.min(1, Math.max(MOTION.hopPx, room * HOP_SHARE) / jump) * (act === "win" && at > TWIRL_S ? 0.5 : 1) : 1;
+  return { hop, tall: 1 + Math.max(0, room - jump * hop - SPRING_OVER) / (def.member.top * def.member.size * unit) };
 }
 
 // Design-box geometry of the lobby. Pure, so tests can check the touch rules.
@@ -42,8 +62,8 @@ export function buildLobbyLayout() {
     coins: frame.coins.rect,
     gear: frame.tool.rect,
     hero: { x: ROOF.x, feetY: ROOF.y },
-    poke: rect(206, 96, 188, 216),
-    bubble: rect(424, 100, 204, 60),
+    poke: rect(176, 64, 248, 248),
+    bubble: rect(452, 100, 152, 60),
     today: rect(576, 200, 264, 72),
     play: rect(576, 284, 264, 100),
     name: rect(196, 328, 208, 56),
@@ -133,11 +153,11 @@ function soft(c, px) {
 
 // Dark glass over the painted world: a soft shade under it, light on its upper part, a hairline and a lit upper rim.
 // path(c) traces its outline; h: its height.
-function glassOn(c, px, path, h) {
+function glassOn(c, px, path, h, { fill = COLORS.glass, edge = LOBBY.edge } = {}) {
   c.save();
   soft(c, px);
   path(c);
-  c.fillStyle = COLORS.glass;
+  c.fillStyle = fill;
   c.fill();
   c.restore();
   c.save();
@@ -148,7 +168,7 @@ function glassOn(c, px, path, h) {
   c.restore();
   c.lineWidth = 1;
   path(c);
-  c.strokeStyle = LOBBY.edge;
+  c.strokeStyle = edge;
   c.stroke();
   path(c);
   c.strokeStyle = vertical(c, 0, h * 0.45, [LOBBY.rim, LOBBY.rimOff]);
@@ -303,14 +323,18 @@ function bookPicture(c) {
 
 const PICTURES = Object.freeze({ map: islandPicture, heroes: heroesPicture, road: roadPicture, book: bookPicture });
 
-// A disc of the rail: glass, with its picture on it. The picture may break the edge. body: the colour of the hero in use.
-export function railDisc(cache, px, id, body) {
+// A disc of the rail, and the picture that lies on it (the veil of a press goes between them, so the picture keeps its
+// colours). The picture may break the edge. body: the colour of the hero in use.
+export function railGlass(cache, px) {
+  const d = RAIL.r * 2;
+  return sprite(cache, "disc", px, d, d, 14, (c) => glassOn(c, px, (k) => {
+    k.beginPath();
+    k.arc(RAIL.r, RAIL.r, RAIL.r, 0, TAU);
+  }, d, { fill: LOBBY.disc, edge: LOBBY.discEdge }));
+}
+export function railPicture(cache, px, id, body) {
   const d = RAIL.r * 2;
   return sprite(cache, `disc:${id}:${id === "heroes" ? body : ""}`, px, d, d, 14, (c) => {
-    glassOn(c, px, (k) => {
-      k.beginPath();
-      k.arc(RAIL.r, RAIL.r, RAIL.r, 0, TAU);
-    }, d);
     c.translate(RAIL.r, RAIL.r + 1);
     c.scale(RAIL.picture, RAIL.picture);
     PICTURES[id](c, body);
@@ -545,6 +569,30 @@ export function giftRing(cache, px, next, draw) {
   }));
 }
 
+// ---------- after a match ----------
+// What the bar shows `ms` after the count began. from: { stars, coins } before the match, to: the save. The counts rise
+// over MOTION.slowMs and bump once. A gift that the road reaches stays full for MOTION.giftHoldMs with its ring
+// pulsing, then the next one takes its place over MOTION.baseMs. It returns { stars, coins, starBump, coinBump, road (the
+// step the bar shows: roadProgress), ring (the scale of the ring), next (0..1: the step after it takes over), over }.
+const bump = (ms) => 1 + (MOTION.bumpScale - 1) * Math.sin(Math.PI * Math.min(1, Math.max(0, ms / (MOTION.bumpMs * 2))));
+export function rewardShow(from, to, ms) {
+  const t = Math.min(1, Math.max(0, ms / MOTION.slowMs));
+  const up = (a, b) => (b > a ? Math.round(a + (b - a) * EASE.outQuart(t)) : b);
+  const rested = ms - MOTION.slowMs;
+  const first = roadProgress(from.stars);
+  const gift = first.next && to.stars >= first.next.stars;
+  const part = EASE.inOutCubic(t);
+  const road = !gift ? roadProgress(from.stars < to.stars ? from.stars + (to.stars - from.stars) * part : to.stars)
+    : { ...first, fraction: first.fraction + (1 - first.fraction) * part };
+  const next = gift ? Math.min(1, Math.max(0, (rested - MOTION.giftHoldMs) / MOTION.baseMs)) : 0;
+  return {
+    stars: up(from.stars, to.stars), coins: up(from.coins, to.coins),
+    starBump: to.stars > from.stars ? bump(rested) : 1, coinBump: to.coins > from.coins ? bump(rested) : 1,
+    road, ring: gift ? bump(rested) : 1, next,
+    over: rested >= (gift ? MOTION.giftHoldMs + MOTION.baseMs : MOTION.bumpMs * 2),
+  };
+}
+
 // ---------- the name under the feet ----------
 // A soft dark behind the name, so it reads on any roof.
 export function nameShade(cache, px) {
@@ -589,10 +637,12 @@ export function brandTimeline(rail = SECTIONS.length) {
     word: { atMs: BRAND.wordAtMs, ms: MOTION.baseMs, ease: EASE.outQuart },
     blink: { atMs: BRAND.blinkAtMs, ms: MOTION.blinkMs },
     lights: { atMs: BRAND.lightsAtMs, ms: MOTION.lightsMs, ease: EASE.outQuad },
+    shut: { atMs: BRAND.heroAtMs - MOTION.tapInMs, ms: MOTION.tapInMs }, // the eyes in the dark shut, then the hero comes with its own
     hero: { atMs: BRAND.heroAtMs, ms: MOTION.dropMs },
     slot: { atMs: BRAND.slotAtMs, ms: MOTION.baseMs, ease: EASE.inOutCubic },
+    away: { atMs: BRAND.nameAtMs - MOTION.fadeMs, ms: MOTION.fadeMs, ease: EASE.inCubic }, // the large word goes when the hero lands on it
     bar: { atMs: BRAND.railAtMs, ms: MOTION.baseMs, ease: EASE.outQuad },
-    name: { atMs: BRAND.cardAtMs, ms: MOTION.baseMs, ease: EASE.outQuad },
+    name: { atMs: BRAND.nameAtMs, ms: MOTION.baseMs, ease: EASE.outQuad },
     card: { atMs: BRAND.cardAtMs, ms: MOTION.popMs, ease: EASE.outQuart },
     bubble: { atMs: BRAND.bubbleAtMs, ms: MOTION.popMs, ease: EASE.settle },
     play: { atMs: BRAND.playAtMs, ms: MOTION.popMs, ease: EASE.settle },

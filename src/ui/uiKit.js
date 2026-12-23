@@ -21,7 +21,8 @@
 //   Places (lobby.md 5): a scene names itself (`sceneName`) and changes place with go(game, name, payload, opts) and
 //   goBack(game). The kit knows the control whose action runs (`fired`), so an open grows from it; a scene may give
 //   originOf(from, fromPayload) -> the design rect of its control that leads to `from`, and heroSpot() -> the point in
-//   CSS px a PLAY iris closes on.
+//   CSS px a PLAY iris closes on. When a close ends in a control of the scene, that control pops (closedInto) and the
+//   hero of heroSpot() lands (heroLands). A place whose first drawing is dear can be drawn ahead (rehearse).
 //   Keyboard focus: the kit draws the focused ring and has no key listener of its own. A scene calls moveFocus(+1
 //   or -1) on Tab or the arrows and pressFocused() on Enter or Space; both use the live hit list (dialog first).
 // Kit log (DEV only): window.__kitLog is rebuilt every frame, one entry per kitLabel():
@@ -34,7 +35,8 @@ import {
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
-import { backLabel, backTarget, goTo, travelKind } from "../core/nav.js";
+import { backLabel, backTarget, goTo, sectionOf, tabsOf, travelKind } from "../core/nav.js";
+import { tabRects } from "./frame.js";
 import { originFrom } from "../core/travel.js";
 import { busy, menusEnd, placeCache, restAhead, wantAhead, warmOne } from "./placeCache.js";
 import { press as pressShape, pressOver } from "./motion.js";
@@ -57,6 +59,8 @@ const ROLE = Object.freeze({
 const GLOW_BLUR = 28; // design px
 const FAR_LIGHT = Object.freeze({ x: 730, y: 60 }); // on a screen without a creature the big light stands top right
 const PLACE_PX = 2; // painted px per CSS px of a place, at most
+const POP_PX = 8; // design px a control grows by at most when a place has closed into it
+const DOT = Object.freeze({ r: 4.5, in: 10 }); // the mint dot of something new, and how far inside its corner it sits
 const CACHE_MAX = 64; // entries of a scene's own cache; the oldest goes first
 // What is done ahead while the lobby rests (Game.idleWork), so the first frame of a place is cheap. A scene lists
 // its part when its file loads. rank: the lower goes first.
@@ -70,6 +74,12 @@ export function registerPlace(name, paint, rank = 9) {
 }
 export function registerWarm(list) {
   WARMERS.push(list);
+}
+// - a place to draw once ahead on a canvas nobody sees (ScreenBase.rehearse): the first drawing of some places stops
+//   the picture for 100 to 270 ms, in the graphics process, not in the code.
+const REHEARSALS = new Map(); // scene name -> rank
+export function registerRehearsal(name, rank = 9) {
+  REHEARSALS.set(name, rank);
 }
 // The menus give their stills back when a match starts. One listener per game.
 const watched = new WeakSet();
@@ -149,6 +159,9 @@ export function bar(ctx, r, fraction, color = COLORS.accent) {
 
 // A tappable control: { id, rect, onPress, kind: "primary" | "secondary" | "chip", disabled }
 export class ScreenBase {
+  // False until the first visit is over: Game.travel holds the copy a little longer over a place that was never drawn.
+  drawn = false;
+
   constructor() {
     this.width = 1;
     this.height = 1;
@@ -168,6 +181,9 @@ export class ScreenBase {
     this.payload = undefined; // what the place was opened with
     this.arrival = null; // the travel it arrived by ({ kind, origin, ms }), or null after a plain switch
     this.shakes = new Map(); // control id -> locked-tap start ms
+    this.pops = new Map(); // control id -> ms at which a place closed into it
+    this.looking = null; // { part, atMs }: what the player looks at (lookAt)
+    this.looked = new Set(); // the parts of the page that stood long enough to count as seen
     this.anims = new Map(); // key -> { value, atMs } (toggle pill, chip select)
     this.copied = new Map(); // control id -> ms until COPIED shows
     this.cache = new Map(); // glow sprites and gradients, cleared when the size of the screen changes
@@ -209,6 +225,8 @@ export class ScreenBase {
     this.game = game;
     this.sceneName ??= transition?.to ?? null;
     this.payload = transition?.payload;
+    this.looking = null;
+    this.looked.clear();
     this.arrival = transition?.travel ?? null;
     this.pressed.clear();
     this.pressT.clear();
@@ -228,11 +246,42 @@ export class ScreenBase {
     const dpr = Number(game.dpr) || 1;
     const view = { width: this.width, height: this.height, dpr, scale: this.transform.scale };
     const places = [...PLACE_PAINTS].map(([name, { paint, rank }]) => ({ key: this.placeKey(name, dpr), rank, build: () => this.paintPlace(paint, dpr) }));
-    wantAhead([...places, ...WARMERS.flatMap((list) => list(view) ?? [])].sort((a, b) => a.rank - b.rank));
+    const drawn = [...REHEARSALS].map(([name, rank]) => ({ key: `rehearse:${name}`, rank, work: () => game.scenes?.get?.(name)?.rehearse?.(game) ?? "none" }));
+    wantAhead([...places, ...drawn, ...WARMERS.flatMap((list) => list(view) ?? [])].sort((a, b) => a.rank - b.rank));
     restAhead(nowMs());
   }
 
+  // Draws one frame of this place on a canvas nobody sees, as it would open now (setUp of the scene): the graphics
+  // process then knows its paths and fills, and the first real frame does not stop the picture. Nothing is saved, no
+  // still is made and no rig is drawn. Work ahead (ui/placeCache.js): "done", or "none" when there is nothing to do.
+  rehearse(game) {
+    if (this.rehearsal || this.drawn || this.game) return "none";
+    const [width, height, dpr] = [game.viewWidth, game.viewHeight, Number(game.dpr) || 1];
+    const stage = { rehearsal: true, travelling: true, viewWidth: width, viewHeight: height, dpr };
+    const canvas = document.createElement("canvas");
+    this.rehearsal = canvas; // once, also when it fails. Kept until the first visit: a canvas that is dropped at once is never painted
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const ctx = canvas.getContext("2d");
+    this.game = stage;
+    try {
+      this.onResize(width, height, stage);
+      this.reduceFlashing = calm();
+      this.map = loadProgress().equipped.map;
+      this.setUp(undefined);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.render(ctx, 1, stage);
+    } finally {
+      this.game = null;
+      this.resetKitState();
+      busy.travel = false;
+    }
+    return "done";
+  }
+
   exitBase() {
+    this.drawn = true;
+    this.rehearsal = null;
     heroLayer.clear();
     heroLayer.setLightPreset("match");
     this.pressed.clear();
@@ -246,6 +295,7 @@ export class ScreenBase {
     this.keyIds.clear();
     this.pending = null;
     this.shakes.clear();
+    this.pops.clear();
     this.anims.clear();
     this.copied.clear();
     this.dlg = null;
@@ -302,9 +352,58 @@ export class ScreenBase {
     return target ? this.go(game, target.scene, target.payload) : false;
   }
 
+  // A close has ended at the point `at` (CSS px): the smallest control under it pops once. Not while a finger is down.
+  closedInto(at) {
+    if (!at || calm() || this.kitPressed.size || this.pending || this.activeDialog()) return;
+    const p = this.toDesign(at);
+    const box = (c) => c.visual ?? c.touch;
+    const size = (c) => box(c).width * box(c).height;
+    const [c] = this.controls.filter((x) => x.touch && !x.disabled && inRect(p, box(x))).sort((a, b) => size(a) - size(b));
+    if (c) this.pops.set(c.id, nowMs());
+  }
+
+  // The edge of a close has passed the hero of this place (heroSpot): the next frame of the scene pokes it, so it
+  // squashes as after a landing.
+  heroLands() {
+    if (!calm()) this.pokeNow = true;
+  }
+
+  // The chest of a hero that stands at x, feetY (design px) with this rig height, in CSS px, for heroSpot().
+  chestAt(def, x, feetY, rig) {
+    const { scale, offsetX, offsetY } = this.transform;
+    const { centre, size } = def.member;
+    return { x: offsetX + x * scale, y: offsetY + (feetY - (centre[1] * size * rig) / HERO_RIG_HEIGHT_UNITS) * scale };
+  }
+
+  // The tabs of the section this place belongs to (core/nav.js, ui/frame.js), as controls: ISLANDS and FREE DUEL of MAP.
+  // The lit tab does nothing. The page under the band slides, the band stands.
+  sectionTabs() {
+    const tabs = tabsOf(sectionOf(this.sceneName));
+    const rects = tabRects(tabs);
+    const here = tabs.findIndex((t) => t.scene === this.sceneName);
+    return tabs.map((t, i) => ({
+      id: `tab:${t.id}`, touch: rects[i], word: t.word, selected: i === here,
+      onPress: (g) => {
+        if (i === here) return;
+        const { scale, offsetY } = this.transform;
+        const y = offsetY + (GRID.bandBottom + SPACE.s1) * scale;
+        this.go(g, t.scene, t.payload, { dir: i > here ? 1 : -1, region: { x: 0, y, width: this.width, height: this.height - y } });
+      },
+    }));
+  }
+
+  // Say in every frame what the player looks at: a tab, or the one page of a place. It has been seen when it stood
+  // for MOTION.seenMs with no travel running (lobby.md 2); then it is in `looked`, for the marks a scene clears.
+  lookAt(part) {
+    const now = nowMs();
+    if (this.game?.travelling || this.looking?.part !== part) this.looking = { part, atMs: now };
+    else if (now - this.looking.atMs >= MOTION.seenMs) this.looked.add(part);
+  }
+
   // Another page of the same place (a tab): `change` shows it. The old page slides away inside `region` (a design
-  // rect; the whole screen without one) to the side `dir`, when the game travels; else it is a cut.
-  goPage(game, payload, change, { region = null, dir = 1 } = {}) {
+  // rect; the whole screen without one) to the side `dir`, when the game travels; else it is a cut. spare: a rect in
+  // the bottom right corner of the region that is the same on both pages and stays.
+  goPage(game, payload, change, { region = null, spare = null, dir = 1 } = {}) {
     const g = game ?? this.game;
     const turn = () => {
       this.payload = payload;
@@ -315,8 +414,8 @@ export class ScreenBase {
       return true;
     }
     const { scale, offsetX, offsetY } = this.transform;
-    const css = region && { x: offsetX + region.x * scale, y: offsetY + region.y * scale, width: region.width * scale, height: region.height * scale };
-    return g.travel(this.sceneName, payload, { kind: "slide", region: css, dir, change: turn }) !== false;
+    const css = (r) => r && { x: offsetX + r.x * scale, y: offsetY + r.y * scale, width: r.width * scale, height: r.height * scale };
+    return g.travel(this.sceneName, payload, { kind: "slide", region: css(region), spare: css(spare), dir, change: turn }) !== false;
   }
 
   toDesign(pointer) {
@@ -625,6 +724,7 @@ export class ScreenBase {
   // the full win once. glowUp and trim: see HeroLayer.render.
   renderHeroes(game, rigHeight, actors) {
     if (!heroLayer.isAvailable()) return false;
+    if (this.game?.rehearsal) return false; // a frame nobody sees must not take the rigs of the lobby
     const { scale, offsetX, offsetY } = this.transform;
     // Game.travel copies the hero canvas only in a frame that drew heroes.
     const g = game ?? this.game;
@@ -795,8 +895,9 @@ export class ScreenBase {
     const shaking = shakeT < 1;
     const dx = shaking && !quiet ? 3 * Math.sin(shakeT * Math.PI * 4) : 0;
     const shape = quiet || c.disabled || c.locked ? 0 : this.pressValue(c.id, now);
-    const sx = key ? 1 : 1 + (MOTION.tapWide - 1) * shape;
-    const sy = key ? 1 : 1 - (1 - MOTION.tapScale) * shape;
+    const pop = quiet || c.disabled ? 1 : this.popScale(c.id, v, now);
+    const sx = pop * (key ? 1 : 1 + (MOTION.tapWide - 1) * shape);
+    const sy = pop * (key ? 1 : 1 - (1 - MOTION.tapScale) * shape);
     const cx = v.x + v.width / 2;
     const cy = v.y + v.height / 2;
     ctx.save();
@@ -815,6 +916,18 @@ export class ScreenBase {
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // The size of a control that a place has closed into: up fast and back to 1 within MOTION.popMs.
+  popScale(id, r, now) {
+    const at = this.pops.get(id);
+    if (at == null) return 1;
+    const t = (now - at) / MOTION.popMs;
+    if (t >= 1) {
+      this.pops.delete(id);
+      return 1;
+    }
+    return 1 + Math.min(MOTION.bumpScale - 1, POP_PX / Math.max(r.width, r.height)) * Math.sin(Math.PI * EASE.outQuad(t));
   }
 
   // The veil of a press, 0..1: full from the touch on, gone MOTION.releaseMs after the release.
@@ -1032,8 +1145,8 @@ export class ScreenBase {
   }
 
   // 5 Chip: rest surface2 + line, label t2 muted; selected accentSoft + 2 px accent, label text (150 ms outQuad);
-  // locked (c.locked): name on top, lock + "AT n" + star below, all muted, rest fill.
-  chip(ctx, c, text, { selected = false, lockAt = null, picture = null } = {}) {
+  // locked (c.locked): name on top, lock + "AT n" + star below, all muted, rest fill. dot: something new lies on it.
+  chip(ctx, c, text, { selected = false, lockAt = null, picture = null, dot = false } = {}) {
     const p = this.changeProgress(`chip:${c.id}`, Boolean(selected), MOTION.fadeMs, EASE.outQuad);
     const on = selected ? p : 1 - p;
     this.kitPress(ctx, c, (r, st) => {
@@ -1055,6 +1168,11 @@ export class ScreenBase {
       }
       const color = c.disabled ? COLORS.dim : on >= 0.5 || picture ? COLORS.text : COLORS.muted;
       this.kitLabel(ctx, text, cx, picture ? r.y + r.height - 13 : r.y + r.height / 2, { color, align: "center", kind: "chip", owner: r });
+      if (!dot) return;
+      ctx.beginPath();
+      ctx.arc(r.x + r.width - DOT.in, r.y + DOT.in, DOT.r, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.accent;
+      ctx.fill();
     });
   }
 
@@ -1175,7 +1293,7 @@ export class ScreenBase {
       rightArrowGlyph(ctx, r.x + r.width - 20, r.y + r.height / 2, COLORS.text);
       if (dot) {
         ctx.beginPath();
-        ctx.arc(r.x + r.width - 10, r.y + 10, 4.5, 0, Math.PI * 2);
+        ctx.arc(r.x + r.width - DOT.in, r.y + DOT.in, DOT.r, 0, Math.PI * 2);
         ctx.fillStyle = COLORS.accent;
         ctx.fill();
       }

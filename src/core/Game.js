@@ -8,7 +8,7 @@ import {
 import { getSettings } from "../config/settings.js";
 import { COLORS, EASE, MOTION, designBoxTransform } from "../theme/tokens.js";
 import { travelKind } from "./nav.js";
-import { Curtain, FRAME_MS, LATE_MS, TRAVEL, calmAt, circleAt, irisAt, originFrom, resolveKind, sameOrigin, slideAt } from "./travel.js";
+import { COLD_FRAMES, COLD_MS, Curtain, FRAME_MS, LATE_MS, TRAVEL, calmAt, circleAt, irisAt, originFrom, passMs, resolveKind, sameOrigin, slideAt } from "./travel.js";
 
 // The fighter canvas (versusHeroLayer.js HERO_CANVAS_ID; not imported here, it pulls in Three.js).
 const HERO_CANVAS_ID = "hero-canvas";
@@ -161,17 +161,18 @@ export class Game {
 
   // To another place without black (lobby.md 5). kind: of core/nav.js travelKind (the default); origin: { x, y, r } in
   // CSS px, where an open grows from and an iris closes on. region and dir: a slide of one rect of the view, to the
-  // left (-1) or the right. change: the same scene shows another page (a tab): it runs in place of the switch.
+  // left (-1) or the right; spare: a rect of it that stays live (Curtain.capture). change: the same scene shows another page (a tab): it runs in place of the switch.
   // lit: the iris closes on a hero that stays lit.
   // The move is queued: the copy is taken at the end of this frame's render, in the task that drew both canvases,
   // then the scene switches. Returns as switchScene does. A fade, a missing curtain and travelMode "off" are the
   // plain switch, at once.
-  travel(name, payload = undefined, { kind, origin, region, dir, change, lit } = {}) {
+  travel(name, payload = undefined, { kind, origin, region, spare, dir, change, lit } = {}) {
     if (!this.scenes.has(name)) return false;
     if (!this.currentScene) return this.switchScene(name, payload);
     const asked = kind ?? travelKind(this.currentSceneName, name, payload, this.currentPayload);
     const calm = Boolean(getSettings().reduceFlashing);
-    const copies = asked === "open" || asked === "close" || asked === "slide" || asked === "carry"; // the curtain is made when first needed
+    // The curtain is made when first needed. An iris copies only as the calm cross-fade into the match.
+    const copies = asked === "open" || asked === "close" || asked === "slide" || asked === "carry" || (asked === "iris" && calm);
     const resolved = this.travelMode === "off" ? "fade" : resolveKind(asked, { calm, curtain: !copies || this.hasCurtain(), to: name, origin });
     if (resolved === "fade") {
       if (!change) return this.switchScene(name, payload);
@@ -185,7 +186,7 @@ export class Game {
       this.iris = { name, payload, origin: at, lit: Boolean(lit), over: false, startMs: null, r: 0 };
       return true;
     }
-    this.queued = { name, payload, kind: resolved, origin, region, dir, change, atMs: clockMs() };
+    this.queued = { name, payload, kind: resolved, origin, region, spare, dir, change, atMs: clockMs() };
     return true;
   }
 
@@ -232,7 +233,7 @@ export class Game {
     const hero = this.travelMode === "full" && this.heroDrawn && this.heroOpacity !== "0" && typeof document !== "undefined" ? document.getElementById?.(HERO_CANVAS_ID) : null;
     let t0 = clockMs();
     try {
-      curtain.capture({ game: this.canvas, hero, heroAlpha: this.heroOpacity === "" ? 1 : Number(this.heroOpacity), keep, region: q.region ?? null, width: this.viewWidth, height: this.viewHeight });
+      curtain.capture({ game: this.canvas, hero, heroAlpha: this.heroOpacity === "" ? 1 : Number(this.heroOpacity), keep, region: q.region ?? null, spare: q.spare ?? null, width: this.viewWidth, height: this.viewHeight });
     } catch (error) {
       // No copy (a lost context, no memory): the place still changes, with the plain fade.
       console.error("[Game] travel copy failed", error);
@@ -264,8 +265,18 @@ export class Game {
     const turned = keep && oldR !== null && sameOrigin(old.origin, info.origin) && old.kind !== info.kind;
     info.ms = TRAVEL[info.kind].ms;
     stats.kind = info.kind;
-    this.run = { kind: info.kind, origin: info.origin, ms: info.ms, dir: q.dir ?? 1, from: turned ? oldR : null, seenMs: null, startMs: null, lastMs: frameMs, heldMs: frameMs, stats };
+    // cold: a place that was never drawn before waits under the copy for frames that come on time. A slide does not:
+    // its copy leaves the band free, and the lit tab would be ahead of its page.
+    const cold = info.kind !== "slide" && this.currentScene?.drawn === false;
+    this.run = { kind: info.kind, origin: info.origin, ms: info.ms, dir: q.dir ?? 1, from: turned ? oldR : null, seenMs: null, startMs: null, lastMs: frameMs, heldMs: frameMs, landMs: this.landingMs(info, turned ? oldR : null), cold: cold ? COLD_FRAMES : 0, touched: false, stats };
     this.travelStats = stats;
+  }
+
+  // Ms after the start of a close at which its edge passes the hero of the place below, which lands then. Null: no
+  // close, or no hero there.
+  landingMs(info, from) {
+    const spot = info.kind === "close" ? this.currentScene?.heroSpot?.() : null;
+    return spot ? passMs("close", info.origin, spot, this.viewWidth, this.viewHeight, from) : null;
   }
 
   // The switch of a travel, or its `change`. A throw here would stop the loop (it runs inside render): it is
@@ -295,8 +306,10 @@ export class Game {
   // One frame of the travel on screen. The first frame of the new scene is drawn under the whole copy, so a slow
   // first frame is hidden and cannot eat the start of the move. The move starts on the second frame, one frame of
   // progress in (the real gap, at most 1/60 s). A later frame that comes late (the first drawing of a place can stop
-  // the picture) moves it by two frames at most: the move waits and never jumps. REDUCE FLASHING switched on on the
-  // way ends it at once.
+  // the picture) moves it by two frames at most: the move waits and never jumps. A place that was never drawn keeps
+  // the whole copy a little longer (run.cold). REDUCE FLASHING switched on on the way ends it at once.
+  // At the end of a close the hero of the place lands (scene.heroLands) and the control it closed into pops
+  // (scene.closedInto), unless the player has touched the screen on the way.
   renderTravel(frameMs, workMs = 0) {
     const run = this.run;
     if (!run) return;
@@ -307,8 +320,15 @@ export class Game {
       stats.firstFrameMs = workMs;
       return;
     }
+    if (run.startMs === null && run.cold > 0 && frameMs - run.seenMs < COLD_MS) {
+      run.cold = frameMs - run.lastMs > LATE_MS ? COLD_FRAMES : run.cold - 1;
+      if (run.cold > 0) {
+        run.lastMs = frameMs;
+        return;
+      }
+    }
     if (run.startMs === null) {
-      run.startMs = frameMs - Math.min(frameMs - run.seenMs, FRAME_MS);
+      run.startMs = frameMs - Math.min(frameMs - run.lastMs, FRAME_MS);
       stats.holdMs = frameMs - run.heldMs;
     } else {
       const gap = frameMs - run.lastMs;
@@ -321,8 +341,13 @@ export class Game {
     run.lastMs = frameMs;
     stats.frames += 1;
     const t = (frameMs - run.startMs) / run.ms;
+    if (run.landMs !== null && frameMs - run.startMs >= run.landMs) {
+      run.landMs = null;
+      if (!run.touched) this.currentScene?.heroLands?.();
+    }
     if (t >= 1 || (run.kind !== "calm" && getSettings().reduceFlashing)) {
       this.endTravel();
+      if (run.kind === "close" && t >= 1 && !run.touched) this.currentScene?.closedInto?.(run.origin);
       return;
     }
     const curtain = this.curtain;
@@ -332,9 +357,12 @@ export class Game {
   }
 
   endTravel() {
-    if (this.run) this.run.stats.done = true;
+    const { run } = this;
+    if (run) run.stats.done = true;
     this.run = null;
-    this.curtain?.hide();
+    // The cross-fade into a match: the match needs the memory of the copy.
+    if (run?.stats.to === "versus") this.curtain?.release();
+    else this.curtain?.hide();
   }
 
   // PLAY into a match: the scene goes on drawing while the dark closes in a circle; then the plain switch, and the
@@ -751,6 +779,7 @@ export class Game {
     if (this.queued || this.iris) {
       return;
     }
+    if (this.run && handlerName === "handlePointerDown") this.run.touched = true;
 
     const rect = this.canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;

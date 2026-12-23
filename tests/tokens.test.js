@@ -243,11 +243,15 @@ describe("hero tints", () => {
 
 // The lobby (harness/design/lobby.md 3, 4): the order of the cold start, the times of the life at rest, the paint.
 describe("lobby tokens", () => {
-  it("orders the cold start: eyes, wordmark, blink, lights, hero, the parts, PLAY last, all inside brandMs", () => {
-    const order = ["eyesAtMs", "wordAtMs", "blinkAtMs", "lightsAtMs", "heroAtMs", "slotAtMs", "railAtMs", "cardAtMs", "bubbleAtMs", "playAtMs"];
+  it("orders the cold start: eyes, wordmark, blink, lights, hero, the parts, PLAY, and the name where the wordmark was", () => {
+    const order = ["eyesAtMs", "wordAtMs", "blinkAtMs", "lightsAtMs", "heroAtMs", "slotAtMs", "railAtMs", "cardAtMs", "bubbleAtMs", "playAtMs", "nameAtMs"];
     expect(Object.keys(BRAND)).toEqual(order);
     for (let i = 1; i < order.length; i += 1) expect(BRAND[order[i]], order[i]).toBeGreaterThan(BRAND[order[i - 1]]);
     expect(BRAND.playAtMs + MOTION.popMs).toBe(MOTION.brandMs);
+    // The name comes when the large wordmark is gone; the hero has landed on it by then.
+    expect(BRAND.slotAtMs + MOTION.baseMs).toBeLessThanOrEqual(BRAND.nameAtMs);
+    expect(BRAND.heroAtMs + MOTION.dropMs).toBeLessThan(BRAND.nameAtMs);
+    expect(BRAND.heroAtMs - MOTION.tapInMs).toBeGreaterThanOrEqual(BRAND.blinkAtMs + MOTION.blinkMs); // blink, then shut
     expect(BRAND.blinkAtMs + MOTION.blinkMs).toBeLessThanOrEqual(BRAND.lightsAtMs); // the blink is over when the lights come
   });
 
@@ -262,11 +266,20 @@ describe("lobby tokens", () => {
     expect(MOTION.idleQuietMs).toBeGreaterThanOrEqual(60000);
   });
 
+  it("squashes a small disc more than a button, and lets the reward show end inside showMs", () => {
+    expect(MOTION.railTall).toBeLessThan(MOTION.tapScale);
+    expect(MOTION.railWide).toBeGreaterThan(MOTION.tapWide);
+    expect(MOTION.revealMs + MOTION.slowMs + MOTION.giftHoldMs + MOTION.baseMs).toBeLessThanOrEqual(MOTION.showMs);
+    expect(MOTION.bumpMs * 2).toBeLessThan(MOTION.giftHoldMs);
+    expect(MOTION.glanceTurn).toBeLessThan(0.2);
+    expect(MOTION.holdSquash).toBeLessThan(0.15);
+  });
+
   it("keeps the radii, the shades and the paint of the lobby as tokens", () => {
     expect(LOBBY.radius.key).toBeGreaterThanOrEqual(RADII.control);
     expect(LOBBY.keyBase).toBeGreaterThan(0);
     for (const [name, hex] of Object.entries({ keyFoot: LOBBY.keyFoot, ...LOBBY.paint })) expect(HEX.test(hex), name).toBe(true);
-    for (const name of ["edge", "rim", "rimOff", "sheen", "sheenOff", "shade", "shadeOff", "gloss", "glossOff", "keyShade", "keyShadeOff", "track"]) {
+    for (const name of ["edge", "rim", "rimOff", "sheen", "sheenOff", "shade", "shadeOff", "gloss", "glossOff", "keyShade", "keyShadeOff", "track", "disc", "discEdge"]) {
       expect(LOBBY[name], name).toMatch(/^rgba\(\d+, \d+, \d+, [\d.]+\)$/);
     }
     for (const name of ["dim", "shine", "aura"]) {

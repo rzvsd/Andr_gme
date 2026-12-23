@@ -179,6 +179,11 @@ export const MOTION = Object.freeze({
   breathScale: 1.04,
   pokeRunMs: 2000, // three pokes inside it play a quirk
   blinkMs: 120, // the eyes in the dark shut and open once
+  railTall: 0.88, // a pressed disc of the rail: small, so it squashes more than a button
+  railWide: 1.05,
+  glanceTurn: 0.1, // radians the hero turns with its eyes
+  holdSquash: 0.07, // how far the hero gives way under a finger that rests on it
+  giftHoldMs: 500, // a gift the road has just reached stays full before the next one comes
 });
 
 // The cold start of the lobby (lobby.md 4): when each part begins, in ms after the first drawn frame. The last part
@@ -194,6 +199,7 @@ export const BRAND = Object.freeze({
   cardAtMs: 680,
   bubbleAtMs: 740,
   playAtMs: 780,
+  nameAtMs: 790, // the name stands where the large wordmark was: when that is gone
 });
 
 // Easing curves for t in 0..1 (clamped).
@@ -328,6 +334,8 @@ export const LOBBY = Object.freeze({
   soft: Object.freeze({ blur: 16, drop: 5 }), // the shade under a glass part, design px
   glow: 26, // the blur of the light under PLAY, design px
   edge: "rgba(255, 255, 255, 0.10)", // the hairline round a glass part
+  disc: "rgba(50, 58, 98, 0.85)", // a disc of the rail: lighter than the night behind it
+  discEdge: "rgba(255, 255, 255, 0.18)", // its rim, all the way round
   rim: "rgba(255, 255, 255, 0.38)", // its upper rim, lit from above
   rimOff: "rgba(255, 255, 255, 0)",
   sheen: "rgba(255, 255, 255, 0.07)", // the light on the upper part of the glass

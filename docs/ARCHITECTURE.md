@@ -33,7 +33,7 @@ build is `harness/evidence/T-216/usage-map.md`: 51 modules, each one used.
 ```
 main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   |
-  +-- scenes/MenuScene.js        Home: the player's hero, three picture doors (ui/doors.js), PLAY = the next level
+  +-- scenes/MenuScene.js        Home, a lobby: the player's hero, a rail of four places, TODAY, PLAY = the next level (ui/lobbyParts.js, ui/menuWorld.js)
   +-- scenes/TowerScene.js       the match ("versus"): rules, HUD, input, pause
   |     +-- tower/towerWorld.js  arena, fighter state, weapons, bot, replay (WebGL, own canvas)
   |           +-- tower/fighterView.js   one hero rig per fighter (hero/dots)

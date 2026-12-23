@@ -1,3 +1,4 @@
+import { seeLeaves } from "../config/marks.js";
 import { FREE, buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
 import { playPayload } from "../config/levels.js";
 import { HERO_LEVEL_MAX, POWERS, UPGRADES, gainText, heroLevel, priceOf, stepsMax, stepsOf } from "../config/powers.js";
@@ -14,7 +15,8 @@ import { POD_COLORS } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph, powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
 import { hallHeroes } from "./HallScene.js";
-import { menuStills } from "../ui/lanternCard.js";
+import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
+import { NEXT_GAP_MS, WARM_GAP_MS } from "../ui/placeCache.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
@@ -42,9 +44,9 @@ const LOCKED_ALPHA = 0.45; // the picture of a locked item
 const TURN_PER_PX = 0.013; // radians
 
 const TAP_PX = 6;
+const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn nowhere
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
-const SHOWN_HERE = /^(thing|palette|design):/; // the kinds this page shows; it marks no other as seen
 
 export function itemsOf(kind) {
   if (kind === "upgrades") return UPGRADES.map((u) => u.id);
@@ -97,6 +99,7 @@ export class WorkshopScene extends ScreenBase {
     this.notSaved = false;
     this.turn = 0;
     this.stills = menuStills; // one picture per tile, kept across visits
+    this.waits = new Map(); // the stills that are missing or coming up (fadeInStill)
     // Keyboard, as on Home and Settings: Tab and the arrows move the kit focus, Enter and Space press it.
     this.onKeyDown = (event) => {
       if (event.repeat) return;
@@ -119,6 +122,7 @@ export class WorkshopScene extends ScreenBase {
     this.turn = 0;
     this.drag = null;
     this.rig = null;
+    this.waits.clear();
     this.bought = null; // { atMs, id }: the last upgrade, for its moment
     this.poor = null; // the upgrade that costs more than there is
     const { tab } = transition?.payload ?? {};
@@ -130,11 +134,11 @@ export class WorkshopScene extends ScreenBase {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.dropDrag();
     this.stills.again();
-    // Every toy, colour and design has now been seen: their dots go away. The hall marks the heroes, the free duel the
-    // maps, the book its cards: each page what it shows.
+    // The things of the tabs that stood long enough (lookAt) have been seen: their dots go away. A tab that was not
+    // opened keeps its dots. The hall marks the heroes, the free duel the maps, the book its cards.
     const p = loadProgress();
-    p.seen = [...new Set([...p.seen, ...p.unlocked.filter((k) => SHOWN_HERE.test(k))])];
-    saveProgress(p);
+    const seen = seeLeaves(p, [...this.looked].filter((tab) => tab !== "upgrades").flatMap((tab) => itemsOf(tab).map((id) => itemKey(tab, id))));
+    if (seen !== p) saveProgress(seen);
     this.exitBase();
   }
 
@@ -146,7 +150,7 @@ export class WorkshopScene extends ScreenBase {
       { id: "heroes", touch: box.heroes, sound: "back", onPress: (g) => this.go(g, "hall") },
       { id: "prev", touch: box.prev, onPress: () => this.nextHero(-1) },
       { id: "next", touch: box.next, onPress: () => this.nextHero(1) },
-      ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, onPress: () => this.setTab(t.id) })),
+      ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, onPress: (g) => this.openTab(g, t.id) })),
       // An upgrade has a voice of its own (buy), so its tap makes no click.
       ...box.items.map((it) => ({ id: `item:${it.id}`, touch: it.rect, itemId: it.id, sound: this.tab === "upgrades" ? "none" : undefined, onPress: () => this.pick(it.id) })),
       ...(this.tab === "thing" ? [
@@ -197,8 +201,24 @@ export class WorkshopScene extends ScreenBase {
     this.sound("upgrade");
   }
 
+  // A tap on a tab: the tiles slide, the hero and PLAY stand still. The tab lights up in the frame the page changes in.
+  openTab(game, tab) {
+    if (tab === this.tab) return this.setTab(tab);
+    const at = (id) => TABS.findIndex(([t]) => t === id);
+    const { play } = this.box;
+    const region = rect(ITEMS_X - HIT.touchGap, GRID.bandBottom + HIT.touchGap, GRID.right - ITEMS_X + HIT.touchGap * 2, GRID.bottom - GRID.bandBottom + HIT.touchGap);
+    return this.goPage(game, { ...this.payload, tab }, () => this.setTab(tab), { region, spare: rect(play.x - HIT.touchGap / 2, play.y - HIT.touchGap / 2, play.width, play.height), dir: at(tab) > at(this.tab) ? 1 : -1 });
+  }
+
+  // The iris of PLAY closes on the hero on the turntable.
+  heroSpot() {
+    const def = getHeroDef(this.look());
+    return this.chestAt(def, FIGHTER.x, FIGHTER.feetY, this.rig ?? rigFor(def));
+  }
+
   setTab(tab) {
     this.tab = tab;
+    this.aheadMs = nowMs() + WARM_GAP_MS;
     this.bought = null;
     this.turnTo = null;
     this.clearLines();
@@ -367,6 +387,7 @@ export class WorkshopScene extends ScreenBase {
     this.frame = (this.frame + 1) % box.items.length;
     this.turnOf = box.items[this.frame].id;
     this.beginPlace(ctx, "workshop", paintWorkshop);
+    this.lookAt(this.tab);
 
     this.backButton(ctx, c("back"));
     this.iconPill(ctx, c("heroes"), "HEROES", podGlyph);
@@ -384,13 +405,29 @@ export class WorkshopScene extends ScreenBase {
 
     // The night lights and their trim moment (DDC 7.9).
     const trim = this.trimTo ?? undefined;
-    const poke = this.poked;
+    const poke = this.poked || this.pokeNow;
     this.trimTo = null;
-    this.poked = false;
+    this.poked = this.pokeNow = false;
     this.renderHeroes(game, this.rig ?? rigFor(getHeroDef(this.look())), [{
       slot: "workshop", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, rim: COLORS.text, dim: this.preview !== null || this.peek ? 0.55 : 1,
       glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, win: Boolean(this.bought) && now - this.bought.atMs < MOTION.cheerMs,
     }]);
+    this.stillsAhead(now);
+  }
+
+  // While the page rests, the stills of the tiles of the other tabs are made, one at a time, so a tab opens with its
+  // pictures.
+  stillsAhead(now) {
+    if (this.game?.travelling || this.drag || this.pending || now < this.aheadMs) return;
+    this.aheadMs = now + NEXT_GAP_MS;
+    const { made } = this.stills;
+    for (const [kind] of TABS.slice(1)) {
+      for (const id of kind === this.tab ? [] : itemsOf(kind)) {
+        this.still(NO_CTX, kind, id, { x: 0, bottom: 0 });
+        if (this.stills.made > made) return;
+      }
+    }
+    this.aheadMs = Infinity; // all are there, or none can be made now: the next tab asks again
   }
 
   // Left: the turntable, the name of what stands on it, and the rule of a thing that is not open yet.
@@ -543,7 +580,13 @@ export class WorkshopScene extends ScreenBase {
     return [{ text: String(roadStep({ kind, id }).stars) }, { glyph: "star" }];
   }
 
-  // The picture of a tile, inside its edge. Until it is made, and without WebGL, a disc in the body colour.
+  // The still of a tile. False while it is not made.
+  still(ctx, kind, id, { x, bottom, ready }) {
+    const { height } = kind === "thing" ? TILE.thing : TILE.look;
+    return drawItem(ctx, { stills: this.stills, progress: this.progress, kind, id, x, bottom, height, px: this.px, glowUp: wearsGlowUp(this.progress, this.hero), ready });
+  }
+
+  // The picture of a tile, inside its edge. Until it is made a dark shape: the hero, or a disc for a toy.
   drawPicture(ctx, r, id, unlocked) {
     const kind = this.tab;
     const at = kind === "thing" ? TILE.thing : TILE.look;
@@ -553,11 +596,10 @@ export class WorkshopScene extends ScreenBase {
     ctx.roundRect(r.x + 1, r.y + 1, r.width - 2, TILE.look.bottom + 3, [RADII.control - 1, RADII.control - 1, 0, 0]);
     ctx.clip();
     if (!unlocked) ctx.globalAlpha *= LOCKED_ALPHA;
-    const drawn = drawItem(ctx, {
-      stills: this.stills, progress: this.progress, kind, id, x, bottom: r.y + at.bottom, height: at.height, px: this.px,
-      glowUp: wearsGlowUp(this.progress, this.hero), ready: () => this.turnOf === id,
-    });
-    if (!drawn) disc(ctx, x, r.y + at.bottom - 22, 14, kind === "palette" ? COLOURS[id].pal?.[0] ?? getHeroDef(this.hero).colors.body : getHeroDef(this.hero).colors.body);
+    const bottom = r.y + at.bottom;
+    fadeInStill(ctx, this.waits, `${this.hero}|${kind}|${id}`, nowMs(), () => {
+      if (kind === "thing" || !drawShade(ctx, getHeroDef(this.hero), x, bottom, at.height)) disc(ctx, x, bottom - 22, 14, COLORS.dialog);
+    }, () => this.still(ctx, kind, id, { x, bottom, ready: () => this.turnOf === id }));
     ctx.restore();
   }
 

@@ -1,5 +1,6 @@
 import { playPayload } from "../config/levels.js";
 import { POWERS, gainText, heroLevel, stepsOf } from "../config/powers.js";
+import { seeLeaves } from "../config/marks.js";
 import { FREE, equip, isUnlocked, itemKey, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
@@ -7,10 +8,10 @@ import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLa
 import { POD_COLORS, drawGlass, drawPod, insidePod, paintHall, tubeOf } from "../ui/hallWorld.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
-import { menuStills } from "../ui/lanternCard.js";
+import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
-import { BACK_RECT, ScreenBase, glass, inRect, lockGlyph, rect, registerPlace, registerWarm } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, glass, inRect, lockGlyph, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { cardGlyph } from "../ui/cardGlyph.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, RADII, SPACE, TYPE } from "../theme/tokens.js";
 
@@ -84,6 +85,7 @@ const stillHeight = (def, near) => (standIn(podRow([near ? 1 : 0])[0], def).rig 
 // heroes in the row, one per slot. The first draw of a hero stops the picture for a moment, so no place pays it
 // while it opens (harness/evidence/T-360/hall-spikes.md).
 registerPlace("hall", paintHall, 1);
+registerRehearsal("hall", 1.5);
 registerWarm((view) => hallHeroes().map((id, i) => ({
   key: `hall:still:${id}`,
   rank: 2 + i / 100,
@@ -106,6 +108,7 @@ export class HallScene extends ScreenBase {
     this.heroes = hallHeroes(roster);
     this.stills = menuStills; // kept across visits
     this.pods = new Map(); // the pictures of the pods at rest
+    this.waits = new Map(); // the stills that are missing or coming up (fadeInStill)
     this.turnOf = 0;
     this.onKeyDown = (event) => {
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.choose(this.chosen + (event.code === "ArrowLeft" ? -1 : 1));
@@ -121,24 +124,30 @@ export class HallScene extends ScreenBase {
   // payload: { hero } opens the hall at that hero; else at one that is new, else at the hero in use.
   onEnter(game, transition) {
     this.enterBase(game, transition);
+    this.setUp(transition?.payload);
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
+  }
+
+  setUp(payload) {
     this.progress = loadProgress();
     this.drag = null;
+    this.waits.clear();
     this.fresh = new Set(this.heroes.filter((id) => this.isOpen(id) && !FREE.hero.includes(id) && !this.progress.seen.includes(itemKey("hero", id))));
-    const asked = transition?.payload?.hero;
+    const asked = payload?.hero;
     const first = this.heroes.includes(asked) ? asked : [...this.fresh][0] ?? this.progress.equipped.hero;
     this.chosen = -1;
     this.choose(Math.max(0, this.heroes.indexOf(first)), { quiet: true });
     this.grow = this.heroes.map((_, i) => (i === this.chosen ? 1 : 0));
     this.doors = this.heroes.map((_, i) => (this.reduceFlashing && i === this.chosen && this.isOpen(this.heroes[i]) ? 0 : 1));
-    globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
+  // The heroes in the hall have been seen, when the hall stood long enough (lookAt). A locked one keeps its mark.
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.stills.again();
     const p = loadProgress();
-    p.seen = [...new Set([...p.seen, ...this.heroes.filter((id) => isUnlocked(p, "hero", id)).map((id) => itemKey("hero", id))])];
-    saveProgress(p);
+    const seen = this.looked.has("hall") ? seeLeaves(p, this.heroes.map((id) => itemKey("hero", id))) : p;
+    if (seen !== p) saveProgress(seen);
     this.exitBase();
   }
 
@@ -194,6 +203,14 @@ export class HallScene extends ScreenBase {
   // The control that leads to `from`: a close from there ends on it (Game.travel).
   originOf(from) {
     return from === "workshop" ? this.box.side : from === "book" ? this.box.book : null;
+  }
+
+  // The iris of PLAY closes on the hero in front. None while it is a picture or behind glass.
+  heroSpot() {
+    if (!this.isLive(this.chosen)) return null;
+    const def = getHeroDef(lookOf(this.progress, this.hero));
+    const { x, feetY, rig } = this.standIn(podRow(this.grow)[this.chosen], def);
+    return this.chestAt(def, x, feetY, rig);
   }
 
   // The next level: the way to a locked hero.
@@ -257,6 +274,7 @@ export class HallScene extends ScreenBase {
     this.podsPx = this.px;
     this.still = this.grow.every((g, i) => g === (i === this.chosen ? 1 : 0)); // every pod stands where the layout has it
     this.beginPlace(ctx, "hall", paintHall);
+    this.lookAt("hall");
 
     this.backButton(ctx, c("back"));
     const w = this.kitLabel(ctx, "HERO HALL", box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
@@ -276,8 +294,8 @@ export class HallScene extends ScreenBase {
   // The chosen hero is the real one, once its pod stands in front. A locked hero stays a picture behind the glass.
   drawLive(game, pod) {
     const id = this.hero;
-    const poke = this.poked;
-    this.poked = false;
+    const poke = this.poked || this.pokeNow;
+    this.poked = this.pokeNow = false;
     if (!this.isLive(this.chosen)) {
       this.renderHeroes(game, 100, []);
       return;
@@ -362,13 +380,8 @@ export class HallScene extends ScreenBase {
     const k = ((rig / HERO_RIG_HEIGHT_UNITS) * 3) / kept;
     ctx.translate(x, feetY);
     ctx.scale(k, k);
-    const drawn = drawItem(ctx, { ...at, x: 0, bottom: 0, height: kept, px: this.px, ready: () => near || this.turnOf === i });
-    if (!drawn) {
-      ctx.beginPath();
-      ctx.arc(0, -kept * 0.3, kept * 0.2, 0, Math.PI * 2);
-      ctx.fillStyle = def.colors.body;
-      ctx.fill();
-    }
+    fadeInStill(ctx, this.waits, `${id}|${near}`, nowMs(), () => drawShade(ctx, def, 0, 0, kept),
+      () => drawItem(ctx, { ...at, x: 0, bottom: 0, height: kept, px: this.px, ready: () => near || this.turnOf === i }));
     ctx.restore();
   }
 

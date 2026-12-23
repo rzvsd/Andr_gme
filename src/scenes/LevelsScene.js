@@ -1,3 +1,4 @@
+import { marks } from "../config/marks.js";
 import { COINS, isUnlocked, levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, rivalCreatures } from "../config/levels.js";
 import { ROSTER } from "../hero/roster.js";
@@ -5,7 +6,7 @@ import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
 import { lookOf } from "./versus/versusHeroLayer.js";
-import { BACK_RECT, ScreenBase, glass, panel, rect, registerPlace, registerWarm } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, glass, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { itemName } from "../ui/itemNames.js";
@@ -46,8 +47,8 @@ export function buildLevelsLayout() {
   const width = ticket.width - 24;
   return {
     back: BACK_RECT,
-    title: { x: 184, y: (GRID.bandTop + GRID.bandBottom) / 2 }, // as on Settings
-    pager: { prev: rect(374, GRID.bandTop, HIT.touch, HIT.touch), next: rect(562, GRID.bandTop, HIT.touch, HIT.touch) },
+    y: (GRID.bandTop + GRID.bandBottom) / 2, // of the texts in the band. The tabs of MAP stand left (ScreenBase.sectionTabs)
+    pager: { prev: rect(432, GRID.bandTop, HIT.touch, HIT.touch), next: rect(594, GRID.bandTop, HIT.touch, HIT.touch) },
     now: rect(colX(9), GRID.bandTop, span(3), HIT.touch), // back to the next level; else the coins stand here
     sea: rect(0, 82, 604, DESIGN_BOX.height - 82), // where a drag sails
     ticket,
@@ -68,6 +69,7 @@ export function nodeAt(n, at) {
 const islandPx = (dpr, scale) => Math.min(PX_MAX, dpr) * scale;
 const islandKey = (chapter, px) => `island:${chapter}@${px}`;
 registerPlace("sea", paintSea, 3);
+registerRehearsal("levels", 4.5);
 registerWarm((view) => {
   const chapter = chapterOf(nextLevel(loadProgress()));
   const px = islandPx(view.dpr, view.scale);
@@ -96,19 +98,24 @@ export class LevelsScene extends ScreenBase {
   // payload: { level: n } opens the map at that level, else it opens at the next one.
   onEnter(game, transition) {
     this.enterBase(game, transition);
+    this.setUp(transition?.payload);
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
+  }
+
+  setUp(payload) {
     this.progress = loadProgress();
     const before = this.next;
+    this.marks = marks(this.progress).tabs.map;
     this.next = nextLevel(this.progress);
     this.last = Math.min(LEVEL_MAX, this.next + AHEAD);
     this.drag = null;
     // After a level was beaten the hero walks on to the next stop.
     this.walk = before && this.next === before + 1 && chapterOf(before) === chapterOf(this.next) && !this.reduceFlashing ? nowMs() : null;
     this.at = null;
-    this.pick(Number(transition?.payload?.level) || this.next);
+    this.pick(Number(payload?.level) || this.next);
     this.at = this.goal;
     this.enteredMs = nowMs();
     this.layout();
-    globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
   onExit() {
@@ -149,6 +156,7 @@ export class LevelsScene extends ScreenBase {
     const { box, goal } = this;
     this.controls = [
       { id: "back", touch: box.back, onPress: (g) => this.goBack(g) },
+      ...this.sectionTabs(),
       { id: "prev", touch: box.pager.prev, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
       { id: "next", touch: box.pager.next, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
       { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => this.pick(this.next) },
@@ -221,17 +229,17 @@ export class LevelsScene extends ScreenBase {
     this.paintAhead(now);
 
     this.backButton(ctx, c("back"));
-    this.kitLabel(ctx, "LEVEL MAP", box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
+    for (const t of this.controls.filter((k) => k.word)) this.chip(ctx, t, t.word, { selected: t.selected, dot: this.marks[t.id.slice(4)] });
     for (const [id, dir] of [["prev", -1], ["next", 1]]) {
       if (!c(id).disabled) this.tile(ctx, c(id), (r) => chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir));
     }
     const { prev, next } = box.pager;
     const mid = (prev.x + next.x + next.width) / 2;
     const start = this.goal * CHAPTER + 1;
-    this.kitLabel(ctx, biomeOf(this.goal).name, mid, box.title.y - 8, { align: "center" });
-    this.kitLabel(ctx, `${start}\u2013${start + CHAPTER - 1}`, mid, box.title.y + 10, { align: "center" });
+    this.kitLabel(ctx, biomeOf(this.goal).name, mid, box.y - 8, { align: "center" });
+    this.kitLabel(ctx, `${start}\u2013${start + CHAPTER - 1}`, mid, box.y + 10, { align: "center" });
     if (!c("now").disabled) this.secondary(ctx, c("now"), `TO LEVEL ${this.next}`);
-    else this.kitLine(ctx, [{ glyph: "coin", r: 9 }, { text: String(p.coins), size: TYPE.t1, role: "display" }], GRID.right, box.title.y, { align: "right" });
+    else this.kitLine(ctx, [{ glyph: "coin", r: 9 }, { text: String(p.coins), size: TYPE.t1, role: "display" }], GRID.right, box.y, { align: "right" });
 
     this.drawTicket(ctx, level);
     this.endBox(ctx);

@@ -3,7 +3,7 @@ import { equip, isUnlocked, loadProgress, saveProgress } from "../config/progres
 import { makeCards } from "../hero/lantern/cards.js";
 import { ROSTER } from "../hero/roster.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../ui/lanternCard.js";
-import { BACK_RECT, ScreenBase, label, panel, rect } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, label, panel, rect, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, GRID, HIT, MOTION, TINTS, TYPE, withAlpha } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
 
@@ -76,6 +76,30 @@ export function buildBookLayout(counts = [], scrollY = 0, scrollX = []) {
   };
 }
 
+// The book is drawn once ahead while the lobby rests, and the stills of the cards it opens with are made: the shelves
+// of HEROES that show, as far as they show.
+registerRehearsal("book", 5.5);
+let books = null; // what the shelves hold, read from the scene once
+let aside = null; // a small canvas: it measures the text of a card, and the card is drawn there
+registerWarm((view) => {
+  books ??= new LanternBookScene().shelfLists.creatures;
+  const box = buildBookLayout(books.map((s) => s.cards.length));
+  return box.shelves.flatMap((s, i) => s.cards.map((it) => ({
+    key: `book:still:${books[i].cards[it.index].id}`,
+    rank: 6 + i + it.index / 100,
+    work() {
+      aside ??= document.createElement("canvas").getContext("2d");
+      const progress = loadProgress();
+      const card = books[i].cards[it.index];
+      const px = view.scale * view.dpr;
+      const key = stillKey(aside, card, progress, it.rect, { px });
+      if (cardStills.has(key)) return "none";
+      drawCard(aside, card, progress, it.rect, { px });
+      return cardStills.has(key) ? "done" : "wait";
+    },
+  })));
+});
+
 export class LanternBookScene extends ScreenBase {
   sceneName = "book";
 
@@ -98,8 +122,10 @@ export class LanternBookScene extends ScreenBase {
   // else at the tab. BACK goes to `back` (core/nav.js backTarget), else to the lobby.
   onEnter(game, transition) {
     this.enterBase(game, transition);
-    const payload = transition?.payload ?? {};
-    this.shownTabs = new Set(); // the tabs the player saw on this visit
+    this.setUp(transition?.payload);
+  }
+
+  setUp(payload = {}) {
     this.progress = loadProgress();
     this.notSaved = false;
     this.t = 0;
@@ -113,11 +139,11 @@ export class LanternBookScene extends ScreenBase {
     }
   }
 
-  // The cards of the tabs that were shown have been seen; the cards of a tab that was not opened stay new.
+  // The cards of the tabs that stood long enough (lookAt) have been seen; the cards of any other tab stay new.
   onExit() {
     cardStills.again();
     const p = loadProgress();
-    const seen = seeLeaves(p, [...this.shownTabs].flatMap((tab) => this.shelfLists[tab].flatMap((s) => s.cards.map((c) => `card:${c.id}`))));
+    const seen = seeLeaves(p, [...this.looked].flatMap((tab) => this.shelfLists[tab].flatMap((s) => s.cards.map((c) => `card:${c.id}`))));
     if (seen !== p) saveProgress(seen);
     this.exitBase();
   }
@@ -126,9 +152,16 @@ export class LanternBookScene extends ScreenBase {
     return this.shelfLists[this.tab];
   }
 
+  // A tap on a tab: the shelves slide under the band, and the tab lights up in the same frame.
+  openTab(game, tab) {
+    if (tab === this.tab) return this.setTab(tab);
+    const at = (id) => BOOK_TABS.findIndex(([t]) => t === id);
+    const region = rect(0, DRAW_TOP, DESIGN_BOX.width, DESIGN_BOX.height - DRAW_TOP);
+    return this.goPage(game, { ...this.payload, card: undefined, tab }, () => this.setTab(tab), { region, dir: at(tab) > at(this.tab) ? 1 : -1 });
+  }
+
   setTab(tab) {
     this.tab = tab;
-    this.shownTabs?.add(tab);
     this.scrollY = 0;
     this.scrollX = this.shelves.map(() => 0);
     this.snapX = this.shelves.map(() => 0);
@@ -141,7 +174,7 @@ export class LanternBookScene extends ScreenBase {
     this.box = box;
     this.controls = [
       { id: "back", touch: box.back, onPress: (g) => this.goBack(g) },
-      ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, disabled: Boolean(this.opened), onPress: () => this.setTab(t.id) })),
+      ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, disabled: Boolean(this.opened), onPress: (g) => this.openTab(g, t.id) })),
     ];
     if (this.opened) {
       this.controls.push(
@@ -260,12 +293,12 @@ export class LanternBookScene extends ScreenBase {
   }
 
   // Pictures ---------------------------------------------------------------
-  // True when the still with this key (lanternCard.js `stillKey`) is drawn this frame. Every other card draws its glass
-  // empty for now (see MAX_STILLS).
+  // True when the still with this key (lanternCard.js `stillKey`) is drawn this frame. Every other card draws
+  // a silhouette for now (see MAX_STILLS).
   picture(key) {
     if (this.frameKeys.has(key)) return true;
     if (this.frameKeys.size >= MAX_STILLS) return false;
-    if (!this.made.has(key)) {
+    if (!this.made.has(key) && !cardStills.has(key)) {
       if (this.fresh <= 0) return false;
       this.fresh -= 1;
     }
@@ -276,7 +309,7 @@ export class LanternBookScene extends ScreenBase {
     return true;
   }
 
-  // A card with no picture yet is the same card with its glass empty.
+  // A card with no picture yet is the same card with a silhouette.
   drawOne(ctx, card, r, opts = {}) {
     const look = { px: this.px, lit: isCardLit(this.progress, card), nowMs: this.t * 1000, reduceFlashing: this.reduceFlashing, ...opts };
     const pictured = !opts.live && this.picture(stillKey(ctx, card, this.progress, r, look));
@@ -298,6 +331,7 @@ export class LanternBookScene extends ScreenBase {
     const rig = o && o.turn === 1 ? cardRig(ctx, o.card, p, box.detail) : null; // the live creature takes the place of the still
     if (o && !rig) this.picture(stillKey(ctx, o.card, p, box.detail, { px: this.px, turn: o.turn })); // the open card is first in line for a picture
     this.beginScreen(ctx);
+    this.lookAt(this.tab);
 
     // An open card covers the title and the tabs (which take no tap then): they are not drawn under it.
     if (!o) {

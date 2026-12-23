@@ -9,7 +9,7 @@ import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
 import { menuStills } from "../src/ui/lanternCard.js";
 import { POWERS } from "../src/config/powers.js";
 import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
-import { area, checkTargets, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
+import { area, checkTargets, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -67,11 +67,21 @@ describe("hero hall", () => {
     expect(went).toEqual([["workshop", { tab: "upgrades" }], ["book", { back: { scene: "hall", payload: { hero: "clunk" } } }], ["menu", undefined]]);
   });
 
-  it("opens at a hero that is new, and marks it as seen when the player leaves", () => {
+  it("opens at a hero that is new, and marks it as seen when it stood there long enough", () => {
     const { s, texts } = openScreen(new HallScene(), { state: { levels: "333" } });
     expect(s.hero).toBe("zip");
     expect(texts()).toContain("NEW");
     expect(loadProgress().equipped.hero).toBe("dot"); // only shown: a tap, UPGRADE or PLAY puts it in use
+    s.onExit();
+    expect(loadProgress().seen).not.toContain("hero:zip"); // in and out at once: nobody saw it
+    s.onEnter({ viewWidth: 891, viewHeight: 411 }, {});
+    s.game.travelling = true;
+    stand(texts);
+    s.onExit();
+    expect(loadProgress().seen).not.toContain("hero:zip"); // the time of the travel does not count
+    s.onEnter({ viewWidth: 891, viewHeight: 411 }, {});
+    expect(s.hero).toBe("zip");
+    stand(texts);
     s.onExit();
     expect(loadProgress().seen).toContain("hero:zip");
     expect(loadProgress().seen).not.toContain("hero:gulp");
@@ -122,9 +132,37 @@ describe("the hall travels", () => {
       expect(travels[0]).toMatchObject({ payload: { back: { scene: "hall", payload: { hero: s.hero } } }, origin: middle(s, s.box.book) });
       expect(travels[1]).toMatchObject({ payload: { tab: "upgrades" }, origin: middle(s, s.box.side) });
       expect(travels[2].origin).toBeUndefined(); // the game knows where the hall was opened from
-      expect(travels[3]).toMatchObject({ origin: middle(s, s.box.play), lit: false }); // on the key: the hall has no hero spot
+      expect(travels[3]).toMatchObject({ origin: s.heroSpot(), lit: true }); // on the hero, not on the key
+      const pod = s.box.pods[s.chosen];
+      const chest = s.toDesign(s.heroSpot());
+      expect(chest.x).toBeCloseTo(pod.x + pod.width / 2, 3);
+      expect(chest.y).toBeGreaterThan(pod.y + pod.height * 0.3);
+      expect(chest.y).toBeLessThan(pod.y + pod.height * 0.75);
       vi.unstubAllGlobals();
     }
+  });
+
+  it("closes the iris on the key while the pod in front holds a picture", () => {
+    const { s, tap, travels } = openScreen(new HallScene(), { state: { levels: "2222222", tutorialDone: true } });
+    tap("pod:gulp"); // locked
+    expect(s.heroSpot()).toBeNull();
+    tap("play");
+    expect(travels[0]).toMatchObject({ origin: middle(s, s.box.play), lit: false });
+  });
+
+  it("can be drawn once ahead, without a trace: nothing saved, no key listener, no rig, no still", () => {
+    const { s, game } = openScreen(new HallScene());
+    s.onExit();
+    const hall = new HallScene();
+    const listen = vi.spyOn(window, "addEventListener");
+    const made = menuStills.made;
+    const before = JSON.stringify(loadProgress());
+    const gradient = { addColorStop() {} };
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => new Proxy({}, { get: (_o, k) => (/Gradient$/.test(String(k)) ? () => gradient : k === "measureText" ? () => ({ width: 40 }) : k === "getTransform" ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : () => {}) }) }) });
+    expect(hall.rehearse(game)).toBe("done");
+    expect([Boolean(hall.rehearsal), hall.game, listen.mock.calls.length, menuStills.made - made, JSON.stringify(loadProgress()) === before]).toEqual([true, null, 0, 0, true]);
+    expect(hall.pods.size).toBeGreaterThan(0); // the pods at rest are kept for the visit
+    expect(hall.rehearse(game)).toBe("none");
   });
 
   it("says where its keys to the book and to the hero page are, for a way back with no opener on record", () => {
@@ -183,7 +221,8 @@ describe("marks clear where the player sees the thing", () => {
   const line = (p) => nextThing(p, DAY).lines.join(" / ");
   // A visit: enter the scene on the save, leave it; the save afterwards.
   function visit(scene, save, payload) {
-    openScreen(scene, { state: save, payload });
+    const { texts } = openScreen(scene, { state: save, payload });
+    stand(texts);
     scene.onExit();
     const after = loadProgress();
     vi.unstubAllGlobals();
@@ -211,11 +250,20 @@ describe("marks clear where the player sees the thing", () => {
     expect(nextThing(p, DAY).kind).toBe("road");
   });
 
-  it("the workshop marks its toys, colours and designs seen, and leaves a hero and a map new", () => {
-    const save = { tutorialDone: true, unlocked: ["thing:moon", "palette:mint", "design:stripes", "map:warehouse", "hero:clunk"], seen: [] };
-    const p = visit(new WorkshopScene(), save);
-    expect(p.seen).toEqual(expect.arrayContaining(["thing:moon", "palette:mint", "design:stripes"]));
-    expect(p.seen).not.toContain("map:warehouse");
-    expect(p.seen).not.toContain("hero:clunk");
+  it("the hero page marks the tabs that stood, and leaves the other tabs, a hero and a map new", () => {
+    const save = { tutorialDone: true, levels: "3".repeat(10), stars: 60, unlocked: ["thing:moon", "palette:mint", "design:1", "map:warehouse"], seen: [] };
+    const fresh = newLeaves({ ...createProgress(), ...save });
+    expect(fresh).toEqual(expect.arrayContaining(["thing:moon", "palette:mint", "design:1", "map:warehouse", "hero:zip"]));
+    expect(visit(new WorkshopScene(), save).seen).toEqual([]); // UPGRADES only
+    const page = new WorkshopScene();
+    const { texts, tap } = openScreen(page, { state: save });
+    const toys = newLeaves(loadProgress()).filter((key) => key.startsWith("thing:")); // the save adds what 60 stars give
+    stand(texts);
+    tap("tab:palette"); // passed through
+    texts();
+    tap("tab:thing");
+    stand(texts);
+    page.onExit();
+    expect(loadProgress().seen).toEqual(toys);
   });
 });

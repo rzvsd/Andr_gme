@@ -630,6 +630,31 @@ describe("going to another place", () => {
     return { ...kit, went, press };
   }
 
+  it("pops the control a close ended in, once and back to its size, and not over a finger or with REDUCE FLASHING", () => {
+    const { s } = openPlace();
+    const css = () => { const { scale, offsetX, offsetY } = s.transform; return { x: offsetX + 80 * scale, y: offsetY + 194 * scale }; };
+    const at = performance.now();
+    s.closedInto(css());
+    expect([...s.pops.keys()]).toEqual(["rail:heroes"]);
+    const start = s.pops.get("rail:heroes");
+    expect(start).toBeGreaterThanOrEqual(at);
+    const size = (t) => s.popScale("rail:heroes", DISC.visual, start + MOTION.popMs * t);
+    expect(size(0)).toBeCloseTo(1, 5);
+    expect(size(0.3)).toBeGreaterThan(1.1);
+    expect(size(0.3)).toBeLessThanOrEqual(MOTION.bumpScale);
+    expect([size(1), s.pops.size, size(0.3)]).toEqual([1, 0, 1]);
+    s.closedInto({ x: 1, y: 1 }); // no control there
+    s.closedInto(null);
+    expect(s.pops.size).toBe(0);
+    saveSettings({ reduceFlashing: true });
+    s.closedInto(css());
+    s.heroLands();
+    expect([s.pops.size, Boolean(s.pokeNow)]).toEqual([0, false]);
+    saveSettings({ reduceFlashing: false });
+    s.heroLands();
+    expect(s.pokeNow).toBe(true);
+  });
+
   it("knows the pressed control only while its action runs, also when the action throws", () => {
     const { s, press } = openPlace();
     vi.spyOn(console, "error").mockImplementation(() => {});

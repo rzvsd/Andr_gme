@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { WorkshopScene, buildWorkshopLayout } from "../src/scenes/WorkshopScene.js";
+import { FIGHTER, WorkshopScene, buildWorkshopLayout } from "../src/scenes/WorkshopScene.js";
 import { loadProgress, saveProgress } from "../src/config/progress.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
 import { COLOURS, addThing, firstWorld } from "../src/hero/dots/world.js";
@@ -7,7 +7,7 @@ import { deltaE2000 } from "../src/hero/lantern/rules.js";
 import { COLORS } from "../src/theme/tokens.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { menuStills } from "../src/ui/lanternCard.js";
-import { checkTargets, contrast, onBg, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
+import { checkTargets, contrast, onBg, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -97,12 +97,14 @@ describe("workshop", () => {
   });
 
   it("drops the preview when the tab changes, opens at the tab it is given, and marks what it showed as seen", () => {
-    const { s, tap, game } = openWorkshop({ state: { unlocked: ["thing:moon", "palette:mint"] } });
+    const { s, tap, game, texts } = openWorkshop({ state: { unlocked: ["thing:moon", "palette:mint"] } });
     tap("tab:thing");
+    stand(texts);
     tap("item:rocket");
     expect(s.preview).toBe("rocket");
     tap("tab:palette");
     expect(s.preview).toBe(null);
+    stand(texts);
     s.onExit();
     expect(loadProgress().seen).toEqual(expect.arrayContaining(["thing:moon", "palette:mint"]));
     expect(loadProgress().seen.join()).not.toMatch(/hero:/); // the hall does that
@@ -182,18 +184,38 @@ describe("planet colours", () => {
 
 // Travel (harness/design/lobby.md 5): BACK and HEROES lead one level up, to the hall; PLAY closes the iris on its key.
 describe("the workshop travels", () => {
-  const middle = (s, r) => ({ x: s.transform.offsetX + (r.x + r.width / 2) * s.transform.scale, y: s.transform.offsetY + (r.y + r.height / 2) * s.transform.scale, r: (Math.min(r.width, r.height) / 2) * s.transform.scale });
-
   it("carries the hero back to the hall from BACK and from HEROES, and closes the iris on PLAY", () => {
     for (const [width, height] of [[891, 411], [800, 360]]) {
       const { s, tap, travels, clicks } = openWorkshop({ state: { equipped: { hero: "clunk" } }, width, height });
       for (const id of ["back", "heroes", "play"]) tap(id);
       expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([["hall", undefined, "carry"], ["hall", undefined, "carry"], ["versus", { level: 1 }, "iris"]]);
-      expect(travels[2]).toMatchObject({ origin: middle(s, s.box.play), lit: false });
+      expect(travels[2]).toMatchObject({ origin: s.heroSpot(), lit: true }); // on the hero, not on the key
+      expect(s.toDesign(s.heroSpot()).x).toBeCloseTo(FIGHTER.x, 3);
       expect(clicks.map((c) => [c.source, c.sound])).toEqual([["back", undefined], ["heroes", "back"], ["play", undefined]]); // both ways back sound as the way back
       expect(s.sceneName).toBe("workshop");
       vi.unstubAllGlobals();
     }
+  });
+
+  it("slides the tiles to another tab, to the side of the tab, and keeps the way back; the hero and PLAY stand still", () => {
+    const back = { scene: "hall" };
+    const { s, tap, pages, went } = openWorkshop({ payload: { tab: "upgrades", back } });
+    tap("tab:palette");
+    tap("tab:thing");
+    tap("tab:thing"); // the lit one: nothing slides
+    expect(pages.map((p) => [p.payload, p.kind, p.dir])).toEqual([[{ tab: "palette", back }, "slide", 1], [{ tab: "thing", back }, "slide", -1]]);
+    expect([s.tab, s.payload, went]).toEqual(["thing", { tab: "thing", back }, []]);
+    const { region, spare } = pages[0];
+    const k = s.transform;
+    const box = (r) => [k.offsetX + r.x * k.scale, k.offsetY + r.y * k.scale];
+    for (const it of s.box.items) {
+      const [x, y] = box(it.rect);
+      expect(x >= region.x && y >= region.y && x + it.rect.width * k.scale <= region.x + region.width).toBe(true);
+    }
+    expect(region.x).toBeGreaterThan(box({ x: FIGHTER.x, y: 0 })[0] + 100 * k.scale);
+    const [px, py] = box(s.box.play);
+    expect(spare.x <= px && spare.y <= py).toBe(true);
+    expect(spare.x).toBeGreaterThan(box(s.box.glow)[0] + s.box.glow.width * k.scale);
   });
 
   it("one tap on an upgrade makes one sound: the upgrade, or the locked voice when the coins are short", () => {

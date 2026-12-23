@@ -8,7 +8,7 @@ import { itemName } from "../ui/itemNames.js";
 import { COLORS, GRID, HIT, RADII, TYPE, span, colX } from "../theme/tokens.js";
 
 // The free duel: three maps as three large pictures. A tap picks one, PLAY starts a match on it against a robot of the
-// player's own rank. Opens from Home.
+// player's own rank. The second tab of MAP, beside the islands.
 
 const LINES = Object.freeze({
   tower: "ROOFS UNDER THE MOON",
@@ -22,7 +22,6 @@ export function buildDuelLayout() {
   const width = (GRID.right - GRID.left - gap * (MAP_IDS.length - 1)) / MAP_IDS.length;
   return {
     back: BACK_RECT,
-    title: { x: 184, y: (GRID.bandTop + GRID.bandBottom) / 2 },
     maps: MAP_IDS.map((id, i) => ({ id, rect: rect(GRID.left + i * (width + gap), 88, width, lineY - 12 - 88) })),
     rival: { x: GRID.left, y: lineY + HIT.primary / 2 },
     play: rect(colX(8), lineY, span(4), HIT.primary),
@@ -50,6 +49,7 @@ export class DuelScene extends ScreenBase {
     this.progress = loadProgress();
     this.controls = [
       { id: "back", touch: this.box.back, onPress: (g) => this.goBack(g) },
+      ...this.sectionTabs(),
       ...this.box.maps.map((m) => ({ id: `map:${m.id}`, touch: m.rect, mapId: m.id, locked: !isUnlocked(this.progress, "map", m.id), onPress: () => this.pickMap(m.id) })),
       { id: "play", kind: "primary", touch: this.box.play, onPress: (g) => this.play(g) },
     ];
@@ -57,11 +57,11 @@ export class DuelScene extends ScreenBase {
     globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
-  // The maps on this page have been seen: an open one loses its dot, a locked one keeps its mark for later.
+  // The maps on this page have been seen, when it stood long enough (lookAt): an open one loses its dot, a locked one keeps its mark for later.
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     const p = loadProgress();
-    const seen = seeLeaves(p, this.box.maps.map((m) => itemKey("map", m.id)));
+    const seen = this.looked.has("duel") ? seeLeaves(p, this.box.maps.map((m) => itemKey("map", m.id))) : p;
     if (seen !== p) saveProgress(seen);
     this.exitBase();
   }
@@ -87,7 +87,8 @@ export class DuelScene extends ScreenBase {
     const px = this.transform.scale * (Number(game?.dpr) || 1);
     this.beginScreen(ctx, {});
     this.backButton(ctx, c("back"));
-    this.kitLabel(ctx, "FREE DUEL", box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
+    this.lookAt("duel");
+    for (const t of this.controls.filter((k) => k.word)) this.chip(ctx, t, t.word, { selected: t.selected });
     for (const m of box.maps) this.drawMap(ctx, c(`map:${m.id}`), m.id, px);
     const { x, y } = box.rival;
     this.kitLabel(ctx, `VS ${BOT_RANKS[p.botRank] ?? BOT_RANKS[0]}`, x, y - 11, { size: TYPE.d2, role: "display" });

@@ -1,7 +1,16 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SCENES, SECTIONS, TRAVEL_KINDS, backLabel, backTarget, callerOf, depthOf, goTo, goUp, parentOf, sectionOf, tabOf, tabsOf, travelKind } from "../src/core/nav.js";
-import { BOOK_TABS } from "../src/scenes/LanternBookScene.js";
+import { BOOK_TABS, LanternBookScene } from "../src/scenes/LanternBookScene.js";
+import { DuelScene } from "../src/scenes/DuelScene.js";
+import { HallScene } from "../src/scenes/HallScene.js";
+import { LevelsScene } from "../src/scenes/LevelsScene.js";
+import { MenuScene } from "../src/scenes/MenuScene.js";
+import { SettingsScene } from "../src/scenes/SettingsScene.js";
+import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
+import { openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
+
+useBakedMeshes();
 
 // The menu tree of harness/design/lobby.md 2 and the travel kinds of its section 5.
 const PLACES = ["menu", "levels", "duel", "hall", "workshop", "road", "book", "settings"]; // every scene with the frame
@@ -337,5 +346,28 @@ describe("going there", () => {
       expect(game.calls).toEqual([]);
     }
     expect(goUp(null)).toBe(false);
+  });
+});
+
+// Every place has a door that is always there. The bubble leads to one thing at a time, so it is no door; the Result
+// comes after a match, and the road page is not built yet: only its door counts.
+describe("every place can be reached from the lobby", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("by the controls of the pages, without the bubble", () => {
+    const pages = { menu: MenuScene, levels: LevelsScene, duel: DuelScene, hall: HallScene, workshop: WorkshopScene, book: LanternBookScene, settings: SettingsScene };
+    const state = { tutorialDone: true, levels: "222" };
+    const reached = new Set(["menu"]);
+    for (const name of reached) { // grows on the way
+      if (!pages[name]) continue;
+      const open = () => openScreen(new pages[name](), { state });
+      const ids = open().s.controls.filter((c) => c.id !== "bubble" && !c.disabled && c.onPress).map((c) => c.id);
+      for (const id of ids) {
+        const { s, game, went } = open();
+        s.controls.find((c) => c.id === id)?.onPress(game);
+        for (const [to] of went) reached.add(to);
+      }
+    }
+    expect([...reached].sort()).toEqual(SCENES.filter((n) => n !== "game_over").sort());
   });
 });

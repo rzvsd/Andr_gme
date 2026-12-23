@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScene.js";
+import { DuelScene } from "../src/scenes/DuelScene.js";
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { CHAPTER } from "../src/config/levels.js";
 import { ISLAND, STOPS } from "../src/ui/islandWorld.js";
@@ -37,7 +38,9 @@ describe("level ladder screen", () => {
   it.each([0, 5, 99, 9999])("keeps the touch rules after %i levels, and shows the ten levels of one island", (beaten) => {
     const { s } = openLevels(beaten);
     const b = buildLevelsLayout();
-    const buttons = [["back", b.back], ["prev", b.pager.prev], ["next", b.pager.next], ["now", b.now], ["play", b.play]];
+    const tabs = s.controls.filter((c) => c.id.startsWith("tab:")).map((c) => [c.id, c.touch]);
+    expect(tabs.map(([id]) => id)).toEqual(["tab:islands", "tab:duel"]);
+    const buttons = [...tabs, ["back", b.back], ["prev", b.pager.prev], ["next", b.pager.next], ["now", b.now], ["play", b.play]];
     const nodes = s.controls.filter((c) => c.id.startsWith("level:")).map((c) => [c.id, c.rect]);
     expect(nodes).toHaveLength(CHAPTER);
     checkTargets([...buttons, ...nodes]);
@@ -47,6 +50,22 @@ describe("level ladder screen", () => {
       expect(r.x + r.width, name).toBeLessThan(b.ticket.x);
     }
     expect(STOPS).toHaveLength(CHAPTER);
+  });
+
+  it("goes to the free duel by its tab and back, and marks the tab while a map is new", () => {
+    const { s, tap, travels, texts } = openScreen(new LevelsScene(), { state: { unlocked: ["map:warehouse"] } });
+    expect(texts()).toEqual(expect.arrayContaining(["ISLANDS", "FREE DUEL"]));
+    expect(s.marks).toEqual({ islands: false, duel: true });
+    tap("tab:islands"); // the lit one
+    tap("tab:duel");
+    expect(travels.map((t) => [t.name, t.kind, t.dir])).toEqual([["duel", "slide", 1]]);
+    expect(travels[0].region.y).toBeGreaterThan(s.transform.offsetY + 76 * s.transform.scale); // the band stands
+    vi.unstubAllGlobals();
+    const duel = openScreen(new DuelScene());
+    expect(duel.texts()).toEqual(expect.arrayContaining(["ISLANDS", "FREE DUEL"]));
+    checkTargets(duel.s.controls.map((c) => [c.id, c.touch]));
+    duel.tap("tab:islands");
+    expect(duel.travels.map((t) => [t.name, t.kind, t.dir])).toEqual([["levels", "slide", -1]]);
   });
 
   it("plays the next level and the ones before it, not the ones after it", () => {

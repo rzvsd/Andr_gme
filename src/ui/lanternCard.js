@@ -7,7 +7,9 @@ import { glowUpOfCard, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { kindled } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId, lookOf } from "../scenes/versus/versusHeroLayer.js";
-import { CARD_COLORS, COLORS, TINTS, TYPE, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { readyMesh } from "../hero/dots/load.js";
+import { rootTurn, yawOf } from "../hero/dots/motion.js";
+import { CARD_COLORS, COLORS, MOTION, TINTS, TYPE, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 import { buildProp } from "./cardProps.js";
 import { busy, whenMenusEnd } from "./placeCache.js";
 import { bar, label, rect } from "./uiKit.js";
@@ -16,6 +18,8 @@ export const GRID_CARD_W = 88; // 88 x 117 in the Lantern Book
 export const DETAIL_CARD_W = 264; // 264 x 352, the opened card; 225 x 300 is the smallest that holds every text
 export const FACE_W = 72; // under this width a card is the picture only: no text of 11 px fits
 const BIG_W = 160; // from this width the name is TYPE.t1
+
+const clockMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 export const cardRect = (x, y, width) => rect(x, y, width, (width * 4) / 3);
 
@@ -78,6 +82,10 @@ export class StillCache {
     return still;
   }
 
+  has(key) {
+    return this.map.has(key);
+  }
+
   #drop(key) {
     const still = this.map.get(key);
     this.map.delete(key);
@@ -100,10 +108,91 @@ export class StillCache {
 // when a match starts and when the size of the screen changes.
 export const cardStills = new StillCache();
 export const menuStills = new StillCache({ count: 96 });
+const cardWaits = new Map(); // the stills of cards that are missing or coming up (fadeInStill)
 whenMenusEnd(() => {
   cardStills.clear();
   menuStills.clear();
+  cardWaits.clear();
+  shades.clear();
 });
+
+// ---------- what stands in for a still ----------
+// A dark silhouette of the hero, from its mesh as it stands in a menu, without its toys. It is painted once per hero in
+// 2D, so it is there before the graphics process has the shaders of the hero, and it may be drawn while a place travels.
+const SHADE_PX = 160; // height of the picture
+const shades = new Map(); // hero id -> canvas
+function shadeOf(def) {
+  const { member } = def;
+  if (shades.has(member.id)) return shades.get(member.id);
+  const mesh = readyMesh(member.id, "big");
+  if (!mesh || typeof document === "undefined") return null;
+  const unit = SHADE_PX / STILL_BOX.h;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(STILL_BOX.w * unit);
+  canvas.height = SHADE_PX;
+  const c = canvas.getContext("2d", { willReadFrequently: true }); // painted by the CPU: thousands of small triangles
+  const yaw = yawOf(member, true);
+  const k = member.size * unit;
+  const { pos, idx } = mesh;
+  const at = new Float32Array((pos.length / 3) * 2);
+  for (let i = 0; i < pos.length / 3; i += 1) {
+    const [x, y] = rootTurn([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]], 0, 0, yaw);
+    at[i * 2] = canvas.width / 2 + x * k;
+    at[i * 2 + 1] = SHADE_PX - STILL_BOX.floor * unit - y * k;
+  }
+  c.beginPath();
+  for (let i = 0; i < idx.length; i += 3) {
+    const [a, b, d] = [idx[i] * 2, idx[i + 1] * 2, idx[i + 2] * 2];
+    // Only the side that faces the player: with the back in the same path the two would cancel out.
+    if ((at[b] - at[a]) * (at[d + 1] - at[a + 1]) - (at[d] - at[a]) * (at[b + 1] - at[a + 1]) >= 0) continue;
+    c.moveTo(at[a], at[a + 1]);
+    c.lineTo(at[b], at[b + 1]);
+    c.lineTo(at[d], at[d + 1]);
+  }
+  c.fillStyle = COLORS.dialog;
+  c.fill();
+  c.strokeStyle = COLORS.dialog; // closes the hairlines between the triangles
+  c.lineWidth = 1;
+  c.stroke();
+  shades.set(member.id, canvas);
+  return canvas;
+}
+
+// Draws the silhouette in the place of a still of the hero: x is its middle, bottom its feet, height of the whole
+// picture. False when the shape is not loaded yet.
+export function drawShade(ctx, def, x, bottom, height) {
+  const shade = shadeOf(def);
+  if (!shade) return false;
+  const width = (height * STILL_BOX.w) / STILL_BOX.h;
+  ctx.drawImage(shade, x - width / 2, bottom - height + (STILL_BOX.floor * height) / STILL_BOX.h, width, height);
+  return true;
+}
+
+// Draws still(); it says whether the picture was there. While it is not, shade() stands in, and the picture then comes
+// up over it in MOTION.heroInMs. waits: a Map of the caller, key -> null while missing, then the ms of the first frame.
+export function fadeInStill(ctx, waits, key, now, shade, still) {
+  if (!waits.has(key)) {
+    if (still()) return;
+    waits.set(key, null);
+    shade();
+    return;
+  }
+  const from = waits.get(key);
+  const t = from === null ? 0 : Math.min(1, (now - from) / MOTION.heroInMs);
+  const alpha = ctx.globalAlpha;
+  if (t < 1) {
+    ctx.globalAlpha = alpha * (1 - t * t); // the still covers it before it is gone
+    shade();
+  }
+  ctx.globalAlpha = alpha * t;
+  const drawn = still();
+  ctx.globalAlpha = alpha;
+  if (!drawn) {
+    waits.set(key, null);
+    if (t > 0) shade();
+  } else if (from === null) waits.set(key, now);
+  else if (t >= 1) waits.delete(key);
+}
 
 function snapshot(look, prop, lit, w, h, glowUp) {
   const def = getHeroDef(look);
@@ -220,7 +309,7 @@ function cardBox(card, r, rows, { detail, lit }) {
 // turn: 0 is the front, 1 the detail side; a scene runs it over MOTION.revealMs. open: the one large card, the only one
 // whose GLOW edge moves. live: a rig from `cardRig` is drawn over the glass, so the still is left out.
 // lit: for the moment a card lights up; the default is what the save says. dim: 0..1, the alpha of the picture only; the
-// text keeps its contrast. picture: false draws the glass empty (a scene that makes its stills over several frames).
+// text keeps its contrast. picture: false draws a silhouette (a scene that makes its stills over several frames).
 export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live = false, lit = isCardLit(state, card), nowMs = 0, reduceFlashing = false, dim = 1, picture = true }) {
   const detail = turn >= 0.5;
   const rows = cardRows(ctx, card, state, { width: r.width, detail, lit });
@@ -255,7 +344,7 @@ export function drawCard(ctx, card, state, r, { px, turn = 0, open = false, live
     ctx.fillStyle = g;
     ctx.fillRect(r.x, r.y, r.width, r.height);
   }
-  if (card.ready && picture && !(live && detail)) drawStill(ctx, card, state, box, cx, lit, px, dim);
+  if (card.ready && !(live && detail)) drawStill(ctx, card, state, box, cx, lit, px, dim, picture);
   if (rows.length) {
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(r.x, box.plateY, r.width, r.y + r.height - box.plateY);
@@ -317,13 +406,17 @@ export function stillKey(ctx, card, state, r, { px, turn = 0, lit = isCardLit(st
   return stillOf(card, state, cardBox(card, r, rows, { detail, lit }), lit, px).key;
 }
 
-function drawStill(ctx, card, state, box, cx, lit, px, dim) {
+function drawStill(ctx, card, state, box, cx, lit, px, dim, picture) {
   const { key, look, glowUp, w, h, pw, ph } = stillOf(card, state, box, lit, px);
-  const still = cardStills.get(key, () => snapshot(look, card.prop, lit, pw, ph, glowUp));
-  if (!still) return;
+  const x = cx - (card.prop ? PROP_SHIFT * box.unit : 0);
   const alpha = ctx.globalAlpha;
   ctx.globalAlpha = alpha * dim;
-  ctx.drawImage(still, cx - w / 2 - (card.prop ? PROP_SHIFT * box.unit : 0), box.floor - h, w, h);
+  const shade = () => drawShade(ctx, getHeroDef(look), x, box.floor - (STILL_BOX.floor * h) / STILL_BOX.h, h);
+  fadeInStill(ctx, cardWaits, key, clockMs(), shade, () => {
+    const still = picture ? cardStills.get(key, () => snapshot(look, card.prop, lit, pw, ph, glowUp)) : null;
+    if (still) ctx.drawImage(still, x - w / 2, box.floor - h, w, h);
+    return Boolean(still);
+  });
   ctx.globalAlpha = alpha;
 }
 

@@ -9,16 +9,22 @@ import { COLORS, EASE, MOTION } from "../theme/tokens.js";
 export const FRAME_MS = 1000 / 60;
 // A frame that comes later than this is a stop of the picture. A move waits for it and goes on from where it was.
 export const LATE_MS = FRAME_MS * 2;
+// The first drawing of a place can stop the picture two or three frames after it was asked for. A place that was never
+// drawn (ScreenBase.drawn is false) stays under the whole copy until COLD_FRAMES frames came on time one after the
+// other, COLD_MS at most.
+export const COLD_FRAMES = 4;
+export const COLD_MS = 300;
 
 // How long each kind takes and its curve. The radius of a circle must never turn back: no curve that passes 1.
 // A circle takes outQuad: it moves from its first frame (11 % of the way), each step is smaller than the one before,
 // and it comes to rest on the control. A steeper curve crosses a fifth to a half of the screen in that first frame
 // and reads as a cut; a curve with a slow start reads as a wait (filmed at 844x390, 60 frames a second).
+// The same goes for an iris: with inCubic nothing was dark for its first six frames.
 export const TRAVEL = Object.freeze({
   open: { ms: MOTION.travelMs, ease: EASE.outQuad },
   close: { ms: MOTION.travelBackMs, ease: EASE.outQuad },
   slide: { ms: MOTION.slideMs, ease: EASE.outQuad },
-  iris: { ms: MOTION.irisMs, ease: EASE.inCubic },
+  iris: { ms: MOTION.irisMs, ease: EASE.outQuad },
   calm: { ms: MOTION.fadeMs, ease: EASE.outQuad },
 });
 // The part of an iris after which the lit hero goes dark too: when the circle is about as large as the hero. Earlier
@@ -30,12 +36,12 @@ const isPoint = (o) => Boolean(o) && Number.isFinite(o.x) && Number.isFinite(o.y
 
 // What a travel that was asked for as `kind` becomes: "open" | "close" | "slide" | "iris" | "calm" | "fade".
 // calm: REDUCE FLASHING is on. curtain: there is one. to: the scene it leads to. origin: where an open starts.
-// "fade" is the plain switch (today's fade from black). "calm" is a short cross-fade from the copy.
+// "fade" is the plain switch (today's fade from black). "calm" is a short cross-fade from the copy, also into a match.
 // A carry runs as an open (to the hero page) or a close (from it) until the hero hops by itself.
 // A close finds its origin after the switch (Game.beginTravel); without one it is calm too.
 export function resolveKind(kind, { calm = false, curtain = true, to, origin } = {}) {
   const k = kind === "carry" ? (to === "workshop" ? "open" : "close") : kind;
-  if (k === "iris") return calm ? "fade" : "iris";
+  if (k === "iris") return !calm ? "iris" : curtain ? "calm" : "fade";
   if (k !== "open" && k !== "close" && k !== "slide") return "fade";
   if (!curtain) return "fade";
   if (calm) return "calm";
@@ -173,7 +179,8 @@ export class Curtain {
   // opacity it shows with. Both 1:1, never stretched. Call it in the task that drew them: the hero canvas keeps its
   // pixels only until the task ends. keep: the copy goes under what is left of the copy before it.
   // width, height: the view in CSS px. region: only this rect of the view shows (a slide of one part of a page).
-  capture({ game, hero = null, heroAlpha = 1, keep = false, region = null, width, height }) {
+  // spare: a rect of it that stays live, because it is the same on both pages (PLAY); right and under it nothing shows.
+  capture({ game, hero = null, heroAlpha = 1, keep = false, region = null, spare = null, width, height }) {
     const { ctx } = this;
     const fresh = this.#fit(game, width, height);
     const under = keep && !fresh && this.shown;
@@ -200,6 +207,11 @@ export class Curtain {
       }
     }
     ctx.globalCompositeOperation = "source-over";
+    if (spare) {
+      const k = this.canvas.width / width;
+      const [x, y] = [Math.floor(spare.x * k), Math.floor(spare.y * k)];
+      ctx.clearRect(x, y, this.canvas.width - x, this.canvas.height - y);
+    }
     this.#show();
   }
 

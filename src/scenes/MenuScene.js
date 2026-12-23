@@ -23,7 +23,8 @@ import { Capacitor } from "@capacitor/core";
 import { COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, KEY, NAME, TODAY, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, eyeSpots, gear, giftRing,
-  goalLight, idleTurn, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, railDisc, roadBar, shineBand, sprite, starGlyph, todayCard,
+  goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, railGlass, railPicture, rewardShow, roadBar, shineBand, sprite,
+  starGlyph, todayCard,
 } from "../ui/lobbyParts.js";
 
 // Home is a lobby (harness/design/lobby.md 3 and 4): the hero in use stands big on its roof at night, PLAY is the one
@@ -35,10 +36,13 @@ import {
 
 const SLOT = "home-p1";
 const TURN = -0.34; // radians: the hero turns a little more to the player than on other menu pages
-const LOOKS = Object.freeze({ ahead: [0.16, 0.03], bubble: [0.3, 0.13], play: [0.3, -0.13] }); // where its eyes go
-const AURA_R = 150;
-// Where eyes can blink in the dark of the world: one pair for each hero that is not opened yet.
-const EYE_SPOTS = Object.freeze([[548, 314], [136, 288], [866, 262], [474, 270], [22, 300], [872, 348], [556, 372]]);
+const LOOKS = Object.freeze({ ahead: [0.16, 0.03], bubble: [0.55, 0.32], play: [0.5, -0.34], finger: [0.55, 0.36] }); // where its eyes go
+const AURA_R = 180;
+const FRIEND = Object.freeze({ w: 38, h: 46, foot: 1.6 }); // the still of a hero on a far roof: the body is about 28 high
+const BIG_LINE = Object.freeze({ size: TYPE.t1, role: "display" }); // the second line of the bubble: the thing itself
+const BRAND_WORD_Y = ROOF.y + 34; // the large wordmark stands on the dark front of the roof: the hero lands on it
+const STIFF = 230; // the spring of a body (the usual k of hero/dots/motion.js)
+const LIMIT = 20; // per second: how fast a stretch may still grow close to the top of the screen
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const calm = () => Boolean(getSettings().reduceFlashing);
@@ -58,8 +62,11 @@ export class MenuScene extends ScreenBase {
     this.parts = new Map(); // the painted parts of this screen size
     this.waits = new Map(); // a picture that waits for its still: key -> when to ask again
     this.brand = null; // the clock of the cold start, else null
+    this.fresh = false; // no frame was drawn since onEnter: the clocks of an arrival start with the first one
     this.enterAtMs = null; // the scene fade of an arrival from a match, else null
-    this.step = null; // after a match: { fromStars, fromDone, atMs }
+    this.step = null; // after a match: { fromStars, fromCoins, fromDone, atMs }
+    this.lastMs = 0; // the time of the last frame
+    this.glance = 0; // 0..1: how far the body has turned with its eyes
     this.won = false; // the hero hops once after a won match
     this.landAtMs = null; // cold start: when the hero began to drop on its roof
     this.landed = false; // it stands on the roof
@@ -67,7 +74,7 @@ export class MenuScene extends ScreenBase {
     this.turnDone = 0; // the last turn of the director the hero has acted on
     this.pokes = []; // times of the last pokes
     this.pokeNow = false; // a poke waits for the next frame
-    this.quirkNow = false; // the third poke: the hero plays its quirk
+    this.quirkNow = false; // the quirk is asked for (the third poke, a turn of the director), until the motion took it
     this.finger = null; // { x, y, atMs }: where a finger touched the hero
     this.heroGone = false; // the rig left for a dialog
     this.heroBackAtMs = null; // when it came back
@@ -111,12 +118,15 @@ export class MenuScene extends ScreenBase {
     // shows the lobby as it stands: nothing replays).
     const cold = !from && !this.arrival && !MenuScene.brandShown;
     MenuScene.brandShown = true;
-    this.brand = cold && !calm() ? brandTimeline(this.layoutBox.rail.length).start(now) : null;
+    this.brand = cold && !calm() ? brandTimeline(this.layoutBox.rail.length) : null;
     this.enterAtMs = afterMatch || (cold && !this.brand) ? now : null;
     this.step = afterMatch && before
-      ? { fromStars: before.stars, fromDone: before.goals.day === this.today ? [...before.goals.done] : [], atMs: now + MOTION.revealMs }
+      ? { fromStars: before.stars, fromCoins: before.coins, fromDone: before.goals.day === this.today ? [...before.goals.done] : [], atMs: now }
       : null;
-    this.won = Boolean(afterMatch && before && this.progress.wins > before.wins);
+    this.fresh = true;
+    this.glance = 0;
+    // The last match was won: a loss sets the streak to 0, and a rematch does not pass through the lobby.
+    this.won = Boolean(afterMatch && before && this.progress.wins > before.wins && this.progress.streak > 0);
     this.landAtMs = null;
     this.landed = false;
     this.restAtMs = now;
@@ -211,6 +221,7 @@ export class MenuScene extends ScreenBase {
     const rig = lobbyRig(def);
     this.look = {
       lookId, hero, def, rig,
+      drop: dropOf(def, rig),
       member: def.member,
       name: itemName("hero", hero),
       power: POWERS[hero].name,
@@ -232,8 +243,9 @@ export class MenuScene extends ScreenBase {
       },
     };
     this.thingPicture = this.thing ? { ...this.thing.picture, unlit: this.thing.kind === "ahead" } : null;
-    // Someone is out there: the heroes that are not opened yet.
-    this.eyes = hallHeroes().filter((id) => !isUnlocked(p, "hero", id)).slice(0, EYE_SPOTS.length).map((id, i) => [...EYE_SPOTS[i], id]);
+    // The rest of the family is out there on the roofs: a pair of eyes in the dark until a hero is opened.
+    this.friends = hallHeroes().filter((id) => id !== hero).map((id) => ({ hero: id, open: isUnlocked(p, "hero", id), look: lookOf(p, id), picture: null, atMs: 0, alpha: 0 }));
+    this.beaten = nextLevel(p) - 1; // one window of the town each
   }
 
   // ---------- the travel contract (lobby.md 5) ----------
@@ -285,11 +297,12 @@ export class MenuScene extends ScreenBase {
     });
     const daily = !open ? null : p.daily.played
       ? { id: "today:result", text: "DAILY RESULT", kind: "secondary", width: 196, keepOpen: true, onPress: () => this.openDailyCard() }
-      : { id: "today:daily", text: "DAILY DUEL", kind: "secondary", width: 196, onPress: (g) => this.startMatch(g, true) };
+      : { id: "today:daily", text: "DAILY DUEL", kind: "primary", haptic: "medium", width: 196, onPress: (g) => this.startMatch(g, true) };
+    const close = { id: "today:close", text: "CLOSE", kind: daily?.kind === "primary" ? "secondary" : "primary" };
     this.openDialog({
       title: `TODAY · ${STARS.goal} STARS EACH`,
       lines: goals,
-      buttons: [...(daily ? [daily] : []), { id: "today:close", text: "CLOSE", kind: "primary" }],
+      buttons: close.kind === "primary" ? [...(daily ? [daily] : []), close] : [close, daily],
       safeId: "today:close",
     });
   }
@@ -353,6 +366,8 @@ export class MenuScene extends ScreenBase {
   // Any touch ends an arrival at once and gives the idle director a pause.
   wake(now = nowMs()) {
     this.brand?.snap();
+    this.step = null;
+    this.enterAtMs = null;
     this.restAtMs = now;
   }
 
@@ -360,15 +375,23 @@ export class MenuScene extends ScreenBase {
     const now = nowMs();
     this.wake(now);
     const out = super.handlePointerDown(pointer, game);
-    if (this.kitPressed.get(pointer.id) === "hero") this.finger = { ...this.toDesign(pointer), atMs: now };
+    if (this.kitPressed.get(pointer.id) === "hero") {
+      this.finger = this.toDesign(pointer);
+      this.pokeNow = true; // it gives way in the next frame, not on release
+    }
     return out;
   }
 
-  // A finger on the hero: it squashes and answers with its voice. Three pokes inside MOTION.pokeRunMs: its quirk.
+  handlePointerMove(pointer) {
+    const out = super.handlePointerMove(pointer);
+    if (this.kitPressed.get(pointer?.id) === "hero") this.finger = this.toDesign(pointer);
+    return out;
+  }
+
+  // A finger on the hero: it squashed on the touch (pokeNow); on release it answers with its voice. Three pokes inside MOTION.pokeRunMs: its quirk.
   poke() {
     const now = nowMs();
     this.pokes = [...this.pokes.filter((t) => now - t < MOTION.pokeRunMs), now];
-    this.pokeNow = true;
     const { sounds } = this.look.member;
     if (this.pokes.length >= 3) {
       this.pokes = [];
@@ -388,6 +411,13 @@ export class MenuScene extends ScreenBase {
     const p = this.progress;
     const now = nowMs();
     const quiet = calm();
+    if (this.fresh) { // an arrival begins with its first drawn frame
+      this.fresh = false;
+      if (this.enterAtMs != null) this.enterAtMs = now;
+      if (this.step) this.step.atMs = now + MOTION.revealMs;
+      this.lastMs = now;
+      this.restAtMs = now;
+    }
     if (quiet) this.brand = null;
     const brand = this.brand;
     const at = (cue) => (brand ? brand.at(cue, now) : 1);
@@ -401,7 +431,7 @@ export class MenuScene extends ScreenBase {
     ctx.fillRect(0, 0, this.width, this.height);
     menuWorld.draw(ctx, {
       width: this.width, height: this.height, transform: this.transform, dpr: this.dpr, map: p.equipped.map, now, quiet,
-      stage: ROOF, light: ROOF_LIGHT, open: true, eyes: this.eyes, bright: at("lights"),
+      stage: ROOF, light: ROOF_LIGHT, open: true, eyes: [], friends: this.friends, levels: this.beaten, bright: at("lights"),
     });
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
@@ -425,13 +455,14 @@ export class MenuScene extends ScreenBase {
     this.kitPress(ctx, c("hero"), () => {}); // nothing of its own to draw: the ring of the keyboard focus only
 
     // The idle director: one actor at a time, and none while an arrival runs, a finger is down or a sheet is up.
-    const arriving = Boolean(brand && !(brand.done(now) && this.landed)) || Boolean(this.step && now < this.step.atMs + MOTION.slowMs);
-    if (arriving) this.restAtMs = now;
+    const show = this.step && !quiet ? rewardShow({ stars: this.step.fromStars, coins: this.step.fromCoins }, p, now - this.step.atMs) : null;
+    const arriving = Boolean(brand && !(brand.done(now) && this.landed)) || Boolean(show && !show.over);
     const busy = arriving || dialog || this.kitPressed.size > 0 || Boolean(this.pending);
+    if (busy) this.restAtMs = now; // the rest counts from the release, not from the touch
     const turn = busy ? null : idleTurn(now - this.restAtMs, { calm: quiet, bubble: Boolean(this.thing) });
     const shineT = turn?.actor === "shine" ? turn.ms / MOTION.shineMs : brand && brand.began("shine", now) && !brand.snapped ? brand.at("shine", now) : 0;
 
-    this.drawBar(ctx, p, now, quiet, at);
+    this.drawBar(ctx, p, show, at);
     this.drawRail(ctx, at);
     this.drawName(ctx, at("name"));
     this.drawToday(ctx, p, now, quiet, at("card"));
@@ -448,6 +479,7 @@ export class MenuScene extends ScreenBase {
     // colour per mesh, but the meshes share materials).
     if (dialog) {
       this.heroGone = true;
+      this.won = false;
       this.heroFade = 1;
       this.renderHeroes(game, look.rig, []);
       return;
@@ -460,18 +492,55 @@ export class MenuScene extends ScreenBase {
     const reveal = this.enterAtMs == null ? 1 : EASE.outQuad(clamp01((now - this.enterAtMs) / MOTION.revealMs));
     const back = this.heroBackAtMs == null ? 1 : EASE.outQuad(clamp01((now - this.heroBackAtMs) / MOTION.fadeMs));
     this.heroFade = Math.min(reveal, back, landing.fade);
-    const poke = this.pokeNow || landing.down;
-    this.pokeNow = false;
-    this.renderHeroes(game, look.rig, [{
-      slot: SLOT, heroId: look.lookId, x: ROOF.x, feetY: ROOF.y - landing.drop, facing: 1, rim: COLORS.text, dim: 1, glowUp: look.glowUp,
-      arm: null, turn: TURN, win: this.won, poke,
-    }]);
     this.direct(now, turn, quiet);
+    const dt = Math.min(MOTION.pressMs, now - this.lastMs);
+    this.lastMs = now;
+    const lift = this.hold(dt / 1000, quiet);
+    const looks = turn?.actor.startsWith("look:") && turn.ms < MOTION.glanceMs - MOTION.baseMs;
+    this.glance = clamp01(this.glance + ((looks ? 1 : -1) * dt) / MOTION.baseMs);
+    this.renderHeroes(game, look.rig, [{
+      slot: SLOT, heroId: look.lookId, x: ROOF.x, feetY: ROOF.y - landing.drop + lift, facing: 1, rim: COLORS.text, dim: 1, glowUp: look.glowUp,
+      arm: null, turn: TURN + MOTION.glanceTurn * EASE.inOutCubic(this.glance), win: this.won, poke: landing.down,
+    }]);
     if (brand && brand.done(now) && this.landed) this.brand = null;
+    if (!arriving && !dialog) this.meetFriends(now);
     if (!busy && !turn) (game ?? this.game)?.idleWork?.(now); // at rest: a little work ahead, so the next place opens without a stop
   }
 
-  // Cold start: the hero drops on its roof when its cue has come and its rig is built; a tap puts it there at once.
+  // The body of the hero under a finger and at the top of the screen. A touch squashes it at once and it stays a little
+  // pressed under a finger that rests; no jump and no stretch takes its highest toy off the screen. It returns how far
+  // the rig is held down in a jump, in design px.
+  hold(seconds, quiet) {
+    const motion = heroLayer.actors?.get(SLOT)?.motion;
+    const s = motion?.state;
+    if (!s) return 0; // the poke waits for the rig
+    if (this.pokeNow) {
+      this.pokeNow = false;
+      motion.poke();
+    } else if (!quiet && s.act === "idle" && [...this.kitPressed.values()].includes("hero")) s.sqV -= STIFF * MOTION.holdSquash * seconds;
+    const { def, rig } = this.look;
+    const unit = rig / HERO_RIG_HEIGHT_UNITS;
+    const { hop, tall } = jumpRoom(def, rig, s.act, s.at);
+    const jump = Math.max(0, s.bob) * def.member.size * unit;
+    s.sqV = Math.min(s.sqV, (tall - s.sq) * LIMIT);
+    return jump * (1 - hop);
+  }
+
+  // The still of a friend for its roof (made at twice its size, so its outline is thin), one at a time and only when its shader is there, so no frame waits for it.
+  meetFriends(now) {
+    for (const f of this.friends) {
+      if (f.picture) f.alpha = calm() ? 1 : clamp01((now - f.atMs) / MOTION.baseMs);
+    }
+    const f = this.friends.find((x) => x.open && !x.picture);
+    if (!f || !heroLayer.kept?.get(f.hero)?.ready) return;
+    const made = this.waiting(`friend:${f.look}`, () => sprite(this.parts, `friend:${f.look}`, this.px, FRIEND.w, FRIEND.h, 0, (k) => drawItem(k, {
+      stills: this.stills, progress: this.progress, kind: "hero", id: f.hero, x: FRIEND.w / 2, bottom: FRIEND.h, height: FRIEND.h, px: this.px * 2,
+    })));
+    if (made) Object.assign(f, { picture: { ...FRIEND, canvas: made.canvas }, atMs: now });
+  }
+
+  // Cold start: the hero drops on its roof when its cue has come and its rig is built, and the eyes in the dark
+  // have shut: from then on it has only its own. A tap puts it there at once.
   // fade: the opacity of its canvas; drop: design px over the roof; down: true in the frame it lands.
   land(now, brand) {
     if (!brand || !heroLayer.isAvailable()) {
@@ -480,9 +549,11 @@ export class MenuScene extends ScreenBase {
     }
     if (this.landAtMs == null) {
       const built = heroLayer.actors?.get(SLOT)?.place?.visible === true;
-      if (!built || !brand.began("hero", now)) return { fade: 0, drop: 0, down: false };
-      this.landAtMs = now;
+      if (!built || !brand.began("shut", now)) return { fade: 0, drop: 0, down: false };
+      this.landAtMs = brand.snapped ? now : now + MOTION.tapInMs;
     }
+    if (brand.snapped) this.landAtMs = Math.min(this.landAtMs, now);
+    if (now < this.landAtMs) return { fade: 0, drop: 0, down: false };
     const fade = EASE.outQuad(clamp01((now - this.landAtMs) / MOTION.heroInMs));
     const t = (now - this.landAtMs) / MOTION.dropMs;
     if (brand.snapped || t >= 1) {
@@ -490,7 +561,7 @@ export class MenuScene extends ScreenBase {
       this.landed = true;
       return { fade, drop: 0, down };
     }
-    return { fade, drop: MOTION.dropPx * (1 - EASE.inCubic(t)), down: false };
+    return { fade, drop: this.look.drop * (1 - EASE.inCubic(t)), down: false };
   }
 
   // What the hero does with its eyes and its habits. Its motion owns breath and blink; the lobby gives it one thing
@@ -503,21 +574,21 @@ export class MenuScene extends ScreenBase {
       s.lookTo = [...to];
       s.lookAt = seconds;
     };
-    s.quirkAt = Math.max(s.quirkAt, 1);
     if (this.won && s.won && s.act === "idle") { // the hop after a win is over: it stands as ever
       s.won = false;
       this.won = false;
     }
-    if (this.quirkNow) {
-      this.quirkNow = false;
-      s.quirkAt = 0;
-    }
+    // The motion ticks at 60 Hz and a screen may draw more frames than that: the request stands until the motion has
+    // begun an act.
+    if (this.quirkNow && s.act !== "idle" && s.act !== "win") this.quirkNow = false;
+    s.quirkAt = this.quirkNow ? 0 : Math.max(s.quirkAt, 1);
     if (this.finger) {
       const { x, y } = this.finger;
       const e = this.look.eyes;
       const reach = this.look.rig / 2;
-      lookAt([0.3 * Math.max(-1, Math.min(1, (x - (e[0].x + e[1].x) / 2) / reach)), 0.15 * Math.max(-1, Math.min(1, (e[0].y - y) / reach))]);
-      this.finger = null;
+      const [far, high] = LOOKS.finger;
+      lookAt([far * Math.max(-1, Math.min(1, (x - (e[0].x + e[1].x) / 2) / reach)), high * Math.max(-1, Math.min(1, (e[0].y - y) / reach))]);
+      if (![...this.kitPressed.values()].includes("hero")) this.finger = null; // it follows while it is held
       return;
     }
     if (quiet || now - this.restAtMs >= MOTION.idleQuietMs) { // a long quiet: breath and blink only
@@ -529,7 +600,10 @@ export class MenuScene extends ScreenBase {
     this.turnDone = turn.turn;
     if (turn.actor === "look:bubble") lookAt(LOOKS.bubble);
     else if (turn.actor === "look:play") lookAt(LOOKS.play);
-    else if (turn.actor === "quirk") s.quirkAt = 0;
+    else if (turn.actor === "quirk") {
+      this.quirkNow = true;
+      s.quirkAt = 0;
+    }
   }
 
   // A body in the colour of the hero with its two eyes, where the rig cannot be drawn (no WebGL).
@@ -555,7 +629,8 @@ export class MenuScene extends ScreenBase {
   }
 
   // The top bar, without boxes: the wordmark, the stars with the road to the next gift, the coins, the gear.
-  drawBar(ctx, p, now, quiet, at) {
+  // show: what it counts after a match (rewardShow), or null.
+  drawBar(ctx, p, show, at) {
     const box = this.layoutBox;
     const a = clamp01(at("bar"));
     const mid = (r) => r.y + r.height / 2;
@@ -575,39 +650,47 @@ export class MenuScene extends ScreenBase {
     this.kitPress(ctx, this.byId.get("stars"), (r, st) => {
       veil(r, st);
       const y = mid(r);
-      const x = r.x + 4;
-      // After a match the count counts up (outQuart) and the bar steps (inOutCubic) over MOTION.slowMs; at once with
-      // REDUCE FLASHING.
-      let shown = p.stars;
-      let barStars = p.stars;
-      if (this.step && !quiet && this.step.fromStars < p.stars) {
-        const t = clamp01((now - this.step.atMs) / MOTION.slowMs);
-        shown = Math.round(this.step.fromStars + (p.stars - this.step.fromStars) * EASE.outQuart(t));
-        barStars = this.step.fromStars + (p.stars - this.step.fromStars) * EASE.inOutCubic(t);
-      }
+      const size = { size: TYPE.t1, role: "display", kind: "stars", owner: r };
+      const count = String(show?.stars ?? p.stars);
+      const now = show?.road ?? roadProgress(p.stars);
+      const end = roadProgress(p.stars);
+      const over = show ? EASE.outQuad(show.next) : 1; // the next step of the road takes the place of the reached one
+      // With the road done nothing stands right of the count: it moves up to the coins.
+      const wide = BAR.star * 2 + 6 + this.measureLabel(ctx, String(p.stars), size);
+      const left = r.x + 4;
+      const right = r.x + r.width - 4 - wide;
+      const x = !end.done ? left : now.done ? right : left + (right - left) * (show?.next ? EASE.inOutCubic(show.next) : 0);
       put(ctx, starGlyph(this.parts, this.px), x, y - BAR.star);
-      this.kitLabel(ctx, String(shown), x + BAR.star * 2 + 6, y, { size: TYPE.t1, role: "display", kind: "stars", owner: r });
-      // The ring names the next gift once the bar passes a step, not before.
-      const road = roadProgress(Math.floor(barStars));
-      if (road.done) return;
-      const ringX = r.x + r.width - BAR.ring * 2 - 3;
-      const w = ringX - 10 - x;
-      const by = y + BAR.roadY;
-      put(ctx, roadBar(this.parts, this.px, w, false), x, by);
-      const full = roadBar(this.parts, this.px, w, true);
-      const part = clamp01(roadProgress(barStars).fraction);
-      if (full && part > 0) ctx.drawImage(full.canvas, 0, 0, Math.max(1, Math.round(full.canvas.width * part)), full.canvas.height, x, by, w * part, BAR.roadH);
-      const key = `gift:${road.next.kind}:${road.next.id}`;
-      put(ctx, this.waiting(key, () => giftRing(this.parts, this.px, road.next, this.draw)), ringX, y - BAR.ring);
+      this.bumped(ctx, x + BAR.star, y, show?.starBump, () => this.kitLabel(ctx, count, x + BAR.star * 2 + 6, y, size));
+      const step = (road, alpha, ring) => {
+        if (road.done || alpha <= 0) return;
+        const ringX = r.x + r.width - BAR.ring * 2 - 3;
+        const w = ringX - 10 - left;
+        const by = y + BAR.roadY;
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        put(ctx, roadBar(this.parts, this.px, w, false), left, by);
+        const full = roadBar(this.parts, this.px, w, true);
+        const part = clamp01(road.fraction);
+        if (full && part > 0) ctx.drawImage(full.canvas, 0, 0, Math.max(1, Math.round(full.canvas.width * part)), full.canvas.height, left, by, w * part, BAR.roadH);
+        const key = `gift:${road.next.kind}:${road.next.id}`;
+        const made = this.waiting(key, () => giftRing(this.parts, this.px, road.next, this.draw));
+        this.bumped(ctx, ringX + BAR.ring, y, ring, () => put(ctx, made, ringX, y - BAR.ring));
+        ctx.restore();
+      };
+      const swaps = show && now.next !== end.next; // the road reached a gift
+      if (swaps && end.next) this.waiting(`gift:${end.next.kind}:${end.next.id}`, () => giftRing(this.parts, this.px, end.next, this.draw)); // ready for its turn
+      step(now, swaps ? 1 - over : 1, show?.ring);
+      if (swaps) step(end, over, 1);
     });
 
     this.kitPress(ctx, this.byId.get("coins"), (r, st) => {
       veil(r, st);
       const gold = coin(this.parts, this.px, BAR.coin, coinGlyph);
-      this.kitLine(ctx, [
+      this.bumped(ctx, r.x + r.width - 4 - BAR.coin * 2, mid(r), show?.coinBump, () => this.kitLine(ctx, [
         { glyph: (k, gx, gy, gr) => put(k, gold, gx - gr, gy - gr), r: BAR.coin },
-        { text: String(p.coins), size: TYPE.t1, role: "display" },
-      ], r.x + r.width - 4, mid(r), { align: "right", kind: "coins", owner: r });
+        { text: String(show?.coins ?? p.coins), size: TYPE.t1, role: "display" },
+      ], r.x + r.width - 4, mid(r), { align: "right", kind: "coins", owner: r }));
     });
 
     this.kitPress(ctx, this.byId.get("settings"), (r, st) => {
@@ -615,6 +698,20 @@ export class MenuScene extends ScreenBase {
       const g = gear(this.parts, this.px);
       put(ctx, g, r.x + r.width / 2 - g.w / 2, mid(r) - g.h / 2);
     });
+    ctx.restore();
+  }
+
+  // Paints a part k times its size round x, y: a count or a ring that answers.
+  bumped(ctx, x, y, k = 1, paint) {
+    if (k === 1) {
+      paint();
+      return;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    ctx.translate(-x, -y);
+    paint();
     ctx.restore();
   }
 
@@ -631,12 +728,24 @@ export class MenuScene extends ScreenBase {
         ctx.translate(-s.disc.x, -s.disc.y);
       }
       this.kitPress(ctx, this.byId.get(`rail:${s.id}`), (r, st) => {
-        put(ctx, railDisc(this.parts, this.px, s.id, this.look.heroColor), r.x, r.y);
+        // A disc is small, so it squashes more than the kit does with a button; its word keeps its size. The veil lies
+        // under the picture, which keeps its colours.
+        ctx.save();
+        if (st.shape) {
+          const wide = (1 + (MOTION.railWide - 1) * st.shape) / (1 + (MOTION.tapWide - 1) * st.shape);
+          const tall = (1 - (1 - MOTION.railTall) * st.shape) / (1 - (1 - MOTION.tapScale) * st.shape);
+          ctx.translate(s.disc.x, s.disc.y);
+          ctx.scale(wide, tall);
+          ctx.translate(-s.disc.x, -s.disc.y);
+        }
+        put(ctx, railGlass(this.parts, this.px), r.x, r.y);
         if (st.pressed > 0) this.highlight(ctx, r, st.pressed, s.disc.r);
+        put(ctx, railPicture(this.parts, this.px, s.id, this.look.heroColor), r.x, r.y);
         if (this.marks.sections[s.id]) {
           const d = dotSpot(s.disc);
           put(ctx, newDot(this.parts, this.px), d.x, d.y);
         }
+        ctx.restore();
         this.kitLabel(ctx, s.word, s.wordAt.x, s.wordAt.y, { align: "center", kind: "rail", owner: s.touch });
       });
       ctx.restore();
@@ -727,7 +836,7 @@ export class MenuScene extends ScreenBase {
     const fit = `${thing.id}@${this.px}`;
     if (this.bubbleFor !== fit) {
       this.bubbleFor = fit;
-      const widest = Math.max(...thing.lines.map((line) => this.measureLabel(ctx, line)));
+      const widest = Math.max(this.measureLabel(ctx, thing.lines[0]), this.measureLabel(ctx, thing.lines[1], BIG_LINE));
       const width = Math.min(GRID.right - base.x, Math.max(base.width, Math.ceil(BUBBLE.textX + widest + BUBBLE.pad)));
       this.byId.get("bubble").touch = rect(base.x, base.y, width, base.height);
     }
@@ -747,7 +856,7 @@ export class MenuScene extends ScreenBase {
       put(ctx, made, r.x + BUBBLE.picture.x - pr, r.y + BUBBLE.picture.y - pr);
       const o = { kind: "bubble", owner: r };
       this.kitLabel(ctx, thing.lines[0], r.x + BUBBLE.textX, r.y + BUBBLE.firstY, { ...o, color: COLORS.muted });
-      this.kitLabel(ctx, thing.lines[1], r.x + BUBBLE.textX, r.y + BUBBLE.secondY, o);
+      this.kitLabel(ctx, thing.lines[1], r.x + BUBBLE.textX, r.y + BUBBLE.secondY, { ...o, ...BIG_LINE });
     });
     ctx.restore();
   }
@@ -805,18 +914,18 @@ export class MenuScene extends ScreenBase {
   drawBrand(ctx, now, brand) {
     if (brand.done(now) && this.landed) return;
     const look = this.look;
-    const gone = clamp01(brand.at("slot", now));
+    const gone = clamp01(brand.at("away", now));
     const word = brand.at("word", now);
     if (word > 0 && gone < 1) {
       const e = look.eyes;
       ctx.save();
       ctx.globalAlpha *= clamp01(word) * (1 - gone);
-      ctx.translate(0, MOTION.risePx * (1 - word) - MOTION.risePx * gone);
-      this.kitLabel(ctx, "BLIND DUEL", (e[0].x + e[1].x) / 2, ROOF.y - TYPE.d0 * 0.3, { size: TYPE.d0, role: "display", align: "center", kind: "brand" });
+      ctx.translate(0, MOTION.risePx * (1 - word) + MOTION.risePx * gone);
+      this.kitLabel(ctx, "BLIND DUEL", (e[0].x + e[1].x) / 2, BRAND_WORD_Y, { size: TYPE.d0, role: "display", align: "center", kind: "brand" });
       ctx.restore();
     }
-    // The eyes stay until the rig comes: then they shut, and the hero drops in with its own.
-    const here = this.landAtMs == null ? 0 : clamp01((now - this.landAtMs) / MOTION.tapInMs);
+    // The eyes stay until the rig comes: they are shut before it shows, and the hero drops in with its own.
+    const here = this.landAtMs == null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
     const blink = brand.began("blink", now) ? brand.at("blink", now) : 1;
     brandEyes(ctx, look.eyes, look.tint, brand.at("eyes", now) * Math.abs(1 - 2 * blink) ** 0.5 * (1 - here), here < 1 ? 1 : 0);
   }

@@ -61,10 +61,17 @@ describe("what a travel becomes", () => {
     expect(resolveKind("fade")).toBe("fade");
   });
 
-  it("is a cross-fade from the copy with REDUCE FLASHING, and the plain switch into a match", () => {
+  it("is a cross-fade from the copy with REDUCE FLASHING, also into a match", () => {
     for (const kind of ["open", "close", "slide", "carry"]) expect(resolveKind(kind, { calm: true, origin: RAIL, to: "hall" }), kind).toBe("calm");
-    expect(resolveKind("iris", { calm: true, origin: RAIL })).toBe("fade");
+    expect(resolveKind("iris", { calm: true, origin: RAIL })).toBe("calm");
+    expect(resolveKind("iris", { calm: true, origin: RAIL, curtain: false })).toBe("fade");
     expect(resolveKind("fade", { calm: true })).toBe("fade");
+  });
+
+  it("starts the iris at once: a third of the way is dark after a quarter of its time", () => {
+    const { ease } = TRAVEL.iris;
+    expect(ease(0.25)).toBeGreaterThan(0.33);
+    expect(ease(1) - ease(0.75)).toBeLessThan(0.1); // and it does not rush at the end
   });
 
   it("is the plain switch without a curtain, but an iris needs none", () => {
