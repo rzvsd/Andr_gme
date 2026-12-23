@@ -27,3 +27,9 @@ Owner, 2026-12-22, after a phone match: too easy, the robot does not follow and 
 After the merge with the level fighters (34d8b27), larger samples of the same scripted player:
 - ROOKIE as in Try 1: 8 wins of 28, so the 8 of 12 above was partly luck, and a first match was too hard.
 - ROOKIE and SCOUT made a little slower: ROOKIE 17 wins of 28, SCOUT 5 of 14; HUNTER and up as in Try 1.
+
+## Try 3
+2026-12-23, on `main_2` 3e53c52. The merge of T-330 made shots from inside the rival hit (`from`). The robot still held its fire up close, so it became too easy again: the scripted player won 28 of 28 at ROOKIE. With the old close-shot rule put back it won 6 of 14, which confirmed the cause.
+- The robot shoots at every distance, and every rank is faster. `LEVEL_RULES` is 2, so level links from 2026-12-22 no longer open.
+- Free duel, matches won by the scripted player: ROOKIE 15 of 27, HUNTER 5 of 14, STALKER 2 of 14. SCOUT was 8 of 25 with a slightly faster row than the final one. LEGEND was 0 of 14, also with a slightly faster row.
+- Levels, matches won without help after losses: level 1 3 of 6, level 2 1 of 6, level 3 1 of 6, level 6 (two robots) 7 of 15, level 7 2 of 5, level 10 (champion) 1 of 15. The help after losses was not measured. These ran before `LEVEL_RULES` went to 2, which deals other maps and weapons to a level; the rivals' power and hits are the same.
