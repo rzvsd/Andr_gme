@@ -996,7 +996,7 @@ existing test files only.
 - note: the first commits say T-320 and T-321; T-320 is the hero mockups of another thread.
 
 ## T-340 The Dot family: eight heroes, a world to build, weapon models
-- status: done (2026-12-23, `harness/evidence/T-340/report.md`); the owner's yes to publish, the play verdict and the phone run open
+- status: done (2026-12-23, `harness/evidence/T-340/report.md`); merged on the owner's yes; the play verdict and the phone run open
 - depends: T-320, T-330
 - owns: `src/hero/**`, `src/scenes/versus/versusHeroLayer.js`, `src/tower/fighterView.js`, `src/scenes/LockerScene.js`, `src/scenes/LanternBookScene.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`, `src/ui/lanternCard.js`, `src/ui/itemNames.js`, `src/config/progress.js`, `src/config/challenge.js`, `scripts/bake-dots.mjs`, `site/`, `docs/store/`, `docs/STORE.md`, app icons, the tests of these files
 - risk: normal
