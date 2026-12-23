@@ -60,10 +60,10 @@ export function addShot(frame, x, y, color, stretch, radius, id) {
 }
 
 export function createRecorder(seconds = REPLAY_SECONDS, fighters = 2) {
-  // extra: the map surprise state (mapEvents.replayState(), small plain data or null)
+  // extra: the map surprise state (mapEvents.replayState(), small plain data or null); power: the drawn parts of a superpower
   const ring = Array.from({ length: Math.ceil(seconds * FIXED_UPS) + 2 }, () => ({
     dt: 0, fighters: Array.from({ length: fighters }, () => new Float32Array(ROW_SIZE)),
-    shots: new Float32Array(SHOTS_MAX * SHOT_SIZE), shotCount: 0, extra: null,
+    shots: new Float32Array(SHOTS_MAX * SHOT_SIZE), shotCount: 0, extra: null, power: null,
   }));
   let start = 0; // the oldest frame
   let count = 0;
@@ -85,6 +85,7 @@ export function createRecorder(seconds = REPLAY_SECONDS, fighters = 2) {
       frame.dt = dt;
       frame.shotCount = 0;
       frame.extra = null;
+      frame.power = null;
       return frame;
     },
     // Oldest first. The frames are the ring's own: good until the next push.

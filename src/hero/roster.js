@@ -22,15 +22,10 @@ export const STARTERS = Object.freeze(["dot", "clunk", "zip", "hoop"]);
 // One row per def of dots/family. `ready`: the hero can be drawn. A row without it is never a bot and never shown as new.
 export const ROSTER = Object.freeze(FAMILY.map(({ id, name, kin, earn }) => Object.freeze({ id, name, kin, earn, ready: true })));
 
-// One rule per earn kind, over the progress state. `rounds` and `rank` (DDC 7.5) have no creature yet: the WP that
-// adds the first one adds its rule here. Secret ids start with the map prefix ("depot.chicken").
+// One rule per earn kind, over the progress state. A hero opens when its level of the ladder is beaten.
 const RULES = {
   free: () => true,
-  firstWin: (s) => s.wins >= 1,
-  road: (s, stars) => s.stars >= stars,
-  variety: (s, n) => ROSTER.filter((c) => s.heroWins[c.id] > 0).length >= n,
-  daily: (s, n) => s.dailyWins >= n,
-  secret: (s, prefix) => s.eggs.some((id) => id.startsWith(`${prefix}.`)),
+  level: (s, n) => s.levels.length >= n,
 };
 
 // The ids of every creature the player has: its rule is met, or it is already owned (a save never loses one).

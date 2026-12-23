@@ -28,6 +28,8 @@ export const COLORS = Object.freeze({
   accentSoft: "rgba(94, 240, 184, 0.12)", // selected chip fill, ON pill fill
   accentTop: "#a9ffdd", // top of a primary: light from above
   accentDeep: "#1fae7c", // the thick base under a primary
+  coin: "#ffd23f", // a coin: money of the game, never sold
+  coinEdge: "#c47a10",
   glass: "rgba(9, 11, 26, 0.72)", // every panel and button over the painted world (src/ui/menuWorld.js)
 });
 

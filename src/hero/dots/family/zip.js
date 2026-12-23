@@ -36,5 +36,5 @@ export default {
   bio: ["LIKES: short cuts", "HIDES FROM: queues", "HABIT: arrives before it leaves"],
   sounds: { shot: "scratch", hit: "fizz", land: "click", ko: "puff" },
   tellMark: "spark",
-  earn: { kind: "firstWin" },
+  earn: { kind: "level", value: 3 },
 };

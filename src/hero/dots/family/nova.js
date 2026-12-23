@@ -33,5 +33,5 @@ export default {
   bio: ["LIKES: applause", "HIDES FROM: clouds", "HABIT: bows when nobody looks"],
   sounds: { shot: "chime", hit: "ring", land: "clink", ko: "ring" },
   tellMark: "gem",
-  earn: { kind: "road", value: 80 },
+  earn: { kind: "level", value: 15 },
 };

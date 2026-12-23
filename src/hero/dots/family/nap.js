@@ -31,5 +31,5 @@ export default {
   bio: ["LIKES: Mondays, asleep", "HIDES FROM: alarm clocks", "HABIT: snores in the dark"],
   sounds: { shot: "rustle", hit: "squelch", land: "pat", ko: "rustle" },
   tellMark: "leaf",
-  earn: { kind: "secret", value: "depot" }, // any secret of the DEPOT map
+  earn: { kind: "level", value: 10 },
 };

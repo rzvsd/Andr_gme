@@ -45,18 +45,9 @@ const lookOf = (items) => {
   return Object.freeze({ things: ids("thing"), colour: ids("palette")[0] ?? "default" });
 };
 // The rule line and the bar of a creature card, per earn kind. Whether it is earned comes from kindled() only.
-// `rounds` and `rank` have no creature yet: the WP that adds the first one adds its row here and in roster.js.
-const mapOfSecret = (prefix) => Object.keys(EGGS).find((id) => EGGS[id][0].id.startsWith(`${prefix}.`));
 const EARN = {
   free: () => ({ rule: "YOURS FROM THE START", target: 1, count: () => 1 }),
-  firstWin: () => ({ rule: "WIN A DUEL", target: 1, count: (s) => s.wins }),
-  road: (n) => ({ rule: `REACH ${n} STARS`, target: n, count: (s) => s.stars }),
-  variety: (n) => ({ rule: `WIN WITH ${n} HEROES`, target: n, count: (s) => ROSTER.filter((c) => s.heroWins[c.id] > 0).length }),
-  daily: (n) => ({ rule: `WIN ${n} DAILY DUELS`, target: n, count: (s) => s.dailyWins }),
-  secret: (prefix) => {
-    const map = mapOfSecret(prefix);
-    return { rule: `FIND A SECRET IN ${getMap(map).name}`, target: 1, count: (s) => secretCount(s.eggs, map), map, hints: SECRETS[EGGS[map][0].id].hints };
-  },
+  level: (n) => ({ rule: `BEAT LEVEL ${n}`, target: n, count: (s) => s.levels.length }),
 };
 
 // A card row: { id, kind, title, finish, rule, target, count(state), prop, look, creature, map, hints, ready }.

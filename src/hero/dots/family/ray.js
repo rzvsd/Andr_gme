@@ -40,5 +40,5 @@ export default {
   bio: ["LIKES: being looked at", "HIDES FROM: umbrellas", "HABIT: wears shades at night"],
   sounds: { shot: "puff", hit: "gutter", land: "tap", ko: "hiss" },
   tellMark: "ember",
-  earn: { kind: "variety", value: 3 },
+  earn: { kind: "level", value: 20 },
 };

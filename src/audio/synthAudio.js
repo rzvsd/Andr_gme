@@ -400,8 +400,8 @@ export function playSfxClock(ctx, dest) {
 export const VOICE_PEAK = 0.4;
 const voice = (...layers) => (ctx, dest, wait = 0) => {
   const t = ctx.currentTime + wait;
-  for (const { part, boost, filter, ...layer } of layers) {
-    const sound = { ...layer, t, gain: part * VOICE_PEAK };
+  for (const { part, boost, filter, at = 0, ...layer } of layers) {
+    const sound = { ...layer, t: t + at, gain: part * VOICE_PEAK };
     const lift = ctx.createGain();
     lift.gain.value = boost ?? 1;
     lift.connect(dest);
@@ -440,6 +440,21 @@ const VOICES = {
   wheeze: voice({ part: 0.7, boost: 2.5, filter: "bandpass", from: 1400, to: 250, q: 0.9, dur: 0.45 }, { part: 0.3, boost: 1.25, type: "triangle", from: 300, to: 90, dur: 0.4 }),
 };
 
+// The superpowers (tower/powerMoves.js), a full POWER ring, a coin and a bought upgrade. `at`: seconds after the start.
+const POWER_SOUNDS = {
+  power_dot: voice({ part: 0.6, from: 420, to: 940, dur: 0.4, attack: 0.03 }, { part: 0.4, type: "triangle", from: 1260, to: 1880, dur: 0.5, at: 0.06, attack: 0.03 }),
+  power_clunk: voice({ part: 0.3, boost: 2, filter: "bandpass", from: 500, to: 1800, q: 0.8, dur: 0.25 }, { part: 0.7, from: 130, to: 40, dur: 0.4, at: 0.3 }, { part: 0.3, boost: 4, filter: "lowpass", from: 700, to: 80, dur: 0.3, at: 0.3 }),
+  power_zip: voice({ part: 0.6, boost: 3, filter: "bandpass", from: 700, to: 5200, q: 0.9, dur: 0.34 }, { part: 0.4, from: 420, to: 1700, dur: 0.3 }),
+  power_hoop: voice({ part: 0.5, from: 990, to: 740, dur: 0.5 }, { part: 0.3, from: 1485, to: 1110, dur: 0.42 }, { part: 0.2, boost: 2, filter: "bandpass", from: 1200, to: 2600, q: 2, dur: 0.4 }),
+  power_nap: voice({ part: 0.5, from: 784, to: 780, dur: 0.3 }, { part: 0.5, from: 659, to: 655, dur: 0.34, at: 0.2 }, { part: 0.5, from: 523, to: 500, dur: 0.6, at: 0.4 }),
+  power_nova: voice(...[1047, 1319, 1568, 2093, 2637].map((f, i) => ({ part: 0.5, type: i % 2 ? "triangle" : "sine", from: f, to: f * 1.02, dur: 0.16, at: i * 0.05 }))),
+  power_ray: voice(...[392, 523, 659, 784].map((f, i) => ({ part: 0.25, type: "triangle", from: f, to: f, dur: 0.75 - i * 0.08, at: i * 0.07, attack: 0.05 }))),
+  power_gulp: voice({ part: 0.7, from: 240, to: 48, dur: 0.6, attack: 0.03 }, { part: 0.3, boost: 3, filter: "lowpass", from: 1400, to: 120, dur: 0.6 }),
+  power_ready: voice({ part: 0.4, from: 1047, to: 1047, dur: 0.14 }, { part: 0.4, from: 1568, to: 1568, dur: 0.24, at: 0.09 }),
+  coin: voice({ part: 0.3, type: "triangle", from: 1976, to: 1976, dur: 0.07 }, { part: 0.35, type: "triangle", from: 2637, to: 2637, dur: 0.22, at: 0.06 }),
+  upgrade: voice(...[523, 659, 784, 1047].map((f, i) => ({ part: 0.4, type: "triangle", from: f, to: f, dur: 0.2 + i * 0.05, at: i * 0.07 }))),
+};
+
 export const SFX = Object.freeze({
   shoot: playSfxShoot,
   hit: playSfxHit,
@@ -463,5 +478,6 @@ export const SFX = Object.freeze({
   mug: playSfxMug,
   chair: playSfxChair,
   clock: playSfxClock,
+  ...POWER_SOUNDS,
   ...Object.fromEntries(Object.entries(VOICES).map(([name, play]) => [`voice_${name}`, play])),
 });

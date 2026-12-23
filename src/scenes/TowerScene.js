@@ -10,7 +10,9 @@ import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
-import { COLORS, DESIGN_BOX, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { POWERS, kitOf } from "../config/powers.js";
+import { powerGlyph } from "../ui/powerGlyphs.js";
+import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
 // The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
 // ends with a knockout; the first to KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the
@@ -29,6 +31,7 @@ const TEAM = [COLORS.p1, COLORS.p2];
 const STICK = { x: 106, y: 334, r: 44 };
 const BTN_SHOOT = { x: 806, y: 322, r: 34 };
 const BTN_JUMP = { x: 730, y: 356, r: 24 };
+const BTN_POWER = { x: 734, y: 282, r: 28 };
 const BTN_PAUSE = { x: 204, y: 24, r: 14 };
 const BTN_SKIP = { x: 806, y: 60, w: 76, h: 40 };
 const MAP = { x: 357.5, y: 8, w: 176, h: 78 };
@@ -46,16 +49,17 @@ const SECRET_LINES = {
 };
 const SECRET_SECONDS = 1.5;
 const TIP_SECONDS = 2;
+const POWER_LINE_SECONDS = 1.1;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
 const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
 const WEAPON_TIPS = {
   bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN", twin: "TWIN: BOTH WAYS AT ONCE",
   popper: "POPPER: HOPS, THEN BURSTS", lance: "LANCE: THROUGH ALL CRATES", firefly: "FIREFLY: FLIES AFTER THEM",
 };
-// Left-handed controls (H-8): the stick and the two buttons swap sides; the pills stay.
+// Left-handed controls (H-8): the stick and the three buttons swap sides; the pills stay.
 const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
 const STICK_ZONE_X = 330;
-const KEY_PRESS = { Space: "jump", KeyF: "shoot", KeyK: "shoot", Enter: "shoot" };
+const KEY_PRESS = { Space: "jump", KeyF: "shoot", KeyK: "shoot", Enter: "shoot", KeyE: "power", KeyL: "power" };
 
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
 
@@ -72,9 +76,9 @@ export class TowerScene {
     this.world = null;
     this.keys = new Set();
     this.pointers = new Map();
-    this.touch = { stickX: 0, stickY: 0, jump: false, shoot: false };
+    this.touch = { stickX: 0, stickY: 0, jump: false, shoot: false, power: false };
     // A press sets its latch; the next tick reads and clears it, so a tap between two ticks is not lost (DDC 5).
-    this.latch = { jump: false, shoot: false };
+    this.latch = { jump: false, shoot: false, power: false };
     this.shotBuffer = { ticks: 0 };
     this.paused = false;
     this.alpha = 1; // where the last draw was between two ticks
@@ -130,6 +134,7 @@ export class TowerScene {
     this.secretLine = null;
     this.tipLine = null;
     this.downLine = null;
+    this.powerLine = null; // the name of the superpower, large, for a moment
     game.sceneData = {
       ...game.sceneData,
       playerCharacterKey: this.playerKey,
@@ -150,10 +155,13 @@ export class TowerScene {
 
     const menuDefs = [this.playerLook, ...this.botKeys.map((id, i) => heroLookId(id, this.rivalWorld(id, i)))].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
+    // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: no upgrades.
+    this.kit = kitOf(progress, defs[0].id, { plain: Boolean(setup) });
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
       botRank: this.botRank,
+      kit: this.kit,
       level: this.level,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
@@ -202,7 +210,7 @@ export class TowerScene {
   setControls(leftHanded) {
     this.leftHanded = Boolean(leftHanded);
     const side = this.leftHanded ? mirrorX : (c) => c;
-    this.ctl = { stick: side(STICK), shoot: side(BTN_SHOOT), jump: side(BTN_JUMP) };
+    this.ctl = { stick: side(STICK), shoot: side(BTN_SHOOT), jump: side(BTN_JUMP), power: side(BTN_POWER) };
   }
 
   startRound() {
@@ -210,6 +218,7 @@ export class TowerScene {
     this.secretLine = null;
     this.tipLine = null;
     this.downLine = null;
+    this.powerLine = null;
     if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
     if (this.level?.start) this.onTip({ id: `weapon.${this.level.start}`, line: WEAPON_TIPS[this.level.start] });
     this.world.resetRound(this.round);
@@ -249,7 +258,7 @@ export class TowerScene {
       this.setPhase("ko");
       this.lastWinner = data.winner;
       this.stats.rounds.push(data.winner === 0);
-      if (data.winner === 0 && data.weapon && data.weapon !== "base") this.stats.pickupKos += 1;
+      if (data.winner === 0 && data.weapon && !["base", "power"].includes(data.weapon)) this.stats.pickupKos += 1;
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
       this.world.setWinner(data.winner);
@@ -264,6 +273,13 @@ export class TowerScene {
       // Two sounds of one kind in the same frame (the twin firework pops) play once.
       if (this.lastSfx?.name !== data.name || this.lastSfx.t !== this.elapsed) bus?.emit("tower:sfx", { name: data.name });
       this.lastSfx = { name: data.name, t: this.elapsed };
+    }
+    else if (kind === "power") {
+      bus?.emit("tower:sfx", { name: data.name });
+      this.powerLine = { text: POWERS[data.hero].name, t: POWER_LINE_SECONDS };
+    } else if (kind === "power_ready") {
+      bus?.emit("tower:sfx", { name: "power_ready" });
+      this.onTip({ id: "power", line: "POWER IS READY: TAP THE ROUND SIGN", seconds: 3 });
     }
     else if (kind === "lamp" || kind === "bounce") bus?.emit("tower:sfx", { name: kind });
     else if (kind === "egg") this.onEgg(data);
@@ -306,7 +322,7 @@ export class TowerScene {
     this.elapsed += dt;
     // The lines run out only while they are drawn (play and ko), so an intro tip or a knockout secret still shows.
     if (this.phase === "play" || this.phase === "ko") {
-      for (const key of ["downLine", "secretLine", "tipLine"]) {
+      for (const key of ["downLine", "secretLine", "tipLine", "powerLine"]) {
         if (this[key] && (this[key].t -= dt) <= 0) this[key] = null;
       }
     }
@@ -409,12 +425,12 @@ export class TowerScene {
   resetInput() {
     this.keys.clear();
     this.pointers.clear();
-    Object.assign(this.touch, { stickX: 0, stickY: 0, jump: false, shoot: false });
+    Object.assign(this.touch, { stickX: 0, stickY: 0, jump: false, shoot: false, power: false });
     this.clearPresses();
   }
 
   clearPresses() {
-    this.latch.jump = this.latch.shoot = false;
+    this.latch.jump = this.latch.shoot = this.latch.power = false;
     this.shotBuffer.ticks = 0;
     if (this.world?.p1.coyote < 0) this.world.p1.coyote = 0; // a jump that waits for the landing
   }
@@ -432,8 +448,9 @@ export class TowerScene {
       jumpEdge: latch.jump,
       // The world takes dt off the cool-down before it shoots.
       shootEdge: bufferShot(this.shotBuffer, latch.shoot, this.world.p1.cool - dt <= 0),
+      powerEdge: latch.power && this.phase === "play",
     };
-    latch.jump = latch.shoot = false;
+    latch.jump = latch.shoot = latch.power = false;
     return input;
   }
 
@@ -464,6 +481,7 @@ export class TowerScene {
     let role = null;
     if (inCircle(p, this.ctl.shoot)) role = "shoot";
     else if (inCircle(p, this.ctl.jump)) role = "jump";
+    else if (inCircle(p, this.ctl.power, 6)) role = "power";
     else if (inCircle(p, BTN_PAUSE, 10)) this.setPaused(true);
     else if (this.leftHanded ? p.x > DESIGN_BOX.width - STICK_ZONE_X : p.x < STICK_ZONE_X) role = "stick";
     if (!role) return true;
@@ -632,6 +650,28 @@ export class TowerScene {
       }
     }
 
+    // What a superpower does to a rival: it sleeps, or it is blind.
+    for (const f of bots) {
+      if (f.ko > 0 || !(f.asleep > 0 || f.blind > 0)) continue;
+      const [sx, sy] = world.toScreen(f.drawX, f.drawY + 2.4);
+      if (f.asleep > 0) {
+        for (let i = 0; i < 3; i += 1) {
+          const u = (this.elapsed * 0.7 + i / 3) % 1;
+          label("Z", sx + (6 + u * 16) * scale, sy - u * 26 * scale, displayFont((11 + u * 9) * scale), withAlpha(TINTS.nap, Math.sin(u * Math.PI)), "center");
+        }
+      } else {
+        ctx.strokeStyle = TINTS.ray;
+        ctx.lineWidth = 2 * scale;
+        ctx.beginPath();
+        for (let i = 0; i < 3; i += 1) {
+          const a = this.elapsed * 5 + (i * Math.PI * 2) / 3;
+          ctx.moveTo(sx + (Math.cos(a) * 14 + 3) * scale, sy + Math.sin(a) * 4 * scale);
+          ctx.arc(sx + Math.cos(a) * 14 * scale, sy + Math.sin(a) * 4 * scale, 3 * scale, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+      }
+    }
+
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
 
@@ -750,6 +790,11 @@ export class TowerScene {
       ctx.lineWidth = 1;
       ctx.stroke();
       label("SKIP", BTN_SKIP.x, BTN_SKIP.y + 1, textFont(12, 600), COLORS.text, "center", trackingPx(12));
+    } else if (this.phase === "play" && this.powerLine) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, this.powerLine.t / 0.3);
+      label(this.powerLine.text, CENTER_X, 160, displayFont(28), TINTS[this.kit.hero], "center", trackingPx(28));
+      ctx.restore();
     } else if (this.phase === "ko") {
       const won = this.lastWinner === 0;
       label(won ? "YOU SCORE" : "BOT SCORES", CENTER_X, 160, displayFont(36), TEAM[won ? 0 : 1], "center", trackingPx(36));
@@ -757,7 +802,7 @@ export class TowerScene {
 
     // Controls.
     const { touch } = this;
-    const { stick, shoot, jump } = this.ctl;
+    const { stick, shoot, jump, power } = this.ctl;
     ctx.beginPath();
     ctx.arc(stick.x, stick.y, stick.r, 0, Math.PI * 2);
     ctx.fillStyle = withAlpha(COLORS.bg, 0.6);
@@ -773,6 +818,7 @@ export class TowerScene {
     const reloading = p1.shots <= 0;
     circleButton(shoot, reloading ? "RELOAD" : "SHOOT", touch.shoot);
     circleButton(jump, "JUMP", touch.jump);
+    if (this.world.power) this.drawPowerButton(ctx, power, circleButton);
     // Shots left on the SHOOT ring; while the clip is empty the ring fills again. A picked-up weapon shows its name and uses.
     const base = p1.weapon === "base";
     const left = p1.shots;
@@ -794,5 +840,37 @@ export class TowerScene {
     }
     label(base ? WEAPONS.base.name : `${WEAPONS[p1.weapon].name} ×${p1.uses}`, shoot.x, shoot.y - 50, textFont(12, 600), base ? COLORS.muted : WEAPONS[p1.weapon].color, "center", trackingPx(12));
     ctx.restore();
+  }
+
+  // The POWER button: the sign of the superpower. Its ring fills with time and hits; full, the button glows and breathes.
+  // While a power lasts, the ring runs out.
+  drawPowerButton(ctx, b, circleButton) {
+    const { charge, left } = this.world.power;
+    const tint = TINTS[this.kit.hero];
+    const ready = charge >= 1;
+    if (ready) {
+      const beat = this.settings.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(this.elapsed * 5);
+      const glow = ctx.createRadialGradient(b.x, b.y, b.r * 0.6, b.x, b.y, b.r + 10 + beat * 6);
+      glow.addColorStop(0, withAlpha(tint, 0.55));
+      glow.addColorStop(1, withAlpha(tint, 0));
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r + 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    circleButton(b, "", this.touch.power);
+    if (ready) {
+      ctx.fillStyle = tint;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r - 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = 4;
+    ctx.lineCap = "butt";
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r - 1, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (left > 0 ? left : charge));
+    ctx.stroke();
+    powerGlyph(ctx, this.kit.hero, b.x, b.y, b.r * 0.52, ready ? COLORS.bg : withAlpha(tint, left > 0 ? 1 : 0.55));
   }
 }

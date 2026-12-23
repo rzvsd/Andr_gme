@@ -34,5 +34,5 @@ export default {
   bio: ["LIKES: leftovers", "HIDES FROM: bright ideas", "HABIT: eats its own echo"],
   sounds: { shot: "pop", hit: "pfft", land: "bloop", ko: "wheeze" },
   tellMark: "dot",
-  earn: { kind: "daily", value: 3 },
+  earn: { kind: "level", value: 30 },
 };

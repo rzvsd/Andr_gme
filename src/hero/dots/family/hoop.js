@@ -34,5 +34,5 @@ export default {
   bio: ["LIKES: hula hoops", "HIDES FROM: narrow doors", "HABIT: gets dizzy, does it again"],
   sounds: { shot: "chirp", hit: "squeak", land: "tick", ko: "wilt" },
   tellMark: "drop",
-  earn: { kind: "road", value: 40 },
+  earn: { kind: "level", value: 6 },
 };

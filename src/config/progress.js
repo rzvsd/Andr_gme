@@ -6,12 +6,13 @@
 import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
 import { glowUpOpen } from "../hero/lantern/glowups.js";
 import { ROSTER, creatureId, kindled } from "../hero/roster.js";
-import { DESIGNS, FREE_THINGS, addThing, championsBeaten, cleanWorld, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed } from "../hero/dots/world.js";
+import { CHAMPION_EVERY, DESIGNS, FREE_THINGS, addThing, championsBeaten, cleanWorld, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed } from "../hero/dots/world.js";
 import { hashString, seededRandom } from "../utils/seeded.js";
 import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
+import { heroLevel, priceOf, stepsOf } from "./powers.js";
 
 export { hashString, seededRandom };
 
@@ -20,6 +21,10 @@ export const PROGRESS_BACKUP_KEY = "progress_v1_backup"; // the last version 1 s
 export const PROGRESS_VERSION = 2;
 
 export const STARS = Object.freeze({ win: 3, loss: 1, flawless: 1, goal: 2, dailyPlay: 2, dailyWin: 3 });
+
+// Coins pay for the upgrades of the workshop (powers.js). They come from play only and are never sold. `level`: the first
+// win of a level, `flame`: each new flame of a level, `champion`: more for the first win over a champion.
+export const COINS = Object.freeze({ level: 30, flame: 10, champion: 60, win: 15, loss: 5, dailyWin: 40, dailyLoss: 15 });
 
 export const BOT_RANKS = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "STALKER", "SHADOW", "LEGEND"]);
 export const RANK_DOWN_AFTER_LOSSES = 2;
@@ -32,19 +37,17 @@ export const FREE = Object.freeze({
   design: Object.freeze([0]),
 });
 
-// The Star Road: each step unlocks one thing at a total star count. A hero step shows the creature's own earn rule
-// (roster.js); the other creatures are earned off the road. A thing (a "toy" on the screen) and a palette dress the world
-// of a hero (hero/dots/world.js); its designs come from the champions of the level ladder.
+// The Star Road: each step unlocks one thing at a total star count. A thing (a "toy" on the screen) and a palette dress
+// the world of a hero (hero/dots/world.js); its designs come from the champions of the level ladder, and the heroes from
+// its levels (roster.js).
 export const ROAD = Object.freeze([
   { stars: 4, kind: "thing", id: "moon" },
   { stars: 9, kind: "palette", id: "mint" },
   { stars: 15, kind: "map", id: "warehouse" },
   { stars: 22, kind: "thing", id: "light" },
   { stars: 30, kind: "thing", id: "mill" },
-  { stars: 40, kind: "hero", id: "hoop" },
   { stars: 52, kind: "map", id: "spire" },
   { stars: 65, kind: "palette", id: "sky" },
-  { stars: 80, kind: "hero", id: "nova" },
   { stars: 96, kind: "palette", id: "coral" },
   { stars: 114, kind: "thing", id: "rocket" },
   { stars: 134, kind: "palette", id: "lemon" },
@@ -158,6 +161,8 @@ export function createProgress() {
     levels: "", // the best result of each level beaten, one digit a level: 1 (won 3-2), 2 (3-1) or 3 (3-0)
     levelLosses: 0, // losses on the next level since it is the next one: they make its rivals weaker
     glowUps: [], // heroes with their night lights on
+    coins: 0, // what is left to spend
+    upgrades: {}, // hero id -> its steps { power, charge, hearts, speed } (powers.js); no entry: none
   };
 }
 
@@ -204,6 +209,19 @@ function worldsOf(raw, hero) {
   return { ...worlds, [hero]: encodeWorld(toy ? addThing(world, toy) : world) };
 }
 
+// Up to 2026-12-23 the heroes came from these, not from levels. A save from then keeps every hero it had.
+const OLD_HERO_RULES = {
+  zip: (s) => s.wins >= 1,
+  hoop: (s) => s.stars >= 40,
+  nova: (s) => s.stars >= 80,
+  nap: (s) => s.eggs.some((id) => id.startsWith("depot.")),
+  ray: (s) => Object.keys(s.heroWins).filter((id) => ROSTER.some((c) => c.id === id)).length >= 3,
+  gulp: (s) => s.dailyWins >= 3,
+};
+
+// The coins of a save from before there were coins: what its beaten levels give today.
+const coinsOfLevels = (levels) => [...levels].reduce((sum, flames, i) => sum + COINS.level + COINS.flame * Number(flames) + ((i + 1) % CHAMPION_EVERY ? 0 : COINS.champion), 0);
+
 // Repairs a save and brings it to version 2. Old hero ids are mapped on every load, not once: an older build can
 // write them into a version 2 save again. Running it twice gives the same save.
 export function normalizeProgress(raw) {
@@ -239,7 +257,13 @@ export function normalizeProgress(raw) {
     glowUps: creatureList(raw.glowUps),
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
     levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
+    upgrades: Object.fromEntries(ROSTER.map((c) => [c.id, stepsOf({ upgrades: plain(raw.upgrades) }, c.id)]).filter(([, steps]) => heroLevel(steps) > 1)),
   };
+  state.coins = raw.coins === undefined ? coinsOfLevels(state.levels) : count(raw.coins);
+  if (raw.coins === undefined) {
+    const kept = Object.keys(OLD_HERO_RULES).filter((id) => OLD_HERO_RULES[id](state)).map((id) => itemKey("hero", id));
+    state.unlocked = [...new Set([...state.unlocked, ...kept])];
+  }
   // A version 1 save gets what its stars and wins already earn by the version 2 rules, so the Locker can mark it seen.
   // Its cards come the same way, with no date and not as new. Version 1 kept wins, stars, secrets and the bot rank;
   // flawless wins, Daily Duels, daily goals and wins per creature count from version 2.
@@ -321,21 +345,18 @@ export function roadStep(item) {
   return ROAD.find((s) => itemKey(s.kind, s.id) === key) ?? null;
 }
 
-// A creature without a def is not shown as the next step: it cannot be drawn or given yet.
-const SHOWN_ROAD = ROAD.filter((s) => s.kind !== "hero" || ROSTER.some((c) => c.id === s.id && c.ready));
-
 // The next road step after `stars`, and how far the bar is from the previous step.
 export function roadProgress(stars) {
-  const next = SHOWN_ROAD.find((s) => s.stars > stars) ?? null;
-  const index = next ? SHOWN_ROAD.indexOf(next) : SHOWN_ROAD.length;
-  const from = index > 0 ? SHOWN_ROAD[index - 1].stars : 0;
+  const next = ROAD.find((s) => s.stars > stars) ?? null;
+  const index = next ? ROAD.indexOf(next) : ROAD.length;
+  const from = index > 0 ? ROAD[index - 1].stars : 0;
   const to = next ? next.stars : from;
   return { next, from, to, fraction: next ? (stars - from) / (to - from) : 1, done: !next };
 }
 
 // What the stars and the beaten champions give, but the heroes. Everybody has design 0.
 const itemsDue = (state) => [
-  ...ROAD.filter((s) => s.kind !== "hero" && state.stars >= s.stars),
+  ...ROAD.filter((s) => state.stars >= s.stars),
   ...DESIGNS.map((d, id) => ({ kind: "design", id, champions: d.champions })).filter((d) => d.id && championsBeaten(state) >= d.champions),
 ];
 
@@ -412,6 +433,19 @@ function recordLevel(state, n, won, botScore) {
     if (won) state.levels += best;
   } else if (n < next) state.levels = state.levels.slice(0, n - 1) + best + state.levels.slice(n);
   return { n, before, best, first: won && n === next };
+}
+
+// The coins of one match, line by line. A lost match gives some too: a player who is stuck still gets stronger.
+function coinsOf({ won, ladder, daily }) {
+  if (daily) return [{ label: "DAILY DUEL", coins: won ? COINS.dailyWin : COINS.dailyLoss }];
+  if (!won) return [{ label: "PLAYED", coins: COINS.loss }];
+  if (!ladder) return [{ label: "WIN", coins: COINS.win }];
+  const flames = ladder.best - ladder.before;
+  return [
+    ladder.first ? { label: `LEVEL ${ladder.n}`, coins: COINS.level } : { label: "WIN", coins: COINS.loss }, // an old level again
+    { label: flames === 1 ? "1 FLAME" : `${flames} FLAMES`, coins: flames * COINS.flame },
+    { label: "CHAMPION", coins: ladder.first && ladder.n % CHAMPION_EVERY === 0 ? COINS.champion : 0 },
+  ].filter((line) => line.coins > 0);
 }
 
 // ---------- the match result ----------
@@ -506,6 +540,10 @@ export function recordMatch(prev, result, key = dayKey()) {
   for (const id of goalsDone) add(GOALS[id].label, STARS.goal, true);
   state.goalsDone += goalsDone.length;
 
+  const coinLines = coinsOf({ won, ladder, daily: dailyCounted });
+  const coinsFrom = state.coins;
+  state.coins += coinLines.reduce((sum, line) => sum + line.coins, 0);
+
   const earned = breakdown.reduce((sum, b) => sum + b.stars, 0);
   const starsFrom = state.stars;
   state.stars += earned;
@@ -518,7 +556,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines } },
   };
 }
 
@@ -551,6 +589,15 @@ export function dressWorld(prev, id, world) {
   const mine = (kind, x) => isUnlocked(prev, kind, x);
   if (!mine("palette", world.colour) || !mine("design", world.design) || !world.things.every((t) => mine("thing", t.id)) || growsUsed(world) > growsOf(prev)) return prev;
   return { ...prev, worlds: { ...prev.worlds, [creatureId(id)]: encodeWorld(world) } };
+}
+
+// Buys the next step of an upgrade for a hero the player has. The same state when it is full or the coins are too few.
+export function buyUpgrade(prev, id, track) {
+  const hero = creatureId(id);
+  const steps = stepsOf(prev, hero);
+  const price = priceOf(steps, track);
+  if (price === null || price > prev.coins || !isUnlocked(prev, "hero", hero)) return prev;
+  return { ...prev, coins: prev.coins - price, upgrades: { ...prev.upgrades, [hero]: { ...steps, [track]: steps[track] + 1 } } };
 }
 
 // The switch of the night lights of one hero (DDC 7.9). They open at 10 wins with that hero; before that it changes nothing.

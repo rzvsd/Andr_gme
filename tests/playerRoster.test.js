@@ -12,7 +12,6 @@ import {
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { ROSTER, STARTERS, creatureId, kindled, pickBotCreature } from "../src/hero/roster.js";
 import { ROAD, createProgress } from "../src/config/progress.js";
-import { EGGS } from "../src/tower/eggs.js";
 import { save } from "../src/utils/storage.js";
 
 function createStorageMock() {
@@ -105,27 +104,22 @@ describe("hero roster", () => {
 
   it("gives every entry one earn rule, the same as its definition", () => {
     for (const c of ROSTER) {
-      expect(["free", "firstWin", "road", "variety", "daily", "secret"], c.id).toContain(c.earn.kind);
-      if (!["free", "firstWin"].includes(c.earn.kind)) expect(c.earn.value, c.id).toBeTruthy();
+      expect(["free", "level"], c.id).toContain(c.earn.kind);
+      if (c.earn.kind === "level") expect(c.earn.value, c.id).toBeGreaterThan(0);
     }
     for (const def of FAMILY) expect(ROSTER.find((c) => c.id === def.id)).toMatchObject({ name: def.name, kin: def.kin, earn: def.earn, ready: true });
-    const road = ROSTER.filter((c) => c.earn.kind === "road").map((c) => ({ stars: c.earn.value, kind: "hero", id: c.id }));
-    expect(ROAD.filter((u) => u.kind === "hero")).toEqual(road);
+    expect(ROAD.filter((u) => u.kind === "hero")).toEqual([]); // stars give toys, colours and maps; levels give heroes
   });
 
-  it("gives exactly one hero per rule, at the value and not before", () => {
+  it("opens one more hero with the levels 3, 6, 10, 15, 20 and 30, and with nothing else", () => {
     expect(kindled(state())).toEqual(["dot", "clunk"]);
-    expect(earnedBy({ wins: 1 })).toEqual(["zip"]);
-    expect(earnedBy({ stars: 39 })).toEqual([]);
-    expect(earnedBy({ stars: 40 })).toEqual(["hoop"]);
-    expect(earnedBy({ stars: 79 })).toEqual(["hoop"]);
-    expect(earnedBy({ stars: 80 })).toEqual(["hoop", "nova"]);
-    expect(earnedBy({ heroWins: { dot: 9, clunk: 1 } })).toEqual([]);
-    expect(earnedBy({ heroWins: { dot: 1, clunk: 1, zip: 1 } })).toEqual(["ray"]);
-    expect(earnedBy({ dailyWins: 2 })).toEqual([]);
-    expect(earnedBy({ dailyWins: 3 })).toEqual(["gulp"]);
-    expect(earnedBy({ eggs: ["tower.mug", "spire.clock"] })).toEqual([]);
-    for (const egg of EGGS.warehouse) expect(earnedBy({ eggs: [egg.id] })).toEqual(["nap"]);
+    const order = [[3, "zip"], [6, "hoop"], [10, "nap"], [15, "nova"], [20, "ray"], [30, "gulp"]];
+    order.forEach(([n, id], i) => {
+      const before = order.slice(0, i).map(([, hero]) => hero);
+      expect(earnedBy({ levels: "1".repeat(n - 1) }).sort(), `level ${n - 1}`).toEqual([...before].sort());
+      expect(earnedBy({ levels: "1".repeat(n) }).sort(), `level ${n}`).toEqual([...before, id].sort());
+    });
+    expect(earnedBy({ wins: 99, stars: 999, dailyWins: 9, eggs: ["depot.chicken"], heroWins: { dot: 9, clunk: 9, zip: 9 } })).toEqual([]);
   });
 
   it("keeps an owned hero and does not change the state", () => {

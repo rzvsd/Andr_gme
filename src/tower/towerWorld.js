@@ -12,6 +12,7 @@ import { LEVEL_ARMS } from "./levelArms.js";
 import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
 import { createFighterView } from "./fighterView.js";
+import { createPower } from "./powerMoves.js";
 import { armModel } from "../hero/dots/armModel.js";
 import { letGo } from "../hero/dots/load.js";
 import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, landing, stepMove, surfacesOf } from "./movement.js";
@@ -26,6 +27,7 @@ import { RULES } from "../hero/lantern/rules.js";
 //            progress: { eggs, seenTips } saved data the map modules may read,
 //            reduceFlashing: bool (no flare flicker, no firework bursts or sweep),
 //            glowUp: bool (the player's creature wears its glow-up look; the look only, DDC 7.9),
+//            kit: what the player's hero brings (kitOf in config/powers.js): its superpower, more hearts, more speed,
 //            level: a level of the ladder (config/levels.js): { arms, spots, marks, rivals: [{ power, hp }], hp },
 //            makeRenderer: () -> a WebGLRenderer or a stub with the same calls (tests), random: () -> 0..1 for the bot }
 // The fighters' rigs live in fighterView.js; this file keeps their state and the rules.
@@ -50,14 +52,14 @@ const EDGE_OPACITY = 0.35, RAIL_OPACITY = 0.25, RUNG_OPACITY = 0.18;
 // Sound kinds that also play a map SFX (src/audio, "tower:sfx"); steps, shots and landings keep their own sounds.
 const MAP_SFX = new Set(["pierce", "sprinkler", "fizz", "pop", "bell", "honk", "squeak", "cuckoo", "mug", "chair", "clock"]);
 
-export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false });
+export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false, powerEdge: false });
 
 export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const map = getMap(options.map ?? "tower");
   const theme = getTheme(map.id);
   const TOWER = { half: map.half, top: map.top, floorGap: map.floorGap };
   const { floors: FLOORS, ladders: LADDERS, lockers: LOCKERS, crates: CRATES, spawns: SPAWNS, lamps: LAMPS } = map;
-  const { level } = options;
+  const { level, kit = null } = options;
   const WEAPONS = markedWeapons(level?.marks);
   const PICKUPS = level ? placeArms(map, level.arms, level.spots)
     : options.pickup ? map.pickups.map((p) => ({ ...p, weapon: options.pickup })) : map.pickups;
@@ -84,11 +86,15 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const pool = createLightPool(THREE, scene, 4);
   let lit = false;
   let lamps = null;
+  // The scene turns the lights on and off; SUNRISE (a power) keeps them on for its seconds.
+  let litByScene = false;
+  let sunT = 0;
   function setLit(on) {
-    lit = on;
-    hemi.intensity = on ? 0.9 : 0;
-    sun.intensity = on ? 1.2 : 0;
-    lamps?.setLitPhase(on);
+    litByScene = on;
+    lit = on || sunT > 0;
+    hemi.intensity = lit ? 0.9 : 0;
+    sun.intensity = lit ? 1.2 : 0;
+    lamps?.setLitPhase(lit);
   }
 
   const toon = (color) => new THREE.MeshToonMaterial({ color });
@@ -185,10 +191,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       index, team, spawn, def, x: spawn.x, y: spawn.y, vx: 0, vy: 0, onGround: true, facing: spawn.facing, coyote: 0, turn: 0,
       climbing: null, locker: null, hp: FIGHTER.hp, shots: FIGHTER.shots, refill: 0, weapon: "base", uses: Infinity,
       reveal: 0, ko: 0, score: 0, stepT: 0, cool: 0, prevUp: false, blocked: false, lit: false,
-      maxHp: (index === 0 ? level?.hp : level?.rivals[index - 1]?.hp) ?? FIGHTER.hp, maxShots: FIGHTER.shots, reloadSeconds: FIGHTER.reloadSeconds,
+      maxHp: ((index === 0 ? level?.hp : level?.rivals[index - 1]?.hp) ?? FIGHTER.hp) + (index === 0 ? kit?.hearts ?? 0 : 0), maxShots: FIGHTER.shots, reloadSeconds: FIGHTER.reloadSeconds,
       // What happened to the fighter in this step (EV bits, DDC 8.1 item 4), what the next step starts with, and the
       // way the last shot that hit it flew.
       ev: 0, evNext: 0, hitDir: 0,
+      speed: index === 0 ? kit?.speed ?? 1 : 1,
+      safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
       out: false, // a bot that is down for the rest of the round, while another one still stands
       rank, skill: level ? powerParams(rank) : botParams(rank), bot: freshBot(),
       // The place one tick ago, and the one drawn now, between the two (DDC 4.5). The rules never read them.
@@ -302,7 +310,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   let decidedBy = null; // the fighter whose knockout ended the round: after it, nobody is hurt
   function hit(g, dir, weapon = "base") {
-    if (g.ko > 0 || decidedBy) return;
+    if (g.ko > 0 || decidedBy || g.safe > 0) return;
+    if (g !== p1 && weapon !== "power") power?.landed();
+    g.asleep = 0; // a hit wakes it
     g.hp -= 1;
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
@@ -331,7 +341,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, safe: 0, asleep: 0, blind: 0,
     });
     f.view.respawn(f);
     equip(f, level?.start ?? "base");
@@ -365,7 +375,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const ctx = {
     THREE, scene, map, mapId: map.id, fighters, p1, p2, bullets, lockers, pickups, crates: shotCrates, surfaces, lamps: null,
     lights: pool, progress: options.progress ?? { eggs: [], seenTips: [] }, reduceFlashing: Boolean(options.reduceFlashing),
-    sound, onEvent, toon, glow, box, spawnBullet, spark, flash, rivalsOf,
+    sound, onEvent, toon, glow, box, spawnBullet, spark, flash, rivalsOf, hit, leaveLocker,
+    sun: (s) => {
+      sunT = s;
+      setLit(litByScene);
+    },
+    kick: (y) => {
+      if (!options.reduceFlashing) camTick.y -= y;
+    },
     blast: (b, radius) => {
       for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon);
     },
@@ -379,6 +396,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   ctx.lamps = lamps;
   mapEvents = createMapEvents(map.look, ctx);
   const eggs = createEggs(map.id, ctx);
+  const power = kit ? createPower(ctx, p1, kit) : null; // the superpower of the player's hero
 
   // ---------- bot ----------
   // It hunts: it walks to the last sound of the player it heard or to about where the player is, and sometimes to a weapon.
@@ -633,6 +651,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       }
       return;
     }
+    if (f === p1 && power) {
+      if (input.powerEdge) power.press();
+      if (power.steer(input, dt)) {
+        f.prevUp = input.up;
+        return;
+      }
+    }
     if (f.locker) {
       if (input.moveX !== 0 || input.jumpEdge || input.up) leaveLocker(f);
       return;
@@ -730,6 +755,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     b.mesh.position.set(b.x, b.y, 0.4);
     const arm = ARMS[b.weapon];
     let rule = arm?.step?.(ctx, b, dt, x0, y0);
+    if (power?.stops(b, x0, y0)) {
+      spark(b.x, b.y, COLORS.impact, 0.16);
+      return true;
+    }
     if (rule !== "stop") lamps.onBullet(b, x0, y0);
     if (rule !== "stop") {
       // A shot that skims a crate's top meets the crate (shotCrates), so the surprises see it at the real top: the
@@ -739,7 +768,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (rule !== "stop") rule = eggs.onBullet(b, x0, y0) ?? rule;
     if (rule === "stop") return true;
-    const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 && (arm?.hits ?? bodyHit)(b, g));
+    const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 && !(g.safe > 0) && (arm?.hits ?? bodyHit)(b, g));
     b.from = null;
     if (target) {
       if (b.volley?.has(target)) return true;
@@ -762,11 +791,18 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.prevY = f.y;
       f.ev = f.evNext;
       f.evNext = 0;
+      for (const key of ["safe", "asleep", "blind"]) if (f[key] > 0) f[key] -= dt;
     }
+    if (sunT > 0 && (sunT -= dt) <= 0) setLit(litByScene);
     if (active) playT += dt;
     updateFighter(p1, active ? input : EMPTY_INPUT, dt);
     // A bot that knocked the player out stands still, so its win shows.
-    for (const f of bots) updateFighter(f, active && p1.ko <= 0 && f.ko <= 0 ? botInput(f, dt) : EMPTY_INPUT, dt);
+    for (const f of bots) {
+      const acts = active && p1.ko <= 0 && f.ko <= 0 && !(f.asleep > 0);
+      const does = acts ? botInput(f, dt) : EMPTY_INPUT;
+      updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
+    }
+    power?.tick(dt, active && !decidedBy);
 
     for (let i = bullets.length - 1; i >= 0; i -= 1) {
       const b = bullets[i];
@@ -846,6 +882,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const f of fighters) f.view.replayRow(f, frame.fighters[f.index]);
     for (const b of bullets) addShot(frame, b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius, b.id);
     frame.extra = mapEvents.replayState();
+    frame.power = power?.replayState() ?? null;
     if (roundOver) {
       roundOver = false;
       onEvent("round_end", {});
@@ -908,6 +945,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     for (let i = frame.shotCount; i < ghostShots.length; i += 1) ghostShots[i].mesh.visible = false;
     mapEvents.applyReplay(frame.extra);
+    power?.applyReplay(frame.power);
   }
   // The row of shot `id` in recorded frame `index`, or null.
   function recordedShot(index, id) {
@@ -952,6 +990,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     ];
   }
   function endReplay() {
+    power?.applyReplay(null);
     for (const g of ghostShots) g.mesh.visible = false;
     for (const b of bullets) b.mesh.visible = true;
     replay.frames = [];
@@ -973,6 +1012,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     recorder.clear();
     decidedBy = null;
     roundOver = false;
+    sunT = 0;
+    power?.reset();
     for (const f of fighters) {
       f.spawn = spawnOf(index, f.index);
       respawn(f);
@@ -1037,6 +1078,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.drawY = blend(f.prevY, f.y, k);
       f.view.draw(k);
     }
+    power?.draw(k);
     selfLight.position.set(p1.drawX, p1.drawY + 1.3, 2.2);
     if (replaying) {
       for (const { mesh, from, to } of ghostShots) mesh.position.set(blend(from.x, to.x, k), blend(from.y, to.y, k), 0.4);
@@ -1083,7 +1125,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   return {
-    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS,
+    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power,
     // What a bot would do in the player's place (set p1.skill): to play a level without a person.
     autoInput: (dt) => botInput(p1, dt),
     step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
