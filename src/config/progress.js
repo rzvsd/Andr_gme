@@ -6,7 +6,7 @@
 import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
 import { glowUpOpen } from "../hero/lantern/glowups.js";
 import { ROSTER, creatureId, kindled } from "../hero/roster.js";
-import { DESIGNS, FREE_THINGS, addThing, championsBeaten, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed } from "../hero/dots/world.js";
+import { DESIGNS, FREE_THINGS, addThing, championsBeaten, cleanWorld, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed } from "../hero/dots/world.js";
 import { hashString, seededRandom } from "../utils/seeded.js";
 import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
@@ -165,11 +165,11 @@ export function createProgress() {
 const idList = (list) => (Array.isArray(list) ? [...new Set(list.filter((id) => typeof id === "string"))] : []);
 const creatureList = (list) => [...new Set(idList(list).map(creatureId))];
 // The caps of the Lantern Folk are toys now: each step of the Star Road gives a toy where it gave a cap.
-const OLD_CAPS = { beanie: "moon", tophat: "light", headband: "mill", fez: "rocket", bucket: "volcano", crown: "ufo" };
+const OLD_CAPS = new Map(Object.entries({ beanie: "moon", tophat: "light", headband: "mill", fez: "rocket", bucket: "volcano", crown: "ufo" }));
 const newKey = (key) => {
   const [kind, id] = key.split(":");
   if (kind === "hero") return itemKey("hero", id);
-  if (kind === "hat") return OLD_CAPS[id] ? itemKey("thing", OLD_CAPS[id]) : null;
+  if (kind === "hat") return OLD_CAPS.has(id) ? itemKey("thing", OLD_CAPS.get(id)) : null;
   return key;
 };
 const keyList = (list) => [...new Set(idList(list).map(newKey).filter(Boolean))];
@@ -197,10 +197,10 @@ function worldsOf(raw, hero) {
     if (ROSTER.some((c) => c.id === creatureId(id)) && decodeWorld(code)) worlds[creatureId(id)] = code;
   }
   const { hat, palette } = plain(raw.equipped);
-  const toy = OLD_CAPS[hat];
+  const toy = OLD_CAPS.get(hat);
   const paint = idList(raw.unlocked).includes(`palette:${palette}`) ? palette : "default";
   if (worlds[hero] || (!toy && paint === "default")) return worlds;
-  const world = { ...firstWorld(hero), colour: paint };
+  const world = cleanWorld({ ...firstWorld(hero), colour: paint }, hero);
   return { ...worlds, [hero]: encodeWorld(toy ? addThing(world, toy) : world) };
 }
 

@@ -68,7 +68,7 @@ export function encodeWorld(w) {
 }
 // The world of a code, or null when it is not one: a link is typed by people and read by chat apps.
 export function decodeWorld(code) {
-  if (!/^[\w-]{2,}$/.test(code ?? "") || (code.length - 2) % 3 || code.length > 2 + THINGS.length * 3) return null;
+  if (typeof code !== "string" || !/^[\w-]{2,}$/.test(code) || (code.length - 2) % 3 || code.length > 2 + THINGS.length * 3) return null;
   const at = [...code].map((ch) => ABC.indexOf(ch));
   if (at[0] >= COLOUR_IDS.length || at[1] >= DESIGNS.length) return null;
   const things = [];

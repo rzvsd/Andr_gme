@@ -5,6 +5,8 @@ import { unpackMesh } from "./body.js";
 const FILES = import.meta.glob("./baked/*.bin", { query: "?url", import: "default", eager: true });
 const meshes = new Map(); // "dot.big" -> mesh
 const waiting = new Map(); // "dot.big" -> promise
+const RETRY_MS = 2000; // the wait after a failed load; it doubles up to a minute
+const RETRY_MAX_MS = 60000;
 
 // Shapes made of these meshes stay in memory, and each renderer keeps a copy of what it drew. Every match has its own
 // renderer, so at its end the match lets go of the copies (`letGo("small")`); the next draw makes them again.
@@ -20,6 +22,7 @@ export function letGo(size) {
 
 export const readyMesh = (id, size) => meshes.get(`${id}.${size}`) ?? null;
 
+// The mesh, as soon as it is here. Without a network it keeps trying, so a rig on the screen gets its shape later.
 export function loadMesh(id, size) {
   const key = `${id}.${size}`;
   if (!waiting.has(key)) {
@@ -30,10 +33,11 @@ export function loadMesh(id, size) {
       meshes.set(key, unpackMesh(await response.arrayBuffer()));
       return meshes.get(key);
     };
-    waiting.set(key, load().catch(() => {
-      waiting.delete(key); // no mesh now: the stand-in stays, and the next rig asks again
-      return null;
-    }));
+    const keepTrying = (ms) => load().catch(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      return keepTrying(Math.min(ms * 2, RETRY_MAX_MS));
+    });
+    waiting.set(key, keepTrying(RETRY_MS));
   }
   return waiting.get(key);
 }

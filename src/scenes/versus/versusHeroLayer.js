@@ -89,6 +89,8 @@ function trimFromRig({ rig, motion }, on) {
   motion.trim(on);
 }
 
+const REBUILD_MS = 2000;
+
 export class HeroLayer {
   constructor() {
     this.available = null;
@@ -192,14 +194,15 @@ export class HeroLayer {
 
   // A shader takes up to a second to build, and a draw that needs it waits. So it is built beside the game loop, and until
   // it is ready the hero is not drawn. root(): an object that uses it; it is kept, so the shader is built once.
-  // False until then.
+  // False until then. After a failed build (a lost context) it is asked for again a little later.
   isBuilt(key, root) {
     let kept = this.kept.get(key);
     if (!kept) {
       const { renderer } = this;
       kept = { ready: !renderer?.compileAsync, root: root(), done: null };
       this.kept.set(key, kept);
-      if (!kept.ready) kept.done = renderer.compileAsync(kept.root, this.camera, this.scene).then(() => { kept.ready = true; });
+      if (!kept.ready) kept.done = renderer.compileAsync(kept.root, this.camera, this.scene).then(() => { kept.ready = true; })
+        .catch(() => { setTimeout(() => this.kept.delete(key), REBUILD_MS); });
     }
     return kept.ready;
   }

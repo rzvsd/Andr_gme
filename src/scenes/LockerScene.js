@@ -73,6 +73,7 @@ export class LockerScene extends ScreenBase {
     this.cards = new Map(makeCards(roster).filter((c) => c.kind === "creature").map((c) => [c.creature, c]));
     this.tab = "hero";
     this.preview = null; // a locked item that was tapped: how it looks, and what it needs
+    this.frame = 0; // counts the turns of the tile pictures
     this.peek = false; // the night lights of a hero that has not opened them yet
     this.toy = null; // the toy the three buttons are for
     this.asked = false; // a tap on + without growth left: what gives more
@@ -109,6 +110,7 @@ export class LockerScene extends ScreenBase {
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    this.dropDrag();
     this.stills.clear();
     // Everything unlocked has now been seen: the dot on the plate on Home goes away. A hero can be open by its rule
     // before the save lists it, so the open hero tiles count too.
@@ -271,16 +273,22 @@ export class LockerScene extends ScreenBase {
   handlePointerUp(pointer, game) {
     const d = this.drag;
     if (d?.id !== pointer.id) return super.handlePointerUp(pointer, game);
-    this.drag = null;
-    if (d.toy && d.moved) this.dress(this.world);
+    this.dropDrag();
     if (!d.moved) this.poked = true; // it wobbles under the finger
     return true;
   }
 
   handlePointerCancel(pointer) {
     if (this.drag?.id !== pointer.id) return super.handlePointerCancel(pointer);
-    this.drag = null;
+    this.dropDrag();
     return true;
+  }
+
+  // The finger is gone, or the screen: a toy stays where it was moved to.
+  dropDrag() {
+    const d = this.drag;
+    this.drag = null;
+    if (d?.toy && d.moved) this.dress(this.world);
   }
 
   update(dt) {
@@ -311,7 +319,10 @@ export class LockerScene extends ScreenBase {
     const box = this.box;
     const c = (id) => this.byId.get(id);
     this.px = this.transform.scale * (Number(game?.dpr) || 1);
-    this.fresh = 1; // new pictures this frame: one, so a new tab does not stop the game loop
+    // One tile a frame may make a new picture, so a new tab does not stop the game loop. The tiles take turns: one that
+    // still waits for its shape does not hold up the others.
+    this.frame = (this.frame + 1) % box.items.length;
+    this.turnOf = box.items[this.frame].id;
     this.beginScreen(ctx, { stage: LEDGE });
 
     this.backButton(ctx, c("back"));
@@ -425,7 +436,7 @@ export class LockerScene extends ScreenBase {
     if (!unlocked && !unlit) ctx.globalAlpha *= LOCKED_ALPHA;
     const drawn = drawItem(ctx, {
       stills: this.stills, progress: this.progress, kind, id, x, bottom: r.y + at.bottom, height: at.height, px: this.px, unlit,
-      glowUp: !unlit && wearsGlowUp(this.progress, kind === "hero" ? id : this.hero), ready: () => this.fresh-- > 0,
+      glowUp: !unlit && wearsGlowUp(this.progress, kind === "hero" ? id : this.hero), ready: () => this.turnOf === id,
     });
     if (!drawn) {
       if (unlit) ctx.globalAlpha *= LOCKED_ALPHA;

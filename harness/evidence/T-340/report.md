@@ -30,3 +30,21 @@ The match runs smoother. The wait after the tap on PLAY is about 0.4 s longer. A
 - The owner's yes to merge into `main_2`: a merge publishes the game.
 - Phone run: touch in the hero screen (drag, grow), frame rate, warmth, first match start.
 - A new store video.
+
+## Try 2 (2026-12-23, after an independent review)
+
+A fresh reviewer read the whole change and found six mistakes; no normal save loses anything (400 random old saves and
+5,590 old links were tried). All six are fixed:
+
+| Found | Now |
+|---|---|
+| A damaged world or cap in the save stopped the game from opening | It is dropped, the rest of the save stays |
+| After a failed download a hero stayed a ball, and the game asked 60 times a second | It tries again after 2, 4, 8 ... 60 seconds, and the hero gets its shape on the screen |
+| One picture that did not load held up all the others in the hero screen | The tiles take turns |
+| A toy jumped back when the touch was cancelled or the screen was left in the middle of a move | It stays where it was moved to, and that is saved |
+| An empty shape kept a little memory per match | It is let go with the others |
+| A failed shader build hid a hero until a restart | It is built again after 2 seconds (read only, not seen on a device) |
+
+Seen in the running game with the shape files blocked, first one, then all, then open again: every hero came back by
+itself. Two older mistakes found on the way are in `project overview/BUGS.md` (BUG-048, BUG-049).
+Tests again: 22 files / 500 and `towerMaps` 323 pass. Both builds pass, lint 0.

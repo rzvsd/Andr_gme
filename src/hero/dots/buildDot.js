@@ -50,7 +50,7 @@ function cutOf(mesh, size, key, wanted) {
   }
   return cuts.get(key);
 }
-const EMPTY = new THREE.BufferGeometry(); // never drawn
+const EMPTY = keep(new THREE.BufferGeometry(), "small"); // for a part that is not shown
 
 // ---------- the rig ----------
 const sources = new Map(); // def id -> shader text
@@ -133,7 +133,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     showArm();
   }
   show();
-  const loaded = Promise.all([def.id, "things", "arms"].map((id) => loadMesh(id, size))).then(show);
+  const loaded = Promise.all([def.id, "things", "arms"].map((id) => loadMesh(id, size).then(show)));
 
   const colour = new THREE.Color();
   const rig = {
