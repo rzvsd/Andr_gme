@@ -305,13 +305,15 @@ describe("result card moment", () => {
       texts();
       seen.push({ ...actors[1] });
     }
-    // out of the card at the card, never over the middle column; dark at the switch; on the stage it lights up and wins
+    // out of the card at the card, never over the middle column; gone at the switch; on the stage it pops up and wins
     expect(seen.map((a) => Math.round(a.x))).toEqual([728, 728, 206, 206, 206]);
     expect(seen.map((a) => a.win)).toEqual([false, false, true, true, true]);
     seen.slice(0, 2).forEach((a) => expect(a.feetY).toBeLessThan(292));
-    expect(seen[1].dim).toBeLessThan(seen[0].dim);
-    expect(seen[1].dim + seen[2].dim).toBeLessThan(0.2);
-    expect(seen[4].dim).toBe(1);
+    expect(seen.map((a) => a.dim)).toEqual([1, 1, 1, 1, 1]); // never a dark shape
+    expect(seen[1].size).toBeLessThan(seen[0].size);
+    expect(seen[1].size).toBeLessThan(0.2);
+    expect(seen[3].size).toBeGreaterThan(1); // it springs a little past its size
+    expect(seen[4].size).toBe(1);
     expect(heard[0]).toBe("power_ready"); // as it steps out
     tapAt({ x: 400, y: 200, width: 0, height: 0 }); // anywhere on the page
     expect([s.running, s.at]).toEqual([false, Infinity]);
@@ -409,7 +411,7 @@ describe("result card moment", () => {
     pictures.length = 0;
     const text = words().filter((w) => ["FIRST WIN", "WIN A DUEL", "WIN A MATCH"].includes(w.text));
     expect(text.map((w) => w.alpha)).toEqual([1, 1]);
-    expect(pictures).toEqual([0.78]);
+    expect(pictures).toEqual([0.92]);
   });
 
   it("makes one picture a frame before the show starts, and none in it", () => {

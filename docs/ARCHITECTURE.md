@@ -24,11 +24,10 @@ Bullet Dodge Arena uses a **custom HTML5 Canvas engine** with an Entity-Componen
 
 ---
 
-## The game build today (updated in T-216, 2026-12-22)
+## The game build today (updated in T-366, 2026-12-24)
 
-The game no longer follows the first ECS design (see the history part below). `src/main.js` registers five scenes on one
-`Game` (fixed 60 Hz update, a draw between two ticks). Every fighter is a hero of the Dot family. The usage map of the game
-build is `harness/evidence/T-216/usage-map.md`: 51 modules, each one used.
+The game no longer follows the first ECS design (see the history part below). `src/main.js` registers ten scenes on one
+`Game` (fixed 60 Hz update, a draw between two ticks). Every fighter is a hero of the Dot family.
 
 ```
 main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
@@ -43,10 +42,10 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   +-- scenes/HallScene.js        the hero hall: eight pods, superpowers, what opens a hero (ui/hallWorld.js, ui/powerShow.js)
   +-- scenes/WorkshopScene.js    upgrades, toys, colours, designs, the night lights switch (ui/workshopWorld.js)
   +-- scenes/LevelsScene.js      the level map: one island per ten levels, the ticket of a level (ui/islandWorld.js)
-  +-- scenes/DuelScene.js        the free duel: three maps
-  +-- scenes/GameOverScene.js    Result: stars, road, the card moment
+  +-- scenes/DuelScene.js        the free duel: three maps and the six robots
+  +-- scenes/GameOverScene.js    Result, the page of the rewards: YOU GOT, the gift that opens or the next one, the card moment (ui/resultParts.js)
   +-- scenes/RoadScene.js        STAR ROAD and TODAY (ui/roadWorld.js)
-  +-- scenes/LanternBookScene.js every card, on shelves, and RECORDS (ui/recordsPage.js)
+  +-- scenes/LanternBookScene.js every card, on the shelves of a bookcase (ui/bookWorld.js), and RECORDS (ui/recordsPage.js)
   |
   +-- hero/dots/*         the Dot family: one file per hero (family/), rig (buildDot.js), motion, paint (one shader per hero),
   |                       the world a player builds (world.js, things.js), weapon models (arms.js), baked meshes (scripts/bake-dots.mjs)
@@ -55,8 +54,9 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   +-- scenes/versus/versusHeroLayer.js    Three.js heroes on #hero-canvas for the 2D screens
   +-- core/nav.js (the menu tree), core/travel.js (how one place opens into another: Game.travel, the curtain)
   +-- ui/uiKit.js, ui/frame.js + ui/topBar.js (the bar of every page), ui/softScroll.js (the road, the shelves of the book),
-  |   ui/placeCache.js (pictures and work ahead), ui/tileMarks.js (the mint dots), ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
+  |   ui/placeCache.js (pictures and work ahead), ui/tileMarks.js (the mint dots), ui/mainKey.js (the green key), ui/sprites.js, ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
   +-- config/levels.js (level n from rules: map, arms, rivals, words), config/challenge.js (links)
+  +-- config/gifts.js (what the levels give, putting a gift on), config/nextThing.js (the bubble), config/marks.js (what is new)
   +-- config/powers.js (powers, upgrades, prices), config/progress.js (save v2, coins), config/settings.js, theme/tokens.js, theme/fonts.js
   +-- audio/*, platform/back.js (Android back), platform/share.js
 ```
@@ -67,11 +67,11 @@ MENU --PLAY--> VERSUS (TowerScene) --match end--> GAME_OVER --REMATCH--> VERSUS
   |                 | pause overlay inside the scene       |--card--> BOOK
   +--LEVEL MAP--> LEVELS --PLAY--> VERSUS                  |--NEXT LEVEL--> VERSUS
   +--HERO HALL--> HALL --STAR BOOK--> BOOK                 |--MAP (after a level)--> LEVELS
-  |                 +--UPGRADE--> WORKSHOP                 +--MENU--> MENU
+  |                 +--UPGRADE--> WORKSHOP                 +--HOME--> MENU
   +--WORKSHOP--> WORKSHOP --HEROES--> HALL
   +--FREE DUEL--> DUEL --PLAY--> VERSUS
 Android Back (platform/back.js): in a match it pauses, on Home it puts the app away, in the book it closes the
-open card or goes back, anywhere else it goes Home.
+open card, anywhere else it goes one level up the menu tree (core/nav.js).
 ```
 
 ### Rules that hold the build together
@@ -241,7 +241,7 @@ Every scene is an object registered with `game.registerScene(name, scene)`. `Gam
 | `update(dt, game)` | Each fixed step (`dt` in seconds) |
 | `render(ctx, alpha, game)` | Each frame; `alpha` is the interpolation between steps |
 | `onResize(width, height, game)` | The viewport changed |
-| `onBack(game)` (optional) | Android back or desktop Escape (`src/platform/back.js` `handleBack`). Return `true` when the scene handled it (for example a dialog closed, or Result swallows Back during its 0.8 s input guard); otherwise the router runs `backAction()`: pause in the match, background on Home, Home everywhere else. Desktop Escape skips the router on the scenes in `OWN_ESCAPE` (`versus`, `game_over`); they handle Escape in their own keydown listener, so their `onBack` sees only Android back |
+| `onBack(game)` (optional) | Android back or desktop Escape (`src/platform/back.js` `handleBack`). Return `true` when the scene handled it (for example a dialog closed, or Result swallows Back during its 0.8 s input guard); otherwise the router runs `backAction()`: pause in the match, background on Home, one level up the menu tree everywhere else. Desktop Escape skips the router on the scenes in `OWN_ESCAPE` (`versus`, `game_over`); they handle Escape in their own keydown listener, so their `onBack` sees only Android back |
 | `handlePointerDown/Move/Up/Cancel(pointer, game)` (optional) | Canvas pointer events; return `true` to take the event. `pointer.echo` marks the second tap of a double tap whose first one opened or closed something (`Game.isEcho`): it may drag, and must press nothing. `ScreenBase` sees to that for its controls and for `fingerDown`; a scene with a handler of its own looks at it |
 | `heroFade` (optional property, 0..1) | The scene's own fighter fade. `Game.renderSceneFade` sets `#hero-canvas` opacity to (1 - fade overlay alpha) x `heroFade`, and writes no inline style when the result is 1. Home uses it for the fighter reveal and the come-back after a dialog |
 

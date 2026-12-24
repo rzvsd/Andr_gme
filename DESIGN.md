@@ -43,7 +43,7 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   timers run from dt; menu animations (Home, Settings, Result) from `performance.now()` in `render`.
   REDUCE FLASHING (Settings) turns the scene fade into a cut on every scene change, and turns off movement
   and scale on the menu screens. Fades of information stay on Home and in dialogs; after a match, the Home
-  road and the Result rows, road and unlock card show the new value at once. The match reads it too (DDC 4.4).
+  road and the Result rows, gift and card show the new value at once. The match reads it too (DDC 4.4).
 - Theme: the Dot family, eight things from the sky (owner pick 2026-12-22, in place of the Lantern Folk): Dot the
   planet, Clunk the meteor, Zip the comet, Hoop the ringed planet, Nova the star, Nap the moon, Ray the sun, Gulp the
   black hole. Brief: `harness/design/dot-family.md`. The rules on light, reveals and sound of
@@ -73,7 +73,7 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
 - HUD panels never dim and never overlap the bridges.
 
 ## Screens
-- One main action per screen: Menu → PLAY, Result → REMATCH, Pause → RESUME.
+- One main action per screen: Home → PLAY, Result → REMATCH (NEXT LEVEL, TRY AGAIN, SHARE or PLAY), Pause → RESUME.
   That button is the biggest and brightest thing on the screen.
 - No help text, control hints, taglines or meta text on any screen. If a screen needs them, fix the
   layout.
@@ -92,8 +92,9 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   the map, the rivals and what the level gives.
 - Match: HUD is two pills under 8 percent of the height at the top corners; mute button bottom right.
   Reveals carry a team rim light and a floor spill; kills get a freeze frame with the bullet path.
-- Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the STARS
-  and STAR ROAD panels, REMATCH primary (SHARE after the Daily Duel). After a copy, COPIED shows in place of
+- Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the
+  panel YOU GOT, the gift that opens (or the next one and how far it is), REMATCH primary (after the Daily Duel SHARE when
+  it was won, PLAY when it was lost). After a copy, COPIED shows in place of
   SHARE; there is no toast.
 - Words: the cast are HEROES everywhere (`HallScene`, `WorkshopScene`), with TOYS, COLOURS and DESIGNS;
   the card book is the STAR BOOK, a hero's extra look is NIGHT LIGHTS;

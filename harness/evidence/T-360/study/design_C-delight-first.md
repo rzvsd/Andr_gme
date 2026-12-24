@@ -151,7 +151,7 @@ Vibration on press, sound on release. `voice()` gets a pitch factor. Event: soun
 - Sound and vibration stay.
 
 ## Build plan
-Code paths are relative to `D:\Games\Bullet-Dodge-Arena\.claude\worktrees\elated-aryabhata-0104be\src\`. In order, one owner per file. Each: `npm test`, build, `lint:design`, films. 1–4 go to the phone for a verdict before 5–7.
+Code paths are relative to `<repo>\src\`. In order, one owner per file. Each: `npm test`, build, `lint:design`, films. 1–4 go to the phone for a verdict before 5–7.
 1. **Motion core.** `tokens.js`, `ui/motion.js`, tests. Check: bezier ends at 0 and 1; release peak 1.02–1.03, settled by 300 ms.
 2. **Touch.** `uiKit.js` (press, key, locked), `haptics.js`, `AudioManager.js`, `synthAudio.js`. Check: film `down=play` shows 3+ different frames in 80 ms, a release above 1.0.
 3. **Travel, nav.** `Game.js`, `ui/nav.js`, `back.js`, `uiKit.js` (enter, exit, lead slot). Check: door films show no dark frame and the hero in every frame; every scene has a parent.

@@ -332,6 +332,7 @@ export class HeroLayer {
   // frame: { width, height, dpr, unitPx, nowMs, reduceFlashing, actors: [entry] }
   // entry: { slot, heroId, x, y (feet, screen px), facing, visible (default true),
   //          rimColor ("#rrggbb", default the player's red),
+  //          size (1 is its own size, for a hero that pops in or out; it grows from its feet),
   //          dim (0..1 brightness multiplier, default 1; the result screen dims the loser),
   //          win (true plays the full win once, from the frame it becomes true; a number again when it changes),
   //          glowUp (true: the night lights, false: the plain look; left out keeps the rig's look),
@@ -404,6 +405,7 @@ export class HeroLayer {
   #updateActor(actor, entry, ticks, unitPx) {
     const { rig, motion, state, place } = actor;
     place.position.set(toNumber(entry.x) / unitPx, -toNumber(entry.y) / unitPx, 0);
+    place.scale.setScalar(Math.max(1e-3, toNumber(entry.size, 1)));
     place.visible = entry.visible !== false && this.#canDraw(actor.def);
     state.facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
     if (typeof entry.trim === "boolean") trimFromRig(actor, entry.trim);

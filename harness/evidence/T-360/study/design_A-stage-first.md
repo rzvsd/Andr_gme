@@ -139,7 +139,7 @@ The brand moment is silent: audio is locked until the first touch.
 Press: veil only. Release: 150 fade. Travel, BACK, iris and carry: cuts. Sheet: 150 fade, the hero cut aside. Cold start: everything in place at frame 1, the wordmark in its slot. Rewards: final numbers at once; dot and bubble by a 150 fade. Drift, shooting star, shine: off. Hero: `motion.reduce`. Sound and vibration stay.
 
 ## Build plan
-Folder: `D:\Games\Bullet-Dodge-Arena\.claude\worktrees\elated-aryabhata-0104be`; bare names are under its `src`.
+Folder: `<repo>`; bare names are under its `src`.
 
 1. **Tokens, helpers.** `tokens.js`, `src/ui/motion.js`, their tests. Check: `spring` peaks at 1.025 ± 0.003; lint.
 2. **Touch, sound.** `uiKit.js`, `AudioManager.js`, `synthAudio.js`, `haptics.js`. Check: film `down=play` 8x10 shows a ramp and the face sinking; the release film has a frame above 1.

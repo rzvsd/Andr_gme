@@ -30,10 +30,12 @@ LOBBY (the roof; Android Back leaves the app)
   stars ........... ROAD, tab STAR ROAD      coins ... hero page, UPGRADES      gear ... SETTINGS
   RAIL, four sections:
     MAP ..... tabs ISLANDS (level map) · FREE DUEL (maps, robot ranks, secrets)
-    HEROES .. HALL, then HERO PAGE (tabs UPGRADES · TOYS · COLOURS · DESIGNS; night lights; record line)
+    HEROES .. HALL, then HERO PAGE (tabs UPGRADES · TOYS · COLOURS · DESIGNS; night lights; record line). It takes
+              { hero, tab }: a look at a hero there changes nothing; buying, dressing or PLAY puts it in use. A hero with
+              every upgrade says so and leads on to the next hero that can be upgraded
     ROAD .... tabs STAR ROAD (14 gifts on a road, a gift opens a ticket) · TODAY (Daily Duel, three goals)
-    BOOK .... tabs HEROES · MOMENTS · RECORDS
-MATCH, RESULT (as today), then LOBBY, or MAP after a level
+    BOOK .... tabs HEROES · TROPHIES · RECORDS
+MATCH, RESULT (the page of the rewards, section 8), then LOBBY, or MAP after a level
 ```
 Depth: lobby 0, section 1, page 2, then a sheet (a card over the place). Everything of the old Home is within two
 taps; PLAY stays one.
@@ -62,10 +64,13 @@ The primary key of a page ends at 840,384.
   seen when its own tile was on screen for `MOTION.seenMs`; a dot never clears by leaving a page unseen.
 - Only new things you own make dots. Things to do never do: they go to the bubble and the TODAY card.
 - `src/config/nextThing.js`: `nextThing(progress, today)`, first hit: new hero · new gift · an upgrade the coins can
-  pay (hero in use) · Daily Duel unplayed · a goal one step from done · new card · else the road (next gift and the
-  stars to go; road done: the next hero and its level). It returns what to show and where a tap leads.
+  pay (after every second match; for the hero in use, or for another one when it is full) · a goal one step from done ·
+  new card · else the nearest prize, counted in wins: a gift of the road, the next hero or design, the next champion, the
+  night lights. There is always one. It never says what the TODAY card or PLAY says. It returns what to show and where a
+  tap leads.
 - By itself: at launch the brand moment, the arrival, then at most one sheet (a friend's challenge from a link).
-  After a match: Result as today, then on the lobby the reward show, 1.6 s at most. No other popup.
+  After a match: Result, then on the lobby the reward show, 1.6 s at most. The lobby pays whatever no page has paid yet,
+  also after a detour over the book. No other popup.
 
 ## 3. What the lobby shows (design px, box 891 x 411)
 World edge to edge, no right-half veil. Ledge at y 322 up to x 520; the big light at 392,176, beside the hero.
@@ -73,7 +78,7 @@ World edge to edge, no right-half veil. Ledge at y 322 up to x 520; the big ligh
 |---|---|---|---|
 | Hero | x 300, feet 322, rig up to 264 (smaller for a tall look, top never above y 24); poke rect 176,64,248,248 | hero in use, empty hands, turned to the player | 5 |
 | PLAY | 576,284,264,100 | PLAY 32 px; LEVEL n · UP TO +c | 5 |
-| TODAY card | 576,200,264,72, glass | round window with the Daily's map; DAILY DUEL and its twist, result or lock; three goal lights | 3 |
+| TODAY card | 576,200,264,72, glass | round window with the Daily's map; DAILY DUEL and its twist, WON 3-1, DAILY PLAYED / NEW TOMORROW after a loss, or the lock; three goal lights | 3 |
 | Bubble | 452,100,152,60, glass, tail to the hero | picture of the next thing, two short lines | 3 |
 | Rail | 48, 96 + 74 n, 64x64, n 0..3 | painted emblem on a glass disc and a 12 px word: MAP, HEROES, ROAD, BOOK; a dot when something new waits | 2 |
 | Name | touch 196,328,208,56, no box | name 24 px; superpower and level 12 px | 2 |
@@ -90,15 +95,16 @@ be; the wordmark (56 px) rises on the roof front (y 356), gone at 790 ms when th
 rig is built (drop 40 px, the `poke()` squash); the wordmark cross-fades to its 16 px slot; rail discs pop 40 ms
 apart; TODAY card and bubble rise; PLAY last, 0.9 to 1 with a small overshoot, then one shine. PLAY's rect takes
 taps from the first frame. No sound in the brand moment: audio is locked until the first touch.
-**From a match:** today's fade, all parts in place, win hop after a win, rewards from 300 ms.
+**From a match:** today's fade, all parts in place, win hop after a win (the friends on the roofs hop too, one after
+another), rewards from 300 ms.
 **From a place:** the travel, mirrored; nothing else replays.
 
 **At rest.** The hero breathes, blinks and glances; the world keeps its specks, eyes, fan or clock. An idle director
 gives one 2D actor a turn at a time (PLAY shine, hero looks at the bubble or at PLAY, bubble breath); a touch pauses
 it; after 60 s without a touch only breath, blink and the world go on. Never two loops at once.
 
-**Touch.** Down: 70 ms ramp to height 0.95 and width 1.02, with the veil; the action still waits 90 ms. PLAY: the
-face sinks 4 px into its 6 px base instead. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
+**Touch.** Down: 70 ms ramp to height 0.95 and width 1.02, with the veil; the action still waits 90 ms. The main key of every page
+(`ui/mainKey.js`): its face sinks into its base instead, 4 px on PLAY and in proportion on a smaller key. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
 starts from the value shown. Locked: the shake, the lock sound, no action (also the LOCKED key of a ticket).
 A refused save is never shown as done: the page reads the save back, shows what the phone keeps, and says NOT SAVED. Hero poke: `poke()`, the hero's voice,
 its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
@@ -121,7 +127,7 @@ on BACK, in a match, or after a key and Android Back.
 | open | lobby to a section; any control that opens a page | the new place shows through a circle growing from the touched control; its heroes show only inside the circle | 300, outQuad: it moves from the first frame |
 | close | BACK to the parent | the place closes into the control it came from; that control pops; the lobby hero lands when the circle has passed | 250 |
 | slide | between tabs of one section | the old page moves 24 px and fades, the new one stands | 220 |
-| carry | lobby or hall to the hero page and back | the same hero rig hops to its new spot (one shared slot, never destroyed); the 2D picture dissolves | 300 |
+| carry | lobby or hall to the hero page and back | as open and close, and the hero keeps its rig (one shared slot, never destroyed): it never leaves the screen | 300, back 250 |
 | iris | PLAY into a match | the key sinks, a dark circle closes on the hero, which stays lit (on the map, where the hero is small, on the key); then the match's own fade | 240 |
 | fade | match, Result, anything else | today's 150 ms fade from black | 150 |
 REDUCE FLASHING: every kind becomes a 150 ms cross-fade from the copy; no circle, no hop. Another island on the map too.
@@ -153,12 +159,22 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
 ## 8. New pages (true data only)
 - ROAD (`RoadScene`): a place of its own (the road of stars in the evening sky, swipe along it). STAR ROAD: the 14
   gifts of `ROAD` as stops, a small still of the hero at the star count; a gift opens a ticket (picture, name,
-  "AT 30" or "YOURS", SEE IN WORKSHOP or PLAY ON IT). TODAY: the Daily Duel (map, twist, rival, PLAY DAILY, or the
-  result with SHARE and "new tomorrow") and the three goals with bars.
+  "AT 30" or "YOURS"; PUT IT ON dresses the hero in use, TRY IT ON only shows it, a map says PLAY ON IT). The end of the
+  road leads to the next gift of the levels. TODAY: the Daily Duel (map, twist, rival, its two rules ONE TRY A DAY and
+  UPGRADES ARE OFF, PLAY DAILY, or the result with SHARE and "new tomorrow") and the three goals with bars.
+- RESULT (`GameOverScene`, `ui/resultParts.js`): who won, the lights of the rounds, YOU GOT (stars and coins on rows of
+  their own), and the gift: it comes wrapped, lands on its pad and pops open by itself; a tap ends the show. The other
+  gifts and new cards stand under the hero and open their page. A new hero steps out of its card and leaves the sign of its
+  power there. Without a gift: the next one in its ring and how far it is. The main key works from the first frame after
+  the input guard: REMATCH, NEXT LEVEL, TRY AGAIN, after a Daily SHARE (won) or PLAY (lost).
+- BOOK: a lit bookcase, six cards of 104 px on a shelf, the name only. A card not won yet is a shape in the colour of its
+  hero with its count on a tag; every word is 12 real px or more. The sign of a shelf counts the heroes as the hall does,
+  and a moon counts the same heroes at night. A picture that is not ready yet is the shape of its hero in its own tint;
+  black means "not yours".
 - RECORDS (book tab, round 2): matches, wins, best streak, 3-0 wins, days played and the last 28 days, Daily wins,
   goals done, robot rank now and best, wins per hero, flames, secrets found.
-- MAP tabs (round 2): ISLANDS and FREE DUEL share one band; the free duel page shows the six robot ranks (now, best)
-  and the secrets found per map.
+- MAP tabs (round 2): ISLANDS and FREE DUEL share one band; the free duel page shows the six robot ranks (now, best;
+  a tap says how to meet one) and the secrets found per map.
 
 ## 9. Work packages
 Round 1 (foundation, to the phone):

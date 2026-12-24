@@ -1,4 +1,4 @@
-Code under `D:\Games\Bullet-Dodge-Arena\.claude\worktrees\elated-aryabhata-0104be\src\`. Film sheets: `<scratch>\wf1\motion-audit\sheet-<label>.png`.
+Code under `<repo>\src\`. Film sheets: `<scratch>\wf1\motion-audit\sheet-<label>.png`.
 
 ## What moves today
 

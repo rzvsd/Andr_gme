@@ -127,7 +127,7 @@ use new names. "Keep" = exists today. "Add" = new name. New rgba strings use the
 | Accent ink | `COLORS.accentInk` | `#06110d` | keep | Text on accent |
 | Accent soft | `COLORS.accentSoft` | `rgba(94, 240, 184, 0.12)` | add | Selected chip fill, ON pill fill |
 | Accent glow | `COLORS.accentGlow` | `rgba(94, 240, 184, 0.45)` | keep | PLAY / primary glow sprite only |
-| Accent base | `COLORS.accentBase` | `rgba(6, 17, 13, 0.30)` | add | 4 px base under a primary |
+| Accent base | none | | gone (T-366) | the base of the main key: `ui/mainKey.js` |
 | Team | `COLORS.p1`, `COLORS.p2` | `#ff5e57`, `#4ea3ff` | keep | Match and Result only. Not on Home |
 
 No `hairline` token (v0.1 had one): unboxed blocks use `line`.
@@ -217,8 +217,8 @@ Removed from v0.1: `selectMs`, `staggerMs`, `staggerMax`, `textDelayMs`, `toastM
 ## 3. Component library
 
 All new parts live in `src/ui/uiKit.js` **under new names**: `primary()`, `secondary()`, `outline()`,
-`iconPill()`, `backButton()`, `chip()`, `toggle()`, `row()`, `progressBar()`, `block()`, `dialog()`,
-`fighterStage()`, and the real-px `kitLabel()`. The old `button()`, `roundIcon()`, `panel()`, `bar()` and
+`iconPill()`, `backButton()`, `chip()`, `toggle()`, `row()`, `progressBar()`, `dialog()`,
+and the real-px `kitLabel()`. The old `button()`, `roundIcon()`, `panel()`, `bar()` and
 `label()` keep their signatures and looks until the Locker adopts the new parts (H-1); a later task removes them.
 The design lint allow-list holds the Locker until then. Scenes draw no button, chip, toggle or dialog by hand.
 
@@ -235,7 +235,7 @@ a new press replaces it. `ui_click` plays on pointer-up. Animation progress is c
 
 | # | Part | Anatomy | Sizes | Replaces |
 |---|---|---|---|---|
-| 1 | **Primary** | `accent` fill, radius 12, 4 px `accentBase` base, cached glow sprite (blur 28), label Chakra 700 `accentInk` (d1 hero, d2 standard), optional t2 sub line `accentInk` | hero 248x88 min (Home), standard 64 tall | old `button("primary")`. Never disabled or locked |
+| 1 | **Primary** | the main key of `ui/mainKey.js` (T-366): light from above, a deep base, radius 22 from a height of 88 and 16 at 64, cached; label Chakra 700 `accentInk` (d1 hero, d2 standard), optional t2 sub line `accentInk` | hero 248x88 min (Home), standard 64 tall | old `button("primary")`. Never disabled or locked |
 | 2 | **Secondary** | `surface2`, 1 px `lineStrong`, radius 12, centred label t1 Inter 600 `text` | 56 tall | old `button("secondary")`, `highlight` variant dropped (accent stroke = selection only) |
 | 3 | **Outline** | as 2 without fill. **Only for destructive actions that need a second step** | 56 (page), 64 (dialog) | RESET PROGRESS, dialog RESET |
 | 4 | **Icon pill** | touch 56 tall; visual 48 tall (`HIT.min`), radius 24, `surface2` fill, 1 px `lineStrong`; glyph 20 and t2 label centred as a group | width from the grid (2 or 3 col) | `roundIcon()`. SETTINGS on Home, BACK on Settings. No control without a visible label |
@@ -404,7 +404,7 @@ Mockups v1.0: `settings-{844x390,891x411,800x360}.png` (rest, LEFT-HANDED hidden
 | SOUND EFFECTS | 48 | 96 | 384 | 56 | row + toggle | `soundEnabled` → `audioManager.setEnabled` |
 | MUSIC | 48 | 164 | 384 | 56 | row + toggle | `musicEnabled` → `musicManager.setEnabled` |
 | VIBRATION | 48 | 232 | 384 | 56 | row + toggle | `vibration`; ON buzzes once |
-| REDUCE FLASHING | 456 | 96 | 384 | 56 | row + toggle | `reduceFlashing` (4.1) |
+| LESS FLASHING | 456 | 96 | 384 | 56 | row + toggle | `reduceFlashing` (4.1) |
 | REPLAY TUTORIAL | 456 | 164 | 384 | 56 | row + arrow | `replayTutorial()` then `switchScene("versus")` |
 | LEFT-HANDED | 456 | 232 | 384 | 56 | row + hands glyph + toggle | `leftHanded`. **Hidden until the maps thread lands T-108** (decision 9) |
 | RESET PROGRESS | 48 | 328 | 384 | 56 | outline, centred label | opens the reset dialog (5.3); disabled while `isFreshProgress()` |
@@ -422,9 +422,9 @@ be a dead control, and a note "applies after the next update" would be help text
 `TowerScene` already starts the tutorial when `tutorialDone` is false (`TowerScene.js:70`), and `recordMatch` sets
 it back (`progress.js:297`). The result counts as a normal duel.
 
-**Privacy dialog.** Title PRIVACY; four lines, each true today: "No ads, and nothing to buy." / "No account. The
-game collects nothing." / "Your progress is saved on this phone only." (true since `allowBackup=false`) / "Share
-sends only the result text you see." One primary CLOSE (3 col). Panel y 76, h 308. H-5 keeps `docs/PRIVACY.md` the
+**Privacy dialog.** Title PRIVACY; lines, each true today: "No ads, nothing to buy, no account." / "No data collected: all
+stays on this phone." (true since `allowBackup=false`) / "Share and Challenge send the match, your score and a link to the
+game. No name." One primary CLOSE (3 col). Panel y 76, h 308. H-5 keeps `docs/PRIVACY.md` the
 same.
 **About dialog.** Same frame. Title ABOUT; lines: "Blind Duel {__APP_VERSION__}." / "Made by {credit}." (owner
 supplies the credit line; until then the line is left out) / "Fonts: Chakra Petch, Inter (OFL 1.1)." / "3D: Three.js
@@ -480,13 +480,13 @@ Android 15-or-older device or emulator.
 | Home, Daily result card open | CLOSE | `onBack` closes the card |
 | STYLE (Locker) | BACK → Home | Home |
 | Match | pause button | pause; second back resumes |
-| Result | MENU | Home |
+| Result | HOME | Home |
 
 ### 5.5 Cross-screen checklist
 | Screen | Change only to match | Owner | Route |
 |---|---|---|---|
 | STYLE (Locker) | kit back button and chips, title STYLE, fighter at x 206, feet 316, rig 172 (same as Home, v1.1), right edges on 840, name in `text`, 10 px gaps once on `HIT.touchGap` | characters thread | H-1 |
-| Result | kit primary and secondary; COPIED in place of the toast; "WEAR IT IN THE LOCKER" → "WEAR IT IN STYLE"; no size 11 or 13; haptics `win()` | this run | WP-INT |
+| Result | kit primary and secondary; COPIED in place of the toast; PUT IT ON (T-366); no size 11 or 13; haptics `win()` | this run | WP-INT |
 | Pause | **not touched this phase** (its toggles are pinned 150x40) | - | - |
 | Match controls | LEFT-HANDED mirrors STICK, BTN_SHOOT, BTN_JUMP and the `p.x < 330` stick zone through `buildControlLayout(leftHanded)` read once in `onEnter` (mirror x as `891 - x`; pause and skip stay) | maps thread (claimed `TowerScene.js`) | H-8, task T-108 |
 | Match effects | REDUCE FLASHING: no flicker, white frame or shake | maps thread (accepted), characters thread | H-2 |

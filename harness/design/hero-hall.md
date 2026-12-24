@@ -27,8 +27,8 @@ black shapes with a number. Heroes did not differ in play. Toys and colours exis
 | Workshop | `WorkshopScene` (was `LockerScene`) | a warm garage with a turntable | tabs: UPGRADES, TOYS, COLOURS, DESIGNS |
 | Level map | `LevelsScene` | islands in the sea in daylight, one per 10 levels | swipe between islands |
 
-7. **PLAY on Home is always the next level.** A free duel has its own page with the three maps. After a level the Result
-   has MAP in the place of MENU, and on the map the hero walks on to the next stop.
+7. **PLAY on Home, in the hall and on the hero page is always the next level,** and the key says which.
+   A free duel has its own page with the three maps. After a level the Result has MAP in the place of HOME, and on the map the hero walks on to the next stop.
 8. **A look into a pod changes nothing.** The hall opens at a new hero; a tap on a pod, UPGRADE or PLAY puts it in use.
 
 ## Checks

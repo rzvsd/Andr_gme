@@ -803,6 +803,7 @@ export class ScreenBase {
         y: offsetY + a.feetY * scale,
         facing: a.facing,
         rimColor: a.rim,
+        size: a.size,
         dim: a.dim,
         win: a.win,
         glowUp: a.glowUp,

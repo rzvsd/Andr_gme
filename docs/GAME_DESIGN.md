@@ -121,7 +121,7 @@ design box and scaled to the viewport.
    small) plus "FIRST TO 5"; mute button bottom right. Reveals carry a team rim light, a floor spill
    and a muzzle flash; hits add a flash and a dust puff; a kill freezes the frame (dim arena, white
    victim silhouette, bullet path in the shooter colour) with a short shake.
-3. Pause (Back or Esc): the scene recolours, RESUME primary, QUIT TO HOME, SFX and MUSIC toggles.
+3. Pause (Back or Esc): the scene recolours, RESUME primary, QUIT TO HOME, SOUND and MUSIC toggles.
 4. Result: halves in team colours with a tilted seam, winner spotlit, loser dimmed, "<NAME> WINS"
    in the winner colour, score line, three stat tiles (kills, dodged, time), REMATCH primary, MENU.
 

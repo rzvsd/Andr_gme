@@ -50,7 +50,7 @@ const LIGHTS = Object.freeze({ gap: 18, pitch: 24, r: 9, flame: 7 }); // the lig
 const GOT = Object.freeze({ y: 128, headY: 21, first: 36, foot: 44, pitch: 40, room: 186, ball: 15 }); // the panel; foot: the stars and their bar
 const PRIZE = Object.freeze({ x: 726, y: 131, r: 54, kindY: 41, nameY: 242, lineY: 270, key: rect(640, 266, 172, 48) }); // the ball of the gift, or of the next one
 const SLOT = Object.freeze({ y: 304, height: 80, wide: 108, small: 74, gap: 8, r: 21, ballY: 24, kindY: 56, nameY: 71 });
-const PICTURE_ALPHA = 0.78; // the picture of the big card stays under the light of the primary key (DDC 7.8); its text does not dim
+const PICTURE_ALPHA = 0.92; // the picture of the big card stays under the light of the primary key (DDC 7.8); its text does not dim
 
 const stageMiddle = (guest) => (guest ? (PAIR.x + PAIR.guestX) / 2 : ALONE.x);
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -111,6 +111,9 @@ export function cardMoment(ms) {
     lift: turn * (1 - EASE.outQuad(at(SETTLE_AT, MOTION.fadeMs))), step: at(SHOWN_AT, STEP_MS),
   };
 }
+
+// The middle of the sign of the power in the window of a card. floor: where the hero stood.
+const signY = (r, floor) => r.y + (floor - r.y) * 0.46;
 
 // Scales what follows round x, y.
 function about(ctx, x, y, kx, ky = kx) {
@@ -496,7 +499,7 @@ export class GameOverScene extends ScreenBase {
     const what = stars ? [{ text: `+${stars}`, ...big, color: COLORS.accent }, { glyph: "star", r: STAR_R.count, color: COLORS.accent }]
       : coins ? [{ text: `+${coins}`, ...big, color: COLORS.coin }, { glyph: "coin", r: STAR_R.count }]
         : grows ? [{ text: `+${grows}`, ...big }]
-          : [{ text: BOT_RANKS[rank] }, { glyph: (_g, x, at, r) => this.putMiddle(ctx, robotHead(this.parts, this.px, rank, r, true), x, at), r: STAR_R.count }];
+          : [{ text: BOT_RANKS[rank] }, { glyph: (_g, x, at, r) => this.putMiddle(ctx, robotHead(this.parts, this.px, rank, r), x, at), r: STAR_R.count }];
     const w = this.kitLine(ctx, what, right, y, { align: "right", owner });
     this.fitLabel(ctx, label, left, y, right - left - w - SPACE.s3, { size: TYPE.t1, owner });
   }
@@ -705,18 +708,21 @@ export class GameOverScene extends ScreenBase {
       else if (!seen) this.kitLabel(ctx, "NEW", r.x + r.width, r.y + 10, { color: COLORS.accent, align: "right" });
     });
     if (!this.guest) return null;
-    // It steps out of the card and goes dark there, then lights up on the stage and plays its win. It never crosses the
-    // text between them: the hero layer is drawn over this canvas.
+    // It shrinks into the sign of its power, then pops up on the stage and plays its win. It never crosses the text
+    // between them: the hero layer is drawn over this canvas.
     if (m.step === 0) return { x: OFF_STAGE_X, feetY: FEET_Y, dim: 0, win: false };
     const there = m.step >= 0.5;
-    const at = there ? { x: PAIR.guestX, feetY: FEET_Y } : cardRig(ctx, card, state, r, { scale: this.transform.scale });
-    return { ...at, dim: this.fade * (there ? 2 * m.step - 1 : 1 - 2 * m.step), win: there && this.won && !seen };
+    const win = there && this.won && !seen;
+    if (there) return { x: PAIR.guestX, feetY: FEET_Y, dim: this.fade, size: EASE.settle(2 * m.step - 1), win };
+    const spot = cardRig(ctx, card, state, r, { scale: this.transform.scale });
+    const size = 1 - EASE.inCubic(2 * m.step);
+    return { ...spot, feetY: spot.feetY + (signY(r, spot.feetY) - spot.feetY) * (1 - size), dim: this.fade, size, win };
   }
 
   // What the new hero leaves in its card: its light and its superpower. floor: where it stood; k: how much of it shows.
   drawPower(ctx, r, floor, k) {
     const { guest, parts, px } = this;
-    const [x, y, disc] = [r.x + r.width / 2, r.y + (floor - r.y) * 0.46, 36];
+    const [x, y, disc] = [r.x + r.width / 2, signY(r, floor), 31];
     const color = POD_COLORS[guest];
     ctx.save();
     ctx.globalAlpha *= k;
@@ -737,8 +743,8 @@ export class GameOverScene extends ScreenBase {
     ctx.strokeStyle = COLORS.impact;
     ctx.stroke();
     powerGlyph(ctx, guest, x, y, disc * 0.62, COLORS.impact);
-    this.kitLabel(ctx, "NEW POWER", x, y - disc - 18, { align: "center" });
-    this.fitLabel(ctx, POWERS[guest].name, x, y + disc + 24, r.width - 24, { size: TYPE.d2, role: "display", align: "center" });
+    this.kitLabel(ctx, "NEW POWER", x, y - disc - 13, { align: "center" });
+    this.fitLabel(ctx, POWERS[guest].name, x, y + disc + 23, r.width - 24, { size: TYPE.d2, role: "display", align: "center" });
     ctx.restore();
   }
 

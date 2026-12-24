@@ -42,5 +42,5 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)
 - **Run id:** none active (the PC runs are stopped)
 - **Greenfield:** no
-- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✱ · phone ○ · cutover (owner's yes) ○
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✱ (round 1 failed, fixed; round 2 next) · phone ○ · cutover (owner's yes) ○
 - **Next action:** T-366: panel rounds in `harness/evidence/T-366/` until all four pass in one round (at most five), the safety check, then the owner's yes for `main_2`.

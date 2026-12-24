@@ -36,7 +36,7 @@ First draft for review: https://claude.ai/artifact/Q9oDLcNpkFPL52qgT3REt2 (same 
   Top: sound, days played. Map chips under PLAY (locked ones show the star count).
 - **Locker**: heroes, hats, colours; locked items show stars needed. BACK.
 - **Match**: as built, plus replay after each knockout, first to 3, daily twist banner in round 1.
-- **Result**: WIN or LOSE, score, stars earned, road bar fill, unlock reveal, bot rank change, REMATCH (primary), MENU;
+- **Result**: WIN or LOSE, score, stars earned, road bar fill, unlock reveal, bot rank change, REMATCH (primary), HOME;
   Daily: SHARE.
 - States: first launch (all empty, PLAY starts the tutorial match), Daily done (shows result, SHARE again), all unlocked.
 
