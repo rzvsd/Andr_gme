@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BOOK_TABS, LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
-import { marks } from "../src/config/marks.js";
+import { LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
+import { marks, newLeaves } from "../src/config/marks.js";
+import { tabsOf } from "../src/core/nav.js";
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { firstWorld } from "../src/hero/dots/world.js";
 import { ROSTER } from "../src/hero/roster.js";
@@ -82,7 +83,7 @@ describe("star book", () => {
   it.each([[891, 411], [844, 390], [800, 360]])("keeps the bar, every shelf and the open card to the touch rules at %i x %i", (width, height) => {
     const { s, frame, tap } = openBook({ state: FULL, width, height });
     const bar = () => s.controls.filter((c) => /^(back|tab:.*|stars|coins)$/.test(c.id)).map((c) => [c.id, c.touch]);
-    for (const [tab] of BOOK_TABS) {
+    for (const tab of ["creatures", "moments"]) {
       if (tab !== s.tab) tap(`tab:${tab}`);
       expect(bar().map(([id]) => id)).toEqual(["back", ...["creatures", "moments", "records"].filter((id) => id !== tab).map((id) => `tab:${id}`), "stars", "coins"]);
       const counts = s.shelves.map((sh) => sh.cards.length);
@@ -289,7 +290,7 @@ describe("star book", () => {
     for (const state of [{}, MID, FULL]) {
       cardStills.clear();
       const { s, frame, tap, run, outside } = openBook({ state });
-      for (const [tab] of BOOK_TABS) {
+      for (const tab of ["creatures", "moments"]) {
         if (tab !== s.tab) tap(`tab:${tab}`); // the lit tab is no control
         let images = [];
         for (let i = 0; i < 30; i += 1) {
@@ -343,7 +344,7 @@ describe("star book", () => {
   it("keeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card", () => {
     for (const state of [{}, MID, FULL]) {
       const { s, frame, tap, run, outside } = openBook({ state });
-      for (const [tab] of BOOK_TABS) {
+      for (const tab of ["creatures", "moments"]) {
         if (tab !== s.tab) tap(`tab:${tab}`); // the lit tab is no control
         const ids = s.controls.filter((c) => c.id.startsWith("card:")).map((c) => c.id);
         for (const t of frame().texts) expect(t.px, t.text).toBeGreaterThanOrEqual(TYPE.min);
@@ -404,18 +405,59 @@ describe("the book in the menu tree", () => {
     expect(result.s.sceneName).toBe("book");
   });
 
-  it("remembers the tabs that stood long enough, for the marks of their cards", () => {
-    const { s, tap, frame } = openBook({ state: MID });
+  // New cards: a dot on each, and it goes when that card itself was on the screen.
+  const news = () => newLeaves(loadProgress()).filter((key) => key.startsWith("card:")).map((key) => key.slice(5));
+  const shows = (s) => s.box.shelves.flatMap((shelf, i) => shelf.cards.filter((c) => c.hit).map((c) => s.shelves[i].cards[c.index].id));
+
+  it("clears the mark of the cards that stood on the screen, and of no other", () => {
+    const { s, tap, frame, drag, run } = openBook({ state: { ...FULL, seen: [] } });
+    const all = news();
+    const on = (tab) => all.filter((id) => s.shelfLists[tab].some((shelf) => shelf.cards.some((c) => c.id === id)));
     frame();
     tap("tab:moments");
-    expect([...s.looked]).toEqual([]); // HEROES was only passed
+    expect(news()).toEqual(all); // HEROES was only passed
+    const first = shows(s).filter((id) => all.includes(id));
+    expect(first.length).toBeLessThan(on("moments").length); // else this test proves nothing
     stand(frame);
-    expect([...s.looked]).toEqual(["moments"]);
-    tap("tab:creatures");
+    expect(news()).toEqual(all.filter((id) => !first.includes(id)));
+    expect(marks(loadProgress()).tabs.book).toMatchObject({ creatures: true, moments: true });
+    // the end of the first shelf comes in: its cards too, when it stands still
+    const y = s.box.shelves[0].y + 40;
+    drag({ x: 700, y }, { x: 200, y });
+    frame();
+    run(1000);
+    const second = shows(s).filter((id) => all.includes(id) && !first.includes(id));
+    expect(second.length).toBeGreaterThan(0);
     stand(frame);
-    expect([...s.looked]).toEqual(["moments", "creatures"]);
+    expect(news()).toEqual(all.filter((id) => !first.includes(id) && !second.includes(id)));
     s.onExit();
-    expect(marks(loadProgress()).tabs.book).toEqual({ creatures: false, moments: false });
+    expect(news()).toEqual(all.filter((id) => !first.includes(id) && !second.includes(id))); // leaving clears nothing more
+  });
+
+  it("clears nothing while a finger scrolls, during a travel, or under an open card but that card", () => {
+    const { s, frame, tap } = openBook({ state: { ...FULL, seen: [] }, payload: { tab: "moments" } });
+    const all = news();
+    s.game.travelling = true;
+    stand(frame);
+    s.game.travelling = false;
+    s.drag = { id: 1, axis: "y", shelf: null };
+    stand(frame);
+    s.drag = null;
+    expect(news()).toEqual(all);
+    const [id] = shows(s).filter((x) => all.includes(x));
+    tap(`card:${id}`);
+    stand(frame);
+    expect(news()).toEqual(all.filter((x) => x !== id));
+  });
+
+  it("points with a dot to a new card that lies beyond the end of a shelf", () => {
+    const only = openBook({ state: { ...FULL, seen: [] } }).s.shelfLists.moments[0].cards.at(-1).id;
+    const { s, frame } = openBook({ state: { ...FULL, seen: FULL.cards.filter((id) => id !== only).map((id) => `card:${id}`) }, payload: { tab: "moments" } });
+    const at = [];
+    vi.spyOn(s.marks, "draw").mockImplementation((_ctx, _px, key, x, y, now) => { if (s.marks.alpha(key, now) > 0) at.push([key, x > 840]); });
+    frame();
+    expect(news()).toEqual([only]);
+    expect(at).toEqual([[`card:${only}`, true]]);
   });
 
   it("slides the shelves to another tab and keeps the way back to the caller", () => {

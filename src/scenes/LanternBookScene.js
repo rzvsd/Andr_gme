@@ -1,9 +1,11 @@
 import { seeLeaves } from "../config/marks.js";
 import { equip, isUnlocked, loadProgress, saveProgress } from "../config/progress.js";
+import { tabsOf } from "../core/nav.js";
 import { makeCards } from "../hero/lantern/cards.js";
 import { ROSTER } from "../hero/roster.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, menuStills, stillKey } from "../ui/lanternCard.js";
 import { RECORD_HEROES, buildRecordsLayout, drawRecords, heroPicture, recordsOf } from "../ui/recordsPage.js";
+import { TileMarks } from "../ui/tileMarks.js";
 import { ScreenBase, label, panel, rect, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, HIT, MOTION, TINTS, TYPE, withAlpha } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
@@ -35,13 +37,15 @@ const NEW_STILLS = 1;
 
 const FAMILIES = Object.freeze([["rocky", TINTS.dot], ["shiny", TINTS.nova]]);
 const SHELF_KINDS = Object.freeze([["moment", "MOMENTS"], ["road", "ROAD"], ["daily", "DAILY"], ["secret", "SECRETS"]]);
-export const BOOK_TABS = Object.freeze([["creatures", "HEROES"], ["moments", "MOMENTS"]]); // the tabs with cards
-const RECORDS = "records";
-const PAGES = Object.freeze([...BOOK_TABS, [RECORDS, "RECORDS"]]); // every tab of the bar
+const RECORDS = "records"; // the tab without cards
+const DOT_AT = GRID_CARD_W * 0.86; // the mint dot of a new card, on the shoulder of its arch: from its left edge
+const DOT_DOWN = GRID_CARD_W * 0.14;
+const HINT_UP = 20; // the dot over a scroll mark, when a new card lies on that side
 const SCRIM = 0.88; // the dark behind an open card
 const CLOSE_AREA = rect(-DESIGN_BOX.width, -DESIGN_BOX.height, DESIGN_BOX.width * 3, DESIGN_BOX.height * 3); // a tap beside the open card
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
+const cardKey = (card) => `card:${card.id}`;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const maxScrollX = (count) => Math.max(0, (count - SHOWN) * PITCH_X);
 const maxScrollY = (rows) => Math.max(0, rows * PITCH_Y - (PITCH_Y - CARD_H) - (BOTTOM - TOP));
@@ -131,6 +135,7 @@ export class LanternBookScene extends ScreenBase {
       [RECORDS]: [], // no shelf and no card
     };
     this.recordsBox = buildRecordsLayout();
+    this.marks = new TileMarks(); // the cards that are new
   }
 
   // payload: { card: id, tab: id, back: { scene, payload } }. With a card the book opens at it, with the card open;
@@ -142,6 +147,7 @@ export class LanternBookScene extends ScreenBase {
 
   setUp(payload = {}) {
     this.progress = loadProgress();
+    this.marks.open(this.progress);
     this.notSaved = false;
     this.t = 0;
     this.drag = null;
@@ -149,21 +155,28 @@ export class LanternBookScene extends ScreenBase {
     this.recordWaits = new Map(); // the pictures of RECORDS that are missing or coming up (fadeInStill)
     this.made = new Set(); // the pictures drawn so far, the last used at the end, as the still cache keeps them
     const card = this.cards.find((c) => c.id === payload.card);
-    this.setTab(card ? (card.creature ? "creatures" : "moments") : PAGES.some(([id]) => id === payload.tab) ? payload.tab : "creatures");
+    this.setTab(card ? (card.creature ? "creatures" : "moments") : tabsOf("book").some((t) => t.id === payload.tab) ? payload.tab : "creatures");
     if (card) {
       this.showCard(card);
       this.openCard(card, true);
     }
   }
 
-  // The cards of the tabs that stood long enough (lookAt) have been seen; the cards of any other tab stay new.
   onExit() {
     cardStills.again();
     menuStills.again();
-    const p = loadProgress();
-    const seen = seeLeaves(p, [...this.looked].flatMap((tab) => this.shelfLists[tab].flatMap((s) => s.cards.map((c) => `card:${c.id}`))));
-    if (seen !== p) saveProgress(seen);
     this.exitBase();
+  }
+
+  // A new card has been seen when it stood on the screen long enough: the open one, else those on the shelves that show
+  // enough of themselves to be tapped. The others keep their dot: a card under the edge, on another tab, in a scroll.
+  seeCards(now) {
+    const moves = this.game?.travelling || this.drag?.axis === "x" || this.drag?.axis === "y" || this.scrollX.some((x, i) => x !== this.snapX[i]);
+    const cards = this.opened ? [this.opened.card] : this.box.shelves.flatMap((s, i) => s.cards.filter((c) => c.hit).map((c) => this.shelves[i].cards[c.index]));
+    const seen = this.marks.look(cards.map(cardKey), now, moves);
+    if (!seen.length) return;
+    saveProgress(seeLeaves(loadProgress(), seen));
+    this.progress = seeLeaves(this.progress, seen);
   }
 
   get shelves() {
@@ -183,7 +196,7 @@ export class LanternBookScene extends ScreenBase {
   setOpened(opened) {
     this.opened = opened;
     this.leaving = null;
-    this.barControls = this.frameControls({ tabs: PAGES, active: this.tab, change: (id) => this.setTab(id), disabled: Boolean(opened) });
+    this.barControls = this.frameControls({ active: this.tab, change: (id) => this.setTab(id), disabled: Boolean(opened) });
     const back = this.barControls.find((c) => c.id === "back");
     if (back) back.disabled = false;
     this.layout();
@@ -358,7 +371,8 @@ export class LanternBookScene extends ScreenBase {
     const rig = o && o.turn === 1 ? cardRig(ctx, o.card, p, box.detail) : null; // the live creature takes the place of the still
     if (o && !rig) this.picture(stillKey(ctx, o.card, p, box.detail, { px: this.px, turn: o.turn })); // the open card is first in line for a picture
     this.beginScreen(ctx);
-    this.lookAt(this.tab);
+    this.now = nowMs();
+    this.seeCards(this.now);
 
     // An open card covers the bar (which takes no tap then); it goes dark with the shelves and is not drawn under the card.
     if (!o || o.shown < 1) this.drawFrame(ctx);
@@ -450,8 +464,16 @@ export class LanternBookScene extends ScreenBase {
       label(ctx, `${lit} / ${shelf.cards.length}`, COLUMN_X, s.y + (shelf.kin ? 62 : 34), { size: TYPE.min, color: COLORS.muted });
       ctx.fillStyle = withAlpha(tint, 0.3); // the shelf edge
       ctx.fillRect(COLUMN_X, s.y + CARD_H + 5, VIEW.x + VIEW.width - COLUMN_X, 2);
-      if (s.left) chevron(ctx, VIEW.x - 10, s.y + CARD_H / 2, -1);
-      if (s.right) chevron(ctx, VIEW.x + VIEW.width + 7, s.y + CARD_H / 2, 1);
+      const shown = s.cards.filter((it) => it.hit).map((it) => it.index);
+      for (const [on, x, dir, away] of [
+        [s.left, VIEW.x - 10, -1, shelf.cards.slice(0, Math.min(...shown))],
+        [s.right, VIEW.x + VIEW.width + 7, 1, shelf.cards.slice(Math.max(...shown) + 1)],
+      ]) {
+        if (!on) continue;
+        chevron(ctx, x, s.y + CARD_H / 2, dir);
+        const fresh = shown.length && away.find((card) => this.marks.alpha(cardKey(card), this.now) > 0);
+        if (fresh) this.marks.draw(ctx, this.px, cardKey(fresh), x, s.y + CARD_H / 2 - HINT_UP, this.now, this.reduceFlashing);
+      }
 
       ctx.save();
       ctx.beginPath();
@@ -460,17 +482,22 @@ export class LanternBookScene extends ScreenBase {
       for (const it of s.cards) {
         const card = shelf.cards[it.index];
         const ctl = this.controls.find((x) => x.id === `card:${card.id}`);
-        if (!ctl) this.drawOne(ctx, card, it.rect);
-        else {
+        const dot = () => this.marks.draw(ctx, this.px, cardKey(card), it.rect.x + DOT_AT, it.rect.y + DOT_DOWN, this.now, this.reduceFlashing);
+        if (!ctl) {
+          this.drawOne(ctx, card, it.rect);
+          dot();
+        } else {
           this.kitPress(ctx, ctl, (_r, st) => {
             this.drawOne(ctx, card, it.rect);
-            if (st.pressed <= 0) return;
-            ctx.save(); // the veil in the shape of the card
-            ctx.globalAlpha *= st.pressed;
-            cardPath(ctx, it.rect);
-            ctx.fillStyle = COLORS.surface3;
-            ctx.fill();
-            ctx.restore();
+            if (st.pressed > 0) {
+              ctx.save(); // the veil in the shape of the card
+              ctx.globalAlpha *= st.pressed;
+              cardPath(ctx, it.rect);
+              ctx.fillStyle = COLORS.surface3;
+              ctx.fill();
+              ctx.restore();
+            }
+            dot();
           });
         }
       }

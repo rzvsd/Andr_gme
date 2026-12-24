@@ -301,8 +301,8 @@ describe("the stills of the menus", () => {
     vi.restoreAllMocks();
   });
 
-  it("the menu places share one cache of 96 stills, and it is emptied with the cards' when the menus end", () => {
-    expect(menuStills.limit.count).toBe(96);
+  it("the menu places share one cache of 240 stills, and it is emptied with the cards' when the menus end", () => {
+    expect(menuStills.limit.count).toBe(240);
     const closed = [];
     menuStills.get("look|dot|false|false|101", () => ({ width: 84, height: 101, close: () => closed.push("menu") }));
     cardStills.get("c dot", () => ({ width: 88, height: 117, close: () => closed.push("card") }));

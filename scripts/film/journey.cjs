@@ -29,7 +29,7 @@ const SEEDS = {
   await page.evaluate(`(async () => { const m = await import("/src/config/progress.js"); const o = ${SEEDS[seed] ?? SEEDS.mid}; const p = { ...m.createProgress(), ...o }; if (o.goals === undefined) delete p.goals; m.saveProgress({ ...m.createProgress(), ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) }); })()`);
   await page.reload(); await ready(); await page.waitForTimeout(2500);
   let paused = false; let n = 0; let clockMs = 0;
-  const pause = async () => { if (!paused) { await page.clock.pauseAt(await page.evaluate("Date.now() + 20")); paused = true; } };
+  const pause = async () => { if (!paused) { await page.clock.pauseAt(await page.evaluate("Date.now() + 400")); paused = true; } };
   const spot = (id) => page.evaluate((id) => { const s = window.__game.currentScene; const c = (s.hitList ? s.hitList() : s.controls).find((k) => k.id === id); if (!c) return null; const r = c.touch ?? c.rect; const t = s.transform; return [t.offsetX + (r.x + r.width / 2) * t.scale, t.offsetY + (r.y + r.height / 2) * t.scale]; }, id);
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });

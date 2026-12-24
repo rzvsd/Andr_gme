@@ -25,7 +25,7 @@ const PAGES = [
   { scene: "road", payload: { tab: "today" } },
   { scene: "book" },
   { scene: "book", payload: { card: "moment.firstWin", back: { scene: "game_over", payload: { seen: true } } }, active: "moments" },
-  { scene: "book", tabs: [...tabsOf("book"), { id: "records", word: "RECORDS" }] }, // round 2
+  { scene: "book", tabs: tabsOf("book") }, // round 2
   { scene: "settings" },
 ];
 const name = (page) => `${page.scene}${page.payload?.tab ? ` ${page.payload.tab}` : ""}${page.tabs ? ` ${page.tabs.length} tabs` : ""}`;
@@ -190,8 +190,8 @@ describe("buildFrame", () => {
     expect(tabs({ scene: "duel" })).toEqual([["islands", "ISLANDS", false], ["duel", "FREE DUEL", true]]);
     expect(tabs({ scene: "road" })).toEqual([["road", "STAR ROAD", true], ["today", "TODAY", false]]);
     expect(tabs({ scene: "road", payload: { tab: "today" } })).toEqual([["road", "STAR ROAD", false], ["today", "TODAY", true]]);
-    expect(tabs({ scene: "book" })).toEqual([["creatures", "HEROES", true], ["moments", "MOMENTS", false]]);
-    expect(tabs({ scene: "book", active: "moments" })).toEqual([["creatures", "HEROES", false], ["moments", "MOMENTS", true]]);
+    expect(tabs({ scene: "book" })).toEqual([["creatures", "HEROES", true], ["moments", "MOMENTS", false], ["records", "RECORDS", false]]);
+    expect(tabs({ scene: "book", active: "moments" })).toEqual([["creatures", "HEROES", false], ["moments", "MOMENTS", true], ["records", "RECORDS", false]]);
     for (const scene of ["menu", "hall", "workshop", "settings"]) expect(tabs({ scene }), scene).toEqual([]);
     for (const s of SECTIONS) expect(buildFrame({ scene: s.scene }).tabs.map((t) => t.id)).toEqual(tabsOf(s.id).map((t) => t.id));
   });
@@ -221,9 +221,9 @@ describe("buildFrame", () => {
       expect(at, next).toEqual({ scene: "book", payload: { back, tab: next } });
       expect(at.payload.back, next).toBe(back);
     }
-    // the book from the hall, and a third tab of its own (round 2)
+    // the book from the hall, with all its tabs
     const hall = { scene: "hall", payload: { hero: "zip" } };
-    const fromHall = buildFrame({ scene: "book", payload: { back: hall }, tabs: [...tabsOf("book"), { id: "records", word: "RECORDS" }] });
+    const fromHall = buildFrame({ scene: "book", payload: { back: hall } });
     expect(fromHall.tabs.map((t) => t.target)).toEqual(["creatures", "moments", "records"].map((tab) => ({ scene: "book", payload: { back: hall, tab } })));
     expect(buildFrame(fromHall.tabs[2].target).back).toMatchObject({ word: "HALL", target: hall });
   });
@@ -237,7 +237,7 @@ describe("buildFrame", () => {
     for (const p of payloads({ scene: "road", payload: { tab: "today", back: { scene: "hall" } } })) expect(p).not.toHaveProperty("back");
     for (const p of payloads({ scene: "workshop", payload: { tab: "thing", back: { scene: "menu" } }, tabs: HERO_PAGE })) expect(p).not.toHaveProperty("back");
     expect(payloads({ scene: "levels", payload: { back: { scene: "hall" } } })).toEqual([undefined, undefined]);
-    expect(payloads({ scene: "book" })).toEqual([{ tab: "creatures" }, { tab: "moments" }]);
+    expect(payloads({ scene: "book" })).toEqual([{ tab: "creatures" }, { tab: "moments" }, { tab: "records" }]);
   });
 
   it("gives a page without tabs the place of its title", () => {
@@ -267,8 +267,8 @@ describe("buildFrame", () => {
     expect(buildFrame({ scene: "road", payload: { tab: "today" } }).controls.find((c) => c.id === "stars").travel).toBe("slide");
   });
 
-  it("keeps room for a third tab of the book", () => {
-    const f = buildFrame({ scene: "book", tabs: [...tabsOf("book"), { id: "records", word: "RECORDS" }], active: "records" });
+  it("holds the three tabs of the book beside the stars", () => {
+    const f = buildFrame({ scene: "book", payload: { tab: "records" } });
     expect(f.tabs.map((t) => t.rect.width)).toEqual([106, 106, 106]);
     expect(f.stars).not.toBeNull();
     expect(f.tabs[2]).toMatchObject({ active: true, target: { scene: "book", payload: { tab: "records" } } });

@@ -136,6 +136,7 @@ export class HallScene extends ScreenBase {
 
   setUp(payload) {
     this.progress = loadProgress();
+    this.notSaved = false;
     this.drag = null;
     this.waits.clear();
     this.marks.open(this.progress);
@@ -167,10 +168,14 @@ export class HallScene extends ScreenBase {
     return this.heroes[this.chosen];
   }
 
-  // The hero in front is the hero in use from now on, if it is open.
+  // The hero in front is the hero in use from now on, if it is open. A match and the hero page read the stored save, so
+  // when storage refuses it the hero before stays in use, and the strip says so.
   use() {
     const id = this.hero;
-    if (this.isOpen(id) && this.progress.equipped.hero !== id) this.progress = saveProgress(equip(loadProgress(), "hero", id));
+    if (!this.isOpen(id) || this.progress.equipped.hero === id) return;
+    saveProgress(equip(loadProgress(), "hero", id));
+    this.progress = loadProgress();
+    this.notSaved = this.progress.equipped.hero !== id;
   }
 
   // Pod i steps forward. quiet: the hall opens there, which does not change the hero in use yet.
@@ -182,6 +187,7 @@ export class HallScene extends ScreenBase {
       return;
     }
     this.chosen = to;
+    this.notSaved = false;
     this.chosenAtMs = nowMs();
     for (const key of this.pods.keys()) if (key.startsWith("1|")) this.pods.delete(key); // one large pod is kept
     if (!quiet) {
@@ -208,6 +214,10 @@ export class HallScene extends ScreenBase {
         : { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.playNext(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
+    // The coins lead to the upgrades of the hero that stands in front, as UPGRADE does.
+    const coins = this.byId.get("coins");
+    const lead = coins?.onPress;
+    if (lead) coins.onPress = (g) => { this.use(); return lead(g); };
   }
 
   // The control that leads to `from`: a close from there ends on it (Game.travel).
@@ -457,11 +467,12 @@ export class HallScene extends ScreenBase {
     const o = { owner: box.strip };
     this.kitLabel(ctx, power.name, box.text.x, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
     this.kitLabel(ctx, power.line, box.text.x, box.text.ys[1], o);
-    this.kitLabel(ctx, `${power.gain.label} ${gainText(id, "power", steps.power)} · READY IN ${gainText(id, "charge", steps.charge)}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
+    if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", box.text.x, box.text.ys[2], o);
+    else this.kitLabel(ctx, `${power.gain.label} ${gainText(id, "power", steps.power)} · READY IN ${gainText(id, "charge", steps.charge)}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
 
     if (open) {
       this.secondary(ctx, c("upgrade"), "UPGRADE");
-      this.primary(ctx, c("play"), "PLAY", { sub: `AS ${itemName("hero", id)}` });
+      this.primary(ctx, c("play"), "PLAY", { sub: `AS ${itemName("hero", this.notSaved ? p.equipped.hero : id)}` });
       return;
     }
     const level = this.levelOf(id);

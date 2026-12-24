@@ -1,9 +1,11 @@
 // A small show of a superpower behind a hero, for the hall and the workshop: what POWER does in a match, as a loop.
 // (x, y): the middle of the hero; s: px from there to its edge; ms: the clock. With REDUCE FLASHING one still moment.
+// top: nothing may stand above this y (the top bar): a star that flies there is gone before it.
 import { EASE, withAlpha } from "../theme/tokens.js";
 
 const TURN = Math.PI * 2;
 const LOOP_MS = 3200;
+const TOP_FADE = 26; // px on which a star fades under `top`
 const WHITE = "#ffffff";
 
 function star(ctx, x, y, r, turn) {
@@ -109,13 +111,15 @@ const SHOWS = {
       ctx.stroke();
     }
   },
-  nova(ctx, x, y, s, t, c) {
+  nova(ctx, x, y, s, t, c, top) {
     for (let i = 0; i < 10; i += 1) {
       const k = (t * 2 + (i % 2) * 0.5) % 1;
       const a = (i * TURN) / 10 - Math.PI / 2 + Math.floor(t * 2 + (i % 2) * 0.5) * 0.3;
       const d = s * (0.55 + 0.95 * EASE.outQuad(k));
-      ctx.fillStyle = withAlpha(i % 2 ? WHITE : c, Math.min(1, 2.2 * (1 - k)));
-      star(ctx, x + Math.cos(a) * d, y + Math.sin(a) * d, 5 + 5 * (1 - k), k * 3);
+      const r = 5 + 5 * (1 - k);
+      const yy = y + Math.sin(a) * d;
+      ctx.fillStyle = withAlpha(i % 2 ? WHITE : c, Math.min(1, 2.2 * (1 - k)) * rise(yy - r, top, top + TOP_FADE));
+      star(ctx, x + Math.cos(a) * d, yy, r, k * 3);
     }
   },
   ray(ctx, x, y, s, t, c) {
@@ -160,9 +164,9 @@ const SHOWS = {
 
 const STILL = Object.freeze({ dot: 0.4, clunk: 0.4, zip: 0.3, hoop: 0.1, nap: 0.3, nova: 0.3, ray: 0, gulp: 0.3 }); // the moment that says it best
 
-export function powerShow(ctx, id, x, y, s, color, ms, quiet = false) {
+export function powerShow(ctx, id, x, y, s, color, ms, quiet = false, top = -1e6) {
   if (!SHOWS[id]) return;
   ctx.save();
-  SHOWS[id](ctx, x, y, s, quiet ? STILL[id] : (ms % LOOP_MS) / LOOP_MS, color);
+  SHOWS[id](ctx, x, y, s, quiet ? STILL[id] : (ms % LOOP_MS) / LOOP_MS, color, top);
   ctx.restore();
 }

@@ -69,6 +69,29 @@ describe("hero hall", () => {
     expect(went).toEqual([["workshop", { tab: "upgrades" }], ["book", { back: { scene: "hall", payload: { hero: "clunk" } } }], ["menu", undefined]]);
   });
 
+  it("the coins lead to the upgrades of the hero in front, and leave the hero in use when that one is locked", () => {
+    const { s, tap, went } = openScreen(new HallScene(), { state: { levels: "333" } });
+    expect([s.hero, loadProgress().equipped.hero]).toEqual(["zip", "dot"]); // it is new, so the hall opened there
+    tap("coins");
+    expect(loadProgress().equipped.hero).toBe("zip");
+    tap("pod:gulp");
+    tap("coins");
+    expect(loadProgress().equipped.hero).toBe("zip");
+    expect(went.map(([name, p]) => [name, p.tab])).toEqual([["workshop", "upgrades"], ["workshop", "upgrades"]]);
+  });
+
+  it("says NOT SAVED when storage refuses the hero, and names the one a match starts with", () => {
+    const { texts, tap } = openScreen(new HallScene(), { state: { levels: "333", equipped: { hero: "zip" }, seen: ["hero:zip"] } });
+    const kept = globalThis.localStorage.getItem;
+    vi.stubGlobal("localStorage", { getItem: kept, setItem: () => { throw new Error("full"); } });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    tap("pod:clunk");
+    expect(texts()).toEqual(expect.arrayContaining(["CLUNK", "NOT SAVED ON THIS PHONE", "AS ZIP"]));
+    tap("pod:zip");
+    expect(texts()).not.toContain("NOT SAVED ON THIS PHONE");
+    vi.restoreAllMocks();
+  });
+
   it("opens at a hero that is new, and marks it as seen when it stood there long enough", () => {
     const { s, texts } = openScreen(new HallScene(), { state: { levels: "333" } });
     expect(s.hero).toBe("zip");
@@ -299,9 +322,11 @@ describe("marks clear where the player sees the thing", () => {
     expect(p.seen).not.toContain("map:spire"); // locked on the page: its mark waits
     // the book, HEROES tab only: the cards of MOMENTS stay new
     p = visit(new LanternBookScene(), p);
-    expect([dots(p), marks(p).tabs.book]).toEqual([["book"], { creatures: false, moments: true }]);
-    // the book opened at the card (the bubble's target), which lies on MOMENTS
+    expect([dots(p), marks(p).tabs.book]).toEqual([["book"], { creatures: false, moments: true, records: false }]);
+    // the book opened at a card (the bubble's target): the large card covers the shelves, so only this one was seen
     p = visit(new LanternBookScene(), p, { card: "moment.firstWin", tab: "moments" });
+    expect([dots(p), newLeaves(p)]).toEqual([["book"], ["card:moment.rank2", "card:road.firstSteps", "card:road.depot"]]);
+    p = visit(new LanternBookScene(), p, { tab: "moments" }); // and the shelves show the others
     expect([dots(p), newLeaves(p)]).toEqual([[], []]);
     expect(nextThing(p, DAY).kind).toBe("road");
   });

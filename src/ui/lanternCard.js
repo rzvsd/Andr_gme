@@ -107,7 +107,8 @@ export class StillCache {
 // hero on the level map). Both live across scenes, so a place that is entered again makes none; they are given back
 // when a match starts and when the size of the screen changes.
 export const cardStills = new StillCache();
-export const menuStills = new StillCache({ count: 96 });
+// 240 hold the tiles of all heroes on the hero page beside the row of the hall; on a large screen the bytes end it first.
+export const menuStills = new StillCache({ count: 240 });
 const cardWaits = new Map(); // the stills of cards that are missing or coming up (fadeInStill)
 whenMenusEnd(() => {
   cardStills.clear();

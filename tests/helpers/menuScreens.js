@@ -90,6 +90,7 @@ export function withMatrix(own, dpr = 1) {
 // only. `tap` takes a point of the design box through the real pointer path. `went` lists the scenes it asked for,
 // `travels` the same with how it asked to travel there (kind, origin: Game.travel).
 export function openScreen(scene, { state = {}, payload, width = 891, height = 411 } = {}) {
+  if (!vi.isMockFunction(performance.now)) performance.now = testNow; // a test may have a clock of its own (vi.spyOn)
   const store = new Map();
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
@@ -112,6 +113,7 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
   s.onEnter(game, { payload });
   const own = withMatrix({ createRadialGradient: () => gradient, createLinearGradient: () => gradient, measureText: (t) => ({ width: t.length * 6 }) });
   const words = () => {
+    clockMs += FRAME_MS;
     const out = [];
     let color;
     const set = (_o, k, v) => {
@@ -134,14 +136,15 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
   return { s, words, texts, tap, went, travels, pages, sounds, clicks, game, point };
 }
 
-// Lets `ms` pass on the clock the scenes read, for good.
-let skewMs = 0;
-const realNow = performance.now.bind(performance);
+// The clock the scenes read, from the first openScreen() or later() of a test file on. Only the test moves it, with
+// later() and by one frame for each it draws, so a slow computer changes nothing.
+const FRAME_MS = 16;
+let clockMs = 100_000;
+const testNow = () => clockMs;
 export function later(ms) {
-  skewMs += ms;
-  if (performance.now !== skewed) performance.now = skewed;
+  clockMs += ms;
+  performance.now = testNow;
 }
-const skewed = () => realNow() + skewMs;
 // A page that stands long enough to count as seen (ScreenBase.lookAt); `draw` draws one frame.
 export function stand(draw, ms = MOTION.seenMs) {
   draw();

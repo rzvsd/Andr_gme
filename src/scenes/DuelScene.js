@@ -7,6 +7,7 @@ import { paintSea } from "../ui/islandWorld.js";
 import { mapPicture } from "../ui/menuWorld.js";
 import { itemName } from "../ui/itemNames.js";
 import { rankLine } from "../ui/robotRanks.js";
+import { TileMarks } from "../ui/tileMarks.js";
 import { EGG_TOTAL, secretCount } from "../tower/eggs.js";
 import { CARD_COLORS, COLORS, GRID, RADII, TYPE, span, colX } from "../theme/tokens.js";
 
@@ -20,6 +21,8 @@ const LINES = Object.freeze({
   spire: "A CLOCK TOWER, VERY HIGH",
 });
 
+const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const DOT_IN = 14; // the mint dot of a new map, from the top right corner of its picture
 const PANEL_H = 110; // the panel of the robot and the PLAY key beside it
 const RIVAL = Object.freeze({ inset: 16, headY: 21, headsY: 56, head: 13 });
 
@@ -40,6 +43,7 @@ export class DuelScene extends ScreenBase {
   constructor() {
     super();
     this.box = buildDuelLayout();
+    this.marks = new TileMarks(); // the maps that are new
     this.onKeyDown = (event) => {
       if (event.repeat) return;
       if (event.code === "Tab" || event.code.startsWith("Arrow")) this.moveFocus((event.code === "Tab" && event.shiftKey) || event.code === "ArrowLeft" || event.code === "ArrowUp" ? -1 : 1);
@@ -58,6 +62,7 @@ export class DuelScene extends ScreenBase {
 
   setUp() {
     this.progress = loadProgress();
+    this.marks.open(this.progress);
     this.controls = [
       ...this.frameControls(),
       ...this.box.maps.map((m) => ({ id: `map:${m.id}`, touch: m.rect, mapId: m.id, locked: !isUnlocked(this.progress, "map", m.id), onPress: () => this.pickMap(m.id) })),
@@ -66,13 +71,15 @@ export class DuelScene extends ScreenBase {
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
 
-  // The maps on this page have been seen, when it stood long enough (lookAt): an open one loses its dot, a locked one keeps its mark for later.
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
-    const p = loadProgress();
-    const seen = this.looked.has("duel") ? seeLeaves(p, this.box.maps.map((m) => itemKey("map", m.id))) : p;
-    if (seen !== p) saveProgress(seen);
     this.exitBase();
+  }
+
+  // A new map has been seen when its picture stood on the screen long enough. A locked one keeps its mark for later.
+  seeMaps(now) {
+    const seen = this.marks.look(this.box.maps.map((m) => itemKey("map", m.id)), now, this.game?.travelling);
+    if (seen.length) this.progress = saveProgress(seeLeaves(loadProgress(), seen));
   }
 
   pickMap(id) {
@@ -94,9 +101,11 @@ export class DuelScene extends ScreenBase {
     const { box, progress: p } = this;
     const c = (id) => this.byId.get(id);
     const px = this.transform.scale * (Number(game?.dpr) || 1);
+    this.px = px;
     this.beginPlace(ctx, "sea", paintSea);
     this.drawFrame(ctx);
-    this.lookAt("duel");
+    this.now = nowMs();
+    this.seeMaps(this.now);
     for (const m of box.maps) this.drawMap(ctx, c(`map:${m.id}`), m.id, px);
     const r = box.rival;
     const top = p.botRank === BOT_RANKS.length - 1;
@@ -142,6 +151,7 @@ export class DuelScene extends ScreenBase {
       this.kitLabel(ctx, `SECRETS ${found} / ${EGG_TOTAL}`, r.x + r.width - 14, r.y + r.height - 32, { ...o, color: found ? CARD_COLORS.edge : COLORS.muted, align: "right" });
       if (ctl.locked) this.kitLine(ctx, [{ glyph: "lock" }, { text: `REACH ${roadStep({ kind: "map", id })?.stars ?? "?"}` }, { glyph: "star", r: 5 }], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.text });
       else this.kitLabel(ctx, LINES[id], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.muted });
+      this.marks.draw(ctx, this.px, itemKey("map", id), r.x + r.width - DOT_IN, r.y + DOT_IN, this.now, this.reduceFlashing);
     });
   }
 }

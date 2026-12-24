@@ -66,7 +66,7 @@ export function marks(progress) {
     map: { islands: false, duel: false },
     heroes: { upgrades: false, thing: false, palette: false, design: false },
     road: { road: false, today: false },
-    book: { creatures: false, moments: false },
+    book: { creatures: false, moments: false, records: false },
   };
   for (const key of fresh) {
     const { section, tab } = placeOf(key);

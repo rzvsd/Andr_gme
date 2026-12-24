@@ -134,9 +134,9 @@ describe("marks", () => {
     const p = createProgress();
     const hero = marks({ ...p, cards: [...p.cards, "moment.glowup.dot"] });
     expect(hero.sections).toEqual({ ...NOTHING, book: true });
-    expect(hero.tabs.book).toEqual({ creatures: true, moments: false });
+    expect(hero.tabs.book).toEqual({ creatures: true, moments: false, records: false });
     const moment = marks({ ...p, cards: [...p.cards, "moment.firstWin", "road.depot"] });
-    expect(moment.tabs.book).toEqual({ creatures: false, moments: true });
+    expect(moment.tabs.book).toEqual({ creatures: false, moments: true, records: false });
     expect(moment.leaves).toEqual(["card:moment.firstWin", "card:road.depot"]);
     // a card won in a match
     const won = recordMatch({ ...p, tutorialDone: true }, win(), DAY).state;

@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FIGHTER, WorkshopScene, buildWorkshopLayout } from "../src/scenes/WorkshopScene.js";
+import { FIGHTER, WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/WorkshopScene.js";
 import { loadProgress, saveProgress } from "../src/config/progress.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
-import { COLOURS, addThing, firstWorld } from "../src/hero/dots/world.js";
+import { COLOURS, DESIGNS, addThing, firstWorld } from "../src/hero/dots/world.js";
+import { THINGS } from "../src/hero/dots/things.js";
 import { deltaE2000 } from "../src/hero/lantern/rules.js";
 import { COLORS } from "../src/theme/tokens.js";
-import { HERO_RIG_HEIGHT_UNITS, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
+import { HERO_RIG_HEIGHT_UNITS, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { menuStills } from "../src/ui/lanternCard.js";
+import { powerShow } from "../src/ui/powerShow.js";
 import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
 import { FRAME, tabRects } from "../src/ui/frame.js";
 import { marks } from "../src/config/marks.js";
@@ -22,7 +24,7 @@ describe("workshop layout", () => {
   it.each(["upgrades", "thing", "palette", "design"])("keeps the %s tab to the touch rules", (kind) => {
     const b = buildWorkshopLayout(kind);
     const line = kind === "thing" ? [["small", b.small], ["big", b.big], ["off", b.off]] : kind === "upgrades" ? [] : [["glow", b.glow]];
-    checkTargets([["back", b.back], ["home", FRAME.tool], ["coins", FRAME.coins], ["prev", b.prev], ["next", b.next], ["play", b.play], ...line, ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
+    checkTargets([["back", FRAME.back], ["home", FRAME.tool], ["coins", FRAME.coins], ["prev", b.prev], ["next", b.next], ["play", b.play], ...line, ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
   });
 });
 
@@ -297,6 +299,192 @@ describe("the bar of the hero page", () => {
     texts();
     expect(loadProgress().seen).toEqual(["thing:moon"]);
     expect([loadProgress().worlds.dot, s.progress.worlds.dot]).toEqual([stored, held]);
+  });
+});
+
+// The pictures of the tiles, without WebGL: every still is there at once, and counted by what it shows.
+describe("the tiles of the hero page are ready before their tab opens", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); menuStills.clear(); });
+  let shut = false; // no picture can be made (a shader is still built)
+  function open(options) {
+    shut = false;
+    menuStills.clear();
+    const still = (width, height) => (shut ? null : { width, height, close() {} });
+    vi.spyOn(heroLayer, "snapshot").mockImplementation((_def, _pose, w, h) => still(w, h));
+    vi.spyOn(heroLayer, "toy").mockImplementation((_id, w, h) => still(w, h));
+    const page = openWorkshop(options);
+    // The page at rest, frame by frame. How many tiles of a tab would open dark:
+    const rest = (ms) => { for (let t = 0; t < ms; t += 50) { later(34); page.texts(); } };
+    const dark = (kind) => {
+      const { made } = menuStills;
+      const missing = itemsOf(kind).filter((id) => { shut = true; const there = page.s.still({ drawImage() {} }, kind, id, { x: 0, bottom: 0 }); shut = false; return !there; });
+      expect(menuStills.made).toBe(made);
+      return missing.length;
+    };
+    return { ...page, rest, dark };
+  }
+  const ALL = 700 + 300 * (THINGS.length + Object.keys(COLOURS).length + DESIGNS.length) + 500; // one picture in 300 ms
+
+  it("one after the other while the page rests, none during a travel or under a finger", () => {
+    const { s, rest, dark, game, point } = open();
+    game.travelling = true;
+    rest(2000);
+    expect(dark("thing")).toBe(itemsOf("thing").length);
+    game.travelling = false;
+    s.update(1 / 60);
+    s.handlePointerDown(point(90, 260, 7));
+    rest(2000);
+    expect(dark("thing")).toBe(itemsOf("thing").length);
+    s.handlePointerUp(point(90, 260, 7), game);
+    const { made } = menuStills;
+    rest(1000);
+    expect(menuStills.made - made).toBeGreaterThanOrEqual(3);
+    expect(menuStills.made - made).toBeLessThanOrEqual(5);
+    rest(ALL);
+    expect(["thing", "palette", "design"].map(dark)).toEqual([0, 0, 0]);
+    const done = menuStills.made;
+    rest(3000);
+    expect(menuStills.made).toBe(done);
+  });
+
+  it("again after each change to the hero: a toy, a colour, a design, the night lights, the next hero", () => {
+    const { s, rest, dark, tap } = open({ state: { levels: "3".repeat(20), stars: 300, heroWins: { dot: 12 } } });
+    rest(ALL);
+    const change = (tab, step, others) => {
+      if (s.tab !== tab) tap(`tab:${tab}`);
+      rest(ALL);
+      menuStills.clear(); // so a look that was there before counts as well
+      tap(step);
+      rest(ALL);
+      expect(others.map(dark), step).toEqual(others.map(() => 0));
+    };
+    change("thing", "item:rocket", ["palette", "design"]);
+    change("thing", "big", ["palette", "design"]);
+    change("thing", "off", ["palette", "design"]);
+    change("palette", "item:mint", ["design"]);
+    change("design", "item:1", ["palette"]);
+    change("design", "glow", ["palette"]);
+    change("upgrades", "next", ["palette", "design"]);
+  });
+
+  it("asks again when no picture could be made at the first try", () => {
+    const { rest, dark } = open();
+    shut = true;
+    rest(3000);
+    shut = false;
+    rest(ALL);
+    expect(["thing", "palette", "design"].map(dark)).toEqual([0, 0, 0]);
+  });
+
+  it("holds the tiles of all heroes beside the row of the hall", () => {
+    const perHero = Object.keys(COLOURS).length + DESIGNS.length;
+    expect(menuStills.limit.count).toBeGreaterThanOrEqual(perHero * 8 + THINGS.length + 16);
+  });
+});
+
+describe("what moves on the hero page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("bumps the coins once when some are spent, and stands still before and after", () => {
+    const { s, tap } = openWorkshop({ state: { coins: 1000 } });
+    const bump = () => s.coinsShow(performance.now())?.coinBump ?? 1;
+    expect(bump()).toBe(1);
+    tap("item:power");
+    later(MOTION.bumpMs / 2);
+    expect(bump()).toBeGreaterThan(1.1);
+    later(MOTION.bumpMs);
+    expect(bump()).toBe(1);
+    s.reduceFlashing = true;
+    tap("item:speed");
+    later(MOTION.bumpMs / 2);
+    expect(bump()).toBe(1);
+  });
+
+  // The lines under the stage: the strength each text was drawn with, by its y. Null: not drawn.
+  const drawn = new Map();
+  let drawing = null; // the context of this frame: a line that goes is painted again by the frame after it
+  const strength = (s, now) => {
+    drawn.clear();
+    const ctx = drawing = { globalAlpha: 1, save() { this.kept = this.globalAlpha; }, restore() { this.globalAlpha = this.kept; } };
+    s.startLines();
+    return { line: (y, text) => s.stageLine(ctx, y, text, now, () => drawn.set(text, drawing.globalAlpha)), end: () => { s.endLines(ctx, now); return (text) => drawn.get(text) ?? null; } };
+  };
+  const frameOf = (s, now, lines) => {
+    const f = strength(s, now);
+    for (const [y, text] of lines) f.line(y, text);
+    return f.end();
+  };
+
+  it("fades a line in with the slide when the tab words it differently or did not have it, and out when it goes", () => {
+    const { s } = openWorkshop();
+    const UP = [[346, "DOT"], [366, "SHIELD"], [382, "1 / 13"]];
+    const TOYS = [[346, "DOT"], [366, "GROWN 1 / 2"]];
+    let at = frameOf(s, 1000, UP);
+    expect(UP.map(([, t]) => at(t))).toEqual([1, 1, 1]); // the page opens with its lines
+    s.tab = "thing";
+    at = frameOf(s, 2000, TOYS);
+    expect([at("DOT"), at("GROWN 1 / 2"), at("1 / 13"), at("SHIELD")]).toEqual([1, 0, 1, null]);
+    at = frameOf(s, 2000 + MOTION.slideMs / 4, TOYS);
+    expect(at("GROWN 1 / 2")).toBeGreaterThan(0.2);
+    expect(at("1 / 13")).toBeLessThan(0.8);
+    expect(at("1 / 13")).toBeGreaterThan(0);
+    at = frameOf(s, 2000 + MOTION.slideMs, TOYS);
+    expect([at("GROWN 1 / 2"), at("1 / 13")]).toEqual([1, null]);
+    s.tab = "upgrades";
+    at = frameOf(s, 3000, UP); // the same words as before the visit to the other tab
+    expect(UP.map(([, t]) => at(t))).toEqual([1, 0, 0]);
+    at = frameOf(s, 3000 + MOTION.slideMs, UP);
+    expect(at("1 / 13")).toBe(1);
+    at = frameOf(s, 4000, [[346, "ROCKET"], [366, "REACH 9 STARS"]]); // a tap on the same tab: at once
+    expect([at("ROCKET"), at("REACH 9 STARS"), at("1 / 13")]).toEqual([1, 1, null]);
+  });
+
+  it("lets the stars of NOVA go out before they reach the bar", () => {
+    const top = GRID.bandBottom;
+    const seen = [];
+    let edge = [];
+    const ctx = { save() {}, restore() {}, closePath() {}, beginPath() { edge = []; }, lineTo(_x, y) { edge.push(y); }, fill() { seen.push([Math.min(...edge), Number(this.fillStyle.match(/([\d.]+)\)$/)[1])]); } };
+    for (let ms = 0; ms < 3200; ms += 40) powerShow(ctx, "nova", 186, 188, 105, "#ff66aa", ms, false, top);
+    expect(seen.length).toBeGreaterThan(500);
+    for (const [y, alpha] of seen) if (y < top - 2) expect(alpha).toBe(0);
+    expect(seen.some(([y, alpha]) => y > top + 40 && alpha > 0.5)).toBe(true);
+  });
+});
+
+describe("the ticket of a gift leads to its tile", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lights the tile of a gift that is the player's for a moment, from when the page stands", () => {
+    const { s, texts, tap, game } = openWorkshop({ state: { unlocked: ["thing:moon"] }, payload: { tab: "thing", item: "moon" } });
+    const lit = () => { texts(); return s.pointLight("moon", performance.now()); };
+    game.travelling = true;
+    later(5000);
+    expect(lit()).toBe(1);
+    game.travelling = false;
+    expect(lit()).toBe(1);
+    expect(s.pointLight("tree", performance.now())).toBe(0);
+    later(2000);
+    expect(lit()).toBe(0);
+    expect(s.preview).toBe(null);
+    s.onEnter(game, { payload: { tab: "thing", item: "moon" } });
+    expect(lit()).toBe(1);
+    tap("item:tree"); // the player goes on
+    expect(lit()).toBe(0);
+  });
+
+  it("shows a locked gift on the stage with its rule, takes a toy that stands there, and forgets the gift with the tab", () => {
+    const { s, texts, tap, game, pages } = openWorkshop({ state: { stars: 5 }, payload: { tab: "thing", item: "rocket" } });
+    expect(s.preview).toBe("rocket");
+    expect(texts().join()).toMatch(/REACH \d+ STARS/);
+    tap("tab:palette");
+    expect(s.preview).toBe(null);
+    expect(pages[0].payload).toEqual({ tab: "palette" });
+    s.onEnter(game, { payload: { tab: "thing", item: "tree" } });
+    expect(s.toy).toBe("tree");
+    for (const item of ["nope", undefined, "mint"]) {
+      s.onEnter(game, { payload: { tab: "thing", item } });
+      expect([s.preview, s.pointed]).toEqual([null, null]);
+    }
   });
 });
 

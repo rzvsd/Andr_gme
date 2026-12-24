@@ -159,7 +159,8 @@
         toys: { fixture: mid, scene: "workshop", payload: { tab: "thing" } },
         palette: { fixture: mid, scene: "workshop", payload: { tab: "palette" } },
         design: { fixture: () => atLevel(26), scene: "workshop", payload: { tab: "design" } },
-        locked: { fixture: mid, scene: "workshop", payload: { tab: "palette", preview: "rose" } },
+        locked: { fixture: mid, scene: "workshop", payload: { tab: "palette", item: "coral" } }, // from the ticket of a gift that is still far
+        gift: { fixture: mid, scene: "workshop", payload: { tab: "thing", item: "moon" } }, // and of one that is there: its tile is lit for a moment
         tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
       },
       levels: {
@@ -291,7 +292,6 @@
         };
       }
       if (spec.scene !== "menu") window.__game.switchScene(spec.scene, payload);
-      if (payload?.preview) window.__game.currentScene.pick(payload.preview);
       await wait(300);
       if (spec.tap) {
         await tap(spec.tap);

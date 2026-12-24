@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SCENES, SECTIONS, TRAVEL_KINDS, backLabel, backTarget, callerOf, depthOf, goTo, goUp, parentOf, sectionOf, tabOf, tabsOf, travelKind } from "../src/core/nav.js";
-import { BOOK_TABS, LanternBookScene } from "../src/scenes/LanternBookScene.js";
+import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
 import { HallScene } from "../src/scenes/HallScene.js";
 import { LevelsScene } from "../src/scenes/LevelsScene.js";
@@ -130,7 +130,8 @@ describe("the rail", () => {
   });
 
   it("has the tabs of the book as the book has them today", () => {
-    expect(tabsOf("book").map((t) => [t.id, t.word])).toEqual(BOOK_TABS.map(([id, word]) => [id, word]));
+    expect(tabsOf("book").map((t) => [t.id, t.word])).toEqual([["creatures", "HEROES"], ["moments", "MOMENTS"], ["records", "RECORDS"]]);
+    expect(tabsOf("book").map((t) => t.id)).toEqual(Object.keys(new LanternBookScene().shelfLists)); // a list of shelves for each
     for (const t of tabsOf("book")) expect(t).toMatchObject({ scene: "book", payload: { tab: t.id } });
   });
 
