@@ -382,7 +382,8 @@ export function bubbleGlass(cache, px, w, h) {
 export const OF_LOOK = new Set(["hero", "palette", "design", "upgrade"]); // a picture of these shows a look and changes with it
 // What the bubble shows, in its round window: the picture of nextThing(). glowUp: a hero with its night lights. draw:
 // { item(c, kind, id, x, y, r, { glowUp }) -> false while the still is not made, map(id, size) -> a canvas, look: the
-// look id of the hero in use, colors: { power, ... } }. Null until its still is made.
+// look id of the hero in use, hero: its id, colors: { power, ... } }. POWER has the sign of its superpower, as on the hero
+// page. Null until its still is made.
 export function bubblePicture(cache, px, { kind, id, glowUp = false }, draw) {
   const r = BUBBLE.picture.r - 1.5;
   return sprite(cache, `thing:${kind}:${id}:${glowUp}:${OF_LOOK.has(kind) ? draw.look : ""}`, px, r * 2, r * 2, 0, (c) => {
@@ -398,7 +399,7 @@ export function bubblePicture(cache, px, { kind, id, glowUp = false }, draw) {
       oval(c, r, r, r, r, draw.colors[id] ?? draw.colors.power);
       c.fillStyle = radial(c, r * 0.6, r * 0.5, r * 1.2, [LOBBY.gloss, LOBBY.glossOff]);
       c.fillRect(0, 0, r * 2, r * 2);
-      powerGlyph(c, id, r, r, r * 0.58, COLORS.impact);
+      powerGlyph(c, id === "power" ? draw.hero : id, r, r, r * 0.58, COLORS.impact);
       return true;
     }
     if (kind === "goal") {

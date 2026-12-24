@@ -457,8 +457,8 @@ export class LevelsScene extends ScreenBase {
     const gifts = giftsOfLevel(p, level.n);
     const news = this.wrap(ctx, levelNews(level), width);
     const setup = this.wrap(ctx, levelSetup(level), width);
-    const lines = news.map((text) => [{ text, color: COLORS.text }]);
-    const rest = setup.map((text) => ({ text, color: CARD_COLORS.frame }));
+    const lines = news.map((text) => [{ text, color: COLORS.text, fit: width }]);
+    const rest = setup.map((text) => ({ text, color: CARD_COLORS.frame, fit: width }));
     const full = news.length > 1 || gifts.length > 1;
     const joined = full && setup.length === 1 && this.measureLabel(ctx, `${news.at(-1)} \u00b7 ${setup[0]}`) <= width;
     if (joined) lines.at(-1).push({ text: "\u00b7", color: CARD_COLORS.frame }, ...rest);

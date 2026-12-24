@@ -304,6 +304,7 @@ export class MenuScene extends ScreenBase {
     // What a picture in a round window is made of: a still of the hero layer, or a painted map.
     this.draw = {
       look: lookId, // a picture of the hero in use is of this look
+      hero,
       colors: { ...UPGRADE_COLORS, power: POD_COLORS[hero] },
       map: (id, size) => mapPicture(id, size, size, this.px),
       item: (k, kind, id, x, y, r, how = {}) => {

@@ -175,7 +175,7 @@ export function levelNews(level) {
   if (kind === "more") return `${arms.length} BLASTERS`;
   if (kind.startsWith("back")) return `BACK TO ${map}`;
   if (kind === "duo") return `2 X ${powerName(rivals[0].power)} · ${rivals[0].hp} ${rivals[0].hp === 1 ? "HEART" : "HEARTS"} EACH`;
-  if (kind === "champion") return `${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS`;
+  if (kind === "champion") return `${rivals[0].hp} HEARTS`; // no rank: it can be under that of a robot before it
   return map;
 }
 

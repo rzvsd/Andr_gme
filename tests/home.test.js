@@ -3,17 +3,18 @@ import { MenuScene } from "../src/scenes/MenuScene.js";
 import { HallScene } from "../src/scenes/HallScene.js";
 import { LevelsScene } from "../src/scenes/LevelsScene.js";
 import { BUBBLE, EDGE_TOP, HERO_TOP, RIG_MAX, VisitClock, beforeMatch, buildLobbyLayout, dotSpot, goalLight, idleTurn, lobbyRig, newDot, planReward, rewardPlan, rewardShow } from "../src/ui/lobbyParts.js";
+import * as glyphs from "../src/ui/powerGlyphs.js";
 import { PERCHES, ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
 import { leaves, marks } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
-import { POWERS } from "../src/config/powers.js";
+import { POWERS, UPGRADES } from "../src/config/powers.js";
 import { ROAD, createProgress, dayKey, loadProgress, mostCoins, recordMatch, roadProgress, saveProgress } from "../src/config/progress.js";
 import { saveSettings } from "../src/config/settings.js";
 import { SECTIONS } from "../src/core/nav.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { SIZES, THINGS } from "../src/hero/dots/things.js";
 import { EMPTY_WORLD, addThing, sizeThing } from "../src/hero/dots/world.js";
-import { BRAND, GRID, HIT, LOBBY, MOTION } from "../src/theme/tokens.js";
+import { BRAND, COLORS, GRID, HIT, LOBBY, MOTION } from "../src/theme/tokens.js";
 import { createDotMotion } from "../src/hero/dots/motion.js";
 import { createRigState, EV } from "../src/hero/lantern/rigState.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
@@ -244,6 +245,20 @@ describe("lobby", () => {
       tap("bubble");
       expect(went).toEqual([[want.target.scene, want.target.payload]]);
       if (target) expect(went[0]).toEqual(target);
+    }
+  });
+
+  it("shows a step of POWER with the sign of the superpower of the hero in use, as its page does, and the others with their own", () => {
+    const sign = vi.spyOn(glyphs, "powerGlyph");
+    const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]));
+    for (const [hero, track, id] of [["dot", "power", "dot"], ["clunk", "power", "clunk"], ["dot", "speed", "speed"]]) {
+      const state = { ...DONE, matches: 3, coins: 500, levels: "3", equipped: { hero }, seen: ["hero:clunk"], upgrades: { [hero]: { ...all, [track]: 0 } } };
+      const { s } = openScreen(new MenuScene(), { state });
+      expect(s.thing.picture).toEqual({ kind: "upgrade", id: track });
+      s.parts.clear();
+      sign.mockClear();
+      frame(s);
+      expect(sign.mock.calls.filter((c) => c[5] === COLORS.impact).map((c) => c[1])).toEqual([id]); // the white sign in the round window
     }
   });
 

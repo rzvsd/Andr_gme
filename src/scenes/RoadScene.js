@@ -1,5 +1,5 @@
 import {
-  BOT_RANKS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, equip, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText, worldOf,
+  BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, equip, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText, worldOf,
 } from "../config/progress.js";
 import { challengePage, withDailyLink } from "../config/challenge.js";
 import { nextLevelGift, useGift } from "../config/gifts.js";
@@ -34,6 +34,7 @@ const HERO = Object.freeze({ top: 92, body: 62 }); // the hero on the road, desi
 const RIVAL = 172; // the rig of the rival of the Daily
 const HOP_PX = 12;
 const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn nowhere
+const AGAIN = "THE TUTORIAL AGAIN";
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -50,6 +51,7 @@ export function buildRoadLayout() {
     goals: rect(GRID.left, 88, 300, GRID.bottom - 88),
     daily,
     dailyKey: rect(GRID.right - 12 - 240, GRID.bottom - 12 - HIT.primary, 240, HIT.primary),
+    dailySide: rect(GRID.right - 12 - 240 - HIT.touchGap - 206, GRID.bottom - 12 - HIT.primary, 206, HIT.primary), // the smaller key of a played Daily
     rival: { x: daily.x + RIVAL_PLACE.x, feetY: RIVAL_PLACE.feetY },
     ticket,
     ticketKey: rect(ticket.x + 16, ticket.y + ticket.height - 16 - HIT.primary, ticket.width - 32, HIT.primary),
@@ -92,14 +94,14 @@ export function giftWay({ kind, id }, won, worn = false) {
 
 // ---------- what is made ahead ----------
 const giftHeight = (kind, r) => r * (kind === "thing" ? 1.75 : 2.5);
-function drawGift(ctx, { stills, progress, kind, id, r, px, unlit = false, ready }) {
+function drawGift(ctx, { stills, progress, kind, id, r, px, ready }) {
   if (kind === "map") {
     const image = mapPicture(id, r * 2, r * 2, px);
     if (image) ctx.drawImage(image, 0, 0, r * 2, r * 2);
     return true;
   }
   const toy = kind === "thing";
-  return drawItem(ctx, { stills, progress, kind, id, x: r, bottom: r * (toy ? 1.84 : 1.9), height: giftHeight(kind, r), px, unlit, ready });
+  return drawItem(ctx, { stills, progress, kind, id, x: r, bottom: r * (toy ? 1.84 : 1.9), height: giftHeight(kind, r), px, ready });
 }
 // The size of the hero on the road: units to design px.
 const heroUnit = (def) => Math.min(HERO.top / def.top, HERO.body / HERO_RIG_HEIGHT_UNITS);
@@ -264,10 +266,14 @@ export class RoadScene extends ScreenBase {
     const { box, progress: p } = this;
     this.barControls = this.frameControls({ active: this.tab, change: (id) => this.setTab(id) });
     if (this.tab === VIEW.today) {
-      const key = p.matches === 0 ? { id: "play", kind: "primary", onPress: (g) => this.play(g) }
-        : p.daily.played ? { id: "share", onPress: () => this.share() }
-          : { id: "daily", kind: "primary", onPress: (g) => this.playDaily(g) };
-      this.pageControls = [{ ...key, touch: box.dailyKey }];
+      // A played Daily has two keys, as its Result: SHARE is the main one after a win, PLAY after a loss.
+      const main = { kind: "primary", touch: box.dailyKey };
+      const side = { touch: box.dailySide };
+      const play = { id: "play", haptic: "medium", onPress: (g) => this.play(g) };
+      const share = { id: "share", haptic: "none", onPress: () => this.share() }; // starts no match
+      if (p.matches === 0) this.pageControls = [{ ...play, ...main }];
+      else if (!p.daily.played) this.pageControls = [{ id: "daily", ...main, onPress: (g) => this.playDaily(g) }];
+      else this.pageControls = p.daily.won ? [{ ...share, ...main }, { ...play, ...side }] : [{ ...play, ...main }, { ...share, ...side }];
     } else {
       this.pageControls = [
         { id: "goal", touch: box.goal, radius: RADII.panel, sound: "pod_open", onPress: (g) => this.pressGoal(g) },
@@ -562,12 +568,17 @@ export class RoadScene extends ScreenBase {
     this.primary(ctx, this.byId.get("play"), "PLAY", { sub: this.playSub() });
   }
 
-  // What PLAY starts, or what a win gives while the stars still open something.
-  playSub() {
+  // What PLAY starts: the next level, or the tutorial after REPLAY TUTORIAL, as on every page.
+  get starts() {
     const p = this.progress;
-    if (!playsLevel({ ...p, playMode: "levels" })) return "THE TUTORIAL AGAIN"; // after REPLAY TUTORIAL, as on FREE DUEL
+    return playsLevel({ ...p, playMode: "levels" }) ? `LEVEL ${nextLevel(p)}` : AGAIN;
+  }
+
+  // On STAR ROAD the key says what a win gives while the stars still open something.
+  playSub() {
+    if (this.starts === AGAIN) return AGAIN;
     if (!this.ahead) return `A WIN GIVES ${STARS.win} STARS`;
-    return this.ahead.kind === "level" ? "" : `LEVEL ${nextLevel(p)}`; // the page names that level already
+    return this.ahead.kind === "level" ? "" : this.starts; // the page names that level already
   }
 
   // A few lamps of the lit road breathe, and one light runs ahead of the others while they come on.
@@ -636,19 +647,19 @@ export class RoadScene extends ScreenBase {
   }
 
   // The picture of a gift, cut to its glass; null until its still is made.
-  pictureOf({ kind, id, unlit = false }, r, now) {
-    return roundPicture(this.parts, this.px, this.pictureKey(kind, id, unlit, r), r, (c) => drawGift(c, { stills: this.stills, progress: this.progress, kind, id, r, px: this.px, unlit, ready: this.readyFor(now) }));
+  pictureOf({ kind, id }, r, now) {
+    return roundPicture(this.parts, this.px, this.pictureKey(kind, id, r), r, (c) => drawGift(c, { stills: this.stills, progress: this.progress, kind, id, r, px: this.px, ready: this.readyFor(now) }));
   }
 
-  pictureKey(kind, id, unlit, r) {
-    return `${kind}:${id}${kind === "palette" || kind === "design" ? `:${this.look.id}` : ""}${unlit ? ":unlit" : ""}:${r}`;
+  pictureKey(kind, id, r) {
+    return `${kind}:${id}${kind === "palette" || kind === "design" ? `:${this.look.id}` : ""}:${r}`;
   }
 
   // Draws it. While it is missing a star stands in, or the picture of the road (small: its radius) for a larger one;
   // then it comes up over it.
   drawPicture(ctx, item, x, y, r, alpha, now, small = 0) {
-    const key = this.pictureKey(item.kind, item.id, item.unlit, r);
-    const under = small ? this.parts.get(`gift:${this.pictureKey(item.kind, item.id, item.unlit, small)}@${this.px}`) : null;
+    const key = this.pictureKey(item.kind, item.id, r);
+    const under = small ? this.parts.get(`gift:${this.pictureKey(item.kind, item.id, small)}@${this.px}`) : null;
     if (under && (!this.came.has(key) || this.came.get(key) === null || now - this.came.get(key) < MOTION.heroInMs)) ctx.drawImage(under.canvas, x - r, y - r, r * 2, r * 2);
     const made = this.pictureOf(item, r, now);
     if (!made) {
@@ -696,7 +707,7 @@ export class RoadScene extends ScreenBase {
     this.kitPress(ctx, c, (_v, st) => {
       put(ctx, bubbleBack(parts, px, "next", b.r), x - b.r, y - b.r);
       if (level) this.kitLabel(ctx, String(ahead.level), x, y, { size: ahead.level < 100 ? TYPE.d1 : ahead.level < 1000 ? TYPE.d2 : TYPE.t1, role: "display", align: "center", kind: "stop" });
-      else this.drawPicture(ctx, { ...ahead, unlit: ahead.kind === "hero" }, x, y, b.r, 1, now); // a hero stays in the dark until it is won
+      else this.drawPicture(ctx, ahead, x, y, b.r, 1, now); // as it will look: that is what the player wants
       if (st.pressed > 0) this.highlight(ctx, c.visual, st.pressed, b.r);
       put(ctx, bubbleFront(parts, px, "far", b.r), x - b.r, y - b.r);
     });
@@ -830,8 +841,12 @@ export class RoadScene extends ScreenBase {
     const right = r.x + r.width - GOAL.right;
     const done = all.length > 0 && all.every((g) => g.done);
     this.kitLabel(ctx, done ? "ALL GOALS DONE" : "GOALS", r.x + GOAL.right, r.y + 26, { ...o, size: TYPE.t1, role: "display" });
+    // What they give. With the road done stars open nothing: then it counts all goals so far, as RECORDS does.
     const stars = [{ text: `+${STARS.goal * (done ? all.length : 1)}` }, { glyph: (g, gx, gy, gr) => put(g, sign, gx - gr, gy - gr), r: 6 }];
-    this.kitLine(ctx, done ? stars : [...stars, { text: "EACH", color: COLORS.mutedOn }], right, r.y + 26, { ...o, align: "right" });
+    const each = [...stars, { text: "EACH", color: COLORS.mutedOn }];
+    const count = [{ text: `${this.progress.goalsDone} DONE SO FAR`, color: COLORS.mutedOn }];
+    const says = this.road.done ? (done ? [{ glyph: "check", r: 8, color: COLORS.accent }] : count) : done ? stars : each;
+    this.kitLine(ctx, says, right, r.y + 26, { ...o, align: "right" });
     all.forEach((g, i) => {
       const y = r.y + GOAL.top + GOAL.pitch * (i + 0.5);
       this.kitLabel(ctx, g.label, r.x + GOAL.textX, y - 17, { ...o, color: g.done ? COLORS.mutedOn : COLORS.text });
@@ -846,7 +861,7 @@ export class RoadScene extends ScreenBase {
     const shut = p.matches === 0;
     const wide = 690;
     const middle = box.rival.x - r.x;
-    put(ctx, dailyWindow(parts, px, r.width, r.height, d.map, () => mapPicture(d.map, wide, r.height, px), wide, middle - wide / 2, shut), r.x, r.y);
+    put(ctx, dailyWindow(parts, px, r.width, r.height, d.map, () => mapPicture(d.map, wide, r.height, px, { hands: false }), wide, middle - wide / 2, shut), r.x, r.y);
     this.drawRival(ctx, now);
     const o = { owner: r, kind: "daily" };
     const x = r.x + 20;
@@ -854,7 +869,6 @@ export class RoadScene extends ScreenBase {
     const twist = DAILY_TWISTS[d.twist].label;
     const map = `MAP · ${itemName("map", d.map)}`;
     const vs = `VS ${itemName("hero", d.botHero)} · ${BOT_RANKS[d.rank]}`;
-    const key = this.byId.get(shut ? "play" : p.daily.played ? "share" : "daily");
     if (p.daily.played && !shut) {
       const [mine, theirs] = p.daily.score ?? [0, 0];
       this.kitLabel(ctx, `${p.daily.won ? "WON" : "LOST"} ${mine}\u2013${theirs}`, x, r.y + 60, { ...o, size: TYPE.d1, role: "display", color: p.daily.won ? COLORS.accent : COLORS.text });
@@ -862,8 +876,12 @@ export class RoadScene extends ScreenBase {
       this.kitLabel(ctx, twist, x, r.y + 126, { ...o, size: TYPE.t1, role: "display" });
       this.kitLabel(ctx, map, x, r.y + 150, o);
       this.kitLabel(ctx, vs, x, r.y + 170, { ...o, color: COLORS.mutedOn });
-      this.kitLabel(ctx, "NEW TOMORROW", x, key.touch.y + key.touch.height / 2, { ...o, size: TYPE.t1, role: "display" });
-      this.secondary(ctx, key, "SHARE");
+      this.kitLabel(ctx, "NEW TOMORROW", x, r.y + 200, { ...o, size: TYPE.t1, role: "display" });
+      for (const c of this.pageControls) {
+        const words = c.id === "play" ? ["PLAY", { sub: this.starts }] : ["SHARE", { sub: p.daily.won ? "SHOW A FRIEND" : "" }];
+        if (c.kind === "primary") this.primary(ctx, c, ...words);
+        else this.secondary(ctx, c, ...words);
+      }
       return;
     }
     const words = twistWords(twist);
@@ -871,16 +889,25 @@ export class RoadScene extends ScreenBase {
     const under = r.y + 59 + (words.length - 1) * TWIST_LINE;
     this.kitLabel(ctx, map, x, under + 31, o);
     this.kitLabel(ctx, vs, x, under + 51, { ...o, color: COLORS.mutedOn });
+    const [key] = this.pageControls;
     const mid = key.touch.y + key.touch.height / 2;
     if (shut) {
       this.kitLine(ctx, [{ glyph: "lock" }, { text: "OPENS AFTER 1 MATCH" }], x, mid, o);
-      this.primary(ctx, key, "PLAY", { sub: `A WIN GIVES ${STARS.win} STARS` });
+      this.primary(ctx, key, "PLAY", { sub: this.starts });
       return;
     }
     // Its two rules, before the child finds them out in the match (recordMatch counts one, kitOf leaves the upgrades out).
     this.drawRule(ctx, "oneTry", "ONE TRY A DAY", x, mid - 13, o);
     this.drawRule(ctx, "noUpgrades", "UPGRADES ARE OFF", x, mid + 13, o);
-    this.primary(ctx, key, "PLAY DAILY", { sub: `A WIN GIVES ${STARS.win + STARS.dailyPlay + STARS.dailyWin} STARS` });
+    this.primary(ctx, key, "PLAY DAILY", { sub: this.dailyGives() });
+  }
+
+  // What a won Daily gives (recordMatch): its stars while they still open something, and its coins.
+  dailyGives() {
+    const coin = { glyph: "coin", r: 7 };
+    if (this.road.done) return [{ text: `A WIN GIVES ${COINS.dailyWin} COINS` }, coin];
+    const stars = STARS.win + STARS.dailyPlay + STARS.dailyWin;
+    return [{ text: `A WIN GIVES ${stars}` }, { glyph: "star", r: 7 }, { text: String(COINS.dailyWin), gap: 10 }, coin];
   }
 
   drawRule(ctx, id, text, x, y, o) {

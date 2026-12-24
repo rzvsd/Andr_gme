@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops, twistWords } from "../src/scenes/RoadScene.js";
 import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
-import { BOT_RANKS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
+import { BOT_RANKS, COINS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
 import { LEVEL_GIFTS } from "../src/config/gifts.js";
 import { kitOf } from "../src/config/powers.js";
 import { EventBus } from "../src/core/EventBus.js";
 import { menusEnd, placeCache } from "../src/ui/placeCache.js";
 import { nextThing } from "../src/config/nextThing.js";
+import * as menus from "../src/ui/menuWorld.js";
+import * as pictures from "../src/ui/itemPicture.js";
 import { KIND_NAMES, itemName } from "../src/ui/itemNames.js";
 import { STILL_BOX, getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE } from "../src/theme/tokens.js";
@@ -123,6 +125,15 @@ describe("the gifts of the road", () => {
     else expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `BEAT LEVEL ${ahead.level}`, KIND_NAMES[ahead.kind], itemName(ahead.kind, ahead.id), `AT LEVEL ${ahead.level}`, `LEVEL ${beaten + 1}`]));
     o.tap("goal"); // to the ticket of the level that gives it
     expect(o.went).toEqual([["levels", { level: ahead.level }]]);
+  });
+
+  it("the hero at the end of a done road stands there in its own colours, not as a black shape", () => {
+    const drawn = vi.spyOn(pictures, "drawItem").mockReturnValue(true);
+    open({ ...SAVES.rich, levels: "3".repeat(13) }).texts();
+    const nova = drawn.mock.calls.map(([, how]) => how).filter((how) => how.kind === "hero" && how.id === "nova");
+    drawn.mockRestore();
+    expect(nova.length).toBeGreaterThan(0);
+    for (const how of nova) expect(how.unlit ?? false).toBe(false);
   });
 
   it("a road that still leads on names no level, and a hero of the bubble is the hero of the done road", () => {
@@ -550,13 +561,57 @@ describe("TODAY", () => {
     expect(o.went[0][1]?.daily).toBeFalsy();
   });
 
+  it("the key that plays a level says which one, or that it is the tutorial again, before the first duel and after the Daily", () => {
+    for (const save of [{}, { ...SAVES.mid, daily: daily(day) }, { ...SAVES.mid, daily: daily(day, { won: false }) }]) {
+      const o = open({ ...save, tutorialDone: true }, { tab: "today" });
+      const level = nextLevel(loadProgress());
+      expect(o.texts()).toEqual(expect.arrayContaining(["PLAY", `LEVEL ${level}`]));
+      o.tap("play");
+      expect([o.went, loadProgress().playMode]).toEqual([[["versus", { level }]], "levels"]);
+      vi.unstubAllGlobals();
+      const again = open({ levels: "2", ...save, tutorialDone: false }, { tab: "today" }); // REPLAY TUTORIAL
+      expect(again.texts()).toEqual(expect.arrayContaining(["PLAY", "THE TUTORIAL AGAIN"]));
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("to play: its map, its rival, and PLAY DAILY starts it as Home did", () => {
     const o = open(SAVES.mid, { tab: "today" });
-    expect(o.texts()).toEqual(expect.arrayContaining([`MAP · ${itemName("map", d.map)}`, "PLAY DAILY", "A WIN GIVES 8 STARS"]));
+    expect(o.texts()).toEqual(expect.arrayContaining([`MAP · ${itemName("map", d.map)}`, "PLAY DAILY", "A WIN GIVES 8", "40"]));
     expect(o.texts().some((t) => t.startsWith(`VS ${itemName("hero", d.botHero)}`))).toBe(true);
     o.tap("daily");
     expect(o.went).toEqual([["versus", { daily: true }]]);
     expect(o.travels[0].kind).toBe("iris");
+  });
+
+  // What a 3-1 win of the Daily itself adds to a save (recordMatch): the goals of the day are done before.
+  const dailyWin = (save) => {
+    const ids = goalsFor(day);
+    const counts = Object.fromEntries(ids.map((id) => [id, GOALS[id].target]));
+    const p = normalizeProgress({ ...createProgress(), ...save, goals: { day, ids, counts, done: ids } });
+    const { state } = recordMatch(p, { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: d.botHero, daily: true }, day);
+    return { coins: state.coins - p.coins, stars: state.stars - p.stars };
+  };
+
+  it("promises what a won Daily pays: its stars and coins, and the coins alone when the road is done and stars open nothing", () => {
+    expect([dailyWin(SAVES.mid), dailyWin(SAVES.rich).coins]).toEqual([{ stars: 8, coins: COINS.dailyWin }, COINS.dailyWin]);
+    const said = open(SAVES.rich, { tab: "today" }).texts();
+    expect(said).toEqual(expect.arrayContaining(["PLAY DAILY", `A WIN GIVES ${COINS.dailyWin} COINS`]));
+    expect(said).not.toContain("A WIN GIVES 8");
+  });
+
+  it("asks for the picture behind the rival without the hands of a clock, which would stick out of its head", () => {
+    for (const map of ["spire", "warehouse", "tower"]) {
+      const asked = vi.spyOn(menus, "mapPicture").mockReturnValue(null);
+      const o = open(SAVES.mid, { tab: "today" });
+      o.s.daily = { ...o.s.daily, map };
+      placeCache.clear();
+      o.s.parts.clear();
+      o.texts();
+      expect(asked.mock.calls.map((c) => [c[0], c[4]])).toEqual([[map, { hands: false }]]);
+      asked.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("says its two rules before it is played, and they are true", () => {
@@ -605,12 +660,20 @@ describe("TODAY", () => {
     for (const w of said) expect(w.end, w.text).toBeLessThan(w.free);
   });
 
-  it.each([["WON 3\u20131", {}, COLORS.accent], ["LOST 1\u20133", { won: false, score: [1, 3], rounds: [false, true, false, false] }, COLORS.text]])("played: %s, SHARE, new tomorrow", (text, more, color) => {
+  it.each([["WON 3\u20131", {}, COLORS.accent], ["LOST 1\u20133", { won: false, score: [1, 3], rounds: [false, true, false, false] }, COLORS.text]])("played: %s, SHARE, PLAY, new tomorrow", (text, more, color) => {
     const o = open({ ...SAVES.mid, daily: daily(day, more) }, { tab: "today" });
     const said = o.words();
     expect(said.find((w) => w.text === text)?.color).toBe(color);
-    expect(said.map((w) => w.text)).toEqual(expect.arrayContaining(["SHARE", "NEW TOMORROW"]));
+    expect(said.map((w) => w.text)).toEqual(expect.arrayContaining(["SHARE", "PLAY", "NEW TOMORROW"]));
     expect(o.s.controls.some((c) => c.id === "daily")).toBe(false);
+    const { box } = o.s;
+    const key = (id) => o.s.controls.find((c) => c.id === id);
+    const [main, side] = more.won === false ? ["play", "share"] : ["share", "play"]; // as on its Result
+    expect([key(main).kind, key(main).touch, key(side).kind, key(side).touch]).toEqual(["primary", box.dailyKey, undefined, box.dailySide]);
+    expect([key("play").haptic, key("share").haptic]).toEqual(["medium", "none"]);
+    checkTargets(o.s.controls.map((c) => [c.id, c.touch]));
+    expect(gap(key(main).touch, key(side).touch)).toBeGreaterThanOrEqual(HIT.touchGap);
+    expect(gap(key(side).touch, box.goals)).toBeGreaterThanOrEqual(HIT.touchGap);
   });
 
   it("the goals are the three of the day with the counts of the save", () => {
@@ -630,6 +693,20 @@ describe("TODAY", () => {
     expect(o.texts()).toEqual(expect.arrayContaining(["ALL GOALS DONE", `+${STARS.goal * 3}`]));
     const words = "ALL GOALS DONE".length * TYPE.t1 * WIDE[TYPE.t1] + "+6".length * TYPE.t2 * WIDE[TYPE.t2] + 6 + 12; // the star between them
     expect(words).toBeLessThan(o.s.box.goals.width - 32 - 16);
+  });
+
+  it("with the road done the goals promise no stars, which open nothing then: they count, as RECORDS does", () => {
+    const ids = goalsFor(day);
+    const rich = { ...SAVES.rich, goalsDone: 38 };
+    const said = open(rich, { tab: "today" }).texts();
+    expect(said).toEqual(expect.arrayContaining(["GOALS", "38 DONE SO FAR"]));
+    vi.unstubAllGlobals();
+    const counts = Object.fromEntries(ids.map((id) => [id, GOALS[id].target]));
+    const done = open({ ...rich, goals: { day, ids, counts, done: ids } }, { tab: "today" }).texts();
+    expect(done).toContain("ALL GOALS DONE");
+    for (const t of [...said, ...done]) expect(t).not.toMatch(/^\+|EACH/);
+    const words = ("GOALS".length * TYPE.t1 + "9999 DONE SO FAR".length * TYPE.t2) * WIDE[TYPE.t2];
+    expect(words).toBeLessThan(300 - 32 - 16);
   });
 
   it("over midnight the key shows the new day first", () => {

@@ -5,7 +5,7 @@
 import { withAlpha } from "../theme/tokens.js";
 
 const LOW = 10; // the island lies this much under the place it is painted for: the flag of its castle stays under the top bar
-export const ISLAND = Object.freeze({ x: 16, y: 74 + LOW, width: 592, height: 332 }); // the box of its picture
+export const ISLAND = Object.freeze({ x: -8, y: 74 + LOW, width: 616, height: 348 }); // the box of its picture: the widest shallow water lies in it whole
 // The ten stops of the way, from the beach to the castle, as painted. Two stops stand 66 apart or more on one axis:
 // each is a control of 56 with 10 between.
 const WAY = Object.freeze([
