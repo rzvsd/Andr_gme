@@ -8,13 +8,13 @@
 import { CARDS, cardDef } from "../hero/lantern/cards.js";
 import { THINGS } from "../hero/dots/things.js";
 import { COLOURS, DESIGNS } from "../hero/dots/world.js";
-import { ROSTER } from "../hero/roster.js";
+import { heroOrder } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { FREE, FREE_CARDS, addSeen, isUnlocked, itemKey } from "./progress.js";
 
 // Every item of each kind, in the order it is shown: the heroes as they open, the rest as their page lists them.
 const ITEMS = Object.freeze({
-  hero: ROSTER.filter((c) => c.ready).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id),
+  hero: heroOrder(),
   thing: THINGS.map((t) => t.id),
   palette: Object.keys(COLOURS),
   design: DESIGNS.map((_, id) => id),

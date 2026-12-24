@@ -3,7 +3,7 @@ import { LEAF_KINDS, bookTabOf, idOf, kindOf, leaves, marks, newLeaves, placeOf,
 import { FREE, ROAD, createProgress, itemKey, normalizeProgress, openDay, recordMatch } from "../src/config/progress.js";
 import { SECTIONS, tabsOf } from "../src/core/nav.js";
 import { CARDS } from "../src/hero/lantern/cards.js";
-import { ROSTER } from "../src/hero/roster.js";
+import { ROSTER, heroOrder } from "../src/hero/roster.js";
 import { buildDuelLayout } from "../src/scenes/DuelScene.js";
 import { hallHeroes } from "../src/scenes/HallScene.js";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
@@ -33,6 +33,15 @@ describe("leaves", () => {
     // also after the first loads and a save that an empty object stands for
     expect(newLeaves(normalizeProgress(copy(p)))).toEqual([]);
     expect(newLeaves(normalizeProgress({}))).toEqual([]);
+  });
+
+  it("lists the heroes in the order they open, as heroOrder gives it", () => {
+    expect(heroOrder()).toHaveLength(ROSTER.length);
+    const at = heroOrder().map((id) => ROSTER.find((c) => c.id === id).earn.value ?? 0);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(heroOrder([{ id: "b", ready: true, earn: { value: 9 } }, { id: "x", ready: false, earn: {} }, { id: "a", ready: true, earn: { kind: "free" } }])).toEqual(["a", "b"]);
+    const all = normalizeProgress({ ...copy(createProgress()), unlocked: ROSTER.map((c) => `hero:${c.id}`) });
+    expect(newLeaves(all).filter((key) => kindOf(key) === "hero").map(idOf)).toEqual(heroOrder().filter((id) => !FREE.hero.includes(id)));
   });
 
   it("has a leaf for every kind of the brief", () => {

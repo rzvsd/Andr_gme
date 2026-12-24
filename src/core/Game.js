@@ -377,8 +377,8 @@ export class Game {
     if (!iris) return;
     if (iris.startMs === null) {
       iris.startMs = frameMs;
-      iris.over = !iris.lit && !this.run && this.hasCurtain();
-      if (iris.over) this.curtain.blank({ game: this.canvas, width: this.viewWidth, height: this.viewHeight });
+      iris.over = !iris.lit && this.hasCurtain();
+      if (iris.over) this.clearForIris();
     }
     const t = (frameMs - iris.startMs) / TRAVEL.iris.ms;
     if (t >= 1 || getSettings().reduceFlashing) {
@@ -390,6 +390,19 @@ export class Game {
     const at = irisAt(t, iris.origin, this.viewWidth, this.viewHeight);
     iris.r = at.r;
     this.heroMul = iris.over ? 1 : at.hero;
+  }
+
+  // The curtain for the dark of an iris. A travel may still be on it (MAP, then PLAY at once): what is left of the copy of
+  // an open stands still at the edge and the dark goes over it, so nothing jumps. Any other travel ends.
+  clearForIris() {
+    const { run } = this;
+    if (run?.kind === "open") {
+      run.stats.done = true;
+      this.run = null;
+      return;
+    }
+    this.endTravel();
+    this.curtain.blank({ game: this.canvas, width: this.viewWidth, height: this.viewHeight });
   }
 
   renderIris() {

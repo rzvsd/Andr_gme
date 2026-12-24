@@ -223,9 +223,6 @@ const OLD_HERO_RULES = {
   gulp: (s) => s.dailyWins >= 3,
 };
 
-// The coins of a save from before there were coins: what its beaten levels give today.
-const coinsOfLevels = (levels) => [...levels].reduce((sum, flames, i) => sum + COINS.level + COINS.flame * Number(flames) + ((i + 1) % CHAMPION_EVERY ? 0 : COINS.champion), 0);
-
 // Repairs a save and brings it to version 2. Old hero ids are mapped on every load, not once: an older build can
 // write them into a version 2 save again. Running it twice gives the same save.
 export function normalizeProgress(raw) {
@@ -263,20 +260,18 @@ export function normalizeProgress(raw) {
     levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
     upgrades: Object.fromEntries(ROSTER.map((c) => [c.id, stepsOf({ upgrades: plain(raw.upgrades) }, c.id)]).filter(([, steps]) => heroLevel(steps) > 1)),
   };
-  state.coins = raw.coins === undefined ? coinsOfLevels(state.levels) : count(raw.coins);
-  if (raw.coins === undefined) {
+  state.coins = count(raw.coins);
+  if (raw.coins === undefined) { // from before there were coins: it gets what its beaten levels give today
+    state.coins = [...state.levels].reduce((sum, flames, i) => sum + levelCoins(i + 1, Number(flames)), 0);
     const kept = Object.keys(OLD_HERO_RULES).filter((id) => OLD_HERO_RULES[id](state)).map((id) => itemKey("hero", id));
     state.unlocked = [...new Set([...state.unlocked, ...kept])];
   }
-  // A version 1 save gets what its stars and wins already earn by the version 2 rules, so the Locker can mark it seen.
-  // Its cards come the same way, with no date and not as new. Version 1 kept wins, stars, secrets and the bot rank;
-  // flawless wins, Daily Duels, daily goals and wins per creature count from version 2.
-  if (!(raw.version >= PROGRESS_VERSION)) applyUnlocks(state);
-  else { // a road step added in a later build is given to a save that already has its stars
-    for (const s of itemsDue(state)) if (!state.unlocked.includes(itemKey(s.kind, s.id))) state.unlocked.push(itemKey(s.kind, s.id));
-  }
-  // The first version 2 builds had no cards yet (no newCards list).
-  if (!(raw.version >= PROGRESS_VERSION) || !Array.isArray(raw.newCards)) state.cards = [...state.cards, ...missingCards(state)];
+  // What a save has earned by the rules of today is given without a word: the Result names only what its own match gave.
+  // Such things are a road step of a later build, all of a version 1 save, and the heroes of a save from before they came
+  // from levels. The marks still show them as new: those read `seen`.
+  applyUnlocks(state);
+  // A save from before the coins gets its missing cards the same way, with no date.
+  if (raw.coins === undefined) state.cards = [...state.cards, ...missingCards(state)];
   if (!isUnlocked(state, "hero", state.equipped.hero)) state.equipped.hero = base.equipped.hero; // a worn hero must be earned
   // Maps and cards were never in `seen`. Once per save, the ones it holds count as seen: an old save lights no mark for
   // them. Heroes, toys, colours and designs were always in it and keep the marks they have.
@@ -462,6 +457,11 @@ function coinsOf({ won, ladder, daily }) {
   ].filter((line) => line.coins > 0);
 }
 
+const sumOf = (lines) => lines.reduce((sum, line) => sum + line.coins, 0);
+// The coins of level n won for the first time, with so many flames; and the most it can give, for PLAY and for its ticket.
+const levelCoins = (n, flames) => sumOf(coinsOf({ won: true, ladder: { n, first: true, before: 0, best: flames } }));
+export const mostCoins = (n) => levelCoins(n, 3);
+
 // ---------- the match result ----------
 // result: { won, playerScore, botScore, rounds: [true, false, ...] (true = player won the round),
 //           daily: bool, dailyDay: the date the Daily Duel was started, pickupKos, lockers, cleanRounds, flares,
@@ -556,7 +556,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   const coinLines = coinsOf({ won, ladder, daily: dailyCounted });
   const coinsFrom = state.coins;
-  state.coins += coinLines.reduce((sum, line) => sum + line.coins, 0);
+  state.coins += sumOf(coinLines);
 
   const earned = breakdown.reduce((sum, b) => sum + b.stars, 0);
   const starsFrom = state.stars;

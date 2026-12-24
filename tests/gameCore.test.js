@@ -827,7 +827,7 @@ describe("travel", () => {
     it("guards the way out of a match, and a card that opens on the same page", () => {
       let o = open("menu", { from: "versus", plain: true });
       o.tap(604);
-      expect(downs).toEqual(["menu 604 echo"]); // PLAY may lie under QUIT TO MENU
+      expect(downs).toEqual(["menu 604 echo"]); // PLAY may lie under QUIT TO HOME
       o = open(null, { act: (game) => game.guardTap() });
       o.tap(604);
       o.wait(400);
@@ -901,6 +901,34 @@ describe("travel", () => {
     expect(game.heroMul).toBe(1);
     for (let i = 0; i < 20; i += 1) frame(game);
     expect([game.currentSceneName, game.curtain.shown]).toEqual(["versus", false]);
+  });
+
+  it("paints the dark of an iris on the curtain too while another travel still runs (MAP, then PLAY at once)", () => {
+    for (const kind of ["open", "close", "slide"]) {
+      installDocument();
+      const game = startGame();
+      game.switchScene("menu");
+      if (kind === "close") {
+        game.travel("hall", undefined, { kind: "open", origin: RAIL });
+        for (let i = 0; i < 40; i += 1) frame(game);
+      }
+      game.travel(kind === "close" ? "menu" : "hall", undefined, { kind, origin: kind === "close" ? undefined : RAIL });
+      for (let i = 0; i < 6; i += 1) frame(game);
+      expect(game.run?.kind, "the first travel is not over").toBe(kind);
+      draws.length = 0;
+      expect(game.travel("versus", undefined, { kind: "iris", origin: { x: 640, y: 360 } }), kind).toBe(true);
+      frame(game);
+      frame(game);
+      // the dark lies over the canvas of the heroes, so no hero stands in the black
+      expect([game.iris?.over, game.run, game.curtain.shown, game.heroMul], kind).toEqual([true, null, true, 1]);
+      expect(draws.filter(([name]) => name === "fill").at(-1), kind).toEqual(["fill", "evenodd", "source-over"]);
+      expect(draws.find(([name]) => name === "arc").slice(1, 3), kind).toEqual([640, 360]);
+      // what is left of the copy of an open stays under the dark; it is not wiped away in one frame
+      expect(draws.some(([name]) => name === "clear"), kind).toBe(kind !== "open");
+      for (let i = 0; i < 25; i += 1) frame(game);
+      expect([game.currentSceneName, game.travelling, game.curtain.shown], kind).toEqual(["versus", false, false]);
+      game.endTravel();
+    }
   });
 
   it("cross-fades into the match when REDUCE FLASHING is on, and gives the memory of the copy back", () => {

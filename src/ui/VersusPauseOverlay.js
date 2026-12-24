@@ -1,5 +1,5 @@
 // Pause screen of the versus match, direction A "Blackout Arena": the paused frame is recoloured,
-// not covered, and PAUSED, RESUME, QUIT TO MENU and the two audio toggles sit over it. Geometry
+// not covered, and PAUSED, RESUME, QUIT TO HOME and the two audio toggles sit over it. Geometry
 // lives in the 891 x 411 design box (tokens.js DESIGN_BOX) and is scaled uniformly to the
 // viewport; the approved mockup is harness/evidence/T-13/mockups/a-pause.html (+ .jpg).
 // The overlay owns layout, per-pointer presses and drawing; what a tap means is the scene's job.
@@ -175,8 +175,8 @@ export class VersusPauseOverlay {
 
     this.drawTitle(ctx, this.layout.title);
     this.drawPrimary(ctx, this.controls[0], "RESUME");
-    this.drawSecondary(ctx, this.controls[1], "QUIT TO MENU");
-    this.drawToggle(ctx, this.controls[2], "SFX", toggles?.soundEnabled !== false);
+    this.drawSecondary(ctx, this.controls[1], "QUIT TO HOME");
+    this.drawToggle(ctx, this.controls[2], "SOUND", toggles?.soundEnabled !== false);
     this.drawToggle(ctx, this.controls[3], "MUSIC", toggles?.musicEnabled !== false);
     ctx.restore();
   }
@@ -233,7 +233,7 @@ export class VersusPauseOverlay {
     ctx.restore();
   }
 
-  // Secondary chip with a 10 px dot: lit accent when on, dim when off; "SFX ON" / "SFX OFF".
+  // Secondary chip with a 10 px dot: lit accent when on, dim when off; "SOUND ON" / "SOUND OFF".
   drawToggle(ctx, control, name, on) {
     const r = control.rect;
     const { x: cx, y: cy } = centerOf(r);

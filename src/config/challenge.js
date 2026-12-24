@@ -96,7 +96,7 @@ export function compareToChallenge(c, playerScore, botScore) {
 
 export function verdict(c, playerScore, botScore) {
   const d = compareToChallenge(c, playerScore, botScore);
-  return d > 0 ? "YOU BEAT IT" : d === 0 ? "YOU MATCHED IT" : "NOT BEATEN YET";
+  return d > 0 ? "YOU BEAT IT" : d === 0 ? "JUST AS GOOD" : "NOT BEATEN YET";
 }
 
 const dash = (score) => `${score[0]}\u2013${score[1]}`;
@@ -104,13 +104,13 @@ const dash = (score) => `${score[0]}\u2013${score[1]}`;
 // What the friend has to do, as one short line.
 export function goalLine(c) {
   const [p, b] = c.score;
-  if (p === KILLS_TO_WIN && b === 0) return "MATCH IT: WIN 3\u20130";
+  if (p === KILLS_TO_WIN && b === 0) return "WIN 3\u20130 TOO";
   if (p === KILLS_TO_WIN) return b === 1 ? "BEAT IT: WIN 3\u20130" : "BEAT IT: WIN 3\u20131 OR BETTER";
-  if (p === KILLS_TO_WIN - 1) return "BEAT IT: WIN THE DUEL";
+  if (p === KILLS_TO_WIN - 1) return "BEAT IT: WIN THE MATCH";
   return `BEAT IT: SCORE ${p + 1} OR WIN`;
 }
 
-// "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist), or "WON 3–1 · LEVEL 12 · TWO RIVALS".
+// "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist), or "WON 3–1 · LEVEL 12 · TWO ROBOTS".
 export function challengeSummary(c) {
   const result = `${c.score[0] > c.score[1] ? "WON" : "LOST"} ${dash(c.score)}`;
   if (c.level) return [result, `LEVEL ${c.level}`, KINDS[levelFor(c.level).kind]].join(" · ");

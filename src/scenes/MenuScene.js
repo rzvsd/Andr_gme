@@ -1,6 +1,4 @@
-import {
-  BOT_RANKS, COINS, DAILY_TWISTS, GOALS, STARS, dailyFor, dayKey, isUnlocked, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText,
-} from "../config/progress.js";
+import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, isUnlocked, loadProgress, mostCoins, nextLevel, openDay, roadProgress, saveProgress } from "../config/progress.js";
 import { TALL_RATE } from "../hero/dots/motion.js";
 import { getSettings } from "../config/settings.js";
 import { POWERS, heroLevel, stepsOf } from "../config/powers.js";
@@ -8,20 +6,17 @@ import { marks } from "../config/marks.js";
 import { nextThing } from "../config/nextThing.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
-import { ROSTER } from "../hero/roster.js";
+import { heroOrder } from "../hero/roster.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import * as haptics from "../platform/haptics.js";
 import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/menuWorld.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph } from "../ui/powerGlyphs.js";
-import { hallHeroes } from "./HallScene.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
-import { shareText as shareCard } from "../platform/share.js";
-import { challengePage, goalLine, withDailyLink } from "../config/challenge.js";
-import { CHAPTER, levelFor, playPayload, playsLevel } from "../config/levels.js";
-import { Capacitor } from "@capacitor/core";
+import { goalLine } from "../config/challenge.js";
+import { playPayload, playsLevel } from "../config/levels.js";
 import { BRAND, COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
@@ -41,10 +36,14 @@ const SLOT = "home-p1";
 const TURN = -0.34; // radians: the hero turns a little more to the player than on other menu pages
 const LOOKS = Object.freeze({ ahead: [0.16, 0.03], bubble: [0.55, 0.32], play: [0.5, -0.34], finger: [0.55, 0.36] }); // where its eyes go
 const AURA_R = 180;
+const AURA = "aura:"; // the key of the painted light, with its tint
 const FRIEND = Object.freeze({ w: 38, h: 46, foot: 1.6 }); // the still of a hero on a far roof: the body is about 28 high
 const BIG_LINE = Object.freeze({ size: TYPE.t1, role: "display" }); // the second line of the bubble: the thing itself
+const CHALLENGE = Object.freeze({ height: 300, bodyTop: 92 }); // the sheet of a friend's challenge: four lines over its buttons
 const BRAND_WORD_Y = ROOF.y + 34; // the large wordmark stands on the dark front of the roof: the hero lands on it
 const STIFF = 230; // the spring of a body (the usual k of hero/dots/motion.js)
+
+const DAY_LOOK_MS = 60000;
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const calm = () => Boolean(getSettings().reduceFlashing);
@@ -70,8 +69,10 @@ export class MenuScene extends ScreenBase {
     this.step = null; // after a match with something won: the reward show (planRewards)
     this.visit = new VisitClock(); // since the first frame of this visit: the reward show and the hop after a win
     this.firstMs = 0; // the time of that frame
+    this.dayAtMs = 0; // when it last looked at the date (lookAtDay)
     this.glance = 0; // 0..1: how far the body has turned with its eyes
     this.won = false; // the hero hops once after a won match
+    this.cheer = false; // and the family on the roofs hops with it
     this.landAtMs = null; // cold start: when the hero began to drop on its roof
     this.landed = false; // it stands on the roof
     this.restAtMs = 0; // the last touch, or the end of the arrival: the idle director counts from here
@@ -94,12 +95,12 @@ export class MenuScene extends ScreenBase {
         this.moveFocus(back ? -1 : 1);
         event.preventDefault?.();
       } else if (event.code === "Enter" || event.code === "Space") {
-        if (!this.pressFocused(this.game) && !this.activeDialog()) this.startMatch(this.game, false);
+        if (!this.pressFocused(this.game) && !this.activeDialog()) this.startMatch(this.game);
         event.preventDefault?.();
       }
     };
     this.onVisible = () => {
-      if (document.visibilityState === "visible" && dayKey() !== this.today) this.refreshDay();
+      if (document.visibilityState === "visible") this.lookAtDay();
     };
   }
 
@@ -112,24 +113,29 @@ export class MenuScene extends ScreenBase {
   onEnter(game, transition) {
     this.enterBase(game, transition);
     beforeMatch.watch(game?.eventBus, loadProgress);
-    const before = beforeMatch.take() ?? this.progress;
+    const unpaid = beforeMatch.take(); // a match that no page has paid yet
+    const before = unpaid ?? this.progress;
     const now = nowMs();
+    const quiet = calm();
     this.today = dayKey();
+    this.dayAtMs = now;
     this.progress = saveProgress(openDay(loadProgress(), this.today));
     this.daily = dailyFor(this.today);
     const from = transition?.from;
     const afterMatch = from === "versus" || from === "game_over";
     // Three arrivals: the cold start (once), from a match (the scene fade, then the rewards), from a place (the travel
-    // shows the lobby as it stands: nothing replays).
+    // shows the lobby as it stands: nothing replays). A way from the Result over other places (the book, the road) leads
+    // here too: what no page has paid is paid now.
     const cold = !from && !this.arrival && !MenuScene.brandShown;
     MenuScene.brandShown = true;
-    this.brand = cold && !calm() ? brandTimeline(this.layoutBox.rail.length) : null;
-    this.enterAtMs = afterMatch || (cold && !this.brand) ? now : null;
+    this.brand = cold && !quiet ? brandTimeline(this.layoutBox.rail.length) : null;
+    this.enterAtMs = afterMatch && !quiet ? now : null;
     this.step = null;
     this.fresh = true;
     this.glance = 0;
     // The last match was won: a loss sets the streak to 0, and a rematch does not pass through the lobby.
     this.won = Boolean(afterMatch && before && this.progress.wins > before.wins && this.progress.streak > 0);
+    this.cheer = this.won;
     this.landAtMs = null;
     this.landed = false;
     this.pacedMs = null; // the last frame of the opening
@@ -143,7 +149,7 @@ export class MenuScene extends ScreenBase {
     this.heroGone = false;
     this.heroBackAtMs = null;
     this.buildControls();
-    if (afterMatch && !calm()) this.step = this.planRewards(before);
+    if ((afterMatch || unpaid) && !quiet) this.step = this.planRewards(before);
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
     if (game?.challenge) this.offerChallenge(game);
@@ -157,15 +163,15 @@ export class MenuScene extends ScreenBase {
     const run = planReward(before, p, this.today);
     if (!run) return null;
     const old = { ...before, seen: p.seen, equipped: p.equipped, upgrades: p.upgrades };
-    return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing: null, thingFor: null, levels: nextLevel(old) - 1 };
+    return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing: nextThing(old, this.today), thingFor: before.stars, levels: nextLevel(old) - 1 };
   }
 
-  // The next thing while the stars still come in: that of the save before, with the stars counted so far. The gift they
-  // reach stays the next one until the bubble turns.
+  // The next thing while the stars still come in: that of the save before. The stars to a gift of the road count down with
+  // them, and the gift they reach stays the next one until the bubble turns.
   thingSoFar(stars) {
     const { step } = this;
     const n = step.plan.first ? Math.min(stars, step.plan.first.next.stars - 1) : stars;
-    if (step.thingFor !== n) {
+    if (step.thing.kind === "road" && step.thingFor !== n) {
       step.thingFor = n;
       step.thing = nextThing({ ...step.old, stars: n }, this.today);
     }
@@ -189,7 +195,7 @@ export class MenuScene extends ScreenBase {
   makeReady() {
     if (this.prepared) return;
     this.prepared = true;
-    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...ROSTER.map((c) => c.id)])]);
+    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...heroOrder()])]);
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
@@ -199,16 +205,18 @@ export class MenuScene extends ScreenBase {
     this.wake(); // the sheet does not wait for the brand moment
     this.rivals = c.botHeroes ?? [c.botHero];
     const [p, b] = c.score;
-    const bot = `${sentence(BOT_RANKS[c.botRank])} ${sentence(itemName("hero", c.botHero))}`;
-    const rivals = c.botHeroes?.map((id) => sentence(itemName("hero", id))).join(" and ");
+    const names = this.rivals.map((id) => sentence(itemName("hero", id))).join(" and ");
+    const twist = c.twist ? `, ${DAILY_TWISTS[c.twist].label.toLowerCase()}` : "";
     this.openDialog({
       title: "A FRIEND'S CHALLENGE",
       lines: [
         { text: `They ${p > b ? "won" : "lost"} ${p}\u2013${b} on ${c.level ? `level ${c.level}` : sentence(itemName("map", c.map))}.` },
-        // Three lines fit above the buttons: the bot and the twist share one.
-        { text: c.level ? `${sentence(itemName("map", c.map))}, against ${rivals}.` : c.twist ? `${bot} bot, ${DAILY_TWISTS[c.twist].label.toLowerCase()}.` : `Same bot: ${bot}.`, color: COLORS.muted },
+        { text: c.level ? `${sentence(itemName("map", c.map))}, against ${names}.` : `Robot: ${sentence(BOT_RANKS[c.botRank])} ${names}${twist}.`, color: COLORS.muted },
+        // The map, the robots and the twist come from the link; the hero is the player's own, as it was before its upgrades.
+        { text: "You play the same match, with no upgrades.", color: COLORS.muted },
         { text: `${sentence(goalLine(c))}.` },
       ],
+      ...CHALLENGE,
       buttons: [
         { id: "challenge:later", text: "LATER", kind: "secondary" },
         { id: "challenge:play", text: "PLAY", kind: "primary", onPress: (g) => { this.toMatch = true; this.go(g, "versus", { challenge: c }, { kind: "fade" }); } },
@@ -240,9 +248,11 @@ export class MenuScene extends ScreenBase {
     return this.dialogBack();
   }
 
-  // Over midnight: a new day, new goals and a new Daily.
-  refreshDay() {
-    this.closeDialog(); // an open Daily card would show yesterday's result
+  // Over midnight: a new day, new goals and a new Daily. The lobby looks at the date when the app comes back, and once in
+  // DAY_LOOK_MS while it rests.
+  lookAtDay(now = nowMs()) {
+    this.dayAtMs = now;
+    if (dayKey() === this.today) return;
     this.today = dayKey();
     this.progress = saveProgress(openDay(loadProgress(), this.today));
     this.daily = dailyFor(this.today);
@@ -253,12 +263,12 @@ export class MenuScene extends ScreenBase {
   buildControls() {
     const box = this.layoutBox;
     const p = this.progress;
-    const to = (scene, payload) => (g) => this.open(g, scene, payload);
+    const to = (scene, payload) => (g) => this.go(g, scene, payload);
     this.thing = nextThing(p, this.today); // what the bubble says
     this.bubbleRects = new Map(); // the glass of the bubble, fitted to its words
     this.marks = marks(p);
     this.controls = [
-      { id: "play", kind: "primary", touch: box.play, radius: LOBBY.radius.key, onPress: (g) => this.startMatch(g, false) },
+      { id: "play", kind: "primary", touch: box.play, radius: LOBBY.radius.key, onPress: (g) => this.startMatch(g) },
       { id: "today", touch: box.today, radius: LOBBY.radius.card, sound: "pod_open", onPress: to("road", { tab: "today" }) },
       ...(this.thing ? [{ id: "bubble", touch: box.bubble, radius: LOBBY.radius.bubble, sound: "pod_open", onPress: to(this.thing.target.scene, this.thing.target.payload) }] : []),
       ...box.rail.map((s) => ({ id: `rail:${s.id}`, touch: s.touch, visual: s.visual, radius: s.disc.r, sound: "pod_open", onPress: to(s.scene) })),
@@ -268,7 +278,7 @@ export class MenuScene extends ScreenBase {
       ...box.frame.controls.map((c) => ({ id: c.id, touch: c.touch, radius: RADII.panel, sound: "pod_open", onPress: to(c.target.scene, c.target.payload) })),
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
-    this.level = playsLevel(this.asLevels(p)) ? levelFor(nextLevel(p)) : null; // what PLAY starts; null: the tutorial again
+    this.level = playsLevel(this.asLevels(p)) ? nextLevel(p) : null; // what PLAY starts; null: the tutorial again
     // The look changes only with the progress, which is reloaded here.
     const { hero } = p.equipped;
     const lookId = lookOf(p);
@@ -287,18 +297,25 @@ export class MenuScene extends ScreenBase {
       eyes: eyeSpots(def, rig, TURN),
       chest: { x: ROOF.x, y: ROOF.y - (def.member.centre[1] * def.member.size * rig) / HERO_RIG_HEIGHT_UNITS },
     };
+    // The light behind the hero is the largest picture here: only that of the hero in use stays.
+    for (const key of [...this.parts.keys()]) if (key.startsWith(AURA) && !key.startsWith(`${AURA}${this.look.tint}@`)) this.parts.delete(key);
     // What a picture in a round window is made of: a still of the hero layer, or a painted map.
     this.draw = {
       look: lookId, // a picture of the hero in use is of this look
       colors: { ...UPGRADE_COLORS, power: POD_COLORS[hero] },
       map: (id, size) => mapPicture(id, size, size, this.px),
-      item: (k, kind, id, x, y, r, unlit = false) => {
+      item: (k, kind, id, x, y, r, how = {}) => {
         const toy = kind === "thing";
-        return drawItem(k, { stills: this.stills, progress: this.progress, kind, id, x, bottom: y + r * (toy ? 0.78 : 1.02), height: r * (toy ? 1.7 : 3), px: this.px, unlit });
+        return drawItem(k, { stills: this.stills, progress: this.progress, kind, id, x, bottom: y + r * (toy ? 0.78 : 1.02), height: r * (toy ? 1.7 : 3), px: this.px, ...how });
       },
     };
     // The rest of the family is out there on the roofs: a pair of eyes in the dark until a hero is opened.
-    this.friends = hallHeroes().filter((id) => id !== hero).map((id) => ({ hero: id, open: isUnlocked(p, "hero", id), look: lookOf(p, id), picture: null, atMs: 0, alpha: 0 }));
+    // Those met on an earlier visit stand there at once.
+    this.friends = heroOrder().filter((id) => id !== hero).map((id) => {
+      const look = lookOf(p, id);
+      const met = this.parts.get(`friend:${look}@${this.px}`);
+      return { hero: id, open: isUnlocked(p, "hero", id), look, picture: met ? { ...FRIEND, canvas: met.canvas } : null, atMs: 0, alpha: met ? 1 : 0 };
+    });
     this.beaten = nextLevel(p) - 1; // one window of the town each
   }
 
@@ -322,98 +339,17 @@ export class MenuScene extends ScreenBase {
     return { x: offsetX + x * scale, y: offsetY + y * scale };
   }
 
-  // To a place. ROAD is a page of its own; in a build without it its controls open a sheet with the same facts, so
-  // no tap is dead.
-  open(game, scene, payload) {
-    const g = game ?? this.game;
-    if (scene === "road" && g?.scenes instanceof Map && !g.scenes.has("road")) {
-      if (payload?.tab === "today") this.openToday();
-      else this.openRoad();
-      return true;
-    }
-    return this.go(g, scene, payload);
-  }
-
   // PLAY on Home is the next level, also after a free duel.
   asLevels(p) {
     return { ...p, playMode: "levels" };
   }
 
-  // The goals of the day and the Daily Duel.
-  openToday() {
-    if (dayKey() !== this.today) this.refreshDay();
-    const p = this.progress;
-    const open = p.matches > 0;
-    const goals = p.goals.ids.filter((id) => GOALS[id]).map((id) => {
-      const done = p.goals.done.includes(id);
-      const { label, target } = GOALS[id];
-      return { text: `${done ? "Done" : `${Math.min(target, p.goals.counts[id] ?? 0)} of ${target}`} · ${sentence(label)}`, color: done ? COLORS.accent : COLORS.text };
-    });
-    const daily = !open ? null : p.daily.played
-      ? { id: "today:result", text: "DAILY RESULT", kind: "secondary", width: 196, keepOpen: true, onPress: () => this.openDailyCard() }
-      : { id: "today:daily", text: "DAILY DUEL", kind: "primary", haptic: "medium", width: 196, onPress: (g) => this.startMatch(g, true) };
-    const close = { id: "today:close", text: "CLOSE", kind: daily?.kind === "primary" ? "secondary" : "primary" };
-    this.openDialog({
-      title: `TODAY · ${STARS.goal} STARS EACH`,
-      lines: goals,
-      buttons: close.kind === "primary" ? [...(daily ? [daily] : []), close] : [close, daily],
-      safeId: "today:close",
-    });
-  }
-
-  // The Star Road in two lines.
-  openRoad() {
-    const p = this.progress;
-    const { next } = roadProgress(p.stars, p);
-    this.openDialog({
-      title: "STAR ROAD",
-      lines: [
-        { text: `${p.stars} ${p.stars === 1 ? "star" : "stars"}.` },
-        next ? { text: `Next: ${sentence(itemName(next.kind, next.id))} at ${next.stars}.`, color: COLORS.muted } : { text: "Every gift of the road is yours.", color: COLORS.muted },
-      ],
-      buttons: [{ id: "road:close", text: "CLOSE", kind: "primary" }],
-      safeId: "road:close",
-    });
-  }
-
-  // Daily result card (direction 5.1, dialog 11): SHARE on the left, CLOSE (safe) on the right.
-  openDailyCard() {
-    const p = this.progress;
-    const d = this.daily;
-    const score = p.daily.score ?? [0, 0];
-    this.openDialog({
-      title: `DAILY #${d.number}`,
-      lines: [
-        { text: `${p.daily.won ? "Won" : "Lost"} ${score[0]}\u2013${score[1]} on ${sentence(itemName("map", d.map))}.` },
-        { text: `Twist: ${DAILY_TWISTS[d.twist].label.toLowerCase()}.`, color: COLORS.muted },
-        { text: "New tomorrow.", color: COLORS.muted },
-      ],
-      buttons: [
-        { id: "card:share", text: "SHARE", kind: "secondary", keepOpen: true, onPress: () => this.share() },
-        { id: "card:close", text: "CLOSE", kind: "primary" },
-      ],
-      safeId: "card:close",
-      instant: true,
-    });
-  }
-
-  async share() {
-    const page = challengePage({ native: Capacitor.isNativePlatform() });
-    const result = await shareCard(withDailyLink(shareText(this.progress, this.daily), this.daily, this.progress.daily, page));
-    this.markShared("card:share", result);
-  }
-
-  // The iris closes on the hero; from a sheet (the hero is away) it is the plain fade.
-  startMatch(game, daily) {
+  // The iris closes on the hero.
+  startMatch(game) {
     if (!game) return;
-    const opts = this.activeDialog() ? { kind: "fade" } : { origin: this.heroSpot() };
     this.toMatch = true;
-    if (daily) {
-      this.go(game, "versus", { daily }, opts);
-      return;
-    }
     this.progress = saveProgress(this.asLevels(loadProgress())); // read again: another tab may have saved
-    this.go(game, "versus", playPayload(this.progress), opts);
+    this.go(game, "versus", playPayload(this.progress), { origin: this.heroSpot() });
   }
 
   // ---------- touch ----------
@@ -490,7 +426,7 @@ export class MenuScene extends ScreenBase {
     ctx.fillRect(0, 0, this.width, this.height);
     menuWorld.draw(ctx, {
       width: this.width, height: this.height, transform: this.transform, dpr: this.dpr, map: p.equipped.map, now, quiet,
-      stage: ROOF, light: ROOF_LIGHT, open: true, eyes: [], friends: this.friends, levels, bright: at("lights"),
+      stage: ROOF, light: ROOF_LIGHT, open: true, eyes: [], friends: this.friends, levels, bright: at("lights"), cheer: this.cheer ? ms : null,
     });
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
@@ -503,7 +439,7 @@ export class MenuScene extends ScreenBase {
     if (lit > 0) {
       ctx.save();
       ctx.globalAlpha *= lit;
-      const aura = sprite(this.parts, `aura:${look.tint}`, this.px, AURA_R * 2, AURA_R * 2, 0, (k) => {
+      const aura = sprite(this.parts, `${AURA}${look.tint}`, this.px, AURA_R * 2, AURA_R * 2, 0, (k) => {
         const image = lightPicture(look.tint, AURA_R, this.px, LOBBY.aura);
         if (image) k.drawImage(image, 0, 0, AURA_R * 2, AURA_R * 2);
       });
@@ -535,7 +471,7 @@ export class MenuScene extends ScreenBase {
     this.endBox(ctx);
 
     // The rig sits on its own canvas over this one, so it would cover a sheet: it leaves while a sheet is up and
-    // comes back with a fade (in every mode). The fade is the fighter canvas opacity: Game.renderSceneFade reads
+    // comes back with a fade (with REDUCE FLASHING at once). The fade is the fighter canvas opacity: Game.renderSceneFade reads
     // this.heroFade. Never the rig dim: a dim ramp leaves the rig black (versusHeroLayer #setDim keeps the original
     // colour per mesh, but the meshes share materials).
     if (dialog) {
@@ -552,7 +488,7 @@ export class MenuScene extends ScreenBase {
     }
     const landing = this.land(now, brand);
     const reveal = this.enterAtMs == null ? 1 : EASE.outQuad(clamp01((now - this.enterAtMs) / MOTION.revealMs));
-    const back = this.heroBackAtMs == null ? 1 : EASE.outQuad(clamp01((now - this.heroBackAtMs) / MOTION.fadeMs));
+    const back = quiet || this.heroBackAtMs == null ? 1 : EASE.outQuad(clamp01((now - this.heroBackAtMs) / MOTION.fadeMs));
     this.heroFade = Math.min(reveal, back, landing.fade);
     this.direct(now, turn, quiet);
     const dt = this.visit.stepMs;
@@ -566,6 +502,7 @@ export class MenuScene extends ScreenBase {
     if (brand && brand.done(now) && this.landed) this.brand = null;
     if (!this.brand) this.makeReady(); // the opening has the graphics chip for its own hero
     if (!arriving && !dialog) this.meetFriends(now);
+    if (!busy && now - this.dayAtMs >= DAY_LOOK_MS) this.lookAtDay(now);
     if (!busy && !turn) (game ?? this.game)?.idleWork?.(now); // at rest: a little work ahead, so the next place opens without a stop
   }
 
@@ -703,12 +640,13 @@ export class MenuScene extends ScreenBase {
 
   // While the rig is not built (a slow start): the best picture of the hero there is, a still another place has made or
   // its dark shape. It comes up when the hero should have landed and leaves when it drops in. The rig that left for a
-  // sheet is back in the next frame: only when it takes longer the still comes up.
+  // sheet is back in the next frame: only when it takes longer the still comes up. With REDUCE FLASHING it stands in from
+  // the first frame, so the roof is never empty.
   drawWaiting(ctx, now, brand) {
     if (this.heroGone) return;
     if (this.heroBuilt() && this.landAtMs === null && !brand) return;
     const back = this.heroBackAtMs;
-    const late = brand && back === null ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - (back ?? this.firstMs) - MOTION.pressMs) / MOTION.dropMs);
+    const late = calm() ? 1 : brand && back === null ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - (back ?? this.firstMs) - MOTION.pressMs) / MOTION.dropMs);
     const gone = this.landAtMs === null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
     if (!(late > gone)) return;
     const { lookId, def, rig } = this.look;
@@ -890,19 +828,19 @@ export class MenuScene extends ScreenBase {
     ctx.globalAlpha *= a;
     if (k !== 1) ctx.translate(0, MOTION.risePx * (1 - k));
     this.kitPress(ctx, this.byId.get("today"), (r, st) => {
-      const card = todayCard(this.parts, this.px, r.width, r.height, d.map, this.mapCard(d.map, TODAY.window.r * 2), locked);
+      const lost = p.daily.played && !p.daily.won; // a win stays all day; after a loss the card looks ahead
+      const card = todayCard(this.parts, this.px, r.width, r.height, d.map, this.mapCard(d.map, TODAY.window.r * 2), locked || lost);
       put(ctx, card, r.x, r.y);
       this.highlight(ctx, r, st.pressed, LOBBY.radius.card);
       const o = { kind: "today", owner: r };
       const x = r.x + TODAY.textX;
-      this.kitLabel(ctx, "DAILY DUEL", x, r.y + TODAY.titleY, { ...o, color: COLORS.muted });
+      this.kitLabel(ctx, lost ? "DAILY PLAYED" : "DAILY DUEL", x, r.y + TODAY.titleY, { ...o, color: COLORS.muted });
       const y = r.y + TODAY.lineY;
       if (locked) {
         const glyph = lock(this.parts, this.px);
-        this.kitLine(ctx, [{ glyph: (g, gx, gy) => put(g, glyph, gx - glyph.w / 2, gy - glyph.h / 2), r: glyph.w / 2 }, { text: "AFTER 1 DUEL" }], x, y, { ...o, color: COLORS.muted });
+        this.kitLine(ctx, [{ glyph: (g, gx, gy) => put(g, glyph, gx - glyph.w / 2, gy - glyph.h / 2), r: glyph.w / 2 }, { text: "AFTER 1 MATCH" }], x, y, { ...o, color: COLORS.muted });
       } else if (p.daily.played) {
-        const score = p.daily.score ?? [0, 0];
-        this.kitLabel(ctx, `${p.daily.won ? "WON" : "LOST"} ${score[0]}\u2013${score[1]}`, x, y, { ...o, size: TYPE.t1, role: "display" });
+        this.kitLabel(ctx, lost ? "NEW TOMORROW" : `WON ${p.daily.score?.join("\u2013") ?? ""}`, x, y, { ...o, size: TYPE.t1, role: "display" });
       } else this.kitLabel(ctx, DAILY_TWISTS[d.twist].label, x, y, { ...o, size: TYPE.t1, role: "display" });
       // The lights of the goals. A goal done in the match just played: its light pops on, one after the other.
       const L = TODAY.light;
@@ -959,7 +897,7 @@ export class MenuScene extends ScreenBase {
     const a = clamp01(k);
     if (a <= 0) return;
     const tip = bubbleTip(this.layoutBox.bubble);
-    const picture = { ...thing.picture, unlit: thing.kind === "ahead" };
+    const { picture } = thing;
     ctx.save();
     ctx.globalAlpha *= a;
     const grow = (k === 1 ? 1 : 0.8 + 0.2 * k) * (1 + (MOTION.breathScale - 1) * Math.sin(Math.PI * clamp01(breath)));
@@ -1014,20 +952,15 @@ export class MenuScene extends ScreenBase {
       this.kitLabel(ctx, "PLAY", cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });
       const o = { align: "center", color: COLORS.accentInk, kind: "sub", owner: r };
       if (this.level) {
-        // What the level gives at best: the level, three flames, and the champion of a chapter.
-        const best = COINS.level + COINS.flame * 3 + (this.level.n % CHAPTER ? 0 : COINS.champion);
         const gold = coin(this.parts, this.px, KEY.coin, coinGlyph);
         this.kitLine(ctx, [
-          { text: `LEVEL ${this.level.n}` },
+          { text: `LEVEL ${this.level}` },
           { text: "·" },
-          { text: `UP TO +${best}` },
+          { text: `UP TO +${mostCoins(this.level)}` },
           { glyph: (g, gx, gy, gr) => put(g, gold, gx - gr, gy - gr), r: KEY.coin },
         ], cx, cy + KEY.subY, o);
-      } else {
-        // Until the tutorial is done (first duel, or REPLAY TUTORIAL), the next PLAY is the tutorial at ROOKIE.
-        const rank = p.tutorialDone ? (BOT_RANKS[p.botRank] ?? BOT_RANKS[0]) : BOT_RANKS[0];
-        this.kitLabel(ctx, `${rank} · FIRST TO 3`, cx, cy + KEY.subY, o);
-      }
+      } else this.kitLabel(ctx, "THE TUTORIAL AGAIN", cx, cy + KEY.subY, o); // after REPLAY TUTORIAL in Settings
+
       ctx.restore();
     }, { key: true });
     ctx.restore();
