@@ -53,6 +53,12 @@ export class Timeline {
     return this;
   }
 
+  // The clock stood still for `ms`: what comes later comes that much later.
+  hold(ms) {
+    if (this.startMs != null) this.startMs += Math.max(0, ms);
+    return this;
+  }
+
   snap() {
     this.snapped = true;
     return this;

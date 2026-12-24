@@ -259,7 +259,7 @@ describe("hero tints", () => {
 describe("lobby tokens", () => {
   it("orders the cold start: eyes, wordmark, blink, lights, hero, the parts, PLAY, and the name where the wordmark was", () => {
     const order = ["eyesAtMs", "wordAtMs", "blinkAtMs", "lightsAtMs", "heroAtMs", "slotAtMs", "railAtMs", "cardAtMs", "bubbleAtMs", "playAtMs", "nameAtMs"];
-    expect(Object.keys(BRAND)).toEqual(order);
+    expect(Object.keys(BRAND)).toEqual([...order, "waitMs"]);
     for (let i = 1; i < order.length; i += 1) expect(BRAND[order[i]], order[i]).toBeGreaterThan(BRAND[order[i - 1]]);
     expect(BRAND.playAtMs + MOTION.popMs).toBe(MOTION.brandMs);
     // The name comes when the large wordmark is gone; the hero has landed on it by then.

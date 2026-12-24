@@ -21,7 +21,7 @@ import { shareText as shareCard } from "../platform/share.js";
 import { challengePage, goalLine, withDailyLink } from "../config/challenge.js";
 import { CHAPTER, levelFor, playPayload, playsLevel } from "../config/levels.js";
 import { Capacitor } from "@capacitor/core";
-import { COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
+import { BRAND, COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
   gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, RAIL, railGlass, railPicture, planReward,
@@ -132,6 +132,8 @@ export class MenuScene extends ScreenBase {
     this.won = Boolean(afterMatch && before && this.progress.wins > before.wins && this.progress.streak > 0);
     this.landAtMs = null;
     this.landed = false;
+    this.pacedMs = null; // the last frame of the opening
+    this.darkMs = null; // since when it waits in the dark for the hero
     this.restAtMs = now;
     this.turnDone = 0;
     this.pokes = [];
@@ -145,7 +147,7 @@ export class MenuScene extends ScreenBase {
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
     if (game?.challenge) this.offerChallenge(game);
-    heroLayer.prepare(ROSTER.map((c) => c.id)); // any of them can be the next rival
+    this.prepared = false;
   }
 
   // What was won since `before`, as a show (ui/lobbyParts.js planReward). Null when nothing was. thing: what the bubble
@@ -464,6 +466,7 @@ export class MenuScene extends ScreenBase {
     const ms = this.visit.tick(now);
     if (quiet) this.brand = null;
     const brand = this.brand;
+    if (brand) this.pace(now, brand);
     const at = (cue) => (brand ? brand.at(cue, now) : 1);
     const c = (id) => this.byId.get(id);
     if (quiet) this.step = null;
@@ -551,6 +554,10 @@ export class MenuScene extends ScreenBase {
       arm: null, turn: TURN + MOTION.glanceTurn * EASE.inOutCubic(this.glance), win: this.won, poke: landing.down,
     }]);
     if (brand && brand.done(now) && this.landed) this.brand = null;
+    if (!this.brand && !this.prepared) { // any of them can be the next rival; the opening has the graphics chip for its own hero
+      this.prepared = true;
+      heroLayer.prepare(ROSTER.map((c) => c.id));
+    }
     if (!arriving && !dialog) this.meetFriends(now);
     if (!busy && !turn) (game ?? this.game)?.idleWork?.(now); // at rest: a little work ahead, so the next place opens without a stop
   }
@@ -588,6 +595,26 @@ export class MenuScene extends ScreenBase {
     if (made) Object.assign(f, { picture: { ...FRIEND, canvas: made.canvas }, atMs: now });
   }
 
+  heroBuilt() {
+    return heroLayer.actors?.get(SLOT)?.place?.visible === true;
+  }
+
+  // The first draw of a hero whose shader is new to the phone stops the picture for up to a second (HeroLayer). The
+  // opening keeps its lights off until that is over, so the stop falls into the dark, and it goes on where it was after any
+  // stop. A hero that takes longer than BRAND.waitMs lands later, on a lit roof.
+  pace(now, brand) {
+    if (brand.snapped) return;
+    let stood = Math.max(0, now - (this.pacedMs ?? now) - MOTION.pressMs);
+    this.pacedMs = now;
+    const over = brand.elapsed(now) - stood - BRAND.lightsAtMs;
+    if (over > 0 && this.landAtMs === null && heroLayer.isAvailable() && !this.heroBuilt()) {
+      this.darkMs ??= now;
+      if (now - this.darkMs < BRAND.waitMs) stood += over;
+    }
+    brand.hold(stood);
+    if (this.landAtMs !== null) this.landAtMs += stood;
+  }
+
   // Cold start: the hero drops on its roof when its cue has come and its rig is built, and the eyes in the dark
   // have shut: from then on it has only its own. A tap puts it there at once.
   // fade: the opacity of its canvas; drop: design px over the roof; down: true in the frame it lands.
@@ -597,8 +624,7 @@ export class MenuScene extends ScreenBase {
       return { fade: 1, drop: 0, down: false };
     }
     if (this.landAtMs == null) {
-      const built = heroLayer.actors?.get(SLOT)?.place?.visible === true;
-      if (!built || !brand.began("shut", now)) return { fade: 0, drop: 0, down: false };
+      if (!this.heroBuilt() || !brand.began("shut", now)) return { fade: 0, drop: 0, down: false };
       this.landAtMs = brand.snapped ? now : now + MOTION.tapInMs;
     }
     if (brand.snapped) this.landAtMs = Math.min(this.landAtMs, now);
@@ -673,7 +699,7 @@ export class MenuScene extends ScreenBase {
   // sheet is back in the next frame: only when it takes longer the still comes up.
   drawWaiting(ctx, now, brand) {
     if (this.heroGone) return;
-    if (heroLayer.actors?.get(SLOT)?.place?.visible === true && this.landAtMs === null && !brand) return;
+    if (this.heroBuilt() && this.landAtMs === null && !brand) return;
     const back = this.heroBackAtMs;
     const late = brand && back === null ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - (back ?? this.firstMs) - MOTION.pressMs) / MOTION.dropMs);
     const gone = this.landAtMs === null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);

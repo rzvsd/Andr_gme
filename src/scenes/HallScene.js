@@ -92,7 +92,7 @@ registerPlace("hall", paintHall, 1);
 registerRehearsal("hall", 1.5);
 registerWarm((view) => hallHeroes().map((id, i) => ({
   key: `hall:still:${id}`,
-  rank: 2 + i / 100,
+  rank: id === loadProgress().equipped.hero ? 0.6 : 2 + i / 100, // the hero in use has its shader already
   work() {
     const progress = loadProgress();
     const made = menuStills.made;

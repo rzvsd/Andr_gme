@@ -73,8 +73,8 @@ export const TOY_BOX = Object.freeze({ w: 0.8, h: 0.8, floor: 0.1 }); // the sam
 const toNumber = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 
 // The rig and the motion of a hero in its world.
-function buildActor(def, options) {
-  const rig = buildDot(def.member);
+function buildActor(def, { size, light, ...options } = {}) {
+  const rig = buildDot(def.member, { size, light });
   const motion = createDotMotion(def.member, { menu: true, ...options });
   rig.setWorld(def.world);
   motion.setWorld(def.world);
@@ -91,6 +91,24 @@ function applyPose(rig, motion, alpha, rim, dim) {
 // The meshes a still needs. False starts to load them: a still waits, it never shows the stand-in.
 const meshesReady = (def) => [def.id, ...(def.world.things.length ? ["things"] : [])].map((id) => readyMesh(id, "big") ?? (loadMesh(id, "big"), null)).every(Boolean);
 
+// The view of a still: `box` fills w x h px, with the feet at the foot of it.
+function stillCamera(box, w, h) {
+  const unitPx = Math.min(w / box.w, h / box.h);
+  const half = w / unitPx / 2;
+  const camera = new THREE.OrthographicCamera(-half, half, h / unitPx - box.floor, -box.floor, 0.1, 50);
+  camera.position.z = 10;
+  return { camera, unitPx };
+}
+
+// A hero in the small size, which shares its shaders with the big one and loads the shapes a match needs, with all that
+// a hero can show: a weapon in its hand and a toy on its head.
+function sampleOf(def) {
+  const { rig, motion } = buildActor({ ...def, world: addThing(EMPTY_WORLD, "tree") }, { size: "small", light: "match" });
+  motion.step(createRigState(), TICK);
+  applyPose(rig, motion, 1, null, 1);
+  return rig;
+}
+
 // Starts the trim moment toward `on` from the look the rig shows now. `motion.trim(on)` alone starts from `!on` when no
 // trim runs: a trim toward the look the rig already shows (two taps in one frame) would show the other look for 15 ticks.
 // A trim toward `!on` then `on` in one call aims the same trim back before its swap, so it starts and ends on `on`.
@@ -100,6 +118,8 @@ function trimFromRig({ rig, motion }, on) {
 }
 
 const REBUILD_MS = 2000;
+const WARM_PX = 4; // the size of the first draw of a shader
+const WARM_MAX_MS = 3000; // a driver or a network that never answers holds the hero back no longer
 
 export class HeroLayer {
   constructor() {
@@ -116,7 +136,9 @@ export class HeroLayer {
     this.camera = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, 50);
     this.camera.position.set(0, 0, 10);
     this.actors = new Map();
-    this.kept = new Map(); // key -> { ready, done }: the shaders built so far
+    this.kept = new Map(); // key -> { ready, warm, root, done }: the shaders built so far
+    this.warming = null; // { kept, atMs, fence }: the shader in its first draw
+    this.smudged = false; // the canvas holds something else than the live picture
     this.leaving = []; // rigs to free after the next draw: until then the new rig can take over their shaders
     this.built = 0;
     this.clock = 0; // seconds since the last tick
@@ -203,31 +225,88 @@ export class HeroLayer {
   }
 
   // A shader takes up to a second to build, and a draw that needs it waits. So it is built beside the game loop, and until
-  // it is ready the hero is not drawn. root(): an object that uses it; it is kept, so the shader is built once.
-  // False until then. After a failed build (a lost context) it is asked for again a little later.
-  isBuilt(key, root) {
+  // it is ready the hero is not drawn. sample(): a rig that uses it, { root, loaded }; it is kept, so the shader is built
+  // once. False until then. After a failed build (a lost context) it is asked for again a little later.
+  isBuilt(key, sample) {
     let kept = this.kept.get(key);
     if (!kept) {
       const { renderer } = this;
-      kept = { ready: !renderer?.compileAsync, root: root(), done: null };
+      const { root, loaded } = sample();
+      const now = !renderer?.compileAsync;
+      kept = { ready: now, root, done: null, warm: now };
       this.kept.set(key, kept);
-      if (!kept.ready) kept.done = renderer.compileAsync(kept.root, this.camera, this.scene).then(() => { kept.ready = true; })
-        .catch(() => { setTimeout(() => this.kept.delete(key), REBUILD_MS); });
+      if (!now) {
+        const shapes = Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, WARM_MAX_MS))]); // offline it goes on without them
+        kept.done = Promise.all([renderer.compileAsync(root, this.camera, this.scene), shapes]).then(() => { kept.ready = true; })
+          .catch(() => { setTimeout(() => this.kept.delete(key), REBUILD_MS); });
+      }
     }
     return kept.ready;
   }
 
-  // The small size: the same shader as the big one, and it loads the shapes a match needs.
+  // A shader that is built still costs its first draw: the driver finishes it there, for 0.1 to 1 s, and the picture
+  // stands still. So the first draw is a few pixels that nobody sees, and the hero shows when the graphics chip says
+  // that it is through. True then. One shader at a time. In the call that draws the pixels the live picture is gone:
+  // `smudged`.
+  #isWarm(kept) {
+    const wait = this.#isWarming();
+    if (!kept.warm && !wait) {
+      const { renderer } = this;
+      const gl = renderer.getContext();
+      const { camera } = stillCamera(STILL_BOX, WARM_PX, WARM_PX);
+      this.#aside(kept.root, () => {
+        renderer.setViewport(0, 0, WARM_PX, WARM_PX);
+        renderer.render(this.scene, camera);
+        renderer.setViewport(0, 0, this.size.width, this.size.height);
+      });
+      this.smudged = true;
+      this.warming = { kept, atMs: performance.now(), fence: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) };
+      gl.flush();
+    }
+    return kept.warm;
+  }
+
+  // The graphics chip still works on the first draw of a shader. A still would wait for it, so none is made meanwhile.
+  #isWarming() {
+    if (!this.warming) return false;
+    const { kept, atMs, fence } = this.warming;
+    const gl = this.renderer.getContext();
+    if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - atMs < WARM_MAX_MS) return true;
+    gl.deleteSync(fence);
+    kept.warm = true;
+    this.warming = null;
+    return false;
+  }
+
+  // Runs `draw` with only `root` in the scene.
+  #aside(root, draw) {
+    this.stage.visible = false;
+    this.scene.add(root);
+    try {
+      draw();
+    } finally {
+      root.removeFromParent();
+      this.stage.visible = true;
+    }
+  }
+
   #canDraw(def) {
-    return this.isBuilt(def.id, () => buildDot(def.member, { size: "small", light: "match" }).root);
+    return this.isBuilt(def.id, () => sampleOf(def)) && this.#isWarm(this.kept.get(def.id));
+  }
+
+  // The live picture again, after something else was drawn on its canvas.
+  #restore() {
+    this.renderer.render(this.scene, this.camera);
+    this.smudged = false;
   }
 
   // Gets heroes ready one after the other while a menu is on, so a match starts without a stop.
   async prepare(ids) {
     if (!this.isAvailable()) return;
     for (const id of ids) {
-      this.#canDraw(getHeroDef(id));
-      await this.kept.get(id).done;
+      const def = getHeroDef(id);
+      this.isBuilt(def.id, () => sampleOf(def));
+      await this.kept.get(def.id).done;
     }
   }
 
@@ -280,7 +359,7 @@ export class HeroLayer {
       }
     }
 
-    this.renderer.render(this.scene, this.camera);
+    this.#restore();
     this.#freeLeaving();
     return true;
   }
@@ -341,7 +420,10 @@ export class HeroLayer {
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
   snapshot(def, pose, w, h, { glowUp = false, rim = null } = {}) {
     if (!this.isAvailable() || this.renderer.getContext().isContextLost()) return null; // a lost context draws nothing
-    if (![meshesReady(def), this.#canDraw(def)].every(Boolean)) return null; // asks for both at once
+    if (![meshesReady(def), this.#canDraw(def), !this.#isWarming()].every(Boolean)) { // asks for all at once
+      if (this.smudged) this.#restore();
+      return null;
+    }
     const { rig, motion } = buildActor(def);
     rig.setGlowUp(glowUp);
     rig.setArm(null);
@@ -362,8 +444,10 @@ export class HeroLayer {
   // A still of one toy without a planet. Null as above.
   toy(id, w, h) {
     const def = getHeroDef("dot");
-    if (!this.isAvailable() || !readyMesh("things", "big") || !this.#canDraw(def) || this.renderer.getContext().isContextLost()) {
+    if (!this.isAvailable() || this.renderer.getContext().isContextLost()) return null;
+    if (![readyMesh("things", "big"), this.#canDraw(def), !this.#isWarming()].every(Boolean)) {
       loadMesh("things", "big");
+      if (this.smudged) this.#restore();
       return null;
     }
     const { rig, motion } = buildActor({ ...def, world: addThing(EMPTY_WORLD, id) });
@@ -378,10 +462,7 @@ export class HeroLayer {
     const { renderer, canvas, size } = this;
     const fine = 2 * width <= canvas.width && 2 * height <= canvas.height ? 2 : 1;
     const [w, h] = [width * fine, height * fine];
-    const unitPx = Math.min(w / box.w, h / box.h);
-    const half = w / unitPx / 2;
-    const camera = new THREE.OrthographicCamera(-half, half, h / unitPx - box.floor, -box.floor, 0.1, 50);
-    camera.position.z = 10;
+    const { camera, unitPx } = stillCamera(box, w, h);
     rig.setRimPx(RULES.rimPx * fine * Math.max(1, size.dpr), unitPx);
 
     const preset = this.lightPreset;
@@ -389,22 +470,20 @@ export class HeroLayer {
     if (grow) renderer.setDrawingBufferSize(Math.max(canvas.width, w), Math.max(canvas.height, h), 1);
     const ratio = renderer.getPixelRatio();
     const copy = new OffscreenCanvas(width, height);
-    this.stage.visible = false;
-    this.scene.add(rig.root);
     this.setLightPreset("menu");
     try {
-      renderer.setViewport(0, 0, w / ratio, h / ratio); // bottom left corner
-      renderer.render(this.scene, camera);
-      copy.getContext("2d").drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, width, height);
+      this.#aside(rig.root, () => {
+        renderer.setViewport(0, 0, w / ratio, h / ratio); // bottom left corner
+        renderer.render(this.scene, camera);
+        copy.getContext("2d").drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, width, height);
+      });
     } finally {
-      rig.root.removeFromParent();
       this.#freeLeaving();
       this.leaving.push(rig); // freed after the next draw, so a row of stills builds its shaders once
-      this.stage.visible = true;
       this.setLightPreset(preset);
       if (grow) renderer.setDrawingBufferSize(size.width, size.height, size.dpr);
       else renderer.setViewport(0, 0, size.width, size.height);
-      renderer.render(this.scene, this.camera);
+      this.#restore();
     }
     return copy.transferToImageBitmap();
   }

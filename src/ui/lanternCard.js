@@ -199,7 +199,7 @@ function snapshot(look, prop, lit, w, h, glowUp) {
   const def = getHeroDef(look);
   const pose = lit ? "win" : "unlit";
   if (!prop || !heroLayer.isAvailable()) return heroLayer.snapshot(def, pose, w, h, { glowUp, rim: COLORS.text });
-  if (!heroLayer.isBuilt("prop", () => buildProp(prop, true, 1).root)) return null;
+  if (!heroLayer.isBuilt("prop", () => buildProp(prop, true, 1))) return null;
   // The hero layer draws its whole scene, so a prop that stands in it for this call is in the picture too. It stands
   // above the top edge of the live view (y is up from 0), so the live picture does not show it.
   const rig = buildProp(prop, lit, (RULES.rimPx * Math.max(1, heroLayer.size.dpr) * STILL_UNITS.h) / h);

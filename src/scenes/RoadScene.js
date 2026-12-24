@@ -137,7 +137,7 @@ registerWarm((view) => {
   const gifts = roadStops(p).filter((s) => s.kind !== "map");
   return [
     ...tilesAhead(view.dpr, view.scale, cameraFor(x), x).map((t, i) => ({ key: t.key, rank: 6.1 + i / 100, build: t.build })),
-    still("road:hero", 2.5, () => heroOnRoad(p, px, menuStills, { ctx: NO_CTX, x: 0, y: 0 })), // cheap, and seen first
+    still("road:hero", 0.5, () => heroOnRoad(p, px, menuStills, { ctx: NO_CTX, x: 0, y: 0 })), // before all: the lobby has its shader already
     still("road:rival", 2.6, () => rivalStill(menuStills, dailyFor(dayKey()).botHero, px)),
     ...gifts.map((s, i) => still(`road:${s.key}`, 6.5 + far(s) + i / 100, () => drawGift(NO_CTX, { stills: menuStills, progress: p, kind: s.kind, id: s.id, r: s.look === "next" ? BUBBLE.next : BUBBLE.r, px }))),
   ];

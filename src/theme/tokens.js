@@ -211,6 +211,7 @@ export const BRAND = Object.freeze({
   bubbleAtMs: 740,
   playAtMs: 780,
   nameAtMs: 790, // the name stands where the large wordmark was: when that is gone
+  waitMs: 1600, // not a part: the longest wait in the dark, before the lights, for a hero whose shader is new to this phone
 });
 
 // Easing curves for t in 0..1 (clamped).

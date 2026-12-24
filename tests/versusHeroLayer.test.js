@@ -264,6 +264,62 @@ describe("hero layer", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  // The first draw of a new shader stops the picture, so it is a few pixels nobody sees and the hero waits until it is over.
+  it("shows a hero only after its shader was built and drawn once, unseen, and the graphics chip is through with it", async () => {
+    stubCanvas();
+    const { layer, seen, frame } = stubLayer();
+    const sync = { signal: false, made: 0, deleted: 0 };
+    let compiled;
+    layer.renderer.compileAsync = () => new Promise((resolve) => { compiled = resolve; });
+    layer.renderer.getContext = () => ({
+      isContextLost: () => false, flush() {}, SIGNALED: 1,
+      fenceSync: () => { sync.made += 1; return {}; }, deleteSync: () => { sync.deleted += 1; }, getSyncParameter: () => (sync.signal ? 1 : 0),
+    });
+    const shown = () => { seen.length = 0; frame([at("a", "zip")]); return { hero: layer.actors.get("a").place.visible, draws: seen.map((d) => [d.rigs.map((r) => r.name).join(), d.viewport.at(-1)]) }; };
+    try {
+      expect(shown()).toEqual({ hero: false, draws: [["", 400]] }); // the shader is being built
+      compiled();
+      await layer.kept.get("zip").done;
+      expect(shown()).toEqual({ hero: false, draws: [["zip", 4], ["", 400]] }); // its first draw: 4 px, then the live picture again
+      const sample = layer.kept.get("zip").root;
+      const drawn = [];
+      sample.traverse((o) => { if (o.isMesh && o.visible) drawn.push(o.name); });
+      expect(drawn).toEqual(expect.arrayContaining(["zip-paint", "zip-hull", "things-paint", "arms-paint"])); // all that a hero can wear
+      expect(shown()).toEqual({ hero: false, draws: [["", 400]] }); // the chip still works on it
+      sync.signal = true;
+      expect(shown()).toEqual({ hero: true, draws: [["zip", 400]] });
+      expect(sync).toMatchObject({ made: 1, deleted: 1 });
+
+      // A still asks for a hero that was never drawn: it waits, and the live picture is there again.
+      sync.signal = false;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      compiled();
+      await layer.kept.get("nap").done;
+      seen.length = 0;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      expect(seen.map((d) => d.rigs.map((r) => r.name).join())).toEqual(["nap", "zip"]);
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      expect(layer.snapshot(getHeroDef("zip"), "idle", 100, 120)).toBeNull(); // also not of a hero that is ready: it would wait for the chip
+      sync.signal = true;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toEqual({ width: 100, height: 120 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not wait for ever for a chip that never answers", async () => {
+    const { layer, frame } = stubLayer();
+    layer.renderer.compileAsync = async () => {};
+    layer.renderer.getContext = () => ({ isContextLost: () => false, flush() {}, SIGNALED: 1, fenceSync: () => ({}), deleteSync() {}, getSyncParameter: () => 0 });
+    frame([at("a", "zip")]);
+    await layer.kept.get("zip").done;
+    frame([at("a", "zip")]);
+    expect(layer.actors.get("a").place.visible).toBe(false);
+    layer.warming.atMs -= 3001;
+    frame([at("a", "zip")]);
+    expect(layer.actors.get("a").place.visible).toBe(true);
+  });
 });
 
 // The rigs of the Dot family (src/hero/dots). Geometry builds in Node; no WebGL.

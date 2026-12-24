@@ -306,12 +306,60 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect(s.brand.elapsed(t)).toBe(0);
     t += BRAND.blinkAtMs;
     expect(frame(s).texts).toEqual(["BLIND DUEL"]); // the dark, the wordmark, no control drawn
-    t += MOTION.brandMs + MOTION.shineMs + MOTION.dropMs;
+    run(s, MOTION.brandMs + MOTION.shineMs + MOTION.dropMs);
     expect(frame(s).texts).toEqual(expect.arrayContaining(REST));
     expect(s.brand).toBeNull();
     s.onExit();
     s.onEnter(game, {});
     expect(s.brand).toBeNull(); // a second Home of the same start
+  });
+
+  // The first draw of a hero whose shader is new stops the picture (HeroLayer): that falls into the dark.
+  it("keeps the lights off until the hero can be drawn, and then plays every part of the opening", () => {
+    cold();
+    fakeLayer();
+    const built = vi.spyOn(MenuScene.prototype, "heroBuilt").mockReturnValue(false);
+    const { s } = openScreen(new MenuScene(), { state: DONE });
+    run(s, 900);
+    expect(s.brand.at("lights", t)).toBe(0);
+    expect(frame(s).texts).toEqual(["BLIND DUEL"]);
+    expect(heroLayer.prepare).not.toHaveBeenCalled(); // the shaders of the others wait for the end
+    built.mockReturnValue(true);
+    const seen = [];
+    run(s, MOTION.lightsMs, 60, () => seen.push(s.brand.at("lights", t)));
+    expect(seen[1]).toBeLessThan(0.5); // no jump
+    expect(seen.at(-1)).toBeGreaterThan(0.9);
+    run(s, MOTION.brandMs + MOTION.shineMs);
+    expect([s.brand, s.landed]).toEqual([null, true]);
+    expect(heroLayer.prepare).toHaveBeenCalledTimes(1);
+    built.mockRestore();
+  });
+
+  it("goes on without a hero that takes longer than BRAND.waitMs: it lands later, on a lit roof", () => {
+    cold();
+    fakeLayer();
+    const built = vi.spyOn(MenuScene.prototype, "heroBuilt").mockReturnValue(false);
+    const { s } = openScreen(new MenuScene(), { state: DONE });
+    run(s, BRAND.lightsAtMs + BRAND.waitMs + MOTION.brandMs + MOTION.shineMs);
+    expect(frame(s).texts).toEqual(expect.arrayContaining(REST));
+    expect(s.landed).toBe(false);
+    built.mockReturnValue(true);
+    run(s, MOTION.tapInMs + MOTION.dropMs + 50);
+    expect([s.brand, s.landed]).toEqual([null, true]);
+    built.mockRestore();
+  });
+
+  it("goes on after a stop of the picture where it was", () => {
+    cold();
+    fakeLayer();
+    const { s } = openScreen(new MenuScene(), { state: DONE });
+    run(s, BRAND.heroAtMs + 40);
+    const before = s.brand.elapsed(t);
+    const landIn = s.landAtMs - t;
+    t += 900;
+    frame(s);
+    expect(s.brand.elapsed(t) - before).toBeCloseTo(MOTION.pressMs, 3);
+    expect(s.landAtMs - t).toBeCloseTo(landIn - MOTION.pressMs, 3);
   });
 
   it("ends the brand moment on any tap, and the tap counts", () => {
