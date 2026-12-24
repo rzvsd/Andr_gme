@@ -1,6 +1,6 @@
-import { COINS, dayKey, isUnlocked, levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
+import { COINS, dayKey, levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
+import { giftsOfLevel } from "../config/levelGifts.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, rivalCreatures } from "../config/levels.js";
-import { ROSTER } from "../hero/roster.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
@@ -8,7 +8,7 @@ import { lookOf } from "./versus/versusHeroLayer.js";
 import { ScreenBase, glass, inRect, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
-import { itemName } from "../ui/itemNames.js";
+import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
@@ -36,9 +36,9 @@ const RIG = 47; // of the hero on the map and of the rivals on the ticket
 const KEPT = 3; // painted islands
 const PX_MAX = 2;
 const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
-const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a hero, from its stop
-// A hero that a level opens stands next to its stop.
-const GIFTS = new Map(ROSTER.filter((c) => c.earn.kind === "level").map((c) => [c.earn.value, c.id]));
+const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
+const GIFT = Object.freeze({ r: 17, pair: 15, gap: 6, next: 94 }); // the gifts on the ticket: their pictures (of two), and from the first to the second
+const LINE = Object.freeze({ y: 227, pitch: 16 }); // the lines under the plan
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -54,8 +54,8 @@ export function buildLevelsLayout() {
     now: rect(476, GRID.bottom - HIT.touch, 128, HIT.touch), // back to the next level, while another island is in view
     sea: rect(0, 82, 604, DESIGN_BOX.height - 82), // where a drag sails
     ticket,
-    plan: rect(x, 146, 112, 78),
-    rivals: { x: x + 168, pair: x + 170, feetY: 222, gap: 34 },
+    plan: rect(x, 146, 112, 68),
+    rivals: { x: x + 168, pair: x + 170, feetY: 212, gap: 34 },
     text: { x, width },
     play: rect(x, GRID.bottom - 12 - HIT.primary, width, HIT.primary),
   };
@@ -67,10 +67,10 @@ export function nodeAt(n, at) {
   return { x: stop.x + (chapterOf(n) - at) * STEP, y: stop.y, r: NODE_R };
 }
 
-// The middle of the round window of the hero that level n opens.
-function windowAt(n, at) {
+// The middle of the round window of gift i of level n. A champion can give two: they stand on both sides of its castle.
+function windowAt(n, at, i = 0) {
   const { x, y } = nodeAt(n, at);
-  return n % CHAPTER ? { x, y: y - WINDOW.up } : { x: x + WINDOW.champion.x, y: y - WINDOW.champion.up };
+  return n % CHAPTER ? { x, y: y - WINDOW.up } : { x: x + (i ? -1 : 1) * WINDOW.champion.x, y: y - WINDOW.champion.up };
 }
 const CASTLE_BOX = Object.freeze(rect(CASTLE.x - 62, CASTLE.top + 22, 124, CASTLE.y - CASTLE.top - 34));
 const PAGE = Object.freeze(rect(0, GRID.bandBottom, DESIGN_BOX.width, DESIGN_BOX.height - GRID.bandBottom)); // under the bar
@@ -211,16 +211,11 @@ export class LevelsScene extends ScreenBase {
 
   sights() {
     const first = this.goal * CHAPTER + 1;
-    const windows = STOPS.map((_, i) => first + i).filter((n) => this.isGift(n)).map((n) => {
-      const { x, y } = windowAt(n, this.goal);
+    const windows = STOPS.map((_, i) => first + i).flatMap((n) => giftsOfLevel(this.progress, n).map((_g, i) => {
+      const { x, y } = windowAt(n, this.goal, i);
       return { n, rect: rect(x - HIT.min / 2, y - HIT.min / 2, HIT.min, HIT.min) };
-    });
+    }));
     return [...windows, { n: first + CHAPTER - 1, rect: CASTLE_BOX }].filter((s) => s.n <= this.last);
-  }
-
-  // Level n opens a hero that is not open yet.
-  isGift(n) {
-    return GIFTS.has(n) && !isUnlocked(this.progress, "hero", GIFTS.get(n));
   }
 
   // ---------- sailing ----------
@@ -387,7 +382,7 @@ export class LevelsScene extends ScreenBase {
     // The way is lit as far as the player came
     const levels = STOPS.map((_, i) => first + i).filter((n) => n <= this.last);
     for (const n of levels) this.drawNode(ctx, n, ms);
-    for (const n of levels) if (this.isGift(n)) this.drawGift(ctx, n, ms);
+    for (const n of levels) giftsOfLevel(this.progress, n).forEach((gift, i) => this.drawGift(ctx, n, gift, i, ms));
     if (first > next) { // nobody has been here yet: clouds hang over it
       for (const [x, y, s] of [[120, 210, 1.1], [500, 190, 1.2], [330, 280, 0.9]]) drawCloud(ctx, x + dx + Math.sin(ms / 5000 + x) * 10, y, s, 0.55);
     }
@@ -409,11 +404,10 @@ export class LevelsScene extends ScreenBase {
     flames(ctx, x, y + r + 7, levelResult(this.progress, n), CARD_COLORS.edge, COLORS.dim, 4);
   }
 
-  // The hero that a level opens, in a round window over its stop.
-  drawGift(ctx, n, ms) {
-    const id = GIFTS.get(n);
+  // A gift of a level, in a round window over its stop.
+  drawGift(ctx, n, gift, i, ms) {
     const { r } = WINDOW;
-    const { x, y: rest } = windowAt(n, this.at);
+    const { x, y: rest } = windowAt(n, this.at, i);
     const y = rest + Math.sin(ms / 500 + n) * 2;
     ctx.beginPath();
     ctx.moveTo(x - 6, y + r - 3);
@@ -421,13 +415,21 @@ export class LevelsScene extends ScreenBase {
     ctx.lineTo(x + 6, y + r - 3);
     ctx.fillStyle = COLORS.impact;
     ctx.fill();
+    this.drawRound(ctx, gift, x, y, r);
+  }
+
+  // The picture of a gift in a round window: a hero, or the hero in use with that design. One still serves every size.
+  drawRound(ctx, { kind, id }, x, y, r) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = POD_COLORS[id];
+    ctx.fillStyle = kind === "hero" ? POD_COLORS[id] : COLORS.glass;
     ctx.fill();
     ctx.clip();
-    drawItem(ctx, { stills: this.stills, progress: this.progress, kind: "hero", id, x, bottom: y + r * 0.95, height: r * 2.7, px: this.px });
+    ctx.translate(x, y);
+    ctx.scale(r / WINDOW.r, r / WINDOW.r);
+    const [bottom, height] = kind === "hero" ? [0.95, 2.7] : [1.5, 4.2]; // a design is seen on the planet, not on what stands on it
+    drawItem(ctx, { stills: this.stills, progress: this.progress, kind, id, x: 0, bottom: WINDOW.r * bottom, height: WINDOW.r * height, px: this.px });
     ctx.restore();
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -453,16 +455,21 @@ export class LevelsScene extends ScreenBase {
     // What is new, in one or two lines, and then the rest of the setup
     const lines = this.wrap(ctx, levelNews(level), width).map((text) => [text, COLORS.text]);
     lines.push(...this.wrap(ctx, levelSetup(level), width).map((text) => [text, CARD_COLORS.frame]));
-    lines.slice(0, 3).forEach(([text, color], i) => this.kitLabel(ctx, text, x, 238 + i * 16, { ...o, color }));
+    lines.slice(0, 3).forEach(([text, color], i) => this.kitLabel(ctx, text, x, LINE.y + i * LINE.pitch, { ...o, color }));
 
-    const y = 293;
-    const gift = GIFTS.get(level.n);
+    // What a win gives: the coins, and the gifts with their pictures; on a beaten level how its flames are lit.
+    const under = LINE.y + (lines.length - 0.5) * LINE.pitch;
+    const y = (under + box.play.y) / 2;
+    const gifts = giftsOfLevel(p, level.n);
     const best = COINS.level + COINS.flame * 3 + (level.n % CHAPTER ? 0 : COINS.champion);
-    if (gift && !isUnlocked(p, "hero", gift)) {
-      this.kitLine(ctx, [{ text: "OPENS" }, { text: itemName("hero", gift), color: COLORS.accent }], x, y, o);
-      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, y, { ...o, align: "right" });
+    if (gifts.length) {
+      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, 131, { ...o, align: "right" });
+      this.drawGifts(ctx, gifts, x, under, y, o);
     } else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
-    else this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: won ? `+${COINS.flame} PER NEW FLAME` : `UP TO +${best}` }], x, y, o);
+    else if (won) {
+      this.kitLabel(ctx, "WIN 3\u20130: ALL 3 FLAMES", x, y - 8, { ...o, color: CARD_COLORS.edge });
+      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${COINS.flame} PER NEW FLAME` }], x, y + 9, o);
+    } else this.kitLine(ctx, [{ glyph: "coin", r: 10 }, { text: `UP TO +${best}`, size: TYPE.t1, role: "display" }], x, y, o);
 
     if (this.open) this.primary(ctx, this.byId.get("play"), "PLAY");
     else {
@@ -470,9 +477,25 @@ export class LevelsScene extends ScreenBase {
         panel(ctx, r, { fill: COLORS.surface2, stroke: st.lockFlash ? COLORS.text : COLORS.line, radius: RADII.control });
         const cx = r.x + r.width / 2;
         this.kitLine(ctx, [{ glyph: "lock" }, { text: "LOCKED", size: TYPE.t1 }], cx, r.y + 23, { align: "center", color: COLORS.text, owner: r });
-        this.kitLabel(ctx, `BEAT LEVEL ${this.next} FIRST`, cx, r.y + 45, { align: "center", color: COLORS.muted, owner: r });
+        this.kitLabel(ctx, `BEAT LEVEL ${this.next} FIRST`, cx, r.y + 45, { align: "center", color: COLORS.mutedOn, owner: r });
       });
     }
+  }
+
+  // The gifts of a level: the picture, its kind and its name. Two stand side by side under their own line.
+  drawGifts(ctx, gifts, x, under, middle, o) {
+    const two = gifts.length > 1;
+    const r = two ? GIFT.pair : GIFT.r;
+    const y = two ? under + 36 : middle;
+    const quiet = { ...o, color: COLORS.mutedOn };
+    if (two) this.kitLabel(ctx, "A WIN GIVES", x, under + 10, quiet);
+    gifts.forEach((gift, i) => {
+      const cx = x + r + i * GIFT.next;
+      this.drawRound(ctx, gift, cx, y, r);
+      const at = cx + r + GIFT.gap;
+      this.kitLabel(ctx, `${two ? "" : "GIVES A "}${KIND_NAMES[gift.kind]}`, at, y - 8, quiet);
+      this.kitLabel(ctx, itemName(gift.kind, gift.id), at, y + 8, { ...o, color: COLORS.accent });
+    });
   }
 
   // Words that are too long for the ticket break at a dot between two of them.

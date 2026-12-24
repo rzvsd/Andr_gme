@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScene.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
-import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
+import { createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
+import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/levelGifts.js";
 import { CHAPTER } from "../src/config/levels.js";
 import { CASTLE, ISLAND, STOPS } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";
@@ -133,6 +134,9 @@ describe("level ladder screen", () => {
     touch(ten.x + 66, ten.y - 78); // NAP over the castle
     expect(s.picked).toBe(10);
     s.pick(5);
+    touch(ten.x - 66, ten.y - 78); // STRIPES on its other side
+    expect(s.picked).toBe(10);
+    s.pick(5);
     touch(CASTLE.x, CASTLE.top + 60);
     expect(s.picked).toBe(10);
     s.pick(5);
@@ -218,9 +222,44 @@ describe("level ladder screen", () => {
     s.onKeyDown({ code: "Enter" });
     expect([went, clicks]).toEqual([[], [{ source: "play", sound: "pod_locked" }]]);
     s.pick(1);
-    const line = texts().find((t) => t.includes("FLAME"));
-    expect(line).toBe("+10 PER NEW FLAME");
-    expect(line.length).toBeLessThanOrEqual(18); // 210 px of the ticket at 800 x 360 (scripts/film/audit.cjs measures it)
+    const lines = texts().filter((t) => t.includes("FLAME"));
+    expect(lines).toEqual(["WIN 3\u20130: ALL 3 FLAMES", "+10 PER NEW FLAME"]);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(21); // 202 px of the ticket at 800 x 360 (scripts/film/audit.cjs measures it)
+  });
+
+  it("says how flames are lit only on a beaten level that misses some, and it is true", () => {
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "132", tutorialDone: true } });
+    const flames = (n) => { s.pick(n); return texts().filter((t) => t.includes("FLAME")).length; };
+    expect([1, 2, 3, 4, 5].map(flames)).toEqual([2, 1, 2, 0, 0]);
+    s.pick(2);
+    expect(texts()).toContain("ALL FLAMES BURN");
+    const play = (botScore) => recordMatch({ ...createProgress(), levels: "132" }, { won: true, playerScore: 3, botScore, rounds: [], level: { n: 1, rank: 0 }, map: "tower" }).state.levels[0];
+    expect([0, 1, 2].map(play)).toEqual(["3", "2", "1"]);
+  });
+
+  it("names every gift of a level with its kind on the ticket, until it is won", () => {
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(9), tutorialDone: true } });
+    const said = (n) => { s.pick(n); return texts(); };
+    expect(said(10)).toEqual(expect.arrayContaining(["A WIN GIVES", "HERO", "NAP", "DESIGN", "STRIPES", "+120"]));
+    expect(said(15)).toEqual(expect.arrayContaining(["GIVES A HERO", "NOVA", "+60"]));
+    expect(said(50)).toEqual(expect.arrayContaining(["GIVES A DESIGN", "ZIGZAG", "+120"]));
+    for (const n of [3, 11, 40]) expect(said(n).join()).not.toMatch(/GIVES/); // won, or it gives coins only
+    expect(said(11)).toContain("UP TO +60");
+  });
+
+  it("the gifts of the levels are those a win really gives", () => {
+    let state = createProgress();
+    for (let n = 1; n <= 101; n += 1) {
+      const promised = giftsOfLevel(state, n).map((g) => `${g.kind}:${g.id}`);
+      expect(nextLevelGift(state)?.level ?? Infinity).toBeGreaterThanOrEqual(n);
+      const { state: after, summary } = recordMatch(state, { won: true, playerScore: 3, botScore: 0, rounds: [true, true, true], botHero: "clunk", level: { n, rank: 0 }, map: "tower" });
+      expect(summary.unlocked.filter((g) => ["hero", "design"].includes(g.kind)).map((g) => `${g.kind}:${g.id}`).sort(), `level ${n}`).toEqual(promised.sort());
+      state = after;
+    }
+    expect(nextLevelGift(state)).toBeNull();
+    expect(LEVEL_GIFTS).toHaveLength(12);
+    const early = normalizeProgress({ ...createProgress(), unlocked: ["hero:gulp"], levels: "3" }); // an older save holds a hero before its level
+    expect(giftsOfLevel(early, 30)).toEqual([{ level: 30, kind: "design", id: 3 }]);
   });
 
   it("with REDUCE FLASHING fades to another island and never shows one on its way", () => {
@@ -290,18 +329,21 @@ describe("level ladder screen", () => {
     expect(s.walks).toBe(false);
   });
 
-  it("puts the hero that a level opens next to its stop, until it is open", () => {
+  it("puts what a level gives next to its stop, until it is won: a hero, and the design of a champion", () => {
     const shown = (state) => {
       const { s, texts } = openScreen(new LevelsScene(), { state });
       const gifts = [];
-      s.drawGift = (_c, n) => gifts.push(n);
+      s.drawGift = (_c, n, gift, i) => gifts.push(`${n} ${gift.kind} ${i}`);
       const words = texts();
       expect(words.join()).not.toMatch(/undefined|NaN/);
       return gifts;
     };
-    expect(shown({})).toEqual([3, 6, 10]);
-    expect(shown({ levels: "3333" })).toEqual([6, 10]);
-    expect(shown({ levels: "3".repeat(10) })).toEqual([15, 20]);
+    const castle = (n) => [`${n} hero 0`, `${n} design 1`];
+    expect(shown({})).toEqual(["3 hero 0", "6 hero 0", ...castle(10)]);
+    expect(shown({ levels: "3333" })).toEqual(["6 hero 0", ...castle(10)]);
+    expect(shown({ levels: "3".repeat(10) })).toEqual(["15 hero 0", ...castle(20)]);
+    expect(shown({ levels: "3".repeat(40) })).toEqual(["50 design 0"]);
+    expect(shown({ levels: "3".repeat(30) })).toEqual([]);
   });
 });
 

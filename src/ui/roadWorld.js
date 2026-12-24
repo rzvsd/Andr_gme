@@ -9,6 +9,7 @@ import { ROAD, roadProgress } from "../config/progress.js";
 import { COLORS, DESIGN_BOX, LOBBY, ROAD_LOOK as L } from "../theme/tokens.js";
 import { put, sprite } from "./lobbyParts.js";
 import { placeCache } from "./placeCache.js";
+import { kindGlyph } from "./levelGlyphs.js";
 import { checkGlyph, star } from "./uiKit.js";
 
 const TAU = Math.PI * 2;
@@ -47,7 +48,7 @@ export const cameraFor = (x) => Math.min(CAMERA_MAX, Math.max(0, x - DESIGN_BOX.
 
 // A gift over its pad: the glass, the tag under the road, and the rect a finger may hit.
 export const BUBBLE = Object.freeze({ r: 31, up: 73, next: 37, nextUp: 79, ring: 4 });
-export const TAG = Object.freeze({ y: 15, h: 37, w: 84, first: 11, second: 27 });
+export const TAG = Object.freeze({ y: 18, h: 37, w: 84, first: 11, second: 27 });
 export const bubbleAt = (stop, next) => ({ x: stop.x, y: stop.y - (next ? BUBBLE.nextUp : BUBBLE.up), r: next ? BUBBLE.next : BUBBLE.r });
 export function stopRect(stop, next) {
   const b = bubbleAt(stop, next);
@@ -504,7 +505,7 @@ export function dailyWindow(cache, px, w, h, key, picture, pictureW, shift, shut
       c.drawImage(image, shift, 0, pictureW, h);
       c.globalAlpha = 1;
     }
-    const side = c.createLinearGradient(0, 0, w * 0.62, 0); // the words stand on the left
+    const side = c.createLinearGradient(0, 0, w * 0.8, 0); // the words stand on the left
     c.fillStyle = stops(side, [L.cardShade, L.cardShadeOff]);
     c.fillRect(0, 0, w, h);
     c.fillStyle = vertical(c, h * 0.62, h, [L.cardShadeOff, L.cardShade]);
@@ -637,6 +638,20 @@ function goalSign(c, id, color) {
   c.lineCap = "butt";
   c.lineJoin = "miter";
 }
+
+// The signs of the two rules of the Daily: a disc for the number of its tries, and the arrows of an upgrade, crossed out.
+export const RULE_R = 9;
+export const ruleSign = (cache, px, id) => sprite(cache, `rule:${id}`, px, RULE_R * 2, RULE_R * 2, 1, (c) => {
+  oval(c, RULE_R, RULE_R, RULE_R, RULE_R, radial(c, RULE_R * 0.8, RULE_R * 0.5, RULE_R * 1.7, L.glass));
+  if (id !== "noUpgrades") return;
+  kindGlyph(c, "rival", RULE_R, RULE_R, 5.5, COLORS.mutedOn);
+  c.beginPath();
+  c.moveTo(3, RULE_R * 2 - 3);
+  c.lineTo(RULE_R * 2 - 3, 3);
+  c.lineWidth = 2;
+  c.strokeStyle = COLORS.impact;
+  c.stroke();
+});
 
 // The rounds of a played Daily: a light for each, won or lost.
 export const roundLight = (cache, px, won) => sprite(cache, `round:${won}`, px, 18, 18, 5, (c) => {

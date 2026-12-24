@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops, twistWords } from "../src/scenes/RoadScene.js";
 import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
-import { BOT_RANKS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, roadProgress } from "../src/config/progress.js";
+import { BOT_RANKS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
+import { LEVEL_GIFTS } from "../src/config/levelGifts.js";
+import { kitOf } from "../src/config/powers.js";
 import { EventBus } from "../src/core/EventBus.js";
 import { menusEnd, placeCache } from "../src/ui/placeCache.js";
 import { nextThing } from "../src/config/nextThing.js";
-import { itemName } from "../src/ui/itemNames.js";
+import { KIND_NAMES, itemName } from "../src/ui/itemNames.js";
 import { STILL_BOX, getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE } from "../src/theme/tokens.js";
 import { checkTargets, gap, later, menuPoints, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
@@ -61,9 +63,9 @@ describe("the gifts of the road", () => {
     if (next) expect(all.find((s) => s.look === "next").left).toBe(left);
     const { texts } = open(SAVES[name]);
     const said = texts();
-    expect(said.filter((t) => t === "YOURS").length).toBe({ first: 0, mid: 3, rich: 4 }[name]); // those on the screen
-    if (next) expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `${left} TO GO`, `${left} STARS TO GO`, itemName(...next.split(":"))]));
-    else expect(said).toContain("EVERY GIFT OF THE ROAD IS YOURS");
+    expect(said.filter((t) => ["TOY", "COLOUR", "MAP"].includes(t))).toHaveLength({ first: 5, mid: 6, rich: 4 }[name]); // the kind of those on the screen, and of the next one at the foot
+    if (next) expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `${left} TO GO`, `${left} STARS TO GO`, KIND_NAMES[next.split(":")[0]], itemName(...next.split(":"))]));
+    else expect(said).toEqual(expect.arrayContaining(["ROAD", "DONE"]));
   });
 
   it("the numbers of the next gift are those of roadProgress for every count of stars", () => {
@@ -88,7 +90,7 @@ describe("the gifts of the road", () => {
     expect(o.texts()).toEqual(expect.arrayContaining(["44 STARS TO GO", itemName("thing", "rocket")]));
     const every = { ...p, unlocked: gifts(999) }; // it holds them all: the road is done
     expect(roadProgress(every.stars, every).done).toBe(true);
-    expect(["ahead", "level"]).toContain(afterRoad(every, dayKey()).kind);
+    expect(afterRoad(every)).toMatchObject({ level: 3, kind: "hero" });
     for (const save2 of Object.values(SAVES)) expect(roadProgress(save2.stars ?? 0, { ...createProgress(), ...save2 })).toEqual(roadProgress(save2.stars ?? 0));
   });
 
@@ -107,22 +109,27 @@ describe("the gifts of the road", () => {
     expect(standX(27) - s.at).toBeCloseTo(DESIGN_BOX.width / 2);
   });
 
-  it("a done road shows what Home says next: the next hero and its level, or the next level", () => {
-    const today = dayKey();
-    for (const levels of ["2332", "3".repeat(13), "3".repeat(37)]) {
-      const p = { ...createProgress(), ...SAVES.rich, levels, coins: 0, matches: 0 };
-      const thing = afterRoad(p, today);
-      expect(["ahead", "level"]).toContain(thing.kind);
-      const seen = { ...p, seen: [...new Set([...(p.seen ?? []), ...p.unlocked])] };
-      const home = nextThing(seen, today);
-      if (home.kind === thing.kind) expect(home).toEqual(thing);
-      const o = open(p);
-      expect(o.texts()).toEqual(expect.arrayContaining(thing.lines));
-      o.tap("goal");
-      expect(o.went).toEqual([[thing.target.scene, thing.target.payload]]);
-      vi.unstubAllGlobals();
-    }
-    expect(afterRoad({ ...createProgress(), ...SAVES.mid }, today)).toBeNull();
+  it.each([
+    [4, { level: 6, kind: "hero", id: "hoop" }], [13, { level: 15, kind: "hero", id: "nova" }], // the next hero
+    [37, { level: 50, kind: "design", id: 4 }], [70, { level: 100, kind: "design", id: 6 }], // then the next design of a champion
+    [100, { level: 101, kind: "level" }], // and when all are won the next level
+  ])("a done road leads on to the levels: after %i of them", (beaten, ahead) => {
+    const p = normalizeProgress({ ...createProgress(), ...SAVES.rich, levels: "3".repeat(beaten) }); // with the gifts of its levels
+    expect(afterRoad(p)).toEqual(ahead);
+    const o = open(p);
+    const said = o.texts();
+    expect(said.join()).not.toMatch(/A WIN GIVES|undefined/); // stars open nothing any more
+    if (ahead.kind === "level") expect(said).toEqual(expect.arrayContaining(["EVERY GIFT IS YOURS", "NEXT: LEVEL 101"]));
+    else expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `BEAT LEVEL ${ahead.level}`, KIND_NAMES[ahead.kind], itemName(ahead.kind, ahead.id), `AT LEVEL ${ahead.level}`, `LEVEL ${beaten + 1}`]));
+    o.tap("goal"); // to the ticket of the level that gives it
+    expect(o.went).toEqual([["levels", { level: ahead.level }]]);
+  });
+
+  it("a road that still leads on names no level, and a hero of the bubble is the hero of the done road", () => {
+    expect(afterRoad({ ...createProgress(), ...SAVES.mid })).toBeNull();
+    const p = { ...createProgress(), ...SAVES.rich, levels: "3".repeat(13), coins: 0, matches: 0 };
+    const home = nextThing({ ...p, seen: [...p.unlocked, ...LEVEL_GIFTS.map((g) => itemKey(g.kind, g.id))] }, dayKey());
+    expect(home.picture).toEqual({ kind: "hero", id: afterRoad(p).id });
   });
 });
 
@@ -130,10 +137,10 @@ describe("the ticket of a gift", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    ["thing:moon", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "thing", item: "moon" }]],
-    ["thing:mill", "AT 30", "SEE IN WORKSHOP", ["workshop", { tab: "thing", item: "mill" }]],
-    ["palette:mint", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "palette", item: "mint" }]],
-    ["palette:bone", "AT 210", "SEE IN WORKSHOP", ["workshop", { tab: "palette", item: "bone" }]],
+    ["thing:moon", "YOURS", "PUT IT ON", ["workshop", { tab: "thing", item: "moon" }]],
+    ["thing:mill", "AT 30", "TRY IT ON", ["workshop", { tab: "thing", item: "mill" }]],
+    ["palette:mint", "YOURS", "PUT IT ON", ["workshop", { tab: "palette", item: "mint" }]],
+    ["palette:bone", "AT 210", "TRY IT ON", ["workshop", { tab: "palette", item: "bone" }]],
     ["map:spire", "AT 52", "SEE THE MAPS", ["duel", undefined]],
   ])("%s: %s, %s", (key, state, text, went) => {
     const o = open(SAVES.mid);
@@ -141,6 +148,46 @@ describe("the ticket of a gift", () => {
     expect(said).toEqual(expect.arrayContaining([itemName(...key.split(":")), state, text]));
     tapTicket(o, "ticket:go");
     expect(o.went).toEqual([went]);
+  });
+
+  it("PUT IT ON puts the gift on the hero in use, and its ticket says SEE IT then; TRY IT ON changes nothing", () => {
+    const o = open(SAVES.mid);
+    const world = () => worldOf(loadProgress(), "dot");
+    ticketOf(o, "thing:mill");
+    tapTicket(o, "ticket:go");
+    expect(world().things.map((t) => t.id)).toEqual(["house", "tree"]);
+    for (const key of ["thing:moon", "palette:mint"]) {
+      o.s.onEnter(o.game, { from: "menu" });
+      ticketOf(o, key);
+      tapTicket(o, "ticket:go");
+    }
+    expect([world().things.map((t) => t.id), world().colour]).toEqual([["house", "tree", "moon"], "mint"]);
+    const before = world();
+    for (const key of ["thing:moon", "palette:mint"]) {
+      o.s.onEnter(o.game, { from: "menu" });
+      expect(ticketOf(o, key)).toContain("SEE IT");
+      tapTicket(o, "ticket:go");
+    }
+    expect([world(), o.went.at(-1)]).toEqual([before, ["workshop", { tab: "palette", item: "mint" }]]);
+  });
+
+  it("every name stays on its ticket", () => {
+    const { ticket } = buildRoadLayout();
+    for (const g of ROAD) {
+      const o = open(SAVES.rich);
+      const wide = (text, size) => String(text).length * size * 0.88; // as wide as Chakra Petch draws its widest word
+      o.s.measureLabel = (_ctx, text, { size = TYPE.t2 } = {}) => wide(text, size);
+      const label = o.s.kitLabel;
+      const ends = [];
+      o.s.kitLabel = function log(ctx, text, x, y, more = {}) {
+        if (more.kind === "ticket") ends.push(x + wide(text, more.size ?? TYPE.t2));
+        return label.call(this, ctx, text, x, y, more);
+      };
+      ticketOf(o, itemKey(g.kind, g.id));
+      expect(ends.length).toBeGreaterThan(1);
+      for (const end of ends) expect(end, g.id).toBeLessThan(ticket.x + ticket.width);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("a map that is won is played on at once, as a free duel on it", () => {
@@ -181,7 +228,7 @@ describe("the ticket of a gift", () => {
     ticketOf(o, "thing:moon");
     tapTicket(o, "ticket:close");
     later(MOTION.fadeMs + 1);
-    expect(o.texts()).not.toContain("SEE IN WORKSHOP");
+    expect(o.texts()).not.toContain("PUT IT ON");
     ticketOf(o, "thing:moon");
     expect(o.s.onBack()).toBe(true);
     later(MOTION.fadeMs + 1);
@@ -243,16 +290,11 @@ describe("the bar, the tabs and the keys", () => {
     expect(o.travels[0].origin.x).toBeLessThan(600);
   });
 
-  it("PLAY names the level only when a hero waits at a later one", () => {
+  it("PLAY says what a win gives while stars open something, then which level it starts, and that the tutorial comes again", () => {
     const win = `A WIN GIVES ${STARS.win} STARS`;
-    for (const [levels, kind] of [["2332", "ahead"], ["3".repeat(37), "level"]]) {
-      const save = { ...SAVES.rich, levels };
-      const { s, texts } = open(save);
-      const said = texts();
-      expect(s.ahead.kind).toBe(kind);
-      const level = `LEVEL ${nextLevel({ ...createProgress(), ...save })}`;
-      expect(said.includes(win)).toBe(kind === "level");
-      if (kind === "ahead") expect(said).toContain(level);
+    for (const [save, word] of [[SAVES.first, win], [SAVES.mid, win], [SAVES.rich, "LEVEL 38"], [{ ...SAVES.mid, tutorialDone: false }, "THE TUTORIAL AGAIN"], [{ ...SAVES.rich, tutorialDone: false }, "THE TUTORIAL AGAIN"]]) {
+      const said = open(save).texts();
+      expect([win, `LEVEL ${nextLevel({ ...createProgress(), ...save })}`, "THE TUTORIAL AGAIN"].filter((t) => said.includes(t))).toEqual([word]);
       vi.unstubAllGlobals();
     }
   });
@@ -501,7 +543,7 @@ describe("TODAY", () => {
   it("before the first duel: the Daily is shut and says so, and the key plays a level", () => {
     const o = open(SAVES.first, { tab: "today" });
     const said = o.texts();
-    expect(said).toEqual(expect.arrayContaining(["OPENS AFTER 1 DUEL", "PLAY", `DAILY DUEL #${d.number}`]));
+    expect(said).toEqual(expect.arrayContaining(["OPENS AFTER 1 MATCH", "PLAY", `DAILY DUEL #${d.number}`]));
     expect(said).not.toContain("PLAY DAILY");
     o.tap("play");
     expect(o.went[0][0]).toBe("versus");
@@ -510,11 +552,29 @@ describe("TODAY", () => {
 
   it("to play: its map, its rival, and PLAY DAILY starts it as Home did", () => {
     const o = open(SAVES.mid, { tab: "today" });
-    expect(o.texts()).toEqual(expect.arrayContaining([itemName("map", d.map), "PLAY DAILY", "A WIN GIVES 8 STARS"]));
+    expect(o.texts()).toEqual(expect.arrayContaining([`MAP · ${itemName("map", d.map)}`, "PLAY DAILY", "A WIN GIVES 8 STARS"]));
     expect(o.texts().some((t) => t.startsWith(`VS ${itemName("hero", d.botHero)}`))).toBe(true);
     o.tap("daily");
     expect(o.went).toEqual([["versus", { daily: true }]]);
     expect(o.travels[0].kind).toBe("iris");
+  });
+
+  it("says its two rules before it is played, and they are true", () => {
+    const rules = ["ONE TRY A DAY", "UPGRADES ARE OFF"];
+    const said = open(SAVES.mid, { tab: "today" }).texts();
+    expect(said).toEqual(expect.arrayContaining(rules));
+    vi.unstubAllGlobals();
+    for (const save of [SAVES.first, { ...SAVES.mid, daily: daily(day) }]) { // shut or played: nothing to warn about
+      const other = open(save, { tab: "today" }).texts();
+      expect(other.filter((t) => rules.includes(t))).toEqual([]);
+      vi.unstubAllGlobals();
+    }
+    const duel = { won: true, playerScore: 3, botScore: 0, rounds: [true, true, true], botHero: d.botHero, daily: true };
+    const once = recordMatch({ ...createProgress(), ...SAVES.mid }, duel, day);
+    expect([once.summary.dailyCounted, recordMatch(once.state, duel, day).summary.dailyCounted]).toEqual([true, false]);
+    const full = { ...createProgress(), upgrades: { dot: { power: 3, charge: 3, hearts: 1, speed: 3 } } };
+    expect(kitOf(full, "dot", { plain: true })).toEqual(kitOf(createProgress(), "dot")); // the superpower is there, as it is at the start
+    expect(kitOf(full, "dot")).not.toEqual(kitOf(createProgress(), "dot"));
   });
 
   // The letters are at most this wide, in parts of their size, with their spacing (measured in the game: 0.84 for the widest word).
@@ -563,10 +623,13 @@ describe("TODAY", () => {
     expect(o.s.goalsNow.map((g) => g.fraction)).toEqual([1, (GOALS[ids[1]].target - 1) / GOALS[ids[1]].target, 0]);
   });
 
-  it("all goals done: it says so", () => {
+  it("all goals done: it says so, with the stars they gave, in one line that has room for both", () => {
     const ids = goalsFor(day);
     const counts = Object.fromEntries(ids.map((id) => [id, GOALS[id].target]));
-    expect(open({ ...SAVES.mid, goals: { day, ids, counts, done: ids } }, { tab: "today" }).texts()).toEqual(expect.arrayContaining(["ALL GOALS DONE", "NEW TOMORROW"]));
+    const o = open({ ...SAVES.mid, goals: { day, ids, counts, done: ids } }, { tab: "today" });
+    expect(o.texts()).toEqual(expect.arrayContaining(["ALL GOALS DONE", `+${STARS.goal * 3}`]));
+    const words = "ALL GOALS DONE".length * TYPE.t1 * WIDE[TYPE.t1] + "+6".length * TYPE.t2 * WIDE[TYPE.t2] + 6 + 12; // the star between them
+    expect(words).toBeLessThan(o.s.box.goals.width - 32 - 16);
   });
 
   it("over midnight the key shows the new day first", () => {
