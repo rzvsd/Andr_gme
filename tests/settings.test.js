@@ -217,7 +217,6 @@ describe("settings screen", () => {
     const { buildSettingsLayout } = await import("../src/scenes/SettingsScene.js");
     const L = buildSettingsLayout();
     const want = {
-      back: R(48, 20, 112, 56),
       sound: R(48, 96, 384, 56),
       music: R(48, 164, 384, 56),
       vibration: R(48, 232, 384, 56),
@@ -228,11 +227,10 @@ describe("settings screen", () => {
       privacy: R(456, 328, 180, 56),
       about: R(660, 328, 180, 56),
     };
-    const got = { back: L.back, reset: L.reset, privacy: L.privacy, about: L.about };
+    const got = { reset: L.reset, privacy: L.privacy, about: L.about };
     for (const r of L.rows) got[r.id] = r.touch;
     expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
     for (const [id, r] of Object.entries(want)) expect(sameRect(got[id], r), `${id} ${JSON.stringify(got[id])}`).toBe(true);
-    expect(near(L.title.x, 184) && near(L.title.y, 48)).toBe(true);
     expect(L.rows.map((r) => r.text)).toEqual(["SOUND EFFECTS", "MUSIC", "VIBRATION", "REDUCE FLASHING", "REPLAY TUTORIAL", "LEFT-HANDED"]);
   });
 
@@ -240,7 +238,7 @@ describe("settings screen", () => {
     const { buildSettingsLayout } = await import("../src/scenes/SettingsScene.js");
     const { GRID, HIT, colX } = await import("../src/theme/tokens.js");
     const L = buildSettingsLayout();
-    const rects = [L.back, ...L.rows.map((r) => r.touch), L.reset, L.privacy, L.about];
+    const rects = [...L.rows.map((r) => r.touch), L.reset, L.privacy, L.about];
     const starts = Array.from({ length: 12 }, (_, n) => colX(n));
     for (const r of rects) {
       expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(HIT.touch);
@@ -250,9 +248,7 @@ describe("settings screen", () => {
       expect(starts.map((s) => s + GRID.col)).toContain(r.x + r.width);
       expect(r.y % 4).toBe(0);
       expect((r.y + r.height) % 4).toBe(0);
-      const inBand = r.y >= GRID.bandTop && r.y + r.height <= GRID.bandBottom;
-      const inContent = r.y >= GRID.top && r.y + r.height <= GRID.bottom;
-      expect(inBand || inContent).toBe(true);
+      expect(r.y >= GRID.top && r.y + r.height <= GRID.bottom).toBe(true); // nothing under the bar
     }
     for (let i = 0; i < rects.length; i += 1) {
       for (let j = i + 1; j < rects.length; j += 1) {
@@ -412,6 +408,25 @@ describe("settings in the menu tree", () => {
     hall.control("back").onPress(hall.game);
     expect(hall.travels).toEqual([["hall", { hero: "zip" }, "close"]]);
     hall.scene.onExit();
+  });
+
+  it("has the bar of every page, with the title and the counts of the save, at the three sizes", async () => {
+    const { FRAME } = await import("../src/ui/frame.js");
+    const { HIT } = await import("../src/theme/tokens.js");
+    const { SettingsScene } = await import("../src/scenes/SettingsScene.js");
+    const { gap, openScreen } = await import("./helpers/menuScreens.js");
+    for (const [width, height] of [[844, 390], [800, 360], [891, 411]]) {
+      const { s, texts, tap, travels, clicks } = openScreen(new SettingsScene(), { state: { stars: 27, coins: 240, matches: 3, tutorialDone: true }, payload: { back: { scene: "hall", payload: { hero: "zip" } } }, width, height });
+      expect(texts()).toEqual(expect.arrayContaining(["HALL", "SETTINGS", "27", "240", "SOUND EFFECTS"]));
+      const rects = s.controls.map((c) => [c.id, c.touch]);
+      expect(rects.slice(0, 3)).toEqual([["back", FRAME.back], ["stars", FRAME.stars], ["coins", FRAME.coins]]);
+      for (const [id, a] of rects) for (const [other, b] of rects) if (id !== other) expect(gap(a, b), `${id} and ${other}`).toBeGreaterThanOrEqual(HIT.touchGap);
+      for (const id of ["stars", "coins", "back"]) tap(id);
+      expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([["road", { tab: "road" }, "open"], ["workshop", { tab: "upgrades" }, "open"], ["hall", { hero: "zip" }, "close"]]);
+      expect(clicks.at(-1)).toEqual({ source: "back", sound: "back" });
+      vi.unstubAllGlobals();
+      globalThis.localStorage = createStorageMock();
+    }
   });
 
   it("keeps the fade for REPLAY TUTORIAL: Settings is no place a match is played from", async () => {

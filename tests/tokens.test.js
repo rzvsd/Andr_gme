@@ -132,7 +132,7 @@ describe("design tokens", () => {
   it("eases from 0 to 1 and clamps outside that range", () => {
     // `back` makes a curve; every other entry is one.
     const curves = Object.entries(EASE).filter(([name]) => name !== "back");
-    expect(curves.map(([name]) => name)).toEqual(["outQuad", "outQuart", "inOutCubic", "outQuint", "inCubic", "decel", "accel", "settle", "spring"]);
+    expect(curves.map(([name]) => name)).toEqual(["outQuad", "outQuart", "inOutCubic", "outQuint", "inCubic", "decel", "accel", "settle", "spring", "toss"]);
     for (const [name, ease] of [...curves, ["back(2)", EASE.back(2)]]) {
       expect(ease(0), name).toBe(0);
       expect(ease(1), name).toBe(1);
@@ -164,6 +164,20 @@ describe("design tokens", () => {
     expect(MOTION.tapOutMs).toBeGreaterThan(MOTION.tapInMs);
     // The whole reward show holds six stars: the last one lands inside it.
     expect(5 * MOTION.flyGapMs + MOTION.flyMs).toBeLessThan(MOTION.showMs);
+  });
+
+  it("has room for the whole reward show: the reveal, the stars, the coins, the ring and the next gift", () => {
+    expect(MOTION).toMatchObject({ flyRoomMs: 300, coinGapMs: 45, tickGapMs: 45, giftPop: 1.45 });
+    expect(LOBBY.fly).toMatchObject({ stars: 12, coins: 5 });
+    const lastStar = MOTION.revealMs + MOTION.flyRoomMs;
+    const lastCoin = lastStar + MOTION.flyGapMs * 2 + (LOBBY.fly.coins - 1) * MOTION.coinGapMs;
+    expect(lastCoin + MOTION.flyMs + MOTION.bumpMs).toBeLessThanOrEqual(MOTION.showMs);
+    expect(lastStar + MOTION.flyMs + MOTION.pressMs + MOTION.sheetOutMs + MOTION.popMs).toBeLessThanOrEqual(MOTION.showMs);
+    // A toss is fast at both ends and slower at the top of its way.
+    const speed = (t) => EASE.toss(t + 0.02) - EASE.toss(t - 0.02);
+    expect(speed(0.1)).toBeGreaterThan(speed(0.5) * 1.5);
+    expect(speed(0.9)).toBeGreaterThan(speed(0.5) * 1.5);
+    expect(speed(0.5)).toBeGreaterThan(0);
   });
 
   it("back(c) follows 1 + (c + 1)(t - 1)^3 + c(t - 1)^2: one peak past 1, then down to 1 without ringing", () => {

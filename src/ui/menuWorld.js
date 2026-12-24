@@ -34,14 +34,17 @@ const ROOF_H = 16;
 const ROOF_AERIAL = Object.freeze({ x: 168, h: 58 });
 const RIM = Object.freeze({ top: 92, left: 150, dark: 0.55 }); // the calmer rim of the lobby's picture: under the top bar and the rail
 // The town of the lobby. SEEN: where no part of the lobby and no hero covers it [left, top, right, bottom]; a level beaten
-// lights one window there, WINDOWS at most. PERCHES: where a hero of the family stands on a far roof, one place each: the
-// roof nearest to x. Until it is opened only its eyes are there.
+// lights one window there, WINDOWS at most. PERCHES: where a hero of the family stands, one place each, whole on the
+// screen and clear of every part of the lobby and of each other: [x, y of its feet, width of the narrow house under it,
+// 1 when it stands in front]. Until it is opened only its eyes are there.
 export const WINDOWS = 60;
 const SEEN = Object.freeze([[462, 186, 570, 318], [846, 90, 1200, 400], [-300, 90, 44, 400], [118, 100, 150, 318], [526, 322, 570, 404]]);
-const PERCHES = Object.freeze([536, 866, 22, 490, 136, 886, 5]);
-const FRIEND_GAP = Object.freeze({ x: 30, y: 44, least: 24 }); // design px between two of them; least: where the town has little room
+export const PERCHES = Object.freeze([[546, 258, 40, 0], [862, 300, 46, 1], [27, 306, 46, 1], [492, 298, 42, 1], [133, 262, 32, 0], [870, 206, 34, 0], [21, 212, 34, 0]].map(Object.freeze));
+const CAP = Object.freeze({ over: 2, h: 5 }); // the flat top of such a house
+const BEACON = Object.freeze({ everyMs: 3200, r: 11 }); // the light of the aerial breathes
+const STREAK = Object.freeze({ everyMs: 13000, ms: 700, from: [852, 90], way: [-170, 66], tail: 0.22 }); // a shooting star over the open sky
 const HOP = Object.freeze({ everyMs: 9000, ms: 420, px: 5 }); // each friend hops now and then
-const CLOUD = Object.freeze({ w: 260, h: 40, alpha: 0.18, speed: 0.003, room: 340 }); // speed: design px per ms
+const CLOUD = Object.freeze({ w: 260, h: 40, alpha: 0.18, speed: 0.005, room: 340 }); // speed: design px per ms
 const CLOUDS = Object.freeze([[0.1, 92, 1], [0.5, 142, 0.8], [0.8, 66, 0.9]]); // start (share of the way), y, size
 const FADE_MS = 400;
 const MAX_PX = 2; // painted px per CSS px at most
@@ -75,16 +78,16 @@ function shape(ctx, points, fill) {
   ctx.fill();
 }
 
-// town: what the picture is made of, collected while it is painted: cells (places of windows that are dark), roofs
-// (left, right, top) and near (what stands in front of them).
+// town: what the picture is made of, collected while it is painted: cells (places of windows that are dark), front
+// (those of the houses in front) and near (left, right and top of what stands in front).
 const roofOf = (x0, x1, top) => ({ x0, x1, top });
-function buildings(ctx, v, rnd, P, { base, min, max, color, lit, wide }, roofs, cells) {
+function buildings(ctx, v, rnd, P, { base, min, max, color, lit, wide }, tops, cells) {
   for (let x = v.left - 20; x < v.right + 20;) {
     const w = wide * (0.6 + rnd() * 0.8);
     const top = base - min - rnd() * (max - min);
     ctx.fillStyle = color;
     ctx.fillRect(x, top, w, v.bottom - top);
-    roofs?.push(roofOf(x, x + w, top));
+    tops?.push(roofOf(x, x + w, top));
     if (rnd() < 0.4) ctx.fillRect(x + w * 0.45, top - 16, 2, 16); // an aerial
     else if (rnd() < 0.4) ctx.fillRect(x + w * 0.2, top - 7, w * 0.3, 7);
     for (let wy = top + 10; wy < v.bottom; wy += 13) {
@@ -106,7 +109,7 @@ const FAR = {
     for (let i = 0; i < 70; i += 1) circle(ctx, v.left + rnd() * v.width, rnd() * 210, 0.5 + rnd() * 0.9, withAlpha(P.mote, 0.25 + rnd() * 0.6));
     disc(ctx, P, at);
     for (const [x, y, r] of [[-54, -30, 17], [38, -58, 11], [56, 16, 21], [-20, 44, 13]]) circle(ctx, at.x + x, at.y + y, r, withAlpha(P.disc[1], 0.55));
-    buildings(ctx, v, rnd, P, { base: 330, min: 40, max: 150, color: P.far, lit: 0.22, wide: 52 }, town?.roofs, town?.cells);
+    buildings(ctx, v, rnd, P, { base: 330, min: 40, max: 150, color: P.far, lit: 0.22, wide: 52 }, null, town?.cells);
   },
   warehouse(ctx, v, rnd, P, at, town) {
     for (let x = v.left - 40; x < v.right + 60; x += 74) { // roof beams
@@ -118,7 +121,6 @@ const FAR = {
     let i = 0;
     for (let x = v.left - 20; x < v.right + 20; x += 88) { // stacks of containers
       const n = 1 + Math.floor(rnd() * 4);
-      town?.roofs.push(roofOf(x, x + 84, 372 - n * 42));
       for (let k = 0; k < n; k += 1) {
         const y = 372 - (k + 1) * 42;
         ctx.globalAlpha = 0.62;
@@ -147,7 +149,6 @@ const FAR = {
       ctx.fillStyle = P.far;
       ctx.fillRect(x + 40, 34, 4, 306);
       for (let y = 90; y < 340; y += 52) ctx.fillRect(x, y, 84, 3);
-      for (const y of [194, 246, 298]) for (const dx of [0, 44]) if (Math.hypot(x + dx + 20 - at.x, y - at.y) > LIGHT.r + 20) town?.roofs.push(roofOf(x + dx, x + dx + 40, y)); // the bars of the window
       for (let y = 99; town && y < 326; y += 13) { // the small panes, but those behind the clock
         for (const dx of [8, 19, 30, 50, 61, 72]) if (Math.hypot(x + dx - at.x, y - at.y) > LIGHT.r + 10 && (y - 90) % 52 < 44) town.cells.push([x + dx, y]);
       }
@@ -173,6 +174,26 @@ function disc(ctx, P, { x, y }) {
   ctx.stroke();
 }
 
+// A narrow house with a flat, lit top: a hero of the family stands on it.
+function house(ctx, v, P, [x, y, w, front], town) {
+  const left = x - w / 2;
+  ctx.fillStyle = front ? P.mid : P.far;
+  ctx.fillRect(left, y, w, v.bottom - y);
+  if (!front) { // darker than the far town, lighter than the near one
+    ctx.fillStyle = withAlpha(P.mid, 0.5);
+    ctx.fillRect(left, y, w, v.bottom - y);
+  }
+  ctx.fillStyle = front ? P.mid : P.far;
+  ctx.fillRect(left - CAP.over, y, w + CAP.over * 2, CAP.h);
+  ctx.fillStyle = withAlpha(P.edge, front ? 0.55 : 0.4);
+  ctx.fillRect(left - CAP.over, y, w + CAP.over * 2, 1.5);
+  if (!town) return;
+  const hides = (r) => ([wx, wy]) => !(wx + 5 > left && wx < left + w && wy + 7 > r);
+  town.cells = town.cells.filter(hides(y));
+  town.front = town.front.filter(hides(y));
+  for (let wy = y + 14; wy < v.bottom - 8; wy += 13) for (let wx = left + 6; wx < left + w - 9; wx += 10) town.front.push([wx, wy]);
+}
+
 function near(ctx, v, rnd, P, id, stage, at, open, town) {
   if (id === "tower") buildings(ctx, v, rnd, P, { base: 372, min: 20, max: 92, color: P.mid, lit: 0.13, wide: 78 }, town?.near, open ? town?.front : null);
   else {
@@ -187,11 +208,11 @@ function near(ctx, v, rnd, P, id, stage, at, open, town) {
         for (let wy = 382 - h; wy < v.bottom - 10; wy += 13) for (let wx = x + 7; wx < x + w - 8; wx += 13) town?.front.push([wx, wy]);
       } else {
         town?.near.push(roofOf(x, x + w, 356 - h));
-        town?.roofs.push(roofOf(x + w / 2 - 12, x + w / 2 + 12, 342 - h)); // the point of a spire
       }
       x += w + 6;
     }
   }
+  if (open) for (const front of [0, 1]) PERCHES.filter((p) => p[3] === front).forEach((p) => house(ctx, v, P, p, town));
   ctx.fillStyle = vertical(ctx, 250, v.bottom, [withAlpha(P.ground, 0), withAlpha(P.ground, 0.92)]);
   ctx.fillRect(v.left, 250, v.width, v.bottom - 250);
   if (open) {
@@ -322,7 +343,7 @@ function lights(ctx, v, P, now, bright, eyes) {
 
 // ---------- the town of the lobby ----------
 const inside = (x, y, [l, t, r, b]) => x >= l && x <= r && y >= t && y <= b;
-// The dark windows that can be seen, in the order they light up, and the seven places on the roofs.
+// The dark windows that can be seen, in the order they light up.
 function settle(town, v, seed) {
   const hidden = (x, y) => town.near.some((n) => x + 5 > n.x0 && x < n.x1 && y + 7 > n.top);
   const cells = [...town.cells.filter(([x, y]) => !hidden(x, y)), ...town.front].filter(([x, y]) => x > v.left + 4 && x < v.right - 8 && SEEN.some((box) => inside(x, y, box)));
@@ -331,26 +352,7 @@ function settle(town, v, seed) {
     const j = Math.floor(rnd() * (i + 1));
     [cells[i], cells[j]] = [cells[j], cells[i]];
   }
-  const perches = [];
-  // The free place closest to `want`; crowded: the place with the most room round it.
-  const place = (want, crowded) => {
-    let best = null;
-    for (const r of [...town.roofs, ...town.near]) {
-      for (let x = r.x0 + 9; x <= r.x1 - 9; x += 3) {
-        const room = Math.min(...perches.map((p) => (p ? Math.hypot(p.x - x, p.y - r.top) : Infinity)));
-        const far = crowded ? -room : Math.abs(x - want);
-        if (best && far >= best.far) continue;
-        if (x < v.left + 16 || x > v.right - 16 || !SEEN.some(([l, ...box]) => inside(x, r.top, [l + 12, ...box]) && inside(x + 12, r.top - 28, [l, ...box]))) continue;
-        if (town.near.some((n) => n !== r && n.x1 > x - 12 && n.x0 < x + 12 && n.top < r.top - 8)) continue; // something stands in front
-        if (crowded ? room < FRIEND_GAP.least : perches.some((p) => p && Math.abs(p.x - x) < FRIEND_GAP.x && Math.abs(p.y - r.top) < FRIEND_GAP.y)) continue;
-        best = { x, y: r.top, far };
-      }
-    }
-    return best;
-  };
-  for (const want of PERCHES) perches.push(place(want, false));
-  perches.forEach((p, i) => { if (!p) perches[i] = place(PERCHES[i], true); });
-  return { cells: cells.slice(0, WINDOWS), perches };
+  return { cells: cells.slice(0, WINDOWS) };
 }
 
 // Lights the windows from..to on a painted picture.
@@ -389,14 +391,34 @@ function clouds(ctx, v, picture, now) {
   }
 }
 
+// Two quiet lights: the aerial of the roof breathes, and now and then a star falls over the open sky.
+function alive(ctx, id, P, now, alpha) {
+  const { x, h } = ROOF_AERIAL;
+  const y = ROOF.y - h;
+  ctx.globalAlpha = alpha * 0.4 * Math.sin((Math.PI * (now % BEACON.everyMs)) / BEACON.everyMs) ** 2;
+  circle(ctx, x, y, BEACON.r, P.lamp);
+  const t = (now % STREAK.everyMs) / STREAK.ms;
+  if (id === "tower" && t < 1) {
+    const at = (k) => [STREAK.from[0] + STREAK.way[0] * k, STREAK.from[1] + STREAK.way[1] * k];
+    ctx.globalAlpha = alpha * 0.7 * Math.sin(Math.PI * t);
+    ctx.strokeStyle = P.mote;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(...at(Math.max(0, t - STREAK.tail)));
+    ctx.lineTo(...at(t));
+    ctx.stroke();
+  }
+  ctx.globalAlpha = alpha;
+}
+
 // The family on the roofs: { hero, picture: { canvas, w, h, foot }, alpha } stands there, { hero } alone is a pair of
 // eyes. Each blinks or hops in its own time.
 function family(ctx, friends, perches, now, bright) {
   const a = ctx.globalAlpha;
   const eyes = [];
   friends.forEach((f, i) => {
-    const at = perches[i];
-    if (!at) return;
+    if (!perches[i]) return;
+    const at = { x: perches[i][0], y: perches[i][1] };
     if (!f.open) eyes.push([at.x, at.y - 9, f.hero]);
     else if (f.picture) {
       const t = ((now + i * 1370) % HOP.everyMs) / HOP.ms;
@@ -475,7 +497,8 @@ class MenuWorld {
       ctx.globalAlpha = t;
       ctx.translate(0, top);
       clouds(ctx, v, set?.cloud, clock);
-      eyes = [...eyes, ...family(ctx, friends, set?.perches ?? [], clock, 1)];
+      eyes = [...eyes, ...family(ctx, friends, PERCHES, clock, 1)];
+      if (clock && stage) alive(ctx, id, PAINT[id], clock, t);
       ctx.translate(0, -top);
       ctx.globalAlpha = 1;
     }
@@ -510,7 +533,7 @@ class MenuWorld {
         c.fillStyle = withAlpha(P.ground, veil);
         c.fillRect(v.left, 0, v.width, v.bottom);
       };
-      const town = { cells: [], front: [], roofs: [], near: [] };
+      const town = { cells: [], front: [], near: [] };
       let told = false; // the town is collected in the first painting only
       const back = (c) => {
         c.fillStyle = vertical(c, 0, v.bottom, P.sky);

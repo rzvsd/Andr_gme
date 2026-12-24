@@ -1,0 +1,121 @@
+// The six ranks of the robot of the free duel as six painted heads on one line, ROOKIE to LEGEND: the one it plays at now
+// has a mint ring, the best one the player reached has a star, and a rank not reached yet stands in the dark. Shown on
+// the free duel page and on RECORDS of the Star Book. Drawing only: the ranks come from the save.
+import { COLORS, LOBBY, ROBOTS, TROPHY, TYPE } from "../theme/tokens.js";
+import { BOT_RANKS } from "../config/progress.js";
+import { put, sprite } from "./lobbyParts.js";
+import { star } from "./uiKit.js";
+
+const TAU = Math.PI * 2;
+const PAD = 2;
+const RING = 4; // from a head to its ring
+
+const oval = (c, x, y, rx, ry, color) => {
+  c.beginPath();
+  c.ellipse(x, y, rx, ry, 0, 0, TAU);
+  c.fillStyle = color;
+  c.fill();
+};
+const shape = (c, points, color) => {
+  c.beginPath();
+  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fillStyle = color;
+  c.fill();
+};
+
+// Fills what is painted so far with one dark colour: the shape of a thing that still waits.
+export function darken(c, w, h) {
+  c.globalCompositeOperation = "source-atop";
+  c.fillStyle = TROPHY.wait;
+  c.fillRect(-w, -h, w * 3, h * 3);
+  c.globalCompositeOperation = "source-over";
+}
+
+// One head round 0,0 in a circle of radius 10. Each rank has its own top and its own eyes.
+function head(c, rank, look) {
+  if (rank === 5) shape(c, [[-7, -5], [-8, -12], [-3.6, -8.6], [0, -13], [3.6, -8.6], [8, -12], [7, -5]], TROPHY.gold);
+  else if (rank === 4) for (const s of [-1, 1]) shape(c, [[s * 3, -6], [s * 9, -12.5], [s * 8.6, -3]], look.deep);
+  else if (rank === 3) shape(c, [[-2.4, -6], [0, -13], [2.4, -6]], look.deep);
+  else {
+    c.fillStyle = look.deep;
+    for (const x of rank === 1 ? [-4.5, 4.5] : [0]) {
+      c.fillRect(x - 0.8, -11, 1.6, 5);
+      oval(c, x, -11.4, 1.9, 1.9, look.eye);
+    }
+  }
+  for (const s of [-1, 1]) oval(c, s * 9.2, 0.6, 1.9, 3, look.deep); // the ears
+  c.beginPath();
+  c.roundRect(-9, -7, 18, 15.4, LOBBY.radius.bar * 3);
+  c.fillStyle = look.deep;
+  c.fill();
+  c.beginPath();
+  c.roundRect(-9, -7, 18, 13.8, LOBBY.radius.bar * 3);
+  c.fillStyle = look.body;
+  c.fill();
+  oval(c, -3.4, -4.7, 3.6, 1.1, LOBBY.gloss);
+  c.beginPath(); // the dark glass of the face
+  c.roundRect(-6.8, -3.4, 13.6, 7.2, LOBBY.radius.bar * 1.8);
+  c.fillStyle = LOBBY.paint.ink;
+  c.fill();
+  for (const s of [-1, 1]) {
+    if (rank < 2) oval(c, s * 3, 0, 1.7, rank ? 1.7 : 2.1, look.eye);
+    else if (rank === 2) oval(c, s * 3, 0.2, 2.3, 1.3, look.eye);
+    else shape(c, [[s * 1.1, 0.9], [s * 5.2, -1.9], [s * 4.8, 1.7]], look.eye); // a frown
+  }
+}
+
+export function robotHead(cache, px, rank, r, lit) {
+  const k = r / 10;
+  const w = 24 * k;
+  const h = 26 * k;
+  return sprite(cache, `robot:${rank}:${r}:${lit}`, px, w, h, PAD, (c) => {
+    c.save();
+    c.translate(w / 2, h * 0.58);
+    c.scale(k, k);
+    head(c, rank, ROBOTS[rank]);
+    c.restore();
+    if (!lit) darken(c, w, h);
+  });
+}
+
+// The line in the rect r. now, best: indexes into BOT_RANKS. y: the middle of the heads. size: their radius. names: also
+// the name of each rank, with NOW and BEST under them. pop: (i) => 0..1, how far head i has come in.
+export function rankLine(kit, ctx, r, { cache, px, now, best, y, size, names = false, pop = () => 1 }) {
+  const cell = r.width / BOT_RANKS.length;
+  const at = (i) => r.x + cell * (i + 0.5);
+  const track = (from, to, color) => {
+    ctx.beginPath();
+    ctx.roundRect(at(from), y - LOBBY.radius.bar / 2, at(to) - at(from), LOBBY.radius.bar, LOBBY.radius.bar / 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  track(0, BOT_RANKS.length - 1, LOBBY.track);
+  if (best > 0) track(0, best, TROPHY.goldDeep);
+  BOT_RANKS.forEach((name, i) => {
+    const k = pop(i);
+    const image = robotHead(cache, px, i, size, i <= best);
+    ctx.save();
+    ctx.translate(at(i), y);
+    ctx.scale(k, k);
+    if (i === now) {
+      ctx.beginPath();
+      ctx.arc(0, 0, size + RING, 0, TAU);
+      ctx.fillStyle = COLORS.dialog;
+      ctx.fill();
+      ctx.strokeStyle = COLORS.accent;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    if (image) put(ctx, image, -image.w / 2, -image.h * 0.58);
+    if (i === best) { // on the dark, so it reads beside the crown too
+      star(ctx, size, -size * 0.95, size * 0.72, COLORS.dialog);
+      star(ctx, size, -size * 0.95, size * 0.46, TROPHY.gold);
+    }
+    ctx.restore();
+    if (!names) return;
+    kit.kitLabel(ctx, name, at(i), y + size + 16, { size: TYPE.t2, color: i === now ? COLORS.text : COLORS.muted, align: "center", owner: r });
+    const tag = i === now ? "NOW" : i === best ? "BEST" : "";
+    kit.kitLabel(ctx, tag, at(i), y + size + 33, { color: i === now ? COLORS.accent : TROPHY.gold, align: "center", owner: r });
+  });
+}

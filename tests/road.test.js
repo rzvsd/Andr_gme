@@ -1,0 +1,455 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RoadScene, afterRoad, buildRoadLayout, giftWay, roadStops } from "../src/scenes/RoadScene.js";
+import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
+import { GOALS, ROAD, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, roadProgress } from "../src/config/progress.js";
+import { placeCache } from "../src/ui/placeCache.js";
+import { nextThing } from "../src/config/nextThing.js";
+import { itemName } from "../src/ui/itemNames.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, MOTION } from "../src/theme/tokens.js";
+import { checkTargets, gap, later, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
+
+// The Star Road (harness/design/lobby.md 8): the gifts along the road, their tickets, the swipe, and TODAY.
+useBakedMeshes();
+const SIZES = [[844, 390], [800, 360], [891, 411]];
+const gifts = (stars) => ROAD.filter((g) => g.stars <= stars).map((g) => itemKey(g.kind, g.id));
+const at = (stars, more = {}) => ({ stars, unlocked: gifts(stars), tutorialDone: true, matches: 9, ...more });
+const SAVES = {
+  first: { tutorialDone: true },
+  mid: at(27, { levels: "2332", coins: 240, wins: 5 }),
+  rich: at(250, { levels: "3".repeat(37), coins: 940, matches: 80, wins: 60 }),
+};
+const open = (state, payload, size = {}) => openScreen(new RoadScene(), { state, payload, ...size });
+// A tap on a control of the open ticket.
+function tapTicket(o, id) {
+  o.texts();
+  const r = o.s.dlg.controls.find((c) => c.id === id).touch;
+  const p = o.point(r.x + r.width / 2, r.y + r.height / 2);
+  o.s.handlePointerDown(p, o.game);
+  o.s.handlePointerUp(p, o.game);
+  if (o.s.pending) o.s.firePending(o.game);
+}
+// Puts a gift in the middle of the screen and opens its ticket.
+function ticketOf(o, key) {
+  o.texts();
+  o.s.glide = null;
+  o.s.at = cameraFor(STOPS.find((g) => itemKey(g.kind, g.id) === key).x);
+  o.s.placeStops();
+  o.tap(`stop:${key}`);
+  return o.texts();
+}
+const daily = (day, more) => ({ day, played: true, won: true, score: [3, 1], rounds: [true, false, true, true], ...more });
+
+describe("the gifts of the road", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("are the fourteen of ROAD, in their order, each further along the road", () => {
+    expect(STOPS.map(({ stars, kind, id }) => ({ stars, kind, id }))).toEqual(ROAD.map(({ stars, kind, id }) => ({ stars, kind, id })));
+    expect(STOPS).toHaveLength(14);
+    STOPS.forEach((g, i) => expect(g.x).toBeGreaterThan(i ? STOPS[i - 1].x + 100 : 0));
+  });
+
+  it.each([
+    ["first", [], "thing:moon", 4], ["mid", ["thing:moon", "palette:mint", "map:warehouse", "thing:light"], "thing:mill", 3], ["rich", gifts(999), undefined, 0],
+  ])("say for the save '%s' what is won, what is next and what is far", (name, won, next, left) => {
+    const p = { ...createProgress(), ...SAVES[name] };
+    const all = roadStops(p);
+    expect(all.filter((s) => s.look === "won").map((s) => s.key)).toEqual(won);
+    expect(all.filter((s) => s.look === "next").map((s) => s.key)).toEqual(next ? [next] : []);
+    expect(all.filter((s) => s.look === "far")).toHaveLength(14 - won.length - (next ? 1 : 0));
+    if (next) expect(all.find((s) => s.look === "next").left).toBe(left);
+    const { texts } = open(SAVES[name]);
+    const said = texts();
+    expect(said.filter((t) => t === "YOURS").length).toBe({ first: 0, mid: 3, rich: 4 }[name]); // those on the screen
+    if (next) expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `${left} TO GO`, `${left} STARS TO GO`, itemName(...next.split(":"))]));
+    else expect(said).toContain("EVERY GIFT OF THE ROAD IS YOURS");
+  });
+
+  it("the numbers of the next gift are those of roadProgress for every count of stars", () => {
+    for (let stars = 0; stars < 240; stars += 1) {
+      const p = { ...createProgress(), ...at(stars) };
+      const { next, fraction } = roadProgress(stars);
+      const s = roadStops(p).find((g) => g.look === "next");
+      expect([s.key, s.left]).toEqual([itemKey(next.kind, next.id), next.stars - stars]);
+      expect(s.left).toBeGreaterThan(0);
+      expect(fraction >= 0 && fraction < 1).toBe(true);
+    }
+  });
+
+  it("the hero stands between the last gift that was reached and the next one, further on with every star", () => {
+    let last = 0;
+    for (let stars = 0; stars <= 260; stars += 1) {
+      const x = standX(stars);
+      const i = ROAD.findIndex((g) => g.stars > stars);
+      expect(x).toBeGreaterThanOrEqual(last);
+      if (i > 0) expect(x - STOPS[i - 1].x).toBeGreaterThan(50);
+      expect((i < 0 ? END : STOPS[i]).x - x).toBeGreaterThan(75); // clear of the ring
+      last = x;
+    }
+    const { s } = open(SAVES.mid);
+    expect(s.at).toBeCloseTo(cameraFor(standX(27)));
+    expect(standX(27) - s.at).toBeCloseTo(DESIGN_BOX.width / 2);
+  });
+
+  it("a done road shows what Home says next: the next hero and its level, or the next level", () => {
+    const today = dayKey();
+    for (const levels of ["2332", "3".repeat(13), "3".repeat(37)]) {
+      const p = { ...createProgress(), ...SAVES.rich, levels, coins: 0, matches: 0 };
+      const thing = afterRoad(p, today);
+      expect(["ahead", "level"]).toContain(thing.kind);
+      const seen = { ...p, seen: [...new Set([...(p.seen ?? []), ...p.unlocked])] };
+      const home = nextThing(seen, today);
+      if (home.kind === thing.kind) expect(home).toEqual(thing);
+      const o = open(p);
+      expect(o.texts()).toEqual(expect.arrayContaining(thing.lines));
+      o.tap("goal");
+      expect(o.went).toEqual([[thing.target.scene, thing.target.payload]]);
+      vi.unstubAllGlobals();
+    }
+    expect(afterRoad({ ...createProgress(), ...SAVES.mid }, today)).toBeNull();
+  });
+});
+
+describe("the ticket of a gift", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["thing:moon", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "thing" }]],
+    ["thing:mill", "AT 30", "SEE IN WORKSHOP", ["workshop", { tab: "thing" }]],
+    ["palette:mint", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "palette" }]],
+    ["palette:bone", "AT 210", "SEE IN WORKSHOP", ["workshop", { tab: "palette" }]],
+    ["map:spire", "AT 52", "SEE THE MAPS", ["duel", undefined]],
+  ])("%s: %s, %s", (key, state, text, went) => {
+    const o = open(SAVES.mid);
+    const said = ticketOf(o, key);
+    expect(said).toEqual(expect.arrayContaining([itemName(...key.split(":")), state, text]));
+    tapTicket(o, "ticket:go");
+    expect(o.went).toEqual([went]);
+  });
+
+  it("a map that is won is played on at once, as a free duel on it", () => {
+    const o = open(SAVES.mid);
+    expect(ticketOf(o, "map:warehouse")).toEqual(expect.arrayContaining(["YOURS", "PLAY ON IT"]));
+    tapTicket(o, "ticket:go");
+    expect(o.went[0][0]).toBe("versus");
+    expect(o.travels[0].kind).toBe("iris");
+    expect(loadProgress().equipped.map).toBe("warehouse");
+    expect(loadProgress().playMode).toBe("duel");
+  });
+
+  it("every gift of ROAD leads somewhere the menu knows", () => {
+    for (const g of ROAD) {
+      for (const won of [true, false]) {
+        const way = giftWay(g, won);
+        expect(way.play === true || way.scene === "duel" || (way.scene === "workshop" && way.payload.tab === g.kind), `${g.kind}:${g.id}`).toBe(true);
+      }
+    }
+  });
+
+  it("closes with its cross and with Back of the phone, and the road is still there", () => {
+    const o = open(SAVES.mid);
+    ticketOf(o, "thing:moon");
+    tapTicket(o, "ticket:close");
+    later(MOTION.fadeMs + 1);
+    expect(o.texts()).not.toContain("SEE IN WORKSHOP");
+    ticketOf(o, "thing:moon");
+    expect(o.s.onBack()).toBe(true);
+    later(MOTION.fadeMs + 1);
+    o.texts();
+    expect(o.s.onBack()).toBe(false);
+    expect(o.went).toEqual([]);
+  });
+
+  it("keeps the touch rules", () => {
+    const o = open(SAVES.mid);
+    ticketOf(o, "thing:mill");
+    const keys = o.s.dlg.controls.filter((c) => c.id.startsWith("ticket:")).map((c) => [c.id, c.touch]);
+    expect(keys).toHaveLength(2);
+    checkTargets(keys);
+    const { ticket } = buildRoadLayout();
+    for (const [, r] of keys) {
+      expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(HIT.touch);
+      expect(r.x >= ticket.x && r.y >= ticket.y && r.x + r.width <= ticket.x + ticket.width && r.y + r.height <= ticket.y + ticket.height).toBe(true);
+    }
+    expect(gap(keys[0][1], keys[1][1])).toBeGreaterThanOrEqual(HIT.touchGap);
+  });
+});
+
+describe("the bar, the tabs and the keys", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("opens on the tab it is asked for; the tabs slide between the two, and BACK leads Home", () => {
+    expect(open(SAVES.mid).s.tab).toBe("road");
+    vi.unstubAllGlobals();
+    expect(open(SAVES.mid, { tab: "today" }).s.tab).toBe("today");
+    vi.unstubAllGlobals();
+    const o = open(SAVES.mid);
+    expect(o.texts()).toEqual(expect.arrayContaining(["HOME", "STAR ROAD", "TODAY", "27", "240"]));
+    o.tap("tab:today");
+    expect(o.texts()).toContain("PLAY DAILY");
+    o.tap("tab:road");
+    expect(o.pages.map((p) => p.dir)).toEqual([1, -1]);
+    o.tap("back");
+    expect(o.travels.map((t) => [t.name, t.kind])).toEqual([["menu", "close"]]);
+  });
+
+  it("PLAY starts the next level, as on Home, in an iris round the hero", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    o.tap("play");
+    expect([o.went[0][0], o.travels[0].kind]).toEqual(["versus", "iris"]);
+    expect(loadProgress().playMode).toBe("levels");
+    expect(o.travels[0].origin.x).toBeGreaterThan(300);
+    expect(o.travels[0].origin.x).toBeLessThan(600);
+  });
+
+  it.each(SIZES)("keeps the touch rules at %ix%i on both tabs, wherever the road stands", (width, height) => {
+    for (const tab of ["road", "today"]) {
+      for (const save of Object.values(SAVES)) {
+        const { s, texts } = open(save, { tab }, { width, height });
+        texts();
+        for (let x = 0; x <= CAMERA_MAX; x += tab === "road" ? 61 : CAMERA_MAX) {
+          s.at = x;
+          s.placeStops();
+          const all = s.controls.map((c) => [c.id, c.touch]);
+          checkTargets(all);
+          for (const [i, [id, r]] of all.entries()) {
+            expect(Math.min(r.width, r.height), id).toBeGreaterThanOrEqual(HIT.touch);
+            expect(r.x, id).toBeGreaterThanOrEqual(GRID.left);
+            expect(r.x + r.width, id).toBeLessThanOrEqual(GRID.right + 0.01);
+            expect(r.y + r.height, id).toBeLessThanOrEqual(GRID.bottom);
+            for (const [other, q] of all.slice(i + 1)) expect(gap(r, q), `${id} and ${other}`).toBeGreaterThanOrEqual(HIT.touchGap);
+          }
+        }
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+
+  it("a gift sits on the screen whole: over the words at the foot and under the bar", () => {
+    const b = buildRoadLayout();
+    for (const stop of STOPS) {
+      for (const next of [true, false]) {
+        const r = stopRect(stop, next);
+        expect(r.y).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
+        expect(r.y + r.height).toBeLessThanOrEqual(b.goal.y - HIT.touchGap);
+        const { y, r: round } = bubbleAt(stop, next);
+        expect(y + round).toBeLessThan(roadY(stop.x));
+      }
+    }
+  });
+});
+
+describe("walking the road", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const finger = (o, from, to, ms = 60) => {
+    o.s.handlePointerDown(o.point(from, 200), o.game);
+    for (let i = 1; i <= 4; i += 1) {
+      later(ms / 4);
+      o.s.handlePointerMove(o.point(from + ((to - from) * i) / 4, 200), o.game);
+    }
+  };
+
+  it("follows the finger, runs on after it and comes to rest", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    const from = o.s.at;
+    finger(o, 700, 400);
+    const held = o.s.at;
+    expect(held).toBeGreaterThan(from + 200);
+    o.s.handlePointerUp(o.point(400, 200), o.game);
+    later(100);
+    o.texts();
+    expect(o.s.at).toBeGreaterThan(held);
+    later(3000);
+    o.texts();
+    const rest = o.s.at;
+    expect(o.s.glide).toBeNull();
+    later(500);
+    o.texts();
+    expect(o.s.at).toBe(rest);
+    expect(o.clicks).toEqual([]); // a swipe is no tap
+    expect(o.s.activeDialog()).toBeFalsy();
+  });
+
+  it("gives way a little past its ends and comes back to them", () => {
+    for (const [save, dx, end] of [[SAVES.first, 600, 0], [SAVES.rich, -600, CAMERA_MAX]]) {
+      const o = open(save);
+      o.texts();
+      finger(o, dx > 0 ? 100 : 800, dx > 0 ? 100 + dx : 800 + dx, 400);
+      const over = Math.abs(o.s.at - end);
+      expect(over).toBeGreaterThan(10);
+      expect(over).toBeLessThan(64);
+      o.s.handlePointerUp(o.point(450, 200), o.game);
+      later(3000);
+      o.texts();
+      expect(o.s.at).toBe(end);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a finger that hardly moves is a tap on the gift", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    const c = o.s.controls.find((k) => k.id === "stop:thing:mill").touch;
+    const p = o.point(c.x + 40, c.y + 40);
+    o.s.handlePointerDown(p, o.game);
+    o.s.handlePointerMove({ ...p, x: p.x + 5 }, o.game);
+    o.s.handlePointerUp({ ...p, x: p.x + 5 }, o.game);
+    if (o.s.pending) o.s.firePending(o.game);
+    expect(o.s.dlg.ticket.stop.id).toBe("mill");
+  });
+
+  it("the line at the foot leads back to the hero and then into the ticket of the next gift", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    o.s.at = 0;
+    o.s.placeStops();
+    o.tap("goal");
+    later(3000);
+    o.texts();
+    expect(o.s.at).toBeCloseTo(cameraFor(standX(27)));
+    o.tap("goal");
+    expect(o.s.dlg.ticket.stop.id).toBe("mill");
+  });
+});
+
+describe("the lights of the road", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("come on once per visit, in no more than 600 ms, and a touch ends them", () => {
+    expect(MOTION.roadLightsMs).toBeLessThanOrEqual(600);
+    const o = open(SAVES.mid);
+    o.texts();
+    const now = performance.now();
+    expect(o.s.lights(now).x).toBeLessThan(standX(27));
+    expect(o.s.lights(now).ring).toBe(0);
+    later(MOTION.roadLightsMs + 5);
+    o.texts();
+    expect(o.s.lights(performance.now())).toEqual({ x: standX(27), ring: 1, hop: 1 });
+    vi.unstubAllGlobals();
+    const touched = open(SAVES.mid);
+    touched.texts();
+    touched.s.handlePointerDown(touched.point(20, 300), touched.game);
+    expect(touched.s.lights(performance.now()).ring).toBe(1);
+  });
+
+  it("wait until the place stands", () => {
+    const o = open(SAVES.mid);
+    o.game.travelling = true;
+    o.texts();
+    later(2000);
+    expect(o.s.lights(performance.now()).ring).toBe(0);
+    o.game.travelling = false;
+    o.texts();
+    expect(o.s.lightsMs).not.toBeNull();
+  });
+
+  it("nothing is replayed on the way back from where a ticket led, and the road stands as it was left", () => {
+    const o = open(SAVES.mid);
+    ticketOf(o, "palette:bone");
+    const left = o.s.at;
+    tapTicket(o, "ticket:go");
+    o.s.onExit();
+    o.s.onEnter(o.game, { from: "workshop", payload: undefined });
+    expect(o.s.at).toBe(left);
+    expect(o.s.lights(performance.now()).ring).toBe(1);
+    o.s.onExit();
+    o.s.onEnter(o.game, { from: "menu", payload: undefined }); // a new visit
+    expect(o.s.at).toBeCloseTo(cameraFor(standX(27)));
+    expect(o.s.lightsOn).toBe(false);
+  });
+
+  it("REDUCE FLASHING shows the end states at once: the lights, the glide, nothing that breathes", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const o = open({ ...SAVES.mid });
+    o.s.reduceFlashing = true;
+    o.s.setUp(undefined);
+    expect(o.s.lights(performance.now())).toEqual({ x: standX(27), ring: 1, hop: 1 });
+    o.s.at = 0;
+    o.s.runTo(500);
+    expect([o.s.at, o.s.glide]).toEqual([500, null]);
+    o.texts();
+    expect(o.s.ms).toBe(0);
+  });
+});
+
+describe("TODAY", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const day = dayKey();
+  const d = dailyFor(day);
+
+  it("before the first duel: the Daily is shut and says so, and the key plays a level", () => {
+    const o = open(SAVES.first, { tab: "today" });
+    const said = o.texts();
+    expect(said).toEqual(expect.arrayContaining(["OPENS AFTER 1 DUEL", "PLAY", `DAILY DUEL #${d.number}`]));
+    expect(said).not.toContain("PLAY DAILY");
+    o.tap("play");
+    expect(o.went[0][0]).toBe("versus");
+    expect(o.went[0][1]?.daily).toBeFalsy();
+  });
+
+  it("to play: its map, its rival, and PLAY DAILY starts it as Home did", () => {
+    const o = open(SAVES.mid, { tab: "today" });
+    expect(o.texts()).toEqual(expect.arrayContaining([itemName("map", d.map), "PLAY DAILY", "A WIN GIVES 8 STARS"]));
+    expect(o.texts().some((t) => t.startsWith(`VS ${itemName("hero", d.botHero)}`))).toBe(true);
+    o.tap("daily");
+    expect(o.went).toEqual([["versus", { daily: true }]]);
+    expect(o.travels[0].kind).toBe("iris");
+  });
+
+  it.each([["WON 3\u20131", {}, COLORS.accent], ["LOST 1\u20133", { won: false, score: [1, 3], rounds: [false, true, false, false] }, COLORS.text]])("played: %s, SHARE, new tomorrow", (text, more, color) => {
+    const o = open({ ...SAVES.mid, daily: daily(day, more) }, { tab: "today" });
+    const said = o.words();
+    expect(said.find((w) => w.text === text)?.color).toBe(color);
+    expect(said.map((w) => w.text)).toEqual(expect.arrayContaining(["SHARE", "NEW TOMORROW"]));
+    expect(o.s.controls.some((c) => c.id === "daily")).toBe(false);
+  });
+
+  it("the goals are the three of the day with the counts of the save", () => {
+    const ids = goalsFor(day);
+    const counts = { [ids[0]]: GOALS[ids[0]].target, [ids[1]]: GOALS[ids[1]].target - 1, [ids[2]]: 0 };
+    const o = open({ ...SAVES.mid, goals: { day, ids, counts, done: [ids[0]] } }, { tab: "today" });
+    const said = o.texts();
+    expect(said).toEqual(expect.arrayContaining(ids.map((id) => GOALS[id].label)));
+    expect(said).toEqual(expect.arrayContaining(["DONE", `${GOALS[ids[1]].target - 1} OF ${GOALS[ids[1]].target}`, `0 OF ${GOALS[ids[2]].target}`, "+2"]));
+    expect(o.s.goalsNow.map((g) => g.fraction)).toEqual([1, (GOALS[ids[1]].target - 1) / GOALS[ids[1]].target, 0]);
+  });
+
+  it("all goals done: it says so", () => {
+    const ids = goalsFor(day);
+    const counts = Object.fromEntries(ids.map((id) => [id, GOALS[id].target]));
+    expect(open({ ...SAVES.mid, goals: { day, ids, counts, done: ids } }, { tab: "today" }).texts()).toEqual(expect.arrayContaining(["ALL GOALS DONE", "NEW TOMORROW"]));
+  });
+
+  it("over midnight the key shows the new day first", () => {
+    const o = open(SAVES.mid, { tab: "today" });
+    o.s.today = "2026-01-01"; // the page was opened then
+    o.tap("daily");
+    expect(o.went).toEqual([]);
+    expect(o.s.today).toBe(day);
+  });
+});
+
+describe("the road made ahead", () => {
+  it("makes the tiles round the hero first, no lit tile past it and no dark one that never shows", () => {
+    const litTo = standX(130);
+    const t = tilesFor(2, 1);
+    const all = tilesAhead(2, 1, cameraFor(litTo), litTo);
+    expect(all.map((e) => e.far)).toEqual([...all.map((e) => e.far)].sort((a, b) => a - b));
+    expect(all.filter((e) => e.far === 0).length).toBeGreaterThanOrEqual(4);
+    expect(new Set(all.map((e) => e.key)).size).toBe(all.length);
+    expect(all.length).toBeLessThan(t.count * 2);
+    const last = Number(all.filter((e) => e.key.includes(":lit:")).map((e) => e.key.match(/:(\d+)@/)[1]).sort((a, b) => a - b).at(-1));
+    expect(-60 + last * t.step).toBeLessThan(litTo);
+  });
+
+  it("a tile further on never pushes another place out of the cache", () => {
+    const all = tilesAhead(2, 1, 0, 0);
+    const far = all.at(-1);
+    expect(far.far).toBeGreaterThan(0);
+    const was = placeCache.bytes;
+    placeCache.bytes = placeCache.limit;
+    expect(far.build()).toBeNull();
+    placeCache.bytes = was;
+  });
+});

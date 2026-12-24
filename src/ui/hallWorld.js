@@ -1,7 +1,7 @@
 // The hero hall (harness/design/hero-hall.md): a long steel hall with a row of glass pods. paintHall() is the part that
 // stands still: the walls, the lamps and the shining floor, painted once per screen size (ScreenBase.beginPlace).
 // drawPod() and drawGlass() draw one pod, live. Coordinates are design px. The colours live here: they are paint, no UI part.
-import { withAlpha } from "../theme/tokens.js";
+import { GRID, withAlpha } from "../theme/tokens.js";
 
 const STEEL = Object.freeze({
   sky: ["#0a1220", "#16253a", "#2a4160"], panel: "#1f3149", edge: "#7fa2cc", dark: "#0a111c", lamp: "#e9f6ff", glow: "#7cc4ff",
@@ -67,8 +67,9 @@ export function paintHall(ctx, v) {
     ctx.fillStyle = radial(ctx, x, 8, 230, [withAlpha(STEEL.lamp, 0.4), withAlpha(STEEL.glow, 0.12), withAlpha(STEEL.glow, 0)]);
     ctx.fillRect(x - 230, v.top, 460, 240);
   }
-  ctx.fillStyle = vertical(ctx, v.top, 92, [withAlpha(STEEL.dark, 0.82), withAlpha(STEEL.dark, 0.6), withAlpha(STEEL.dark, 0)]);
-  ctx.fillRect(v.left, v.top, v.width, 92 - v.top);
+  // Dark under the top bar: the ribs stay quiet behind its words
+  ctx.fillStyle = vertical(ctx, v.top, GRID.top, [0.88, 0.86, 0.84, 0.74, 0].map((a) => withAlpha(STEEL.dark, a)));
+  ctx.fillRect(v.left, v.top, v.width, GRID.top - v.top);
   // The floor shines: long lines to the far end and the light of the gate in it
   ctx.fillStyle = vertical(ctx, FLOOR_Y, v.bottom, STEEL.floor);
   ctx.fillRect(v.left, FLOOR_Y, v.width, v.bottom - FLOOR_Y);
@@ -116,13 +117,14 @@ export function insidePod(ctx, r, parts, paint) {
 }
 
 // Behind the hero: the light on the floor, the lit tube, the cap with its lamp. light: 0..1; beam: the light from the
-// roof on the pod in front, 0..1.
+// roof on the pod in front, 0..1; it comes out under the top bar.
 export function drawPod(ctx, r, parts, { color, light, beam = 0 }) {
   const t = tubeOf(r, parts);
   const cx = r.x + r.width / 2;
   const foot = r.y + r.height;
   if (beam > 0.02) {
-    poly(ctx, [[cx - 34, 0], [cx + 34, 0], [cx + r.width * 0.78, foot], [cx - r.width * 0.78, foot]], vertical(ctx, 0, foot, [withAlpha(STEEL.lamp, 0.3 * beam), withAlpha(color, 0.2 * beam), withAlpha(color, 0)]));
+    const top = GRID.bandBottom;
+    poly(ctx, [[cx - r.width * 0.36, top], [cx + r.width * 0.36, top], [cx + r.width * 0.78, foot], [cx - r.width * 0.78, foot]], vertical(ctx, top, foot, [withAlpha(STEEL.lamp, 0), withAlpha(STEEL.lamp, 0.22 * beam), withAlpha(color, 0.2 * beam), withAlpha(color, 0.1 * beam), withAlpha(color, 0)]));
   }
   ctx.save();
   ctx.translate(cx, foot);

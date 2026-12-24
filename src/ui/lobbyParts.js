@@ -11,7 +11,7 @@ import { BRAND, COLORS, EASE, LOBBY, MOTION } from "../theme/tokens.js";
 import { buildFrame } from "./frame.js";
 import { ROOF } from "./menuWorld.js";
 import { Timeline, stagger } from "./motion.js";
-import { powerGlyph } from "./powerGlyphs.js";
+import { coinGlyph, powerGlyph } from "./powerGlyphs.js";
 import { checkGlyph, gearGlyph, lockGlyph, rect, star } from "./uiKit.js";
 
 const TAU = Math.PI * 2;
@@ -183,6 +183,8 @@ function windowOn(c, x, y, r, draw) {
   c.fillStyle = COLORS.dialog;
   c.fill();
   c.clip();
+  c.fillStyle = radial(c, x, y - r * 0.2, r * 1.1, [LOBBY.track, LOBBY.sheenOff]); // a little light, so an empty window is no hole
+  c.fillRect(x - r, y - r, r * 2, r * 2);
   const drawn = draw(c);
   c.restore();
   c.beginPath();
@@ -487,7 +489,7 @@ export function bubbleGlass(cache, px, w, h) {
   });
 }
 
-const OF_LOOK = new Set(["hero", "palette", "design", "upgrade"]); // a picture of these shows a look and changes with it
+export const OF_LOOK = new Set(["hero", "palette", "design", "upgrade"]); // a picture of these shows a look and changes with it
 // What the bubble shows, in its round window. kind and id: the picture of nextThing(); unlit: the dark shape of a
 // hero that is not opened yet. draw: { item(c, kind, id, x, y, r, unlit) -> false while the still is not made,
 // map(id, size) -> a canvas, look: the look id of the hero in use, colors: { power, ... } }. Null until its still is made.
@@ -556,6 +558,12 @@ export function roadBar(cache, px, w, full) {
   });
 }
 
+// A ring whose picture is not there yet.
+export function emptyRing(cache, px) {
+  const r = BAR.ring;
+  return sprite(cache, "gift", px, r * 2, r * 2, 2, (c) => windowOn(c, r, r, r, () => true));
+}
+
 // The next gift of the Star Road in a ring. draw as in bubblePicture. Null until its still is made.
 export function giftRing(cache, px, next, draw) {
   const r = BAR.ring;
@@ -570,27 +578,129 @@ export function giftRing(cache, px, next, draw) {
 }
 
 // ---------- after a match ----------
-// What the bar shows `ms` after the count began. from: { stars, coins } before the match, to: the save. The counts rise
-// over MOTION.slowMs and bump once. A gift that the road reaches stays full for MOTION.giftHoldMs with its ring
-// pulsing, then the next one takes its place over MOTION.baseMs. It returns { stars, coins, starBump, coinBump, road (the
-// step the bar shows: roadProgress), ring (the scale of the ring), next (0..1: the step after it takes over), over }.
-const bump = (ms) => 1 + (MOTION.bumpScale - 1) * Math.sin(Math.PI * Math.min(1, Math.max(0, ms / (MOTION.bumpMs * 2))));
-export function rewardShow(from, to, ms) {
-  const t = Math.min(1, Math.max(0, ms / MOTION.slowMs));
-  const up = (a, b) => (b > a ? Math.round(a + (b - a) * EASE.outQuart(t)) : b);
-  const rested = ms - MOTION.slowMs;
+// The reward show (lobby.md 4), planned once and then read from time. All times are ms after the first frame of the lobby,
+// and all of it ends inside MOTION.showMs. The stars won fly one by one to their count, more than LOBBY.fly.stars of
+// them in equal shares; the count and the road bar rise with each landing. A gift the road reaches fills the bar, its
+// ring pops, and later the next gift takes its place. The coins follow, a few for the whole sum, and their count runs up.
+// from, to: { stars, coins }, before the matches and of the save. goals: how many goals were finished.
+export const TURN_MS = MOTION.sheetOutMs + MOTION.popMs; // the bubble turns to another thing
+export function rewardPlan(from, to, goals = 0) {
+  const { fly } = LOBBY;
+  const start = MOTION.revealMs;
+  const won = Math.max(0, to.stars - from.stars);
+  const paid = Math.max(0, to.coins - from.coins);
+  const n = Math.min(fly.stars, won);
+  const gap = Math.min(MOTION.flyGapMs, n > 1 ? MOTION.flyRoomMs / (n - 1) : 0);
+  const stars = Array.from({ length: n }, (_, i) => {
+    const atMs = start + stagger(i, gap);
+    return { atMs, endMs: atMs + MOTION.flyMs, count: from.stars + Math.round((won * (i + 1)) / n) };
+  });
+  const coinsFrom = n ? stars[n - 1].atMs + MOTION.flyGapMs * 2 : start;
+  const coins = Array.from({ length: Math.min(fly.coins, Math.ceil(paid / 10)) }, (_, i) => {
+    const atMs = coinsFrom + stagger(i, MOTION.coinGapMs);
+    return { atMs, endMs: atMs + MOTION.flyMs };
+  });
   const first = roadProgress(from.stars);
-  const gift = first.next && to.stars >= first.next.stars;
-  const part = EASE.inOutCubic(t);
-  const road = !gift ? roadProgress(from.stars < to.stars ? from.stars + (to.stars - from.stars) * part : to.stars)
-    : { ...first, fraction: first.fraction + (1 - first.fraction) * part };
-  const next = gift ? Math.min(1, Math.max(0, (rested - MOTION.giftHoldMs) / MOTION.baseMs)) : 0;
+  const hit = first.next ? stars.find((f) => f.count >= first.next.stars) : null;
+  const giftMs = hit ? hit.endMs + MOTION.pressMs : null; // the bar is full then
+  const swapMs = hit ? Math.min(giftMs + MOTION.giftHoldMs, MOTION.showMs - MOTION.baseMs) : null;
+  const goalMs = Array.from({ length: goals }, (_, i) => start + stagger(i, MOTION.staggerMs * 3));
+  const starEnd = n ? stars[n - 1].endMs + MOTION.bumpMs : start;
+  const coinEnd = coins.length ? coins.at(-1).endMs + MOTION.bumpMs : start;
+  const turnMs = giftMs ?? Math.min(Math.max(starEnd, coinEnd), MOTION.showMs - TURN_MS); // the bubble says the next thing from here on
+  const endMs = Math.max(starEnd, coinEnd, turnMs + TURN_MS, hit ? swapMs + MOTION.baseMs : 0, ...goalMs.map((at) => at + MOTION.popMs));
+  return { from: { stars: from.stars, coins: from.coins }, to: { stars: to.stars, coins: to.coins }, stars, coins, first: hit ? first : null, giftMs, swapMs, goalMs, turnMs, starEnd, endMs };
+}
+
+// What the lobby shows `ms` after its first frame. It returns { stars, coins, starBump, coinBump, road (the step the bar
+// shows: roadProgress), ring (the scale of its ring), burst (0..1: the light that leaves the ring), next (0..1: the step
+// after it takes over), turn (ms since the bubble turns, under 0 before it), over }.
+const hump = (ms, long) => (ms > 0 && ms < long ? Math.sin((Math.PI * ms) / long) : 0);
+const part = (ms, long) => Math.min(1, Math.max(0, ms / long));
+export function rewardShow(plan, ms) {
+  const { from, to, stars, coins, first, giftMs, swapMs } = plan;
+  const bump = (list) => 1 + (MOTION.bumpScale - 1) * list.reduce((top, f) => Math.max(top, hump(ms - f.endMs, MOTION.bumpMs)), 0);
+  let count = Math.min(from.stars, to.stars);
+  let filled = count; // the bar follows each landing
+  for (const f of stars) {
+    if (ms >= f.endMs) filled += (f.count - count) * EASE.outQuad(part(ms - f.endMs, MOTION.pressMs));
+    if (ms >= f.endMs) count = f.count;
+  }
+  if (!stars.length) count = filled = to.stars;
+  const run = coins.length ? EASE.outQuad(part(ms - coins[0].endMs, coins.at(-1).endMs - coins[0].endMs + MOTION.bumpMs)) : 1;
+  const road = first ? { ...first, fraction: Math.min(1, (filled - first.from) / (first.to - first.from)) } : roadProgress(filled);
   return {
-    stars: up(from.stars, to.stars), coins: up(from.coins, to.coins),
-    starBump: to.stars > from.stars ? bump(rested) : 1, coinBump: to.coins > from.coins ? bump(rested) : 1,
-    road, ring: gift ? bump(rested) : 1, next,
-    over: rested >= (gift ? MOTION.giftHoldMs + MOTION.baseMs : MOTION.bumpMs * 2),
+    stars: count,
+    coins: coins.length ? Math.round(from.coins + (to.coins - from.coins) * run) : to.coins,
+    starBump: bump(stars), coinBump: bump(coins), road,
+    ring: first ? 1 + (MOTION.giftPop - 1) * hump(ms - giftMs, MOTION.popMs) : 1,
+    burst: first ? part(ms - giftMs, MOTION.slowMs) : 0,
+    next: first ? part(ms - swapMs, MOTION.baseMs) : 0,
+    turn: ms - plan.turnMs,
+    over: ms >= plan.endMs,
   };
+}
+
+// One star or coin on its way: painted at its largest, drawn smaller as it nears its count.
+export function flyPicture(cache, px, kind) {
+  const { fly } = LOBBY;
+  const r = fly[kind];
+  return sprite(cache, `fly:${kind}`, px, r * 2, r * 2, fly.glow * 1.6, (c) => {
+    c.shadowColor = kind === "star" ? COLORS.accentGlow : COLORS.coin;
+    c.shadowBlur = fly.glow * px;
+    if (kind === "star") star(c, r, r, r, COLORS.accent);
+    else oval(c, r, r, r * 0.96, r * 0.96, COLORS.coin);
+    c.shadowBlur = 0;
+    if (kind === "star") star(c, r, r * 0.94, r * 0.62, COLORS.accentTop);
+    else coinGlyph(c, r, r, r);
+  });
+}
+// f: { x, y, t, data: { kind, side } } of Flights.read. back: 0 the thing itself, else a paler, smaller one behind it.
+export function drawFlyer(ctx, picture, f, back = 0) {
+  if (!picture) return;
+  const { fly } = LOBBY;
+  const { kind, side } = f.data;
+  const small = BAR[kind] / fly[kind]; // it lands at the size of the glyph of its count
+  const k = Math.min(1, f.t / 0.16) * (1 - (1 - small) * f.t) * (1 - 0.22 * back);
+  if (!(k > 0)) return;
+  ctx.save();
+  ctx.globalAlpha *= back ? 0.36 / back : 1;
+  ctx.translate(f.x, f.y);
+  if (kind === "star") ctx.rotate(fly.turn * side * (1 - f.t));
+  ctx.scale(k, k);
+  put(ctx, picture, -picture.w / 2, -picture.h / 2);
+  ctx.restore();
+}
+
+// The light that leaves a ring once: a circle that grows and fades. t: 0..1.
+export function ringBurst(ctx, x, y, t) {
+  if (!(t > 0 && t < 1)) return;
+  ctx.save();
+  ctx.globalAlpha *= 1 - t;
+  ctx.beginPath();
+  ctx.arc(x, y, BAR.ring * (1 + EASE.outQuad(t)), 0, TAU);
+  ctx.lineWidth = 3 * (1 - t) + 0.5;
+  ctx.strokeStyle = COLORS.accent;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// How long the hop after a win may go on: it ends inside MOTION.showMs of the first frame, also when the rig came a
+// little late. s: the state of its motion; seconds: since the first frame.
+const HOP = Object.freeze({ up: 0.1, down: 0.64, again: 0.95, end: 1.5, act: 1.6 }); // of the win in hero/dots/motion.js
+export function winInTime(s, seconds) {
+  if (s.act !== "win") return;
+  const last = MOTION.showMs / 1000;
+  if (s.at < HOP.up) s.at = Math.min(HOP.up, Math.max(s.at, seconds)); // the wait before the first jump
+  else if (s.at > HOP.down && s.at < HOP.again && seconds + HOP.end - s.at > last) s.at = HOP.act; // no time for the second
+  else if (s.at > HOP.end + 0.02 && seconds >= last - 0.05) s.at = HOP.act;
+}
+
+// The largest still of a look that some menu place has made (ui/itemPicture.js names them), or null.
+export function stillOfLook(stills, look) {
+  let best = null;
+  for (const [key, still] of stills.map) if (key.startsWith(`look|${look}|false|`) && still.height > (best?.height ?? 0)) best = still;
+  return best;
 }
 
 // ---------- the name under the feet ----------

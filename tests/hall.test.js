@@ -3,13 +3,15 @@ import { HallScene, buildHallLayout, hallHeroes } from "../src/scenes/HallScene.
 import { DuelScene, buildDuelLayout } from "../src/scenes/DuelScene.js";
 import { createProgress, loadProgress, openDay, recordMatch } from "../src/config/progress.js";
 import { marks, newLeaves } from "../src/config/marks.js";
+import { goUp } from "../src/core/nav.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
 import { menuStills } from "../src/ui/lanternCard.js";
 import { POWERS } from "../src/config/powers.js";
-import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
-import { area, checkTargets, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
+import { DESIGN_BOX, GRID, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
+import { FRAME } from "../src/ui/frame.js";
+import { area, checkTargets, gap, later, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -19,14 +21,14 @@ describe("hero hall", () => {
 
   it.each(Array.from({ length: 8 }, (_, i) => i))("keeps the touch rules with pod %i in front, and every pod on the screen", (i) => {
     const b = buildHallLayout(i, count);
-    checkTargets([["back", b.back], ["book", b.book], ["side", b.side], ["play", b.play]]);
+    checkTargets([["book", b.book], ["side", b.side], ["play", b.play]]);
     b.pods.forEach((r, k) => {
       expect(Math.min(r.width, r.height), `pod ${k}`).toBeGreaterThanOrEqual(HIT.touch);
       expect(r.x, `pod ${k}`).toBeGreaterThanOrEqual(SPACE.noTapX);
       expect(r.x + r.width, `pod ${k}`).toBeLessThanOrEqual(DESIGN_BOX.width - SPACE.noTapX);
-      expect(r.y, `pod ${k}`).toBeGreaterThanOrEqual(b.back.y + b.back.height);
+      expect(r.y, `pod ${k}`).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
       expect(r.y + r.height, `pod ${k}`).toBeLessThanOrEqual(b.strip.y);
-      if (k) expect(r.x - (b.pods[k - 1].x + b.pods[k - 1].width)).toBeGreaterThanOrEqual(6);
+      if (k) expect(r.x - (b.pods[k - 1].x + b.pods[k - 1].width)).toBeGreaterThanOrEqual(HIT.touchGap - 1e-6);
     });
     const [front, ...rest] = [b.pods[i], ...b.pods.filter((_, k) => k !== i)];
     for (const r of rest) expect(area(front)).toBeGreaterThan(2 * area(r));
@@ -90,6 +92,60 @@ describe("hero hall", () => {
     expect(texts()).not.toContain("NEW");
   });
 
+  it("clears the mark of a hero while its pod stands, not on the way out, and leaves a locked one its mark", () => {
+    const { s, texts } = openScreen(new HallScene(), { state: { levels: "333", unlocked: ["thing:moon"] } });
+    expect(marks(loadProgress()).sections.heroes).toBe(true);
+    texts();
+    expect(s.marks.alpha("hero:zip", performance.now())).toBe(1);
+    later(MOTION.seenMs);
+    texts();
+    expect(loadProgress().seen).toEqual(["hero:zip"]); // at once: the page is still open
+    expect(texts()).toContain("NEW"); // the word stays for this visit
+    later(MOTION.releaseMs / 2);
+    const half = s.marks.alpha("hero:zip", performance.now());
+    expect(half).toBeGreaterThan(0);
+    expect(half).toBeLessThan(1);
+    expect(s.marks.alpha("hero:zip", performance.now(), true)).toBe(0); // REDUCE FLASHING: at once
+    later(MOTION.releaseMs);
+    expect(s.marks.alpha("hero:zip", performance.now())).toBe(0);
+    expect(newLeaves(loadProgress())).toEqual(["thing:moon"]); // the hall shows no toy
+  });
+
+  it("opens at the hero that stood on the hero page, also while another one is new", () => {
+    const { s, game } = openScreen(new HallScene(), { state: { levels: "333", equipped: { hero: "clunk" } } });
+    expect(s.hero).toBe("zip");
+    s.onExit();
+    s.onEnter(game, { from: "workshop" });
+    expect(s.hero).toBe("clunk");
+  });
+
+  // The bar of every page (harness/design/lobby.md 2): BACK, the title, the stars, the coins, and the star book as the tool.
+  it.each([[844, 390], [800, 360], [891, 411]])("stands under the bar at %ix%i, by the touch rules, with nothing under the band", (width, height) => {
+    const { s, texts } = openScreen(new HallScene(), { state: { levels: "3".repeat(9), stars: 27, coins: 240 }, width, height });
+    expect(texts()).toEqual(expect.arrayContaining(["HOME", "HERO HALL", "4 / 8", "27", "240"]));
+    expect(texts()).not.toContain("STAR BOOK");
+    const all = s.controls.map((c) => [c.id, c.touch]);
+    expect(all.slice(0, 4)).toEqual([["back", FRAME.back], ["stars", FRAME.stars], ["coins", FRAME.coins], ["book", FRAME.tool]]);
+    checkTargets(all);
+    for (const [i, [id, r]] of all.entries()) {
+      expect(Math.min(r.width, r.height), id).toBeGreaterThanOrEqual(HIT.touch);
+      expect(r.x, id).toBeGreaterThanOrEqual(GRID.left);
+      expect(r.x + r.width, id).toBeLessThanOrEqual(GRID.right + 0.01);
+      expect(r.y + r.height, id).toBeLessThanOrEqual(GRID.bottom);
+      if (i > 3) expect(r.y, id).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
+      for (const [other, q] of all.slice(i + 1)) expect(gap(r, q), `${id} and ${other}`).toBeGreaterThanOrEqual(HIT.touchGap - 1e-6);
+    }
+  });
+
+  it("leads from the bar to the road and to the upgrades, and Android Back leads Home", () => {
+    const { tap, travels, game } = openScreen(new HallScene());
+    tap("stars");
+    tap("coins");
+    game.currentSceneName = "hall";
+    expect(goUp(game)).toBe(true);
+    expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([["road", { tab: "road" }, "open"], ["workshop", { tab: "upgrades" }, "carry"], ["menu", undefined, "close"]]);
+  });
+
   it("walks along the pods with a swipe, taps nothing then, and stops at both ends", () => {
     const { s, point } = openScreen(new HallScene());
     const swipe = (from, to) => { s.handlePointerDown(point(from, 200)); s.handlePointerMove(point(to, 200)); s.handlePointerUp(point(to, 200)); };
@@ -108,7 +164,7 @@ describe("free duel", () => {
 
   it("keeps the touch rules and plays on the map that was picked, not on a locked one", () => {
     const b = buildDuelLayout();
-    checkTargets([["back", b.back], ["play", b.play], ...b.maps.map((m) => [m.id, m.rect])]);
+    checkTargets([["back", FRAME.back], ["play", b.play], ...b.maps.map((m) => [m.id, m.rect])]);
     const { tap, went, texts } = openScreen(new DuelScene(), { state: { tutorialDone: true, unlocked: ["map:warehouse"], stars: 27, botRank: 2 } });
     tap("map:spire");
     tap("map:warehouse");
@@ -184,7 +240,7 @@ describe("the hall travels", () => {
     clicks.length = 0;
     tap("book");
     tap("back");
-    expect(clicks.map((c) => [c.source, c.sound])).toEqual([["book", "pod_open"], ["back", undefined]]); // "back" sounds as the way back by its name
+    expect(clicks.map((c) => [c.source, c.sound])).toEqual([["book", "pod_open"], ["back", "back"]]);
     expect(sounds).toHaveLength(2);
   });
 

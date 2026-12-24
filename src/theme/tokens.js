@@ -184,6 +184,17 @@ export const MOTION = Object.freeze({
   glanceTurn: 0.1, // radians the hero turns with its eyes
   holdSquash: 0.07, // how far the hero gives way under a finger that rests on it
   giftHoldMs: 500, // a gift the road has just reached stays full before the next one comes
+  // The Star Road (lobby.md 8).
+  roadLightsMs: 600, // its lights come on up to the hero, and the ring of the next gift fills
+  glideMs: 230, // the road runs on after a swipe: the time constant of its slowing down
+  sampleMs: 90, // the speed of a swipe is read over its last moment
+  streakEveryMs: 9000, // a shooting star
+  streakMs: 800,
+  // The reward show of the lobby (lobby.md 4), inside showMs from the first frame.
+  flyRoomMs: 300, // the last star leaves at most this long after the first: many stars fly closer together
+  coinGapMs: 45, // between two coins on their way
+  tickGapMs: 45, // two landings closer than this make one sound
+  giftPop: 1.45, // the ring of a gift the road has just reached
 });
 
 // The cold start of the lobby (lobby.md 4): when each part begins, in ms after the first drawn frame. The last part
@@ -267,6 +278,7 @@ export const EASE = Object.freeze({
   back,
   settle: back(1.70158), // 10 % past: arrivals
   spring: back(4.3), // a press at 0.95 peaks near 1.02 and rests at 1
+  toss: (t) => 0.45 * unit(t) + 0.55 * (4 * (unit(t) - 0.5) ** 3 + 0.5), // thrown out fast, slower at the top, then drawn in
 });
 
 // Screens are laid out in a fixed 891 x 411 design box (Galaxy S24 Ultra landscape) and scaled
@@ -351,6 +363,9 @@ export const LOBBY = Object.freeze({
   dim: 0.4, // the picture of a thing that is still locked
   shine: 0.42, // the band of light on PLAY
   aura: 0.34, // the light of the hero's own colour behind it
+  // The stars and coins that fly to their counts after a match: how many at most, how big they start (design px), how
+  // high the way arcs (the coins pass under the stars), how far two ways lie apart, how far a star turns (radians), the light round it.
+  fly: Object.freeze({ stars: 12, coins: 5, star: 19, coin: 13, lift: 58, coinLift: -12, fan: 22, turn: 1.4, glow: 10 }),
   paint: Object.freeze({
     sea: "#2aa7e0", seaDeep: "#0f6fbd", foam: "#d9f3ff", sand: "#ffe7a8", land: "#6cc63f", landTop: "#a5ea62", flag: "#f0564f", pole: "#f3efe6",
     friend: "#ff7fc0", friendDeep: "#d9489a", eye: "#ffffff", ink: "#10131c",
@@ -358,6 +373,58 @@ export const LOBBY = Object.freeze({
     card: "#efe3c2", cardDeep: "#b9a878", night: "#1b2760", nightTop: "#3a3f8c", gold: "#ffd766",
   }),
 });
+
+// The Star Road (ui/roadWorld.js): the paint of the evening sky, the city under it, the road dark and lit, and the glass
+// round each gift.
+export const ROAD_LOOK = Object.freeze({
+  px: 1.3, // painted px of the road per CSS px, at most: its light is soft
+  dim: 0.5, // the picture of a gift that is still far
+  far: 0.62, // its glass
+  soft: 0.55, // the weaker end of a light that breathes
+  sky: Object.freeze([[0, "#080b28"], [0.24, "#151850"], [0.5, "#38297a"], [0.7, "#7a3f8f"], [0.86, "#d96a86"], [1, "#ffb27d"]]),
+  sun: "rgba(255, 190, 130, 0.55)", sunOff: "rgba(255, 190, 130, 0)",
+  haze: "rgba(140, 120, 255, 0.20)", hazeOff: "rgba(140, 120, 255, 0)",
+  star: "rgba(232, 236, 255, 0.85)", starFar: "rgba(200, 208, 255, 0.45)",
+  cloud: "rgba(255, 190, 200, 0.16)", cloudOff: "rgba(255, 190, 200, 0)",
+  farCity: "#43296f", city: "#1d1440", foot: "rgba(9, 8, 28, 0.94)", footOff: "rgba(9, 8, 28, 0)",
+  windows: Object.freeze(["rgba(255, 214, 140, 0.85)", "rgba(255, 176, 120, 0.7)", "rgba(159, 208, 255, 0.6)"]),
+  windowFar: "rgba(255, 200, 150, 0.35)",
+  dark: Object.freeze({ top: "#6a64ae", shade: "#4b4688", side: "#2d2960", edge: "#9a95dc", mark: "rgba(214, 214, 255, 0.42)", post: "#5a5599", globe: "#7d78bb", pad: "#8883cc", padSide: "#45408a" }),
+  lit: Object.freeze({ top: "#ffeec4", shade: "#ffd183", side: "#c07a3c", edge: "#fffaf0", mark: "#e39a3f", post: "#e2a55c", globe: "#fffbe8", pad: "#fff6dc", padSide: "#d99343" }),
+  lamp: "rgba(255, 226, 160, 0.75)", lampOff: "rgba(255, 226, 160, 0)",
+  puff: "#d9d2ff", puffShade: "#9088cf",
+  glass: Object.freeze(["#5a55b8", "#2b2770", "#171440"]), // from the light at its top to its foot
+  glassLit: Object.freeze(["#7f8cff", "#3f45ae", "#23256b"]),
+  rim: "rgba(214, 214, 255, 0.45)", rimLit: "#ffd766", gloss: "rgba(255, 255, 255, 0.55)", glossOff: "rgba(255, 255, 255, 0)",
+  beam: "rgba(255, 226, 160, 0.38)", beamFar: "rgba(170, 165, 240, 0.20)", beamOff: "rgba(255, 226, 160, 0)", beamFarOff: "rgba(170, 165, 240, 0)",
+  halo: "rgba(94, 240, 184, 0.42)", haloOff: "rgba(94, 240, 184, 0)",
+  tag: "rgba(12, 11, 34, 0.82)",
+  shadow: "rgba(30, 20, 60, 0.45)",
+  bigStar: "#ffd766", bigStarDeep: "#c98a2a", bigStarOff: "#7d78bb", bigStarOffDeep: "#4b4688",
+  cardShade: "rgba(9, 8, 28, 0.88)", cardShadeOff: "rgba(9, 8, 28, 0)",
+  ticket: "#1b1948", ticketStub: "#2b2870", ticketEdge: "rgba(214, 214, 255, 0.35)",
+});
+
+// The page RECORDS of the Star Book (ui/recordsPage.js): the paint of its trophies, and of one that still waits.
+export const TROPHY = Object.freeze({
+  gold: "#ffd766", goldDeep: "#c98a2a", goldLight: "#fff3c2", bolt: "#ffb347", boltDeep: "#e0662a",
+  ice: "#bfe6ff", iceDeep: "#4f8fd6", flame: "#ff8a4c", flameCore: "#ffe08a", sun: "#ff9f6b", sunDeep: "#e8596a",
+  target: "#f0564f", targetLight: "#fff4e6", gem: "#c9a4ff", gemDeep: "#7a4fd0", gemLight: "#f0e2ff",
+  wait: "#39426c", // not won yet: its shape in the dark
+  glow: "rgba(255, 215, 102, 0.30)", glowMid: "rgba(255, 215, 102, 0.10)", glowOff: "rgba(255, 215, 102, 0)",
+  hero: "rgba(120, 140, 220, 0.42)", heroOff: "rgba(9, 11, 26, 0.9)", // the window a hero looks out of
+  wire: "rgba(232, 236, 244, 0.28)", lamp: "#ffe6a3", lampGlow: "rgba(255, 226, 160, 0.42)", lampOff: "#2b3358",
+});
+
+// The six robots of the free duel, ROOKIE to LEGEND (ui/robotRanks.js): from soft to fierce.
+export const ROBOTS = Object.freeze([
+  { body: "#b9c7dc", deep: "#7285a3", eye: "#5fd0ff" },
+  { body: "#7fc4ea", deep: "#3a7ba8", eye: "#fff3c2" },
+  { body: "#f2c063", deep: "#b0772a", eye: "#fff9e8" },
+  { body: "#f08a4b", deep: "#a84a22", eye: "#ffe08a" },
+  { body: "#8064c8", deep: "#46318a", eye: "#ff8fd0" },
+  { body: "#e0484f", deep: "#8a1f35", eye: "#ffe08a" },
+].map(Object.freeze));
 
 // "#rrggbb" -> "rgba(r, g, b, a)". Non-hex input is returned unchanged.
 export function withAlpha(hex, alpha) {

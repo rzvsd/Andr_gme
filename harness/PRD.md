@@ -356,6 +356,6 @@ places without a cut or a stop. Brief: `harness/design/lobby.md`. **Quality bar:
 | A-362 | ROAD, TODAY and RECORDS are real pages and each number on them equals the save | tests, stills for a new, a middle and a rich save | open (T-362, T-364) |
 | A-363 | A "new" dot clears only when its own tile was on screen for 400 ms | tests with real scenes | open (T-363) |
 | A-364 | After a win the stars fly and count true, in 1.6 s at most; any tap ends it at the true values | tests, film | open (T-365) |
-| A-365 | The whole-menu panel passes in one round (build and tests, behaviour 4.5 of 5 or more, rubric, product) | `harness/evidence/T-366/` | open (T-366) |
-| A-366 | On the owner's phone the menu keeps 55 frames a second or more in 20 journeys | phone log | open (T-366) |
+| A-365 | The whole-menu panel passes in one round (build and tests, behaviour 4.5 of 5 or more, rubric, product) | `harness/evidence/T-366/` | open (panel) |
+| A-366 | On the owner's phone the menu keeps 55 frames a second or more in 20 journeys | phone log | open (T-367) |
 | A-367 | The owner played it and said yes to the merge | owner's words | open |

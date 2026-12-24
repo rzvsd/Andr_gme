@@ -7,7 +7,12 @@ import { deltaE2000 } from "../src/hero/lantern/rules.js";
 import { COLORS } from "../src/theme/tokens.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { menuStills } from "../src/ui/lanternCard.js";
-import { checkTargets, contrast, onBg, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
+import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
+import { FRAME, tabRects } from "../src/ui/frame.js";
+import { marks } from "../src/config/marks.js";
+import { goUp } from "../src/core/nav.js";
+import { HallScene } from "../src/scenes/HallScene.js";
+import { checkTargets, contrast, gap, later, onBg, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -17,7 +22,7 @@ describe("workshop layout", () => {
   it.each(["upgrades", "thing", "palette", "design"])("keeps the %s tab to the touch rules", (kind) => {
     const b = buildWorkshopLayout(kind);
     const line = kind === "thing" ? [["small", b.small], ["big", b.big], ["off", b.off]] : kind === "upgrades" ? [] : [["glow", b.glow]];
-    checkTargets([["back", b.back], ["heroes", b.heroes], ["prev", b.prev], ["next", b.next], ["play", b.play], ...line, ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
+    checkTargets([["back", b.back], ["home", FRAME.tool], ["coins", FRAME.coins], ["prev", b.prev], ["next", b.next], ["play", b.play], ...line, ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
   });
 });
 
@@ -86,10 +91,11 @@ describe("workshop", () => {
 
   it("starts a match with PLAY as the hero in use, and goes to the hall: BACK is one level up, and says so", () => {
     const { s, texts, tap, went } = openWorkshop({ state: { equipped: { hero: "clunk" } } });
-    expect(texts()).toEqual(expect.arrayContaining(["PLAY", "AS CLUNK", "HALL", "HEROES"]));
+    expect(texts()).toEqual(expect.arrayContaining(["PLAY", "AS CLUNK", "HALL"]));
     expect(texts()).not.toContain("BACK");
-    for (const id of ["play", "heroes", "back"]) tap(id);
-    expect(went).toEqual([["versus", { level: 1 }], ["hall", undefined], ["hall", undefined]]);
+    expect(texts()).not.toContain("HEROES"); // BACK says it
+    for (const id of ["play", "back"]) tap(id);
+    expect(went).toEqual([["versus", { level: 1 }], ["hall", undefined]]);
     saveProgress({ ...loadProgress(), playMode: "duel" });
     s.progress = loadProgress();
     tap("play");
@@ -172,6 +178,128 @@ describe("workshop", () => {
   });
 });
 
+// The bar of every page (harness/design/lobby.md 2): BACK HALL, the four tabs, the coins and HOME; no stars here.
+describe("the bar of the hero page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const TABS = ["upgrades", "thing", "palette", "design"];
+
+  it.each([[844, 390], [800, 360], [891, 411]])("holds its parts by the touch rules at %ix%i on every tab, with nothing under the band", (width, height) => {
+    for (const tab of TABS) {
+      const { s, texts } = openWorkshop({ state: { coins: 243, stars: 27 }, payload: { tab }, width, height });
+      const all = texts();
+      expect(all).toEqual(expect.arrayContaining(["HALL", "UPGRADES", "TOYS", "COLOURS", "DESIGNS"]));
+      expect(all.filter((t) => t === "243"), tab).toHaveLength(1); // the coins stand once on the page
+      const controls = s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]);
+      const bar = controls.filter(([id]) => /^(back|home|coins|stars|tab:.*)$/.test(id));
+      const rects = tabRects(TABS);
+      expect(bar).toEqual([["back", FRAME.back], ...TABS.map((t, i) => [`tab:${t}`, rects[i]]).filter(([id]) => id !== `tab:${tab}`), ...(tab === "upgrades" ? [] : [["coins", FRAME.coins]]), ["home", FRAME.tool]]);
+      checkTargets(controls);
+      for (const [i, [id, r]] of controls.entries()) {
+        expect(Math.min(r.width, r.height), id).toBeGreaterThanOrEqual(HIT.touch);
+        expect(r.x, id).toBeGreaterThanOrEqual(GRID.left);
+        expect(r.x + r.width, id).toBeLessThanOrEqual(GRID.right + 0.01);
+        expect(r.y + r.height, id).toBeLessThanOrEqual(GRID.bottom);
+        if (i >= bar.length) expect(r.y, id).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
+        for (const [other, q] of controls.slice(i + 1)) expect(gap(r, q), `${id} and ${other}`).toBeGreaterThanOrEqual(HIT.touchGap - 1e-6);
+      }
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("the coins slide to UPGRADES from another tab, and lead nowhere on it", () => {
+    const { s, tap, pages, went } = openWorkshop({ payload: { tab: "design" } });
+    tap("coins");
+    expect([s.tab, went, pages.map((p) => [p.payload, p.kind, p.dir])]).toEqual(["upgrades", [], [[{ tab: "upgrades" }, "slide", -1]]]);
+    expect(s.controls.some((c) => c.id === "coins")).toBe(false);
+  });
+
+  it("fades what stands beside PLAY while the tiles slide: the old out, the new in, and only the new one is touched", () => {
+    const { s, tap, texts } = openWorkshop();
+    texts();
+    tap("tab:thing");
+    expect(texts()).toEqual(expect.arrayContaining(["LEVELS GIVE MORE COINS", "TAKE OFF"]));
+    later(MOTION.slideMs);
+    expect(texts()).not.toContain("LEVELS GIVE MORE COINS");
+    tap("tab:palette");
+    expect(texts()).toEqual(expect.arrayContaining(["TAKE OFF", "NIGHT LIGHTS"]));
+    expect(s.controls.some((c) => c.id === "off")).toBe(false);
+    later(MOTION.slideMs);
+    tap("tab:design");
+    expect(texts().filter((t) => t === "NIGHT LIGHTS")).toHaveLength(1); // the same switch stands still
+  });
+
+  it("keeps the hero, its place and its size while the tabs change", () => {
+    const { s, tap, texts } = openWorkshop({ state: { equipped: { hero: "clunk" } } });
+    s.update(1 / 60);
+    const stands = () => [s.hero, s.look(), s.rig, s.heroSpot()];
+    const before = stands();
+    for (const tab of ["thing", "palette", "design", "upgrades"]) {
+      tap(`tab:${tab}`);
+      texts();
+      s.update(1 / 60);
+      expect(stands(), tab).toEqual(before);
+    }
+  });
+
+  it("Android Back walks from the hero page to the hall and Home", () => {
+    const page = openWorkshop();
+    page.game.currentSceneName = "workshop";
+    expect(goUp(page.game)).toBe(true);
+    page.s.onExit();
+    vi.unstubAllGlobals();
+    const hall = openScreen(new HallScene());
+    hall.game.currentSceneName = "hall";
+    expect(goUp(hall.game)).toBe(true);
+    expect([...page.went, ...hall.went]).toEqual([["hall", undefined], ["menu", undefined]]);
+  });
+
+  it("says NEW with a dot on a tile, clears it when that tile stood, and leaves the tabs that were not shown new", () => {
+    const state = { unlocked: ["thing:moon", "palette:mint", "design:1"], levels: "3".repeat(10), seen: [] };
+    const { s, texts, tap, game } = openWorkshop({ state });
+    const tabs = () => marks(loadProgress()).tabs.heroes;
+    const dot = (key) => s.marks.alpha(key, performance.now());
+    stand(texts);
+    expect(tabs()).toEqual({ upgrades: false, thing: true, palette: true, design: true }); // UPGRADES has no such tile
+    tap("tab:palette");
+    texts();
+    later(MOTION.seenMs / 2);
+    tap("tab:thing"); // too soon: the colours were only passed
+    expect(texts()).toContain("NEW");
+    expect([dot("thing:moon"), dot("palette:mint")]).toEqual([1, 1]);
+    later(MOTION.seenMs / 2);
+    texts();
+    expect(loadProgress().seen).toEqual([]);
+    game.travelling = true;
+    later(MOTION.seenMs);
+    texts();
+    game.travelling = false;
+    texts();
+    expect(loadProgress().seen).toEqual([]); // the time of a travel does not count
+    later(MOTION.seenMs);
+    texts();
+    expect(loadProgress().seen).toContain("thing:moon"); // the page is still open
+    expect(loadProgress().seen.join()).not.toMatch(/palette|design|rocket/);
+    expect(tabs()).toEqual({ upgrades: false, thing: false, palette: true, design: true });
+    expect(marks(s.progress).tabs.heroes).toEqual(tabs()); // the bar draws from this one
+    later(MOTION.releaseMs);
+    expect([dot("thing:moon"), dot("palette:mint")]).toEqual([0, 1]);
+    s.onExit();
+    expect(tabs().palette).toBe(true);
+  });
+
+  it("does not store a toy that a finger is still moving when a tile is seen", () => {
+    const { s, texts } = openWorkshop({ state: { unlocked: ["thing:moon"] }, payload: { tab: "thing" } });
+    texts();
+    const stored = loadProgress().worlds.dot;
+    s.dress(addThing(s.world, "moon"), false);
+    const held = s.progress.worlds.dot;
+    later(MOTION.seenMs);
+    texts();
+    expect(loadProgress().seen).toEqual(["thing:moon"]);
+    expect([loadProgress().worlds.dot, s.progress.worlds.dot]).toEqual([stored, held]);
+  });
+});
+
 describe("planet colours", () => {
   it("keeps the ground of the colours apart from each other, and the land apart from its ground", () => {
     const own = Object.entries(COLOURS).filter(([, c]) => c.pal);
@@ -182,16 +310,16 @@ describe("planet colours", () => {
   });
 });
 
-// Travel (harness/design/lobby.md 5): BACK and HEROES lead one level up, to the hall; PLAY closes the iris on its key.
+// Travel (harness/design/lobby.md 5): BACK leads one level up, to the hall, HOME to the lobby; PLAY closes the iris on its key.
 describe("the workshop travels", () => {
-  it("carries the hero back to the hall from BACK and from HEROES, and closes the iris on PLAY", () => {
+  it("carries the hero back to the hall from BACK and to the lobby from HOME, and closes the iris on PLAY", () => {
     for (const [width, height] of [[891, 411], [800, 360]]) {
       const { s, tap, travels, clicks } = openWorkshop({ state: { equipped: { hero: "clunk" } }, width, height });
-      for (const id of ["back", "heroes", "play"]) tap(id);
-      expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([["hall", undefined, "carry"], ["hall", undefined, "carry"], ["versus", { level: 1 }, "iris"]]);
+      for (const id of ["back", "home", "play"]) tap(id);
+      expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([["hall", undefined, "carry"], ["menu", undefined, "carry"], ["versus", { level: 1 }, "iris"]]);
       expect(travels[2]).toMatchObject({ origin: s.heroSpot(), lit: true }); // on the hero, not on the key
       expect(s.toDesign(s.heroSpot()).x).toBeCloseTo(FIGHTER.x, 3);
-      expect(clicks.map((c) => [c.source, c.sound])).toEqual([["back", undefined], ["heroes", "back"], ["play", undefined]]); // both ways back sound as the way back
+      expect(clicks.map((c) => [c.source, c.sound])).toEqual([["back", "back"], ["home", "back"], ["play", undefined]]); // both ways back sound as the way back
       expect(s.sceneName).toBe("workshop");
       vi.unstubAllGlobals();
     }
@@ -202,10 +330,10 @@ describe("the workshop travels", () => {
     const { s, tap, pages, went } = openWorkshop({ payload: { tab: "upgrades", back } });
     tap("tab:palette");
     tap("tab:thing");
-    tap("tab:thing"); // the lit one: nothing slides
+    expect(s.controls.some((c) => c.id === "tab:thing")).toBe(false); // the lit one is no control
     expect(pages.map((p) => [p.payload, p.kind, p.dir])).toEqual([[{ tab: "palette", back }, "slide", 1], [{ tab: "thing", back }, "slide", -1]]);
     expect([s.tab, s.payload, went]).toEqual(["thing", { tab: "thing", back }, []]);
-    const { region, spare } = pages[0];
+    const { region } = pages[0];
     const k = s.transform;
     const box = (r) => [k.offsetX + r.x * k.scale, k.offsetY + r.y * k.scale];
     for (const it of s.box.items) {
@@ -213,9 +341,8 @@ describe("the workshop travels", () => {
       expect(x >= region.x && y >= region.y && x + it.rect.width * k.scale <= region.x + region.width).toBe(true);
     }
     expect(region.x).toBeGreaterThan(box({ x: FIGHTER.x, y: 0 })[0] + 100 * k.scale);
-    const [px, py] = box(s.box.play);
-    expect(spare.x <= px && spare.y <= py).toBe(true);
-    expect(spare.x).toBeGreaterThan(box(s.box.glow)[0] + s.box.glow.width * k.scale);
+    const [, py] = box(s.box.play);
+    expect(region.y + region.height).toBeLessThan(py); // nothing slides over PLAY
   });
 
   it("one tap on an upgrade makes one sound: the upgrade, or the locked voice when the coins are short", () => {

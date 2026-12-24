@@ -1,7 +1,7 @@
 // The workshop (harness/design/hero-hall.md): a warm garage with tools on the wall and a lit turntable for the hero.
 // paintWorkshop() is the part that stands still (ScreenBase.beginPlace); drawTurntable() turns with the hero.
 // Coordinates are design px. The colours live here: they are paint, no UI part.
-import { withAlpha } from "../theme/tokens.js";
+import { GRID, withAlpha } from "../theme/tokens.js";
 
 const PAINT = Object.freeze({
   wall: ["#4a2413", "#8a4a22", "#c9742f"], plank: "#3a1a0d", light: "#ffe2a6", floor: ["#6b3a1c", "#2c150b"], tool: "#ffcf8a", dark: "#1e0e08",
@@ -106,7 +106,7 @@ export function paintWorkshop(ctx, v) {
   }
   ctx.fillStyle = withAlpha(PAINT.dark, 0.55);
   ctx.fillRect(v.left, WALL_END - 5, v.width, 6);
-  // The light over the turntable
+  // The light over the turntable. It comes out under the top bar.
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(TABLE.x - 34, v.top);
@@ -114,7 +114,7 @@ export function paintWorkshop(ctx, v) {
   ctx.lineTo(TABLE.x + TABLE.rx + 24, TABLE.y + 10);
   ctx.lineTo(TABLE.x - TABLE.rx - 24, TABLE.y + 10);
   ctx.closePath();
-  ctx.fillStyle = vertical(ctx, v.top, TABLE.y, [withAlpha(PAINT.light, 0.7), withAlpha(PAINT.light, 0.12)]);
+  ctx.fillStyle = vertical(ctx, GRID.bandBottom, TABLE.y, [0, 0.46, 0.38, 0.28, 0.19, 0.12].map((a) => withAlpha(PAINT.light, a)));
   ctx.fill();
   ctx.restore();
   ctx.fillStyle = radial(ctx, TABLE.x, 190, 230, [withAlpha(PAINT.light, 0.36), withAlpha(PAINT.light, 0)]);
@@ -122,8 +122,10 @@ export function paintWorkshop(ctx, v) {
   // The right half is calmer: the cards stand there
   ctx.fillStyle = gradient(ctx.createLinearGradient(318, 0, 440, 0), [withAlpha(PAINT.dark, 0), withAlpha(PAINT.dark, 0.5)]);
   ctx.fillRect(318, v.top, v.right - 318, v.height);
-  ctx.fillStyle = vertical(ctx, v.top, 60, [withAlpha(PAINT.dark, 0.7), withAlpha(PAINT.dark, 0)]);
-  ctx.fillRect(v.left, v.top, v.width, 60 - v.top);
+  // Dark under the top bar, so its words read over the lamp too
+  const shade = [0.86, 0.8, 0.72, 0.5, 0].map((a) => withAlpha(PAINT.dark, a));
+  ctx.fillStyle = vertical(ctx, v.top, GRID.top, shade);
+  ctx.fillRect(v.left, v.top, v.width, GRID.top - v.top);
 }
 
 // The turntable: a steel disc with a warning edge; its marks go round with the hero.

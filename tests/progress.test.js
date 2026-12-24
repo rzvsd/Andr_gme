@@ -13,6 +13,7 @@ import { glowUpCard, glowUpCardId, glowUpOfCard, glowUpOpen, wearsGlowUp } from 
 import { COLOURS, DESIGNS, addThing, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed, sizeThing } from "../src/hero/dots/world.js";
 import { THINGS } from "../src/hero/dots/things.js";
 import { WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/WorkshopScene.js";
+import { FRAME } from "../src/ui/frame.js";
 import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
 import { POWERS, UPGRADES, gainText, kitOf, stepsOf } from "../src/config/powers.js";
@@ -1126,7 +1127,7 @@ describe("night lights (DDC 7.9)", () => {
       const b = buildWorkshopLayout(kind);
       expect(b.items.map((it) => it.id)).toEqual(itemsOf(kind));
       const line = kind === "thing" ? [b.small, b.big, b.off] : kind === "upgrades" ? [] : [b.glow];
-      const rects = [b.back, b.heroes, b.prev, b.next, b.play, ...line, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect)];
+      const rects = [b.back, FRAME.tool, b.prev, b.next, b.play, ...line, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect)];
       for (const r of rects) {
         expect(r.x + r.width, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.width - SPACE.insetX);
         expect(r.y + r.height, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
@@ -1156,7 +1157,7 @@ describe("night lights (DDC 7.9)", () => {
 
   it.each([["palette"], ["design"]])("ends the preview of a locked %s on a tap of the locked switch: one look, one rule", (tab) => {
     const { s, texts, tap } = workshop({ heroWins: { dot: 7 } });
-    tap(`tab:${tab}`);
+    if (s.tab !== tab) tap(`tab:${tab}`); // the lit tab is no control
     tap(`item:${s.box.items[1].id}`); // the first one after OWN is locked
     expect(texts().some((t) => /^(REACH \d+ STARS|BEAT LEVEL \d+)$/.test(t))).toBe(true);
     tap("glow");

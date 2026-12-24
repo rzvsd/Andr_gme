@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MenuScene } from "../src/scenes/MenuScene.js";
 import { HallScene } from "../src/scenes/HallScene.js";
 import { LevelsScene } from "../src/scenes/LevelsScene.js";
-import { BUBBLE, EDGE_TOP, HERO_TOP, RIG_MAX, buildLobbyLayout, dotSpot, idleTurn, lobbyRig, newDot, rewardShow } from "../src/ui/lobbyParts.js";
-import { ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
+import { BUBBLE, EDGE_TOP, HERO_TOP, RIG_MAX, buildLobbyLayout, dotSpot, idleTurn, lobbyRig, newDot, rewardPlan, rewardShow } from "../src/ui/lobbyParts.js";
+import { PERCHES, ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
 import { leaves, marks } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
 import { POWERS } from "../src/config/powers.js";
@@ -13,7 +13,7 @@ import { SECTIONS } from "../src/core/nav.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { SIZES, THINGS } from "../src/hero/dots/things.js";
 import { EMPTY_WORLD, addThing, sizeThing } from "../src/hero/dots/world.js";
-import { BRAND, GRID, HIT, MOTION } from "../src/theme/tokens.js";
+import { BRAND, GRID, HIT, LOBBY, MOTION } from "../src/theme/tokens.js";
 import { createDotMotion } from "../src/hero/dots/motion.js";
 import { createRigState, EV } from "../src/hero/lantern/rigState.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
@@ -364,7 +364,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect(s.parts.size).toBe(painted); // nothing was painted again
     tap("play");
     s.onExit();
-    expect(things()).toBe(0);
+    expect(things()).toBeLessThanOrEqual(2); // the thing of the bubble and the next gift: the show after the match needs them
     expect(s.parts.size).toBeGreaterThanOrEqual(15); // the rail, the key, the card, the bar stay
   });
 
@@ -377,7 +377,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     s.onEnter(game, { from: "game_over" });
     expect(s.won).toBe(true);
     expect(frame(s).texts).toContain("10");
-    t += MOTION.revealMs + MOTION.slowMs + 1;
+    t += MOTION.showMs;
     const { texts } = frame(s);
     expect(texts).toContain("14");
     expect(texts).not.toContain("10");
@@ -412,7 +412,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     t += 900;
     expect(frame(s).texts).toContain("10");
     expect(s.enterAtMs).toBe(t);
-    expect(s.step.atMs).toBe(t + MOTION.revealMs);
+    expect(s.step.atMs).toBe(t);
   });
 
   it("shows the end state at once after a match with REDUCE FLASHING", () => {
@@ -428,23 +428,137 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect(after({}, play(false)).s.won).toBe(false);
   });
 
-  it("holds a reached gift full, then the next one takes its place, inside the show", () => {
-    const from = { stars: 27, coins: 240 };
-    const to = { stars: 30, coins: 255 };
-    const full = MOTION.slowMs;
-    const at = (ms) => rewardShow(from, to, ms);
-    expect([at(0).stars, at(0).coins, at(0).road.next.id]).toEqual([27, 240, "mill"]);
-    expect([at(full).stars, at(full).coins, at(full).road.next.id, at(full).road.fraction, at(full).next]).toEqual([30, 255, "mill", 1, 0]);
-    expect(at(full + MOTION.bumpMs).ring).toBeCloseTo(MOTION.bumpScale, 5);
-    expect(at(full + MOTION.giftHoldMs).next).toBe(0);
-    expect(at(full + MOTION.giftHoldMs + MOTION.baseMs / 2).next).toBeCloseTo(0.5, 5);
-    const end = at(full + MOTION.giftHoldMs + MOTION.baseMs);
-    expect([end.next, end.ring, end.starBump, end.over]).toEqual([1, 1, 1, true]);
-    // No gift: one bump, and the bar goes on.
-    const plain = rewardShow({ stars: 10, coins: 5 }, { stars: 13, coins: 5 }, full);
-    expect([plain.road.fraction, plain.ring, plain.coinBump]).toEqual([roadProgress(13).fraction, 1, 1]);
+  // The words of the lobby at every frame of 16 ms from the first one until `ms` later: [ms, texts].
+  function show({ s }, ms) {
+    const out = [];
+    const from = t;
+    for (; t - from <= ms; t += 16) out.push([t - from, frame(s).texts]);
+    return out;
+  }
+  // The star count and the coin count: the first two words of only digits (the third is the level of the power).
+  const counts = (texts) => texts.filter((w) => /^\d+$/.test(w)).slice(0, 2).map(Number);
+
+  it.each([1, 4, 12, 40])("pays %i stars: each flies to the count, which goes up with it, inside the show", (won) => {
+    for (const stars of [0, 3, 27, 100, 236]) {
+      const from = { stars, coins: 25 };
+      const to = { stars: stars + won, coins: 95 };
+      const plan = rewardPlan(from, to, 3);
+      expect(plan.stars).toHaveLength(Math.min(won, LOBBY.fly.stars));
+      expect(plan.stars[0].atMs).toBe(MOTION.revealMs);
+      expect(plan.stars.at(-1).count).toBe(to.stars);
+      expect(plan.endMs).toBeLessThanOrEqual(MOTION.showMs);
+      let last = rewardShow(plan, 0);
+      expect([last.stars, last.coins, last.over]).toEqual([from.stars, from.coins, false]);
+      for (let ms = 0; ms <= plan.endMs; ms += 5) {
+        const now = rewardShow(plan, ms);
+        expect(now.stars).toBe(plan.stars.filter((f) => f.endMs <= ms).at(-1)?.count ?? from.stars);
+        expect(now.coins).toBeGreaterThanOrEqual(last.coins);
+        expect(now.coins).toBeLessThanOrEqual(to.coins);
+        expect(now.road.fraction).toBeGreaterThanOrEqual(0);
+        expect(now.road.fraction).toBeLessThanOrEqual(1);
+        if (now.road.next?.id === last.road.next?.id) expect(now.road.fraction).toBeGreaterThanOrEqual(last.road.fraction);
+        last = now;
+      }
+      const end = rewardShow(plan, plan.endMs);
+      expect([end.stars, end.coins, end.starBump, end.coinBump, end.ring, end.over]).toEqual([to.stars, to.coins, 1, 1, 1, true]);
+    }
+  });
+
+  it("pays coins alone: they fly at once, no star does, and the count runs up", () => {
+    const plan = rewardPlan({ stars: 10, coins: 40 }, { stars: 10, coins: 75 });
+    expect([plan.stars.length, plan.coins.length, plan.coins[0].atMs]).toEqual([0, 4, MOTION.revealMs]);
+    expect(plan.endMs).toBeLessThanOrEqual(MOTION.showMs);
+    const mid = rewardShow(plan, plan.coins[0].endMs + 100);
+    expect(mid.stars).toBe(10);
+    expect(mid.coins).toBeGreaterThan(40);
+    expect(mid.coins).toBeLessThan(75);
+    const open = after({ stars: 10, coins: 40 }, (p) => ({ ...p, coins: 75 }));
+    const seen = show(open, MOTION.showMs);
+    expect(counts(seen[0][1])).toEqual([10, 40]);
+    expect(counts(seen.at(-1)[1])).toEqual([10, 75]);
+  });
+
+  it("fills the bar at a gift, pops its ring, then gives the place to the next one", () => {
+    const plan = rewardPlan({ stars: 27, coins: 240 }, { stars: 31, coins: 255 });
+    const at = (ms) => rewardShow(plan, ms);
+    expect(plan.giftMs).toBeGreaterThan(plan.stars[2].endMs); // the third star reaches the 30 of the gift
+    expect([at(plan.giftMs).road.next.id, at(plan.giftMs).road.fraction, at(plan.giftMs).next]).toEqual(["mill", 1, 0]);
+    expect(at(plan.giftMs + MOTION.popMs / 2).ring).toBeCloseTo(MOTION.giftPop, 5);
+    expect(at(plan.swapMs).next).toBe(0);
+    expect(at(plan.swapMs + MOTION.baseMs / 2).next).toBeCloseTo(0.5, 5);
+    expect(at(plan.swapMs + MOTION.baseMs).next).toBe(1);
+    expect(rewardPlan({ stars: 10, coins: 5 }, { stars: 13, coins: 5 }).giftMs).toBeNull();
     // The last gift: no step comes after it.
-    expect(rewardShow({ stars: 238, coins: 0 }, { stars: 241, coins: 0 }, full).road.next.id).toBe("ufo");
+    const last = rewardPlan({ stars: 238, coins: 0 }, { stars: 241, coins: 0 });
+    expect(rewardShow(last, last.giftMs).road.next.id).toBe("ufo");
+  });
+
+  it("shows only numbers between the old save and the new one, and ends at the true ones after 1.6 s", () => {
+    for (const won of [1, 4, 12]) {
+      const open = after({ stars: 27, coins: 25 }, (p) => ({ ...p, stars: 27 + won, coins: 80 }));
+      const seen = show(open, MOTION.showMs);
+      let last = [27, 25];
+      for (const [ms, texts] of seen) {
+        const now = counts(texts);
+        expect(now, `${won} stars, ${ms} ms`).toHaveLength(2);
+        now.forEach((n, i) => expect(n).toBeGreaterThanOrEqual(last[i]));
+        expect(now[0]).toBeLessThanOrEqual(27 + won);
+        expect(now[1]).toBeLessThanOrEqual(80);
+        last = now;
+      }
+      expect(last).toEqual([27 + won, 80]);
+      expect(open.s.step).toBeNull();
+    }
+  });
+
+  it("turns the bubble to the new gift when the road reaches it, and never names it before", () => {
+    const today = dayKey();
+    const quiet = { stars: 27, coins: 25, matches: 9, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [true, false, true, true] } };
+    const open = after(quiet, (p) => ({ ...p, seen: leaves(p), stars: 31 }));
+    expect(open.s.thing.lines).toEqual(["NEW TOY", "WINDMILL"]);
+    const { giftMs } = open.s.step.plan;
+    const seen = show(open, MOTION.showMs);
+    const line = (from, to) => new Set(seen.filter(([ms]) => ms >= from && ms < to).flatMap(([, texts]) => texts.filter((w) => /TO$|^NEW TOY$/.test(w))));
+    expect([...line(0, giftMs)]).toEqual(["3 STARS TO", "2 STARS TO", "1 STAR TO"]);
+    expect([...line(giftMs + MOTION.sheetOutMs + 40, 9999)]).toEqual(["NEW TOY"]);
+    expect(open.sounds).toContain("power_ready");
+  });
+
+  it("ends on a tap at any moment of the show: all is at its end value, and no star flies on", () => {
+    for (const ms of [20, 500, 900, 1300]) {
+      const open = after({ stars: 27, coins: 25 }, (p) => ({ ...p, stars: 31, coins: 40 }));
+      frame(open.s);
+      t += ms;
+      frame(open.s);
+      open.tap("rail:map");
+      expect(counts(frame(open.s).texts), `${ms} ms`).toEqual([31, 40]);
+      expect(open.s.step).toBeNull();
+      expect(open.went).toEqual([["levels", undefined]]);
+    }
+  });
+
+  it("measures the win from the save before the match, however late the lobby reads it, and pays it once", () => {
+    const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, stars: 10, coins: 25 } });
+    let hear;
+    game.eventBus = { ...game.eventBus, on: (name, fn) => { if (name === "scene:switch") hear = fn; } };
+    s.onEnter(game, { from: "hall" });
+    s.onExit();
+    saveProgress({ ...loadProgress(), coins: 5 }); // 20 coins spent in the workshop, then a match from there
+    hear({ from: "workshop", to: "versus" });
+    saveProgress({ ...loadProgress(), stars: 13, coins: 20 });
+    hear({ from: "versus", to: "game_over" });
+    hear({ from: "game_over", to: "versus" }); // a rematch: both are paid together
+    saveProgress({ ...loadProgress(), stars: 14, coins: 25 });
+    s.onEnter(game, { from: "game_over" });
+    expect([s.step.plan.from, s.step.plan.to]).toEqual([{ stars: 10, coins: 5 }, { stars: 14, coins: 25 }]);
+    t += 700; // it leaves in the middle
+    s.onExit();
+    s.onEnter(game, { from: "road" });
+    expect(s.step).toBeNull();
+    expect(counts(frame(s).texts)).toEqual([14, 25]);
+    s.onExit();
+    s.onEnter(game, { from: "game_over" }); // nothing more was won
+    expect(s.step).toBeNull();
   });
 
   it("never shows the hero with the eyes of the dark still open, and drops it on the wordmark", () => {
@@ -553,10 +667,30 @@ describe("lobby at rest", () => {
         frame(b.s);
         const [set] = [...menuWorld.layers.values()];
         expect([map, set.cells.length, set.lit]).toEqual([map, WINDOWS, WINDOWS]);
-        expect(set.perches.filter(Boolean).length, `${map} ${width}`).toBe(FAMILY.length - 1);
       }
     }
     menuWorld.layers.clear();
+  });
+
+  it("gives each friend its own place: whole on the screen, apart, and clear of every control and of the hero's name", () => {
+    const box = ([x, y]) => ({ x: x - 14, y: y - 28, width: 28, height: 28 }); // the body of a friend on its roof
+    expect(PERCHES).toHaveLength(FAMILY.length - 1);
+    for (const [width, height] of [[844, 390], [800, 360], [891, 411]]) {
+      const { s } = openScreen(new MenuScene(), { state: DONE, width, height });
+      const { scale, offsetX } = s.transform;
+      PERCHES.forEach((perch, i) => {
+        const b = box(perch);
+        expect(b.x * scale + offsetX, `${i} left ${width}`).toBeGreaterThanOrEqual(0);
+        expect((b.x + b.width) * scale + offsetX, `${i} right ${width}`).toBeLessThanOrEqual(width);
+        for (const other of PERCHES.slice(i + 1)) expect(gap(b, box(other))).toBeGreaterThan(8);
+        for (const c of s.controls.filter((k) => k.id !== "hero" && k.id !== "bubble")) {
+          const r = c.touch ?? c.rect;
+          const over = Math.min(b.x + b.width, r.x + r.width) - Math.max(b.x, r.x);
+          const deep = Math.min(b.y + b.height, r.y + r.height) - Math.max(b.y, r.y);
+          expect(Math.min(over, deep), `${i} under ${c.id} ${width}`).toBeLessThanOrEqual(4);
+        }
+      });
+    }
   });
 });
 

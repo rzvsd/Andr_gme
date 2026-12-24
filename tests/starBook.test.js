@@ -4,10 +4,10 @@ import { marks } from "../src/config/marks.js";
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { firstWorld } from "../src/hero/dots/world.js";
 import { ROSTER } from "../src/hero/roster.js";
-import { TYPE } from "../src/theme/tokens.js";
+import { GRID, HIT, MOTION, TYPE } from "../src/theme/tokens.js";
 import { CARDS, cardDef, cardsEarned } from "../src/hero/lantern/cards.js";
 import { heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
-import { buildFrame } from "../src/ui/frame.js";
+import { FRAME, buildFrame } from "../src/ui/frame.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../src/ui/lanternCard.js";
 import { menusEnd } from "../src/ui/placeCache.js";
 import { FULL, checkTargets, stand, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
@@ -79,15 +79,18 @@ describe("star book", () => {
     cardStills.clear();
   });
 
-  it.each([[891, 411], [844, 390]])("keeps the top bar, every shelf and the open card to the touch rules at %i x %i", (width, height) => {
+  it.each([[891, 411], [844, 390], [800, 360]])("keeps the bar, every shelf and the open card to the touch rules at %i x %i", (width, height) => {
     const { s, frame, tap } = openBook({ state: FULL, width, height });
+    const bar = () => s.controls.filter((c) => /^(back|tab:.*|stars|coins)$/.test(c.id)).map((c) => [c.id, c.touch]);
     for (const [tab] of BOOK_TABS) {
-      tap(`tab:${tab}`);
+      if (tab !== s.tab) tap(`tab:${tab}`);
+      expect(bar().map(([id]) => id)).toEqual(["back", ...["creatures", "moments", "records"].filter((id) => id !== tab).map((id) => `tab:${id}`), "stars", "coins"]);
       const counts = s.shelves.map((sh) => sh.cards.length);
       for (const scrollY of [0, 37, 130, 1000]) {
         for (const sx of [0, 55, 300]) {
           const b = buildBookLayout(counts, Math.min(scrollY, Math.max(0, counts.length * 130 - 326)), counts.map(() => sx));
-          checkTargets([["back", b.back], ...b.tabs.map((t) => [t.id, t.rect]), ...cardTargets(b)]);
+          checkTargets([...bar(), ...cardTargets(b)]);
+          for (const [id, r] of cardTargets(b)) expect(r.y, id).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
         }
       }
       expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(7, s.shelves[0].cards.length)); // a whole first row at the start
@@ -95,17 +98,39 @@ describe("star book", () => {
     tap("tab:creatures");
     tap("card:creature.clunk");
     const b = s.box;
-    checkTargets([["back", b.back], ["use", b.use], ["open card", b.detail]]);
+    checkTargets([["back", FRAME.back], ["use", b.use], ["open card", b.detail]]);
     expect([b.detail.height >= 300, b.detail.x + b.detail.width / 2, b.detail.y + b.detail.height / 2]).toEqual([true, 445.5, 205.5]);
-    expect(frame().words.filter((w) => w.startsWith("STAR BOOK") || w === "HEROES")).toEqual([]); // not under the open card
-    // the title is on the type scale, at the place of the Settings title, and it ends with its count 8 px or more before the tabs
+    // under an open card the bar takes no touch, but for BACK
+    expect(s.controls.filter((c) => !c.disabled).map((c) => c.id)).toEqual(["back", "use", "open", "close"]);
+    for (let i = 0; i < 30; i += 1) s.update(1 / 60);
+    const words = frame().words;
+    expect(words).toContain("HOME");
+    expect(words.filter((w) => ["HEROES", "MOMENTS", "RECORDS", "300"].includes(w))).toEqual([]); // not drawn under it
     tap("back");
-    const title = frame().texts.find((t) => t.text.startsWith("STAR BOOK"));
-    const count = frame().texts.find((t) => /^\d+ \/ 50$/.test(t.text));
-    expect([title.px, title.align ?? "left", title.x]).toEqual([expect.closeTo(TYPE.d2 / s.transform.scale, 0), "left", expect.closeTo(184, 0)]);
-    expect(title.x).toBeGreaterThanOrEqual(b.back.x + b.back.width + 8);
-    expect(count.x).toBeGreaterThan(title.x + title.width);
-    expect(count.x + count.width).toBeLessThanOrEqual(b.tabs[0].rect.x - 8);
+    expect(s.controls.some((c) => c.disabled)).toBe(false);
+  });
+
+  it("brings the open card from its place on the shelf, and lets it fade when it closes", () => {
+    const { s, frame, tap, run } = openBook({ state: MID });
+    tap("card:creature.clunk");
+    expect([s.opened.shown, s.opened.from]).toEqual([0, s.box.shelves[0].cards.find((c) => s.shelves[0].cards[c.index].id === "creature.clunk").rect]);
+    run(MOTION.sheetInMs / 2);
+    expect(s.opened.shown).toBeCloseTo(0.5, 1);
+    frame();
+    run(MOTION.sheetInMs);
+    expect(s.opened.shown).toBe(1);
+    tap("back");
+    expect(s.leaving.shown).toBe(1);
+    expect(s.controls.some((c) => c.id === "card:creature.dot")).toBe(true); // the shelves answer at once
+    frame();
+    run(MOTION.sheetOutMs + 34);
+    expect(s.leaving).toBeNull();
+    s.reduceFlashing = true;
+    tap("card:creature.clunk");
+    run(17);
+    expect(s.opened.shown).toBe(1);
+    tap("back");
+    expect(s.leaving).toBeNull();
   });
 
   it("puts one shelf per family in the order of the roster and the other cards on shelves by kind, each card once", () => {
@@ -118,7 +143,7 @@ describe("star book", () => {
     const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
     expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["clunk", "dot", "hoop", "zip"]);
     const words = frame().words;
-    expect(words).toEqual(expect.arrayContaining(["STAR BOOK", `${lit.length} / ${all.length}`, "ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "MOMENTS", "HOME"]));
+    expect(words).toEqual(expect.arrayContaining(["ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "MOMENTS", "RECORDS", "HOME", "45"]));
     tap("tab:moments");
     expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", `2 / ${10 + 2}`]));
     expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);
@@ -203,6 +228,7 @@ describe("star book", () => {
     const refused = openBook({ state: MID, refuse: true });
     refused.tap("card:creature.clunk");
     refused.tap("use");
+    refused.run(34);
     expect(refused.frame().words).toContain("NOT SAVED ON THIS PHONE");
     refused.outside();
     refused.tap("card:creature.dot"); // another card starts with no warning
@@ -264,7 +290,7 @@ describe("star book", () => {
       cardStills.clear();
       const { s, frame, tap, run, outside } = openBook({ state });
       for (const [tab] of BOOK_TABS) {
-        tap(`tab:${tab}`);
+        if (tab !== s.tab) tap(`tab:${tab}`); // the lit tab is no control
         let images = [];
         for (let i = 0; i < 30; i += 1) {
           const before = made.mock.calls.length;
@@ -318,14 +344,16 @@ describe("star book", () => {
     for (const state of [{}, MID, FULL]) {
       const { s, frame, tap, run, outside } = openBook({ state });
       for (const [tab] of BOOK_TABS) {
-        tap(`tab:${tab}`);
+        if (tab !== s.tab) tap(`tab:${tab}`); // the lit tab is no control
         const ids = s.controls.filter((c) => c.id.startsWith("card:")).map((c) => c.id);
         for (const t of frame().texts) expect(t.px, t.text).toBeGreaterThanOrEqual(TYPE.min);
         for (const id of ids.slice(0, 3)) {
           tap(id);
-          for (const ms of [0, 400]) {
-            run(ms);
-            for (const t of frame().texts) expect(t.px, `${id}: ${t.text}`).toBeGreaterThanOrEqual(TYPE.min);
+          run(MOTION.sheetInMs + MOTION.revealMs + 34); // in its place and turned: on its way and in the turn it is smaller
+          for (const side of ["detail", "front"]) {
+            for (const t of frame().texts) expect(t.px, `${id}, ${side}: ${t.text}`).toBeGreaterThanOrEqual(TYPE.min);
+            tap("open");
+            run(MOTION.revealMs + 34);
           }
           outside();
         }

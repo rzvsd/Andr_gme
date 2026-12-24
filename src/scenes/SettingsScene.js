@@ -1,5 +1,5 @@
-import { BACK_RECT, ScreenBase, rect } from "../ui/uiKit.js";
-import { COLORS, GRID, HIT, TYPE, colX, span } from "../theme/tokens.js";
+import { ScreenBase, rect } from "../ui/uiKit.js";
+import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
 import { getSettings, saveSettings } from "../config/settings.js";
 import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
 import * as haptics from "../platform/haptics.js";
@@ -7,6 +7,7 @@ import * as haptics from "../platform/haptics.js";
 // Settings (harness/DESIGN-DIRECTION.md 5.2, 5.3): one page, two 6-column columns of rows, the rare and
 // destructive items on the bottom line. Every tap applies and saves at once; there is no Save button.
 // Dialogs (reset, privacy, about) come from the kit; Back closes an open dialog with its safe answer.
+// The top bar is the one of every page: BACK to the place that opened Settings, the title, the stars and the coins.
 
 const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
 
@@ -24,8 +25,6 @@ export function buildSettingsLayout() {
     { id: "left", text: "LEFT-HANDED", key: "leftHanded", hands: true, touch: rect(colX(6), rowY(2), w, HIT.row) },
   ];
   return {
-    back: BACK_RECT,
-    title: { x: colX(2), y: (GRID.bandTop + GRID.bandBottom) / 2 },
     rows,
     reset: rect(colX(0), lineY, w, HIT.row),
     privacy: rect(colX(6), lineY, span(3), HIT.row),
@@ -110,14 +109,13 @@ export class SettingsScene extends ScreenBase {
     // Every scene reloads progress on enter (direction 5.3).
     this.progress = loadProgress();
     const L = buildSettingsLayout();
-    this.layout = L;
-    this.controls = [
-      { id: "back", touch: L.back, onPress: (g) => this.goBack(g) }, // the place that opened Settings, else the lobby
+    this.rows = [
       ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
       { id: "reset", touch: L.reset, disabled: isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
       { id: "privacy", touch: L.privacy, onPress: () => this.openDialog(privacyDialogSpec()) },
       { id: "about", touch: L.about, onPress: () => this.openDialog(aboutDialogSpec()) },
     ];
+    this.controls = [...this.frameControls({ title: "SETTINGS" }), ...this.rows];
     globalThis.window?.addEventListener("keydown", this.onKeyDown); // no window in the node tests
   }
 
@@ -176,12 +174,9 @@ export class SettingsScene extends ScreenBase {
 
   render(ctx) {
     this.beginScreen(ctx);
-    const L = this.layout;
     const settings = getSettings();
-    const [back, ...rest] = this.controls;
-    this.backButton(ctx, back);
-    this.kitLabel(ctx, "SETTINGS", L.title.x, L.title.y, { size: TYPE.d2, role: "display" });
-    for (const c of rest) {
+    this.drawFrame(ctx);
+    for (const c of this.rows) {
       if (c.id === "reset") this.outline(ctx, c, "RESET PROGRESS");
       else if (c.id === "privacy") this.secondary(ctx, c, "PRIVACY");
       else if (c.id === "about") this.secondary(ctx, c, "ABOUT");

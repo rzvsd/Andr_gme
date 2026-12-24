@@ -2,7 +2,7 @@ import { BOT_RANKS, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProg
 import { seeLeaves } from "../config/marks.js";
 import { playPayload } from "../config/levels.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
-import { BACK_RECT, ScreenBase, glass, panel, rect, registerRehearsal } from "../ui/uiKit.js";
+import { ScreenBase, glass, panel, rect, registerRehearsal } from "../ui/uiKit.js";
 import { paintSea } from "../ui/islandWorld.js";
 import { mapPicture } from "../ui/menuWorld.js";
 import { itemName } from "../ui/itemNames.js";
@@ -28,7 +28,6 @@ export function buildDuelLayout() {
   const lineY = GRID.bottom - PANEL_H;
   const width = (GRID.right - GRID.left - gap * (MAP_IDS.length - 1)) / MAP_IDS.length;
   return {
-    back: BACK_RECT, // of the bar, for the touch test in tests/hall.test.js
     maps: MAP_IDS.map((id, i) => ({ id, rect: rect(GRID.left + i * (width + gap), 88, width, lineY - 12 - 88) })),
     rival: rect(GRID.left, lineY, colX(8) - GRID.gutter - GRID.left, PANEL_H),
     play: rect(colX(8), lineY, span(4), PANEL_H),

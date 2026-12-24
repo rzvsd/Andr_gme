@@ -36,11 +36,11 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
 - **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
-- **Phase:** M-3 screens (build wave running)
+- **Phase:** M-3 screens (built, WP reviews running)
 - **Swarm state:** running
 - **Integration branch:** `claude/project-thread-68to8e` (the only branch this run pushes)
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)
 - **Run id:** build wave wf_cdd4c64a-176
 - **Greenfield:** no
-- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361 bar and MAP tabs built · T-362 ROAD ✱, T-363 heroes ✱, T-364 book ○, T-365 rewards ○ · WP reviews ○ · T-366 whole-menu panel ○ · phone ○ · cutover (owner's yes) ○
-- **Next action:** when the build wave ends, check and commit it, then run the review loops for T-361..T-365.
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✱ · T-366 whole-menu panel ○ · phone ○ · cutover (owner's yes) ○
+- **Next action:** when the WP reviews end, check and commit the fixes, then run the panel (T-366).

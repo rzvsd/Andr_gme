@@ -1,5 +1,5 @@
 import { seeLeaves } from "../config/marks.js";
-import { FREE, buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
+import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
 import { playPayload } from "../config/levels.js";
 import { HERO_LEVEL_MAX, POWERS, UPGRADES, gainText, heroLevel, priceOf, stepsMax, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
@@ -9,7 +9,10 @@ import { cardProgress } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
-import { BACK_RECT, ScreenBase, glass, panel, rect, registerPlace, rightArrowGlyph, star } from "../ui/uiKit.js";
+import { FRAME, tabRects } from "../ui/frame.js";
+import { tween } from "../ui/motion.js";
+import { TileMarks } from "../ui/tileMarks.js";
+import { ScreenBase, glass, panel, rect, registerPlace, rightArrowGlyph, star } from "../ui/uiKit.js";
 import { TABLE, drawTurntable, paintWorkshop } from "../ui/workshopWorld.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph, powerGlyph } from "../ui/powerGlyphs.js";
@@ -26,7 +29,7 @@ import { COLORS, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js
 // change play. A locked toy or colour shows the stars it needs on the Star Road, a locked design the champion that gives
 // it. Nothing here is sold for money. A drag turns the hero round, and on TOYS a toy on it can be dragged to another
 // place. NIGHT LIGHTS (DDC 7.9) are for the hero in use, after 10 wins with it. The arrows beside the name go to the next
-// open hero; HEROES opens the hall.
+// open hero. The bar is the one of every page (ScreenBase): BACK to the hall, the four tabs, the coins and HOME.
 
 export const FIGHTER = Object.freeze({ x: TABLE.x, feetY: TABLE.y + 5 });
 // The rig height of a hero there (the kit maps it to the hit box, 1.9 units). A world with tall toys makes the hero
@@ -37,7 +40,8 @@ const STAGE = rect(20, 84, 306, 236); // a finger here turns the hero or moves a
 const TABS = Object.freeze([["upgrades", "UPGRADES"], ["thing", "TOYS"], ["palette", "COLOURS"], ["design", "DESIGNS"]]);
 const ITEMS_X = 338;
 // Inside a tile, from its top: the bottom of the picture, the name and the state line. height: of the whole picture.
-const TILE = Object.freeze({ look: { bottom: 64, height: 84 }, thing: { bottom: 62, height: 62 }, name: 76, state: 92 });
+const TILE = Object.freeze({ look: { bottom: 64, height: 84 }, thing: { bottom: 62, height: 62 }, name: 76, state: 92, dot: 10 }); // dot: the mint dot of a new thing, from the top right corner
+const SLIDES = rect(ITEMS_X - HIT.touchGap, GRID.bandBottom + HIT.touchGap, GRID.right - ITEMS_X + HIT.touchGap * 2, GRID.bottom - HIT.primary - HIT.touchGap / 2 - GRID.bandBottom - HIT.touchGap); // the tiles, down to the line of PLAY
 const LINES = Object.freeze({ name: 346, rule: 366, count: 382 }); // under the stage
 const LOCKED_ALPHA = 0.45; // the picture of a locked item
 
@@ -63,15 +67,13 @@ export function buildWorkshopLayout(kind, items = itemsOf(kind)) {
   const w = (width - gap * (cols - 1)) / cols;
   const lineY = GRID.bottom - HIT.primary;
   const h = (lineY - GRID.row - GRID.top - gap) / 2;
-  const tabW = (width - gap * (TABS.length - 1)) / TABS.length;
   const size = 58;
   return {
-    back: BACK_RECT,
-    heroes: rect(170, GRID.bandTop, 144, HIT.touch), // the hall, next to BACK: away from the tabs, so it does not read as one more tab
+    back: FRAME.back,
     prev: rect(GRID.left, GRID.bottom - HIT.touch, HIT.touch, HIT.touch), // the hero before this one, and the one after
     next: rect(TABLE.x * 2 - GRID.left - HIT.touch, GRID.bottom - HIT.touch, HIT.touch, HIT.touch),
-    coins: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary),
-    tabs: TABS.map(([id], i) => ({ id, rect: rect(ITEMS_X + i * (tabW + gap), GRID.bandTop, tabW, HIT.touch) })),
+    hint: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary),
+    tabs: tabRects(TABS).map((r, i) => ({ id: TABS[i][0], rect: r })), // of the bar
     items: items.map((id, i) => ({ id, rect: rect(ITEMS_X + (i % cols) * (w + gap), GRID.top + Math.floor(i / cols) * (h + gap), w, h) })),
     glow: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary),
     small: rect(ITEMS_X, lineY, size, HIT.primary),
@@ -91,6 +93,8 @@ export class WorkshopScene extends ScreenBase {
     this.roster = roster;
     this.tab = "upgrades";
     this.preview = null; // a locked item that was tapped: how it looks, and what it needs
+    this.marks = new TileMarks(); // the toys, colours and designs that are new
+    this.lines = new Map(); // the lines under the stage: y -> { text, tab, atMs }
     this.frame = 0; // counts the turns of the tile pictures
     this.peek = false; // the night lights of a hero that has not opened them yet
     this.toy = null; // the toy the three buttons are for
@@ -125,6 +129,9 @@ export class WorkshopScene extends ScreenBase {
     this.waits.clear();
     this.bought = null; // { atMs, id }: the last upgrade, for its moment
     this.poor = null; // the upgrade that costs more than there is
+    this.marks.open(this.progress);
+    this.lines.clear();
+    this.left = null; // { tab, controls, atMs }: the tab before this one, for the first moment of a slide
     const { tab } = transition?.payload ?? {};
     this.setTab(TABS.some(([id]) => id === tab) ? tab : "upgrades");
     globalThis.window?.addEventListener("keydown", this.onKeyDown); // no window in the node tests
@@ -134,23 +141,27 @@ export class WorkshopScene extends ScreenBase {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.dropDrag();
     this.stills.again();
-    // The things of the tabs that stood long enough (lookAt) have been seen: their dots go away. A tab that was not
-    // opened keeps its dots. The hall marks the heroes, the free duel the maps, the book its cards.
-    const p = loadProgress();
-    const seen = seeLeaves(p, [...this.looked].filter((tab) => tab !== "upgrades").flatMap((tab) => itemsOf(tab).map((id) => itemKey(tab, id))));
-    if (seen !== p) saveProgress(seen);
     this.exitBase();
+  }
+
+  // A new thing has been seen when its own tile stood on the screen long enough: its dot goes away. A tab that was not
+  // shown keeps its dots, and a locked tile its mark. The hall marks the heroes, the free duel the maps, the book its cards.
+  seeTiles(now) {
+    const keys = this.tab === "upgrades" ? [] : this.box.items.map((it) => itemKey(this.tab, it.id));
+    const seen = this.marks.look(keys, now, this.game?.travelling);
+    if (!seen.length) return;
+    saveProgress(seeLeaves(loadProgress(), seen));
+    this.progress = seeLeaves(this.progress, seen); // not the stored save: a finger may be moving a toy
   }
 
   layout() {
     const box = buildWorkshopLayout(this.tab);
     this.box = box;
     this.controls = [
-      { id: "back", touch: box.back, onPress: (g) => this.goBack(g) }, // one level up: the hall
-      { id: "heroes", touch: box.heroes, sound: "back", onPress: (g) => this.go(g, "hall") },
+      // Under a tap on a tab the tiles slide; the bar, the hero and PLAY stand still, and what is beside PLAY fades.
+      ...this.frameControls({ tabs: TABS, active: this.tab, change: (id) => this.changeTab(id), payload: (id) => ({ ...this.payload, tab: id }), region: SLIDES }),
       { id: "prev", touch: box.prev, onPress: () => this.nextHero(-1) },
       { id: "next", touch: box.next, onPress: () => this.nextHero(1) },
-      ...box.tabs.map((t) => ({ id: `tab:${t.id}`, touch: t.rect, onPress: (g) => this.openTab(g, t.id) })),
       // An upgrade has a voice of its own (buy), so its tap makes no click.
       ...box.items.map((it) => ({ id: `item:${it.id}`, touch: it.rect, itemId: it.id, sound: this.tab === "upgrades" ? "none" : undefined, onPress: () => this.pick(it.id) })),
       ...(this.tab === "thing" ? [
@@ -201,13 +212,10 @@ export class WorkshopScene extends ScreenBase {
     this.sound("upgrade");
   }
 
-  // A tap on a tab: the tiles slide, the hero and PLAY stand still. The tab lights up in the frame the page changes in.
-  openTab(game, tab) {
-    if (tab === this.tab) return this.setTab(tab);
-    const at = (id) => TABS.findIndex(([t]) => t === id);
-    const { play } = this.box;
-    const region = rect(ITEMS_X - HIT.touchGap, GRID.bandBottom + HIT.touchGap, GRID.right - ITEMS_X + HIT.touchGap * 2, GRID.bottom - GRID.bandBottom + HIT.touchGap);
-    return this.goPage(game, { ...this.payload, tab }, () => this.setTab(tab), { region, spare: rect(play.x - HIT.touchGap / 2, play.y - HIT.touchGap / 2, play.width, play.height), dir: at(tab) > at(this.tab) ? 1 : -1 });
+  changeTab(tab) {
+    // Without the travel of the game the page is a cut (goPage): nothing fades.
+    this.left = typeof this.game?.travel === "function" ? { tab: this.tab, controls: this.byId, atMs: nowMs() } : null;
+    this.setTab(tab);
   }
 
   // The iris of PLAY closes on the hero on the turntable.
@@ -387,19 +395,14 @@ export class WorkshopScene extends ScreenBase {
     this.frame = (this.frame + 1) % box.items.length;
     this.turnOf = box.items[this.frame].id;
     this.beginPlace(ctx, "workshop", paintWorkshop);
-    this.lookAt(this.tab);
-
-    this.backButton(ctx, c("back"));
-    this.iconPill(ctx, c("heroes"), "HEROES", podGlyph);
-    for (const [id, name] of TABS) this.chip(ctx, c(`tab:${id}`), name, { selected: this.tab === id });
+    this.seeTiles(now);
+    this.drawFrame(ctx, { show: this.coinsShow(now) });
     this.drawStage(ctx, now);
     for (const it of box.items) {
       if (this.tab === "upgrades") this.drawUpgrade(ctx, c(`item:${it.id}`), it.id, now);
-      else this.drawItem(ctx, c(`item:${it.id}`), it.id);
+      else this.drawItem(ctx, c(`item:${it.id}`), it.id, now);
     }
-    if (this.tab === "upgrades") this.drawCoins(ctx, box.coins);
-    else if (this.tab === "thing") this.drawToyButtons(ctx);
-    else this.drawGlowSwitch(ctx, c("glow"));
+    this.drawLine(ctx, now);
     this.primary(ctx, c("play"), "PLAY", { sub: `AS ${itemName("hero", this.hero)}` });
     this.endBox(ctx);
 
@@ -436,13 +439,22 @@ export class WorkshopScene extends ScreenBase {
     const { hero } = this;
     const { colors } = getHeroDef(this.look());
     drawTurntable(ctx, this.turn, POD_COLORS[hero]);
-    if (this.tab === "upgrades") {
+    // The superpower plays behind the hero on UPGRADES. It comes and goes while the tiles slide.
+    const slid = tween(now, this.left?.atMs ?? 0, MOTION.slideMs, EASE.outQuad);
+    const power = this.tab === "upgrades" ? slid : this.left?.tab === "upgrades" ? 1 - slid : 0;
+    if (power > 0) {
       const rig = this.rig ?? RIG_MAX;
+      ctx.save();
+      ctx.beginPath(); // it stays under the top bar
+      ctx.rect(0, GRID.bandBottom, ITEMS_X, GRID.bottom - GRID.bandBottom);
+      ctx.clip();
+      ctx.globalAlpha *= power;
       powerShow(ctx, hero, FIGHTER.x, FIGHTER.feetY - rig * 0.48, rig * 0.48, colors.tint, now, this.reduceFlashing);
+      ctx.restore();
     }
     if (this.bought) this.drawCheer(ctx, now - this.bought.atMs);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) this.tile(ctx, this.byId.get(id), (r) => chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir));
-    const line = (text, y, opts) => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", ...opts });
+    const line = (text, y, opts) => this.stageLine(ctx, y, text, now, () => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", ...opts }));
     const peekCard = this.peek ? glowUpCard(hero) : null;
     const toy = this.tab === "thing" ? this.placed : null;
     const open = this.preview === null;
@@ -458,8 +470,20 @@ export class WorkshopScene extends ScreenBase {
       if (this.asked && growsOf(p) < GROWS_MAX) line(`LEVEL ${(championsBeaten(p) + 1) * CHAMPION_EVERY}: 1 MORE`, LINES.count);
     } else if (this.tab === "upgrades") {
       line(POWERS[hero].name, LINES.rule);
-      this.kitLine(ctx, [{ glyph: flash, r: 5, color: COLORS.coin }, { text: `${heroLevel(stepsOf(p, hero))} / ${HERO_LEVEL_MAX}` }], FIGHTER.x, LINES.count, { align: "center" });
+      const level = `${heroLevel(stepsOf(p, hero))} / ${HERO_LEVEL_MAX}`;
+      this.stageLine(ctx, LINES.count, level, now, () => this.kitLine(ctx, [{ glyph: flash, r: 5, color: COLORS.coin }, { text: level }], FIGHTER.x, LINES.count, { align: "center" }));
     } else line(winsWith(p, hero), LINES.rule);
+  }
+
+  // A line under the stage. One that another tab words differently fades in with the slide.
+  stageLine(ctx, y, text, now, paint) {
+    const was = this.lines.get(y);
+    const atMs = !was || was.text === text ? was?.atMs ?? 0 : was.tab !== this.tab ? now : 0;
+    this.lines.set(y, { text, tab: this.tab, atMs });
+    ctx.save();
+    ctx.globalAlpha *= tween(now, atMs, MOTION.slideMs, EASE.outQuad);
+    paint();
+    ctx.restore();
   }
 
   // Sparks fly up from the turntable after an upgrade.
@@ -527,13 +551,15 @@ export class WorkshopScene extends ScreenBase {
     });
   }
 
-  // The coins there are, and where more come from.
-  drawCoins(ctx, r) {
-    glass(ctx, r, { stroke: COLORS.line });
-    const cy = r.y + r.height / 2;
-    coinGlyph(ctx, r.x + 34, cy, 17);
-    this.kitLabel(ctx, String(this.progress.coins), r.x + 62, cy - 9, { size: TYPE.d2, role: "display", owner: r });
-    this.kitLabel(ctx, "LEVELS GIVE MORE", r.x + 62, cy + 14, { color: COLORS.muted, owner: r });
+  // Where more coins come from. How many there are stands in the bar.
+  drawHint(ctx, r) {
+    this.kitLine(ctx, [{ glyph: (k, x, y, size) => coinGlyph(k, x, y, size), r: 9 }, { text: "LEVELS GIVE MORE COINS" }], r.x + r.width / 2, r.y + r.height / 2, { align: "center", owner: r });
+  }
+
+  // The count in the bar answers when coins are spent.
+  coinsShow(now) {
+    const t = this.bought ? tween(now, this.bought.atMs, MOTION.bumpMs) : 1;
+    return t >= 1 || this.reduceFlashing ? null : { coinBump: 1 + (MOTION.bumpScale - 1) * Math.sin(Math.PI * t) };
   }
 
   // What opens a locked item, and how far that is.
@@ -553,13 +579,13 @@ export class WorkshopScene extends ScreenBase {
   }
 
   // A tile: the picture, the name and one state line (ON, NEW, or the lock with what it needs).
-  drawItem(ctx, ctl, id) {
+  drawItem(ctx, ctl, id, now) {
     const p = this.progress;
     const kind = this.tab;
     const unlocked = isUnlocked(p, kind, id);
     const on = this.wears(kind, id);
     const chosen = kind === "thing" ? on && this.toy === id : on;
-    const fresh = unlocked && !on && !(FREE[kind] ?? []).includes(id) && !(p.seen ?? []).includes(itemKey(kind, id));
+    const key = itemKey(kind, id);
     this.kitPress(ctx, ctl, (r, st) => {
       glass(ctx, r);
       panel(ctx, r, { fill: chosen ? COLORS.accentSoft : "transparent", stroke: chosen ? COLORS.accent : this.preview === id ? COLORS.text : COLORS.line, radius: RADII.control, width: chosen ? 2 : 1 });
@@ -570,7 +596,8 @@ export class WorkshopScene extends ScreenBase {
       const state = (segs, color) => this.kitLine(ctx, segs, cx, r.y + TILE.state, { align: "center", color, kind: "chip", owner: r });
       if (!unlocked) state([{ glyph: "lock" }, ...this.price(kind, id)], COLORS.muted);
       else if (on) state([{ text: "ON" }], COLORS.accent);
-      else if (fresh) state([{ text: "NEW" }], COLORS.accent);
+      else if (this.marks.has(key)) state([{ text: "NEW" }], COLORS.accent);
+      this.marks.draw(ctx, this.px, key, r.x + r.width - TILE.dot, r.y + TILE.dot, now, this.reduceFlashing);
     });
   }
 
@@ -603,11 +630,30 @@ export class WorkshopScene extends ScreenBase {
     ctx.restore();
   }
 
+  // What stands beside PLAY: the hint, the three buttons of a toy, or the switch. After a tap on a tab the old one
+  // fades out and the new one in; between COLOURS and DESIGNS it is the same switch and stands still.
+  drawLine(ctx, now) {
+    const kind = (tab) => (tab === "upgrades" || tab === "thing" ? tab : "glow");
+    const paint = (tab, controls, alpha) => {
+      if (alpha <= 0) return;
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      if (kind(tab) === "upgrades") this.drawHint(ctx, this.box.hint);
+      else if (kind(tab) === "thing") this.drawToyButtons(ctx, controls);
+      else this.drawGlowSwitch(ctx, controls.get("glow"));
+      ctx.restore();
+    };
+    const { left } = this;
+    const k = left && kind(left.tab) !== kind(this.tab) ? tween(now, left.atMs, MOTION.slideMs, EASE.outQuad) : 1;
+    if (k < 1) paint(left.tab, left.controls, 1 - k);
+    paint(this.tab, this.byId, k);
+  }
+
   // Smaller, bigger and off for the toy with the accent line.
-  drawToyButtons(ctx) {
+  drawToyButtons(ctx, controls) {
     const t = this.placed;
     for (const [id, on] of [["small", t?.size > 1], ["big", t && t.size < SIZES.length], ["off", t]]) {
-      const ctl = this.byId.get(id);
+      const ctl = controls.get(id);
       ctl.disabled = !t;
       if (!t) continue;
       this.tile(ctx, ctl, (r) => {
@@ -643,18 +689,6 @@ const winsWith = (p, id) => {
   const n = p.heroWins[id] ?? 0;
   return n ? `${n} ${n === 1 ? "WIN" : "WINS"}` : "";
 };
-
-// A glass pod of the hero hall.
-function podGlyph(ctx, cx, cy, color) {
-  ctx.beginPath();
-  ctx.roundRect(cx - 6, cy - 9, 12, 14, [6, 6, 0, 0]);
-  ctx.moveTo(cx - 8, cy + 8);
-  ctx.lineTo(cx + 8, cy + 8);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  disc(ctx, cx, cy, 2.6, color);
-}
 
 // How strong a hero is: the flash of POWER.
 function flash(ctx, x, y, r, color) {

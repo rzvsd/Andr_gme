@@ -222,10 +222,10 @@ export class GameOverScene extends ScreenBase {
       ...(box.challenge ? [{ id: "challenge", touch: box.challenge, onPress: () => this.sendChallenge() }] : []),
       // After a level this button goes to the level map, where the hero walks on.
       { id: "menu", touch: box.secondary, onPress: (g) => (this.ladder && this.go(g, "levels")) || this.go(g, "menu") },
-      ...(box.card ? [{ id: "card", rect: box.card, get disabled() { return scene.cardMs >= scene.times.end && !scene.hasBook(); }, onPress: (g) => this.pressCard(g) }] : []),
+      ...(box.card ? [{ id: "card", touch: box.card, get sound() { return scene.cardMs >= scene.times.end ? "pod_open" : undefined; }, get disabled() { return scene.cardMs >= scene.times.end && !scene.hasBook(); }, onPress: (g) => this.pressCard(g) }] : []),
       ...(box.play ? [{ id: "play", touch: box.play, get disabled() { return early() || !isUnlocked(scene.progress, "hero", scene.guest); }, onPress: () => this.playGuest() }] : []),
-      ...box.faces.map((r, i) => ({ id: `face:${i}`, rect: r, get disabled() { return early(); }, onPress: (g) => this.pressFace(g, i + 1) })),
-      ...(box.more ? [{ id: "more", rect: box.more.rect, get disabled() { return early(); }, onPress: (g) => this.pressMore(g) }] : []),
+      ...box.faces.map((r, i) => ({ id: `face:${i}`, touch: r, sound: "pod_open", get disabled() { return early(); }, onPress: (g) => this.pressFace(g, i + 1) })),
+      ...(box.more ? [{ id: "more", touch: box.more.rect, sound: "pod_open", get disabled() { return early(); }, onPress: (g) => this.pressMore(g) }] : []),
     ];
     if (this.won && !this.seen) haptics.win();
     globalThis.window?.addEventListener("keydown", this.onKeyDown);
@@ -487,7 +487,7 @@ export class GameOverScene extends ScreenBase {
       ctx.globalAlpha = m.alpha * k;
       drawCard(ctx, card, state, r, { ...look, open: true, turn: m.turn, ...opts });
     };
-    this.withPress(ctx, this.controls.find((x) => x.id === "card"), () => {
+    this.kitPress(ctx, this.controls.find((x) => x.id === "card"), () => {
       const [cx, cy, size] = [r.x + r.width / 2, r.y + r.height / 2, 1 + 0.03 * m.lift];
       ctx.translate(cx + m.slide * (this.width / this.transform.scale - r.x), cy);
       ctx.scale(size, size);
@@ -501,8 +501,8 @@ export class GameOverScene extends ScreenBase {
     ctx.save();
     ctx.globalAlpha = clamp01((ms - this.times.shown) / MOTION.fadeMs);
     if (ctx.globalAlpha > 0) {
-      box.faces.slice(0, this.facesShown).forEach((f, i) => this.withPress(ctx, this.controls.find((x) => x.id === `face:${i}`), () => drawCard(ctx, cards[i + 1], state, f, look)));
-      if (box.more) this.withPress(ctx, this.controls.find((x) => x.id === "more"), () => label(ctx, `+${box.more.count}`, box.more.rect.x + 24, box.more.rect.y + 32, { size: TYPE.t1, display: true, color: COLORS.muted, align: "center" }));
+      box.faces.slice(0, this.facesShown).forEach((f, i) => this.kitPress(ctx, this.controls.find((x) => x.id === `face:${i}`), () => drawCard(ctx, cards[i + 1], state, f, look)));
+      if (box.more) this.kitPress(ctx, this.controls.find((x) => x.id === "more"), () => label(ctx, `+${box.more.count}`, box.more.rect.x + 24, box.more.rect.y + 32, { size: TYPE.t1, display: true, color: COLORS.muted, align: "center" }));
     }
     ctx.restore();
     this.facesShown = Math.min(box.faces.length, this.facesShown + 1);

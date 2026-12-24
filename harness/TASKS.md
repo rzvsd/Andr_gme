@@ -1021,49 +1021,57 @@ existing test files only.
 Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 655c2f1, a79dcde). Brief for all: `harness/design/lobby.md`.
 
 ## T-361 One top bar on every page, MAP tabs
-- status: doing (2026-12-24)
+- status: doing (built 2026-12-24, in review)
 - depends: T-360 (reads the kit and travel of a79dcde)
-- owns: `src/ui/frame.js`, `src/ui/uiKit.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js` (bar), `src/ui/islandWorld.js`, `tests/frame.test.js`, `tests/kitTouch.test.js`, `tests/levels.test.js`, `tests/duel.test.js`, `dev/screens.html`, `scripts/design-lint.mjs`
+- owns: `src/ui/frame.js`, `src/ui/topBar.js`, `src/ui/uiKit.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js` (bar), `src/ui/islandWorld.js`, `tests/frame.test.js`, `tests/kitTouch.test.js`, `tests/levels.test.js`, `tests/duel.test.js`, `dev/screens.html`, `scripts/design-lint.mjs`
 - risk: normal
 - proves: A-361
 - check: `npm test`, lint 0; stills of both MAP pages at three sizes; strip of the tab slide with a still bar
 
 ## T-362 ROAD: the road of stars and TODAY
-- status: todo
+- status: doing (built 2026-12-24, in review)
 - depends: T-361 (uses its bar)
-- owns: `src/scenes/RoadScene.js`, `src/ui/roadWorld.js`, `src/main.js`, `src/ui/placeCache.js`, `tests/road.test.js`, `tests/placeCache.test.js`
+- owns: `src/scenes/RoadScene.js`, `src/ui/roadWorld.js`, `src/main.js`, `src/ui/placeCache.js`, `tests/road.test.js`, `tests/placeCache.test.js`; shared, own lines only: `src/theme/tokens.js`, `dev/screens.html`
 - risk: normal
 - proves: A-362
 - check: `tests/road.test.js`; stills for three saves; strips of open, swipe, ticket, tab, close, PLAY DAILY
 
 ## T-363 Hero hall and hero page under the bar, marks per tile
-- status: todo
+- status: doing (built 2026-12-24, in review)
 - depends: T-361 (uses its bar)
-- owns: `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `tests/hall.test.js`, `tests/workshop.test.js`
+- owns: `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/ui/tileMarks.js`, `tests/hall.test.js`, `tests/workshop.test.js`; shared, own lines only: `dev/screens.html`
 - risk: normal
 - proves: A-363
 - check: own tests; stills of the hall and four tabs; strips of the walk there and back
 
 ## T-364 Book with RECORDS, Settings and free duel under the bar
-- status: todo
+- status: doing (built 2026-12-24, in review)
 - depends: T-361 (uses its bar)
-- owns: `src/scenes/LanternBookScene.js`, `src/ui/lanternCard.js`, `src/scenes/SettingsScene.js`, `src/scenes/DuelScene.js` (content), `src/scenes/GameOverScene.js`, `src/config/progress.js`, `tests/progress.test.js`, `tests/starBook.test.js`, `tests/starCard.test.js`, `tests/settings.test.js`, `tests/duel.test.js`, `tests/result.test.js`
+- owns: `src/scenes/LanternBookScene.js`, `src/ui/lanternCard.js`, `src/scenes/SettingsScene.js`, `src/scenes/DuelScene.js` (content), `src/scenes/GameOverScene.js`, `src/ui/recordsPage.js`, `src/ui/robotRanks.js`, `src/core/nav.js` (the RECORDS tab), `tests/nav.test.js`, `tests/records.test.js`, `src/config/progress.js`, `tests/progress.test.js`, `tests/starBook.test.js`, `tests/starCard.test.js`, `tests/settings.test.js`, `tests/duel.test.js`, `tests/result.test.js`
 - risk: normal
 - proves: A-362
 - check: own tests, also with an old save; stills of the three tabs, Settings and free duel
 
 ## T-365 Rewards that fly, last rough edges of Home
-- status: todo
+- status: doing (built 2026-12-24, in review)
 - depends: T-361 (Home's counters are drawn by its bar)
 - owns: `src/scenes/MenuScene.js`, `src/ui/lobbyParts.js`, `src/ui/menuWorld.js`, `src/theme/tokens.js`, `tests/home.test.js`, `tests/tokens.test.js`
 - risk: normal
 - proves: A-364
 - check: `tests/home.test.js`; strips of a win with 4 stars, a loss with 1, a tap in the middle, calm mode
 
-## T-366 WP-INT: wiring, whole-menu panel, phone, report
+## T-366 WP-INT: wiring, films of the whole menu, docs
 - status: todo
 - depends: T-361..T-365 (reviews the joined result)
-- owns: handoffs from T-361..T-365, `docs/`, `DESIGN.md`, `harness/evidence/T-366/`
+- owns: handoffs from T-361..T-365, `docs/ARCHITECTURE.md`, `docs/AGENT_STATE.md`, `DESIGN.md`, `harness/evidence/T-366/`
 - risk: normal
-- proves: A-360, A-365, A-366
-- check: `npm test`, `npm run build`, lint 0; four-reviewer panel passes in one round; 20 journeys on the phone
+- proves: A-360
+- check: `npm test`, `npm run build`, lint 0; films of every travel kind between the menu places with their frame log. The panel result itself is A-365 and is recorded by the orchestrator.
+
+## T-367 The menu on the owner's phone
+- status: todo
+- depends: T-366 (installs its build)
+- owns: `harness/evidence/T-367/`
+- risk: normal
+- proves: A-366
+- check: 20 journeys on the phone with the frame log; never while the owner uses another app
