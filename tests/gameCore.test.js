@@ -343,12 +343,12 @@ describe("result haptics", () => {
   });
 });
 
-// Result STARS panel: 4 rows at most; goal rows fold into one row so the sum matches the road.
+// The rows of the stars on Result: 4 at most; goal rows fold into one row so the sum matches the road.
 describe("result star rows", () => {
   beforeEach(() => installDomMocks());
 
   it("shows up to 4 rows as they are and folds the goals of a longer list into one row", async () => {
-    const { starRows } = await import("../src/scenes/GameOverScene.js");
+    const { starRows } = await import("../src/ui/resultParts.js");
     const goal = (label) => ({ label, stars: 2, goal: true });
     const four = [{ label: "PLAYED", stars: 1 }, goal("PLAY 3 MATCHES"), goal("WIN 5 ROUNDS"), goal("FIRE A FLARE")];
     expect(starRows(four)).toEqual(four);
