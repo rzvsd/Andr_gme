@@ -13,7 +13,7 @@ import { rootTurn, yawOf } from "../hero/dots/motion.js";
 import { CARD_COLORS, COLORS, LOBBY, MOTION, RADII, ROAD_LOOK, TINTS, TROPHY, TYPE, displayFont, fontPx, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 import { buildProp } from "./cardProps.js";
 import { POD_COLORS } from "./hallWorld.js";
-import { put, sprite } from "./sprites.js";
+import { put, sprite, vertical } from "./sprites.js";
 import { busy, whenMenusEnd } from "./placeCache.js";
 import { drawRobot, robotHead } from "./robotRanks.js";
 import { bar, label, panel, rect, star } from "./uiKit.js";
@@ -326,7 +326,7 @@ function cardRows(ctx, card, state, { width, scale = SMALLEST, detail = false, l
     groups.push(how, ...cardHints(state, card).map((hint) => wrap(ctx, small(hint), inner)));
     if (creature && state.met.includes(card.creature)) groups.push([small("SEEN IN A MATCH", TINTS[card.creature])]);
   } else {
-    if (creature && card.ready) groups.push(getHeroDef(card.creature).bio.flatMap((line) => wrap(ctx, row(line, sizeOf(TYPE.t2, scale), COLORS.text, { caps: false, weight: 500 }), inner)));
+    if (creature && card.ready) groups.push(getHeroDef(card.creature).bio.flatMap((line) => wrap(ctx, row(line, sizeOf(TYPE.t2, scale), COLORS.text, { caps: false, weight: TYPE.bodyWeight }), inner)));
     else head.push(...wrap(ctx, small(cardRule(state, card)), inner));
     const facts = [];
     const finish = cardFinish(state, card);
@@ -348,7 +348,8 @@ function cardRows(ctx, card, state, { width, scale = SMALLEST, detail = false, l
 // a picture stays inside.
 const frameOf = (width) => (width >= BIG_W ? 6 : width >= FACE_W ? 4 : 3);
 export const edgeOf = (width) => frameOf(width) + 2;
-const TAG_DOWN = 6; // the tag with the count of a card that is not won yet hangs this far over its plate
+const TAG_DOWN = 3; // the tag with the count of a card that is not won yet hangs this far over its plate
+const UNDER_TAG = 4; // and the words of the plate have their room from here on
 
 // Where the plate starts, and the box the picture stands in (its floor is the feet line of the hero).
 function cardBox(card, r, rows, { detail, lit, scale = SMALLEST }) {
@@ -359,11 +360,11 @@ function cardBox(card, r, rows, { detail, lit, scale = SMALLEST }) {
   const text = rows.reduce((h, x) => h + x.h + (x.gap ?? 0), 0);
   const line = sizeOf(TYPE.t2, scale) + 3;
   const tag = !detail && !lit && rows.length ? line + 2 : 0; // a front that is not won yet keeps the room of its count
-  const plateY = r.y + r.height - base - (!rows.length ? 0 : detail ? text + 4 : Math.max(text, line * 2) + (tag ? TAG_DOWN - 1 : 2));
+  const plateY = r.y + r.height - base - (!rows.length ? 0 : detail ? text + 4 : Math.max(text, line * 2) + (tag ? UNDER_TAG + 1 : 2));
   const floor = plateY - (tag ? tag - TAG_DOWN + 2 : 3);
   const room = card.prop ? ROOM.prop : ROOM.creature;
   const unit = Math.min((floor - r.y - edge) / room.h, (r.width - 2 * edge - 4) / room.w); // 2 px of rim a side
-  const top = plateY + (tag ? TAG_DOWN - 2 : 0);
+  const top = plateY + (tag ? UNDER_TAG : 0);
   return { plateY, textY: top + (r.y + r.height - edge - top - text) / 2, floor, unit, tag };
 }
 
@@ -373,8 +374,6 @@ function lightOf(c, x, y, r, colors) {
   return g;
 }
 
-const WINDOW_DARK = [[0.86, 0.5], [0.42, 0]]; // the evening in its window, at its top and at its foot: not won, won
-const PLATE_DARK = [0.76, 0.66]; // how dark the plate is over the colour of the card: not won, won
 // What stands still behind the picture and the words: the window in its light, the plate, the frame.
 function paintBack(c, card, r, { plateY }, { lit, finish, plate }) {
   const { deep: own, tint } = lookOfCard(card);
@@ -387,15 +386,13 @@ function paintBack(c, card, r, { plateY }, { lit, finish, plate }) {
   c.fill();
   c.clip();
   const sill = plate ? plateY : foot; // the lower end of the window
-  const sky = c.createLinearGradient(0, r.y, 0, sill);
-  WINDOW_DARK[Number(lit)].forEach((dark, i) => sky?.addColorStop(i, withAlpha(LOBBY.paint.night, dark)));
-  c.fillStyle = sky;
+  c.fillStyle = vertical(c, r.y, sill, lit ? CARD_COLORS.evening : CARD_COLORS.eveningOff);
   c.fillRect(r.x, r.y, r.width, sill - r.y);
   c.fillStyle = lightOf(c, cx, r.y + (sill - r.y) * 0.6, r.width * 0.62, [withAlpha(tint, lit ? 0.6 : 0.2), withAlpha(tint, lit ? 0.2 : 0.07), withAlpha(tint, 0)]);
   c.fillRect(r.x, r.y, r.width, sill - r.y);
-  if (isNight(card)) for (const [sx, sy, k] of NIGHT) star(c, r.x + r.width * sx, r.y + r.width * sy, r.width * k, withAlpha(CARD_COLORS.edge, lit ? 0.9 : 0.45));
+  if (isNight(card)) for (const [sx, sy, k] of NIGHT) star(c, r.x + r.width * sx, r.y + r.width * sy, r.width * k, lit ? CARD_COLORS.star : CARD_COLORS.starOff);
   if (plate) {
-    for (const color of [deep, withAlpha(COLORS.bg, PLATE_DARK[Number(lit)])]) { // the same light, dark enough for the words
+    for (const color of [deep, lit ? CARD_COLORS.plate : CARD_COLORS.plateOff]) { // the same light, dark enough for the words
       c.fillStyle = color;
       c.fillRect(r.x, plateY, r.width, foot - plateY);
     }
@@ -405,7 +402,7 @@ function paintBack(c, card, r, { plateY }, { lit, finish, plate }) {
   c.restore();
   const w = frameOf(r.width);
   c.lineWidth = w;
-  c.strokeStyle = lit ? CARD_COLORS.frame : withAlpha(CARD_COLORS.frame, 0.5);
+  c.strokeStyle = lit ? CARD_COLORS.frame : CARD_COLORS.frameOff;
   cardPath(c, r, w / 2);
   c.stroke();
   if (finish !== "plain") {
@@ -478,9 +475,9 @@ function drawTag(ctx, { count, target }, cx, { plateY, tag }, { scale, look }) {
 }
 
 // The robot of a rank, painted: it needs no still.
-const ROBOT = Object.freeze({ size: 0.29, foot: 1.05, wash: 0.55 }); // its radius, of the height of the window; its middle over the floor, of the radius
+const ROBOT = Object.freeze({ head: 0.29, foot: 1.05, wash: 0.55 }); // the radius of its head, of the height of the window; its middle over the floor, of the radius
 function drawRank(ctx, card, r, { floor }, cx, lit, px, dim) {
-  const size = Math.round((floor - r.y) * ROBOT.size);
+  const size = Math.round((floor - r.y) * ROBOT.head);
   ctx.save();
   ctx.globalAlpha *= lit ? dim : dim * SHAPE_ALPHA;
   drawRobot(ctx, robotHead(backs, px, card.robot, size, lit ? null : withAlpha(lookOfCard(card).tint, ROBOT.wash)), cx, floor - size * ROBOT.foot);
@@ -531,22 +528,22 @@ function drawStill(ctx, card, state, box, cx, lit, px, dim, picture) {
 }
 
 // A soft light round the outside of an opened GLOW card, brighter on one side. The bright side goes round in 4 s and
-// rests with reduceFlashing (DDC 4.4). The strokes lie over each other, so the light fades out; `low` and `high` are the
-// alpha of one stroke, and all together change by 0.15 or less at any point.
-export const GLOW_LIGHT = Object.freeze({ periodMs: 4000, widths: Object.freeze([24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4]), low: 0.03, high: 0.047 });
+// rests with reduceFlashing (DDC 4.4). The strokes lie over each other, so the light fades out; all together they change by
+// 0.15 or less at any point (CARD_COLORS.glowLow and glowHigh are one stroke).
+export const GLOW_WIDTHS = Object.freeze([24, 22, 20, 18, 16, 14, 12, 10, 8, 6, 4]);
 function glowLight(ctx, r, nowMs) {
-  const a = ((nowMs % GLOW_LIGHT.periodMs) / GLOW_LIGHT.periodMs) * Math.PI * 2 - Math.PI / 4;
+  const a = ((nowMs % MOTION.glowTurnMs) / MOTION.glowTurnMs) * Math.PI * 2 - Math.PI / 4;
   const cx = r.x + r.width / 2;
   const cy = r.y + r.height / 2;
   const dx = Math.cos(a) * r.height * 0.6;
   const dy = Math.sin(a) * r.height * 0.6;
   const g = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
-  g.addColorStop(0, withAlpha(CARD_COLORS.edge, GLOW_LIGHT.low));
-  g.addColorStop(1, withAlpha(CARD_COLORS.edge, GLOW_LIGHT.high));
+  g.addColorStop(0, CARD_COLORS.glowLow);
+  g.addColorStop(1, CARD_COLORS.glowHigh);
   ctx.strokeStyle = g;
   ctx.lineJoin = "round";
   cardPath(ctx, r);
-  for (const width of GLOW_LIGHT.widths) {
+  for (const width of GLOW_WIDTHS) {
     ctx.lineWidth = width;
     ctx.stroke();
   }

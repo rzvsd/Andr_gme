@@ -25,6 +25,7 @@ const LINES = Object.freeze({
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const DOT_IN = 14; // the mint dot of a new map, from the top right corner of its picture
+const NEW_TAG = Object.freeze({ in: 10, height: 22, pad: 8 }); // the word on the picture of a new map, in its top left corner
 const PANEL_H = 110; // the panel of the robot and the PLAY key beside it
 const RIVAL = Object.freeze({ inset: 16, headY: 21, headsY: 55, head: 13, tapY: 36, tapWide: 76 }); // tapY, tapWide: the touch rects of the robots
 
@@ -61,15 +62,17 @@ export class DuelScene extends ScreenBase {
     };
   }
 
+  // payload: { map: id } picks that map, as a tap on it does (the bubble of Home with a new map). A locked one is left.
   onEnter(game, transition) {
     this.enterBase(game, transition);
-    this.setUp();
+    this.setUp(transition?.payload);
     globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
-  setUp() {
+  setUp(payload) {
     this.progress = loadProgress();
     this.notSaved = false;
+    if (payload?.map) this.pickMap(payload.map);
     this.told = null; // the robot that was tapped: { rank, atMs }
     this.marks.open(this.progress);
     this.controls = [
@@ -187,6 +190,11 @@ export class DuelScene extends ScreenBase {
       this.kitLabel(ctx, `SECRETS ${found} / ${EGG_TOTAL}`, r.x + r.width - 14, r.y + r.height - 32, { ...o, color: found ? CARD_COLORS.edge : COLORS.mutedOn, align: "right" });
       if (ctl.locked) this.kitLine(ctx, [{ glyph: "lock" }, { text: `REACH ${roadStep({ kind: "map", id })?.stars ?? "?"}` }, { glyph: "star", r: 5 }], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.text });
       else this.kitLabel(ctx, LINES[id], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.mutedOn });
+      if (this.marks.has(itemKey("map", id))) { // until the page is left, as on a new colour
+        const tag = rect(r.x + NEW_TAG.in, r.y + NEW_TAG.in, this.measureLabel(ctx, "NEW") + NEW_TAG.pad * 2, NEW_TAG.height);
+        panel(ctx, tag, { fill: COLORS.scrim, stroke: null, radius: RADII.bar });
+        this.kitLabel(ctx, "NEW", tag.x + NEW_TAG.pad, tag.y + tag.height / 2, { kind: "chip", owner: tag, color: COLORS.accent });
+      }
       this.marks.draw(ctx, this.px, itemKey("map", id), r.x + r.width - DOT_IN, r.y + DOT_IN, this.now, this.reduceFlashing);
     });
   }

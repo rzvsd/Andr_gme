@@ -126,10 +126,16 @@ const PAINT = {
     fill(c, TROPHY.goldLight);
     star(c, 21.4, 16.4, 6, TROPHY.goldLight);
   },
-  streak(c) {
-    poly(c, [[26, 4], [9, 25], [19.5, 25.6], [16, 41], [35, 18], [23.6, 17.6]], TROPHY.boltDeep);
-    poly(c, [[24.6, 4], [9, 23.4], [20, 24], [16.6, 36.6], [32.6, 18], [21.6, 17.4]], TROPHY.bolt);
-    poly(c, [[21.4, 9.6], [13.6, 19.6], [17, 19.8]], TROPHY.goldLight);
+  streak(c) { // three steps up to a star: win after win
+    [[2.5, 33, TROPHY.stepDeep], [14.5, 27, TROPHY.step], [26.5, 21, TROPHY.gold]].forEach(([x, y, color]) => {
+      c.beginPath();
+      c.roundRect(x, y, 14, 41 - y, LOBBY.radius.bar);
+      fill(c, color);
+      c.beginPath();
+      c.roundRect(x, y, 14, 3.6, LOBBY.radius.bar); // the light on its top
+      fill(c, TROPHY.goldLight);
+    });
+    star(c, 33.5, 10.6, 9.6, TROPHY.goldLight);
   },
   flawless(c) {
     const shield = (k) => {
@@ -249,13 +255,13 @@ export function drawRecords(kit, ctx, box, records, { progress, cache, px, now, 
     kit.kitLabel(ctx, word, b.x + SMALL.textX, b.y + SMALL.wordY, { ...o, color: COLORS.mutedOn });
   });
 
-  kit.kitLabel(ctx, `WINS WITH EACH HERO${mark}`, SMALL.x, FACES.headY, { color: COLORS.mutedOn });
-  if (r.since) kit.kitLabel(ctx, `* COUNTED SINCE WIN ${r.since}`, GRID.right, FACES.headY, { color: COLORS.mutedOn, align: "right" });
+  kit.kitLabel(ctx, `WINS WITH EACH HERO${mark}`, SMALL.x, FACES.headY);
+  if (r.since) kit.kitLabel(ctx, `* COUNTED SINCE WIN ${r.since}`, GRID.right, FACES.headY, { align: "right" });
   const top = Math.max(...r.heroes.map((h) => h.wins));
   box.heroes.forEach((spot, i) => {
     const hero = r.heroes[i];
     popped(spot.x, spot.y, 0.6 + 0.4 * come(3 + i), () => face(ctx, hero, spot.r, { progress, cache, px, now, stills, waits, fresh, best: top > 0 && hero.wins === top }));
-    if (hero.owned || hero.wins) kit.kitLabel(ctx, String(hero.wins), spot.x, FACES.countY, { size: TYPE.t1, role: "display", color: hero.wins ? COLORS.text : COLORS.mutedOn, align: "center", kind: "record" });
+    if (hero.owned || hero.wins) kit.kitLabel(ctx, String(hero.wins), spot.x, FACES.countY, { size: TYPE.t1, role: "display", align: "center", kind: "record" });
   });
 
   drawDays(kit, ctx, box.days, r, { cache, px, now, at, calm });

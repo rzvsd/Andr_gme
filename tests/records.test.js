@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { marks } from "../src/config/marks.js";
 import { BOT_RANKS, createProgress, dayKey, foundEgg, loadProgress, normalizeProgress, recordMatch } from "../src/config/progress.js";
-import { DESIGN_BOX, GRID, HIT, SPACE } from "../src/theme/tokens.js";
+import { BOOK_LOOK, COLORS, DESIGN_BOX, GRID, HIT, SPACE } from "../src/theme/tokens.js";
 import * as robotRanks from "../src/ui/robotRanks.js";
 import { DAYS, buildRecordsLayout, lastDays, recordsOf } from "../src/ui/recordsPage.js";
-import { checkTargets, gap, later, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
+import { checkTargets, contrast, gap, later, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 // RECORDS, the third tab of the Star Book (harness/design/lobby.md 8): every number on it is a number of the save.
 useBakedMeshes();
@@ -120,6 +120,38 @@ describe("records", () => {
     for (const r of [b.cup, ...b.small, b.days, b.ranks]) {
       expect(r.y).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
       expect([r.x >= GRID.left, r.x + r.width <= GRID.right, r.y + r.height <= GRID.bottom]).toEqual([true, true, true]);
+    }
+  });
+
+  // The wall gets lighter to its foot, and its light is strongest in the middle: every word that stands on it alone.
+  it("keeps the words on the wall of the book at 4.5 : 1 or more, the zeros and the counts of the shelves too", () => {
+    const hex = (list) => `#${list.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+    const parts = (color) => (color.startsWith("#") ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)).concat(1) : color.match(/[\d.]+/g).map(Number));
+    const over = (under, color) => { const [r, g, b, a] = parts(color); return under.map((v, i) => v * (1 - a) + [r, g, b][i] * a); };
+    const wallAt = (y) => {
+      const at = (y / DESIGN_BOX.height) * (BOOK_LOOK.wall.length - 1);
+      const [a, b] = [Math.floor(at), Math.ceil(at)].map((i) => parts(BOOK_LOOK.wall[i]));
+      return over([0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * (at % 1)), BOOK_LOOK.light[1]); // the light where the words stand
+    };
+    for (const [state, tab] of [[SAVES.first, "records"], [SAVES.rich, "records"], [SAVES.first, "creatures"], [SAVES.rich, "moments"]]) {
+      const { s, words } = open(state, [844, 390], { tab });
+      const drawn = words();
+      const b = buildRecordsLayout();
+      let i = 0;
+      let checked = 0;
+      for (const { text, rect } of s.kitLog) {
+        while (drawn[i].text !== text) i += 1; // the words of the cards are not in the log of the kit
+        const { color } = drawn[i];
+        i += 1;
+        const y = rect.y + rect.height / 2;
+        const glass = tab === "records" && [b.days, b.ranks].some((r) => y > r.y);
+        if (rect.y < GRID.bandBottom || y > DESIGN_BOX.height || glass) continue;
+        checked += 1;
+        expect(contrast(color, hex(wallAt(y))), `${tab}: ${text}`).toBeGreaterThanOrEqual(4.5);
+        if (/^0$|^\d+ \/ \d+$/.test(text)) expect(color, text).toBe(COLORS.text);
+      }
+      expect(checked, tab).toBeGreaterThan(tab === "records" ? 14 : 3);
+      vi.unstubAllGlobals();
     }
   });
 

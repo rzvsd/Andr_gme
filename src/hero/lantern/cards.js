@@ -11,6 +11,7 @@ export const GLOW_WINS = 50;
 export const HINT_MATCHES = Object.freeze([5, 15]); // matches on the map before the first and the second hint line
 
 // Road cards: every road step that gives a map, a toy or a colour is in one card. `stars` is the last step of the group.
+// No title is the name of a toy or of a colour: those have stars of their own (tests/starCard.test.js).
 // The picture of a map card is its prop; the others show the player's hero with these toys in this colour (`look`).
 export const ROAD_CARDS = Object.freeze([
   { id: "firstSteps", title: "FIRST STEPS", stars: 9, items: ["thing:moon", "palette:mint"] },
@@ -18,8 +19,8 @@ export const ROAD_CARDS = Object.freeze([
   { id: "capStand", title: "TWO TOWERS", stars: 30, items: ["thing:light", "thing:mill"] },
   { id: "spire", title: "SPIRE", stars: 52, items: ["map:spire"], prop: "bell" },
   { id: "freshPaint", title: "ICE AND LAVA", stars: 96, items: ["palette:sky", "palette:coral"] },
-  { id: "fezNight", title: "ROCKET", stars: 134, items: ["thing:rocket", "palette:lemon"] },
-  { id: "fullBucket", title: "VOLCANO", stars: 180, items: ["thing:volcano", "palette:lavender"] },
+  { id: "fezNight", title: "HONEY ROCKET", stars: 134, items: ["thing:rocket", "palette:lemon"] },
+  { id: "fullBucket", title: "GALAXY VOLCANO", stars: 180, items: ["thing:volcano", "palette:lavender"] },
   { id: "roadsEnd", title: "ROAD END", stars: 240, items: ["palette:bone", "thing:ufo"] },
 ].map(Object.freeze));
 

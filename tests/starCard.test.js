@@ -1,15 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProgress } from "../src/config/progress.js";
+import { ROAD, createProgress } from "../src/config/progress.js";
+import { POWERS, UPGRADES } from "../src/config/powers.js";
+import { THINGS } from "../src/hero/dots/things.js";
+import { ROSTER } from "../src/hero/roster.js";
+import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
+import { MARK_MAX, WEAPONS, weaponName } from "../src/tower/towerData.js";
+import { biomeOf } from "../src/ui/islandWorld.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { loadMesh } from "../src/hero/dots/load.js";
-import { EMPTY_WORLD, encodeWorld, firstWorld } from "../src/hero/dots/world.js";
+import { COLOURS, DESIGNS, EMPTY_WORLD, encodeWorld, firstWorld } from "../src/hero/dots/world.js";
 import { EV } from "../src/hero/lantern/rigState.js";
 import { RULES } from "../src/hero/lantern/rules.js";
-import { CARD_COLORS, COLORS, TINTS, TYPE, designBoxTransform, withAlpha } from "../src/theme/tokens.js";
-import { CARDS, CARD_PROPS, cardDef, cardRule } from "../src/hero/lantern/cards.js";
+import { CARD_COLORS, COLORS, MOTION, TINTS, TYPE, designBoxTransform, withAlpha } from "../src/theme/tokens.js";
+import { CARDS, CARD_PROPS, RANK_NAMES, ROAD_CARDS, cardDef, cardRule } from "../src/hero/lantern/cards.js";
 import { STILL_BOX, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { busy, menusEnd } from "../src/ui/placeCache.js";
-import { DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, drawShade, edgeOf, menuStills } from "../src/ui/lanternCard.js";
+import { DETAIL_CARD_W, FACE_W, GLOW_WIDTHS, GRID_CARD_W, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, drawShade, edgeOf, menuStills } from "../src/ui/lanternCard.js";
 import { PROPS, buildProp } from "../src/ui/cardProps.js";
 import * as THREE from "three";
 import { readFileSync } from "node:fs";
@@ -107,6 +113,64 @@ describe("star card", () => {
     expect(paint("creature.dot", {}, { width: FACE_W - 1 }).texts).toEqual([]);
   });
 
+  it.each([[891, 411], [844, 390], [800, 360]])("keeps the tag of the count clear of a name in two lines at %i x %i", (width, height) => {
+    const { scale } = designBoxTransform(width, height);
+    let two = 0;
+    for (const { id } of CARDS) {
+      const { texts } = paint(id, {}, { width: GRID_CARD_W, scale });
+      const count = texts.find((t) => / \/ /.test(t.text));
+      const name = texts.filter((t) => t !== count);
+      if (!count || name.length < 2) continue;
+      two += 1;
+      const foot = count.y - 0.5 + (count.px + 5) / 2; // of the tag
+      expect(name[0].y - name[0].px * 0.36 - foot, id).toBeGreaterThanOrEqual(5); // to the top of the capitals
+    }
+    expect(two).toBeGreaterThan(8); // the heroes at night, and more
+  });
+
+  it("gives no two things of the game one name", () => {
+    const names = new Map(); // name -> what is called so
+    const add = (name, what) => names.set(name, [...(names.get(name) ?? []), what]);
+    for (const t of THINGS) add(t.name, `toy ${t.id}`);
+    for (const [id, c] of Object.entries(COLOURS)) add(c.name, `colour ${id}`);
+    for (const [id, d] of Object.entries(DESIGNS)) add(d.name, `design ${id}`);
+    for (const id of MAP_IDS) add(getMap(id).name, `map ${id}`);
+    for (let n = 0; n < 7; n += 1) add(biomeOf(n).name, `island ${n}`);
+    for (const c of ROSTER) add(c.name.toUpperCase(), `hero ${c.id}`);
+    for (const name of RANK_NAMES) add(name, `robot ${name}`);
+    for (const [id, p] of Object.entries(POWERS)) add(p.name, `power ${id}`);
+    for (const u of UPGRADES) add(u.name, `upgrade ${u.id}`);
+    for (const id of Object.keys(WEAPONS)) for (let mark = 1; mark <= MARK_MAX; mark += 1) if (mark === 1 || weaponName(id, mark) !== weaponName(id)) add(weaponName(id, mark), `blaster ${id} ${mark}`);
+    for (const c of CARDS) add(c.title, `card ${c.id}`);
+    const twice = [...names].filter(([, list]) => list.length > 1).map(([name, list]) => [name, ...list]).sort();
+    // The card of a hero, of a robot and of a map bears the name of what it is the card of. CLASSIC is how a hero looks at
+    // the start: its first colour and its first design.
+    const maps = [["DEPOT", "warehouse", "road.depot"], ["SPIRE", "spire", "road.spire"]];
+    expect(twice).toEqual([
+      ...ROSTER.map((c) => [c.name.toUpperCase(), `hero ${c.id}`, `card creature.${c.id}`]),
+      ...RANK_NAMES.slice(1).map((name, i) => [name, `robot ${name}`, `card moment.rank${i + 2}`]),
+      ...maps.map(([name, map, card]) => [name, `map ${map}`, `card ${card}`]),
+      ["CLASSIC", "colour default", "design 0"],
+    ].sort());
+    // and the map comes at the stars its card names
+    for (const [, map, card] of maps) expect(cardDef(card).target).toBe(ROAD.find((g) => g.id === map).stars);
+  });
+
+  it("names a road card by what its stars bring: the last of them is the gift of that very step", () => {
+    for (const { id, stars, items } of ROAD_CARDS) {
+      const gift = ROAD.find((g) => g.stars === stars);
+      expect(items, id).toContain(`${gift.kind}:${gift.id}`);
+      expect(cardDef(`road.${id}`).rule).toBe(`REACH ${stars} STARS`);
+    }
+    // HONEY comes at 134 stars to a hero that has the ROCKET, GALAXY at 180 to one that has the VOLCANO
+    for (const [id, title] of [["fezNight", "HONEY ROCKET"], ["fullBucket", "GALAXY VOLCANO"]]) {
+      const { items } = ROAD_CARDS.find((r) => r.id === id);
+      const [toy, colour] = items.map((key) => key.split(":")[1]);
+      expect(cardDef(`road.${id}`).title).toBe(title);
+      expect(title).toBe(`${COLOURS[colour].name} ${THINGS.find((t) => t.id === toy).name}`);
+    }
+  });
+
   it("keeps every word readable on the plate, in the colour of every card", () => {
     const seen = new Set();
     for (const over of [{}, FULL]) {
@@ -174,21 +238,21 @@ describe("star card", () => {
     const edge = `${CARD_COLORS.edge} 2`;
     const strokes = (id, over, opts) => paint(id, over, opts).strokes;
     expect(strokes("creature.hoop", FULL)).toEqual([frame]);
-    expect(strokes("moment.flawless", {}, { turn: 1 })).toEqual([`${withAlpha(CARD_COLORS.frame, 0.5)} 6`]); // the same frame, fainter until it is won
+    expect(strokes("moment.flawless", {}, { turn: 1 })).toEqual([`${CARD_COLORS.frameOff} 6`]); // the same frame, fainter until it is won
     expect(strokes("creature.clunk", FULL)).toEqual([frame, edge]);
     expect(strokes("creature.dot", FULL)).toEqual([frame, edge]);
-    expect(strokes("creature.dot", FULL, { open: true })).toEqual([...GLOW_LIGHT.widths.map(() => "light"), frame, edge]);
+    expect(strokes("creature.dot", FULL, { open: true })).toEqual([...GLOW_WIDTHS.map(() => "light"), frame, edge]);
     expect(strokes("creature.clunk", FULL, { open: true })).toEqual([frame, edge]);
   });
 
   it("moves the light of an opened GLOW card slowly, and not at all with reduceFlashing", () => {
-    expect(GLOW_LIGHT.periodMs).toBeGreaterThanOrEqual(3000);
-    const all = (alpha) => 1 - (1 - alpha) ** GLOW_LIGHT.widths.length; // the strokes lie over each other
-    expect(all(GLOW_LIGHT.high) - all(GLOW_LIGHT.low)).toBeGreaterThan(0);
-    expect(all(GLOW_LIGHT.high) - all(GLOW_LIGHT.low)).toBeLessThanOrEqual(0.15);
+    expect(MOTION.glowTurnMs).toBeGreaterThanOrEqual(3000);
+    const all = (color) => 1 - (1 - Number(color.match(/([\d.]+)\)$/)[1])) ** GLOW_WIDTHS.length; // the strokes lie over each other
+    expect(all(CARD_COLORS.glowHigh) - all(CARD_COLORS.glowLow)).toBeGreaterThan(0);
+    expect(all(CARD_COLORS.glowHigh) - all(CARD_COLORS.glowLow)).toBeLessThanOrEqual(0.15);
     const light = (nowMs, reduceFlashing) => paint("creature.dot", FULL, { open: true, nowMs, reduceFlashing }).lines.slice(0, -1); // the last one is the light in the window
     expect(light(1000, false)).not.toEqual(light(0, false));
-    expect(light(GLOW_LIGHT.periodMs, false)).toEqual(light(0, false));
+    expect(light(MOTION.glowTurnMs, false)).toEqual(light(0, false));
     expect(light(1000, true)).toEqual(light(0, true));
     expect(light(0, false)).toHaveLength(1);
     expect(paint("creature.dot", FULL, { nowMs: 1000 }).lines).toHaveLength(1);

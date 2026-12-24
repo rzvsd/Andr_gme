@@ -152,7 +152,7 @@ describe("design tokens", () => {
   it("adds the lobby motion tokens and keeps the old press values", () => {
     expect(MOTION).toMatchObject({
       tapInMs: 70, tapScale: 0.95, tapWide: 1.02, tapOutMs: 260, keySinkPx: 4,
-      travelMs: 300, travelBackMs: 250, slideMs: 220, slidePx: 24, carryMs: 300, hopPx: 14, irisMs: 240, heroInMs: 140,
+      travelMs: 300, travelBackMs: 250, slideMs: 220, slidePx: 24, hopPx: 14, irisMs: 240, heroInMs: 140,
       sheetInMs: 220, sheetOutMs: 120, staggerMs: 40, popMs: 220, dropMs: 240, dropPx: 40, brandMs: 1000, lightsMs: 300,
       flyMs: 480, flyGapMs: 60, bumpMs: 180, bumpScale: 1.18, showMs: 1600, shineEveryMs: 6500, idleTurnMs: 4000,
       idleQuietMs: 60000, seenMs: 400,

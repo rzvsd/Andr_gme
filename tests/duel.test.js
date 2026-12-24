@@ -66,6 +66,39 @@ describe("the free duel page", () => {
     expect(texts()).toContain("SPIRE · FIRST TO 3");
   });
 
+  it("opens with the map it was asked for picked and saved, and says NEW on its picture until the page is left", () => {
+    const state = { unlocked: ["map:warehouse"] };
+    const { s, texts, tap, went } = openScreen(new DuelScene(), { state, payload: { map: "warehouse" } });
+    expect([s.progress.equipped.map, loadProgress().equipped.map]).toEqual(["warehouse", "warehouse"]);
+    expect(texts().filter((w) => w === "NEW")).toHaveLength(1);
+    expect(texts()).toContain("DEPOT · FIRST TO 3");
+    const tag = s.kitLog.find((l) => l.text === "NEW");
+    const tile = buildDuelLayout().maps.find((m) => m.id === "warehouse").rect;
+    expect([tag.rect.x > tile.x, tag.rect.x + tag.rect.width < tile.x + tile.width, tag.rect.y > tile.y, tag.realPx]).toEqual([true, true, true, 12]);
+    stand(texts);
+    expect(loadProgress().seen).toContain("map:warehouse"); // its dot is gone
+    expect(texts()).toContain("NEW"); // the word stays
+    tap("play");
+    expect([went.at(-1)[0], loadProgress().equipped.map, loadProgress().playMode]).toEqual(["versus", "warehouse", "duel"]);
+    // the next visit
+    s.onExit();
+    s.onEnter(s.game ?? { viewWidth: 891, viewHeight: 411 }, {});
+    expect(texts()).not.toContain("NEW");
+  });
+
+  it("leaves the map as it is for a locked one, for a name it does not know and without a wish, and says so when the phone refuses it", () => {
+    for (const payload of [{ map: "spire" }, { map: "nowhere" }, {}, undefined]) {
+      const { texts } = openScreen(new DuelScene(), { state: { unlocked: ["map:warehouse"] }, payload });
+      expect([texts().includes("TOWER · FIRST TO 3"), loadProgress().equipped.map], JSON.stringify(payload)).toEqual([true, "tower"]);
+      vi.unstubAllGlobals();
+    }
+    const { s, texts, full, game } = openScreen(new DuelScene(), { state: { unlocked: ["map:warehouse"] } });
+    s.onExit();
+    full.on = true;
+    s.onEnter(game, { payload: { map: "warehouse" } });
+    expect(texts()).toEqual(expect.arrayContaining(["TOWER · FIRST TO 3", "NOT SAVED ON THIS PHONE"]));
+  });
+
   it.each(SIZES)("keeps the touch rules at %ix%i, with nothing of its own under the bar", (width, height) => {
     const { s, texts } = openScreen(new DuelScene(), { width, height });
     texts();

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SCENES, SECTIONS, TRAVEL_KINDS, tabsOf } from "../src/core/nav.js";
-import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
+import { GRID, HIT, MOTION, TYPE } from "../src/theme/tokens.js";
 import { saveSettings } from "../src/config/settings.js";
 import { MenuScene } from "../src/scenes/MenuScene.js";
 import { BAR } from "../src/ui/lobbyParts.js";
@@ -58,7 +58,7 @@ describe("the rects of the frame", () => {
     expect(FRAME.coins).toEqual(R(694, 20, 80, 56));
     expect(FRAME.tool).toEqual(R(784, 20, 56, 56));
     expect(FRAME.tabsX).toBe(172);
-    expect(FRAME.tab).toEqual({ min: 96, max: 124, gap: 10, count: 4 });
+    expect(FRAME.tab).toEqual({ min: 96, max: 124, letter: 13, gap: 10, count: 4 });
     expect(HIT.touch).toBe(56);
     expect(HIT.touchGap).toBe(10);
     expect([GRID.left, GRID.right, GRID.bandTop, GRID.bandBottom]).toEqual([48, 840, 20, 76]);
@@ -77,7 +77,7 @@ describe("the rects of the frame", () => {
 });
 
 describe("tabRects", () => {
-  it("lays one to four tabs from x 172, 96 to 124 wide, 10 apart", () => {
+  it("lays one to four tabs from x 172, 96 to 124 wide and all alike when their words are as long, 10 apart", () => {
     for (let n = 1; n <= 4; n += 1) {
       const rects = tabRects(Array.from({ length: n }, (_, i) => `TAB ${i}`));
       expect(rects).toHaveLength(n);
@@ -95,19 +95,25 @@ describe("tabRects", () => {
     expect(tabRects()).toEqual([]);
   });
 
+  it("gives a longer word the wider tab, inside the same band, and takes the words in every form", () => {
+    expect(tabRects(["ISLANDS", "FREE DUEL"]).map((r) => [r.x, r.width])).toEqual([[172, 111], [293, 137]]);
+    expect(tabRects(["STAR ROAD", "TODAY"]).map((r) => [r.x, r.width])).toEqual([[172, 150], [332, 98]]);
+    expect(tabRects(["HEROES", "TROPHIES", "RECORDS"]).map((r) => [r.x, r.width])).toEqual([[172, 93], [275, 119], [404, 106]]);
+    expect(tabRects([["a", "ISLANDS"], ["b", "FREE DUEL"]])).toEqual(tabRects(["ISLANDS", "FREE DUEL"]));
+    expect(tabRects([{ word: "ISLANDS" }, { word: "FREE DUEL" }])).toEqual(tabRects(["ISLANDS", "FREE DUEL"]));
+  });
+
   it("fits up to three tabs before the stars", () => {
     expect(tabRects(["ISLANDS"]).map((r) => r.width)).toEqual([124]);
-    expect(tabRects(["ISLANDS", "FREE DUEL"]).map((r) => [r.x, r.width])).toEqual([[172, 124], [306, 124]]);
-    expect(tabRects(["HEROES", "TROPHIES", "RECORDS"]).map((r) => [r.x, r.width])).toEqual([[172, 106], [288, 106], [404, 106]]);
     for (const n of [1, 2, 3]) {
       const rects = tabRects(Array(n).fill("TAB"));
       checkBand([["back", FRAME.back], ...rects.map((r, i) => [`tab ${i}`, r]), ["stars", FRAME.stars], ["coins", FRAME.coins], ["tool", FRAME.tool]]);
     }
   });
 
-  it("fits four tabs of 120 before the coins, where the stars give way", () => {
-    const rects = tabRects(["UPGRADES", "TOYS", "COLOURS", "DESIGNS"]);
-    expect(rects).toEqual([R(172, 20, 120, 56), R(302, 20, 120, 56), R(432, 20, 120, 56), R(562, 20, 120, 56)]);
+  it("fits four tabs of 120 in the middle before the coins, where the stars give way", () => {
+    const rects = tabRects(HERO_PAGE);
+    expect(rects).toEqual([R(172, 20, 140, 56), R(322, 20, 87, 56), R(419, 20, 127, 56), R(556, 20, 126, 56)]);
     expect(FRAME.coins.x - (rects[3].x + rects[3].width)).toBe(12);
     // four tabs of the smallest width and their gaps do not fit before the stars: 414 px for 338
     expect(4 * FRAME.tab.min + 3 * FRAME.tab.gap).toBeGreaterThan(FRAME.stars.x - FRAME.tab.gap - FRAME.tabsX);
@@ -270,7 +276,7 @@ describe("buildFrame", () => {
 
   it("holds the three tabs of the book beside the stars", () => {
     const f = buildFrame({ scene: "book", payload: { tab: "records" } });
-    expect(f.tabs.map((t) => t.rect.width)).toEqual([106, 106, 106]);
+    expect(f.tabs.map((t) => t.rect.width)).toEqual([93, 119, 106]);
     expect(f.stars).not.toBeNull();
     expect(f.tabs[2]).toMatchObject({ active: true, target: { scene: "book", payload: { tab: "records" } } });
   });
@@ -439,7 +445,7 @@ describe("the bar of a page", () => {
     expect(fade.at(-1)).toEqual({ share: 0, drawn: 0 });
   });
 
-  it("keeps the counts of Home on their pixels, in every state of the road and at every size", () => {
+  it("keeps the coins of Home on their pixels, and its stars too when the road is done", () => {
     for (const [width, height] of [[844, 390], [800, 360], [891, 411]]) {
       for (const state of [{ stars: 0 }, { stars: 27, coins: 240 }, { stars: 250, coins: 1940 }]) {
         const full = { tutorialDone: true, levels: "22", ...state };
@@ -450,23 +456,93 @@ describe("the bar of a page", () => {
         const { s } = open("levels", {}, { state: full, width, height });
         const page = marksOnScreen(s);
         const text = (list, word) => list.filter(([t]) => t === String(word)).map((m) => m.slice(1, 4));
-        for (const word of [state.stars, state.coins ?? 0]) {
-          const [got] = text(page, word);
+        const done = state.stars === 250; // while the road runs, Home shows the next gift right of its stars
+        for (const word of [...(done ? [state.stars] : []), state.coins ?? 0]) {
+          const got = text(page, word).at(-1);
           expect(text(onHome, word), `${word} at ${width}`).toContainEqual(got);
         }
         // the star and the coin: the two pictures of the bar of a page
         const glyphs = page.filter(([t, x]) => t === "image" && x > s.transform.offsetX + (FRAME.stars.x - 10) * s.transform.scale); // no dot of a tab
         expect(glyphs).toHaveLength(2);
-        for (const g of glyphs) expect(onHome).toContainEqual(g);
+        for (const g of done ? glyphs : glyphs.slice(1)) expect(onHome).toContainEqual(g);
         vi.unstubAllGlobals();
       }
     }
+  });
+
+  it("puts the stars beside the coins on every page and every tab, and at the left end on Home while the road runs", () => {
+    const wide = (sceneName) => ({ sceneName, measureLabel: (_ctx, text) => text.length * 12 });
+    const p = { ...createProgress(), stars: 27, coins: 240 };
+    const at = (scene, more) => starsPlace(wide(scene), null, FRAME.stars, { progress: p, ...more }).x;
+    const [first, ...rest] = ["levels", "duel", "hall", "road", "book", "settings"].map((scene) => at(scene));
+    expect(rest.every((x) => x === first)).toBe(true); // nothing jumps from tab to tab
+    expect(first + 16 + 6 + 24).toBe(FRAME.stars.x + FRAME.stars.width - 10); // the veil of its press ends where its rect does
+    expect(at("menu")).toBe(FRAME.stars.x + 4);
+    // after a match a page counts up on the same place
+    expect(at("levels", { show: { road: { done: false }, next: 0 } })).toBe(first);
   });
 
   it("shows a count on its way, and its bump", () => {
     const { s, texts } = open("levels", {}, { state: { stars: 27, coins: 240 } });
     s.draw = { show: { stars: 25, coins: 200, starBump: 1.1, coinBump: 1 } };
     expect(texts()).toEqual(expect.arrayContaining(["25", "200"]));
+  });
+});
+
+// How wide Chakra Petch 700 draws the letters of the tabs, in thousandths of its size (measured in the browser).
+const LETTERS = { " ": 272, A: 646, B: 670, C: 655, D: 688, E: 606, F: 576, G: 676, H: 698, I: 276, J: 580, K: 651, L: 561, M: 801, N: 697, O: 700, P: 646, Q: 700, R: 675, S: 637, T: 584, U: 700, V: 650, W: 879, X: 652, Y: 634, Z: 592 };
+
+describe("the words of the tabs", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // One frame of a bar: every word with its font and its box, and the mint line.
+  function barOf(scene, payload, spec, width, height) {
+    const { s } = open(scene, spec, { payload, width, height, state: { stars: 27, coins: 240, unlocked: ["thing:moon", "map:warehouse"] } });
+    const line = vi.spyOn(topBar, "paintLine");
+    const fonts = new Map();
+    const own = withMatrix({
+      globalAlpha: 1, font: "", letterSpacing: "0px",
+      measureText: (t) => ({ width: [...t].reduce((sum, ch) => sum + ((LETTERS[ch] ?? 650) / 1000) * parseFloat(own.font.split(" ")[1]) + parseFloat(own.letterSpacing), 0) }),
+      fillText: (t) => fonts.set(t, own.font),
+    });
+    s.render(new Proxy(own, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } }), 1, null);
+    const at = line.mock.calls[0][2];
+    line.mockRestore();
+    return { log: s.kitLog, fonts, at, tabs: s.bar.frame.tabs };
+  }
+  const BARS = [...SECTIONS.flatMap(({ id }) => tabsOf(id).map((t) => [t.word, t.scene, t.payload, {}])), ...HERO_PAGE.map(([id, word]) => [word, "workshop", { tab: id }, { tabs: HERO_PAGE, active: id }])];
+
+  it.each([[800, 360], [844, 390], [891, 411]])("have the font and the size of the bar at %ix%i, inside their tabs and evenly apart", (width, height) => {
+    expect(BARS).toHaveLength(11);
+    for (const [word, scene, payload, spec] of BARS) {
+      const { log, fonts, at, tabs } = barOf(scene, payload, spec, width, height);
+      const back = log.find((e) => e.kind === "back");
+      const words = log.filter((e) => e.kind === "tab");
+      expect(words.map((e) => e.text)).toEqual(tabs.map((t) => t.word));
+      for (const e of words) {
+        expect([e.realPx, fonts.get(e.text)], e.text).toEqual([TYPE.t1, fonts.get(back.text)]); // as HOME
+        expect(e.rect.x, e.text).toBeGreaterThan(e.owner.x);
+        expect(e.rect.x + e.rect.width, e.text).toBeLessThan(e.owner.x + e.owner.width);
+      }
+      expect(fonts.get("240")).toBe(fonts.get(back.text)); // and as the counts
+      const gaps = words.slice(1).map((e, i) => e.rect.x - words[i].rect.x - words[i].rect.width);
+      expect(Math.min(...gaps), word).toBeGreaterThan(16); // room for the dot of something new
+      expect(Math.max(...gaps) - Math.min(...gaps), word).toBeLessThan(8);
+      // the line lies under the lit word, as wide as it is
+      const lit = words.find((e) => e.text === word);
+      expect(Math.abs(at.x - lit.rect.x), word).toBeLessThan(1);
+      expect(Math.abs(at.w - lit.rect.width), word).toBeLessThan(1);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("a word that is too wide makes the tabs of its bar smaller, a px at a time, and never changes the font", () => {
+    const kit = { measureLabel: (_ctx, text, { size }) => text.length * size };
+    const tabs = (width) => [{ word: "TEN LETTER", rect: { width } }, { word: "A", rect: { width: 60 } }];
+    expect(topBar.tabStyle(kit, null, tabs(164))).toEqual({ size: TYPE.t1, role: "display" });
+    expect(topBar.tabStyle(kit, null, tabs(163))).toEqual({ size: TYPE.t1 - 1, role: "display" });
+    expect(topBar.tabStyle(kit, null, tabs(20))).toEqual({ size: TYPE.t2, role: "display" });
+    expect(topBar.backStyle(kit, null, { word: "HOME", rect: FRAME.back })).toEqual({ size: TYPE.t1, role: "display" });
   });
 });
 
