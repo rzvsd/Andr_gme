@@ -35,7 +35,8 @@
   <canvas id="game-canvas"></canvas>
   <canvas id="hero-canvas"></canvas>
   <script type="module">
-    import { createProgress, dayKey, goalsFor, GOALS, itemKey, loadProgress, PROGRESS_STORAGE_KEY, recordMatch, ROAD, saveProgress, seededRandom } from "/src/config/progress.js";
+    import { createProgress, dayKey, goalsFor, GOALS, itemKey, loadProgress, normalizeProgress, PROGRESS_STORAGE_KEY, recordMatch, ROAD, saveProgress, seededRandom } from "/src/config/progress.js";
+    import { leaves } from "/src/config/marks.js";
     import { cardsEarned } from "/src/hero/lantern/cards.js";
     import { SIZES, THINGS } from "/src/hero/dots/things.js";
     import { EMPTY_WORLD, addThing, encodeWorld, sizeThing } from "/src/hero/dots/world.js";
@@ -97,6 +98,10 @@
     // On the ladder: n - 1 levels beaten.
     const atLevel = (n) => ({ ...mid(), levels: Array.from({ length: n - 1 }, (_, i) => "3231332"[i % 7]).join("") });
 
+    // Nothing is new and no goal is nearly done: the bubble says what is nearest. far(n): the road is done, at level n.
+    const calmly = (more) => { const p = normalizeProgress(withCards({ ...mid(), goals: { ...goalsState(1), counts: {} }, ...more })); return { ...p, seen: leaves(p) }; };
+    const far = (n) => ({ stars: 250, unlocked: unlockedAt(Infinity), levels: atLevel(n).levels, heroWins: { dot: 12 } });
+
     // On the Star Road with so many stars.
     const atRoad = (stars) => { const unlocked = unlockedAt(stars); return withCards({ ...allUnlocked(), stars, unlocked, seen: [...unlocked] }); };
     const newMap = () => { const p = mid(); return { ...p, seen: p.seen.filter((k) => k !== "map:warehouse") }; }; // DEPOT is new
@@ -128,6 +133,16 @@
         toys: { fixture: allToys, scene: "menu" },
         ray: { fixture: () => wearing("tower", "ray"), scene: "menu" },
         nap: { fixture: () => wearing("spire", "nap"), scene: "menu" },
+        lost: { fixture: () => ({ ...mid(), daily: { day: today(), played: true, won: false, score: [1, 3], rounds: [true, false, false, false] } }), scene: "menu" },
+        again: { fixture: () => ({ ...atLevel(13), tutorialDone: false }), scene: "menu" }, // after REPLAY TUTORIAL
+        // What the bubble says when nothing is new.
+        upgrade: { fixture: () => calmly({ matches: 15, coins: 90 }), scene: "menu" },
+        other: { fixture: () => calmly({ matches: 15, coins: 90, upgrades: { dot: { power: 3, charge: 3, hearts: 1, speed: 3 } } }), scene: "menu" }, // the hero in use has every step
+        gift: { fixture: () => calmly({}), scene: "menu" },
+        hero: { fixture: () => calmly(far(23)), scene: "menu" },
+        champion: { fixture: () => calmly(far(33)), scene: "menu" },
+        design: { fixture: () => calmly(far(45)), scene: "menu" },
+        night: { fixture: () => calmly({ ...far(33), heroWins: { dot: 7 } }), scene: "menu" },
       },
       // Rects from DESIGN-DIRECTION.md 5.2 (until T-96 lands buildSettingsLayout()). RESET PROGRESS needs a save
       // that is not fresh. tap() checks that the point hits a control and that a dialog opens.

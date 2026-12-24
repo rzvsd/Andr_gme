@@ -165,8 +165,8 @@ describe("the one next thing", () => {
     expect(nextThing({ ...p, heroWins: { dot: 10 } }, DAY).lines).toEqual(["3 LEVELS TO GO", "HERO · ZIP"]); // they are on
   });
 
-  it("road done: the next hero, as the dark shape of one that is not open", () => {
-    expect(check(nextThing(roadDone(2), DAY))).toEqual({ id: "ahead:zip", kind: "ahead", lines: ["1 LEVEL TO GO", "HERO · ZIP"], picture: { kind: "hero", id: "zip", unlit: true }, target: { scene: "levels", payload: { level: 3 } } });
+  it("road done: the next hero and the levels to it", () => {
+    expect(check(nextThing(roadDone(2), DAY))).toEqual({ id: "ahead:zip", kind: "ahead", lines: ["1 LEVEL TO GO", "HERO · ZIP"], picture: { kind: "hero", id: "zip" }, target: { scene: "levels", payload: { level: 3 } } });
     expect(nextThing(roadDone(20), DAY).lines).toEqual(["10 LEVELS TO GO", "HERO · GULP"]);
     // a hero the save holds from older rules is not ahead any more
     expect(nextThing(roadDone(2, { unlocked: [...ROAD_KEYS, "hero:zip"] }), DAY).lines).toEqual(["4 LEVELS TO GO", "HERO · HOOP"]);

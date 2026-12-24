@@ -490,13 +490,12 @@ export function bubbleGlass(cache, px, w, h) {
 }
 
 export const OF_LOOK = new Set(["hero", "palette", "design", "upgrade"]); // a picture of these shows a look and changes with it
-// What the bubble shows, in its round window: the picture of nextThing(). unlit: the dark shape of a hero that is not
-// opened yet; glowUp: with its night lights. draw: { item(c, kind, id, x, y, r, { unlit, glowUp }) -> false while the
-// still is not made, map(id, size) -> a canvas, look: the look id of the hero in use, colors: { power, ... } }. Null
-// until its still is made.
-export function bubblePicture(cache, px, { kind, id, unlit = false, glowUp = false }, draw) {
+// What the bubble shows, in its round window: the picture of nextThing(). glowUp: a hero with its night lights. draw:
+// { item(c, kind, id, x, y, r, { glowUp }) -> false while the still is not made, map(id, size) -> a canvas, look: the
+// look id of the hero in use, colors: { power, ... } }. Null until its still is made.
+export function bubblePicture(cache, px, { kind, id, glowUp = false }, draw) {
   const r = BUBBLE.picture.r - 1.5;
-  return sprite(cache, `thing:${kind}:${id}:${unlit}:${glowUp}:${OF_LOOK.has(kind) ? draw.look : ""}`, px, r * 2, r * 2, 0, (c) => {
+  return sprite(cache, `thing:${kind}:${id}:${glowUp}:${OF_LOOK.has(kind) ? draw.look : ""}`, px, r * 2, r * 2, 0, (c) => {
     c.beginPath();
     c.arc(r, r, r, 0, TAU);
     c.clip();
@@ -522,7 +521,7 @@ export function bubblePicture(cache, px, { kind, id, unlit = false, glowUp = fal
       c.translate(0, -1);
       return bookPicture(c);
     }
-    return draw.item(c, kind, id, 0, 0, r, { unlit, glowUp });
+    return draw.item(c, kind, id, 0, 0, r, { glowUp });
   });
 }
 

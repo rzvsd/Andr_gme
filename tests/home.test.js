@@ -629,9 +629,10 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
   });
 
   it("shows the hero full from the first frame after a match with REDUCE FLASHING, as a still or a shape until its rig is there", () => {
-    for (const quiet of [true, false]) {
+    for (const [quiet, warm, stand, fade] of [[true, false, [1], 1], [true, true, [], 1], [false, false, [], 0]]) { // else both come up from the dark
       const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
       s.onExit();
+      heroLayer.kept.set("dot", { ready: true, warm });
       saveSettings({ reduceFlashing: quiet });
       calmOn = quiet;
       fakeLayer();
@@ -641,8 +642,8 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
       const waiting = s.drawWaiting.bind(s);
       s.drawWaiting = (ctx, now, brand) => waiting(pen, now, brand);
       frame(s);
-      expect(s.heroBuilt(), "the rig came with this frame, under it").toBe(true);
-      expect([shades, s.heroFade]).toEqual(quiet ? [[1], 1] : [[], 0]); // else both come up from the dark
+      heroLayer.kept.delete("dot");
+      expect([shades, s.heroFade]).toEqual([stand, fade]);
     }
   });
 

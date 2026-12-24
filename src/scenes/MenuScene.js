@@ -43,7 +43,7 @@ const CHALLENGE = Object.freeze({ height: 300, bodyTop: 92 }); // the sheet of a
 const BRAND_WORD_Y = ROOF.y + 34; // the large wordmark stands on the dark front of the roof: the hero lands on it
 const STIFF = 230; // the spring of a body (the usual k of hero/dots/motion.js)
 
-const DAY_LOOK_MS = 60000;
+const MINUTE_MS = 60000;
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const calm = () => Boolean(getSettings().reduceFlashing);
@@ -248,8 +248,8 @@ export class MenuScene extends ScreenBase {
     return this.dialogBack();
   }
 
-  // Over midnight: a new day, new goals and a new Daily. The lobby looks at the date when the app comes back, and once in
-  // DAY_LOOK_MS while it rests.
+  // Over midnight: a new day, new goals and a new Daily. The lobby looks at the date when the app comes back, and once a
+  // minute while it rests.
   lookAtDay(now = nowMs()) {
     this.dayAtMs = now;
     if (dayKey() === this.today) return;
@@ -502,7 +502,7 @@ export class MenuScene extends ScreenBase {
     if (brand && brand.done(now) && this.landed) this.brand = null;
     if (!this.brand) this.makeReady(); // the opening has the graphics chip for its own hero
     if (!arriving && !dialog) this.meetFriends(now);
-    if (!busy && now - this.dayAtMs >= DAY_LOOK_MS) this.lookAtDay(now);
+    if (!busy && now - this.dayAtMs >= MINUTE_MS) this.lookAtDay(now);
     if (!busy && !turn) (game ?? this.game)?.idleWork?.(now); // at rest: a little work ahead, so the next place opens without a stop
   }
 
@@ -641,11 +641,12 @@ export class MenuScene extends ScreenBase {
   // While the rig is not built (a slow start): the best picture of the hero there is, a still another place has made or
   // its dark shape. It comes up when the hero should have landed and leaves when it drops in. The rig that left for a
   // sheet is back in the next frame: only when it takes longer the still comes up. With REDUCE FLASHING it stands in from
-  // the first frame, so the roof is never empty.
+  // the first frame, so the roof is never empty; a rig whose shader is warm is there in this same frame.
   drawWaiting(ctx, now, brand) {
     if (this.heroGone) return;
     if (this.heroBuilt() && this.landAtMs === null && !brand) return;
     const back = this.heroBackAtMs;
+    if (calm() && heroLayer.kept?.get(this.look.hero)?.warm) return;
     const late = calm() ? 1 : brand && back === null ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - (back ?? this.firstMs) - MOTION.pressMs) / MOTION.dropMs);
     const gone = this.landAtMs === null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
     if (!(late > gone)) return;

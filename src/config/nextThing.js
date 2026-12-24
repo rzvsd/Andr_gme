@@ -15,8 +15,8 @@
 // The Daily Duel and the next level have no rung: the TODAY card and PLAY say them on the same screen.
 // It returns { id, kind, lines: [first, second], picture: { kind, id }, target: { scene, payload } }. The lines are in
 // capitals, LINE_MAX letters at most, and say only what the save says. picture.kind is a kind of thing ("hero",
-// "thing", "palette", "design", "map", "card"), or "upgrade" (id: its track) or "goal" (id: the goal). A hero may have
-// `unlit` (the dark shape of one that is not open yet) or `glowUp` (with its night lights on).
+// "thing", "palette", "design", "map", "card"), or "upgrade" (id: its track) or "goal" (id: the goal). A thing that is
+// still ahead shows as it will look: that is what the player wants. A hero with `glowUp` has its night lights on.
 
 import { cardDef } from "../hero/lantern/cards.js";
 import { glowUpCard } from "../hero/lantern/glowups.js";
@@ -114,7 +114,7 @@ function atLevel(p, level, id, name, picture) {
 
 function nextHero(p) {
   const id = heroOrder().find((h) => !isUnlocked(p, "hero", h));
-  return id ? atLevel(p, ROSTER.find((c) => c.id === id).earn.value, id, named("hero", id), { kind: "hero", id, unlit: true }) : null;
+  return id ? atLevel(p, ROSTER.find((c) => c.id === id).earn.value, id, named("hero", id), { kind: "hero", id }) : null;
 }
 
 function nextDesign(p) {
