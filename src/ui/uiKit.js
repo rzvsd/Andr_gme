@@ -8,6 +8,7 @@
 //   `visual` (default `touch`). Press: pointer-down shows it, sliding off cancels, pointer-up plays ui_click and
 //   fires onPress no sooner than MOTION.pressMs after pointer-down (from tickPress). Draw with beginScreen().
 //   An action that throws is logged and fails alone (the game loop goes on).
+//   One press at a time: a second finger on a control that is held or whose action still waits presses nothing (taken).
 //   Touch (harness/design/lobby.md 4 and 7): pointer-down emits ui_down { source, haptic } for the vibration and the
 //   control squashes within MOTION.tapInMs (the primary key sinks into its base instead); a release springs back in
 //   MOTION.tapOutMs. All of it is read from time in render (ui/motion.js press()). With REDUCE FLASHING: the veil
@@ -633,10 +634,19 @@ export class ScreenBase {
     this.game?.eventBus?.emit("tower:sfx", wait > 0 ? { name, wait } : { name });
   }
 
+  // One press at a time on a control: while another finger holds it, or its action still waits, a touch on it presses
+  // nothing. BACK takes every touch, as in Game.isEcho: a fast way home stays fast.
+  taken(c, finger) {
+    if (c.id === "back") return false;
+    return this.pending?.id === c.id || [...this.kitPressed].some(([id, held]) => held === c.id && id !== finger);
+  }
+
   handlePointerDown(pointer, game) {
+    // The first finger on the glass. One that still holds a control was lifted while a travel took no input.
+    if (pointer.originalEvent?.isPrimary) for (const id of [...this.kitPressed.keys()]) ScreenBase.prototype.handlePointerCancel.call(this, { id });
     if (pointer.echo) return true; // the second tap of a double tap (Game.isEcho)
     const c = this.controlAt(this.toDesign(pointer));
-    if (c) {
+    if (c && !this.taken(c, pointer.id)) {
       this.kitPressed.set(pointer.id, c.id);
       this.pressDown(c, game);
     }

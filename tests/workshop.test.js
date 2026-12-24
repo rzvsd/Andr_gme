@@ -76,6 +76,33 @@ describe("workshop", () => {
     expect(bought().speed).toBe(1);
   });
 
+  // Coins do not come back, and a growth is one of few: two fingers on the key are one tap. after: from finger to finger;
+  // apart: from lift to lift.
+  it.each([0, 20, 60].flatMap((after) => [20, 60].flatMap((apart) => [40, 120].map((held) => [after, apart, held]))))("two fingers, %i ms apart down, %i ms apart up, held %i ms: one step of an upgrade, one growth of a toy", (after, apart, held) => {
+    const { s, game, point } = openWorkshop({ state: { coins: 300, levels: "3".repeat(20) } });
+    const both = (id) => {
+      const r = s.byId.get(id).touch;
+      const finger = (n) => point(r.x + r.width / 2 + n * 8, r.y + r.height / 2, n);
+      const wait = (ms) => { for (let t = 0; t < ms; t += 10) { later(10); s.tickPress(); } };
+      s.handlePointerDown(finger(1), game);
+      wait(after);
+      s.handlePointerDown(finger(2), game);
+      wait(held);
+      s.handlePointerUp(finger(1), game);
+      wait(apart);
+      s.handlePointerUp(finger(2), game);
+      wait(400);
+    };
+    both("item:power");
+    expect(loadProgress()).toMatchObject({ coins: 300 - UPGRADES[0].prices[0], upgrades: { dot: { power: 1 } } });
+    s.setTab("thing");
+    const size = () => loadProgress().worlds.dot?.length && s.placed.size;
+    s.pick("house"); // it stands on the hero, and is the toy of the keys
+    const before = size();
+    both("big");
+    expect(size()).toBe(before + 1);
+  });
+
   it("cheers for every upgrade, also for one bought while it still cheers for the last", () => {
     const { s, texts, tap } = openWorkshop({ state: { coins: 9000 } });
     const wins = [];
