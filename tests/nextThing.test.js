@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
 import { seeLeaves } from "../src/config/marks.js";
-import { LINE_MAX, NEXT_KINDS, nextThing } from "../src/config/nextThing.js";
+import { LINE_MAX, NEXT_KINDS, nearestPrize, nextThing } from "../src/config/nextThing.js";
 import { UPGRADES } from "../src/config/powers.js";
 import { GOALS, ROAD, buyUpgrade, createProgress, dailyFor, dayKey, nextLevel, normalizeProgress, openDay, recordMatch } from "../src/config/progress.js";
 import { SCENES, tabsOf } from "../src/core/nav.js";
@@ -14,7 +14,7 @@ const DAY = "2026-12-23";
 const win = (extra = {}) => ({ won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], ...extra });
 // A player in the middle of the game with nothing waiting: the Daily is played, no coins, no goal nearly done.
 const quiet = (extra = {}) => ({
-  ...openDay(createProgress(), DAY), tutorialDone: true, matches: 6, wins: 3, stars: 1,
+  ...openDay(createProgress(), DAY), tutorialDone: true, matches: 8, wins: 3, stars: 1,
   daily: { day: DAY, played: true, won: true, score: [3, 1], rounds: [true, false, true, true] },
   ...extra,
 });
@@ -60,7 +60,7 @@ describe("the one next thing", () => {
     const colour = nextThing(quiet({ unlocked: ["palette:mint"] }), DAY);
     expect(check(colour)).toMatchObject({ kind: "gift", lines: ["NEW COLOUR", "MINT"], target: { scene: "workshop", payload: { tab: "palette" } } });
     const map = nextThing(quiet({ unlocked: ["map:warehouse"] }), DAY);
-    expect(check(map)).toMatchObject({ id: "map:warehouse", kind: "gift", lines: ["NEW DUEL MAP", "DEPOT"], picture: { kind: "map", id: "warehouse" }, target: { scene: "duel" } });
+    expect(check(map)).toMatchObject({ id: "map:warehouse", kind: "gift", lines: ["NEW DUEL MAP", "DEPOT"], picture: { kind: "map", id: "warehouse" }, target: { scene: "duel", payload: { map: "warehouse" } } }); // the page has it chosen
     // a design from a champion is a gift too, after the gifts of the road
     const design = nextThing(quiet({ unlocked: ["design:1"] }), DAY);
     expect(check(design)).toMatchObject({ id: "design:1", kind: "gift", lines: ["NEW DESIGN", "STRIPES"], picture: { kind: "design", id: 1 }, target: { scene: "workshop", payload: { tab: "design" } } });
@@ -69,7 +69,7 @@ describe("the one next thing", () => {
   });
 
   it("a gift that a match gives is the next thing after it", () => {
-    const before = { ...quiet({ stars: 3 }) };
+    const before = { ...quiet({ stars: 3, matches: 9 }) };
     before.goals.ids = [];
     const after = recordMatch(before, win(), DAY).state; // 6 stars: the moon at 4; and the first win card
     expect(nextThing(after, DAY)).toMatchObject({ kind: "gift", lines: ["NEW TOY", "MOON"] });
@@ -139,7 +139,22 @@ describe("the one next thing", () => {
     expect(check(nextThing(p, DAY))).toEqual({ id: "card:moment.firstWin", kind: "card", lines: ["NEW CARD", "FIRST WIN"], picture: { kind: "card", id: "moment.firstWin" }, target: { scene: "book", payload: { card: "moment.firstWin", tab: "moments" } } });
     expect(nextThing(quiet({ cards: [...createProgress().cards, "moment.glowup.dot"] }), DAY).target.payload).toEqual({ card: "moment.glowup.dot", tab: "creatures" });
     expect(nextThing(seeLeaves(p, ["card:moment.firstWin"]), DAY).kind).toBe("road");
+    // of several the newest, as the save keeps them
+    const won = ["moment.wins10", "moment.firstWin", "road.depot"];
+    expect(nextThing(quiet({ cards: [...createProgress().cards, ...won] }), DAY).id).toBe("card:road.depot");
+    expect(nextThing(quiet({ cards: [...createProgress().cards, ...won.reverse()] }), DAY).id).toBe("card:moment.wins10");
+    expect(nextThing(quiet({ cards: [...createProgress().cards, ...won], seen: ["card:moment.wins10"] }), DAY).id).toBe("card:moment.firstWin");
     for (const tab of ["creatures", "moments"]) expect(tabsOf("book").map((t) => t.id)).toContain(tab);
+  });
+
+  it("leaves out all that is new after every third match, so a line that nobody follows does not stand", () => {
+    const fresh = { levels: "222", unlocked: ["thing:moon"], cards: [...createProgress().cards, "road.depot"] };
+    const said = (extra) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((matches) => nextThing(quiet({ ...fresh, ...extra, matches }), DAY).kind).join(" ");
+    expect(said({})).toBe("hero hero hero hero hero road hero hero road hero"); // not in the first three matches
+    expect(said({ seen: ["hero:zip"] })).toBe("gift gift gift gift gift road gift gift road gift");
+    expect(said({ seen: ["hero:zip", "thing:moon", "card:creature.zip"] })).toBe("card card card card card road card card road card");
+    // the turn of the coins comes too
+    expect(said({ coins: 60 })).toBe("hero hero hero hero hero road hero hero upgrade hero");
   });
 
   it("else the road: the stars to go and what they bring", () => {
@@ -165,6 +180,23 @@ describe("the one next thing", () => {
     expect(nextThing({ ...p, heroWins: { dot: 10 } }, DAY).lines).toEqual(["3 LEVELS TO GO", "HERO · ZIP"]); // they are on
   });
 
+  it("says how far the way to the prize is done, from the one before it of its own kind", () => {
+    const share = (p, stars) => nearestPrize(p, stars).share;
+    expect(share(quiet({ stars: 1 }))).toBeCloseTo(1 / 4);
+    expect(share(quiet({ stars: 2 }), 1.5)).toBeCloseTo(1.5 / 4); // while the stars are counted up
+    expect(share(roadDone(2))).toBeCloseTo(2 / 3); // ZIP
+    expect(share(roadDone(20))).toBe(0); // GULP, right after RAY
+    expect(share(roadDone(26))).toBeCloseTo(6 / 10);
+    expect(share(roadDone(33))).toBeCloseTo(3 / 10); // the champion of level 40
+    expect(share(roadDone(33, { heroWins: { dot: 8 } }))).toBeCloseTo(8 / 10); // the night lights
+    for (let n = 0; n < 160; n += 1) for (const stars of [0, 100, 250]) {
+      const p = nearestPrize(roadDone(n, { stars }));
+      expect(p.share, `${n}, ${stars}`).toBeGreaterThanOrEqual(0);
+      expect(p.share, `${n}, ${stars}`).toBeLessThan(1);
+      expect(p.gift, `${n}, ${stars}`).toBe(!p.thing.id.includes("champion"));
+    }
+  });
+
   it("road done: the next hero and the levels to it", () => {
     expect(check(nextThing(roadDone(2), DAY))).toEqual({ id: "ahead:zip", kind: "ahead", lines: ["1 LEVEL TO GO", "HERO · ZIP"], picture: { kind: "hero", id: "zip" }, target: { scene: "levels", payload: { level: 3 } } });
     expect(nextThing(roadDone(20), DAY).lines).toEqual(["10 LEVELS TO GO", "HERO · GULP"]);
@@ -183,7 +215,7 @@ describe("the one next thing", () => {
   it("takes the rungs in the order of the brief", () => {
     // everything waits at once; taking the top away shows the next rung
     let p = quiet({
-      matches: 7, levels: "222", unlocked: ["thing:moon"], coins: 60, stars: 5,
+      matches: 11, levels: "222", unlocked: ["thing:moon"], coins: 60, stars: 5,
       goals: { day: DAY, ids: ["play3", "win2", "locker"], counts: { win2: 1 }, done: [] },
       cards: [...createProgress().cards, "moment.firstWin"],
     });
@@ -265,9 +297,10 @@ describe("the two lines of the bubble", () => {
 });
 
 describe("four weeks with the bubble", () => {
-  // Six matches a day, the second one the Daily, 65 of 100 won. The child looks at each new thing and buys what the
-  // bubble says, or keeps its coins. It returns what the bubble said before each match, with the save it said it for.
-  function weeks(seed, buys) {
+  // Six matches a day, the second one the Daily, 65 of 100 won. looks: the child follows the bubble to each new thing.
+  // buys: it buys what the bubble says ("bubble"), what it can on its own way ("alone"), or keeps its coins (null).
+  // It returns what the bubble said before each match, with the save it said it for.
+  function weeks(seed, { looks, buys }) {
     const random = seededRandom(seed);
     const said = [];
     let p = createProgress();
@@ -275,8 +308,9 @@ describe("four weeks with the bubble", () => {
       const today = dayKey(new Date(2026, 11, 1 + day));
       for (let match = 0; match < 6; match += 1) {
         p = openDay(p, today);
+        if (buys === "alone") p = UPGRADES.reduce((s, u) => buyUpgrade(s, s.equipped.hero, u.id), p);
         let next = check(nextThing(p, today));
-        for (; ["hero", "gift", "card"].includes(next.kind) || (buys && next.kind === "upgrade"); next = check(nextThing(p, today))) {
+        for (; (looks && ["hero", "gift", "card"].includes(next.kind)) || (buys === "bubble" && next.kind === "upgrade"); next = check(nextThing(p, today))) {
           const was = JSON.stringify([p.seen, p.upgrades]);
           p = next.kind === "upgrade" ? buyUpgrade(p, next.target.payload.hero ?? p.equipped.hero, next.id.split(":").at(-1)) : seeLeaves(p, [next.id]);
           expect(JSON.stringify([p.seen, p.upgrades]), `${next.id} can be done`).not.toBe(was);
@@ -294,20 +328,25 @@ describe("four weeks with the bubble", () => {
   }
 
   it("no line stands for more than about a day, and none is false", () => {
-    for (const buys of [true, false]) {
+    const children = {
+      "follows the bubble": { looks: true, buys: "bubble" }, "keeps its coins": { looks: true, buys: null },
+      "never follows it": { looks: false, buys: "alone" }, "only plays": { looks: false, buys: null },
+    };
+    for (const [who, child] of Object.entries(children)) {
       for (const seed of [1, 2, 7]) {
-        const said = weeks(seed, buys);
+        const said = weeks(seed, child);
         let stand = 0;
         said.forEach(({ line, next, p }, i) => {
           stand = line === said[i - 1]?.line ? stand + 1 : 1;
-          expect(stand, `"${line}", match ${i}, seed ${seed}`).toBeLessThanOrEqual(8);
+          expect(stand, `${who}: "${line}", match ${i}, seed ${seed}`).toBeLessThanOrEqual(8);
           const left = Number(next.lines[0].match(/^(\d+) (STAR|LEVEL|WIN)S? TO GO$/)?.[1]);
           if (next.kind === "road") expect(left).toBe(ROAD.find((s) => `road:${s.kind}:${s.id}` === next.id).stars - p.stars);
           if (next.kind === "ahead" && next.target.scene === "levels") expect(left).toBe(next.target.payload.level - p.levels.length);
           if (next.kind === "upgrade") expect(p.coins).toBeGreaterThanOrEqual(Number(next.lines[1].split(" · ")[1]));
         });
-        // and it says many different things on the way
-        expect(new Set(said.map((x) => x.next.id)).size, `seed ${seed}`).toBeGreaterThan(20);
+        // and it says many different things on the way, also to a child that never looks: on each day more than one
+        expect(new Set(said.map((x) => x.next.id)).size, `${who}, seed ${seed}`).toBeGreaterThan(child.looks ? 20 : 15);
+        for (let day = 1; day < 28; day += 1) expect(new Set(said.slice(day * 6, day * 6 + 6).map((x) => x.line)).size, `${who}, seed ${seed}, day ${day}`).toBeGreaterThan(1);
       }
     }
   });

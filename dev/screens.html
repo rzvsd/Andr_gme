@@ -106,6 +106,7 @@
     // Two matches, first to 3. theirs, mine: the rounds the other side won.
     const won = (theirs) => ({ won: true, playerScore: 3, botScore: theirs, rounds: [...Array(theirs * 2).keys()].map((i) => i % 2 === 0).concat(Array(3 - theirs).fill(true)), botHero: "clunk" });
     const lost = (mine) => ({ ...won(mine), won: false, playerScore: mine, botScore: 3, rounds: won(mine).rounds.map((r) => !r) });
+    const theirs = (score) => ({ map: "tower", botHero: "clunk", botRank: 2, twist: null, score, rounds: won(score[1]).rounds });
     // As after real matches: the heroes, designs and cards of its levels and wins lie in the save, so one more match gives
     // only what is new.
     const settled = (p) => {
@@ -257,22 +258,28 @@
       result: {
         first: { fixture: null, scene: "game_over", match: { ...won(1), botHero: "hoop" } }, // the first win ever: a new card
         win: { fixture: () => settled(mid()), scene: "game_over", match: won(2) }, // a new toy
-        nothing: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: won(1) }, // nothing new: the next gift
+        nothing: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: won(1) }, // nothing new: the nearest prize, a gift of the road
+        near: { fixture: () => settled({ ...atRoad(38), levels: atLevel(9).levels }), scene: "game_over", match: { ...won(1), level: { n: 9, rank: 1 }, map: "spire" } }, // and a hero that is nearer than the road
+        night: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(12).levels, heroWins: { dot: 7 } }), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } }, // and the night lights
         map: { fixture: () => settled({ ...atRoad(13), botRank: 1 }), scene: "game_over", match: won(1) }, // a new map
         loss: { fixture: () => settled(mid()), scene: "game_over", match: lost(1) },
         daily: { fixture: () => settled(mid()), scene: "game_over", match: { ...won(1), daily: true } },
         dailyLost: { fixture: () => settled(mid()), scene: "game_over", match: { ...lost(2), daily: true } },
+        dailyAgain: { fixture: () => settled({ ...atLevel(5), tutorialDone: false }), scene: "game_over", match: { ...lost(1), daily: true } }, // after REPLAY TUTORIAL
         hero: { fixture: () => settled({ ...atRoad(18), levels: "33", tutorialDone: true }), scene: "game_over", match: { ...won(0), level: { n: 3, rank: 1 } } }, // ZIP steps out of its card
+        nova: { fixture: () => settled({ ...atRoad(130), levels: atLevel(15).levels }), scene: "game_over", match: { ...won(1), level: { n: 15, rank: 2 }, map: "spire" } }, // the brightest card
+        gulp: { fixture: () => settled({ ...atRoad(185), levels: atLevel(30).levels }), scene: "game_over", match: { ...won(1), level: { n: 30, rank: 3 }, map: "ufo" } }, // and the darkest
         three: { fixture: () => settled({ ...atRoad(63), levels: atLevel(10).levels }), scene: "game_over", match: { ...won(0), level: { n: 10, rank: 2 }, map: "spire" } }, // a hero, a design and a colour
         more: { fixture: () => settled({ ...atRoad(18), levels: "33", tutorialDone: true }), scene: "game_over", match: { ...won(0), level: { n: 3, rank: 1 } }, gifts: [{ kind: "map", id: "warehouse" }, { kind: "palette", id: "mint" }, { kind: "thing", id: "moon" }, { kind: "hero", id: "zip" }] }, // more gifts than places
         level: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } },
         levelLost: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...lost(2), level: { n: 12, rank: 1 }, map: "spire" } },
         robots: { fixture: () => settled(atLevel(5)), scene: "game_over", match: { ...lost(1), botHeroes: ["clunk", "hoop"], level: { n: 5, rank: 1 } } }, // two robots
         roadDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(12).levels }), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } }, // the next hero
-        roadDoneDesign: { fixture: () => settled({ ...allUnlocked(), botRank: 5 }), scene: "game_over", match: won(1) }, // the next design
+        roadDoneDesign: { fixture: () => settled({ ...allUnlocked(), botRank: 5 }), scene: "game_over", match: won(1) }, // the next champion
         allDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(1012).levels }), scene: "game_over", match: { ...won(1), level: { n: 1012, rank: 4 }, map: "ufo" } }, // every gift is won
         goals: { fixture: () => ({ ...settled(mid()), goals: { day: today(), ids: ["clean", "win2", "daily"], counts: { win2: 1 }, done: [] } }), scene: "game_over", match: { ...won(0), cleanRounds: 1 } }, // the longest list
-        challenge: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: { ...won(1), challenge: { map: "tower", botHero: "clunk", botRank: 2, twist: null, score: [3, 2], rounds: [true, false, true, false, true] } } },
+        challenge: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: { ...won(1), challenge: theirs([3, 2]) } }, // of a friend, and beaten
+        challengeLost: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: { ...lost(2), challenge: theirs([3, 1]) } }, // and not yet
         unsaved: { fixture: () => settled(mid()), scene: "game_over", full: true, match: won(2) }, // the phone did not keep the match
       },
     };

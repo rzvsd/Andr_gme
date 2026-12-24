@@ -1,13 +1,16 @@
 // The one next thing (harness/design/lobby.md 2): what the bubble beside the hero on the lobby says, and where a tap on
 // it leads. A pure function of the save and the date. The first rung of this ladder that holds wins:
 //   hero     a hero that opened and was not looked at yet          -> the hall, at that hero
-//   gift     a toy, a colour, a map or a design, owned and new     -> the page where it is used
+//   gift     a toy, a colour, a map or a design, owned and new     -> the page where it is used, a map at that map
 //   upgrade  a step the coins can pay: for the hero in use, or for
 //            another one when the hero in use has them all; it
 //            speaks after every second match                       -> the hero page, UPGRADES
 //   goal     a goal of today, begun, with one step left            -> ROAD, tab TODAY
-//   card     a star card that was not looked at yet                -> the book, at that card
-// Then the nearest prize, counted in wins, so the line moves with every match and there is always one:
+//   card     a star card that was not looked at yet, the newest    -> the book, at that card
+// A child may not follow a line, and then it must not stand for days: after every third match the bubble leaves out all
+// that is new (not in the first three, where the first gifts come). The dots stay.
+// Then the nearest prize, counted in wins, so the line moves with every match and there is always one. Result shows it
+// too (nextPrize in ui/resultParts.js):
 //   road     the next gift of the Star Road and the stars to go    -> ROAD, tab STAR ROAD
 //   ahead    the next hero, then the next design; the next
 //            champion                                              -> the level map, at that level
@@ -23,7 +26,7 @@ import { glowUpCard } from "../hero/lantern/glowups.js";
 import { CHAMPION_EVERY, championsBeaten } from "../hero/dots/world.js";
 import { heroOrder } from "../hero/roster.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
-import { nextLevelGift } from "./gifts.js";
+import { LEVEL_GIFTS, nextLevelGift } from "./gifts.js";
 import { levelFor, rivalCreatures } from "./levels.js";
 import { bookTabOf, idOf, kindOf, newLeaves } from "./marks.js";
 import { UPGRADES, priceOf, stepsOf } from "./powers.js";
@@ -51,8 +54,8 @@ function newGift(fresh) {
   if (!key) return null;
   const { kind, id } = itemOf(key);
   const lines = [`NEW ${KIND_NAMES[kind]}`, itemName(kind, id)];
-  // A map is picked on the free duel page; a toy, a colour and a design on their tab of the hero page.
-  return kind === "map" ? answer(key, "gift", lines, { kind, id }, "duel") : answer(key, "gift", lines, { kind, id }, "workshop", { tab: kind });
+  // A map is picked on the free duel page, which has it chosen; a toy, a colour and a design on their tab of the hero page.
+  return kind === "map" ? answer(key, "gift", lines, { kind, id }, "duel", { map: id }) : answer(key, "gift", lines, { kind, id }, "workshop", { tab: kind });
 }
 
 // The cheapest step of a hero that the coins can pay, or null. all: it has no step left to buy.
@@ -87,30 +90,33 @@ function goalNear(p, today) {
   return answer(`goal:${id}`, "goal", [GOALS[id].label, `${p.goals.counts[id]} OF ${GOALS[id].target}`], { kind: "goal", id }, "road", { tab: "today" });
 }
 
-function newCard(fresh) {
-  const key = fresh.find((k) => kindOf(k) === "card");
-  if (!key) return null;
-  const id = idOf(key);
-  return answer(key, "card", ["NEW CARD", cardDef(id).title], { kind: "card", id }, "book", { card: id, tab: bookTabOf(id) });
+// Of several the newest: the save keeps its cards in the order they were won.
+function newCard(p, fresh) {
+  const id = p.cards.filter((card) => fresh.includes(`card:${card}`)).at(-1);
+  if (!id) return null;
+  return answer(`card:${id}`, "card", ["NEW CARD", cardDef(id).title], { kind: "card", id }, "book", { card: id, tab: bookTabOf(id) });
 }
 
 // ---------- the nearest prize ----------
-// Each prize is { wins: about how many wins it takes, thing }. "6 STARS TO GO" / "COLOUR · ICE".
+// Each prize is { wins: about how many wins it takes, share: how far the way to it is done, 0 to 1 from the one before it
+// of its own kind, gift: the player gets a thing, thing: the answer }. "6 STARS TO GO" / "COLOUR · ICE".
 const toGo = (n, what) => `${n} ${what}${n === 1 ? "" : "S"} TO GO`;
 const named = (kind, id) => `${KIND_NAMES[kind]} · ${itemName(kind, id)}`;
 
-function nextGift(p) {
-  const { next } = roadProgress(p.stars, p);
+// stars: what the count shows, while the stars of a match are counted up. How near it is comes from the save.
+function nextGift(p, stars) {
+  const { next, fraction } = roadProgress(stars, p);
   if (!next) return null;
   const { kind, id } = next;
-  const left = next.stars - p.stars;
-  return { wins: left / STARS.win, thing: answer(`road:${itemKey(kind, id)}`, "road", [toGo(left, "STAR"), named(kind, id)], { kind, id }, "road", { tab: "road" }) };
+  const left = next.stars - Math.floor(stars);
+  return { wins: (next.stars - p.stars) / STARS.win, share: fraction, gift: true, thing: answer(`road:${itemKey(kind, id)}`, "road", [toGo(left, "STAR"), named(kind, id)], { kind, id }, "road", { tab: "road" }) };
 }
 
-// A prize that a level gives when it is beaten.
-function atLevel(p, level, id, name, picture) {
-  const left = level - p.levels.length;
-  return { wins: left, thing: answer(`ahead:${id}`, "ahead", [toGo(left, "LEVEL"), name], picture, "levels", { level }) };
+// A prize that waits at a level. from: the level of the one before it.
+function atLevel(p, level, from, id, name, picture) {
+  const beaten = p.levels.length;
+  const left = level - beaten;
+  return { wins: left, share: (beaten - from) / (level - from), gift: true, thing: answer(`ahead:${id}`, "ahead", [toGo(left, "LEVEL"), name], picture, "levels", { level }) };
 }
 
 // The next hero, then the next design.
@@ -118,29 +124,32 @@ function levelGift(p) {
   const gift = nextLevelGift(p);
   if (!gift) return null;
   const { level, kind, id } = gift;
-  return atLevel(p, level, kind === "hero" ? id : itemKey(kind, id), named(kind, id), { kind, id });
+  const from = Math.max(0, ...LEVEL_GIFTS.map((g) => g.level).filter((n) => n <= p.levels.length));
+  return atLevel(p, level, from, kind === "hero" ? id : itemKey(kind, id), named(kind, id), { kind, id });
 }
 
-// There is always a next champion.
+// There is always a next champion. It is a robot to beat and no gift.
 function nextChampion(p) {
-  const level = (championsBeaten(p) + 1) * CHAMPION_EVERY;
+  const from = championsBeaten(p) * CHAMPION_EVERY;
+  const level = from + CHAMPION_EVERY;
   const [id] = rivalCreatures(levelFor(level), p.equipped.hero);
-  return atLevel(p, level, `champion:${level}`, `CHAMPION · ${itemName("hero", id)}`, { kind: "hero", id });
+  return { ...atLevel(p, level, from, `champion:${level}`, `CHAMPION · ${itemName("hero", id)}`, { kind: "hero", id }), gift: false };
 }
 
 function nightLights(p) {
   const { hero } = p.equipped;
   const { count, target } = glowUpCard(hero);
   const left = target - count(p);
-  return left > 0 ? { wins: left, thing: answer(`ahead:night:${hero}`, "ahead", [toGo(left, "WIN"), "NIGHT LIGHTS"], { kind: "hero", id: hero, glowUp: true }, "workshop", { tab: "palette" }) } : null;
+  return left > 0 ? { wins: left, share: count(p) / target, gift: true, thing: answer(`ahead:night:${hero}`, "ahead", [toGo(left, "WIN"), "NIGHT LIGHTS"], { kind: "hero", id: hero, glowUp: true }, "workshop", { tab: "palette" }) } : null;
 }
 
-// Of two that are as near, the first of this list.
-function nearestPrize(p) {
-  return [levelGift(p), nextGift(p), nextChampion(p), nightLights(p)].filter(Boolean).reduce((near, x) => (x.wins < near.wins ? x : near)).thing;
+// The one rule for the bubble of Home and for Result. Of two that are as near, the first of this list.
+export function nearestPrize(p, stars = p.stars) {
+  return [levelGift(p), nextGift(p, stars), nextChampion(p), nightLights(p)].filter(Boolean).reduce((near, x) => (x.wins < near.wins ? x : near));
 }
 
 export function nextThing(progress, today = dayKey()) {
-  const fresh = newLeaves(progress);
-  return newHero(fresh) ?? newGift(fresh) ?? upgradeReady(progress) ?? goalNear(progress, today) ?? newCard(fresh) ?? nearestPrize(progress);
+  const { matches } = progress;
+  const fresh = matches > 3 && matches % 3 === 0 ? [] : newLeaves(progress);
+  return newHero(fresh) ?? newGift(fresh) ?? upgradeReady(progress) ?? goalNear(progress, today) ?? newCard(progress, fresh) ?? nearestPrize(progress).thing;
 }

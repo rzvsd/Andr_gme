@@ -427,15 +427,15 @@ describe("marks clear where the player sees the thing", () => {
     p = visit(new HallScene(), p);
     expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW DUEL MAP / DEPOT"]);
     p = visit(new DuelScene(), p);
-    expect([dots(p), line(p)]).toEqual([["book"], "NEW CARD / FIRST WIN"]);
+    expect([dots(p), line(p)]).toEqual([["book"], "NEW CARD / DEPOT"]);
     expect(p.seen).toContain("map:warehouse");
     expect(p.seen).not.toContain("map:spire"); // locked on the page: its mark waits
     // the book, HEROES tab only: the cards of TROPHIES stay new
     p = visit(new LanternBookScene(), p);
     expect([dots(p), marks(p).tabs.book]).toEqual([["book"], { creatures: false, moments: true, records: false }]);
     // the book opened at a card (the bubble's target): the large card covers the shelves, so only this one was seen
-    p = visit(new LanternBookScene(), p, { card: "moment.firstWin", tab: "moments" });
-    expect([dots(p), newLeaves(p)]).toEqual([["book"], ["card:moment.rank2", "card:road.firstSteps", "card:road.depot"]]);
+    p = visit(new LanternBookScene(), p, { card: "road.depot", tab: "moments" });
+    expect([dots(p), newLeaves(p)]).toEqual([["book"], ["card:moment.firstWin", "card:moment.rank2", "card:road.firstSteps"]]);
     p = visit(new LanternBookScene(), p, { tab: "moments" }); // and the shelves show the others
     expect([dots(p), newLeaves(p)]).toEqual([[], []]);
     expect(nextThing(p, DAY).kind).toBe("road");

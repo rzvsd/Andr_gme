@@ -214,6 +214,7 @@ const WAYS = [
   ["game_over", "menu", undefined, RESULT, "fade"],
   ["game_over", "levels", undefined, RESULT, "fade"], // after a level
   ["game_over", "book", FROM_RESULT, RESULT, "fade"],
+  ["game_over", "workshop", { tab: "thing" }, RESULT, "fade"], // MAKE A TOY BIGGER, PUT IT ON
 ];
 
 describe("travel", () => {

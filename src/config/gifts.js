@@ -20,10 +20,10 @@ export const giftsOfLevel = (progress, n) => LEVEL_GIFTS.filter((g) => g.level =
 // The next gift of the ladder, or null when all are won.
 export const nextLevelGift = (progress) => LEVEL_GIFTS.find(waits(progress)) ?? null;
 
-// PUT IT ON and PLAY ON IT do what they say: the gift is on the hero in use, or its map is the one of the free duel. A
-// hero is only looked at.
+// PUT IT ON and PLAY ON IT do what they say: the gift is on the hero in use, or the next match is a free duel on its map
+// (playPayload in levels.js). A hero is only looked at.
 export function useGift(progress, { kind, id }) {
-  if (kind === "map") return equip(progress, "map", id);
+  if (kind === "map") return { ...equip(progress, "map", id), playMode: "duel" };
   if (kind === "hero") return progress;
   const { hero } = progress.equipped;
   const world = worldOf(progress, hero);
