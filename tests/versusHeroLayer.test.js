@@ -11,7 +11,7 @@ import {
 import { createProgress, saveProgress } from "../src/config/progress.js";
 import { cardDef } from "../src/hero/lantern/cards.js";
 import { MenuScene } from "../src/scenes/MenuScene.js";
-import { GameOverScene, SKIP_GUARD_SECONDS, cardTimes } from "../src/scenes/GameOverScene.js";
+import { GameOverScene, SHOW_START_MS, SKIP_GUARD_SECONDS } from "../src/scenes/GameOverScene.js";
 import { cardRect, cardStills, drawCard } from "../src/ui/lanternCard.js";
 import { PLAYER_CHARACTER_ROSTER } from "../src/theme/playerRoster.js";
 import { ROSTER, creatureId } from "../src/hero/roster.js";
@@ -989,48 +989,57 @@ describe("glow-up everywhere and the Result card fixes (T-217)", () => {
       expect(frame().texts).toContain(line);
     });
 
-    it("skips the moment with a tap on the big card, then opens the Star Book at that card", () => {
+    // A tap on the big card, through the real pointer path.
+    const tapCard = (s, game) => {
+      const { x, y, width, height } = s.box.prize;
+      const { scale, offsetX, offsetY } = s.transform;
+      const pointer = { id: 1, x: offsetX + (x + width / 2) * scale, y: offsetY + (y + height / 2) * scale };
+      s.handlePointerDown(pointer, game);
+      s.handlePointerUp(pointer, game);
+      if (s.pending) s.firePending(game);
+    };
+
+    it("ends the show with a tap on the big card, then opens the Star Book at that card", () => {
       const { s, game, went } = result({ book: true });
-      const card = s.controls.find((c) => c.id === "card");
-      s.cardMs = 0;
-      card.onPress(game);
-      expect([s.cardMs, went]).toEqual([cardTimes(null, false).end, []]);
-      expect(card.disabled).toBe(false);
+      s.update(SHOW_START_MS / 1000);
+      tapCard(s, game);
+      expect([s.running, went]).toEqual([false, []]);
       s.update(SKIP_GUARD_SECONDS);
-      card.onPress(game);
+      tapCard(s, game);
       expect(went).toEqual([["book", { card: "moment.firstWin", back: { scene: "game_over", payload: expect.objectContaining({ seen: true }) } }]]);
     });
 
-    it("a fast double tap on the big card only skips: the book opens on a tap 0.3 s or more after the skip", () => {
+    it("a fast double tap on the big card only ends the show: the book opens on a tap 0.3 s or more after it", () => {
       const { s, game, went } = result({ book: true });
-      const card = s.controls.find((c) => c.id === "card");
-      s.cardMs = 0;
-      card.onPress(game);
+      s.update(SHOW_START_MS / 1000);
+      tapCard(s, game);
       s.update(SKIP_GUARD_SECONDS - 0.05);
-      card.onPress(game); // the second tap of a double tap
+      tapCard(s, game); // the second tap of a double tap
       expect(went).toEqual([]);
       s.update(0.05);
-      card.onPress(game);
+      tapCard(s, game);
       expect(went.map(([name]) => name)).toEqual(["book"]);
     });
 
-    it("leaves the big card without a press after the moment when there is no book", () => {
+    it("leaves the big card without a press after the show when there is no book", () => {
       const { s, game, went } = result();
-      const card = s.controls.find((c) => c.id === "card");
-      expect(card.disabled).toBe(false); // the moment can still be skipped
-      s.skipMoment();
-      expect(card.disabled).toBe(true);
-      card.onPress(game);
+      s.update(SHOW_START_MS / 1000);
+      tapCard(s, game); // the show can still be ended
+      expect(s.running).toBe(false);
+      s.update(1);
+      expect(s.byId.get("prize").disabled).toBe(true);
+      tapCard(s, game);
       expect(went).toEqual([]);
     });
 
-    it("makes one still a frame when it opens again from the book, and shows every card in the end", () => {
+    it("makes one still a frame when it opens again from the book, and shows every picture in the end", () => {
       const cards = ["moment.firstWin", "moment.flawless", "moment.rank2", "secret.tower.mug"];
       const { s, frame } = result({ cards, seen: true });
-      const counts = Array.from({ length: 8 }, () => frame().made);
+      const frames = Array.from({ length: 8 }, frame);
+      const counts = frames.map((f) => f.made);
       expect(Math.max(...counts)).toBe(1);
-      expect(counts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(3);
-      expect(s.facesShown).toBe(s.box.faces.length);
+      expect(counts.at(-1)).toBe(0);
+      expect([s.card.id, frames.at(-1).texts.includes("3 CARDS")]).toEqual(["moment.firstWin", true]);
     });
   });
 });

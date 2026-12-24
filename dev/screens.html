@@ -97,6 +97,17 @@
     // On the ladder: n - 1 levels beaten.
     const atLevel = (n) => ({ ...mid(), levels: Array.from({ length: n - 1 }, (_, i) => "3231332"[i % 7]).join("") });
 
+    // Two matches, first to 3. theirs, mine: the rounds the other side won.
+    const won = (theirs) => ({ won: true, playerScore: 3, botScore: theirs, rounds: [...Array(theirs * 2).keys()].map((i) => i % 2 === 0).concat(Array(3 - theirs).fill(true)), botHero: "clunk" });
+    const lost = (mine) => ({ ...won(mine), won: false, playerScore: mine, botScore: 3, rounds: won(mine).rounds.map((r) => !r) });
+    // As after real matches: the heroes, designs and cards of its levels and wins lie in the save, so one more match gives
+    // only what is new.
+    const settled = (p) => {
+      const { state } = recordMatch({ ...p, cards: createProgress().cards, bestRank: Math.max(p.bestRank, p.botRank) }, lost(0), today());
+      const unlocked = [...new Set([...p.unlocked, ...state.unlocked.filter((k) => /^(hero|design):/.test(k))])];
+      return { ...p, bestRank: state.bestRank, unlocked, seen: [...unlocked], cards: state.cards };
+    };
+
     // On the Star Road with so many stars.
     const atRoad = (stars) => { const unlocked = unlockedAt(stars); return withCards({ ...allUnlocked(), stars, unlocked, seen: [...unlocked] }); };
     const newMap = () => { const p = mid(); return { ...p, seen: p.seen.filter((k) => k !== "map:warehouse") }; }; // DEPOT is new
@@ -204,12 +215,24 @@
         recordsOlder: { fixture: older, scene: "book", payload: { tab: "records" } },
       },
       result: {
-        first: { fixture: null, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "hoop" } },
-        win: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 2, rounds: [true, false, true, false, true], botHero: "clunk" } },
-        loss: { fixture: mid, scene: "game_over", match: { won: false, playerScore: 1, botScore: 3, rounds: [true, false, false, false], botHero: "clunk" } },
-        daily: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "clunk", daily: true } },
-        level: { fixture: () => atLevel(12), scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "clunk", level: { n: 12, rank: 1 }, map: "spire" } },
-        levelLost: { fixture: () => atLevel(12), scene: "game_over", match: { won: false, playerScore: 2, botScore: 3, rounds: [true, false, false, true, false], botHero: "clunk", level: { n: 12, rank: 1 }, map: "spire" } },
+        first: { fixture: null, scene: "game_over", match: { ...won(1), botHero: "hoop" } }, // the first win ever: a new card
+        win: { fixture: () => settled(mid()), scene: "game_over", match: won(2) }, // a new toy
+        nothing: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: won(1) }, // nothing new: the next gift
+        map: { fixture: () => settled({ ...atRoad(13), botRank: 1 }), scene: "game_over", match: won(1) }, // a new map
+        loss: { fixture: () => settled(mid()), scene: "game_over", match: lost(1) },
+        daily: { fixture: () => settled(mid()), scene: "game_over", match: { ...won(1), daily: true } },
+        dailyLost: { fixture: () => settled(mid()), scene: "game_over", match: { ...lost(2), daily: true } },
+        hero: { fixture: () => settled({ ...atRoad(18), levels: "33", tutorialDone: true }), scene: "game_over", match: { ...won(0), level: { n: 3, rank: 1 } } }, // ZIP steps out of its card
+        three: { fixture: () => settled({ ...atRoad(63), levels: atLevel(10).levels }), scene: "game_over", match: { ...won(0), level: { n: 10, rank: 2 }, map: "spire" } }, // a hero, a design and a colour
+        more: { fixture: () => settled({ ...atRoad(18), levels: "33", tutorialDone: true }), scene: "game_over", match: { ...won(0), level: { n: 3, rank: 1 } }, gifts: [{ kind: "map", id: "warehouse" }, { kind: "palette", id: "mint" }, { kind: "thing", id: "moon" }, { kind: "hero", id: "zip" }] }, // more gifts than places
+        level: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } },
+        levelLost: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...lost(2), level: { n: 12, rank: 1 }, map: "spire" } },
+        robots: { fixture: () => settled(atLevel(5)), scene: "game_over", match: { ...lost(1), botHeroes: ["clunk", "hoop"], level: { n: 5, rank: 1 } } }, // two robots
+        roadDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(12).levels }), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } }, // the next hero
+        roadDoneDesign: { fixture: () => settled({ ...allUnlocked(), botRank: 5 }), scene: "game_over", match: won(1) }, // the next design
+        allDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(1012).levels }), scene: "game_over", match: { ...won(1), level: { n: 1012, rank: 4 }, map: "ufo" } }, // every gift is won
+        challenge: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: { ...won(1), challenge: { map: "tower", botHero: "clunk", botRank: 2, twist: null, score: [3, 2], rounds: [true, false, true, false, true] } } },
+        unsaved: { fixture: () => settled(mid()), scene: "game_over", full: true, match: won(2) }, // the phone did not keep the match
       },
     };
 
@@ -294,11 +317,12 @@
       if (spec.match) { // the Result of a real recordMatch on the fixture
         const before = loadProgress();
         const r = recordMatch(before, spec.match, today());
-        saveProgress(r.state);
+        if (!spec.full) saveProgress(r.state);
         payload = {
-          progress: r.summary, map: spec.match.map ?? before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
+          progress: spec.gifts ? { ...r.summary, unlocked: spec.gifts } : r.summary, map: spec.match.map ?? before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
           stats: { p1Kills: spec.match.playerScore, p2Kills: spec.match.botScore }, playerLook: before.equipped.hero,
-          botKey: spec.match.botHero, botKeys: [spec.match.botHero], rounds: spec.match.rounds, level: spec.match.level && { n: spec.match.level.n, ease: 0 },
+          botKey: spec.match.botHero, botKeys: spec.match.botHeroes ?? [spec.match.botHero], rounds: spec.match.rounds, level: spec.match.level && { n: spec.match.level.n, ease: 0 },
+          challenge: spec.match.challenge ?? null,
         };
       }
       if (spec.scene !== "menu") window.__game.switchScene(spec.scene, payload);

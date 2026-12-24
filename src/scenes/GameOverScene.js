@@ -1,153 +1,120 @@
-import { BOT_RANKS, GOALS, dailyFor, dayKey, equip, isUnlocked, loadProgress, nextLevel, roadProgress, saveProgress, shareText } from "../config/progress.js";
-import { CARDS, ROAD_CARDS, cardDef, cardProgress } from "../hero/lantern/cards.js";
+import { BOT_RANKS, dailyFor, dayKey, equip, itemKey, loadProgress, nextLevel, roadProgress, saveProgress, shareText } from "../config/progress.js";
+import { cardDef } from "../hero/lantern/cards.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
-import { cardRect, cardRig, cardStills, drawCard, isCardLit } from "../ui/lanternCard.js";
-import { ScreenBase, label, glass, panel, rect, star } from "../ui/uiKit.js";
-import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
-import { getSettings } from "../config/settings.js";
+import { cardPath, cardRect, cardRig, cardStills, drawCard, menuStills } from "../ui/lanternCard.js";
+import { ScreenBase, glass, panel, rect } from "../ui/uiKit.js";
+import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
 import * as haptics from "../platform/haptics.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengeLink, challengePage, challengeText, verdict, withDailyLink } from "../config/challenge.js";
-import { KINDS, levelFor } from "../config/levels.js";
+import { KINDS, levelFor, playPayload } from "../config/levels.js";
+import { seeLeaves } from "../config/marks.js";
 import { flames } from "../ui/levelGlyphs.js";
+import { VisitClock, put, railPicture } from "../ui/lobbyParts.js";
+import { POD_COLORS } from "../ui/hallWorld.js";
+import { nextHalo, roundLight } from "../ui/roadWorld.js";
+import { robotHead } from "../ui/robotRanks.js";
 import { POWERS } from "../config/powers.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
+import {
+  FLOAT, PANEL_INSET, POP_MS, REST_MS, WORDS_MS, drawSparks, giftBall, giftKey, giftRing, giftsOf, gotRows, nextPrize, panelGlass, raysOf, slotAt, slotsMs, slotsOf,
+  softLight, standOf, useGift, wayTo, wrapMoment, wrappedBall,
+} from "../ui/resultParts.js";
 import { Capacitor } from "@capacitor/core";
-import { CARD_COLORS, COLORS, EASE, MOTION, RADII, SPACE, STAR_R, TYPE } from "../theme/tokens.js";
+import { CARD_COLORS, COLORS, EASE, LOBBY, MOTION, ROAD_LOOK, SPACE, STAR_R, TINTS, TYPE } from "../theme/tokens.js";
 
-// Result: who won, the stars this match earned, the Star Road filling up, anything new it unlocked, and how the
-// bot rank moved. REMATCH is the main action; after the Daily Duel it is SHARE, after a friend's challenge TRY AGAIN,
-// on the level ladder NEXT LEVEL (won) or TRY AGAIN (lost).
-// CHALLENGE beside MENU sends this duel and its score to a friend as a link (config/challenge.js).
-// A new lantern card takes the place of the Star Road panel and plays its moment (DDC 7.8). A new creature then steps
-// out of its card to the player's fighter; it is the "guest" below.
+// Result, the page of the rewards: who won, what the match gave (YOU GOT), and the gift. A new hero steps out of its
+// card to the player's fighter; it is the "guest" below (DDC 7.8). Any other gift comes wrapped, lands on its pad and
+// pops open; the rest of the gifts and the new cards stand under the fighter. A match without a gift shows the next one
+// and how far it is. Every gift opens the page where it is used.
+// REMATCH is the main key; on the level ladder it is NEXT LEVEL (won) or TRY AGAIN (lost), after a friend's challenge
+// TRY AGAIN, after a Daily SHARE (won) or PLAY (lost). It works from the first frame after the input guard.
+// The parts and their paint: ui/resultParts.js.
 
+// ---------- where things stand (design px) ----------
 const FEET_Y = 292;
-const STAGE = Object.freeze({ y: FEET_Y, right: 292 }); // the ledge
-const ALONE_LIGHT = Object.freeze({ x: 150, y: 180 }); // the big light of the world stands behind the fighters
-const PAIR_LIGHT = Object.freeze({ x: 163, y: 180 });
-const ALONE = { x: 150, rig: 150 };
-const PAIR = { x: 104, guestX: 222, rig: 128 }; // the player's fighter and the guest
+const STAGE = Object.freeze({ y: FEET_Y, right: 288 }); // the ledge
+const ALONE = Object.freeze({ x: 160, rig: 196, top: 14 }); // top: no look and no jump reaches higher
+const PAIR = Object.freeze({ x: 92, guestX: 206, rig: 128, top: 84 }); // the player's fighter and the guest, under the key over them
+const LIGHT_Y = 176; // the big light of the world stands behind the fighters
 const OFF_STAGE_X = -400; // a guest whose rig is made before it shows stands here, out of the view
-const LOSS_DIM = 0.45; // the creatures on the stage after a lost match
-const INTRO_SECONDS = 2; // the stars, the road and its reveal are done
-const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
-// Panel text rows, from the panel top (design px). The rows sit on the 24 pitch from the head; the rank line is the
-// row after the last star row, so its bottom inset matches the head's top inset. The road's NEXT rows sit on the
-// same pitch as STARS rows 2 to 4, so the two side-by-side panels share baselines. inset: the panel's text inset;
-// bar: the road bar's top and height.
-const ROW_FIRST = 44;
-const PITCH = SPACE.s5;
-const ROWS = Object.freeze({
-  head: 20, first: ROW_FIRST, pitch: PITCH,
-  nextKind: ROW_FIRST + PITCH, nextName: ROW_FIRST + PITCH * 2, toGo: ROW_FIRST + PITCH * 3, done: ROW_FIRST + PITCH * 2,
-  inset: SPACE.s4, bar: 40, barH: 10,
-});
-const UNLOCK = Object.freeze({ inset: SPACE.s3, top: 62, height: 82, pad: SPACE.s4, kind: 20, name: 46, hint: 68 });
-
-// The STARS panel holds 4 rows. The "PLAY THE DAILY DUEL" goal adds its stars to the DAILY DUEL row, so the Daily
-// does not read as paying twice. Every other goal keeps its own row while the rows fit; when they do not, the goal
-// rows fold into one "N GOALS" row (at most 3 other rows: WIN or PLAYED, FLAWLESS, DAILY DUEL), so the rows always
-// add up to the stars the road counts.
-export const STAR_ROWS_MAX = 4;
-export function starRows(breakdown, max = STAR_ROWS_MAX) {
-  const duel = breakdown.find((b) => !b.goal && b.label === "DAILY DUEL");
-  const dailyGoal = duel ? breakdown.find((b) => b.goal && b.label === GOALS.daily.label) : null;
-  const rows = dailyGoal
-    ? breakdown.filter((b) => b !== dailyGoal).map((b) => (b === duel ? { ...b, stars: b.stars + dailyGoal.stars } : b))
-    : breakdown;
-  const goals = rows.filter((b) => b.goal);
-  if (rows.length <= max || goals.length === 0) return rows.slice(0, max);
-  const stars = goals.reduce((n, b) => n + b.stars, 0);
-  const label = `${goals.length} ${goals.length === 1 ? "GOAL" : "GOALS"}`;
-  return [...rows.filter((b) => !b.goal), { label, stars, goal: true }].slice(0, max);
-}
-
-export const SKIP_GUARD_SECONDS = 0.3; // after a tap skips the card moment, the next tap on the card waits this long
-
+const LOSS_DIM = 0.72; // the creatures on the stage after a lost match
+const JUMP = 0.62; // a win goes this high (hero/dots/motion.js), in units of the body
 const CARD_W = 225; // the smallest card whose detail side holds every text
-const SMALL_CARD_W = 48;
-const MAX_FACES = 4;
-// The pictures of the cards are dimmed (drawCard `dim`), so the whitest point of a card stays under the light of the
-// primary button (DDC 7.8). The text is not, so it keeps its contrast.
-const PICTURE_ALPHA = 0.78;
-const ROAD_ITEMS = new Map(ROAD_CARDS.map((r) => [`road.${r.id}`, r.items])); // "kind:id" of every item of a road card
+const HEAD = Object.freeze({ x: 296, width: 304, lineY: 23, titleY: 66, scoreY: 108 });
+const LIGHTS = Object.freeze({ gap: 18, pitch: 24, r: 9, flame: 7 }); // the lights of the rounds beside the score
+const GOT = Object.freeze({ y: 128, headY: 21, first: 36, foot: 44, pitch: 40, room: 186, ball: 15 }); // the panel; foot: the stars and their bar
+const PRIZE = Object.freeze({ x: 726, y: 131, r: 54, kindY: 41, nameY: 242, lineY: 270, key: rect(640, 266, 172, 48) }); // the ball of the gift, or of the next one
+const SLOT = Object.freeze({ y: 304, height: 80, wide: 108, small: 74, gap: 8, r: 21, ballY: 24, kindY: 56, nameY: 71 });
+const PICTURE_ALPHA = 0.78; // the picture of the big card stays under the light of the primary key (DDC 7.8); its text does not dim
 
-// cards: how many new cards. guest: one of them is a creature. challenge: the CHALLENGE button shares the place of
-// MENU; with a guest PLAY IT has that place, so CHALLENGE goes to the free top left, above the fighters.
-export function buildResultLayout({ cards = 0, guest = false, challenge = false } = {}) {
-  const others = Math.max(0, cards - 1);
-  const faces = others > MAX_FACES ? MAX_FACES - 1 : others;
-  const face = (i) => cardRect(48 + i * (SMALL_CARD_W + 8), 323, SMALL_CARD_W);
+const stageMiddle = (guest) => (guest ? (PAIR.x + PAIR.guestX) / 2 : ALONE.x);
+const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const clamp01 = (k) => Math.min(1, Math.max(0, k));
+
+// The rects of the page. card: the large place holds a card (a guest always comes out of one). side: there is a key
+// beside HOME; with a guest that place is for PLAY AS <HERO> and the other key goes to the free top left. slots: how
+// many places stand under the fighter.
+export function buildResultLayout({ card = false, guest = false, side = false, slots = 0 } = {}) {
+  const w = slots > 2 ? SLOT.small : SLOT.wide;
+  const left = Math.max(48, stageMiddle(guest) - (slots * w + (slots - 1) * SLOT.gap) / 2);
+  const right = rect(612, 322, 228, 62);
+  const half = (right.width - SPACE.s2) / 2;
   return {
-    title: { x: 300, y: 54 },
-    score: { x: 302, y: 101 },
-    stars: rect(300, 120, 300, 156),
-    road: cards ? null : rect(616, 120, 235, 156),
-    roadLine: cards ? rect(300, 282, 300, 18) : null,
-    nextLine: { x: 300, y: cards ? 309 : 300 },
-    card: cards ? cardRect(621, 15, CARD_W) : null,
-    faces: Array.from({ length: faces }, (_, i) => face(i)),
-    more: others > faces ? { count: others - faces, rect: face(faces) } : null,
-    primary: rect(300, 323, 300, 64),
-    play: guest ? rect(616, 323, 113, 64) : null,
-    challenge: !challenge ? null : guest ? rect(48, 15, 184, 56) : rect(616, 323, 113, 64),
-    secondary: guest || challenge ? rect(737, 323, 114, 64) : rect(616, 323, 235, 64),
+    primary: rect(HEAD.x, 322, HEAD.width, 62),
+    home: guest || side ? rect(right.x + half + SPACE.s2, right.y, half, right.height) : right,
+    as: guest ? rect(right.x, right.y, half, right.height) : null,
+    side: !side ? null : guest ? rect(48, 20, 184, 56) : rect(right.x, right.y, half, right.height),
+    prize: card ? cardRect(615, 14, CARD_W) : rect(right.x, 28, right.width, 286),
+    slots: Array.from({ length: slots }, (_, i) => rect(left + i * (w + SLOT.gap), SLOT.y, w, SLOT.height)),
   };
+}
+// The panel YOU GOT is as tall as its rows. { rect, pitch: from row to row, foot: its last line }.
+export function gotPanel(rows) {
+  const pitch = Math.min(GOT.pitch, (GOT.room - GOT.first - GOT.foot) / rows);
+  const box = rect(HEAD.x, GOT.y, HEAD.width, GOT.first + rows * pitch + GOT.foot);
+  return { rect: box, pitch, foot: box.height - GOT.foot / 2 };
 }
 
 const levelLine = (n) => `LEVEL ${n} · ${KINDS[levelFor(n).kind]}`;
-const clamp01 = (k) => Math.min(1, Math.max(0, k));
-const easeOut = (k) => 1 - (1 - k) ** 3;
+
+// ---------- the show ----------
+// All times are ms after the first frame of the page. First the page itself comes in: title, lights, panel, rows, count.
+// The show of the large place starts when the input guard ends, so the pictures are made ahead and the primary key works
+// from its first frame. A tap ends all of it at its end state; with REDUCE FLASHING it is there at once, with one fade.
+export const SHOW_START_MS = RESULT_INPUT_GUARD_SECONDS * 1000;
+export const SKIP_GUARD_SECONDS = 0.3; // after a tap ends the show, the next tap on a gift waits this long
+const ENTER = Object.freeze({ lights: MOTION.fadeMs, panel: MOTION.fadeMs, rows: MOTION.baseMs, count: MOTION.slowMs, next: MOTION.revealMs });
+const ENTERED_MS = MOTION.slowMs * 3;
 
 // The card moment, ms from its start (DDC 7.8): slide in 250, light up 300, turn 300, settle 150; then a creature steps
-// out for 500 and starts its win, which has the rest of the 1,000. With reduceFlashing the card fades in as it ends,
-// in 400. The moment starts when the input guard ends, so REMATCH works from its first frame.
-export const CARD_START_MS = RESULT_INPUT_GUARD_SECONDS * 1000;
+// out for 500 and starts its win, which has the rest of the 1,000.
 const SLIDE_MS = 250;
 const STEP_MS = 500;
 const CREATURE_MS = 1000;
-const REDUCE_FADE_MS = 400;
 const LIGHT_AT = SLIDE_MS;
 const TURN_AT = LIGHT_AT + MOTION.revealMs;
 const SETTLE_AT = TURN_AT + MOTION.revealMs;
 const SHOWN_AT = SETTLE_AT + MOTION.fadeMs;
-export function cardTimes(creature, reduceFlashing) {
-  const shown = reduceFlashing ? REDUCE_FADE_MS : SHOWN_AT;
-  return { shown, end: creature && !reduceFlashing ? shown + CREATURE_MS : shown };
-}
-// alpha: the card. slide: 1 is off the screen. light, turn: 0 to 1. lift: 1 is a little larger. step: the guest goes
-// out of the card (0 to 0.5) and onto the stage (0.5 to 1).
-export function cardMoment(ms, reduceFlashing) {
+export const cardTimes = (creature) => ({ shown: SHOWN_AT, end: creature ? SHOWN_AT + CREATURE_MS : SHOWN_AT });
+// slide: 1 is off the screen. light, turn: 0 to 1. lift: 1 is a little larger. step: the guest goes out of the card (0 to
+// 0.5) and onto the stage (0.5 to 1).
+export function cardMoment(ms) {
   const at = (from, length) => clamp01((ms - from) / length);
-  if (reduceFlashing) return { alpha: at(0, REDUCE_FADE_MS), slide: 0, light: 1, turn: 1, lift: 0, step: 1 };
   const turn = at(TURN_AT, MOTION.revealMs);
   return {
-    alpha: 1, slide: 1 - easeOut(at(0, SLIDE_MS)), light: at(LIGHT_AT, MOTION.revealMs), turn,
-    lift: turn * (1 - easeOut(at(SETTLE_AT, MOTION.fadeMs))), step: at(SHOWN_AT, STEP_MS),
+    slide: 1 - EASE.outQuad(at(0, SLIDE_MS)), light: at(LIGHT_AT, MOTION.revealMs), turn,
+    lift: turn * (1 - EASE.outQuad(at(SETTLE_AT, MOTION.fadeMs))), step: at(SHOWN_AT, STEP_MS),
   };
 }
 
-// The unearned card with the largest part of its rule done, as one line: "WIN WITH 2 MORE HEROES: RAY". The words
-// come from the rule of the card, so a new card needs nothing here. A card for stars is left out: the Star Road beside
-// the line names the next step and its stars. Null when nothing is left.
-export function nextCardLine(state) {
-  let best = null;
-  let most = -1;
-  for (const card of CARDS) {
-    if (!card.ready || isCardLit(state, card) || /^REACH \d+ STARS$/.test(card.rule)) continue;
-    const { count, target } = cardProgress(state, card);
-    if (count / target > most) [best, most] = [{ card, left: target - count }, count / target];
-  }
-  if (!best) return null;
-  const { card, left } = best;
-  let { rule } = card;
-  if (card.target > 1 && !/^BEAT LEVEL/.test(rule)) rule = rule.replace(/\d+/, `${left} MORE`);
-  if (left === 1) rule = rule.replace(/\b(DUEL|GOAL|HERO)E?S\b/, "$1");
-  if (card.title.split(" ").every((word) => rule.includes(word))) return rule; // "FIND BOTH SECRETS IN TOWER"
-  return `${rule}: ${card.id.startsWith("moment.glowup.") ? "NIGHT LIGHTS" : card.title}`; // the rule of the night lights names the hero
+// Scales what follows round x, y.
+function about(ctx, x, y, kx, ky = kx) {
+  ctx.translate(x, y);
+  ctx.scale(kx, ky);
+  ctx.translate(-x, -y);
 }
 
 export class GameOverScene extends ScreenBase {
@@ -155,6 +122,7 @@ export class GameOverScene extends ScreenBase {
 
   constructor() {
     super();
+    this.parts = new Map(); // sprites of this result
     // Tab and the arrows move the kit focus; Enter and Space press the focused control (the main action when
     // nothing has focus); Escape goes to Home.
     this.onKeyDown = (event) => {
@@ -162,6 +130,7 @@ export class GameOverScene extends ScreenBase {
       if (event.repeat || this.t < RESULT_INPUT_GUARD_SECONDS) return;
       if (event.code === "Tab" || event.code.startsWith("Arrow")) {
         const back = (event.code === "Tab" && event.shiftKey) || event.code === "ArrowLeft" || event.code === "ArrowUp";
+        this.endShow();
         this.moveFocus(back ? -1 : 1);
         event.preventDefault?.();
       } else if (event.code === "Enter" || event.code === "Space") {
@@ -174,66 +143,129 @@ export class GameOverScene extends ScreenBase {
     };
   }
 
+  onResize(width, height, game) {
+    const was = this.cacheFor;
+    super.onResize(width, height, game);
+    if (this.cacheFor !== was) this.parts.clear();
+  }
+
   onEnter(game, transition) {
     this.enterBase(game, transition);
     const payload = transition?.payload ?? transition ?? {};
     this.result = payload;
     this.summary = payload.progress ?? null;
     this.progress = loadProgress();
+    this.parts.clear();
     // A Daily finished after midnight counts as a normal match (recordMatch): then Result is a normal Result.
     this.daily = Boolean(payload.daily) && this.summary?.dailyCounted !== false;
     this.dailyLate = Boolean(payload.daily) && !this.daily; // the head says why it is not the Daily any more
     this.won = Boolean(this.summary?.won ?? payload.versus?.winnerIndex === 0);
     this.ladder = this.summary?.level ?? null; // a match on the level ladder: recordMatch says what it changed there
     this.visit = {}; // a share that resolves after the player left this Result must not mark the next one
-    // seen: back from the Lantern Book, so the screen opens as it ended. No finger is on SHOOT then.
+    // seen: back from the Star Book, so the screen opens as it ended. No finger is on SHOOT then.
     this.seen = Boolean(payload.seen);
-    this.t = this.seen ? INTRO_SECONDS : 0; // dt clock, for the input guard and the card moment
-    this.enterAtMs = nowMs() - this.t * 1000; // animation clock, read in render
+    this.t = this.seen ? RESULT_INPUT_GUARD_SECONDS : 0; // dt clock, for the guards
+    this.clock = new VisitClock(); // of the show, read in render
+    this.done = this.seen;
+    this.skippedAt = -Infinity; // when a tap ended the show
     // Every match gives a star or more, so a save with another count did not take this match. Then nothing is new.
     this.kept = !this.summary || this.progress.stars === this.summary.starsTo;
     this.notSaved = !this.kept;
-    const cards = (this.kept ? this.summary?.cards ?? [] : []).map(cardDef).filter((c) => c?.ready);
-    // The big card is the first one: a creature if there is one.
-    this.cards = [...cards.filter((c) => c.kind === "creature"), ...cards.filter((c) => c.kind !== "creature")];
-    this.cardState = this.progress; // the cards keep the look of this match after PLAY IT
-    this.guest = this.cards[0]?.kind === "creature" ? this.cards[0].creature : null;
-    this.times = cardTimes(this.guest, this.reduceFlashing);
-    this.cardMs = this.seen ? this.times.end : -CARD_START_MS;
-    this.skippedAt = -Infinity; // when a tap on the big card skipped its moment
-    this.nextLine = nextCardLine(this.progress);
-    this.warm = null;
-    // The duel just played as a challenge for a friend: its setup and this score. Not the Daily (SHARE carries its
+    const gained = (this.kept && this.summary) || { unlocked: [], cards: [] };
+    const cards = (gained.cards ?? []).map(cardDef).filter((c) => c?.ready);
+    this.guest = cards.find((c) => c.kind === "creature")?.creature ?? null;
+    const gifts = giftsOf(gained.unlocked, this.guest);
+    // The large place: the card of a new hero, else the first gift, else a new card, else the next gift.
+    this.card = cards.find((c) => c.creature === this.guest && c.kind === "creature") ?? (gifts.length ? null : cards[0] ?? null);
+    this.gift = this.card ? null : gifts[0] ?? null;
+    this.cardState = this.progress; // the card keeps the look of this match
+    this.slots = slotsOf(this.gift ? gifts.slice(1) : gifts, cards.filter((c) => c !== this.card));
+    this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !payload.challenge }) : [];
+    this.planShow();
+    this.playerLook = payload.playerLook ?? lookOf(this.progress);
+    const looks = this.guest ? [this.playerLook, lookOf(this.progress, this.guest)] : [this.playerLook];
+    const place = this.guest ? PAIR : ALONE;
+    this.rig = Math.min(place.rig, ...looks.map(getHeroDef).map(({ top, member }) => ((FEET_Y - place.top) * HERO_RIG_HEIGHT_UNITS) / (top + JUMP * member.size)));
+    // The match just played as a challenge for a friend: its setup and this score. Not the Daily (SHARE carries its
     // link), and only when there is a page for the link to open.
     this.challengeOut = this.daily ? null : this.outgoingChallenge(payload);
     this.challengePage = challengePage({ native: Capacitor.isNativePlatform() });
-    const offerChallenge = Boolean(this.challengeOut && this.challengePage);
-    this.box = buildResultLayout({ cards: this.cards.length, guest: Boolean(this.guest), challenge: offerChallenge });
-    const { box } = this;
-    // Back from the book the moment is over, so its pictures were not made ahead: the big card makes its still in the
-    // first frame and each small card in a frame of its own after it.
-    this.facesShown = this.seen ? 0 : box.faces.length;
-    const scene = this;
-    const early = () => scene.cardMs < scene.times.shown;
-    this.controls = [
-      this.daily
-        ? { id: "share", touch: box.primary, kind: "primary", haptic: "none", onPress: () => this.share() } // starts no match
-        : { id: "rematch", touch: box.primary, kind: "primary", onPress: (g) => this.rematch(g) },
-      ...(box.challenge ? [{ id: "challenge", touch: box.challenge, onPress: () => this.sendChallenge() }] : []),
-      // After a level this button goes to the level map, where the hero walks on.
-      { id: "menu", touch: box.secondary, onPress: (g) => (this.ladder && this.go(g, "levels")) || this.go(g, "menu") },
-      ...(box.card ? [{ id: "card", touch: box.card, get sound() { return scene.cardMs >= scene.times.end ? "pod_open" : undefined; }, get disabled() { return scene.cardMs >= scene.times.end && !scene.hasBook(); }, onPress: (g) => this.pressCard(g) }] : []),
-      ...(box.play ? [{ id: "play", touch: box.play, get disabled() { return early() || !isUnlocked(scene.progress, "hero", scene.guest); }, onPress: () => this.playGuest() }] : []),
-      ...box.faces.map((r, i) => ({ id: `face:${i}`, touch: r, sound: "pod_open", get disabled() { return early(); }, onPress: (g) => this.pressFace(g, i + 1) })),
-      ...(box.more ? [{ id: "more", touch: box.more.rect, sound: "pod_open", get disabled() { return early(); }, onPress: (g) => this.pressMore(g) }] : []),
-    ];
+    this.setKeys(Boolean(this.challengeOut && this.challengePage));
     if (this.won && !this.seen) haptics.win();
+    if (this.reduceFlashing && !this.seen && (this.gift || this.guest)) this.sound("power_ready"); // the gift is there at once
     globalThis.window?.addEventListener("keydown", this.onKeyDown);
+  }
+
+  // When the parts of the show come, and its sounds: [ms, name].
+  planShow() {
+    const { shown, end } = cardTimes(this.guest);
+    const [opened, over] = this.card ? [shown + (this.guest ? STEP_MS : 0), end] : this.gift ? [WORDS_MS, REST_MS] : [0, 0];
+    this.slotsAtMs = SHOW_START_MS + opened; // the smaller gifts open
+    this.endMs = Math.max(ENTERED_MS, SHOW_START_MS + over, this.slotsAtMs + slotsMs(this.slots.length));
+    this.cues = [
+      ...(this.guest ? [[SHOW_START_MS + shown + STEP_MS / 2, "power_ready"]] : []),
+      ...(this.gift ? [[SHOW_START_MS + MOTION.dropMs, "voice_puff"], [SHOW_START_MS + POP_MS, "pop"], [SHOW_START_MS + POP_MS, "power_ready"]] : []),
+      ...this.slots.map((_, i) => [this.slotsAtMs + slotsMs(i + 1) - MOTION.popMs, "voice_pop"]),
+    ];
+    // The pictures of the big card, made one a frame before its moment.
+    this.warm = !this.card || this.quiet ? [] : [{ lit: false }, {}, { turn: 1 }];
+  }
+
+  // No show at all: the page stands there as it ends.
+  get quiet() {
+    return this.seen || this.reduceFlashing;
+  }
+
+  get running() {
+    return !this.done && !this.reduceFlashing && this.clock.ms < this.endMs;
+  }
+
+  // The time every part of the page reads: past the end of the show once it is over.
+  get at() {
+    return this.running ? this.clock.ms : Infinity;
+  }
+
+  // How far a part that starts at `from` has come, 0 to 1.
+  part(from, ms = MOTION.baseMs, ease = EASE.outQuad) {
+    return ease(clamp01((this.at - from) / ms));
+  }
+
+  endShow() {
+    if (!this.running) return;
+    this.done = true;
+    this.skippedAt = this.t;
+  }
+
+  setKeys(challenge) {
+    const { daily, won, guest } = this;
+    const share = { id: "share", haptic: "none", onPress: () => this.share() }; // starts no match
+    const level = { id: "play", haptic: "medium", onPress: (g) => this.playLevel(g) };
+    const rematch = { id: "rematch", onPress: (g) => this.rematch(g) };
+    const main = daily ? (won ? share : level) : rematch;
+    // The key beside HOME. After a won Daily PLAY AS <HERO> starts the next level too, so PLAY makes room for it.
+    const side = daily ? (won ? (guest ? null : level) : share) : challenge ? { id: "challenge", onPress: () => this.sendChallenge() } : null;
+    this.box = buildResultLayout({ card: Boolean(this.card), guest: Boolean(guest), side: Boolean(side), slots: this.slots.length });
+    const { box } = this;
+    const scene = this;
+    // A gift waits for the end of the show, and a moment more after the tap that ended it: a fast double tap opens nothing.
+    const early = (from = scene.endMs) => scene.at < from || scene.t - scene.skippedAt < SKIP_GUARD_SECONDS;
+    const opens = (id, touch, onPress, can = () => true) => ({ id, touch, sound: "pod_open", onPress, get disabled() { return early() || !can(); } });
+    this.controls = [
+      { ...main, touch: box.primary, kind: "primary" },
+      ...(side ? [{ ...side, touch: box.side }] : []),
+      ...(guest ? [{ id: "as", touch: box.as, haptic: "medium", onPress: (g) => this.playAs(g), get disabled() { return early(scene.slotsAtMs); } }] : []), // it works from the moment the hero stands there
+      // After a level this key goes to the level map, where the hero walks on.
+      { id: "menu", touch: box.home, onPress: (g) => (this.ladder && this.go(g, "levels")) || this.go(g, "menu") },
+      this.card ? opens("prize", box.prize, (g) => this.openBook(g, this.card), () => scene.hasBook()) : opens("prize", box.prize, (g) => this.pressPrize(g)),
+      ...this.slots.map((slot, i) => opens(`slot:${i}`, box.slots[i], (g) => this.openSlot(g, slot))),
+    ];
+    this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     cardStills.again();
+    menuStills.again();
     this.exitBase();
   }
 
@@ -242,11 +274,15 @@ export class GameOverScene extends ScreenBase {
     return this.t < RESULT_INPUT_GUARD_SECONDS;
   }
 
-  handlePointerDown(pointer) {
+  // Any tap ends the show. A key under the finger still takes it; a gift does not (it is disabled while the show runs).
+  handlePointerDown(pointer, game) {
     if (this.t < RESULT_INPUT_GUARD_SECONDS) return true;
-    return super.handlePointerDown(pointer);
+    const held = super.handlePointerDown(pointer, game);
+    this.endShow();
+    return held;
   }
 
+  // ---------- where the keys lead ----------
   rematch(game) {
     // After a friend's challenge, TRY AGAIN plays the same challenge.
     if (this.result?.challenge) {
@@ -268,53 +304,53 @@ export class GameOverScene extends ScreenBase {
     return this.kept ? Math.min(after, nextLevel(this.progress)) : after;
   }
 
-  skipMoment() {
-    this.cardMs = Math.max(this.cardMs, this.times.end);
+  // The next level, as PLAY on the road.
+  playLevel(game) {
+    this.go(game, "versus", playPayload(saveProgress({ ...loadProgress(), playMode: "levels" })));
   }
 
-  // The big card skips its moment; after the moment it opens the Lantern Book at that card. A fast double tap only
-  // skips: the book opens on a tap SKIP_GUARD_SECONDS or more after the skip.
-  pressCard(game) {
-    if (this.cardMs < this.times.end) {
-      this.skipMoment();
-      this.skippedAt = this.t;
-    } else if (this.t - this.skippedAt >= SKIP_GUARD_SECONDS) {
-      this.openBook(game, this.cards[0]);
+  // The new hero is the one in use from now on, it is new no more, and the next match starts with it.
+  playAs(game) {
+    const id = this.guest;
+    const p = loadProgress();
+    saveProgress(seeLeaves(equip(p, "hero", id), [itemKey("hero", id)]));
+    this.progress = loadProgress();
+    this.notSaved = this.progress.equipped.hero !== id;
+    if (this.notSaved) return;
+    if (this.daily) this.playLevel(game);
+    else this.rematch(game);
+  }
+
+  // The large place: the gift is put to use and its page opens there; the next gift leads to its place on the road.
+  pressPrize(game) {
+    const { gift } = this;
+    if (!gift) {
+      const { scene, payload } = nextPrize(this.progress).way;
+      this.go(game, scene, payload);
+      return;
     }
+    saveProgress(seeLeaves(useGift(loadProgress(), gift), [itemKey(gift.kind, gift.id)]));
+    this.openGift(game, gift);
+  }
+
+  openGift(game, gift) {
+    const { scene, payload } = wayTo(gift);
+    this.go(game, scene, payload);
+  }
+
+  openSlot(game, { gift, cards, first }) {
+    if (first) this.openSlot(game, first);
+    else if (gift) this.openGift(game, gift);
+    else this.openBook(game, cards[0]);
   }
 
   hasBook() {
     return Boolean(this.game?.scenes?.has?.("book"));
   }
 
-  // The guest is the creature of the next match.
-  playGuest() {
-    saveProgress(equip(loadProgress(), "hero", this.guest));
-    this.progress = loadProgress();
-    this.notSaved = this.progress.equipped.hero !== this.guest;
-  }
-
-  // The Lantern Book at a card, or at its start. BACK there comes here again, to this result as it ended.
+  // The Star Book at a card. BACK there comes here again, to this result as it ended.
   openBook(game, card) {
-    const back = { scene: "game_over", payload: { ...this.result, seen: true } };
-    return this.go(game, "book", { ...(card && { card: card.id }), back });
-  }
-
-  // A small card opens the Lantern Book at that card. Without a "book" scene (T-215) it changes places with the big
-  // card. The guest stays the creature of the first card, with its PLAY IT.
-  pressFace(game, i) {
-    const card = this.cards[i];
-    if (this.openBook(game, card)) return;
-    [this.cards[0], this.cards[i]] = [card, this.cards[0]];
-    this.skipMoment();
-  }
-
-  // "+N" opens the Lantern Book. Without it the small cards show the next ones.
-  pressMore(game) {
-    if (this.openBook(game, null)) return;
-    const n = this.box.faces.length;
-    const rest = this.cards.slice(1);
-    this.cards = [this.cards[0], ...rest.slice(n), ...rest.slice(0, n)];
+    this.go(game, "book", { card: card.id, back: { scene: "game_over", payload: { ...this.result, seen: true } } });
   }
 
   // The duel of this Result with this score. Null when the match did not finish as first to 3.
@@ -350,272 +386,419 @@ export class GameOverScene extends ScreenBase {
   update(dt) {
     this.tickPress(dt);
     this.t += Math.max(0, Number(dt) || 0);
-    this.cardMs += Math.max(0, Number(dt) || 0) * 1000;
   }
 
-  // Milliseconds since the scene opened, from performance.now() so animations step at the display rate.
-  get ms() {
-    return nowMs() - this.enterAtMs;
-  }
-
+  // ---------- drawing ----------
   render(ctx, _alpha, game) {
-    const s = this.summary;
-    const box = this.box;
-    const { won } = this;
-    const stats = this.result?.stats ?? {};
-    const c = (id) => this.controls.find((x) => x.id === id);
-    const stage = this.guest ? PAIR : ALONE;
-    this.beginScreen(ctx, { map: this.result?.map, stage: STAGE, light: this.guest ? PAIR_LIGHT : ALONE_LIGHT, veil: won ? 0.15 : 0.45 });
-
-    // Left: your fighter, lit on a win, dimmed on a loss.
-    this.spotlight(ctx, stage.x, FEET_Y, stage.rig, won ? COLORS.p1 : COLORS.dim, won ? 0.18 : 0.08);
-
-    // Title and score.
-    this.kitLabel(ctx, won ? "YOU WIN" : this.result?.botKeys?.length > 1 ? "BOTS WIN" : "BOT WINS", box.title.x, box.title.y, { size: TYPE.d0, role: "display", color: won ? COLORS.p1 : COLORS.p2 });
-    const map = this.result?.map ? itemName("map", this.result.map) : "";
-    const rank = Number.isFinite(this.result?.botRank) ? BOT_RANKS[this.result.botRank] : "BOT";
-    // The Daily's number is the day it counted on (from recordMatch), not today after midnight.
-    const dailyDay = this.summary?.dailyDay ?? this.progress.daily.day ?? dayKey();
-    const theirs = this.result?.challenge?.score;
-    const head = this.daily
-      ? `DAILY #${dailyFor(dailyDay).number} · ${map}`
-      : this.dailyLate
-        ? "DAILY ENDED AT MIDNIGHT"
-        : theirs
-          ? `${verdict(this.result.challenge, stats.p1Kills ?? 0, stats.p2Kills ?? 0)} · THEIRS ${theirs[0]}\u2013${theirs[1]}`
-          : this.ladder
-            ? box.card ? `LEVEL ${this.ladder.n}` : levelLine(this.ladder.n) // the card leaves no room for the name
-            : [map, `VS ${rank}`].filter(Boolean).join(" · ");
-    const scoreW = this.kitLabel(ctx, `${stats.p1Kills ?? 0} \u2013 ${stats.p2Kills ?? 0}`, box.score.x, box.score.y, { size: TYPE.d2, role: "display" });
-    const headW = this.kitLabel(ctx, head, box.score.x + scoreW + 16, box.score.y, { color: COLORS.muted });
-    if (this.ladder && won) flames(ctx, box.score.x + scoreW + headW + 42, box.score.y, 3 - (stats.p2Kills ?? 0), CARD_COLORS.edge, COLORS.dim);
-
-    if (s) {
-      const y = box.roadLine ? box.roadLine.y - 2 : box.nextLine.y - 11;
-      glass(ctx, rect(box.stars.x - 8, y, box.stars.width + 16, box.nextLine.y + 10 - y), { stroke: null }); // behind the free lines
-      this.drawStars(ctx, box.stars, s);
-      if (box.road) this.drawRoad(ctx, box.road, s);
-      else this.drawRoadLine(ctx, box.roadLine, s);
-      const power = this.guest && !this.notSaved ? POWERS[this.guest] : null; // what the new hero can do
-      let line = this.notSaved ? "NOT SAVED ON THIS PHONE" : power ? null : this.nextLine;
-      if (power) {
-        this.kitLine(ctx, [
-          { glyph: (g, x, y, r, color) => powerGlyph(g, this.guest, x, y, r * 1.5, color), r: 6 },
-          { text: "NEW POWER:" }, { text: power.name, color: COLORS.accent },
-        ], box.nextLine.x, box.nextLine.y);
-      }
-      // Too long for the column on a small phone: the rule stands alone, without the name of its card.
-      if (line && this.measureLabel(ctx, line) > box.stars.width) line = line.split(": ")[0];
-      if (line) this.kitLabel(ctx, line, box.nextLine.x, box.nextLine.y, { color: this.notSaved ? COLORS.text : COLORS.muted });
-    }
-    const guest = this.cards.length ? this.drawCards(ctx, game, stage, won) : null;
-
-    if (this.daily) this.primary(ctx, c("share"), "SHARE", { sub: "YOUR DAILY CARD" });
-    else if (this.result?.challenge) this.primary(ctx, c("rematch"), "TRY AGAIN", { sub: "SAME CHALLENGE" });
-    else if (this.ladder) this.primary(ctx, c("rematch"), won ? "NEXT LEVEL" : "TRY AGAIN", { sub: levelLine(this.levelAfter()) });
-    else {
-      // REMATCH plays the saved rank (the rank line's rankTo) on the equipped map; NEXT: when that is not the bot just
-      // played (rank moved, replayed tutorial, a Daily after midnight), with the map's name when that differs too.
-      const next = (this.kept ? s?.rankTo : null) ?? this.progress.botRank;
-      const nextMap = this.progress.equipped.map;
-      const newMap = Boolean(this.result?.map) && this.result.map !== nextMap;
-      const moved = newMap || (s && this.kept && s.rankTo !== s.rankFrom) || (Number.isFinite(this.result?.botRank) && this.result.botRank !== next);
-      const vs = `${newMap ? `${itemName("map", nextMap)} · ` : ""}VS ${BOT_RANKS[next]}`;
-      this.primary(ctx, c("rematch"), "REMATCH", { sub: `${moved ? "NEXT: " : ""}${vs}` });
-    }
-    if (box.challenge) this.secondary(ctx, c("challenge"), "CHALLENGE", { sub: "A FRIEND" });
-    this.secondary(ctx, c("menu"), this.ladder ? "MAP" : "MENU");
-    const shown = clamp01((this.cardMs - this.times.shown) / MOTION.fadeMs);
-    if (box.play && shown > 0 && isUnlocked(this.progress, "hero", this.guest)) {
-      const on = this.progress.equipped.hero === this.guest;
-      ctx.save();
-      ctx.globalAlpha = shown;
-      if (on) this.chip(ctx, c("play"), "ON", { selected: true });
-      else this.secondary(ctx, c("play"), "PLAY IT");
-      ctx.restore();
-    }
-
-    // The rig draws on its own canvas, so it can go first; without WebGL a disc in the body colour stands in (as Home).
-    const look = this.result?.playerLook ?? lookOf(this.progress);
-    const drawn = this.renderHeroes(game, stage.rig, [
-      {
-        slot: "result-p1", heroId: look, x: stage.x, feetY: FEET_Y, facing: 1, dim: won ? 1 : LOSS_DIM, rim: won ? COLORS.p1 : COLORS.dim, win: won && !this.seen,
-        glowUp: wearsGlowUp(this.progress, String(look).split("~")[0]),
-      },
-      ...(guest ? [guest] : []),
-    ]);
-    if (!drawn) {
-      ctx.save();
-      ctx.globalAlpha = won ? 1 : LOSS_DIM;
-      ctx.beginPath();
-      ctx.arc(stage.x, FEET_Y - stage.rig * 0.4, stage.rig * 0.22, 0, Math.PI * 2);
-      ctx.fillStyle = getHeroDef(look).colors?.body ?? COLORS.muted;
-      ctx.fill();
-      ctx.restore();
-    }
+    const now = nowMs();
+    this.clock.tick(now);
+    this.ms = this.quiet ? 0 : now; // the clock of what lives at rest
+    this.px = this.transform.scale * (Number(game?.dpr) || 1);
+    this.stillsMade = cardStills.made + menuStills.made;
+    if (!this.done && !this.reduceFlashing) this.playCues();
+    this.done ||= this.clock.ms >= this.endMs;
+    this.beginScreen(ctx, { map: this.result?.map, stage: STAGE, light: { x: stageMiddle(this.guest), y: LIGHT_Y }, veil: this.won ? 0.15 : 0.34 });
+    // With REDUCE FLASHING what the match gave fades in, where it ends.
+    this.fade = this.reduceFlashing && !this.seen ? clamp01(this.clock.ms / MOTION.fadeMs) : 1;
+    this.drawAura(ctx, this.playerLook, this.guest ? PAIR.x : ALONE.x, 1);
+    if (this.guest) this.drawAura(ctx, this.guest, PAIR.guestX, this.fade * this.part(this.slotsAtMs - STEP_MS / 2));
+    const guest = this.card ? this.drawCardMoment(ctx) : null;
+    this.drawHead(ctx);
+    if (this.rows.length) this.drawGot(ctx);
+    if (!this.card) this.kitPress(ctx, this.byId.get("prize"), (_r, st) => (this.gift ? this.drawGift(ctx, st) : this.drawNext(ctx)));
+    this.slots.forEach((slot, i) => this.drawSlot(ctx, slot, i));
+    this.drawKeys(ctx);
+    this.drawHeroes(ctx, game, guest);
     this.endBox(ctx);
   }
 
-  // The big card in its moment, then the small ones. Returns the guest for renderHeroes.
-  drawCards(ctx, game, stage, won) {
-    const { box, cards, cardState: state, cardMs: ms, reduceFlashing } = this;
-    const card = cards[0];
-    const look = { px: this.transform.scale * (Number(game?.dpr) || 1), nowMs: this.t * 1000, reduceFlashing, dim: PICTURE_ALPHA };
-    // Before it shows, the guest stands out of the view: its rig is made then, not in the moment.
-    const waiting = this.guest && { slot: "result-guest", heroId: lookOf(this.progress, this.guest), x: OFF_STAGE_X, feetY: FEET_Y, facing: 1, dim: 0, win: false };
-    if (ms < 0) {
-      // Make the pictures now, one a frame, so the moment itself does not wait for them.
-      this.warm ??= [
-        ...(reduceFlashing ? [] : [[card, box.card, { lit: false }], [card, box.card, {}]]),
-        [card, box.card, { turn: 1 }],
-        ...box.faces.map((r, i) => [cards[i + 1], r, {}]),
-      ];
-      const [next, r, opts] = this.warm.shift() ?? [];
-      if (next) {
-        ctx.globalAlpha = 0;
-        drawCard(ctx, next, state, r, { ...look, ...opts });
-        ctx.globalAlpha = 1;
-      }
-      return waiting || null;
-    }
+  playCues() {
+    while (this.cues.length && this.clock.ms >= this.cues[0][0]) this.sound(this.cues.shift()[1]);
+  }
 
-    const m = cardMoment(ms, reduceFlashing);
-    const r = box.card;
-    // The creature of the guest is out of its picture from its step on; the glass stays empty while it is on the stage.
-    const out = card.kind === "creature" && card.creature === this.guest && m.step > 0;
-    const big = (k, opts) => {
-      ctx.globalAlpha = m.alpha * k;
-      drawCard(ctx, card, state, r, { ...look, open: true, turn: m.turn, ...opts });
-    };
-    this.kitPress(ctx, this.controls.find((x) => x.id === "card"), () => {
-      const [cx, cy, size] = [r.x + r.width / 2, r.y + r.height / 2, 1 + 0.03 * m.lift];
-      ctx.translate(cx + m.slide * (this.width / this.transform.scale - r.x), cy);
-      ctx.scale(size, size);
-      ctx.translate(-cx, -cy);
-      if (m.light < 1) big(1, { lit: false });
-      if (m.light > 0) big(m.light, { live: out });
-      ctx.globalAlpha = m.alpha * m.light;
-      if (!this.seen) this.kitLabel(ctx, "NEW", r.x + r.width, r.y + 10, { color: COLORS.accent, align: "right" }); // left it runs into the title
-    });
+  // At most one new still a frame: a still stops the picture for a moment.
+  ready = () => cardStills.made + menuStills.made === this.stillsMade;
 
+  // Text that is made smaller where it is wider than `width`, down to TYPE.t2.
+  fitLabel(ctx, text, x, y, width, { size, ...opts }) {
+    const wide = this.measureLabel(ctx, text, { size, role: opts.role });
+    return this.kitLabel(ctx, text, x, y, { ...opts, size: Math.max(TYPE.t2, Math.min(size, (size * width) / wide)), fit: width });
+  }
+
+  headLine() {
+    const { result, daily, dailyLate, ladder } = this;
+    if (dailyLate) return "DAILY ENDED AT MIDNIGHT";
+    const map = result?.map ? itemName("map", result.map) : "";
+    // The number of the Daily is the day it counted on (from recordMatch), not today after midnight.
+    if (daily) return `DAILY #${dailyFor(this.summary?.dailyDay ?? this.progress.daily.day ?? dayKey()).number} · ${map}`;
+    const theirs = result?.challenge?.score;
+    if (theirs) return `${verdict(result.challenge, result.stats?.p1Kills ?? 0, result.stats?.p2Kills ?? 0)} · THEIRS ${theirs[0]}\u2013${theirs[1]}`;
+    if (ladder) return levelLine(ladder.n);
+    return [map, `VS ${BOT_RANKS[result?.botRank] ?? "ROBOT"}`].filter(Boolean).join(" · ");
+  }
+
+  // Who won, the score, a light for every round and the flames of a level.
+  drawHead(ctx) {
+    const { won, result, parts, px } = this;
+    const { x, width, lineY, titleY, scoreY } = HEAD;
+    const title = won ? "YOU WIN" : result?.botKeys?.length > 1 ? "ROBOTS WIN" : "ROBOT WINS";
     ctx.save();
-    ctx.globalAlpha = clamp01((ms - this.times.shown) / MOTION.fadeMs);
-    if (ctx.globalAlpha > 0) {
-      box.faces.slice(0, this.facesShown).forEach((f, i) => this.kitPress(ctx, this.controls.find((x) => x.id === `face:${i}`), () => drawCard(ctx, cards[i + 1], state, f, look)));
-      if (box.more) this.kitPress(ctx, this.controls.find((x) => x.id === "more"), () => label(ctx, `+${box.more.count}`, box.more.rect.x + 24, box.more.rect.y + 32, { size: TYPE.t1, display: true, color: COLORS.muted, align: "center" }));
+    ctx.globalAlpha *= this.part(0, MOTION.fadeMs);
+    this.kitLabel(ctx, this.headLine(), x, lineY, { color: COLORS.mutedOn });
+    about(ctx, x, titleY, 0.7 + 0.3 * this.part(0, MOTION.revealMs, EASE.settle));
+    this.fitLabel(ctx, title, x, titleY, width, { size: TYPE.d0, role: "display", color: won ? COLORS.p1 : COLORS.p2 });
+    ctx.restore();
+    const theirs = result?.stats?.p2Kills ?? 0;
+    let at = x + this.kitLabel(ctx, `${result?.stats?.p1Kills ?? 0} \u2013 ${theirs}`, x, scoreY, { size: TYPE.d2, role: "display" }) + LIGHTS.gap + LIGHTS.r;
+    const pop = (i, paint) => {
+      const k = this.part(ENTER.lights + i * MOTION.staggerMs * 2, MOTION.popMs, EASE.settle);
+      if (k <= 0) return;
+      ctx.save();
+      about(ctx, at, scoreY, k);
+      paint();
+      ctx.restore();
+    };
+    const rounds = Array.isArray(result?.rounds) ? result.rounds : [];
+    rounds.forEach((mine, i) => {
+      pop(i, () => put(ctx, roundLight(parts, px, Boolean(mine)), at - LIGHTS.r, scoreY - LIGHTS.r));
+      at += LIGHTS.pitch;
+    });
+    at += LIGHTS.gap;
+    if (this.ladder && won) pop(rounds.length, () => flames(ctx, at, scoreY, 3 - theirs, CARD_COLORS.edge, COLORS.dim, LIGHTS.flame));
+  }
+
+  // YOU GOT: a row for everything the match gave, and under a line the stars there are now with the road to the next gift.
+  drawGot(ctx) {
+    const { rows, parts, px } = this;
+    const { rect: box, pitch, foot } = gotPanel(rows.length);
+    const [left, right] = [box.x + PANEL_INSET, box.x + box.width - PANEL_INSET];
+    const come = this.part(ENTER.panel);
+    ctx.save();
+    ctx.globalAlpha *= come;
+    ctx.translate(0, MOTION.risePx * (1 - come));
+    put(ctx, panelGlass(parts, px, box.width, box.height, [box.height - GOT.foot]), box.x, box.y);
+    this.kitLabel(ctx, "YOU GOT", left, box.y + GOT.headY, { color: COLORS.mutedOn, owner: box });
+    rows.forEach((row, i) => {
+      ctx.save();
+      ctx.globalAlpha *= this.part(ENTER.rows + i * MOTION.staggerMs * 2);
+      this.drawRow(ctx, row, left, right, box.y + GOT.first + (i + 0.5) * pitch, box);
+      ctx.restore();
+    });
+    this.drawTotal(ctx, left, right, box.y + foot, box);
+    ctx.restore();
+  }
+
+  drawRow(ctx, { label, stars, coins, grows, rank }, left, right, y, owner) {
+    const big = { size: TYPE.t1 };
+    const what = stars ? [{ text: `+${stars}`, ...big, color: COLORS.accent }, { glyph: "star", r: STAR_R.count, color: COLORS.accent }]
+      : coins ? [{ text: `+${coins}`, ...big, color: COLORS.coin }, { glyph: "coin", r: STAR_R.count }]
+        : grows ? [{ text: `+${grows}`, ...big }]
+          : [{ text: BOT_RANKS[rank] }, { glyph: (_g, x, at, r) => this.putMiddle(ctx, robotHead(this.parts, this.px, rank, r, true), x, at), r: STAR_R.count }];
+    const w = this.kitLine(ctx, what, right, y, { align: "right", owner });
+    this.fitLabel(ctx, label, left, y, right - left - w - SPACE.s3, { size: TYPE.t1, owner });
+  }
+
+  putMiddle(ctx, s, x, y) {
+    if (s) put(ctx, s, x - s.w / 2, y - s.h / 2);
+  }
+
+  // The stars while they are counted up: the count, and the finer step the bar and the ring follow.
+  starsNow() {
+    const { starsFrom, starsTo } = this.summary ?? { starsFrom: this.progress.stars, starsTo: this.progress.stars };
+    if (!this.kept) return { count: this.progress.stars, filled: this.progress.stars };
+    const gain = starsTo - starsFrom;
+    return {
+      count: Math.round(starsFrom + gain * this.part(ENTER.count, MOTION.slowMs, EASE.outQuart)),
+      filled: starsFrom + gain * this.part(ENTER.count, MOTION.slowMs, EASE.inOutCubic),
+    };
+  }
+
+  drawTotal(ctx, left, right, y, owner) {
+    if (this.notSaved) {
+      this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", left, y, { owner });
+      return;
+    }
+    const { count, filled } = this.starsNow();
+    const at = left + this.kitLine(ctx, [{ glyph: "star", r: STAR_R.count, color: COLORS.accent }, { text: String(count), size: TYPE.t1, role: "display" }], left, y, { owner }) + SPACE.s3;
+    const { next, fraction } = roadProgress(filled, this.progress);
+    if (!next) {
+      this.kitLabel(ctx, "STAR ROAD DONE", right, y, { color: COLORS.mutedOn, align: "right", owner });
+      return;
+    }
+    const seen = !this.card && !this.gift; // the next gift stands beside the panel: no second picture of it
+    const end = seen ? right : right - GOT.ball * 2 - SPACE.s2;
+    this.drawBar(ctx, rect(at, y - 3, end - at, 6), fraction);
+    if (!seen) this.putBall(ctx, next, right - GOT.ball, y, GOT.ball);
+  }
+
+  drawBar(ctx, r, fraction) {
+    const radius = r.height / 2;
+    panel(ctx, r, { fill: LOBBY.track, stroke: null, radius });
+    if (fraction > 0) panel(ctx, rect(r.x, r.y, Math.max(r.height, r.width * fraction), r.height), { fill: COLORS.accent, stroke: null, radius });
+  }
+
+  // The ball with a gift in it, its middle on x, y. An empty one stands in until its picture is made.
+  putBall(ctx, item, x, y, r, ringed = false) {
+    put(ctx, this.ballOf(item, r, ringed) ?? giftBall(this.parts, this.px, null, r, { ringed }), x - r, y - r);
+  }
+
+  ballOf(item, r, ringed = false) {
+    return giftBall(this.parts, this.px, item, r, { look: this.progress.equipped.hero, ringed, stills: menuStills, progress: this.progress, ready: this.ready });
+  }
+
+  // How far a ball that floats is off its place, in design px.
+  get bob() {
+    return Math.sin(this.ms / 900) * 2;
+  }
+
+  // The next gift on its pad, its ring as full as the road is.
+  drawNext(ctx) {
+    const { x, y, r } = PRIZE;
+    const { count, filled } = this.starsNow();
+    const prize = nextPrize(this.progress, count);
+    const { fraction } = nextPrize(this.progress, filled);
+    const level = prize.kind === "level";
+    const come = this.part(ENTER.next, MOTION.revealMs, EASE.settle);
+    ctx.save();
+    ctx.globalAlpha *= this.part(ENTER.next, MOTION.fadeMs);
+    put(ctx, standOf(this.parts, this.px, r, false), x - r, y - r);
+    ctx.save();
+    about(ctx, x, y, 0.6 + 0.4 * come);
+    const at = y + this.bob;
+    const halo = nextHalo(this.parts, this.px, r + 34);
+    ctx.save();
+    ctx.globalAlpha *= 1 - ROAD_LOOK.soft + ROAD_LOOK.soft * Math.sin(this.ms / 520) ** 2; // it breathes, as on the road
+    this.putMiddle(ctx, halo, x, at);
+    ctx.restore();
+    this.putBall(ctx, prize, x, at, r, true);
+    giftRing(ctx, x, at, r, fraction);
+    if (level) this.fitLabel(ctx, String(prize.id), x, at, r * 1.5, { size: TYPE.d0, role: "display", align: "center" });
+    ctx.restore();
+    this.kitLabel(ctx, level ? "NEXT LEVEL" : "NEXT GIFT", x, PRIZE.kindY, { size: TYPE.t1, color: COLORS.mutedOn, align: "center" });
+    this.fitLabel(ctx, prize.lines[0], x, PRIZE.nameY, this.box.prize.width, { size: TYPE.d2, role: "display", align: "center" });
+    this.fitLabel(ctx, prize.lines[1], x, PRIZE.lineY, this.box.prize.width, { size: TYPE.t1, color: COLORS.mutedOn, align: "center" });
+    ctx.restore();
+  }
+
+  // The gift of this match: wrapped, then open on its pad, with its name and the key that puts it to use.
+  drawGift(ctx, { pressed = 0 } = {}) {
+    const { gift, parts, px } = this;
+    const { x, y, r, key } = PRIZE;
+    const ms = this.at - SHOW_START_MS;
+    ctx.save();
+    ctx.globalAlpha *= this.fade;
+    put(ctx, standOf(parts, px, r, true), x - r, y - r);
+    if (ms < POP_MS) {
+      this.ballOf(gift, r); // made ahead
+      this.drawWrapped(ctx, ms);
+    } else {
+      const open = this.part(SHOW_START_MS + POP_MS, MOTION.revealMs, EASE.settle);
+      const wide = r * 1.9;
+      ctx.save();
+      ctx.globalAlpha *= this.part(SHOW_START_MS + POP_MS, MOTION.revealMs);
+      ctx.translate(x, y);
+      ctx.rotate(this.ms / 14000);
+      put(ctx, raysOf(parts, px, wide), -wide, -wide);
+      ctx.restore();
+      ctx.save();
+      const at = y + this.bob + FLOAT * (1 - open);
+      about(ctx, x, at, 0.6 + 0.4 * open);
+      this.putBall(ctx, gift, x, at, r);
+      ctx.restore();
+      drawSparks(ctx, x, y, r, (ms - POP_MS) / MOTION.flashMs);
+    }
+    ctx.globalAlpha *= this.part(SHOW_START_MS + WORDS_MS, MOTION.fadeMs);
+    const [word, sub] = giftKey(gift);
+    this.kitLabel(ctx, `NEW ${KIND_NAMES[gift.kind]}`, x, PRIZE.kindY, { size: TYPE.t1, color: COLORS.accent, align: "center" });
+    this.fitLabel(ctx, itemName(gift.kind, gift.id), x, PRIZE.nameY, this.box.prize.width, { size: TYPE.d1, role: "display", align: "center" });
+    glass(ctx, key);
+    this.highlight(ctx, key, pressed);
+    this.kitLabel(ctx, word, key.x + key.width / 2, key.y + key.height / 2 - (sub ? 8 : 0), { size: TYPE.t1, align: "center", owner: key });
+    if (sub) this.kitLabel(ctx, sub, key.x + key.width / 2, key.y + key.height / 2 + 12, { color: COLORS.mutedOn, align: "center", owner: key });
+    ctx.restore();
+  }
+
+  // The wrapped ball on its way: it gives way about its foot, where it touches the pad.
+  drawWrapped(ctx, ms) {
+    if (ms <= 0) return;
+    const { x, y, r } = PRIZE;
+    const { fall, flat, tilt, swell } = wrapMoment(ms);
+    const foot = y + FLOAT + r;
+    ctx.save();
+    ctx.translate(x, foot * (1 - fall));
+    ctx.rotate(tilt);
+    ctx.scale(swell * (1 + flat * 0.7), swell * (1 - flat));
+    put(ctx, wrappedBall(this.parts, this.px, r), -r, -r * 2);
+    ctx.restore();
+  }
+
+  // A place under the fighter: one more gift, the new cards, or how many more there are. It opens after the large place.
+  drawSlot(ctx, { gift, cards, more }, i) {
+    const c = this.byId.get(`slot:${i}`);
+    const { x: left, y: top, width } = c.touch;
+    const { r } = SLOT;
+    const [x, y] = [left + width / 2, top + SLOT.ballY];
+    const open = slotAt(this.at - this.slotsAtMs, i);
+    ctx.save();
+    ctx.globalAlpha *= this.fade;
+    if (open > 0) {
+      this.kitPress(ctx, c, () => {
+        ctx.save();
+        about(ctx, x, y, open);
+        if (cards) this.putMiddle(ctx, railPicture(this.parts, this.px, "book", ""), x, y);
+        else this.putBall(ctx, gift ?? { kind: "level" }, x, y, r);
+        if (more) this.kitLabel(ctx, `+${more}`, x, y, { size: TYPE.t1, role: "display", align: "center" });
+        ctx.restore();
+        ctx.globalAlpha *= clamp01(open);
+        const kind = gift ? KIND_NAMES[gift.kind] : "";
+        const fresh = cards ? "NEW" : gift ? `NEW ${kind}` : "";
+        this.kitLabel(ctx, this.measureLabel(ctx, fresh) > width ? kind : fresh, x, top + SLOT.kindY, { color: COLORS.accent, align: "center" });
+        const name = gift ? itemName(gift.kind, gift.id) : cards ? `${cards.length} ${cards.length === 1 ? "CARD" : "CARDS"}` : "MORE";
+        this.kitLabel(ctx, name, x, top + SLOT.nameY, { align: "center", fit: width });
+      });
+      drawSparks(ctx, x, y, r, (this.at - this.slotsAtMs - slotsMs(i + 1) + MOTION.popMs) / MOTION.slowMs);
+    } else if (gift) {
+      this.ballOf(gift, r); // made ahead
+      const come = slotAt(this.at - SHOW_START_MS, i);
+      if (come > 0) {
+        about(ctx, x, y + r, come);
+        this.putMiddle(ctx, wrappedBall(this.parts, this.px, r), x, y);
+      }
     }
     ctx.restore();
-    this.facesShown = Math.min(box.faces.length, this.facesShown + 1);
-
-    if (!this.guest) return null;
-    if (m.step === 0) return waiting;
-    // It steps out of the card and goes dark there, then lights up on the stage and plays its win. It never crosses
-    // the text column between them: the hero layer is drawn over this canvas.
-    const there = m.step >= 0.5;
-    const { x, feetY } = there ? { x: stage.guestX, feetY: FEET_Y } : cardRig(ctx, card, state, r); // a swap skips to the end
-    const light = there ? 2 * m.step - 1 : 1 - 2 * m.step;
-    return {
-      slot: "result-guest", heroId: lookOf(this.progress, this.guest), x, feetY, facing: 1, dim: m.alpha * light * (won ? 1 : LOSS_DIM),
-      rim: won ? COLORS.p1 : COLORS.dim, win: there && won && !this.seen,
-    };
   }
 
-  // Breakdown rows fade in one after another, then the rank line as the next step; at once with REDUCE FLASHING.
-  drawStars(ctx, r, s) {
-    const quiet = Boolean(getSettings().reduceFlashing);
-    const fade = (step) => (quiet || this.seen ? 1 : EASE.outQuad((this.ms - MOTION.fadeMs * step) / MOTION.baseMs));
-    glass(ctx, r, { stroke: COLORS.line, radius: RADII.panel });
-    const x = r.x + ROWS.inset;
-    this.kitLabel(ctx, "STARS", x, r.y + ROWS.head, { color: COLORS.muted, owner: r });
-    const coins = this.kept && s.coins ? s.coins.to - s.coins.from : 0;
-    if (coins) this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${coins}` }], r.x + r.width - ROWS.inset, r.y + ROWS.head, { align: "right", owner: r });
-    const grows = this.kept && s.grows > 0; // the toys on the planet can grow one more step (hero/dots/world.js)
-    const rows = [...starRows(s.breakdown, STAR_ROWS_MAX - (grows ? 1 : 0)), ...(grows ? [{ label: "TOYS CAN GROW", stars: s.grows, plain: true }] : [])];
-    const starX = r.x + r.width - ROWS.inset - STAR_R.small; // the star's right edge on the panel's text inset
-    rows.forEach((b, i) => {
-      ctx.save();
-      ctx.globalAlpha = fade(i);
-      const y = r.y + ROWS.first + i * ROWS.pitch;
-      this.kitLabel(ctx, b.label, x, y, { owner: r });
-      this.kitLabel(ctx, `+${b.stars}`, starX - STAR_R.small - SPACE.s1, y, { color: COLORS.accent, align: "right", owner: r });
-      if (!b.plain) star(ctx, starX, y, STAR_R.small);
-      ctx.restore();
+  // The card of the large place in its moment. It returns the guest for drawHeroes.
+  drawCardMoment(ctx) {
+    const { box, card, cardState: state, seen } = this;
+    const ms = this.at - SHOW_START_MS;
+    const look = { px: this.px, nowMs: this.t * 1000, reduceFlashing: this.reduceFlashing, dim: PICTURE_ALPHA };
+    const r = box.prize;
+    if (ms < 0) {
+      const next = this.warm.shift();
+      if (next) {
+        ctx.save();
+        ctx.globalAlpha = 0;
+        drawCard(ctx, card, state, r, { ...look, ...next });
+        ctx.restore();
+      }
+      // Before it shows, the guest stands out of the view: its rig is made then, not in the moment.
+      return this.guest && { x: OFF_STAGE_X, feetY: FEET_Y, dim: 0, win: false };
+    }
+    const m = cardMoment(ms);
+    const out = this.guest ? m.step : 0; // the creature is out of its picture from its first step on
+    const big = (k, opts) => {
+      ctx.globalAlpha = this.fade * k;
+      drawCard(ctx, card, state, r, { ...look, open: true, turn: m.turn, ...opts });
+    };
+    this.kitPress(ctx, this.byId.get("prize"), () => {
+      const [cx, cy] = [r.x + r.width / 2 + m.slide * (this.width / this.transform.scale - r.x), r.y + r.height / 2];
+      ctx.translate(cx - r.x - r.width / 2, 0);
+      about(ctx, r.x + r.width / 2, cy, 1 + 0.03 * m.lift);
+      if (m.light < 1) big(1, { lit: false });
+      if (m.light > 0) big(m.light, { live: out > 0 });
+      ctx.globalAlpha = this.fade * m.light;
+      if (out > 0) this.drawPower(ctx, r, cardRig(ctx, card, state, r)?.feetY ?? r.y + r.height, out);
+      else if (!seen) this.kitLabel(ctx, "NEW", r.x + r.width, r.y + 10, { color: COLORS.accent, align: "right" });
     });
-    if (this.kept && s.rankTo !== s.rankFrom) {
-      const up = s.rankTo > s.rankFrom;
-      ctx.save();
-      ctx.globalAlpha = fade(rows.length);
-      this.kitLabel(ctx, `BOT RANK ${up ? "UP" : "DOWN"}: ${BOT_RANKS[s.rankTo]}`, x, r.y + ROWS.first + STAR_ROWS_MAX * ROWS.pitch, {
-        color: up ? COLORS.p2 : COLORS.muted,
-        owner: r,
-      });
-      ctx.restore();
-    }
+    if (!this.guest) return null;
+    // It steps out of the card and goes dark there, then lights up on the stage and plays its win. It never crosses the
+    // text between them: the hero layer is drawn over this canvas.
+    if (m.step === 0) return { x: OFF_STAGE_X, feetY: FEET_Y, dim: 0, win: false };
+    const there = m.step >= 0.5;
+    const at = there ? { x: PAIR.guestX, feetY: FEET_Y } : cardRig(ctx, card, state, r);
+    return { ...at, dim: this.fade * (there ? 2 * m.step - 1 : 1 - 2 * m.step), win: there && this.won && !seen };
   }
 
-  // The road now: the count counts up (outQuart) and the bar steps (inOutCubic) over MOTION.slowMs, after the rows
-  // start, as on Home after a match; with REDUCE FLASHING the new value at once. fresh: the new items once it is full.
-  roadNow(s) {
-    const quiet = Boolean(getSettings().reduceFlashing) || this.seen;
-    const k = quiet ? 1 : clamp01((this.ms - MOTION.slowMs) / MOTION.slowMs);
-    const gain = this.kept ? s.starsTo - s.starsFrom : 0;
-    const stars = Math.round(s.starsFrom + gain * EASE.outQuart(k));
-    return {
-      quiet, stars, road: roadProgress(stars, this.progress), fraction: roadProgress(s.starsFrom + gain * EASE.inOutCubic(k), this.progress).fraction,
-      fresh: this.kept && k >= 1 ? s.unlocked : [],
+  // What the new hero leaves in its card: its light and its superpower. floor: where it stood; k: how much of it shows.
+  drawPower(ctx, r, floor, k) {
+    const { guest, parts, px } = this;
+    const [x, y, disc] = [r.x + r.width / 2, r.y + (floor - r.y) * 0.46, 36];
+    const color = POD_COLORS[guest];
+    ctx.save();
+    ctx.globalAlpha *= k;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.width, floor - r.y + 4);
+    ctx.clip(); // the words under the window stay as they are
+    cardPath(ctx, r, 5);
+    ctx.clip();
+    const wide = r.width * 0.8;
+    put(ctx, softLight(parts, px, wide, color, 0.95), x - wide, y - wide);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, y, disc, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = COLORS.impact;
+    ctx.stroke();
+    powerGlyph(ctx, guest, x, y, disc * 0.62, COLORS.impact);
+    this.kitLabel(ctx, "NEW POWER", x, y - disc - 18, { align: "center" });
+    this.fitLabel(ctx, POWERS[guest].name, x, y + disc + 24, r.width - 24, { size: TYPE.d2, role: "display", align: "center" });
+    ctx.restore();
+  }
+
+  drawKeys(ctx) {
+    const { box, byId, daily, won, ladder, guest, progress: p, summary: s } = this;
+    const draw = (id, text, sub = "") => {
+      const c = byId.get(id);
+      if (!c) return;
+      if (c.kind === "primary") this.primary(ctx, c, text, { sub });
+      else this.secondary(ctx, c, text, { sub });
     };
-  }
-
-  // The road beside a new card: the total, the bar, and the new item or the next one.
-  drawRoadLine(ctx, r, s) {
-    const { stars, road, fraction, fresh } = this.roadNow(s);
-    const y = r.y + r.height / 2;
-    const w = this.kitLine(ctx, [{ glyph: "star", r: STAR_R.small, color: COLORS.accent }, { text: String(stars) }], r.x, y);
-    this.progressBar(ctx, rect(r.x + w + SPACE.s3, y - 2, 64, 4), fraction);
-    // A new creature, or an item of a new road card, has its card: then the line names the next step.
-    const carded = new Set(this.cards.flatMap((c) => ROAD_ITEMS.get(c.id) ?? []));
-    const item = fresh.filter((u) => u.kind !== "hero" && !carded.has(`${u.kind}:${u.id}`)).at(-1);
-    const text = item ? `NEW ${KIND_NAMES[item.kind]}: ${itemName(item.kind, item.id)}`
-      : road.next ? `${road.next.stars - stars} TO GO: ${itemName(road.next.kind, road.next.id)}` : "ROAD DONE";
-    this.kitLabel(ctx, text, r.x + r.width, y, { color: item ? COLORS.accent : COLORS.muted, align: "right" });
-  }
-
-  drawRoad(ctx, r, s) {
-    const { quiet, stars, road, fraction, fresh } = this.roadNow(s);
-    glass(ctx, r, { stroke: COLORS.line, radius: RADII.panel });
-    const x = r.x + ROWS.inset;
-    this.kitLabel(ctx, "STAR ROAD", x, r.y + ROWS.head, { color: COLORS.muted, owner: r });
-    const count = [{ glyph: "star", r: STAR_R.count, color: COLORS.accent }, { text: String(stars), size: TYPE.t1, role: "display" }];
-    this.kitLine(ctx, count, r.x + r.width - ROWS.inset, r.y + ROWS.head, { align: "right", owner: r });
-    this.progressBar(ctx, rect(x, r.y + ROWS.bar, r.width - ROWS.inset * 2, ROWS.barH), fraction);
-
-    if (fresh.length) {
-      // The unlock reveal: the new item's card lights up (MOTION.revealMs; at once with REDUCE FLASHING).
-      const doneAtMs = MOTION.slowMs * 2;
-      const lit = quiet ? 1 : EASE.outQuad((this.ms - doneAtMs) / MOTION.revealMs);
-      const card = rect(r.x + UNLOCK.inset, r.y + UNLOCK.top, r.width - UNLOCK.inset * 2, UNLOCK.height);
-      // The accent stays on NEW <KIND>; an accent stroke means selection (direction 3), so the card takes lineStrong.
-      ctx.save();
-      ctx.globalAlpha = lit;
-      panel(ctx, card, { fill: COLORS.accentSoft, stroke: COLORS.lineStrong, radius: RADII.control, width: 2 });
-      // A map shows first (maps sit 3+ steps apart, so at most one per match); the rest are all worn on the creature screen.
-      const u = fresh.find((f) => f.kind === "map") ?? fresh[fresh.length - 1];
-      const cx = card.x + UNLOCK.pad;
-      this.kitLabel(ctx, `NEW ${KIND_NAMES[u.kind]}`, cx, card.y + UNLOCK.kind, { color: COLORS.accent, owner: card });
-      // Two or more steps in one match: the count of the rest sits on the right of the NEW line (they are all worn
-      // on the creature screen); the hint keeps saying where the item on the card is.
-      const more = "MORE";
-      if (fresh.length > 1) this.kitLabel(ctx, `+${fresh.length - 1} ${more}`, card.x + card.width - UNLOCK.pad, card.y + UNLOCK.kind, { color: COLORS.muted, align: "right", owner: card });
-      this.kitLabel(ctx, itemName(u.kind, u.id), cx, card.y + UNLOCK.name, { size: TYPE.d2, role: "display", owner: card });
-      this.kitLabel(ctx, u.kind === "map" ? "PLAY IT IN FREE DUEL" : u.kind === "hero" ? "PICK IT IN THE HALL" : "IT IS IN THE WORKSHOP", cx, card.y + UNLOCK.hint, { color: COLORS.muted, owner: card });
-      ctx.restore();
-    } else if (road.next) {
-      const left = road.next.stars - stars;
-      this.kitLabel(ctx, `NEXT: ${KIND_NAMES[road.next.kind]}`, x, r.y + ROWS.nextKind, { color: COLORS.muted, owner: r });
-      this.kitLabel(ctx, itemName(road.next.kind, road.next.id), x, r.y + ROWS.nextName, { size: TYPE.t1, role: "display", owner: r });
-      this.kitLabel(ctx, `${left} ${left === 1 ? "STAR" : "STARS"} TO GO`, x, r.y + ROWS.toGo, { color: COLORS.accent, owner: r });
-    } else {
-      this.kitLabel(ctx, "ROAD DONE", x, r.y + ROWS.done, { size: TYPE.t1, owner: r });
+    draw("share", "SHARE", won ? "SHOW A FRIEND" : "");
+    draw("play", "PLAY", `LEVEL ${nextLevel(p)}`);
+    if (this.result?.challenge) draw("rematch", "TRY AGAIN", "SAME CHALLENGE");
+    else if (ladder) draw("rematch", won ? "NEXT LEVEL" : "TRY AGAIN", levelLine(this.levelAfter()));
+    else {
+      // REMATCH plays the saved rank (rankTo) on the equipped map; NEXT: when that is not the robot just played (rank
+      // moved, replayed tutorial, a Daily after midnight), with the map's name when that differs too.
+      const next = (this.kept ? s?.rankTo : null) ?? p.botRank;
+      const nextMap = p.equipped.map;
+      const newMap = Boolean(this.result?.map) && this.result.map !== nextMap;
+      const moved = newMap || (s && this.kept && s.rankTo !== s.rankFrom) || (Number.isFinite(this.result?.botRank) && this.result.botRank !== next);
+      draw("rematch", "REMATCH", `${moved ? "NEXT: " : ""}${newMap ? `${itemName("map", nextMap)} · ` : ""}VS ${BOT_RANKS[next]}`);
     }
+    draw("challenge", "CHALLENGE", "A FRIEND");
+    draw("menu", ladder ? "MAP" : "HOME");
+    if (!box.as) return;
+    const shown = this.fade * this.part(this.slotsAtMs, MOTION.fadeMs); // when the new hero stands on the stage
+    if (shown <= 0) return;
+    ctx.save();
+    ctx.globalAlpha *= shown;
+    draw("as", "PLAY", `AS ${itemName("hero", guest)}`);
+    ctx.restore();
+  }
+
+  // The fighter and the guest, on the canvas of the rigs over this one. Without WebGL a disc in the colour of the
+  // fighter stands in, as on Home.
+  drawHeroes(ctx, game, guest) {
+    const { won, rig, playerLook: look } = this;
+    const { x } = this.guest ? PAIR : ALONE;
+    const dim = won ? 1 : LOSS_DIM;
+    const own = String(look).split("~")[0];
+    const both = { facing: 1, rim: COLORS.text, arm: null };
+    const drawn = this.renderHeroes(game, rig, [
+      { ...both, slot: "result-p1", heroId: look, x, feetY: FEET_Y, dim, win: won && !this.seen, glowUp: wearsGlowUp(this.progress, own) },
+      ...(guest ? [{ ...both, slot: "result-guest", heroId: lookOf(this.progress, this.guest), ...guest, dim: guest.dim * dim }] : []),
+    ]);
+    if (drawn) return;
+    ctx.save();
+    ctx.globalAlpha = dim;
+    ctx.beginPath();
+    ctx.arc(x, FEET_Y - rig * 0.4, rig * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = getHeroDef(look).colors?.body ?? COLORS.muted;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // The light of a hero's own colour behind it, as on Home.
+  drawAura(ctx, look, x, k) {
+    const r = this.rig * 0.95;
+    ctx.save();
+    ctx.globalAlpha *= k;
+    put(ctx, softLight(this.parts, this.px, r, TINTS[String(look).split("~")[0]], LOBBY.aura), x - r, FEET_Y - this.rig * 0.5 - r);
+    ctx.restore();
   }
 }
