@@ -916,7 +916,7 @@ export class RoadScene extends ScreenBase {
       this.primary(ctx, key, "PLAY", { sub: this.starts });
       return;
     }
-    // Its two rules, before the child finds them out in the match (recordMatch counts one, kitOf leaves the upgrades out).
+    // Its two rules, before the child finds them out in the match (recordMatch counts one, TowerScene leaves the upgrades out).
     this.drawRule(ctx, "oneTry", "ONE TRY A DAY", x, mid - 13, o);
     this.drawRule(ctx, "noUpgrades", "UPGRADES ARE OFF", x, mid + 13, o);
     this.primary(ctx, key, "PLAY DAILY", { sub: this.dailyGives() });

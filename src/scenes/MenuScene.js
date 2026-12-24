@@ -224,8 +224,8 @@ export class MenuScene extends ScreenBase {
       lines: [
         { text: `They ${p > b ? "won" : "lost"} ${p}\u2013${b} on ${c.level ? `level ${c.level}` : sentence(itemName("map", c.map))}.` },
         { text: c.level ? `${sentence(itemName("map", c.map))}, against ${names}.` : `Robot: ${sentence(BOT_RANKS[c.botRank])} ${names}${twist}.`, color: COLORS.muted },
-        // The map, the robots and the twist come from the link; the hero is the player's own, as it was before its upgrades.
-        { text: "You play the same match, with no upgrades.", color: COLORS.muted },
+        // The map, the robots, the twist and the upgrades come from the link; the hero is the player's own.
+        { text: c.upgrades ? "Same match, and you get the same upgrades." : "You play the same match, with no upgrades.", color: COLORS.muted },
         { text: `${sentence(goalLine(c))}.` },
       ],
       ...CHALLENGE,

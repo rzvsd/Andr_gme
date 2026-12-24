@@ -900,13 +900,14 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect(Math.min(...shown.map((x) => x.top))).toBeGreaterThan(-4); // it does not come from outside the screen
   });
 
-  it("opens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it", () => {
+  it("opens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it as it is", () => {
+    const challenge = { ...CHALLENGE, upgrades: { power: 2, charge: 0, hearts: 1, speed: 0 } };
     for (const [id, want] of [["challenge:later", []], ["challenge:play", ["versus", "fade"]]]) {
       cold();
       const { s, game, went, travels, point } = openScreen(new MenuScene(), { state: DONE });
       s.onExit();
       cold();
-      game.challenge = CHALLENGE;
+      game.challenge = challenge;
       s.onEnter(game, {});
       expect(game.challenge).toBeNull();
       const prepare = vi.spyOn(heroLayer, "prepare").mockResolvedValue();
@@ -921,6 +922,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
       frame(s);
       expect(prepare).toHaveBeenCalledTimes(1);
       expect(went.length ? [went[0][0], travels[0].kind] : []).toEqual(want);
+      if (went.length) expect(went[0][1]).toEqual({ challenge });
     }
   });
 });
@@ -1246,13 +1248,14 @@ describe("lobby words, keys and the day", () => {
     expect(tutorial?.level).toBeUndefined();
   });
 
-  it("says in the sheet of a challenge that it is the same match, without upgrades, and what beats it", () => {
+  it("says in the sheet of a challenge that it is the same match, with which upgrades, and what beats it", () => {
     const sheet = (challenge) => {
       const { s, game } = openScreen(new MenuScene(), { state: DONE });
       s.offerChallenge(Object.assign(game, { challenge }));
       return s.dlg.spec.lines.map((l) => l.text);
     };
     expect(sheet(CHALLENGE)).toEqual(["They won 3\u20131 on Tower.", "Robot: Scout Clunk.", "You play the same match, with no upgrades.", "Beat it: win 3\u20130."]);
+    expect(sheet({ ...CHALLENGE, upgrades: { power: 1, charge: 0, hearts: 0, speed: 0 } })[2]).toBe("Same match, and you get the same upgrades.");
     const level = sheet({ ...CHALLENGE, score: [1, 3], level: 30, botHeroes: ["zip", "nova"], botHero: "zip" });
     expect(level.slice(0, 2)).toEqual(["They lost 1\u20133 on level 30.", "Tower, against Zip and Nova."]);
     for (const line of [...sheet(CHALLENGE), ...level]) expect(line).not.toMatch(/\bbots?\b/i);

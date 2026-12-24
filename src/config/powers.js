@@ -18,7 +18,7 @@ const CHARGE_SECONDS = [16, 14, 12, 10];
 const HEARTS = [0, 1]; // more than FIGHTER.hp; automatic matches with 2 more hearts were won 98 times in 100: one is the most
 const SPEED = [1, 1.04, 1.08, 1.12];
 
-// The four upgrades. says: the word before its number (POWER has the one of the power); prices: coins for step 1, 2, 3.
+// The four upgrades, in the order a challenge link holds their steps (config/challenge.js). says: the word before its number (POWER has the one of the power); prices: coins for step 1, 2, 3.
 export const UPGRADES = Object.freeze([
   { id: "power", name: "POWER", prices: [60, 140, 280] },
   { id: "charge", name: "CHARGE", says: "READY IN", prices: [60, 140, 280] },
@@ -62,11 +62,11 @@ export function gainText(hero, id, step) {
   return `+${Math.round((SPEED[step] - 1) * 100)}%`;
 }
 
-const NO_STEPS = Object.freeze(Object.fromEntries(UPGRADES.map((u) => [u.id, 0])));
+export const NO_STEPS = Object.freeze(Object.fromEntries(UPGRADES.map((u) => [u.id, 0])));
 
-// What the hero brings into a match. plain: without upgrades (the Daily and challenges).
-export function kitOf(progress, hero, { plain = false } = {}) {
-  const steps = plain ? NO_STEPS : stepsOf(progress, hero);
+// What the hero brings into a match. steps: its upgrades there, when they are not the bought ones (the Daily has none, a
+// friend's challenge those of its link).
+export function kitOf(progress, hero, { steps = stepsOf(progress, hero) } = {}) {
   return {
     hero, value: POWERS[hero].gain.steps[steps.power], chargeSeconds: CHARGE_SECONDS[steps.charge], hearts: HEARTS[steps.hearts], speed: SPEED[steps.speed],
   };

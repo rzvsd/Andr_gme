@@ -3,9 +3,12 @@
 // the link itself: no server, no account, no name. The part after "#" is never sent to a web server.
 // Two forms: version 1 is a free duel or a Daily, version 2 a level of the ladder (config/levels.js makes the whole
 // level from its number, so the number is enough). Links of version 1 are out there: never change how they are read.
+// Both may end with the upgrades of the hero that made the score, one digit each: the friend's hero gets the same ones
+// for this match. A link without them is a match without upgrades.
 // Design: harness/design/challenge-friend.md.
 
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
+import { UPGRADES, stepsMax } from "./powers.js";
 import { EASE_MAX, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank } from "./levels.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
@@ -21,11 +24,24 @@ const HASH_KEY = "c";
 
 // A challenge: { map, botHero, botRank, twist (a DAILY_TWISTS id or null), score: [player, bot], rounds: [bool] }.
 // On a level it also has { level: its number, ease: how much weaker its rivals were, botHeroes: [creature ids] }.
+// With upgrades it also has { upgrades: their steps, as stepsOf() in powers.js }.
 export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
   const score = `${c.score[0]}${c.score[1]}`;
-  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, c.ease, c.botHeroes.join("-"), score, rounds].join(".");
-  return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds].join(".");
+  const upgrades = c.upgrades ? [UPGRADES.map((u) => c.upgrades[u.id]).join("")] : [];
+  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, c.ease, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
+  return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds, ...upgrades].join(".");
+}
+
+// The upgrades of a match as a challenge holds them: { upgrades }, or nothing when the hero had none.
+export const withUpgrades = (steps) => (steps && UPGRADES.some((u) => steps[u.id] > 0) ? { upgrades: steps } : {});
+
+// The digits at the end of a link: as withUpgrades, or null when they are not steps that can be bought.
+function decodeUpgrades(text) {
+  if (text === undefined) return {};
+  if (text.length !== UPGRADES.length || !/^\d+$/.test(text)) return null;
+  const steps = Object.fromEntries(UPGRADES.map((u, i) => [u.id, Number(text[i])]));
+  return UPGRADES.every((u) => steps[u.id] <= stepsMax(u.id)) ? withUpgrades(Object.freeze(steps)) : null;
 }
 
 // The hero of an id in a link, also of an old one; null when there is none.
@@ -35,33 +51,33 @@ const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
 // read by chat apps, so nothing in it is trusted.
 export function decodeChallenge(code) {
   const parts = String(code ?? "").trim().split(".");
-  if (parts.length !== 7) return null;
+  if (parts.length !== 7 && parts.length !== 8) return null;
   if (parts[0] === String(LEVEL_CHALLENGE_VERSION)) return decodeLevel(parts);
   if (parts[0] !== String(CHALLENGE_VERSION)) return null;
-  const [, map, heroText, rankText, twistText, scoreText, roundsText] = parts;
+  const [, map, heroText, rankText, twistText, scoreText, roundsText, upgradesText] = parts;
   const botHero = heroIn(heroText);
   if (!MAP_IDS.includes(map) || !botHero) return null;
   if (!/^\d$/.test(rankText) || Number(rankText) >= BOT_RANKS.length) return null;
   const twist = twistText === "x" ? null : twistText;
   if (twist !== null && !Object.hasOwn(DAILY_TWISTS, twist)) return null;
-  const played = decodeResult(scoreText, roundsText);
+  const played = decodeResult(scoreText, roundsText, upgradesText);
   return played && Object.freeze({ map, botHero, botRank: Number(rankText), twist, ...played });
 }
 
 // Another LEVEL_RULES would make another duel from the same number, so such a link is not read.
-function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText]) {
+function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText, upgradesText]) {
   if (rules !== String(LEVEL_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
   if (!/^\d$/.test(easeText) || Number(easeText) > EASE_MAX) return null;
   const level = easedLevel(Number(levelText), Number(easeText));
   const botHeroes = heroesText.split("-").map(heroIn);
   if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
-  const played = decodeResult(scoreText, roundsText);
+  const played = decodeResult(scoreText, roundsText, upgradesText);
   return played && Object.freeze({
     level: level.n, ease: level.ease, botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
   });
 }
 
-function decodeResult(scoreText, roundsText) {
+function decodeResult(scoreText, roundsText, upgradesText) {
   if (!/^\d\d$/.test(scoreText) || !/^[01]{3,5}$/.test(roundsText)) return null;
   const score = [Number(scoreText[0]), Number(scoreText[1])];
   const rounds = [...roundsText].map((r) => r === "1");
@@ -69,7 +85,8 @@ function decodeResult(scoreText, roundsText) {
   // First to 3: one side has 3, the other less, the rounds add up, and the last round is the winner's.
   if (Math.max(...score) !== KILLS_TO_WIN || Math.min(...score) >= KILLS_TO_WIN) return null;
   if (won !== score[0] || rounds.length - won !== score[1] || rounds.at(-1) !== score[0] > score[1]) return null;
-  return { score, rounds };
+  const upgrades = decodeUpgrades(upgradesText);
+  return upgrades && { score, rounds, ...upgrades };
 }
 
 // The challenge in a page address ("#c=..."), or null.

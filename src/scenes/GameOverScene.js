@@ -10,7 +10,7 @@ import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
 import * as haptics from "../platform/haptics.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
-import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withDailyLink } from "../config/challenge.js";
+import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withDailyLink, withUpgrades } from "../config/challenge.js";
 import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { flames } from "../ui/levelGlyphs.js";
@@ -405,7 +405,7 @@ export class GameOverScene extends ScreenBase {
     const score = [Number(payload.stats?.p1Kills) || 0, Number(payload.stats?.p2Kills) || 0];
     const rounds = Array.isArray(payload.rounds) ? payload.rounds.map(Boolean) : [];
     if (!payload.map || !payload.botKey || !Number.isFinite(payload.botRank) || rounds.length !== score[0] + score[1] || Math.max(...score) !== 3) return null;
-    const duel = { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds };
+    const duel = { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds, ...withUpgrades(payload.upgrades) };
     return payload.level ? { ...duel, level: payload.level.n, ease: payload.level.ease, botHeroes: payload.botKeys } : duel;
   }
 

@@ -8,7 +8,7 @@ import {
 import { BOT_RANKS, GOALS, ROAD, createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress, worldOf } from "../src/config/progress.js";
 import { KINDS, levelFor, playPayload } from "../src/config/levels.js";
 import { leaves, newLeaves } from "../src/config/marks.js";
-import { POWERS } from "../src/config/powers.js";
+import { NO_STEPS, POWERS } from "../src/config/powers.js";
 import { DESIGNS, EMPTY_WORLD } from "../src/hero/dots/world.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, ROAD_LOOK, SPACE, TINTS, TYPE } from "../src/theme/tokens.js";
@@ -813,10 +813,27 @@ describe("the keys and the words", () => {
     beaten.tap("rematch");
     expect(beaten.went).toEqual([["versus", { challenge: from([3, 2]) }]]);
     vi.restoreAllMocks();
+    const upgraded = { ...from([3, 2]), upgrades: { power: 1, charge: 2, hearts: 1, speed: 0 } }; // again with the same upgrades
+    const same = openResult({ payload: { ...DUEL, challenge: upgraded }, summary: { cards: [] } });
+    same.run(TO_END);
+    same.tap("rematch");
+    expect(same.went).toEqual([["versus", { challenge: upgraded }]]);
+    vi.restoreAllMocks();
     const not = openResult({ payload: { ...DUEL, challenge: from([3, 0]) }, summary: { cards: [] } });
     not.run(TO_END);
     expect(not.texts()).toEqual(expect.arrayContaining(["TRY AGAIN", "SAME CHALLENGE", "CHALLENGE", "A FRIEND"]));
     expect([not.s.controls[0].id, not.s.hapticOf(not.s.controls[0])]).toEqual(["rematch", "medium"]);
+  });
+
+  it("a challenge takes along the upgrades of the match, and nothing when the hero had none", () => {
+    const upgrades = { power: 1, charge: 2, hearts: 1, speed: 0 };
+    for (const level of [undefined, { n: 3, ease: 0 }]) {
+      for (const [had, want] of [[upgrades, upgrades], [NO_STEPS, undefined]]) {
+        const { s } = openResult({ payload: { ...DUEL, upgrades: had, ...(level && { level, botKeys: ["hoop"] }) }, summary: { cards: [] } });
+        expect([s.challengeOut.level, s.challengeOut.upgrades]).toEqual([level?.n, want]);
+        vi.restoreAllMocks();
+      }
+    }
   });
 
   it("MAKE A TOY BIGGER leads to the toys of the hero", () => {

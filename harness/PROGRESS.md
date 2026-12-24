@@ -36,7 +36,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
 - **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
-- **Phase:** M-3 screens (T-361..T-366 done: the whole-menu panel passed in round 5)
+- **Phase:** M-3 screens (T-361..T-366 done: the whole-menu panel passed in round 5; PR 16 review: `harness/evidence/T-366/fixes-pr-16.md`)
 - **Swarm state:** paused, waits for the owner (2026-12-24, in the cloud; the owner typed `/harness:swarm` again for parallel helpers)
 - **Integration branch:** `claude/project-thread-ocazwk` (the only branch this run pushes; it began at cedcbb8 of `claude/project-thread-68to8e`, on top of `main_2`)
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)

@@ -2481,7 +2481,7 @@ describe("night lights in the match", () => {
 
   // The wiring: save -> TowerScene.onEnter -> createTowerWorld -> the player's rig. A fresh module graph with the world
   // module wrapped, so the scene's own import records the options and draws with the stub renderer.
-  it("the match scene reads the saved switch once and the player's hero wears it from the first frame", async () => {
+  it("the match scene reads the saved switch once and the player's hero wears it from the first frame, with the upgrades of this match", async () => {
     const asked = [];
     vi.resetModules();
     vi.doMock("../src/tower/towerWorld.js", async (real) => {
@@ -2506,6 +2506,32 @@ describe("night lights in the match", () => {
       };
       expect(enter(["clunk"])).toEqual(["clunk", true, false, true]); // switch ON
       expect(enter([])).toEqual(["clunk", false, false, false]); // switch OFF
+
+      // The upgrades: the bought ones on a level and in a duel, none in the Daily, those of the link in a challenge. The
+      // result says which it was, so a challenge sent from there is the same match.
+      const bought = { power: 3, charge: 3, hearts: 1, speed: 3 };
+      const sent = { power: 1, charge: 0, hearts: 0, speed: 2 };
+      const none = { power: 0, charge: 0, hearts: 0, speed: 0 };
+      const duel = { map: "tower", botHero: "zip", botRank: 1, twist: null, score: [3, 1], rounds: [true, false, true, true] };
+      const playWith = (payload) => {
+        const base = P.createProgress();
+        P.saveProgress({ ...base, tutorialDone: true, upgrades: { dot: bought } });
+        const scene = new Scene();
+        const went = [];
+        const game = { viewWidth: 891, viewHeight: 411, dpr: 1, sceneData: {}, switchScene: (name, result) => went.push([name, result.upgrades]) };
+        scene.onEnter(game, { payload });
+        const { maxHp, speed } = scene.world.p1;
+        const { value, chargeSeconds } = asked.at(-1).kit;
+        scene.world.p1.score = 3;
+        scene.finish(game);
+        scene.onExit();
+        return [maxHp, speed, value, chargeSeconds, ...went];
+      };
+      expect(playWith({ map: "tower" })).toEqual([6, 1.12, 3.2, 10, ["game_over", bought]]);
+      expect(playWith({ level: 1 })).toEqual([6, 1.12, 3.2, 10, ["game_over", bought]]);
+      expect(playWith({ daily: true })).toEqual([5, 1, 2, 16, ["game_over", none]]);
+      expect(playWith({ challenge: duel })).toEqual([5, 1, 2, 16, ["game_over", none]]);
+      expect(playWith({ challenge: { ...duel, upgrades: sent } })).toEqual([5, 1.08, 2.4, 16, ["game_over", sent]]);
     } finally {
       vi.doUnmock("../src/tower/towerWorld.js");
       vi.resetModules();

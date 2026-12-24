@@ -10,7 +10,7 @@ import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
-import { POWERS, kitOf } from "../config/powers.js";
+import { NO_STEPS, POWERS, kitOf, stepsOf } from "../config/powers.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
@@ -155,8 +155,10 @@ export class TowerScene {
 
     const menuDefs = [this.playerLook, ...this.botKeys.map((id, i) => heroLookId(id, this.rivalWorld(id, i)))].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
-    // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: no upgrades.
-    this.kit = kitOf(progress, defs[0].id, { plain: Boolean(setup) });
+    // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: the Daily
+    // without upgrades, a challenge with those of the hero that made its score.
+    this.upgrades = setup ? setup.upgrades ?? NO_STEPS : stepsOf(progress, defs[0].id);
+    this.kit = kitOf(progress, defs[0].id, { steps: this.upgrades });
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
@@ -413,8 +415,8 @@ export class TowerScene {
       mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
       progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
       playerLook: this.playerLook, botKey: this.botKey,
-      // What a challenge link needs (GameOverScene): the twist, the rounds, and the challenge played, if any.
-      twist: this.twistId, rounds: [...this.stats.rounds], challenge: this.challenge,
+      // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.
+      twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       level: this.level && { n: this.level.n, ease: this.level.ease }, botKeys: this.botKeys,
     };

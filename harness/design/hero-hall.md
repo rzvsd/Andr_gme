@@ -16,7 +16,9 @@ black shapes with a number. Heroes did not differ in play. Toys and colours exis
 3. **Coins** come from play only: the first win of a level, its flames, champions, duels, the Daily. They are never sold.
    Stars stay a running total for the Star Road. An old save gets the coins of the levels it has beaten.
 4. **Upgrades per hero:** POWER, CHARGE, HEARTS, SPEED. Never shots or reload (the owner's 3 shots, 3 s rule). They count in
-   levels and free duels. HEARTS gives one heart at most: with two, a full hero won 94 to 100 % against LEGEND. The Daily and friend challenges use the plain hero, so everybody plays the same match.
+   levels and free duels. HEARTS gives one heart at most: with two, a full hero won 94 to 100 % against LEGEND. The Daily uses the plain hero, so everybody plays the same match.
+   A friend's challenge carries the upgrades of the match that made its score: the friend's hero gets the same ones for
+   it (until PR 16 the friend played without any, against a score made with them).
 5. **Robots use no powers** in this version. Level rules do not change (`LEVEL_RULES` stays 2), so level links stay valid.
 6. **Four places, each with its own light, colours and way to move:**
 

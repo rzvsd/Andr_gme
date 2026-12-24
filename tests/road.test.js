@@ -3,7 +3,7 @@ import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops,
 import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, paintEvening, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
 import { BOT_RANKS, COINS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
 import { LEVEL_GIFTS } from "../src/config/gifts.js";
-import { kitOf } from "../src/config/powers.js";
+import { NO_STEPS, kitOf } from "../src/config/powers.js";
 import { EventBus } from "../src/core/EventBus.js";
 import { menusEnd, placeCache } from "../src/ui/placeCache.js";
 import { nextThing } from "../src/config/nextThing.js";
@@ -661,7 +661,7 @@ describe("TODAY", () => {
     const once = recordMatch({ ...createProgress(), ...SAVES.mid }, duel, day);
     expect([once.summary.dailyCounted, recordMatch(once.state, duel, day).summary.dailyCounted]).toEqual([true, false]);
     const full = { ...createProgress(), upgrades: { dot: { power: 3, charge: 3, hearts: 1, speed: 3 } } };
-    expect(kitOf(full, "dot", { plain: true })).toEqual(kitOf(createProgress(), "dot")); // the superpower is there, as it is at the start
+    expect(kitOf(full, "dot", { steps: NO_STEPS })).toEqual(kitOf(createProgress(), "dot")); // the superpower is there, as it is at the start
     expect(kitOf(full, "dot")).not.toEqual(kitOf(createProgress(), "dot"));
   });
 

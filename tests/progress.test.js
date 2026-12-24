@@ -16,14 +16,14 @@ import { WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/Works
 import { FRAME } from "../src/ui/frame.js";
 import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
-import { POWERS, UPGRADES, gainText, kitOf, stepsOf } from "../src/config/powers.js";
+import { NO_STEPS, POWERS, UPGRADES, gainText, kitOf, stepsOf } from "../src/config/powers.js";
 import { DESIGN_BOX, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../src/theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "../src/config/versusMatchMode.js";
 import {
-  challengeFromHash, challengeLink, challengePage, challengeText, dailyChallenge, decodeChallenge, encodeChallenge, goalLine, verdict, withDailyLink,
+  challengeFromHash, challengeLink, challengePage, challengeText, dailyChallenge, decodeChallenge, encodeChallenge, goalLine, verdict, withDailyLink, withUpgrades,
 } from "../src/config/challenge.js";
 import { CHAPTER, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelForPlayer, levelNews, levelSetup, nextMatch, playPayload, playStarts, rivalCreatures } from "../src/config/levels.js";
 import { FIGHTER, WEAPONS, markedWeapons } from "../src/tower/towerData.js";
@@ -805,10 +805,10 @@ describe("coins and upgrades", () => {
     expect(s.upgrades).toEqual({ dot: { power: 3, charge: 0, hearts: 0, speed: 0 } });
   });
 
-  it("brings the bought steps into a match, but not into a plain one", () => {
+  it("brings the bought steps into a match, or the ones it is given", () => {
     const s = { ...createProgress(), upgrades: { dot: { power: 3, charge: 3, hearts: 1, speed: 3 } } };
     const kit = kitOf(s, "dot");
-    const plain = kitOf(s, "dot", { plain: true });
+    const plain = kitOf(s, "dot", { steps: NO_STEPS });
     expect(plain).toEqual(kitOf(createProgress(), "dot"));
     expect([kit.value > plain.value, kit.chargeSeconds < plain.chargeSeconds, kit.hearts - plain.hearts, kit.speed > plain.speed]).toEqual([true, true, 1, true]);
     for (const c of ROSTER) {
@@ -1572,6 +1572,22 @@ describe("challenge a friend", () => {
       "", "2.spire.zip.3.flares.31.1011", "1.moon.zip.3.x.31.1011", "1.spire.nobody.3.x.31.1011", "1.spire.zip.9.x.31.1011",
       "1.spire.zip.3.party.31.1011", "1.spire.zip.3.x.21.101", "1.spire.zip.3.x.13.1011", "1.spire.zip.3.x.31.1110", "1.spire.zip.3.x.33.111000",
     ]) expect(decodeChallenge(bad), bad).toBe(null);
+  });
+
+  // The friend plays with the upgrades that made the score, so both have the same match.
+  it("carries the upgrades of the hero at the end of a link, only when it has some", () => {
+    const upgrades = { power: 2, charge: 0, hearts: 1, speed: 3 };
+    const level = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "dot"), score: [3, 1], rounds: [true, false, true, true] };
+    for (const c of [duel, level]) {
+      const code = encodeChallenge(c);
+      expect(encodeChallenge({ ...c, ...withUpgrades(NO_STEPS) })).toBe(code);
+      expect(decodeChallenge(code)).not.toHaveProperty("upgrades");
+      const upgraded = encodeChallenge({ ...c, ...withUpgrades(upgrades) });
+      expect(upgraded).toBe(`${code}.2013`);
+      expect(decodeChallenge(upgraded)).toEqual({ ...decodeChallenge(code), upgrades });
+      expect(decodeChallenge(`${code}.0000`)).toEqual(decodeChallenge(code));
+      for (const bad of ["", "201", "20131", "4000", "0400", "0020", "0004", "2x13", "2 13", "-100", "2013.1"]) expect(decodeChallenge(`${code}.${bad}`), bad).toBe(null);
+    }
   });
 
   it("says what beats it and judges the result by the margin", () => {

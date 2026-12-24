@@ -1,6 +1,6 @@
 # Blind Duel: privacy policy
 
-Last updated: 2026-12-22
+Last updated: 2026-12-25
 
 Blind Duel is a game you play on your phone or in your browser against a computer opponent.
 
@@ -14,9 +14,11 @@ Blind Duel is a game you play on your phone or in your browser against a compute
   text such as `BLIND DUEL · Daily #9 / WON 3-2 · SPIRE · FLARE NIGHT / 🟥🟦🟥🟥`. Nothing is sent unless you pick
   an app and send it yourself. The text holds no name, no account and no location.
 - **Challenge links.** After a match, CHALLENGE (and the Daily SHARE) can add a link such as
-  `.../play/#c=1.spire.fizz.3.flares.31.1011`. The link holds only the duel (map, bot, twist) and its score. A
+  `.../play/#c=1.spire.fizz.3.flares.31.1011`. The link holds the duel (map, bot, twist) and its score. A
   link to a level holds the level number, how much weaker its rivals were after your losses on it, the rivals and the
-  score. The part after `#` stays in the browser of the friend who opens it: no server receives it or stores it.
+  score. When your hero had upgrades in that match, the link also says which, so your friend gets the same ones. It
+  holds nothing else. The part after `#` stays in the browser of the friend who opens it: no server receives it or
+  stores it.
 - **No purchases.** Everything in the game is earned by playing.
 - **Children.** The game collects no personal information from anyone, including children.
 
