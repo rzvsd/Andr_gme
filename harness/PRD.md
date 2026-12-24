@@ -340,6 +340,9 @@ first page shows, how it behaves. Is too simplistic", "First screen and also the
 Is not so simple as ours". 2026-12-24: "yea is fine continue", then `/harness:swarm` with no goal.
 **Goal:** a player opens the game into a living lobby, always knows where they are and what comes next, and moves between
 places without a cut or a stop. Brief: `harness/design/lobby.md`. **Quality bar:** the Home of commit a79dcde.
+What the owner wants, from their messages: not simple or plain, not overloaded; kids like it and understand it; the soft,
+squishy movement stays; players come back, share, change and improve their hero; the hero hall "like Iron man suite"; 3 shots
+then a 3 second pause, 5 full hits to go down; no real money, prizes, paid random items or accounts; full depth in reviews.
 
 | Decision (2026-12-24) | Why |
 |---|---|

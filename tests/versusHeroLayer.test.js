@@ -244,14 +244,12 @@ describe("hero layer", () => {
       const { layer, canvas, seen, frame } = stubLayer();
       frame([at("a", "clunk")]);
       const live = layer.actors.get("a").rig.root;
-      for (const [pose, w, h] of [["idle", 264, 352], ["win", 264, 352], ["unlit", 264, 352], ["win", 600, 900]]) {
+      for (const [pose, w, h] of [["idle", 264, 352], ["win", 264, 352], ["win", 600, 900]]) {
         seen.length = 0;
         expect(layer.snapshot(getHeroDef(heroLookId("hoop", fullWorld)), pose, w, h)).toEqual({ width: w, height: h });
         expect(seen).toHaveLength(2);
         expect(seen[0].rigs.map((r) => r.name)).toEqual(["hoop"]);
         expect(seen[0].preset).toBe("menu");
-        const shape = seen[0].rigs[0].getObjectByName("hoop-paint").material.uniforms.uFlash.value.y;
-        expect(shape).toBe(pose === "unlit" ? 1 : 0); // a hero that is not earned is a dark shape
         expect([seen[1].rigs, seen[1].camera, seen[1].preset]).toEqual([[live], layer.camera, "match"]);
         expect(seen[1].viewport).toEqual([0, 0, 800, 400]);
         expect([canvas.width, canvas.height]).toEqual([1600, 800]);
@@ -260,7 +258,7 @@ describe("hero layer", () => {
       expect(layer.snapshot(getHeroDef("hoop"), "win", 264, 352)).toBeNull();
       layer.renderer.lost = false;
       expect(copies[0]).toEqual([0, 800 - 704, 528, 704, 0, 0, 264, 352]); // drawn at twice its size, for smooth edges
-      expect(copies[3]).toEqual([0, 0, 600, 900, 0, 0, 600, 900]); // the canvas grew for this one
+      expect(copies[2]).toEqual([0, 0, 600, 900, 0, 0, 600, 900]); // the canvas grew for this one
       const last = layer.leaving.at(-1);
       expect(last.state.disposed).toBe(false); // the last still keeps the shaders until the next draw
       frame([at("a", "clunk")]);

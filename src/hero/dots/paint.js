@@ -95,7 +95,7 @@ void main(){
 export const fragmentShader = (def) => `${head(1)}
 in vec3 vQ,vN,vNr;in float vAo;flat in int vId;out vec4 o;
 uniform vec3 uPal[4];uniform vec3 uHullCol;uniform float uHull,uLit,uDim,uNight;uniform int uDesign;uniform vec4 uFace,uMood; // eyes, lid, open, smile | look x, y, wide, light
-uniform vec2 uFlash; // white, flat dark shape
+uniform float uFlash; // to white
 uniform vec3 uKeyCol,uSky,uGround,uRim;
 float seg(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t)/mix(ra,rb,t);}
 float aa(float d){return clamp(.5-d/max(fwidth(d),1e-5),0.,1.);}
@@ -167,8 +167,7 @@ void main(){
   c+=col*glow+col*uMood.w*.25;
   c*=mix(mix(.2,.75,max(eyeOn,min(glow*1.6,1.))),1.,uLit);     // the own fighter in the dark: the eyes and the lamps stay
   c+=vec3(1.,.78,.36)*night*(1.25-.55*wrap);
-  c=mix(c,vec3(1.),uFlash.x);
+  c=mix(c,vec3(1.),uFlash);
   c=c/(1.+max(max(c.r,max(c.g,c.b))-1.,0.)*.55);
-  c=mix(c,vec3(.018,.02,.035)+.03*fr,uFlash.y);
   o=vec4(pow(clamp(c*uDim,0.,1.),vec3(1./2.2)),1.);
 }`.replace("float seg(", "float eyeOn=0.;\nfloat seg(");

@@ -861,7 +861,7 @@ export class RoadScene extends ScreenBase {
     const shut = p.matches === 0;
     const wide = 690;
     const middle = box.rival.x - r.x;
-    put(ctx, dailyWindow(parts, px, r.width, r.height, d.map, () => mapPicture(d.map, wide, r.height, px, { hands: false }), wide, middle - wide / 2, shut), r.x, r.y);
+    put(ctx, dailyWindow(parts, px, r.width, r.height, d.map, () => mapPicture(d.map, wide, r.height, px, { dial: false }), wide, middle - wide / 2, shut), r.x, r.y);
     this.drawRival(ctx, now);
     const o = { owner: r, kind: "daily" };
     const x = r.x + 20;

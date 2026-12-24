@@ -32,7 +32,7 @@ LOBBY (the roof; Android Back leaves the app)
     MAP ..... tabs ISLANDS (level map) · FREE DUEL (maps, robot ranks, secrets)
     HEROES .. HALL, then HERO PAGE (tabs UPGRADES · TOYS · COLOURS · DESIGNS; night lights; record line). It takes
               { hero, tab }: a look at a hero there changes nothing; buying, dressing or PLAY puts it in use. A hero with
-              every upgrade says so and leads on to the next hero that can be upgraded
+              every upgrade says so and leads on, for a look, to the next hero that can be upgraded: the hero in use stays
     ROAD .... tabs STAR ROAD (14 gifts on a road, a gift opens a ticket) · TODAY (Daily Duel, three goals)
     BOOK .... tabs HEROES · TROPHIES · RECORDS
 MATCH, RESULT (the page of the rewards, section 8), then LOBBY, or MAP after a level
@@ -51,8 +51,8 @@ of the caller and goes straight there.
 | Part | Rect x,y,w,h | Holds |
 |---|---|---|
 | Way back | 48,20,112,56 | BACK with its target. On the lobby: the wordmark, 16 px, no control |
-| Tabs or title | from x 172, each tab 96 to 120 wide, gap 10, four at most | the lit tab is the title; a page without tabs shows its title, 24 px. Up to three tabs end before the stars. Four tabs (the hero page only) run to x 682 and the stars leave the bar there; the coins stay |
-| Stars | 520,20,164,56 | star and count; on the lobby also the next gift in a ring and the road bar; opens ROAD |
+| Tabs or title | from x 172, each tab as wide as its word needs, 96 to 120 on average, gap 10, four at most | always 16 px in the display font; the lit tab is the title; a page without tabs shows its title, 24 px. Up to three tabs end before the stars. Four tabs (the hero page only) run to x 682 and the stars leave the bar there; the coins stay |
+| Stars | 520,20,164,56 | star and count, beside the coins on every page; on the lobby, while the road runs, at the left with the bar and the next gift in its ring; opens ROAD |
 | Coins | 694,20,80,56 | coin and count; opens the hero page on UPGRADES |
 | Tool | 784,20,56,56 | the gear on the lobby; HOME at depth 2; else the page's one tool or empty |
 The primary key of a page ends at 840,384.
@@ -66,8 +66,9 @@ The primary key of a page ends at 840,384.
 - `src/config/nextThing.js`: `nextThing(progress, today)`, first hit: new hero · new gift · an upgrade the coins can
   pay (after every second match; for the hero in use, or for another one when it is full) · a goal one step from done ·
   new card · else the nearest prize, counted in wins: a gift of the road, the next hero or design, the next champion, the
-  night lights. There is always one. It never says what the TODAY card or PLAY says. It returns what to show and where a
-  tap leads.
+  night lights. There is always one. After every third match it leaves out all that is new, so no line stands for days when
+  a child does not follow it; the dots stay. It never says what the TODAY card or PLAY says. It returns what to show and
+  where a tap leads: a map to its place on FREE DUEL, chosen. Result shows the same nearest prize (`nearestPrize`).
 - By itself: at launch the brand moment, the arrival, then at most one sheet (a friend's challenge from a link).
   After a match: Result, then on the lobby the reward show, 1.6 s at most. The lobby pays whatever no page has paid yet,
   also after a detour over the book. No other popup.
@@ -120,7 +121,7 @@ task as its render), the scene switches, the new scene draws live underneath fro
 over it. Nothing live is ever drawn through a scale. Input belongs to the new scene from the switch; a fast BACK
 starts the next travel from the picture on screen. Kids tap twice and three times. Only the first tap is meant for the
 control: until 350 ms went by without one, a touch within one touch size (56) of it and on the area of that control (8 px
-larger on every side) presses nothing. It may still begin a swipe. The time counts from when the finger came down. This holds for a control that opens a place, opens or closes a card or a dialog, or leaves a match. It never holds
+larger on every side) presses nothing. It may still begin a swipe. The time counts from when the finger came down. This holds for a control that opens a place, opens or closes a card or a dialog, buys an upgrade, or leaves a match. It never holds
 on BACK, in a match, or after a key and Android Back.
 | Kind | When | What the player sees | ms |
 |---|---|---|---|
@@ -141,9 +142,9 @@ first frame is cheap.
 
 ## 6. Tokens (in `src/theme/tokens.js`; the old names keep their values, the match reads them)
 `MOTION`: tapInMs 70, tapScale 0.95, tapWide 1.02, tapOutMs 260, keySinkPx 4, travelMs 300, travelBackMs 250,
-slideMs 220, slidePx 24, carryMs 300, hopPx 14, irisMs 240, heroInMs 140, sheetInMs 220, sheetOutMs 120,
+slideMs 220, slidePx 24, hopPx 14, irisMs 240, heroInMs 140, sheetInMs 220, sheetOutMs 120,
 staggerMs 40, popMs 220, dropMs 240, dropPx 40, brandMs 1000, lightsMs 300, flyMs 480, flyGapMs 60, bumpMs 180,
-bumpScale 1.18, showMs 1600, shineEveryMs 6500, idleTurnMs 4000, idleQuietMs 60000, seenMs 400.
+bumpScale 1.18, showMs 1600, shineEveryMs 6500, glowTurnMs 4000, idleTurnMs 4000, idleQuietMs 60000, seenMs 400.
 `EASE`: outQuint, inCubic, decel = bezier(0.05, 0.7, 0.1, 1), accel = bezier(0.3, 0, 0.8, 0.15),
 back(c)(t) = 1 + (c + 1)(t - 1)^3 + c(t - 1)^2, settle = back(1.70158) (10 % past, for arrivals),
 spring = back(4.3) (a press at 0.95 peaks near 1.02 and rests at 1).
@@ -160,13 +161,19 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
 - ROAD (`RoadScene`): a place of its own (the road of stars in the evening sky, swipe along it). STAR ROAD: the 14
   gifts of `ROAD` as stops, a small still of the hero at the star count; a gift opens a ticket (picture, name,
   "AT 30" or "YOURS"; PUT IT ON dresses the hero in use, TRY IT ON only shows it, a map says PLAY ON IT). The end of the
-  road leads to the next gift of the levels. TODAY: the Daily Duel (map, twist, rival, its two rules ONE TRY A DAY and
-  UPGRADES ARE OFF, PLAY DAILY, or the result with SHARE and "new tomorrow") and the three goals with bars.
+  road leads to the next gift of the levels; a hero stands there in its own colours. TODAY: the Daily Duel (map, twist,
+  rival, its two rules ONE TRY A DAY and UPGRADES ARE OFF, PLAY DAILY with the stars and coins of a win, coins alone when
+  the road is done; or the result, NEW TOMORROW, and two keys: SHARE first after a win, PLAY · LEVEL n first after a loss)
+  and the three goals with bars, what one gives, or how many are done so far when the road is done.
 - RESULT (`GameOverScene`, `ui/resultParts.js`): who won, the lights of the rounds, YOU GOT (stars and coins on rows of
   their own), and the gift: it comes wrapped, lands on its pad and pops open by itself; a tap ends the show. The other
-  gifts and new cards stand under the hero and open their page. A new hero steps out of its card and leaves the sign of its
-  power there. Without a gift: the next one in its ring and how far it is. The main key works from the first frame after
-  the input guard: REMATCH, NEXT LEVEL, TRY AGAIN, after a Daily SHARE (won) or PLAY (lost).
+  gifts and new cards stand under the hero and open their page. A new hero comes alive in its card as its picture stood,
+  jumps out and lands beside the hero in use; the sign and the name of its power stay in the card. Without a gift: the
+  nearest prize, by the rule of the bubble, in its ring and how far it is. MAKE A TOY BIGGER is a key to the toys; with
+  five rows the words YOU GOT give them their place. PLAY ON IT under a new map starts a free duel on it. The main key works
+  from the first frame after the input guard: REMATCH, NEXT LEVEL, TRY AGAIN, after a Daily SHARE (won) or PLAY (lost).
+  After a friend's challenge the answer has a line of its own, YOU BEAT IT or NOT BEATEN YET, and the main key is
+  CHALLENGE · SEND IT BACK or TRY AGAIN. After a lost match the hero shows no joy of its own.
 - BOOK: a lit bookcase, six cards of 104 px on a shelf, the name only. A card not won yet is a shape in the colour of its
   hero with its count on a tag; every word is 12 real px or more. The sign of a shelf counts the heroes as the hall does,
   and a moon counts the same heroes at night. A picture that is not ready yet is the shape of its hero in its own tint;

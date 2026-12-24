@@ -43,7 +43,7 @@ describe("result layout", () => {
   it.each([[ROWS_MAX, {}], [ROWS_MAX, { key: true }], [ROWS_MAX - 1, { answer: true }]])("makes the panel as tall as its rows, %i at most with %o, clear of the main key", (most, o) => {
     const heights = Array.from({ length: most }, (_, i) => gotPanel(i + 1, o));
     heights.forEach(({ rect: r, pitch, mid, foot, key }, i) => {
-      expect(pitch).toBeGreaterThanOrEqual(20); // 16 px words
+      expect(pitch).toBeGreaterThanOrEqual(24); // 16 px words and air: many rows take the place of YOU GOT
       expect(r.y + r.height).toBeLessThanOrEqual(buildResultLayout().primary.y - HIT.gap);
       for (let row = 1; row <= i; row += 1) expect(mid(row) - mid(row - 1)).toBeGreaterThan(pitch - 0.01);
       expect(foot).toBeGreaterThan(mid(i) + pitch / 2);
@@ -633,7 +633,6 @@ describe("the gift of a match", () => {
     run(TO_END);
     expect(texts()).toEqual(expect.arrayContaining(["NEXT GIFT", "1 LEVEL TO GO", "HERO · NAP"]));
     expect(balls.mock.calls.map(([, item]) => item.id)).toEqual(["spire", "nap"]);
-    expect(balls.mock.calls[1][1]).not.toHaveProperty("unlit"); // in its own colours
     tap("prize");
     expect(went).toEqual([["levels", { level: 10 }]]);
   });

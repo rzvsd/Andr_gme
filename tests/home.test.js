@@ -8,7 +8,7 @@ import { PERCHES, ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
 import { leaves, marks } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
-import { ROAD, createProgress, dayKey, loadProgress, mostCoins, recordMatch, roadProgress, saveProgress } from "../src/config/progress.js";
+import { ROAD, createProgress, dayKey, loadProgress, mostCoins, recordMatch, saveProgress } from "../src/config/progress.js";
 import { saveSettings } from "../src/config/settings.js";
 import { SECTIONS } from "../src/core/nav.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";

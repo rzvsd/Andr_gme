@@ -94,7 +94,7 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   Reveals carry a team rim light and a floor spill; kills get a freeze frame with the bullet path.
 - Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the
   panel YOU GOT, the gift that opens (or the next one and how far it is), REMATCH primary (after the Daily Duel SHARE when
-  it was won, PLAY when it was lost). After a copy, COPIED shows in place of
+  it was won, PLAY when it was lost; after a friend's challenge CHALLENGE when it is beaten, TRY AGAIN when not). After a copy, COPIED shows in place of
   SHARE; there is no toast.
 - Words: the cast are HEROES everywhere (`HallScene`, `WorkshopScene`), with TOYS, COLOURS and DESIGNS;
   the card book is the STAR BOOK, a hero's extra look is NIGHT LIGHTS;

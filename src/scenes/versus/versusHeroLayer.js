@@ -449,7 +449,7 @@ export class HeroLayer {
 
   // A still of one hero on a clear background, with empty hands, as an ImageBitmap of w x h device px (DDC 7.7). The caller keeps it
   // and calls `close()` on it. Null without WebGL, and until the meshes of the hero are loaded.
-  // def: from getHeroDef, with its look. pose: "idle", "win", or "unlit" (the dark shape of a hero not earned yet).
+  // def: from getHeroDef, with its look. pose: "idle" or "win".
   // glowUp: the night lights (the still of the "AT NIGHT" card). rim: hex colour, or null for the red of the player.
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
   snapshot(def, pose, w, h, { glowUp = false, rim = null } = {}) {
@@ -464,12 +464,7 @@ export class HeroLayer {
     const state = createRigState();
     if (pose === "win") strikeWin(motion, state);
     else motion.step(state, TICK);
-    if (pose === "unlit") {
-      rig.setShape(true);
-      applyPose(rig, motion, 1, COLORS.dim, 1);
-    } else {
-      applyPose(rig, motion, 1, rim, 1);
-    }
+    applyPose(rig, motion, 1, rim, 1);
     return this.#still(rig, STILL_BOX, w, h);
   }
 

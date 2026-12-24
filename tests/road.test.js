@@ -133,7 +133,6 @@ describe("the gifts of the road", () => {
     const nova = drawn.mock.calls.map(([, how]) => how).filter((how) => how.kind === "hero" && how.id === "nova");
     drawn.mockRestore();
     expect(nova.length).toBeGreaterThan(0);
-    for (const how of nova) expect(how.unlit ?? false).toBe(false);
   });
 
   it("a road that still leads on names no level, and a hero of the bubble is the hero of the done road", () => {
@@ -600,7 +599,7 @@ describe("TODAY", () => {
     expect(said).not.toContain("A WIN GIVES 8");
   });
 
-  it("asks for the picture behind the rival without the hands of a clock, which would stick out of its head", () => {
+  it("asks for the picture behind the rival without the marks and hands of a clock, which would stick out of its head and the words", () => {
     for (const map of ["spire", "warehouse", "tower"]) {
       const asked = vi.spyOn(menus, "mapPicture").mockReturnValue(null);
       const o = open(SAVES.mid, { tab: "today" });
@@ -608,7 +607,7 @@ describe("TODAY", () => {
       placeCache.clear();
       o.s.parts.clear();
       o.texts();
-      expect(asked.mock.calls.map((c) => [c[0], c[4]])).toEqual([[map, { hands: false }]]);
+      expect(asked.mock.calls.map((c) => [c[0], c[4]])).toEqual([[map, { dial: false }]]);
       asked.mockRestore();
       vi.unstubAllGlobals();
     }

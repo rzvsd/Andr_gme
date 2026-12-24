@@ -51,7 +51,7 @@ const CARD_W = 225; // the smallest card whose detail side holds every text
 const HEAD = Object.freeze({ x: 296, width: 304, lineY: 23, titleY: 66, scoreY: 108 });
 const ANSWER = Object.freeze({ titleY: 42, y: 90, scoreY: 123, room: 18 }); // the head after a friend's challenge: the answer has a line of its own, and the panel under it stands lower by room
 const LIGHTS = Object.freeze({ gap: 18, pitch: 24, r: 9, flame: 7 }); // the lights of the rounds beside the score
-const GOT = Object.freeze({ y: 128, headY: 21, first: 34, foot: 42, pitch: 40, room: 186, ball: 15, key: 8, strip: 32, in: 8 }); // the panel; foot: the stars and their bar; key: how much more a row takes that is a key; strip, in: its glass, and how far it stands in
+const GOT = Object.freeze({ y: 128, headY: 21, first: 34, bare: 10, tight: 24, foot: 42, pitch: 40, room: 186, ball: 15, key: 8, strip: 32, in: 8 }); // the panel; first: over the rows, with the head YOU GOT, bare: without it, tight: a row lower than this has no room for the head; foot: the stars and their bar; key: how much more a row takes that is a key; strip, in: its glass, and how far it stands in
 const PRIZE = Object.freeze({ x: 726, y: 131, r: 54, kindY: 41, nameY: 242, lineY: 270, key: rect(640, 266, 172, 48) }); // the ball of the gift, or of the next one
 const SLOT = Object.freeze({ y: 304, height: 80, wide: 108, small: 74, gap: 8, r: 21, ballY: 24, kindY: 56, nameY: 71 });
 const PICTURE_ALPHA = 0.92; // the picture of the big card stays under the light of the primary key (DDC 7.8); its text does not dim
@@ -78,18 +78,21 @@ export function buildResultLayout({ card = false, guest = false, side = false, s
   };
 }
 // The panel YOU GOT is as tall as its rows. answer: it stands under the answer to a friend's challenge. key: its last row
-// is a key (MAKE A TOY BIGGER). { rect, pitch: from row to row, mid(i): the middle of a row, foot: of its last line, and
-// key: { touch, visual }, or null }.
+// is a key (MAKE A TOY BIGGER). { rect, pitch: from row to row, mid(i): the middle of a row, head: there is room for the
+// words YOU GOT, foot: the middle of its last line, and key: { touch, visual }, or null }.
 export function gotPanel(rows, { answer = false, key = false } = {}) {
   const down = answer ? ANSWER.room : 0;
   const more = key ? GOT.key : 0;
-  const pitch = Math.min(GOT.pitch, (GOT.room - down - GOT.first - GOT.foot - more) / rows);
-  const box = rect(HEAD.x, GOT.y + down, HEAD.width, GOT.first + rows * pitch + more + GOT.foot);
-  const mid = (i) => box.y + GOT.first + (i + 0.5) * pitch + (i === rows - 1 ? more / 2 : 0);
+  const pitchUnder = (first) => Math.min(GOT.pitch, (GOT.room - down - first - GOT.foot - more) / rows);
+  const head = pitchUnder(GOT.first) >= GOT.tight; // many rows need its place, and they say it themselves
+  const first = head ? GOT.first : GOT.bare;
+  const pitch = pitchUnder(first);
+  const box = rect(HEAD.x, GOT.y + down, HEAD.width, first + rows * pitch + more + GOT.foot);
+  const mid = (i) => box.y + first + (i + 0.5) * pitch + (i === rows - 1 ? more / 2 : 0);
   const y = mid(rows - 1);
   const strip = Math.min(GOT.strip, pitch + more - 2);
   return {
-    rect: box, pitch, mid, foot: box.y + box.height - GOT.foot / 2,
+    rect: box, pitch, mid, head, foot: box.y + box.height - GOT.foot / 2,
     key: !key ? null : {
       touch: rect(box.x, Math.min(y - HIT.touch / 2, box.y + box.height - HIT.touch), box.width, HIT.touch),
       visual: rect(box.x + GOT.in, y - strip / 2, box.width - GOT.in * 2, strip),
@@ -521,14 +524,14 @@ export class GameOverScene extends ScreenBase {
   // YOU GOT: a row for everything the match gave, and under a line the stars there are now with the road to the next gift.
   drawGot(ctx) {
     const { rows, parts, px } = this;
-    const { rect: box, mid, foot } = this.panel;
+    const { rect: box, mid, head, foot } = this.panel;
     const [left, right] = [box.x + PANEL_INSET, box.x + box.width - PANEL_INSET];
     const come = this.part(ENTER.panel);
     ctx.save();
     ctx.globalAlpha *= come;
     ctx.translate(0, MOTION.risePx * (1 - come));
     put(ctx, panelGlass(parts, px, box.width, box.height, [box.height - GOT.foot]), box.x, box.y);
-    this.kitLabel(ctx, "YOU GOT", left, box.y + GOT.headY, { color: COLORS.mutedOn, owner: box });
+    if (head) this.kitLabel(ctx, "YOU GOT", left, box.y + GOT.headY, { color: COLORS.mutedOn, owner: box });
     rows.forEach((row, i) => {
       ctx.save();
       ctx.globalAlpha *= this.part(ENTER.rows + i * MOTION.staggerMs * 2);

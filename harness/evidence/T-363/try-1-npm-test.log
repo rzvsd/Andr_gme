@@ -378,7 +378,7 @@ stderr | tests/nav.test.js > every place can be reached from the lobby > by the 
 
  Test Files  41 passed (41)
       Tests  1375 passed (1375)
-   Start at  13:14:18
+   Start at  (time removed)
    Duration  124.70s (transform 6.70s, setup 0ms, collect 38.39s, tests 250.92s, environment 29ms, prepare 18.17s)
 
 exit 0

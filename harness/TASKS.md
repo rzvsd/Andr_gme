@@ -1061,7 +1061,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - check: `tests/home.test.js`; strips of a win with 4 stars, a loss with 1, a tap in the middle, calm mode
 
 ## T-366 WP-INT: wiring, films of the whole menu, docs
-- status: doing (2026-12-24, panel round 2; round 1 failed in all four parts, fixes in `fixes-round-P1.md`)
+- status: doing (2026-12-24, panel round 3; round 1 failed in all four parts, round 2 in two: `fixes-round-P1.md`, `fixes-round-P2.md`)
 - depends: T-361..T-365 (reviews the joined result)
 - owns: handoffs from T-361..T-365, `docs/ARCHITECTURE.md`, `docs/AGENT_STATE.md`, `DESIGN.md`, `harness/evidence/T-366/`
 - risk: normal
@@ -1075,3 +1075,6 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - risk: normal
 - proves: A-366
 - check: 20 journeys on the phone with the frame log; never while the owner uses another app
+- needs the owner's PC: the app on the phone is signed with the debug key of that PC, so an APK built elsewhere cannot be
+  installed over it without removing the app and its saves. Build and install there: `npm ci && npm run build && npx cap sync
+  android && cd android && ./gradlew assembleDebug`. A cloud machine has no graphics card; its frame times say nothing.

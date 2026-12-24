@@ -155,7 +155,7 @@ const FAR = {
       }
     }
     disc(ctx, P, at);
-    for (let k = 0; k < 12; k += 1) { // the hour marks
+    for (let k = 0; k < 12 && !at.bare; k += 1) { // the hour marks
       ctx.save();
       ctx.translate(at.x, at.y);
       ctx.rotate((k * Math.PI) / 6);
@@ -590,8 +590,9 @@ class MenuWorld {
 
 export const menuWorld = new MenuWorld(); // one for all screens, so a scene change keeps the pictures
 
-// A small picture of a map for its chip, w x h design px, painted once by the caller's cache.
-export function mapPicture(id, w, h, px) {
+// A small picture of a map for its chip, w x h design px, painted once by the caller's cache. dial: false leaves the
+// marks and the hands of the clock of SPIRE out, where a hero and words stand in front of it: they would stick out.
+export function mapPicture(id, w, h, px, { dial = true } = {}) {
   const v = { left: 60, right: 352, top: 0, bottom: 340 };
   v.width = v.right - v.left;
   const P = PAINT[worldId(id)];
@@ -606,8 +607,8 @@ export function mapPicture(id, w, h, px) {
   ctx.fillStyle = vertical(ctx, 0, v.bottom, P.sky);
   ctx.fillRect(v.left, 0, v.width, v.bottom);
   const rnd = seeded(MAP_IDS.indexOf(worldId(id)) * 31 + 7);
-  FAR[worldId(id)](ctx, v, rnd, P, LIGHT);
-  turning(ctx, worldId(id), P, 0, new Date(2026, 0, 1, 10, 10), LIGHT);
+  FAR[worldId(id)](ctx, v, rnd, P, { ...LIGHT, bare: !dial });
+  if (dial || worldId(id) !== "spire") turning(ctx, worldId(id), P, 0, new Date(2026, 0, 1, 10, 10), LIGHT);
   return canvas;
 }
 
