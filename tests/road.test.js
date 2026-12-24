@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops, twistWords } from "../src/scenes/RoadScene.js";
-import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
+import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, paintEvening, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
 import { BOT_RANKS, COINS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
 import { LEVEL_GIFTS } from "../src/config/gifts.js";
 import { kitOf } from "../src/config/powers.js";
@@ -11,7 +11,8 @@ import * as menus from "../src/ui/menuWorld.js";
 import * as pictures from "../src/ui/itemPicture.js";
 import { KIND_NAMES, itemName } from "../src/ui/itemNames.js";
 import { STILL_BOX, getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
-import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE } from "../src/theme/tokens.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE, designBoxTransform } from "../src/theme/tokens.js";
+import { FRAME } from "../src/ui/frame.js";
 import { checkTargets, gap, later, menuPoints, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
 // The Star Road (harness/design/lobby.md 8): the gifts along the road, their tickets, the swipe, and TODAY.
@@ -753,6 +754,32 @@ describe("TODAY", () => {
     o.tap("daily");
     expect(o.went).toEqual([]);
     expect(o.s.today).toBe(day);
+  });
+});
+
+// A dot of light behind a word of the top bar reads as a part of a letter.
+describe("the stars of the sky", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const dots = []; // { x, y, r } of every small round light, in design px
+  const gradient = { addColorStop() {} };
+  const ctx = new Proxy({ globalAlpha: 1 }, { get: (o, k) => o[k] ?? (/Gradient$/.test(String(k)) ? () => gradient : k === "ellipse" || k === "arc" ? (x, y, r) => { if (r < 2) dots.push({ x, y, r }); } : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const words = [FRAME.back, { x: FRAME.tabsX, y: 20, width: 250, height: 56 }, FRAME.stars, FRAME.coins, FRAME.tool];
+  const behind = ({ x, y, r }) => y + r > 32 && y - r < 62 && words.some((w) => x + r > w.x && x - r < w.x + w.width);
+
+  it.each(SIZES)("none is behind the words of the bar at %ix%i, on the road and on Home, and the sky keeps its others", (width, height) => {
+    const { scale, offsetX, offsetY } = designBoxTransform(width, height);
+    const v = { left: -offsetX / scale, right: (width - offsetX) / scale, top: -offsetY / scale, bottom: (height - offsetY) / scale };
+    dots.length = 0;
+    paintEvening(ctx, { ...v, width: v.right - v.left, height: v.bottom - v.top });
+    expect(dots.length).toBeGreaterThan(120);
+    expect(dots.filter(behind)).toEqual([]);
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => ctx }) });
+    dots.length = 0;
+    menus.menuWorld.layers.clear();
+    menus.menuWorld.draw(ctx, { width, height, transform: { scale, offsetX, offsetY }, map: "tower", now: 0, quiet: true });
+    menus.menuWorld.layers.clear();
+    expect(dots.length).toBeGreaterThan(50);
+    expect(dots.filter(behind)).toEqual([]);
   });
 });
 

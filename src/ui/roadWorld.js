@@ -10,6 +10,7 @@ import { COLORS, DESIGN_BOX, LOBBY, ROAD_LOOK as L } from "../theme/tokens.js";
 import { put, sprite } from "./sprites.js";
 import { placeCache } from "./placeCache.js";
 import { kindGlyph } from "./levelGlyphs.js";
+import { behindWords } from "./menuWorld.js";
 import { checkGlyph, star } from "./uiKit.js";
 
 const TAU = Math.PI * 2;
@@ -95,7 +96,9 @@ export function paintEvening(c, v) {
   for (let i = 0; i < 150; i += 1) {
     const y = v.top + rnd() ** 1.5 * (250 - v.top);
     const near = rnd() < 0.3;
-    oval(c, v.left + rnd() * v.width, y, near ? 1.1 : 0.7, near ? 1.1 : 0.7, near ? L.star : L.starFar);
+    const x = v.left + rnd() * v.width;
+    const r = near ? 1.1 : 0.7;
+    if (!behindWords(x, y, r)) oval(c, x, y, r, r, near ? L.star : L.starFar);
   }
   for (let i = 0; i < 9; i += 1) star4(c, v.left + (i + rnd()) * (v.width / 9), 84 + rnd() * 120, 3.4 + rnd() * 2, L.star);
   glowOn(c, 610, HORIZON, 520, 110, [L.sun, L.sunOff]);
