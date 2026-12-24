@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProgress } from "../src/config/progress.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
+import { loadMesh } from "../src/hero/dots/load.js";
 import { EMPTY_WORLD, encodeWorld, firstWorld } from "../src/hero/dots/world.js";
 import { EV } from "../src/hero/lantern/rigState.js";
 import { RULES } from "../src/hero/lantern/rules.js";
@@ -8,10 +9,11 @@ import { CARD_COLORS, COLORS, TINTS, TYPE, designBoxTransform, withAlpha } from 
 import { CARDS, CARD_PROPS, cardDef, cardRule } from "../src/hero/lantern/cards.js";
 import { STILL_BOX, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { busy, menusEnd } from "../src/ui/placeCache.js";
-import { DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, SHELF_LOOK, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, drawShade, edgeOf, menuStills } from "../src/ui/lanternCard.js";
+import { DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, drawShade, edgeOf, menuStills } from "../src/ui/lanternCard.js";
 import { PROPS, buildProp } from "../src/ui/cardProps.js";
 import * as THREE from "three";
-import { FULL, menuPoints, useBakedMeshes } from "./helpers/menuScreens.js";
+import { readFileSync } from "node:fs";
+import { FULL, contrast, menuPoints, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -19,7 +21,7 @@ useBakedMeshes();
 // stops and the pictures.
 function paint(id, over = {}, { width = DETAIL_CARD_W, ...opts } = {}) {
   const state = { ...createProgress(), ...over };
-  const log = { texts: [], strokes: [], stops: [], lines: [], images: [] };
+  const log = { texts: [], strokes: [], stops: [], lines: [], images: [], fills: [] };
   const gradient = { addColorStop: (at, color) => log.stops.push(color) };
   const own = {
     createRadialGradient: () => gradient,
@@ -28,6 +30,7 @@ function paint(id, over = {}, { width = DETAIL_CARD_W, ...opts } = {}) {
     measureText: (t) => ({ width: t.length * (parseInt(own.font.split(" ")[1], 10) * 0.62 + parseFloat(own.letterSpacing)) }),
     fillText: (text, x, y) => log.texts.push({ text, y, color: own.fillStyle, px: parseInt(own.font.split(" ")[1], 10), width: own.measureText(text).width }),
     stroke: () => log.strokes.push(own.strokeStyle === gradient ? "light" : `${own.strokeStyle} ${own.lineWidth}`),
+    fillRect: (x, y, w, h) => log.fills.push({ x, y, w, h, color: own.fillStyle }),
     drawImage: (image, x, y, w, h) => log.images.push({ image, x, y, w, h }),
   };
   const ctx = new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) });
@@ -102,6 +105,25 @@ describe("star card", () => {
       }
     }
     expect(paint("creature.dot", {}, { width: FACE_W - 1 }).texts).toEqual([]);
+  });
+
+  it("keeps every word readable on the plate, in the colour of every card", () => {
+    const seen = new Set();
+    for (const over of [{}, FULL]) {
+      for (const { id } of CARDS) {
+        for (const opts of [{ width: GRID_CARD_W }, { width: 225, turn: 1 }]) {
+          const { texts, fills, r } = paint(id, over, opts);
+          // The plate is the colour of the card under a dark of the screen colour, both over its whole width.
+          const dark = fills.findIndex((f, i) => i > 0 && f.w === r.width && f.y === fills[i - 1].y && /^#/.test(fills[i - 1].color) && f.y > r.y + r.width / 2);
+          const [own, shade] = [fills[dark - 1].color, Number(fills[dark].color.match(/([\d.]+)\)$/)[1])];
+          expect(fills[dark].color).toBe(withAlpha(COLORS.bg, shade));
+          const plate = `#${[1, 3, 5].map((i) => Math.round(parseInt(own.slice(i, i + 2), 16) * (1 - shade) + parseInt(COLORS.bg.slice(i, i + 2), 16) * shade).toString(16).padStart(2, "0")).join("")}`;
+          seen.add(plate);
+          for (const t of texts.filter((x) => x.y > fills[dark].y)) expect(contrast(t.color, plate), `${id}: ${t.text}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+    expect(seen.size).toBeGreaterThan(8); // every hero has its own
   });
 
   it("shows the name and the kind on the front, the bio, wins and date on the detail side", () => {
@@ -285,6 +307,38 @@ describe("the stills of the menus", () => {
   afterEach(() => {
     busy.travel = false;
     menusEnd();
+  });
+
+  // Black says "not yours" (the hero that waits in the bubble), so the stand-in of a picture is the hero's own light colour.
+  it("stands in for a picture with the shape of the hero in its own light colour, at about a third", async () => {
+    const paints = [];
+    const canvas = () => {
+      const own = {};
+      const c = new Proxy(own, { get: (o, k) => o[k] ?? (k === "fill" || k === "stroke" ? () => paints.push(k === "fill" ? own.fillStyle : own.strokeStyle) : () => {}) });
+      return { width: 0, height: 0, getContext: () => c };
+    };
+    vi.stubGlobal("document", { createElement: canvas });
+    vi.stubGlobal("fetch", async (url) => { // the baked meshes from the disk
+      const file = readFileSync(new URL(`../src/hero/dots/baked/${String(url).split("/").at(-1)}`, import.meta.url));
+      return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) };
+    });
+    try {
+      const blank = { drawImage: () => { throw new Error("nothing is there to draw"); } };
+      for (const { id } of FAMILY) expect(drawShade(blank, getHeroDef(id), 50, 100, 80), id).toBe(false); // not loaded yet: it asks for the mesh
+      await Promise.all(FAMILY.map(({ id }) => loadMesh(id, "big")));
+      for (const { id } of FAMILY) {
+        const alphas = [];
+        const ctx = { globalAlpha: 0.5, drawImage: () => alphas.push(ctx.globalAlpha) };
+        paints.length = 0;
+        expect(drawShade(ctx, getHeroDef(id), 50, 100, 80), id).toBe(true);
+        expect(paints, id).toEqual([TINTS[id], TINTS[id]]);
+        expect(alphas[0], id).toBeCloseTo(0.5 * 0.35, 6);
+        expect(ctx.globalAlpha, id).toBe(0.5); // as the caller had it
+      }
+    } finally {
+      vi.unstubAllGlobals();
+      menusEnd(); // the canvases of this test go
+    }
   });
 
   it("makes no still while a place travels, and hands out the ones it has", () => {

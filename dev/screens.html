@@ -195,6 +195,12 @@
       book: {
         heroes: { fixture: mid, scene: "book" },
         detail: { fixture: mid, scene: "book", payload: { card: "creature.clunk" } },
+        first: { fixture: null, scene: "book" },
+        locked: { fixture: mid, scene: "book", payload: { card: "creature.nap" } }, // a hero that is not yours yet: its shape and how it comes
+        family: { fixture: mid, scene: "book", payload: { card: "moment.shelf.rocky" } }, // names the heroes that are missing
+        night: { fixture: rich, scene: "book", payload: { card: "moment.glowup.dot" } }, // night lights, and a GOLD frame
+        rank: { fixture: rich, scene: "book", payload: { card: "moment.rank5" } },
+        secret: { fixture: mid, scene: "book", payload: { card: "secret.tower.chair" } }, // the clue is on the back
         moments: { fixture: mid, scene: "book", payload: { card: "moment.firstWin" } },
         rich: { fixture: rich, scene: "book" },
         richMoments: { fixture: rich, scene: "book", payload: { tab: "moments" } },

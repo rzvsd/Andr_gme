@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
 import { marks, newLeaves } from "../src/config/marks.js";
-import { tabsOf } from "../src/core/nav.js";
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { firstWorld } from "../src/hero/dots/world.js";
 import { ROSTER } from "../src/hero/roster.js";

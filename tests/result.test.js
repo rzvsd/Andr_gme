@@ -317,13 +317,13 @@ describe("result card moment", () => {
   it("dims the pictures of the cards, not their text", () => {
     vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
     vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
-    const { run, words, pictures } = openResult({ summary: { cards: ["moment.firstWin", "moment.flawless"] } });
+    const { run, words, pictures } = openResult({ summary: { cards: ["moment.firstWin", "moment.rank2"] } });
     run(CARD_START_MS + 2000);
     words();
     words(); // the picture is there
     later(MOTION.heroInMs); // and has come up
     pictures.length = 0;
-    const text = words().filter((w) => ["FIRST WIN", "WIN A MATCH"].includes(w.text));
+    const text = words().filter((w) => ["FIRST WIN", "WIN A DUEL"].includes(w.text));
     expect(text.map((w) => w.alpha)).toEqual([1, 1]);
     expect(pictures).toEqual([0.78, 0.78]); // the big card and one small card
   });
@@ -340,19 +340,19 @@ describe("result card moment", () => {
     }
     const ready = made.mock.calls.length;
     for (let i = 0; i < 150; i += 1) { texts(); run(17); }
-    expect([ready, made.mock.calls.length]).toEqual([5, 5]); // the robot of SCOUT is painted
+    expect([ready, made.mock.calls.length]).toEqual([6, 6]);
     // The pictures stay (the book and the way back show the same cards); they go when a match starts.
     s.onExit();
-    expect(cardStills.map.size).toBe(5);
+    expect(cardStills.map.size).toBe(6);
     menusEnd();
     expect(cardStills.map.size).toBe(0);
   });
 
   it("names the unearned card that is nearest to its end, in a line that fits", () => {
     const own = (o) => { const st = { ...createProgress(), ...o }; return { ...st, cards: cardsEarned(st) }; };
-    expect(nextCardLine(own({ wins: 8 }))).toBe("WIN 2 MORE MATCHES: 10 WINS");
-    expect(nextCardLine(own({ wins: 9, stars: 39 }))).toBe("WIN 1 MORE MATCH: 10 WINS"); // the Star Road panel has Hoop and its stars
-    expect(nextCardLine(own({ wins: 1, heroWins: { dot: 9 } }))).toBe("WIN 1 MORE MATCH WITH DOT: NIGHT LIGHTS");
+    expect(nextCardLine(own({ wins: 8 }))).toBe("WIN 2 MORE DUELS: 10 WINS");
+    expect(nextCardLine(own({ wins: 9, stars: 39 }))).toBe("WIN 1 MORE DUEL: 10 WINS"); // the Star Road panel has Hoop and its stars
+    expect(nextCardLine(own({ wins: 1, heroWins: { dot: 9 } }))).toBe("WIN 1 MORE DUEL WITH DOT: NIGHT LIGHTS");
     expect(nextCardLine({ ...own({}), cards: CARDS.map((c) => c.id) })).toBe(null);
   });
 });

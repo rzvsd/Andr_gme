@@ -46,7 +46,7 @@ const RING = 4; // the ring of the keyboard round a card (kitPress)
 const DOT_AT = GRID_CARD_W * 0.86; // the mint dot of a new card, on the shoulder of its arch: from its left edge
 const DOT_DOWN = GRID_CARD_W * 0.14;
 const ARROW_IN = 2; // the strip of the right arrow starts this far inside the shelf, in the gap after the last card
-const SIGN = Object.freeze({ y: 28, size: 34, nameY: 62, countY: 82, nightY: 101, wide: LABEL_W - 16 }); // the names of a shelf, from its top
+const SIGN = Object.freeze({ y: 28, size: 34, nameY: 62, countY: 82, nightY: 101, wide: LABEL_W - 8 }); // the names of a shelf, from its top
 const NEWS_X = COLUMN_X + LABEL_W - 26; // the arrow to a new card on a shelf over or under the screen, beside the names of the shelves
 const NEWS_IN = 14; // from the edge
 const HINT_UP = 20; // the dot over a scroll mark, when a new card lies on that side
@@ -523,11 +523,12 @@ export class LanternBookScene extends ScreenBase {
     this.now = nowMs();
     this.seeCards(this.now);
 
-    // An open card covers the bar (which takes no tap then); it goes dark with the shelves and is not drawn under the card.
-    if (!o || o.shown < 1) this.drawFrame(ctx);
     // The shelves scroll away behind the board under the bar; the trophies stand in front of its shade.
     if (this.tab !== RECORDS) this.drawShelves(ctx);
     put(ctx, crown(this.cache, this.px, this.width / scale), -this.transform.offsetX / scale, GRID.bandBottom);
+    // An open card covers the bar (which takes no tap then); it goes dark with the shelves and is not drawn under the card.
+    // After the board: the ring of the keyboard round a control of the bar reaches over it.
+    if (!o || o.shown < 1) this.drawFrame(ctx);
     if (this.tab === RECORDS) this.drawRecords(ctx);
     if (this.leaving) this.drawLeaving(ctx);
 
@@ -540,12 +541,9 @@ export class LanternBookScene extends ScreenBase {
       if (use && k > 0) {
         ctx.save();
         ctx.globalAlpha *= k;
-        const on = e.hero === o.card.creature;
-        if (on) this.chip(ctx, use, "ON", { selected: true });
-        else {
-          panel(ctx, box.use, { fill: COLORS.bg, stroke: null }); // the shelves do not show through the button
-          this.secondary(ctx, use, "USE");
-        }
+        panel(ctx, box.use, { fill: COLORS.bg, stroke: null }); // the shelves do not show through the button
+        if (e.hero === o.card.creature) this.chip(ctx, use, "ON", { selected: true });
+        else this.secondary(ctx, use, "USE");
         if (this.notSaved) {
           const words = "NOT SAVED ON THIS PHONE";
           const ground = rect(box.use.x - 8, box.use.y - 30, this.measureLabel(ctx, words) + 16, 24); // the shelves do not show through the words
@@ -559,7 +557,7 @@ export class LanternBookScene extends ScreenBase {
 
     // One live rig at most: the open creature card. It is made off the stage while the card turns to its detail side.
     const live = rig ?? (o && o.to === 1 ? cardRig(ctx, o.card, p, box.detail, { scale }) : null); // null for a card that is not a lit creature
-    this.renderHeroes(game, live?.rig ?? 1, live ? [{ slot: "book-card", heroId: live.heroId, x: rig ? live.x : OFF_STAGE_X, feetY: live.feetY, facing: 1, win: Boolean(rig) }] : []);
+    this.renderHeroes(game, live?.rig ?? 1, live ? [{ slot: "book-card", heroId: live.heroId, x: rig ? live.x : OFF_STAGE_X, feetY: live.feetY, facing: 1, rim: COLORS.text, win: Boolean(rig) }] : []);
   }
 
   // The dark behind an open card, over the whole view.
@@ -630,10 +628,11 @@ export class LanternBookScene extends ScreenBase {
 
   drawShelves(ctx) {
     const { box } = this;
+    const { scale, offsetX } = this.transform;
     const edges = this.newsEdges();
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, DRAW_TOP, DESIGN_BOX.width, DESIGN_BOX.height - DRAW_TOP);
+    ctx.rect(-offsetX / scale, DRAW_TOP, this.width / scale, this.height / scale); // the whole view, which may be wider than the design box
     ctx.clip();
     this.drawCase(ctx);
     box.shelves.forEach((s, i) => {
