@@ -202,6 +202,7 @@
         gift: { fixture: mid, scene: "workshop", payload: { tab: "thing", item: "moon" } }, // and of one that is there: its tile is lit for a moment
         poor: { fixture: () => ({ ...atLevel(5), coins: 5 }), scene: "workshop", tap: { x: 338, y: 210, width: 200, height: 60 } }, // a tap on an upgrade that is too dear
         night: { fixture: () => ({ ...wearing("tower", "clunk"), heroWins: { clunk: 3 } }), scene: "workshop", payload: { tab: "palette" }, tap: { x: 338, y: 328, width: 200, height: 56 } }, // the rule of the night lights
+        bare: { fixture: () => ({ ...allUnlocked(), equipped: { ...allUnlocked().equipped, hero: "nap" } }), scene: "workshop", payload: { tab: "thing" } }, // a hero without a toy
         tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
         unsaved: { fixture: () => ({ ...atLevel(5), coins: 500 }), scene: "workshop", full: true, tap: { x: 338, y: 210, width: 200, height: 60 } }, // an upgrade the phone did not keep
       },

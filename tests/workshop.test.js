@@ -350,6 +350,45 @@ describe("workshop", () => {
     expect(loadProgress().worlds.clunk).toBe(s.progress.worlds.clunk);
   });
 
+  it("a hero without a toy is told to put one on first: no count of growth, and no key that does nothing", () => {
+    const { s, texts, tap } = openWorkshop({ state: { levels: "3".repeat(10), stars: 9, worlds: { nap: "" } }, payload: { hero: "nap", tab: "thing" } });
+    expect(s.world.things).toEqual([]);
+    const said = texts();
+    expect(said).toContain("PUT A TOY ON FIRST");
+    expect(said.join()).not.toMatch(/BIGGER|TAKE OFF/);
+    const keys = () => ["small", "big", "off"].map((id) => s.hitList().filter((c) => !c.disabled).some((c) => c.id === id));
+    expect(keys()).toEqual([false, false, false]);
+    tap("item:ufo"); // locked: the stage shows it and its rule
+    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+    tap("item:tree");
+    expect(texts()).toEqual(expect.arrayContaining(["BIGGER 0 / 3", "TAKE OFF"]));
+    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+    expect(keys()).toEqual([true, true, true]);
+    tap("off");
+    expect(texts()).toContain("PUT A TOY ON FIRST");
+    tap("tab:palette");
+    later(MOTION.slideMs + 1);
+    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+  });
+
+  it("keeps the longest title and the longest rules under the stage clear of the arrows on every screen", () => {
+    for (const [width, height] of [[800, 360], [844, 390], [891, 411]]) {
+      const { s, texts } = openWorkshop({ state: { levels: "3".repeat(30) }, payload: { hero: "clunk", tab: "palette" }, width, height });
+      const { prev, next } = s.box;
+      const fits = [];
+      const label = s.kitLabel;
+      s.kitLabel = function log(ctx, text, x, y, o) { if (x === FIGHTER.x) fits.push([text, o.fit]); return label.call(this, ctx, text, x, y, o); };
+      s.peek = true;
+      texts();
+      expect(fits.map(([text]) => text)).toContain("CLUNK AT NIGHT");
+      for (const [text, fit] of fits) { // it stands in the middle between them
+        expect(FIGHTER.x - fit / 2 - prev.x - prev.width, text).toBeGreaterThanOrEqual(8 / s.transform.scale);
+        expect(next.x - FIGHTER.x - fit / 2, text).toBeGreaterThanOrEqual(8 / s.transform.scale);
+      }
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("turns the hero with a finger, and moves a toy to another place when the finger starts on it", () => {
     const { s, tap, point } = openWorkshop();
     s.update(1 / 60);
