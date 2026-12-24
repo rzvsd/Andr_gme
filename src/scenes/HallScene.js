@@ -1,29 +1,30 @@
-import { playPayload } from "../config/levels.js";
-import { POWERS, gainText, heroLevel, stepsOf } from "../config/powers.js";
+import { playPayload, playsLevel } from "../config/levels.js";
+import { POWERS, gainSays, gainText, heroLevel, isFull, stepsOf } from "../config/powers.js";
 import { seeLeaves } from "../config/marks.js";
 import { equip, isUnlocked, itemKey, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
-import { POD_COLORS, drawGlass, drawPod, insidePod, paintHall, tubeOf } from "../ui/hallWorld.js";
+import { POD_COLORS, drawGlass, drawPod, drawWake, insidePod, paintHall, tubeOf } from "../ui/hallWorld.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { FRAME } from "../ui/frame.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
-import { RAIL, put, railPicture } from "../ui/lobbyParts.js";
+import { RAIL, railPicture } from "../ui/lobbyParts.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
 import { DRAG_PX } from "../ui/softScroll.js";
+import { put } from "../ui/sprites.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { barParts } from "../ui/topBar.js";
 import { ScreenBase, glass, inRect, lockGlyph, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
-import { COLORS, DESIGN_BOX, GRID, HIT, RADII, TYPE } from "../theme/tokens.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
 
 // The hero hall (harness/design/hero-hall.md): every hero stands in its own glass pod, with the sign of its superpower
 // over it. The chosen pod steps forward, opens, and shows the power; the strip under it says what the power does. A
-// locked hero is behind glass and says which level opens it. A tap on an open hero puts it in use; UPGRADE opens the
-// workshop for it. A swipe or the arrows walk along the pods. The bar over it is the one of every page (ScreenBase), with
-// the star book as its tool.
+// locked hero is behind glass and says which level opens it. A tap on an open hero puts it in use; UPGRADE opens its hero
+// page (DRESS UP, at the toys, when every upgrade is bought). PLAY starts the next level, as on Home. A swipe or the
+// arrows walk along the pods. The bar over it is the one of every page (ScreenBase), with the star book as its tool.
 
 const FEET_Y = 282; // where the pods stand; the chosen one is nearer
 const NEAR_Y = 294;
@@ -36,7 +37,9 @@ const DOT = Object.freeze({ in: 7, down: 3 }); // the mint dot of a new hero, fr
 const GROW_RATE = 11; // per second
 const STEP_PX = 74; // a swipe of this length goes one pod on
 const SIGN_R = 15; // the sign over a pod
-const LOCKED_ALPHA = 0.62;
+const SIGN_DIM = 0.5;
+const LOCKED_ALPHA = Object.freeze([0.7, 0.88]); // the picture of a hero behind glass: in the row, and in front
+const WAKE_AT_MS = MOTION.fadeMs; // the light of a pod goes up when the pod is nearly there
 const REST = 0.001; // nearer than this to its goal, a pod or a door stands still
 const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn nowhere
 const mix = (a, b, t) => a + (b - a) * t;
@@ -44,6 +47,12 @@ const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Da
 
 // The heroes along the hall, in the order in which they open.
 export const hallHeroes = (roster = ROSTER) => roster.filter((c) => c.ready).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id);
+
+// PLAY of the hall and of the hero page: always the next level, as PLAY on Home, also after a free duel. nextMatch
+// saves that and gives its payload; playLine is the second line of the key: which match it is, and with which hero.
+// After REPLAY TUTORIAL the next match is the tutorial (playsLevel).
+export const nextMatch = () => playPayload(saveProgress({ ...loadProgress(), playMode: "levels" }));
+export const playLine = (p, hero) => (playsLevel({ ...p, playMode: "levels" }) ? `LEVEL ${nextLevel(p)} · AS ${itemName("hero", hero)}` : "THE TUTORIAL AGAIN");
 
 // The row of pods for how far each one has stepped forward (0..1).
 export function podRow(grow) {
@@ -70,7 +79,7 @@ export function buildHallLayout(chosen = 0, count = hallHeroes().length) {
     strip,
     sign: { x: strip.x + 41, y: y + strip.height / 2, r: 27 },
     text: { x: strip.x + 82, ys: [y + 20, y + 42, y + 61] },
-    side: rect(play.x - HIT.touchGap - 132, line, 132, HIT.primary), // UPGRADE, or what opens a locked hero
+    side: rect(play.x - HIT.touchGap - 132, line, 132, HIT.primary), // UPGRADE or DRESS UP, or what opens a locked hero
     play,
   };
 }
@@ -85,6 +94,12 @@ function standIn(pod, def) {
 // The height of the still of a hero in a pod, design px. Two sizes are kept: in the row, and in front (near).
 const stillHeight = (def, near) => (standIn(podRow([near ? 1 : 0])[0], def).rig / HERO_RIG_HEIGHT_UNITS) * 3;
 
+// Makes the still of a hero in the row, drawn nowhere. False while it cannot be made.
+function rowStill(stills, progress, id, px) {
+  const glowUp = isUnlocked(progress, "hero", id) && wearsGlowUp(progress, id);
+  return drawItem(NO_CTX, { stills, progress, kind: "hero", id, x: 0, bottom: 0, height: stillHeight(getHeroDef(lookOf(progress, id)), false), px, glowUp });
+}
+
 // The hall is painted ahead while the lobby rests (the kit, Game.idleWork): its picture, then the stills of the
 // heroes in the row, one per slot. The first draw of a hero stops the picture for a moment, so no place pays it
 // while it opens (harness/evidence/T-360/hall-spikes.md).
@@ -94,11 +109,8 @@ registerWarm((view) => hallHeroes().map((id, i) => ({
   key: `hall:still:${id}`,
   rank: id === loadProgress().equipped.hero ? 0.6 : 2 + i / 100, // the hero in use has its shader already
   work() {
-    const progress = loadProgress();
-    const made = menuStills.made;
-    const def = getHeroDef(lookOf(progress, id));
-    const glowUp = isUnlocked(progress, "hero", id) && wearsGlowUp(progress, id);
-    const drawn = drawItem(NO_CTX, { stills: menuStills, progress, kind: "hero", id, x: 0, bottom: 0, height: stillHeight(def, false), px: view.scale * view.dpr, glowUp });
+    const { made } = menuStills;
+    const drawn = rowStill(menuStills, loadProgress(), id, view.scale * view.dpr);
     return !drawn ? "wait" : menuStills.made > made ? "done" : "none";
   },
 })));
@@ -126,8 +138,8 @@ export class HallScene extends ScreenBase {
     };
   }
 
-  // payload: { hero } opens the hall at that hero. Back from the hero page: the hero in use, which stood there. Else a
-  // hero that is new, else the hero in use.
+  // payload: { hero } opens the hall at that hero. Back from the hero page: the hero in use. Else a hero
+  // that is new, else the hero in use.
   onEnter(game, transition) {
     this.enterBase(game, transition);
     this.setUp(transition?.payload ?? (transition?.from === "workshop" ? { hero: loadProgress().equipped.hero } : undefined));
@@ -195,7 +207,7 @@ export class HallScene extends ScreenBase {
     }
     this.chosen = to;
     this.notSaved = false;
-    this.chosenAtMs = nowMs();
+    this.chosenAtMs = this.wakeAtMs = nowMs();
     for (const key of this.pods.keys()) if (key.startsWith("1|")) this.pods.delete(key); // one large pod is kept
     if (!quiet) {
       this.use();
@@ -207,6 +219,8 @@ export class HallScene extends ScreenBase {
   layout() {
     const box = buildHallLayout(this.chosen, this.heroes.length);
     const open = this.isOpen(this.hero);
+    this.full = isFull(stepsOf(this.progress, this.hero));
+    const tab = this.full ? "thing" : "upgrades";
     this.box = box;
     this.controls = [
       ...this.frameControls({
@@ -215,16 +229,19 @@ export class HallScene extends ScreenBase {
       }),
       // A pod that steps forward has its own voice (choose); a tap on the one in front is a plain click.
       ...this.heroes.map((id, i) => ({ id: `pod:${id}`, touch: box.pods[i], sound: i === this.chosen ? undefined : "none", onPress: () => this.choose(i) })),
-      ...(open ? [{ id: "upgrade", touch: box.side, sound: "pod_open", onPress: (g) => this.goOn(() => this.go(g, "workshop", { tab: "upgrades" })) }] : []),
-      open
-        ? { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.goOn(() => this.go(g, "versus", playPayload(this.progress))) }
-        : { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.playNext(g) },
+      ...(open ? [{ id: "upgrade", touch: box.side, sound: "pod_open", onPress: (g) => this.goOn(() => this.go(g, "workshop", { tab })) }] : []),
+      // Beside a locked hero PLAY is the way to it, with the hero in use.
+      { id: "play", kind: "primary", touch: box.play, onPress: (g) => (open ? this.goOn(() => this.play(g)) : this.play(g)) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
     // The coins lead to the upgrades of the hero that stands in front, as UPGRADE does.
     const coins = this.byId.get("coins");
     const lead = coins?.onPress;
     if (lead) coins.onPress = (g) => this.goOn(() => lead(g));
+  }
+
+  play(game) {
+    return this.go(game, "versus", nextMatch());
   }
 
   // The control that leads to `from`: a close from there ends on it (Game.travel).
@@ -240,15 +257,10 @@ export class HallScene extends ScreenBase {
     return this.chestAt(def, x, feetY, rig);
   }
 
-  // The next level: the way to a locked hero.
-  playNext(game) {
-    this.progress = saveProgress({ ...loadProgress(), playMode: "levels" });
-    this.go(game, "versus", playPayload(this.progress));
-  }
-
   // ---------- a finger along the pods ----------
   handlePointerDown(pointer) {
     const p = this.toDesign(pointer);
+    this.wakeAtMs = -Infinity; // a touch ends the light that goes up in the pod
     if (inRect(p, this.box.swipe)) this.fingerDown(pointer, { x: p.x, first: this.chosen });
     return super.handlePointerDown(pointer);
   }
@@ -296,10 +308,11 @@ export class HallScene extends ScreenBase {
     this.turnOf = (this.turnOf + 1) % this.heroes.length; // one pod a frame may make a new picture
     if (this.podsPx !== this.px) this.pods.clear();
     this.podsPx = this.px;
-    this.still = this.grow.every((g, i) => g === (i === this.chosen ? 1 : 0)); // every pod stands where the layout has it
     this.beginPlace(ctx, "hall", paintHall);
     this.now = nowMs();
     this.seePods(this.now);
+    // The hero in front is a rig. Its picture for the row is made in its turn, so it is there when the pod steps back.
+    if (this.turnOf === this.chosen && this.isLive(this.chosen) && !game?.travelling) rowStill(this.stills, this.progress, this.hero, this.px);
     this.drawFrame(ctx);
     this.drawCount(ctx);
 
@@ -355,17 +368,19 @@ export class HallScene extends ScreenBase {
     const { x, feetY, rig } = this.standIn(pod, def);
     const shut = open ? this.doors[i] : 1;
     const inUse = p.equipped.hero === id;
-    // At rest the pod comes from two pictures: what is behind the hero, and the glass in front of it.
-    const kept = this.still && (shut === 0 || shut === 1) ? `${g}|${id}|${open}|${shut}|${inUse}` : null;
+    // A pod of the row, and the one in front at rest, comes from two pictures: what is behind the hero, and the glass in
+    // front of it. While the pods walk only the two that change their size are drawn live.
+    const kept = (g === 0 || g === 1) && (shut === 0 || shut === 1) ? `${g}|${id}|${open}|${shut}|${inUse}` : null;
     const w = pod.width;
     this.kitPress(ctx, { ...this.byId.get(`pod:${id}`), visual: pod }, () => {
-      const back = (c) => drawPod(c, pod, pod, { color, light, beam: g });
+      const back = (c) => drawPod(c, pod, pod, { color, light, beam: g, night: !open });
       if (kept) this.podPicture(ctx, `${kept}|back`, pod, { x: -w / 2 - 1, y: (g ? GRID.bandBottom : pod.y - 3) - pod.y, width: 2 * w + 2, height: pod.height + w * 0.2 + 2 + (g ? pod.y - GRID.bandBottom : 3) }, back);
       else back(ctx);
       if (g > 0.6) {
         insidePod(ctx, pod, pod, () => {
           ctx.globalAlpha *= ((g - 0.6) / 0.4) * (open ? 1 : 0.8);
           powerShow(ctx, id, x, feetY - rig * 0.52, rig * 0.5, def.colors.tint, nowMs() - this.chosenAtMs, this.reduceFlashing);
+          if (i === this.chosen && !this.reduceFlashing) drawWake(ctx, pod, pod, def.colors.tint, (nowMs() - this.wakeAtMs - WAKE_AT_MS) / MOTION.shineMs);
         });
       }
       if (!this.isLive(i)) this.drawStill(ctx, id, i, { x, feetY, rig, open });
@@ -403,7 +418,7 @@ export class HallScene extends ScreenBase {
 
   drawStill(ctx, id, i, { x, feetY, rig, open }) {
     ctx.save();
-    if (!open) ctx.globalAlpha *= LOCKED_ALPHA;
+    if (!open) ctx.globalAlpha *= mix(...LOCKED_ALPHA, this.grow[i]);
     const at = { stills: this.stills, progress: this.progress, kind: "hero", id, x, bottom: feetY, glowUp: open && wearsGlowUp(this.progress, id) };
     // Two sizes are kept: in the row and in front. On the way between them the nearer one is stretched.
     const def = getHeroDef(lookOf(this.progress, id));
@@ -423,7 +438,7 @@ export class HallScene extends ScreenBase {
     const x = pod.x + pod.width / 2;
     const y = pod.y + pod.height - pod.base;
     const big = g > 0.5;
-    this.kitLabel(ctx, itemName("hero", id), x, y + (big ? 15 : 12), { size: big ? TYPE.t1 : TYPE.t2, role: big ? "display" : "caps", align: "center", color: open ? COLORS.text : COLORS.muted, kind: "chip", owner: pod });
+    this.kitLabel(ctx, itemName("hero", id), x, y + (big ? 15 : 12), { size: big ? TYPE.t1 : TYPE.t2, role: big ? "display" : "caps", align: "center", color: open ? COLORS.text : COLORS.mutedOn, kind: "chip", owner: pod });
     const row = open
       ? this.marks.has(itemKey("hero", id)) ? [{ text: "NEW" }] : [{ glyph: flash, r: 5 }, { text: String(heroLevel(stepsOf(this.progress, id))) }]
       : [{ text: `LEVEL ${this.levelOf(id)}` }];
@@ -441,15 +456,20 @@ export class HallScene extends ScreenBase {
     const r = SIGN_R * (1 - g); // the strip shows it large for the pod in front
     if (r < 3) return;
     const y = pod.y - 13;
+    const whole = ctx.globalAlpha;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = open ? color : COLORS.dialog;
+    ctx.fillStyle = COLORS.dialog;
     ctx.fill();
-    ctx.strokeStyle = open ? COLORS.text : COLORS.dim;
+    ctx.globalAlpha *= open ? 1 : SIGN_DIM; // the power of a locked hero shows too, not lit yet
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = COLORS.text;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    powerGlyph(ctx, id, x, y, r * 0.62, open ? COLORS.impact : COLORS.muted);
-    if (!open) lockBadge(ctx, x + r * 0.95, y + r * 0.6, 9);
+    ctx.globalAlpha = whole;
+    powerGlyph(ctx, id, x, y, r * 0.62, open ? COLORS.impact : COLORS.mutedOn);
+    if (!open) lockBadge(ctx, x + r * 0.95, y + r * 0.6, 9 * (1 - g));
   }
 
   drawStrip(ctx) {
@@ -474,11 +494,11 @@ export class HallScene extends ScreenBase {
     this.kitLabel(ctx, power.name, box.text.x, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
     this.kitLabel(ctx, power.line, box.text.x, box.text.ys[1], o);
     if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", box.text.x, box.text.ys[2], o);
-    else this.kitLabel(ctx, `${power.gain.label} ${gainText(id, "power", steps.power)} · READY IN ${gainText(id, "charge", steps.charge)}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
+    else this.kitLabel(ctx, ["power", "charge"].map((u) => `${gainSays(id, u)} ${gainText(id, u, steps[u])}`).join(" · "), box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
 
     if (open) {
-      this.secondary(ctx, c("upgrade"), "UPGRADE");
-      this.primary(ctx, c("play"), "PLAY", { sub: `AS ${itemName("hero", this.notSaved ? p.equipped.hero : id)}` });
+      this.secondary(ctx, c("upgrade"), this.full ? "DRESS UP" : "UPGRADE");
+      this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, this.notSaved ? p.equipped.hero : id) });
       return;
     }
     const level = this.levelOf(id);
@@ -486,7 +506,7 @@ export class HallScene extends ScreenBase {
     this.kitLine(ctx, [{ glyph: "lock" }, { text: `BEAT LEVEL ${level}` }], s.x + s.width / 2, s.y + 14, { align: "center", owner: box.strip });
     this.progressBar(ctx, rect(s.x, s.y + 28, s.width, 8), p.levels.length / level);
     this.kitLabel(ctx, `${p.levels.length} / ${level}`, s.x + s.width / 2, s.y + 51, { align: "center", color: COLORS.muted, owner: box.strip });
-    this.primary(ctx, c("play"), "PLAY", { sub: `LEVEL ${nextLevel(p)} AS ${itemName("hero", p.equipped.hero)}` });
+    this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, p.equipped.hero) });
   }
 }
 

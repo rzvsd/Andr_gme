@@ -36,9 +36,11 @@
   <canvas id="hero-canvas"></canvas>
   <script type="module">
     import { createProgress, dayKey, goalsFor, GOALS, itemKey, loadProgress, PROGRESS_STORAGE_KEY, recordMatch, ROAD, saveProgress, seededRandom } from "/src/config/progress.js";
+    import { UPGRADES } from "/src/config/powers.js";
     import { cardsEarned } from "/src/hero/lantern/cards.js";
     import { SIZES, THINGS } from "/src/hero/dots/things.js";
     import { EMPTY_WORLD, addThing, encodeWorld, sizeThing } from "/src/hero/dots/world.js";
+    import { ROSTER } from "/src/hero/roster.js";
     import { heroLayer } from "/src/scenes/versus/versusHeroLayer.js";
     import { save } from "/src/utils/storage.js";
     import { designBoxTransform } from "/src/theme/tokens.js";
@@ -115,6 +117,9 @@
       return { ...p, worlds: { ...p.worlds, [hero]: encodeWorld(world) } };
     };
 
+    // These heroes have every upgrade.
+    const full = (...heroes) => ({ ...allUnlocked(), upgrades: Object.fromEntries(heroes.map((id) => [id, Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]))])) });
+
     // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering), full (the phone refuses to save from then on) }
     const SCREENS = {
       home: {
@@ -153,11 +158,16 @@
         locked: { fixture: () => atLevel(8), scene: "hall", payload: { hero: "gulp" } },
         nova: { fixture: () => ({ ...allUnlocked(), upgrades: { nova: { power: 2, charge: 1, speed: 3 } } }), scene: "hall", payload: { hero: "nova" } },
         all: { fixture: allUnlocked, scene: "hall" },
+        full: { fixture: () => full("dot"), scene: "hall", payload: { hero: "dot" } }, // every upgrade bought: DRESS UP
+        again: { fixture: () => ({ ...atLevel(5), tutorialDone: false }), scene: "hall" }, // after REPLAY TUTORIAL
       },
       workshop: {
         start: { fixture: () => ({ ...atLevel(5), coins: 150 }), scene: "workshop" },
         first: { fixture: null, scene: "workshop" },
         upgrades: { fixture: () => ({ ...allUnlocked(), equipped: { ...allUnlocked().equipped, hero: "nova" }, upgrades: { nova: { power: 2, charge: 1, speed: 3 } } }), scene: "workshop" },
+        full: { fixture: () => full("dot"), scene: "workshop" }, // every upgrade bought: on to the next hero
+        fullAll: { fixture: () => full(...ROSTER.map((c) => c.id)), scene: "workshop" }, // of every hero: on to the toys
+        other: { fixture: () => full("dot"), scene: "workshop", payload: { hero: "zip", tab: "upgrades" } }, // a hero that is not in use, from the bubble of Home
         toys: { fixture: mid, scene: "workshop", payload: { tab: "thing" } },
         palette: { fixture: mid, scene: "workshop", payload: { tab: "palette" } },
         design: { fixture: () => atLevel(26), scene: "workshop", payload: { tab: "design" } },

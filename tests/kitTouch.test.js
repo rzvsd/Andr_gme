@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
 import { loadSettings, saveSettings } from "../src/config/settings.js";
-import { COLORS, MOTION, designBoxTransform } from "../src/theme/tokens.js";
+import { COLORS, HIT, LOBBY, MOTION, designBoxTransform } from "../src/theme/tokens.js";
 import { createProgress } from "../src/config/progress.js";
 import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
+import { keyFoot, keyRadius } from "../src/ui/mainKey.js";
 import { warmOne } from "../src/ui/placeCache.js";
 import { ScreenBase, registerWarm, rect } from "../src/ui/uiKit.js";
 
@@ -99,6 +100,8 @@ function openKit({ controls = [TILE, PLAY], dpr = 1, width = 891, height = 411 }
   return { s, bus, sent, fired, ctx, frame, down, up, at };
 }
 
+// The main key is two pictures, its base and then its face (src/ui/mainKey.js).
+const keyFace = (drawn) => drawn.filter((d) => d.op === "image")[1];
 // Height and width of a control on screen, as shares of its rest size.
 const shape = (m, dpr = 1, box = 1) => ({ wide: m.a / dpr / box, high: m.d / dpr / box });
 
@@ -142,7 +145,7 @@ describe("the press of a kit control", () => {
     expect(m.a * mid[0] + m.e).toBeCloseTo(mid[0], 9);
     expect(m.d * mid[1] + m.f).toBeCloseTo(mid[1], 9);
     // The control beside it does not move.
-    expect(frame(3000).play.drawn.find((d) => d.op === "fill").y).toBe(PLAY.touch.y);
+    expect(keyFace(frame(3000).play.drawn).y).toBe(PLAY.touch.y);
   });
 
   it("still fires the action no sooner than MOTION.pressMs after the touch, and holds the press until then", () => {
@@ -245,20 +248,29 @@ describe("the press of a kit control", () => {
 });
 
 describe("the primary key", () => {
-  const parts = (drawn) => ({
-    glow: drawn.find((d) => d.op === "image"),
-    base: drawn.find((d) => d.op === "fill" && d.fill === COLORS.accentDeep),
-    face: drawn.find((d) => d.op === "fill" && d.fill?.gradient),
-    veil: drawn.find((d) => d.op === "fill" && d.fill === COLORS.surface3),
-    words: drawn.filter((d) => d.op === "text"),
-  });
+  const PX = 100; // many px per design px: the pictures of the key lie on whole ones
   const r = PLAY.touch;
+  // The key is two pictures, its base (with its light round it) and its face, then the veil and the words. The base
+  // is given without the room for its light; that room is squeezed with it.
+  const parts = (drawn, box = r) => {
+    const base = drawn.find((d) => d.op === "image");
+    const face = keyFace(drawn);
+    const room = (base.width - box.width) / 2;
+    const k = base.height / (box.height + room * 2);
+    return {
+      base: { x: base.x + room, y: base.y + room * k, width: base.width - room * 2, foot: base.y + base.height - room * k },
+      face: { x: face.x, y: face.y, width: face.width, height: face.height },
+      veil: drawn.find((d) => d.op === "fill" && d.fill === COLORS.surface3),
+      words: drawn.filter((d) => d.op === "text"),
+    };
+  };
+  const near = (got, want) => { for (const [k, v] of Object.entries(want)) expect(got[k], k).toBeCloseTo(v, 1); };
 
-  it("sinks its face MOTION.keySinkPx into its base instead of scaling; the base and the glow stay", () => {
-    const { frame, down } = openKit();
+  it("sinks its face MOTION.keySinkPx into its base instead of scaling; the foot of the base stays", () => {
+    const { frame, down } = openKit({ dpr: PX });
     const rest = parts(frame(-16).play.drawn);
-    expect(rest.base).toMatchObject({ x: r.x, y: r.y, width: r.width, height: r.height });
-    expect(rest.face).toMatchObject({ x: r.x, y: r.y, width: r.width, height: r.height - 6 });
+    near(rest.base, { x: r.x, y: r.y, width: r.width, foot: r.y + r.height });
+    near(rest.face, { x: r.x, y: r.y, width: r.width, height: r.height - LOBBY.keyBase });
     expect(rest.veil).toBeUndefined();
     down(PLAY);
     const first = parts(frame(16).play.drawn);
@@ -267,12 +279,10 @@ describe("the primary key", () => {
     const tops = [0, 16, 32, 48, 64, 70].map((ms) => parts(frame(ms).play.drawn).face.y);
     for (let i = 1; i < tops.length; i += 1) expect(tops[i], `frame ${i}`).toBeGreaterThan(tops[i - 1]);
     const held = parts(frame(MOTION.tapInMs).play.drawn);
-    expect(held.face).toMatchObject({ x: r.x, y: r.y + MOTION.keySinkPx, width: r.width, height: r.height - 6 }); // moved, not scaled
-    expect(held.base.y + held.base.height).toBe(r.y + r.height); // the foot of the base stands still
-    expect(held.base.y).toBe(held.face.y); // and no base shows over the face
-    expect(held.base).toMatchObject({ x: r.x, width: r.width });
-    expect(held.glow).toEqual(rest.glow);
-    // The words go down with the face.
+    near(held.face, { x: r.x, y: r.y + MOTION.keySinkPx, width: r.width, height: r.height - LOBBY.keyBase }); // moved, not scaled
+    near(held.base, { x: r.x, y: held.face.y, width: r.width, foot: r.y + r.height }); // its foot stands still, and no base shows over the face
+    // The words and the veil go down with the face.
+    expect(held.veil).toMatchObject({ y: held.face.y, height: held.face.height });
     expect(held.words.map((w) => w.text)).toEqual(["PLAY", "LEVEL 4"]);
     held.words.forEach((w, i) => {
       expect(w.y - rest.words[i].y, w.text).toBe(MOTION.keySinkPx);
@@ -282,7 +292,7 @@ describe("the primary key", () => {
   });
 
   it("comes back up with the same spring: once a little over rest, then at rest", () => {
-    const { frame, down, up } = openKit();
+    const { frame, down, up } = openKit({ dpr: PX });
     down(PLAY);
     up(PLAY, 300);
     const tops = [];
@@ -298,19 +308,30 @@ describe("the primary key", () => {
     });
     expect(tops.at(-1)).toBe(0);
     // Over rest the base keeps its place: it never leaves its rect.
-    const over = parts(frame(300 + turn * 4).play.drawn);
-    expect(over.base).toMatchObject({ y: r.y, height: r.height });
+    near(parts(frame(300 + turn * 4).play.drawn).base, { y: r.y, foot: r.y + r.height });
   });
 
-  it("is the same key in a dialog", () => {
-    const { s, ctx, frame, at } = openKit();
+  it("is the same key in a dialog, smaller: its corner and its base go down with its height", () => {
+    expect([keyRadius(HIT.hero), keyFoot(HIT.hero)]).toEqual([LOBBY.radius.key, LOBBY.keyBase]);
+    expect([keyRadius(r.height), keyFoot(r.height)]).toEqual([LOBBY.radius.key, LOBBY.keyBase]); // PLAY on Home and more: no larger
+    expect([keyRadius(HIT.primary), keyFoot(HIT.primary)]).toEqual([16, 6]);
+    const { s, ctx, frame, at } = openKit({ dpr: PX });
     s.openDialog({ title: "TODAY", lines: [], buttons: [{ id: "today:close", text: "CLOSE", kind: "primary" }], safeId: "today:close", instant: true });
     const b = s.dlg.buttons[0];
     at(0);
     s.handlePointerDown(centre(b), s.game);
     frame(MOTION.tapInMs, () => s.dialog(ctx));
-    const face = ctx.drawn.find((d) => d.op === "fill" && d.fill?.gradient);
-    expect(face).toMatchObject({ y: b.touch.y + MOTION.keySinkPx, width: b.touch.width, height: b.touch.height - 6 });
+    near(parts(ctx.drawn, b.touch).face, { y: b.touch.y + MOTION.keySinkPx, width: b.touch.width, height: b.touch.height - 6 });
+    expect(b.radius).toBe(16); // the focus ring follows the corner
+  });
+
+  it("paints each size of the key once, for every page", () => {
+    const made = vi.spyOn(document, "createElement");
+    const { frame } = openKit({ dpr: 3 });
+    frame(0);
+    frame(16);
+    openKit({ dpr: 3 }).frame(0); // another page with the same key
+    expect(made).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -343,14 +364,14 @@ describe("a locked control and REDUCE FLASHING", () => {
       expect(f[TILE.id].m, `tile at ${ms}`).toEqual(rest[TILE.id].m);
       const key = f.play.drawn.filter((d) => d.op !== "fill" || d.fill !== COLORS.surface3);
       expect(key, `key at ${ms}`).toEqual(rest.play.drawn);
-      expect(f.play.drawn.find((d) => d.fill === COLORS.surface3), `key veil at ${ms}`).toMatchObject({ ...PLAY.touch, alpha: 1 });
+      expect(f.play.drawn.find((d) => d.fill === COLORS.surface3), `key veil at ${ms}`).toMatchObject({ ...PLAY.touch, height: PLAY.touch.height - LOBBY.keyBase, alpha: 1 }); // on its face
     }
     up(TILE, 300, 1);
     up(PLAY, 300, 2);
     for (let ms = 0; ms <= MOTION.tapOutMs; ms += 10) {
       const f = frame(300 + ms);
       expect(f[TILE.id].m, `tile ${ms} after the release`).toEqual(rest[TILE.id].m);
-      expect(f.play.drawn.find((d) => d.fill?.gradient).y, `key ${ms} after the release`).toBe(PLAY.touch.y);
+      expect(keyFace(f.play.drawn).y, `key ${ms} after the release`).toBe(PLAY.touch.y);
       // The veil fades as before: MOTION.releaseMs, ease out.
       if (ms === MOTION.releaseMs / 2) expect(f[TILE.id].st.pressed).toBeCloseTo(0.25, 9);
       if (ms >= MOTION.releaseMs) expect(f[TILE.id].st.pressed).toBe(0);
@@ -398,6 +419,16 @@ describe("text under a press", () => {
     down(TILE);
     // The letters keep their real width; the control is 1.02 times as wide, so in its own px the label is narrower.
     expect(measure(MOTION.tapInMs) * MOTION.tapWide).toBeCloseTo(rest, 9);
+  });
+
+  it("brings the letters of a word closer together, only as far as its room asks and never so far that they touch", () => {
+    const { s, ctx, frame } = openKit();
+    ctx.measureText = (t) => ({ width: t.length * (7 + parseFloat(ctx.letterSpacing)) });
+    const write = (fit) => { let w; frame(0, () => { w = s.kitLabel(ctx, "LIGHTHOUSE", 100, 100, { fit }); }); return w; };
+    const free = write(Infinity);
+    expect(write(free + 1)).toBe(free);
+    for (const room of [free - 3, 70, 67]) expect(write(room), `room ${room}`).toBeCloseTo(room, 6);
+    expect(write(20)).toBeGreaterThan(64); // it runs over: a check of the page finds that
   });
 
   it("still scales the text of a part that is drawn scaled as a whole", () => {

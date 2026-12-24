@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIGHTER, WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/WorkshopScene.js";
-import { loadProgress, saveProgress } from "../src/config/progress.js";
-import { POWERS, UPGRADES } from "../src/config/powers.js";
+import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
+import { POWERS, UPGRADES, nextToUpgrade } from "../src/config/powers.js";
 import { COLOURS, DESIGNS, addThing, firstWorld } from "../src/hero/dots/world.js";
 import { WIN_MS } from "../src/hero/dots/motion.js";
 import { THINGS } from "../src/hero/dots/things.js";
@@ -109,9 +109,9 @@ describe("workshop", () => {
     }
   });
 
-  it("starts a match with PLAY as the hero in use, and goes to the hall: BACK is one level up, and says so", () => {
+  it("starts the next level with PLAY as the hero in use, also after a free duel, and goes to the hall: BACK is one level up, and says so", () => {
     const { s, texts, tap, went } = openWorkshop({ state: { equipped: { hero: "clunk" } } });
-    expect(texts()).toEqual(expect.arrayContaining(["PLAY", "AS CLUNK", "HALL"]));
+    expect(texts()).toEqual(expect.arrayContaining(["PLAY", "LEVEL 1 · AS CLUNK", "HALL"]));
     expect(texts()).not.toContain("BACK");
     expect(texts()).not.toContain("HEROES"); // BACK says it
     for (const id of ["play", "back"]) tap(id);
@@ -119,7 +119,121 @@ describe("workshop", () => {
     saveProgress({ ...loadProgress(), playMode: "duel" });
     s.progress = loadProgress();
     tap("play");
-    expect(went.at(-1)).toEqual(["versus", { daily: false, map: "tower", botRank: 0 }]);
+    expect([went.at(-1), loadProgress().playMode]).toEqual([["versus", { level: 1 }], "levels"]);
+  });
+
+  it("says on PLAY that the tutorial comes again", () => {
+    const { texts, tap, went } = openWorkshop({ state: { levels: "2222", tutorialDone: false } });
+    expect(texts()).toContain("THE TUTORIAL AGAIN");
+    tap("play");
+    expect(went[0][1].level).toBeUndefined();
+  });
+
+  // The bubble of Home opens the page of a hero that can be upgraded, in use or not.
+  it("opens the page of the hero its opener names, and puts it in use when something is done with it, not for a look", () => {
+    const asked = (id) => ({ state: { levels: "333", tutorialDone: true, coins: 500, equipped: { hero: "dot" } }, payload: { hero: id, tab: "upgrades" } });
+    const { s, texts, tap } = openWorkshop(asked("zip"));
+    expect([s.hero, s.tab]).toEqual(["zip", "upgrades"]);
+    expect(texts()).toEqual(expect.arrayContaining(["ZIP", POWERS.zip.name, "LEVEL 4 · AS ZIP"]));
+    stand(texts);
+    tap("tab:thing");
+    tap("item:rocket"); // locked: only shown
+    s.onExit();
+    expect([loadProgress().equipped.hero, loadProgress().worlds.zip]).toEqual(["dot", createProgress().worlds.zip]);
+    for (const [step, check] of [["item:power", (p) => p.upgrades.zip.power === 1 && p.upgrades.dot === undefined], ["play", (p) => p.playMode === "levels"]]) {
+      vi.unstubAllGlobals();
+      const page = openWorkshop(asked("zip"));
+      page.tap(step);
+      expect([step, loadProgress().equipped.hero, check(loadProgress())]).toEqual([step, "zip", true]);
+    }
+    for (const id of ["gulp", "nobody", undefined]) { // locked, unknown, none: the hero in use
+      vi.unstubAllGlobals();
+      expect(openWorkshop(asked(id)).s.hero).toBe("dot");
+    }
+  });
+
+  it("keeps the hero of the phone when the one that was asked for is refused: the first PLAY says so, the next one goes", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { s, texts, tap, went, full } = openWorkshop({ state: { levels: "333", tutorialDone: true }, payload: { hero: "zip" } });
+    full.on = true;
+    tap("play");
+    expect([went, s.hero]).toEqual([[], "dot"]);
+    expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED", "LEVEL 4 · AS DOT"]));
+    tap("play");
+    expect(went).toEqual([["versus", { level: 4 }]]);
+    vi.restoreAllMocks();
+  });
+
+  // The same save in another tab of the browser: a match played there while this page was open.
+  it("keeps a match that was played elsewhere while the page was open", () => {
+    const state = { levels: "3".repeat(10), stars: 60, coins: 500, unlocked: ["thing:moon", "palette:mint", "design:1"], heroWins: { dot: 12 } };
+    for (const steps of [["next"], ["prev"], ["item:power"], ["tab:thing", "item:moon"], ["tab:thing", "off"], ["tab:palette", "item:mint"], ["tab:design", "item:1"], ["tab:design", "glow"], ["play"]]) {
+      const { tap } = openWorkshop({ state });
+      saveProgress({ ...loadProgress(), wins: 41, matches: 77, coins: 640 });
+      for (const step of steps) tap(step);
+      const paid = steps[0] === "item:power" ? UPGRADES[0].prices[0] : 0;
+      expect([steps, loadProgress()]).toMatchObject([steps, { wins: 41, matches: 77, coins: 640 - paid }]);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("buys with the coins of this moment, not with those the page opened with", () => {
+    const { tap, sounds } = openWorkshop({ state: { coins: 500 } });
+    saveProgress({ ...loadProgress(), coins: 3 }); // spent elsewhere
+    tap("item:power");
+    expect([loadProgress().coins, loadProgress().upgrades.dot?.power ?? 0, sounds]).toEqual([3, 0, ["pod_locked"]]);
+  });
+
+  describe("a hero with every upgrade", () => {
+    const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]));
+
+    it("leads on to the next hero that can be upgraded", () => {
+      const { s, texts, tap, went } = openWorkshop({ state: { levels: "333", upgrades: { dot: all } } });
+      expect(texts()).toEqual(expect.arrayContaining(["DOT IS FULL", "UPGRADE CLUNK"]));
+      expect(texts()).not.toContain("LEVELS GIVE MORE COINS");
+      checkTargets(s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]));
+      tap("more");
+      expect([s.hero, s.tab, loadProgress().equipped.hero, went]).toEqual(["clunk", "upgrades", "clunk", []]);
+      expect(texts()).toContain("LEVELS GIVE MORE COINS");
+    });
+
+    it("leads to the toys when all open heroes are full", () => {
+      const { s, texts, tap, pages } = openWorkshop({ state: { levels: "3", upgrades: { dot: all, clunk: all } } });
+      expect(texts()).toEqual(expect.arrayContaining(["DOT IS FULL", "DRESS UP"]));
+      tap("more");
+      expect([s.tab, pages[0].kind]).toEqual(["thing", "slide"]);
+    });
+
+    it("says so right after the last step was bought", () => {
+      const { texts, tap } = openWorkshop({ state: { coins: 500, upgrades: { dot: { ...all, speed: 2 } } } });
+      expect(texts()).toContain("LEVELS GIVE MORE COINS");
+      tap("item:speed");
+      expect(texts()).toEqual(expect.arrayContaining(["DOT IS FULL", "UPGRADE CLUNK"]));
+    });
+  });
+
+  it("picks the hero to upgrade next: the first that the coins can pay, else the first with a step left", () => {
+    const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]));
+    const p = (coins, upgrades) => ({ ...createProgress(), coins, upgrades });
+    const started = { power: 1, charge: 1, hearts: 1, speed: 1 }; // each next step costs 140
+    expect(nextToUpgrade(p(60, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("zip");
+    expect(nextToUpgrade(p(0, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("clunk");
+    expect(nextToUpgrade(p(999, { dot: all }), ["dot"])).toBe(null);
+  });
+
+  // One filled mint key on the page: PLAY. A price that can be paid has the soft mint and a line of it.
+  it("draws the prices softly, with numbers that read", () => {
+    const { words } = openWorkshop({ state: { coins: 1000 } });
+    const prices = words().filter((w) => UPGRADES.some((u) => w.text === String(u.prices[0])));
+    expect(prices.map((w) => w.color)).toEqual(prices.map(() => COLORS.text));
+    vi.unstubAllGlobals();
+    const poor = openWorkshop({ state: { coins: 0 } }).words().filter((w) => UPGRADES.some((u) => w.text === String(u.prices[0])));
+    expect(poor.map((w) => w.color)).toEqual(poor.map(() => COLORS.mutedOn));
+  });
+
+  it("says in numbers what each upgrade gives", () => {
+    const { texts } = openWorkshop();
+    expect(texts()).toEqual(expect.arrayContaining(["LASTS 2 S", "2.4 S", "READY IN 16 S", "14 S", "YOU HAVE 5", "6", "FASTER", "+4%"]));
   });
 
   it("drops the preview when the tab changes, opens at the tab it is given, and marks what it showed as seen", () => {
@@ -157,17 +271,17 @@ describe("workshop", () => {
     const size = () => s.world.things.map((t) => [t.id, t.size]);
     tap("tab:thing");
     tap("item:tree");
-    expect([size(), texts().includes("GROWN 0 / 2")]).toEqual([[["tree", 1]], true]);
+    expect([size(), texts().includes("BIGGER 0 / 2")]).toEqual([[["tree", 1]], true]);
     tap("big");
     tap("big");
     expect(size()).toEqual([["tree", 3]]);
     tap("item:house");
     tap("big"); // nothing left
     expect(size()).toEqual([["tree", 3], ["house", 1]]);
-    expect(texts()).toEqual(expect.arrayContaining(["GROWN 2 / 2", "LEVEL 10: 1 MORE"]));
+    expect(texts()).toEqual(expect.arrayContaining(["BIGGER 2 / 2", "LEVEL 10: 1 MORE"]));
     tap("item:tree"); // chosen again
     tap("small");
-    expect([size(), texts().includes("GROWN 1 / 2")]).toEqual([[["tree", 2], ["house", 1]], true]);
+    expect([size(), texts().includes("BIGGER 1 / 2")]).toEqual([[["tree", 2], ["house", 1]], true]);
     tap("off");
     expect(size()).toEqual([["house", 1]]);
     expect(loadProgress().worlds.clunk).toBe(s.progress.worlds.clunk);
@@ -436,18 +550,18 @@ describe("what moves on the hero page", () => {
   it("fades a line in with the slide when the tab words it differently or did not have it, and out when it goes", () => {
     const { s } = openWorkshop();
     const UP = [[346, "DOT"], [366, "SHIELD"], [382, "1 / 13"]];
-    const TOYS = [[346, "DOT"], [366, "GROWN 1 / 2"]];
+    const TOYS = [[346, "DOT"], [366, "BIGGER 1 / 2"]];
     let at = frameOf(s, 1000, UP);
     expect(UP.map(([, t]) => at(t))).toEqual([1, 1, 1]); // the page opens with its lines
     s.tab = "thing";
     at = frameOf(s, 2000, TOYS);
-    expect([at("DOT"), at("GROWN 1 / 2"), at("1 / 13"), at("SHIELD")]).toEqual([1, 0, 1, null]);
+    expect([at("DOT"), at("BIGGER 1 / 2"), at("1 / 13"), at("SHIELD")]).toEqual([1, 0, 1, null]);
     at = frameOf(s, 2000 + MOTION.slideMs / 4, TOYS);
-    expect(at("GROWN 1 / 2")).toBeGreaterThan(0.2);
+    expect(at("BIGGER 1 / 2")).toBeGreaterThan(0.2);
     expect(at("1 / 13")).toBeLessThan(0.8);
     expect(at("1 / 13")).toBeGreaterThan(0);
     at = frameOf(s, 2000 + MOTION.slideMs, TOYS);
-    expect([at("GROWN 1 / 2"), at("1 / 13")]).toEqual([1, null]);
+    expect([at("BIGGER 1 / 2"), at("1 / 13")]).toEqual([1, null]);
     s.tab = "upgrades";
     at = frameOf(s, 3000, UP); // the same words as before the visit to the other tab
     expect(UP.map(([, t]) => at(t))).toEqual([1, 0, 0]);

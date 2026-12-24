@@ -1,4 +1,4 @@
-// Display names of the things on the Star Road and in the Locker.
+// Display names of the things of the Star Road and of the hero page.
 import { COLOURS, DESIGNS } from "../hero/dots/world.js";
 import { THINGS } from "../hero/dots/things.js";
 import { ROSTER, creatureId } from "../hero/roster.js";

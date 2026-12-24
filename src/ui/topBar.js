@@ -8,9 +8,10 @@ import { marks } from "../config/marks.js";
 import { roadProgress } from "../config/progress.js";
 import { COLORS, EASE, LOBBY, MOTION, TYPE } from "../theme/tokens.js";
 import { FRAME } from "./frame.js";
-import { BAR, coin, newDot, put, starGlyph } from "./lobbyParts.js";
+import { BAR, coin, newDot, starGlyph } from "./lobbyParts.js";
 import { tween } from "./motion.js";
 import { coinGlyph } from "./powerGlyphs.js";
+import { put } from "./sprites.js";
 
 const WORD = Object.freeze({ size: TYPE.t1, role: "display" }); // the wordmark of Home, BACK, the tabs, the counts
 const SIDE = 4; // of a counter, from the edge of its rect
