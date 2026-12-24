@@ -36,11 +36,11 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
 - **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
-- **Phase:** M-3 screens (T-361..T-365 passed their reviews; T-366, the whole-menu panel, is running)
-- **Swarm state:** running (2026-12-24, in the cloud; the owner typed `/harness:swarm` again for parallel helpers)
+- **Phase:** M-3 screens (T-361..T-366 done: the whole-menu panel passed in round 5)
+- **Swarm state:** paused, waits for the owner (2026-12-24, in the cloud; the owner typed `/harness:swarm` again for parallel helpers)
 - **Integration branch:** `claude/project-thread-ocazwk` (the only branch this run pushes; it began at cedcbb8 of `claude/project-thread-68to8e`, on top of `main_2`)
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)
 - **Run id:** none active (the PC runs are stopped)
 - **Greenfield:** no
-- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✱ (rounds 1 to 4 done and fixed; round 5, the last, next) · phone ○ · cutover (owner's yes) ○
-- **Next action:** T-366: panel rounds in `harness/evidence/T-366/` until all four pass in one round (at most five), the safety check, then the owner's yes for `main_2`.
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✓ (round 5: code, behaviour 4.7, looks 2.9 of 3, product 4.6 and 4.7) · phone ○ · cutover (owner's yes) ○
+- **Next action:** the owner plays the new menus and says yes or no to the merge into `main_2` (it publishes the web game); then T-367 on the owner's PC (install, 20 journeys). Report: `harness/evidence/T-366/report.md`.

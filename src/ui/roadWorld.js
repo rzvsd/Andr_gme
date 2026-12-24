@@ -315,6 +315,8 @@ export function bubbleBack(cache, px, look, r) {
     oval(c, r, r, r, r, radial(c, r * 0.8, r * 0.5, r * 1.6, won || look === "next" ? L.glassLit : L.glass));
   });
 }
+// The dark behind a number that stands on the glass.
+export const numberShade = (cache, px, r) => sprite(cache, `shade:${r}`, px, r * 2, r * 2, 0, (c) => oval(c, r, r, r, r, L.moreShade));
 // The light on the glass and its rim, over the picture. The next gift has the track of its ring instead of a rim.
 export function bubbleFront(cache, px, look, r) {
   return sprite(cache, `gloss:${look}:${r}`, px, r * 2, r * 2, 10, (c) => {

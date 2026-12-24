@@ -7,6 +7,7 @@ import { kitOf } from "../src/config/powers.js";
 import { EventBus } from "../src/core/EventBus.js";
 import { menusEnd, placeCache } from "../src/ui/placeCache.js";
 import { nextThing } from "../src/config/nextThing.js";
+import { newLeaves } from "../src/config/marks.js";
 import * as menus from "../src/ui/menuWorld.js";
 import * as pictures from "../src/ui/itemPicture.js";
 import { KIND_NAMES, itemName } from "../src/ui/itemNames.js";
@@ -125,6 +126,7 @@ describe("the gifts of the road", () => {
     expect(said.join()).not.toMatch(/A WIN GIVES|undefined/); // stars open nothing any more
     if (ahead.kind === "level") expect(said).toEqual(expect.arrayContaining(["THE ROAD IS DONE", "NEXT: LEVEL 101"]));
     else expect(said).toEqual(expect.arrayContaining(["NEXT FROM THE LEVELS", `BEAT LEVEL ${ahead.level}`, KIND_NAMES[ahead.kind], itemName(ahead.kind, ahead.id), `AT LEVEL ${ahead.level}`, `LEVEL ${beaten + 1}`]));
+    expect([...o.s.parts.keys()].some((key) => key.startsWith("shade:"))).toBe(ahead.kind === "level"); // the dark behind its number
     o.tap("goal"); // to the ticket of the level that gives it
     expect(o.went).toEqual([["levels", { level: ahead.level }]]);
   });
@@ -199,6 +201,18 @@ describe("the ticket of a gift", () => {
       vi.unstubAllGlobals();
     }
     vi.restoreAllMocks();
+  });
+
+  it("a gift that is put to use on its ticket is new no more", () => {
+    for (const [key, played] of [["thing:moon", false], ["map:warehouse", true]]) {
+      const o = open({ ...SAVES.mid, seen: [] });
+      expect(newLeaves(loadProgress())).toContain(key);
+      ticketOf(o, key);
+      tapTicket(o, "ticket:go");
+      expect([key, o.went.at(-1)[0] === "versus", newLeaves(loadProgress()).includes(key)]).toEqual([key, played, false]);
+      expect(newLeaves(loadProgress())).toContain("palette:mint"); // the others stay new
+      vi.unstubAllGlobals();
+    }
   });
 
   it("every name stays on its ticket", () => {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIGHTER, WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/WorkshopScene.js";
-import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
+import { createProgress, loadProgress, saveProgress, worldOf } from "../src/config/progress.js";
 import { POWERS, UPGRADES, nextToUpgrade } from "../src/config/powers.js";
 import { COLOURS, DESIGNS, addThing, firstWorld } from "../src/hero/dots/world.js";
 import { WIN_MS } from "../src/hero/dots/motion.js";
@@ -411,6 +411,54 @@ describe("workshop", () => {
     drag(hit, [hit[0] - unit * 0.5, hit[1] + unit * 0.2]);
     expect(house()).not.toEqual(before);
     expect(loadProgress().worlds.dot).toBe(s.progress.worlds.dot);
+  });
+
+  it.each([
+    ["when another finger goes on to the next hero", ({ tap }) => tap("next"), "clunk"],
+    ["when the page is left", ({ s }) => s.onExit(), "dot"],
+  ])("a toy that one finger moves stays on its hero, where it was moved to, %s", (_when, leave, hero) => {
+    const o = openWorkshop({ payload: { tab: "thing" } });
+    const { s, point } = o;
+    s.update(1 / 60);
+    const unit = s.rig / HERO_RIG_HEIGHT_UNITS;
+    let hit = null;
+    for (let y = 84; y < 260 && !hit; y += 6) for (let x = 90; x < 290 && !hit; x += 6) {
+      s.handlePointerDown(point(x, y, 7));
+      if (s.drag?.toy === "house") hit = [x, y];
+      else s.handlePointerCancel(point(x, y, 7));
+    }
+    s.handlePointerMove(point(hit[0] - unit * 0.5, hit[1] + unit * 0.2, 7));
+    const moved = s.world.things.find((t) => t.id === "house");
+    expect(moved).not.toEqual(firstWorld("dot").things.find((t) => t.id === "house"));
+    leave(o);
+    expect([s.hero, s.drag]).toEqual([hero, null]);
+    const next = JSON.stringify(s.world);
+    s.handlePointerMove(point(hit[0] + unit * 0.4, hit[1], 7)); // the finger still rests on the glass
+    s.handlePointerUp(point(hit[0] + unit * 0.4, hit[1], 7), null);
+    expect(JSON.stringify(s.world)).toBe(next);
+    expect(worldOf(loadProgress(), "dot").things.find((t) => t.id === "house")).toEqual(moved);
+  });
+
+  it("lets go of the hero when another finger opens the next one to upgrade", () => {
+    const { s, tap, point } = openWorkshop({ state: { upgrades: { dot: Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length])) } } });
+    s.update(1 / 60);
+    s.handlePointerDown(point(90, 260, 7));
+    s.handlePointerMove(point(170, 260, 7));
+    expect(s.drag?.id).toBe(7);
+    tap("more");
+    expect([s.hero, s.drag]).toEqual(["clunk", null]);
+  });
+
+  it("says NOT SAVED under the name of the hero, not of a toy that is saved", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { texts, tap, full } = openWorkshop({ state: { unlocked: ["thing:moon"] }, payload: { tab: "thing" } });
+    expect(texts()).toEqual(expect.arrayContaining(["TREE", "BIGGER 1 / 2"]));
+    full.on = true;
+    tap("item:moon");
+    const said = texts();
+    const at = said.indexOf("NOT SAVED");
+    expect(said.slice(at - 1, at + 2)).toEqual(["DOT", "NOT SAVED", "ON THIS PHONE"]);
+    vi.restoreAllMocks();
   });
 
   // The travel to another tab takes no input, so the lift of that finger never comes.

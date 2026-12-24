@@ -112,7 +112,7 @@ describe("level ladder screen", () => {
   it("says on the ticket of a locked level how many levels are still to go, the same number as the bubble of Home, and leads on: its PLAY starts the next one, as PLAY everywhere", () => {
     const { s, texts, tap, went, travels, clicks } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: true, playMode: "duel" } });
     const key = () => s.byId.get("play");
-    for (const [n, line] of [[6, "2 LEVELS TO GO"], [7, "3 LEVELS TO GO"], [30, "26 LEVELS TO GO"]]) { // 4 are beaten
+    for (const [n, line] of [[6, "2 LEVELS TO GO"], [10, "6 LEVELS TO GO"], [30, "26 LEVELS TO GO"], [40, "36 LEVELS TO GO"], [7, "OPENS AFTER LEVEL 6"], [14, "OPENS AFTER LEVEL 13"]]) { // 4 are beaten; 6 gives a hero, the tens are champions
       s.pick(n);
       expect(texts()).toEqual(expect.arrayContaining([line, "PLAY", "LEVEL 5", `LEVEL ${n}`]));
       expect(texts().join()).not.toMatch(/LOCKED|FIRST/);
@@ -121,7 +121,7 @@ describe("level ladder screen", () => {
     tap("play");
     expect([went, travels[0].kind, clicks.at(-1), loadProgress().playMode]).toEqual([[["versus", { level: 5 }]], "iris", { source: "play" }, "levels"]);
     s.pick(5);
-    expect(texts().join()).not.toMatch(/TO GO/);
+    expect(texts().join()).not.toMatch(/TO GO|OPENS/);
     s.pick(7);
     s.focusId = null;
     s.onKeyDown({ code: "Enter" });
@@ -141,7 +141,7 @@ describe("level ladder screen", () => {
 
   it("the ticket of a locked level starts the tutorial, and says so, when that is what PLAY starts", () => {
     const { s, texts, tap, went } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: false }, payload: { level: 7 } });
-    expect(texts()).toEqual(expect.arrayContaining(["3 LEVELS TO GO", "PLAY", "THE TUTORIAL AGAIN"]));
+    expect(texts()).toEqual(expect.arrayContaining(["OPENS AFTER LEVEL 6", "PLAY", "THE TUTORIAL AGAIN"]));
     tap("play");
     expect(went).toEqual([["versus", playPayload({ ...loadProgress(), playMode: "levels" })]]);
     expect(went[0][1].level).toBeUndefined();
@@ -272,6 +272,7 @@ describe("level ladder screen", () => {
       s.pick(n);
       s.render(ctx, 1, null);
       const said = s.kitLog.filter((e) => e.owner?.x === ticket.x);
+      if (n === 15 && width < 891) expect(said.some((e) => e.text === "WINDY SCHOOL"), "the map of level 15, two robots and a hero, only while it is open").toBe(next === n);
       said.forEach((a, i) => said.slice(i + 1).forEach((b) => expect(gap(a.rect, b.rect), `level ${n}: ${a.text} and ${b.text}`).toBeGreaterThan(-3))); // the boxes of two lines may touch, no words do
       const lowest = Math.max(...said.map((e) => e.rect.y + e.rect.height / 2));
       expect(lowest, `level ${n}`).toBeLessThanOrEqual(s.box.play.y - 8);

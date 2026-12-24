@@ -16,6 +16,7 @@
 //   ahead    the next hero, then the next design; the next
 //            champion                                              -> the level map, at that level
 //            the night lights of the hero in use                   -> its page, where their switch is
+// A hero or a gift of the last match (given) comes before all of these.
 // The Daily Duel and the next level have no rung: the TODAY card and PLAY say them on the same screen.
 // It returns { id, kind, lines: [first, second], picture: { kind, id }, target: { scene, payload } }. The lines are in
 // capitals, LINE_MAX letters at most, and say only what the save says. picture.kind is a kind of thing ("hero",

@@ -635,6 +635,37 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect([...said]).toEqual([now]);
   });
 
+  // The same for what comes from wins and from levels, and when the next line counts stars too. won: what was put to use.
+  it.each([
+    ["the night lights", { stars: 214, levels: "3".repeat(12), wins: 9, heroWins: { dot: 9 } }, { wins: 10, heroWins: { dot: 10 }, stars: 217 }, "night:dot", /^NIGHT LIGHTS$|^1 WIN TO GO$/],
+    ["a hero", { stars: 214, levels: "33", wins: 2 }, { levels: "333", stars: 217, wins: 3 }, "hero:zip", /ZIP|^1 LEVEL TO GO$/],
+    ["a design", { stars: 250, levels: "3".repeat(49), wins: 30 }, { levels: "3".repeat(50), stars: 253, wins: 31 }, "design:4", /ZIGZAG|^1 LEVEL TO GO$/],
+    ["a toy, and the next line counts stars too", { stars: 28, levels: "3".repeat(20), wins: 20 }, { stars: 31, wins: 21 }, "thing:mill", /WINDMILL|^[12] STARS? TO GO$/],
+  ])("%s that was put to use at the Result is no line either", (_name, before, change, key, old) => {
+    const today = dayKey();
+    const base = { coins: 0, matches: 10, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
+    const settle = (p) => { const now = normalizeProgress(p); return { ...now, seen: leaves(now) }; };
+    const open = openScreen(new MenuScene(), { state: settle({ ...createProgress(), ...DONE, ...base, ...before }) });
+    expect(open.s.thing.lines.some((line) => old.test(line))).toBe(true); // it was the next thing
+    open.s.onExit();
+    saveProgress(settle({ ...loadProgress(), ...change, matches: 11 }));
+    expect(loadProgress().seen).toContain(key);
+    t += 5000;
+    open.s.onEnter(open.game, { from: "game_over" });
+    const { lines } = open.s.thing;
+    const seen = show(open, MOTION.showMs).flatMap(([, texts]) => texts);
+    expect(seen.filter((w) => old.test(w))).toEqual([]);
+    expect(seen).toEqual(expect.arrayContaining(lines));
+  });
+
+  it("a gift that was put to use gives its line to another gift of the same match", () => {
+    const today = dayKey();
+    const quiet = { stars: 27, coins: 0, matches: 11, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
+    // The twelfth match: the bubble rests, but not from the design that came with the windmill.
+    const open = after(quiet, (p) => { const now = normalizeProgress({ ...p, stars: 31, matches: 12, unlocked: [...p.unlocked, "design:1"] }); return { ...now, seen: leaves(now).filter((k) => k !== "design:1") }; });
+    expect(open.s.step.thing).toMatchObject({ id: "design:1", lines: ["NEW DESIGN", "STRIPES"] });
+  });
+
   it("ends on a tap at any moment of the show: all is at its end value, and no star flies on", () => {
     for (const ms of [20, 500, 900, 1300]) {
       const open = after({ stars: 27, coins: 25 }, (p) => ({ ...p, stars: 31, coins: 40 }));

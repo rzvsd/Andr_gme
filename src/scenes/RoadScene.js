@@ -2,8 +2,9 @@ import {
   BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, isUnlocked, itemKey, loadProgress, nextLevel, openDay, progressSaved, roadProgress, saveProgress, shareText, worldOf,
 } from "../config/progress.js";
 import { challengePage, withDailyLink } from "../config/challenge.js";
-import { nextLevelGift, useGift } from "../config/gifts.js";
+import { nextLevelGift, useGift, wayTo } from "../config/gifts.js";
 import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
+import { seeLeaves } from "../config/marks.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf } from "./versus/versusHeroLayer.js";
@@ -18,7 +19,7 @@ import { NEXT_GAP_MS, whenMenusEnd } from "../ui/placeCache.js";
 import { CATCH_PX, DRAG_PX, glideAt, pulled, runOn, speedOf, track } from "../ui/softScroll.js";
 import {
   BUBBLE, CAMERA_MAX, END, GOAL, RULE_R, STOPS, STREAK, TAG, TICKET, bubbleAt, bubbleBack, bubbleFront, cameraFor, dailyWindow, drawRing, drawRoad, endStar, goalsCard,
-  heroShadow, lampLight, lampSpots, nextHalo, paintEvening, roadY, roundLight, roundPicture, ruleSign, standX, stopRect, streak, tagGlass, tagStar, ticketPaper, tilesAhead,
+  heroShadow, lampLight, lampSpots, nextHalo, numberShade, paintEvening, roadY, roundLight, roundPicture, ruleSign, standX, stopRect, streak, tagGlass, tagStar, ticketPaper, tilesAhead,
 } from "../ui/roadWorld.js";
 import { COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, ROAD_LOOK, TYPE } from "../theme/tokens.js";
 import { Capacitor } from "@capacitor/core";
@@ -87,7 +88,7 @@ function wears(progress, kind, id) {
 // hero page is told the tab and the gift (item): it tries on one that is still far. wear: the hero puts it on first.
 export function giftWay({ kind, id }, won, worn = false) {
   if (kind === "map") return won ? { text: "PLAY ON IT", play: true, id } : { text: "SEE THE MAPS", scene: "duel", payload: undefined };
-  const way = { scene: "workshop", payload: { tab: kind, item: id } };
+  const way = wayTo({ kind, id });
   if (!won) return { text: "TRY IT ON", ...way };
   return worn ? { text: "SEE IT", ...way } : { text: "PUT IT ON", ...way, wear: { kind, id } };
 }
@@ -386,13 +387,15 @@ export class RoadScene extends ScreenBase {
     key.touch = box.ticketKey;
   }
 
+  // A gift that is put to use here is new no more, as on Result.
   follow(game, way) {
+    const use = (gift) => saveProgress(seeLeaves(useGift(loadProgress(), gift), [itemKey(gift.kind, gift.id)]));
     if (way.play) {
-      const p = saveProgress(useGift(loadProgress(), { kind: "map", id: way.id })); // not read again: the device may refuse it
+      const p = use({ kind: "map", id: way.id }); // not read again: the device may refuse it
       return this.go(game, "versus", playPayload(p), { lit: false });
     }
     if (!way.wear) return this.leadTo(game, way.scene, way.payload);
-    saveProgress(useGift(loadProgress(), way.wear)); // PUT IT ON: the hero page opens with it on the hero, or says why not
+    use(way.wear); // PUT IT ON: the hero page opens with it on the hero, or says why not
     return this.leadTo(game, way.scene, { ...way.payload, notSaved: !progressSaved() });
   }
 
@@ -721,6 +724,7 @@ export class RoadScene extends ScreenBase {
     const level = ahead.kind === "level";
     this.kitPress(ctx, c, (_v, st) => {
       put(ctx, bubbleBack(parts, px, "next", b.r), x - b.r, y - b.r);
+      if (level) put(ctx, numberShade(parts, px, b.r), x - b.r, y - b.r);
       if (level) this.kitLabel(ctx, String(ahead.level), x, y, { size: ahead.level < 100 ? TYPE.d1 : ahead.level < 1000 ? TYPE.d2 : TYPE.t1, role: "display", align: "center", kind: "stop" });
       else this.drawPicture(ctx, ahead, x, y, b.r, 1, now); // as it will look: that is what the player wants
       if (st.pressed > 0) this.highlight(ctx, c.visual, st.pressed, b.r);

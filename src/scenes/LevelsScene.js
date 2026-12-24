@@ -25,7 +25,7 @@ import { chevron } from "./WorkshopScene.js";
 // per chapter of ten levels, with a way from the beach to the castle of the champion. A swipe or the arrows sail to the
 // next island. The hero in use stands on the next level. A tap on a stop picks a level; the ticket on the right shows its
 // map, its rivals, what is new and what it gives, and PLAY starts it. The first tab of MAP, beside the free duel. Levels after the next one can be looked at, not
-// played: their ticket says how many come before, and its PLAY starts the next one. Only the islands in view are painted, so level 10000 costs no more than level 1.
+// played: their ticket says how many levels its gift or its champion is away, or which level opens it, and its PLAY starts the next one. Only the islands in view are painted, so level 10000 costs no more than level 1.
 
 const STEP = 640; // design px between two islands
 const NODE_R = 21;
@@ -495,7 +495,9 @@ export class LevelsScene extends ScreenBase {
 
     const key = this.byId.get("play");
     if (this.open) return this.primary(ctx, key, "PLAY");
-    this.kitLine(ctx, [{ glyph: "lock" }, { text: toGo(level.n - this.next + 1, "LEVEL") }], x + width / 2, box.play.y - LOCK.y, { ...o, align: "center" });
+    // The way to a gift or a champion counts as the bubble and Result do. Any other level says what its lock waits for.
+    const waits = gifts.length || level.kind === "champion" ? toGo(level.n - this.next + 1, "LEVEL") : `OPENS AFTER LEVEL ${level.n - 1}`;
+    this.kitLine(ctx, [{ glyph: "lock" }, { text: waits, fit: width - 16 }], x + width / 2, box.play.y - LOCK.y, { ...o, align: "center" });
     return this.primary(ctx, key, "PLAY", { sub: playStarts(this.progress).word });
   }
 

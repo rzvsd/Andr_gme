@@ -1061,7 +1061,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - check: `tests/home.test.js`; strips of a win with 4 stars, a loss with 1, a tap in the middle, calm mode
 
 ## T-366 WP-INT: wiring, films of the whole menu, docs
-- status: doing (2026-12-24, panel round 4; round 1 failed in all four parts, round 2 in two, round 3 in one: `fixes-round-P1.md`, `-P2.md`, `-P3.md`)
+- status: done (2026-12-24, panel round 5 passed in all four parts; round 1 failed in four, round 2 in two, rounds 3 and 4 in one: `fixes-round-P1.md` to `-P5.md`, `report.md`)
 - depends: T-361..T-365 (reviews the joined result)
 - owns: handoffs from T-361..T-365, `docs/ARCHITECTURE.md`, `docs/AGENT_STATE.md`, `DESIGN.md`, `harness/evidence/T-366/`
 - risk: normal

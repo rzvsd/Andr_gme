@@ -189,6 +189,10 @@ describe("the one next thing", () => {
     expect(nextThing(p, DAY, ["palette:mint"])).toMatchObject({ id: "palette:mint", lines: ["NEW COLOUR", "MINT"] });
     expect(nextThing(seeLeaves(p, ["palette:mint"]), DAY, ["palette:mint"]).id).toBe("hero:zip"); // looked at: then the older ones
     expect(nextThing(p, DAY, ["card:road.depot"]).id).toBe("hero:zip"); // a card is less than a hero
+    // of one match the hero comes before the gift, and before an older hero
+    const two = quiet({ levels: "222222", unlocked: ["thing:moon"], matches: 10 }); // Zip is older
+    expect(nextThing(two, DAY, ["thing:moon", "hero:hoop"]).id).toBe("hero:hoop");
+    expect(nextThing(seeLeaves(two, ["hero:hoop"]), DAY, ["thing:moon", "hero:hoop"]).id).toBe("thing:moon");
   });
 
   it("else the road: the stars to go and what they bring", () => {

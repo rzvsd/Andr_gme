@@ -256,14 +256,16 @@ export class WorkshopScene extends ScreenBase {
 
   // That hero comes onto the turntable for a look, as from the bubble of Home: the hero in use stays in use.
   lookAt(id) {
+    this.dropDrag();
     this.progress = equip(loadProgress(), "hero", id);
     this.notSaved = false;
     this.rig = null;
     this.setTab(this.tab);
   }
 
-  // That hero comes onto the turntable, and in use.
+  // That hero comes onto the turntable, and in use. A toy that another finger moves stays on its own hero.
   show(id) {
+    this.dropDrag();
     this.clearLines();
     this.store((p) => equip(p, "hero", id));
   }
@@ -568,7 +570,7 @@ export class WorkshopScene extends ScreenBase {
     this.startLines();
     const line = (text, y, opts) => this.stageLine(ctx, y, text, now, () => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", fit: this.lineRoom, ...opts }));
     const peekCard = this.peek ? glowUpCard(hero) : null;
-    const toy = this.tab === "thing" ? this.placed : null;
+    const toy = this.tab === "thing" && !this.notSaved ? this.placed : null; // NOT SAVED is not said of a toy that is
     const open = this.preview === null;
     line(!open ? itemName(this.tab, this.preview) : peekCard ? peekCard.title : toy ? itemName("thing", toy.id) : itemName("hero", hero), LINES.name, { size: open && !peekCard && !toy ? TYPE.d2 : TYPE.t1, role: "display" });
     if (!open) {

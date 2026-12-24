@@ -240,6 +240,7 @@
         far: { fixture: () => atRoad(130), scene: "road" },
         done: { fixture: allUnlocked, scene: "road" },
         doneAll: { fixture: () => ({ ...allUnlocked(), levels: atLevel(104).levels }), scene: "road" }, // every gift of the levels too
+        doneFar: { fixture: () => ({ ...allUnlocked(), levels: atLevel(1013).levels }), scene: "road" }, // a number of four digits on the last ball
         ticket: { fixture: mid, scene: "road", tap: { x: 498, y: 150, width: 84, height: 120 } }, // the ticket of the next gift
         ticketYours: { fixture: mid, scene: "road", tap: { x: 326, y: 150, width: 84, height: 120 } }, // and of one that is there
         doneHero: { fixture: () => ({ ...allUnlocked(), levels: atLevel(14).levels }), scene: "road" },

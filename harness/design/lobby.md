@@ -70,8 +70,8 @@ The primary key of a page ends at 840,384.
   night lights. There is always one. After every third match it leaves out all that is new, but never what the last match
   gave, so no line stands for days when a child does not follow it; the dots stay. It never says what the TODAY card or PLAY says. It returns what to show and
   where a tap leads (`wayTo` in `gifts.js`, one rule with Result and ROAD): a map to its place on FREE DUEL, chosen; a toy to its
-  tile, lit. Result shows the same nearest prize (`nearestPrize`). A gift that was put on at the Result is no line on Home any
-  more, not even while its show counts up. What the last match gave is known until the app closes, and is not kept in the save.
+  tile, lit. Result shows the same nearest prize (`nearestPrize`). A gift that is put to use, on Result or on its ticket on ROAD, is
+  seen, and is no line on Home any more, not even while its show counts up. What the last match gave is known until the app closes, and is not kept in the save.
 - By itself: at launch the brand moment, the arrival, then at most one sheet (a friend's challenge from a link).
   After a match: Result, then on the lobby the reward show, 1.6 s at most. The lobby pays whatever no page has paid yet,
   also after a detour over the book. No other popup.
@@ -110,7 +110,8 @@ it; after 60 s without a touch only breath, blink and the world go on. Never two
 **Touch.** Down: 70 ms ramp to height 0.95 and width 1.02, with the veil; the action still waits 90 ms. The main key of every page
 (`ui/mainKey.js`): its face sinks into its base instead, 4 px on PLAY and in proportion on a smaller key. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
 starts from the value shown. Locked: the shake, the lock sound, no action. The ticket of a locked level has no locked key: it
-says how many levels are still to go to win it, the same number as the bubble and Result, and its PLAY starts the next match.
+says how many levels are still to go to win its gift or its champion, the same number as the bubble and Result; a level with
+neither says OPENS AFTER LEVEL n. Its PLAY starts the next match.
 A refused save is never shown as done: the page reads the save back, shows what the phone keeps, and says NOT SAVED. Hero poke: `poke()`, the hero's voice,
 its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
 

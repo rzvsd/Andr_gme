@@ -13,7 +13,7 @@ ball MORE of Result, 3.7 to 1; 2 minors).
 | Behaviour 1: after PUT IT ON the bubble of Home still counts to that gift | It says the new line from its first frame |
 | Code 1: a finger that rests on the hero while another opens a tab | The page lets go of it |
 | Code 2: PUT IT ON of a ticket on ROAD, and the phone refuses the save | The hero page opens and says NOT SAVED ON THIS PHONE |
-| Code 3: four rules without a test | A test each: a touch while an action waits, the size of the words on the two small keys, the lines on a locked ticket, what the bubble says before it turns |
+| Code 3: four rules without a test | A test each: a touch while an action waits, the size of the words on the two small keys, the lines on a locked ticket (not true: round 5 found this one missing, see `fixes-round-P5.md`), what the bubble says before it turns |
 | Code 4: two rules written twice | `wayTo` lives in `config/gifts.js` and is read by the bubble, Result and its tests; NOT SENT is one constant of the kit |
 
 A gain of that last one: the bubble now leads to the tile of the new toy, colour or design and lights it, as Result and ROAD do.

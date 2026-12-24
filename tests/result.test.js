@@ -3,7 +3,7 @@ import { useGift, wayTo } from "../src/config/gifts.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { GameOverScene, POWER, SHOW_START_MS, SKIP_GUARD_SECONDS, STEP_MS, buildResultLayout, cardMoment, cardTimes, gotPanel } from "../src/scenes/GameOverScene.js";
 import {
-  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wrapMoment,
+  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, giftBall, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wrapMoment,
 } from "../src/ui/resultParts.js";
 import { BOT_RANKS, GOALS, ROAD, createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress, worldOf } from "../src/config/progress.js";
 import { KINDS, levelFor, playPayload } from "../src/config/levels.js";
@@ -686,6 +686,20 @@ describe("the gift of a match", () => {
     tap(at("design"));
     tap(at("palette"));
     expect(went).toEqual([["workshop", { tab: "design", item: 1 }], ["workshop", { tab: "palette", item: "sky" }]]);
+  });
+
+  it("the number of what there is more stands on a dark ball, and only that one is dark", () => {
+    const filled = (item) => {
+      const fills = [];
+      const gradient = { addColorStop() {} };
+      const own = { createRadialGradient: () => gradient, createLinearGradient: () => gradient, fillRect: () => fills.push(own.fillStyle) };
+      const ctx = new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) });
+      vi.stubGlobal("document", { createElement: () => ({ getContext: () => ctx }) });
+      giftBall(new Map(), 2, item, 23);
+      return fills;
+    };
+    expect(filled({ kind: "more" })).toContain(ROAD_LOOK.moreShade);
+    expect(filled(null)).not.toContain(ROAD_LOOK.moreShade);
   });
 
   it("says how many more there are, and opens the first of them", () => {
