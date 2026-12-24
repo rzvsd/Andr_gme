@@ -255,7 +255,9 @@ describe("level ladder screen", () => {
     own.measureText = (text) => ({ width: [...String(text)].reduce((sum, l) => sum + LETTERS[l] / 1000 * parseFloat(own.font.match(/([\d.]+)px/)[1]) + parseFloat(own.letterSpacing), 0) });
     const ctx = new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) });
     const { ticket, text } = s.box;
-    for (let n = 1; n <= 400; n += 1) {
+    // Every ticket with its level open, and with ten levels before it: that one with a gift has no room for a third line.
+    for (let n = 1; n <= 400; n += 1) for (const next of [n, n - 10].filter((k) => k > 0)) {
+      s.next = next;
       s.pick(n);
       s.render(ctx, 1, null);
       const said = s.kitLog.filter((e) => e.owner?.x === ticket.x);
@@ -267,7 +269,8 @@ describe("level ladder screen", () => {
         expect(e.rect.x + e.rect.width, `level ${n}: ${e.text}`).toBeLessThanOrEqual(text.x + text.width + 0.5);
       }
       const all = said.map((e) => e.text).join(" ");
-      const words = `${levelNews(levelFor(n))} ${levelSetup(levelFor(n))}`.split(" ").filter((word) => word !== "\u00b7"); // a line may break there
+      const short = next < n && giftsOfLevel(s.progress, n).length > 0;
+      const words = `${levelNews(levelFor(n))} ${short ? "" : levelSetup(levelFor(n))}`.split(" ").filter((word) => word && word !== "\u00b7"); // a line may break there
       for (const word of words) expect(all, `level ${n}`).toContain(word);
     }
   });

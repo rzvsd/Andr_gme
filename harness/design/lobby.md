@@ -58,16 +58,17 @@ of the caller and goes straight there.
 The primary key of a page ends at 840,384.
 
 ### Marks and the one next thing
-- `src/config/marks.js`, pure functions of the save. A leaf is an owned hero, toy, colour, design, map or card whose
-  key is not in `seen` (`hero:`, `thing:`, `palette:`, `design:`, `map:`, `card:`). An old save lights nothing: the
-  new kinds are seeded as seen once. A parent (tab, rail disc) shows one mint dot while a leaf below shows. A leaf is
+- `src/config/marks.js`, pure functions of the save. A leaf is an owned hero, toy, colour, design, map or card, or
+  the night lights of a hero, whose key is not in `seen` (`hero:`, `thing:`, `palette:`, `design:`, `map:`, `card:`,
+  `night:`). An old save lights nothing: a new kind is seeded as seen once per version of the list. The night lights are seen
+  at their switch; the tab COLOURS lights only for those of the hero on that page. A parent (tab, rail disc) shows one mint dot while a leaf below shows. A leaf is
   seen when its own tile was on screen for `MOTION.seenMs`; a dot never clears by leaving a page unseen.
 - Only new things you own make dots. Things to do never do: they go to the bubble and the TODAY card.
-- `src/config/nextThing.js`: `nextThing(progress, today)`, first hit: new hero · new gift · an upgrade the coins can
+- `src/config/nextThing.js`: `nextThing(progress, today, given)`, first hit: new hero · new gift · an upgrade the coins can
   pay (after every second match; for the hero in use, or for another one when it is full) · a goal one step from done ·
   new card · else the nearest prize, counted in wins: a gift of the road, the next hero or design, the next champion, the
-  night lights. There is always one. After every third match it leaves out all that is new, so no line stands for days when
-  a child does not follow it; the dots stay. It never says what the TODAY card or PLAY says. It returns what to show and
+  night lights. There is always one. After every third match it leaves out all that is new, but never what the last match
+  gave (`given`), so no line stands for days when a child does not follow it; the dots stay. It never says what the TODAY card or PLAY says. It returns what to show and
   where a tap leads: a map to its place on FREE DUEL, chosen. Result shows the same nearest prize (`nearestPrize`).
 - By itself: at launch the brand moment, the arrival, then at most one sheet (a friend's challenge from a link).
   After a match: Result, then on the lobby the reward show, 1.6 s at most. The lobby pays whatever no page has paid yet,
@@ -106,7 +107,8 @@ it; after 60 s without a touch only breath, blink and the world go on. Never two
 
 **Touch.** Down: 70 ms ramp to height 0.95 and width 1.02, with the veil; the action still waits 90 ms. The main key of every page
 (`ui/mainKey.js`): its face sinks into its base instead, 4 px on PLAY and in proportion on a smaller key. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
-starts from the value shown. Locked: the shake, the lock sound, no action (also the LOCKED key of a ticket).
+starts from the value shown. Locked: the shake, the lock sound, no action. The ticket of a locked level has no locked key: it
+says how many levels are before it, and its PLAY starts the next match.
 A refused save is never shown as done: the page reads the save back, shows what the phone keeps, and says NOT SAVED. Hero poke: `poke()`, the hero's voice,
 its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
 
@@ -122,7 +124,8 @@ over it. Nothing live is ever drawn through a scale. Input belongs to the new sc
 starts the next travel from the picture on screen. Kids tap twice and three times. Only the first tap is meant for the
 control: until 350 ms went by without one, a touch within one touch size (56) of it and on the area of that control (8 px
 larger on every side) presses nothing. It may still begin a swipe. The time counts from when the finger came down. This holds for a control that opens a place, opens or closes a card or a dialog, buys an upgrade, or leaves a match. It never holds
-on BACK, in a match, or after a key and Android Back.
+on BACK, in a match, or after a key and Android Back. One press at a time: a touch on a control that another finger holds, or
+whose action still waits, presses nothing; BACK always answers. One share sheet at a time.
 | Kind | When | What the player sees | ms |
 |---|---|---|---|
 | open | lobby to a section; any control that opens a page | the new place shows through a circle growing from the touched control; its heroes show only inside the circle | 300, outQuad: it moves from the first frame |
@@ -161,27 +164,31 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
 - ROAD (`RoadScene`): a place of its own (the road of stars in the evening sky, swipe along it). STAR ROAD: the 14
   gifts of `ROAD` as stops, a small still of the hero at the star count; a gift opens a ticket (picture, name,
   "AT 30" or "YOURS"; PUT IT ON dresses the hero in use, TRY IT ON only shows it, a map says PLAY ON IT). The end of the
-  road leads to the next gift of the levels; a hero stands there in its own colours. TODAY: the Daily Duel (map, twist,
+  road leads to the next gift of the levels; a hero stands there in its own colours. The line of the page says NEXT ON THE
+  ROAD, NEXT FROM THE LEVELS or THE ROAD IS DONE: NEXT GIFT is the word of the nearest one, on Result and in the bubble. TODAY: the Daily Duel (map, twist,
   rival, its two rules ONE TRY A DAY and UPGRADES ARE OFF, PLAY DAILY with the stars and coins of a win, coins alone when
   the road is done; or the result, NEW TOMORROW, and two keys: SHARE first after a win, PLAY · LEVEL n first after a loss)
-  and the three goals with bars, what one gives, or how many are done so far when the road is done.
+  and the three goals with bars, what one gives, or how many are done so far when the road is done. It looks at the date once a
+  minute.
 - RESULT (`GameOverScene`, `ui/resultParts.js`): who won, the lights of the rounds, YOU GOT (stars and coins on rows of
   their own), and the gift: it comes wrapped, lands on its pad and pops open by itself; a tap ends the show. The other
   gifts and new cards stand under the hero and open their page. A new hero comes alive in its card as its picture stood,
   jumps out and lands beside the hero in use; the sign and the name of its power stay in the card. Without a gift: the
-  nearest prize, by the rule of the bubble, in its ring and how far it is. MAKE A TOY BIGGER is a key to the toys; with
+  nearest prize, by the rule of the bubble, in its ring and how far it is. The night lights are a gift like the others, in the large place right after a new hero, with the key TURN
+  ON. MAKE A TOY BIGGER is a key to the toys; with
   five rows the words YOU GOT give them their place. PLAY ON IT under a new map starts a free duel on it. The main key works
   from the first frame after the input guard: REMATCH, NEXT LEVEL, TRY AGAIN, after a Daily SHARE (won) or PLAY (lost).
   After a friend's challenge the answer has a line of its own, YOU BEAT IT or NOT BEATEN YET, and the main key is
   CHALLENGE · SEND IT BACK or TRY AGAIN. After a lost match the hero shows no joy of its own.
-- BOOK: a lit bookcase, six cards of 104 px on a shelf, the name only. A card not won yet is a shape in the colour of its
+  The two small keys share one size of words and divide their room by them.
+- BOOK: a lit bookcase, six cards of 104 px on a shelf, the name only. A card that names heroes draws one of them. A card not won yet is a shape in the colour of its
   hero with its count on a tag; every word is 12 real px or more. The sign of a shelf counts the heroes as the hall does,
   and a moon counts the same heroes at night. A picture that is not ready yet is the shape of its hero in its own tint;
   black means "not yours".
 - RECORDS (book tab, round 2): matches, wins, best streak, 3-0 wins, days played and the last 28 days, Daily wins,
   goals done, robot rank now and best, wins per hero, flames, secrets found.
-- MAP tabs (round 2): ISLANDS and FREE DUEL share one band; the free duel page shows the six robot ranks (now, best;
-  a tap says how to meet one) and the secrets found per map.
+- MAP tabs (round 2): ISLANDS and FREE DUEL share one band; a ticket with gifts says UP TO over its coins; the free duel page
+  shows the six robot ranks (now, best; a tap says how to meet one) and the secrets found per map.
 
 ## 9. Work packages
 Round 1 (foundation, to the phone):

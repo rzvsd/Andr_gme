@@ -55,7 +55,7 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   +-- core/nav.js (the menu tree), core/travel.js (how one place opens into another: Game.travel, the curtain)
   +-- ui/uiKit.js, ui/frame.js + ui/topBar.js (the bar of every page), ui/softScroll.js (the road, the shelves of the book),
   |   ui/placeCache.js (pictures and work ahead), ui/tileMarks.js (the mint dots), ui/mainKey.js (the green key), ui/sprites.js, ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
-  +-- config/levels.js (level n from rules: map, arms, rivals, words), config/challenge.js (links)
+  +-- config/levels.js (level n from rules: map, arms, rivals, words; what PLAY starts), config/challenge.js (links)
   +-- config/gifts.js (what the levels give, putting a gift on), config/nextThing.js (the bubble), config/marks.js (what is new)
   +-- config/powers.js (powers, upgrades, prices), config/progress.js (save v2, coins), config/settings.js, theme/tokens.js, theme/fonts.js
   +-- audio/*, platform/back.js (Android back), platform/share.js

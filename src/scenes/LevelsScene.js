@@ -39,7 +39,7 @@ const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.
 const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
 const GIFT = Object.freeze({ r: 17, pair: 15, gap: 6, next: 94 }); // the gifts on the ticket: their pictures (of two), and from the first to the second
 const LINE = Object.freeze({ y: 227, pitch: 16 }); // the lines under the plan
-const LOCK = Object.freeze({ up: 16, line: 20 }); // on the ticket of a locked level: how much less high its plan is, and the room of its own line over the key
+const LOCK = Object.freeze({ up: 16, line: 25, y: 13 }); // on the ticket of a locked level: how much less high its plan is, the room of its own line over the key, and how far over it the line stands
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -478,7 +478,8 @@ export class LevelsScene extends ScreenBase {
     const joined = full && setup.length === 1 && this.measureLabel(ctx, `${news.at(-1)} \u00b7 ${setup[0]}`) <= width;
     if (joined) lines.at(-1).push({ text: "\u00b7", color: CARD_COLORS.frame }, ...rest);
     else lines.push(...rest.map((segment) => [segment]));
-    lines.slice(0, 3).forEach((line, i) => this.kitLine(ctx, line, x, top + i * LINE.pitch, o));
+    lines.length = Math.min(lines.length, gifts.length && !this.open ? 2 : 3); // the line of the lock takes one
+    lines.forEach((line, i) => this.kitLine(ctx, line, x, top + i * LINE.pitch, o));
 
     // What a win gives: the coins, and the gifts with their pictures; on a beaten level how its flames are lit.
     const under = top + (lines.length - 0.5) * LINE.pitch;
@@ -494,17 +495,19 @@ export class LevelsScene extends ScreenBase {
     const key = this.byId.get("play");
     if (this.open) return this.primary(ctx, key, "PLAY");
     const before = level.n - this.next;
-    this.kitLine(ctx, [{ glyph: "lock" }, { text: `${before} ${before === 1 ? "LEVEL" : "LEVELS"} BEFORE IT` }], x + width / 2, box.play.y - LOCK.line / 2, { ...o, align: "center" });
+    this.kitLine(ctx, [{ glyph: "lock" }, { text: `${before} ${before === 1 ? "LEVEL" : "LEVELS"} BEFORE IT` }], x + width / 2, box.play.y - LOCK.y, { ...o, align: "center" });
     return this.primary(ctx, key, "PLAY", { sub: playStarts(this.progress).word });
   }
 
-  // The gifts of a level: the picture, its kind and its name. Two stand side by side under their own line.
+  // The gifts of a level: the picture, its kind and its name. Two stand side by side under their own line, for which a
+  // locked ticket has no room.
   drawGifts(ctx, gifts, x, middle, o) {
     const two = gifts.length > 1;
     const r = two ? GIFT.pair : GIFT.r;
-    const y = two ? middle + 9 : middle;
+    const head = two && this.open;
+    const y = head ? middle + 9 : middle;
     const quiet = { ...o, color: COLORS.mutedOn };
-    if (two) this.kitLabel(ctx, "A WIN GIVES", x, y - 27, quiet);
+    if (head) this.kitLabel(ctx, "A WIN GIVES", x, y - 27, quiet);
     gifts.forEach((gift, i) => {
       const cx = x + r + i * GIFT.next;
       this.drawRound(ctx, gift, cx, y, r);
