@@ -10,7 +10,7 @@ import { RECORD_HEROES, buildRecordsLayout, drawRecords, heroPicture, recordsOf,
 import { CATCH_PX, DRAG_PX, glideAt, pulled, runOn, speedOf, track } from "../ui/softScroll.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { ScreenBase, panel, rect, registerPlace, registerRehearsal, registerWarm, star } from "../ui/uiKit.js";
-import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, TINTS, TROPHY, TYPE, withAlpha } from "../theme/tokens.js";
+import { BOOK_LOOK, CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, LOBBY, MOTION, TINTS, TROPHY, TYPE } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
 
 // The Star Book (DDC 7.10, where it is the Lantern Book): every card, won or not, in a bookcase (ui/bookWorld.js). HEROES has
@@ -23,13 +23,14 @@ const TOP = 88; // under the top bar
 const BOTTOM = DESIGN_BOX.height - 22; // the last tap point, over the gesture bar
 const DRAW_TOP = 83; // the shelves are drawn from here, the foot of the board under the bar, to the bottom edge
 const COLUMN_X = GRID.left;
-const LABEL_W = 112; // the label column, the same on both tabs
-const CARDS_X = COLUMN_X + LABEL_W;
-const VIEW = rect(CARDS_X, TOP, DESIGN_BOX.width - 40 - CARDS_X, BOTTOM - TOP); // where a card takes a tap
-const CARD_H = (GRID_CARD_W * 4) / 3;
-const PITCH_X = GRID_CARD_W + 13;
-const PITCH_Y = 152; // a card and the board it stands on
 const SHOWN = 6; // whole cards on a shelf at a snap point
+const GAP_X = 11; // between two cards
+const PITCH_X = GRID_CARD_W + GAP_X;
+const CARDS_X = GRID.right - SHOWN * PITCH_X + GAP_X; // the last one ends where the main key of a page does
+const LABEL_W = CARDS_X - COLUMN_X; // the label column, the same on both tabs
+const VIEW = rect(CARDS_X, TOP, GRID.right - CARDS_X, BOTTOM - TOP); // where a card takes a tap
+const CARD_H = (GRID_CARD_W * 4) / 3;
+const PITCH_Y = 152; // a card and the board it stands on
 const PAGE = "page"; // the shelves together, which scroll up and down; a number is one shelf, which scrolls sideways
 const LEAP = 5; // cards: a tap on the arrow of a shelf
 const OFF_STAGE_X = -400; // the live creature is made here while its card turns
@@ -45,12 +46,12 @@ const BOOK = SECTIONS.find((s) => s.id === "book").word;
 const RING = 4; // the ring of the keyboard round a card (kitPress)
 const DOT_AT = GRID_CARD_W * 0.86; // the mint dot of a new card, on the shoulder of its arch: from its left edge
 const DOT_DOWN = GRID_CARD_W * 0.14;
-const ARROW_IN = 2; // the strip of the right arrow starts this far inside the shelf, in the gap after the last card
-const SIGN = Object.freeze({ y: 28, size: 34, nameY: 62, countY: 82, nightY: 101, wide: LABEL_W - 8 }); // the names of a shelf, from its top
+const ARROW_OUT = 11; // the arrows of a shelf stand this far beside its cards, level with its counts: the name of the shelf is wider
+const SOFT_IN = 14; // a card that slides off its shelf goes soft over the gap beside the shelf, and over this much of the shelf at most
+const SIGN = Object.freeze({ y: 28, tall: 34, nameY: 62, countY: 82, nightY: 101, wide: LABEL_W - 8 }); // the names of a shelf, from its top
 const NEWS_X = COLUMN_X + LABEL_W - 26; // the arrow to a new card on a shelf over or under the screen, beside the names of the shelves
-const NEWS_IN = 14; // from the edge
-const HINT_UP = 20; // the dot over a scroll mark, when a new card lies on that side
-const SCRIM = 0.88; // the dark behind an open card
+const NEWS_IN = Object.freeze({ over: 14, under: 20 }); // from the edges of the view: clear of the boards
+const HINT_DOWN = 18; // the dot under the arrow of a shelf, when a new card lies on that side
 const CLOSE_AREA = rect(-DESIGN_BOX.width, -DESIGN_BOX.height, DESIGN_BOX.width * 3, DESIGN_BOX.height * 3); // a tap beside the open card
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -78,9 +79,9 @@ export function buildBookLayout(counts = [], scrollY = 0, scrollX = []) {
       const sx = scrollX[i] ?? 0;
       const cards = [];
       if (y < DESIGN_BOX.height && y + CARD_H > DRAW_TOP) {
-        for (let j = Math.max(0, Math.floor((sx - GRID_CARD_W) / PITCH_X) + 1); j < count; j += 1) {
+        for (let j = Math.max(0, Math.floor(sx / PITCH_X)); j < count; j += 1) { // also what still shows in the gap beside the shelf (drawSoft)
           const r = cardRect(VIEW.x + j * PITCH_X - sx, y, GRID_CARD_W);
-          if (r.x >= VIEW.x + VIEW.width) break;
+          if (r.x >= VIEW.x + VIEW.width + GAP_X) break;
           const seen = overlap(r, VIEW);
           cards.push({ index: j, rect: r, hit: seen && seen.width >= HIT.min && seen.height >= HIT.min ? seen : null });
         }
@@ -363,7 +364,7 @@ export class LanternBookScene extends ScreenBase {
     const s = this.box.shelves[shelf];
     if (!s || p.y > s.y + CARD_H) return null;
     if (p.x < VIEW.x) return s.left ? () => this.leap(shelf, -1) : null;
-    return p.x > VIEW.x + VIEW.width - ARROW_IN && s.right ? () => this.leap(shelf, 1) : null;
+    return p.x > VIEW.x + VIEW.width && s.right ? () => this.leap(shelf, 1) : null;
   }
 
   handlePointerDown(pointer) {
@@ -444,8 +445,8 @@ export class LanternBookScene extends ScreenBase {
     const over = news.filter((i) => this.box.shelves[i].y + CARD_H - TOP < HIT.min).at(-1);
     const under = news.find((i) => BOTTOM - this.box.shelves[i].y < HIT.min);
     return [
-      ...(over === undefined ? [] : [{ shelf: over, dir: -1, y: TOP + NEWS_IN }]),
-      ...(under === undefined ? [] : [{ shelf: under, dir: 1, y: BOTTOM - NEWS_IN }]),
+      ...(over === undefined ? [] : [{ shelf: over, dir: -1, y: TOP + NEWS_IN.over }]),
+      ...(under === undefined ? [] : [{ shelf: under, dir: 1, y: BOTTOM - NEWS_IN.under }]),
     ];
   }
 
@@ -562,9 +563,12 @@ export class LanternBookScene extends ScreenBase {
 
   // The dark behind an open card, over the whole view.
   darken(ctx, k) {
-    ctx.fillStyle = withAlpha(COLORS.bg, SCRIM * Math.max(0, Math.min(1, k)));
     const { scale, offsetX, offsetY } = this.transform;
+    ctx.save();
+    ctx.globalAlpha *= clamp(k, 0, 1);
+    ctx.fillStyle = BOOK_LOOK.behind;
     ctx.fillRect(-offsetX / scale, -offsetY / scale, this.width / scale, this.height / scale);
+    ctx.restore();
   }
 
   // The large card on its way from its place on the shelf: k 0 is there, 1 is open. It answers a press as every control.
@@ -616,14 +620,61 @@ export class LanternBookScene extends ScreenBase {
   drawSign(ctx, shelf, top) {
     const x = COLUMN_X;
     const y = top + SIGN.y;
-    if (shelf.kind === "road") star(ctx, x + SIGN.size / 2, y, SIGN.size / 2, TROPHY.gold);
-    else if (TROPHY_OF[shelf.kind]) put(ctx, trophy(this.cache, this.px, TROPHY_OF[shelf.kind], SIGN.size, true), x, y - SIGN.size / 2);
-    else familySign(ctx, shelf.kind, x + SIGN.size / 2, y, shelf.tint);
+    if (shelf.kind === "road") star(ctx, x + SIGN.tall / 2, y, SIGN.tall / 2, TROPHY.gold);
+    else if (TROPHY_OF[shelf.kind]) put(ctx, trophy(this.cache, this.px, TROPHY_OF[shelf.kind], SIGN.tall, true), x, y - SIGN.tall / 2);
+    else familySign(ctx, shelf.kind, x + SIGN.tall / 2, y, shelf.tint);
     this.kitLabel(ctx, shelf.name, x, top + SIGN.nameY, { size: TYPE.t1, role: "display", fit: SIGN.wide });
     const count = (cards) => `${cards.filter((card) => isCardLit(this.progress, card)).length} / ${cards.length}`;
     const heroes = shelf.cards.filter((card) => card.kind === "creature");
-    this.kitLabel(ctx, count(heroes.length ? heroes : shelf.cards), x, top + SIGN.countY, { color: COLORS.mutedOn });
-    if (heroes.length) this.kitLine(ctx, [{ glyph: moonGlyph, r: 5, color: CARD_COLORS.edge }, { text: count(shelf.cards.filter((card) => card.kind !== "creature")) }], x, top + SIGN.nightY, { color: COLORS.mutedOn });
+    this.kitLabel(ctx, count(heroes.length ? heroes : shelf.cards), x, top + SIGN.countY);
+    if (heroes.length) this.kitLine(ctx, [{ glyph: moonGlyph, r: 5, color: CARD_COLORS.edge }, { text: count(shelf.cards.filter((card) => card.kind !== "creature")) }], x, top + SIGN.nightY);
+  }
+
+  // A card on its shelf: its press, its veil and the dot of a new one.
+  drawOnShelf(ctx, card, r) {
+    const paint = (_r, st) => {
+      this.drawOne(ctx, card, r);
+      if (st?.pressed > 0) {
+        ctx.save(); // the veil in the shape of the card
+        ctx.globalAlpha *= st.pressed;
+        cardPath(ctx, r);
+        ctx.fillStyle = COLORS.surface3;
+        ctx.fill();
+        ctx.restore();
+      }
+      this.marks.draw(ctx, this.px, cardKey(card), r.x + DOT_AT, r.y + DOT_DOWN, this.now, this.reduceFlashing);
+    };
+    const ctl = this.controls.find((x) => x.id === `card:${card.id}`);
+    if (ctl) this.kitPress(ctx, ctl, paint);
+    else paint();
+  }
+
+  // Draws what stands in r on a shelf. A card that slides off the shelf goes soft at the edge: it is gone at the end of
+  // the gap beside the shelf, so nothing of the next card shows at rest, and the further it is out the wider the soft edge.
+  // It is painted on a small canvas of its own, because the wall behind it is there already.
+  drawSoft(ctx, r, paint) {
+    const [left, right] = [VIEW.x - r.x, r.x + r.width - VIEW.x - VIEW.width];
+    const out = Math.max(left, right);
+    if (out <= 0 || typeof document === "undefined") return void paint(ctx);
+    const [w, h] = [r.width + RING * 2, r.height + RING * 2];
+    const layer = (this.softLayer ??= document.createElement("canvas"));
+    const c = layer.getContext("2d");
+    const [wide, tall] = [w, h].map((n) => Math.ceil(n * this.px));
+    if (layer.width !== wide || layer.height !== tall) Object.assign(layer, { width: wide, height: tall });
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, wide, tall);
+    c.setTransform(this.px, 0, 0, this.px, (RING - r.x) * this.px, (RING - r.y) * this.px);
+    paint(c);
+    const soft = Math.min(SOFT_IN, out);
+    const [from, to] = left > right ? [VIEW.x - GAP_X, VIEW.x + soft] : [VIEW.x + VIEW.width + GAP_X, VIEW.x + VIEW.width - soft];
+    const edge = c.createLinearGradient(from, 0, to, 0);
+    edge.addColorStop(0, LOBBY.glossOff);
+    edge.addColorStop(1, COLORS.impact);
+    c.globalCompositeOperation = "destination-in";
+    c.fillStyle = edge;
+    c.fillRect(r.x - RING, r.y - RING, w, h);
+    c.globalCompositeOperation = "source-over";
+    ctx.drawImage(layer, r.x - RING, r.y - RING, wide / this.px, tall / this.px);
   }
 
   drawShelves(ctx) {
@@ -641,42 +692,16 @@ export class LanternBookScene extends ScreenBase {
       this.drawSign(ctx, shelf, s.y);
       const shown = s.cards.filter((it) => it.hit).map((it) => it.index);
       for (const [on, x, dir, away] of [
-        [s.left, VIEW.x - 10, -1, shelf.cards.slice(0, Math.min(...shown))],
-        [s.right, VIEW.x + VIEW.width + 7, 1, shelf.cards.slice(Math.max(...shown) + 1)],
+        [s.left, VIEW.x - ARROW_OUT, -1, shelf.cards.slice(0, Math.min(...shown))],
+        [s.right, VIEW.x + VIEW.width + ARROW_OUT, 1, shelf.cards.slice(Math.max(...shown) + 1)],
       ]) {
-        if (!on || (dir < 0 && edges.some((e) => Math.abs(e.y - s.y - CARD_H / 2) < HIT.touch / 2))) continue; // the arrow to a new card stands there
-        chevron(ctx, x, s.y + CARD_H / 2, dir);
+        if (!on || (dir < 0 && edges.some((e) => Math.abs(e.y - s.y - SIGN.countY) < HIT.touch / 2))) continue; // the arrow to a new card stands there
+        chevron(ctx, x, s.y + SIGN.countY, dir);
         const fresh = shown.length && away.find((card) => this.marks.alpha(cardKey(card), this.now) > 0);
-        if (fresh) this.marks.draw(ctx, this.px, cardKey(fresh), x, s.y + CARD_H / 2 - HINT_UP, this.now, this.reduceFlashing);
+        if (fresh) this.marks.draw(ctx, this.px, cardKey(fresh), x, s.y + SIGN.countY + HINT_DOWN, this.now, this.reduceFlashing);
       }
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(VIEW.x - RING, DRAW_TOP, VIEW.width + RING, DESIGN_BOX.height - DRAW_TOP); // with the ring of the keyboard whole
-      ctx.clip();
-      for (const it of s.cards) {
-        const card = shelf.cards[it.index];
-        const ctl = this.controls.find((x) => x.id === `card:${card.id}`);
-        const dot = () => this.marks.draw(ctx, this.px, cardKey(card), it.rect.x + DOT_AT, it.rect.y + DOT_DOWN, this.now, this.reduceFlashing);
-        if (!ctl) {
-          this.drawOne(ctx, card, it.rect);
-          dot();
-        } else {
-          this.kitPress(ctx, ctl, (_r, st) => {
-            this.drawOne(ctx, card, it.rect);
-            if (st.pressed > 0) {
-              ctx.save(); // the veil in the shape of the card
-              ctx.globalAlpha *= st.pressed;
-              cardPath(ctx, it.rect);
-              ctx.fillStyle = COLORS.surface3;
-              ctx.fill();
-              ctx.restore();
-            }
-            dot();
-          });
-        }
-      }
-      ctx.restore();
+      for (const it of s.cards) this.drawSoft(ctx, it.rect, (c) => this.drawOnShelf(c, shelf.cards[it.index], it.rect));
     });
     for (const { shelf, dir, y } of edges) {
       const card = this.shelves[shelf].cards.find((c) => this.marks.alpha(cardKey(c), this.now) > 0);

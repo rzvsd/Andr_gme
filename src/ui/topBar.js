@@ -47,17 +47,19 @@ export function bumped(ctx, x, y, k = 1, paint) {
 // The rect of a veil round words that stand from x to x + w in the rect r of the bar.
 export const veilRect = (r, x, w) => ({ x: x - VEIL.x, y: r.y + VEIL.y, width: w + VEIL.x * 2, height: r.height - VEIL.y * 2 });
 
-// Where the stars stand in r. progress: the save. show: a running count (rewardShow in ui/lobbyParts.js), or null.
+// Where the stars stand in r: beside the coins, however many there are. On Home, while the road runs, they stand at the
+// left end: the next gift and the way to it take the rest of r there. progress: the save. show: a running count
+// (rewardShow in ui/lobbyParts.js), or null.
 // It returns { x, y, width, left, now, end }: now and end are the road (roadProgress) that shows and that of the save.
 export function starsPlace(kit, ctx, r, { progress, show = null }) {
   const { stars } = progress;
   const end = roadProgress(stars, progress);
   const now = show?.road ?? end;
-  // With the road done nothing stands right of the count: it moves up to the coins, however many there are.
   const width = BAR.star * 2 + GAP + kit.measureLabel(ctx, String(stars), WORD);
   const left = r.x + SIDE;
-  const right = Math.min(r.x + r.width - SIDE, coinsPlace(kit, ctx, FRAME.coins, progress.coins).x - BAR.coin - GAP * 2) - width;
-  const x = !end.done ? left : now.done ? right : left + (right - left) * (show?.next ? EASE.inOutCubic(show.next) : 0);
+  const right = Math.min(r.x + r.width - VEIL.x, coinsPlace(kit, ctx, FRAME.coins, progress.coins).x - BAR.coin - GAP * 2) - width;
+  const alone = kit.sceneName !== "menu" || now.done; // nothing stands right of the count
+  const x = alone ? right : left + (right - left) * (end.done && show?.next ? EASE.inOutCubic(show.next) : 0);
   return { x, y: mid(r), width, left, now, end };
 }
 
@@ -80,13 +82,15 @@ export function paintCoins(kit, ctx, r, { parts, px, coins, show = null }) {
 }
 
 // ---------- the tabs ----------
-// The size all tabs of a bar share: the word size of the bar, or the small one when a word would leave its rect.
-export function tabStyle(kit, ctx, tabs) {
-  return tabs.some((t) => kit.measureLabel(ctx, t.word, WORD) > t.rect.width - SIDE) ? { size: TYPE.t2, role: "caps" } : WORD;
+// How the words of the bar are written, and the tabs of one bar alike: always in its own font. A word that is wider than
+// its place makes them smaller, a px at a time. No word of today does (tests/frame.test.js).
+function wordStyle(kit, ctx, words) {
+  let { size } = WORD;
+  while (size > TYPE.t2 && words.some(([word, room]) => kit.measureLabel(ctx, word, { ...WORD, size }) > room)) size -= 1;
+  return { ...WORD, size };
 }
-export function backStyle(kit, ctx, back) {
-  return kit.measureLabel(ctx, back.word, WORD) > back.rect.width - ARROW.wordX ? { size: TYPE.t2, role: "caps" } : WORD;
-}
+export const tabStyle = (kit, ctx, tabs) => wordStyle(kit, ctx, tabs.map((t) => [t.word, t.rect.width - SIDE]));
+export const backStyle = (kit, ctx, back) => wordStyle(kit, ctx, [[back.word, back.rect.width - ARROW.wordX]]);
 
 // The mint line under the lit tab. One for all pages: a slide goes from scene to scene, and the line glides on. A page
 // that arrives in any other way starts a new one (resetLine, called by the kit).
@@ -113,8 +117,8 @@ export function paintLine(ctx, r, at) {
   ctx.fillStyle = COLORS.accent;
   ctx.fill();
 }
-// How lit a tab is, 0..1: the share of the way to the next tab the line is away from it.
-export const litShare = (rect, at) => Math.max(0, 1 - Math.abs(at.x + at.w / 2 - (rect.x + rect.width / 2)) / rect.width);
+// How lit a tab is, 0..1: 1 with the line under its word, 0 once the line stands under the word of another tab.
+export const litShare = (rect, at) => Math.max(0, 1 - Math.abs(at.x + at.w / 2 - (rect.x + rect.width / 2)) / ((rect.width + at.w) / 2 + FRAME.tab.gap));
 
 // The mint dot at the end of a word that starts at x and is w wide.
 export function paintDot(ctx, parts, px, r, x, w) {

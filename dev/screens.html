@@ -173,6 +173,7 @@
         mid: { fixture: mid, scene: "duel" },
         all: { fixture: () => wearing("spire", "gulp"), scene: "duel" },
         new: { fixture: newMap, scene: "duel" },
+        picked: { fixture: newMap, scene: "duel", payload: { map: "warehouse" } }, // from the bubble of Home: DEPOT is new
         first: { fixture: null, scene: "duel" },
         rich: { fixture: rich, scene: "duel" },
         again: { fixture: () => ({ ...mid(), botRank: 2, bestRank: 3, tutorialDone: false }), scene: "duel" }, // after REPLAY TUTORIAL

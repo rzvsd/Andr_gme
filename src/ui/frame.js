@@ -20,20 +20,30 @@ export const FRAME = Object.freeze({
   coins,
   tool,
   tabsX: 172, // the tabs, or the title of a page without tabs, start here
-  tab: Object.freeze({ min: 96, max: 124, gap: HIT.touchGap, count: 4 }),
+  tab: Object.freeze({ min: 96, max: 124, letter: 13, gap: HIT.touchGap, count: 4 }), // min, max: of the mean width
   titleY: (GRID.bandTop + GRID.bandBottom) / 2,
 });
 
-// The rects of `labels.length` tabs, all of one width, from FRAME.tabsX on. Up to three fit before the stars. Four do
-// not (4 x 96 and three gaps are 414 px, 338 are free): they run on to the coins, and the page shows no stars.
-export function tabRects(labels = []) {
-  const { min, max, gap, count } = FRAME.tab;
-  const n = labels.length;
+// The rects of the tabs of a page, from FRAME.tabsX on: [{ word }], [[id, word]] or the words. Up to three fit before the
+// stars. Four do not (4 x 96 and three gaps are 414 px, 338 are free): they run on to the coins, and the page shows no
+// stars. A long word has the wider tab, FRAME.tab.letter px a letter, so all words of the bar keep one size and stand
+// evenly apart.
+const wordOf = (tab) => tab.word ?? (Array.isArray(tab) ? tab[1] : tab);
+export function tabRects(tabs = []) {
+  const { min, max, letter, gap, count } = FRAME.tab;
+  const n = tabs.length;
   if (n > count) throw new RangeError(`The frame holds ${count} tabs at most, not ${n}.`);
   if (!n) return [];
-  const widthUpTo = (part) => Math.min(max, Math.floor((part.x - gap - FRAME.tabsX - gap * (n - 1)) / n));
-  const width = widthUpTo(FRAME.stars) >= min ? widthUpTo(FRAME.stars) : widthUpTo(FRAME.coins);
-  return labels.map((_, i) => band(FRAME.tabsX + i * (width + gap), width));
+  const meanUpTo = (part) => Math.min(max, Math.floor((part.x - gap - FRAME.tabsX - gap * (n - 1)) / n));
+  const mean = meanUpTo(FRAME.stars) >= min ? meanUpTo(FRAME.stars) : meanUpTo(FRAME.coins);
+  const letters = tabs.map((tab) => wordOf(tab).length);
+  const usual = letters.reduce((sum, k) => sum + k, 0) / n;
+  let end = FRAME.tabsX - gap;
+  return letters.map((k) => {
+    const x = end + gap;
+    end = x + mean + letter * (k - usual);
+    return band(Math.round(x), Math.round(end) - Math.round(x));
+  });
 }
 
 // The frame of one page.

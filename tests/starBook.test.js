@@ -10,10 +10,11 @@ import { heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { FRAME, buildFrame } from "../src/ui/frame.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../src/ui/lanternCard.js";
 import { menusEnd, placeCache } from "../src/ui/placeCache.js";
+import { barParts } from "../src/ui/topBar.js";
 import { FULL, checkTargets, stand, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
-const PITCH = GRID_CARD_W + 13; // from card to card on a shelf
+const PITCH = GRID_CARD_W + 11; // from card to card on a shelf
 const ROOM = { width: 1, height: 1 }; // the painted room behind the shelves (ui/bookWorld.js)
 
 // A Star Book without a browser. `frame` draws one frame: its texts with their px and box, and the pictures it drew.
@@ -190,7 +191,7 @@ describe("star book", () => {
     drag({ x: 700, y }, { x: 100, y }, 10);
     run(1000);
     const last = s.shelves[0].cards.length - 1;
-    expect(s.box.shelves[0].cards.at(-1)).toMatchObject({ index: last, rect: { x: 160 + 5 * PITCH } }); // the last card at the right end
+    expect(s.box.shelves[0].cards.at(-1)).toMatchObject({ index: last, rect: { x: 161 + 5 * PITCH } }); // the last card at the right end
     drag({ x: 500, y: 320 }, { x: 510, y: 100 });
     expect(s.scrollY).toBeGreaterThan(0);
     drag({ x: 500, y: 300 }, { x: 500, y: 0 });
@@ -200,6 +201,47 @@ describe("star book", () => {
     const shelves = s.box.shelves;
     expect(shelves.at(-1).y + GRID_CARD_W * (4 / 3)).toBeCloseTo(389, 6); // the last shelf ends at the bottom inset
     expect(s.opened).toBe(null);
+  });
+
+  it("ends its cards where the pages end, shows nothing of the next one at rest, and lets a card that slides off go soft", () => {
+    const { s, tap, frame } = openBook({ state: FULL });
+    tap("tab:moments");
+    const whole = () => s.box.shelves[0].cards.filter((c) => c.hit?.width === GRID_CARD_W);
+    expect(whole()).toHaveLength(6);
+    expect(whole().at(-1).rect.x + GRID_CARD_W).toBe(GRID.right);
+    // a canvas for the card at the edge: `soft` holds what fills it last, the mask
+    const soft = [];
+    const layer = { getContext: () => withMatrix({
+      measureText: () => ({ width: 1 }), createRadialGradient: () => ({ addColorStop() {} }),
+      createLinearGradient: (from, _y, to) => ({ from, to, stops: [], addColorStop(at, color) { this.stops.push([at, color]); } }),
+      ...Object.fromEntries(["beginPath", "moveTo", "lineTo", "arc", "closePath", "fill", "stroke", "clip", "rect", "roundRect", "clearRect", "fillText", "drawImage", "ellipse", "bezierCurveTo", "quadraticCurveTo"].map((k) => [k, () => {}])),
+      fillRect() { if (this.globalCompositeOperation === "destination-in") soft.push(this.fillStyle); },
+    }) };
+    const drawn = () => { soft.length = 0; vi.stubGlobal("document", { createElement: () => layer }); frame(); vi.stubGlobal("document", undefined); return soft.map(({ from, to }) => [from, to]); };
+    s.softLayer = layer;
+    expect(drawn()).toEqual([]); // at rest every card is whole
+    const y = s.box.shelves[0].y + 50;
+    s.handlePointerDown(at(s, 1, 600, y));
+    s.handlePointerMove(at(s, 1, 580, y));
+    s.handlePointerMove(at(s, 1, 575, y));
+    // 5 px out: gone at the end of the gap, and soft for 5 px of the shelf; the next card comes in on the other side
+    expect(drawn()).toEqual([[150, 166], [851, 826]]);
+    expect(soft[0].stops.map(([, color]) => color)).toEqual(["rgba(255, 255, 255, 0)", "#ffffff"]);
+    s.handlePointerMove(at(s, 1, 520, y));
+    expect(drawn()).toEqual([[150, 175], [851, 826]]); // no wider than that
+    menusEnd(); // what was painted on that canvas goes, the parts of the bar too
+    barParts(0);
+  });
+
+  it("keeps the arrow to a new card further down clear of the board under the cards", () => {
+    const { s, tap, frame } = openBook({ state: { ...MID, cards: [...MID.cards, "secret.spire.all"], seen: MID.cards.map((c) => `card:${c}`) } });
+    tap("tab:moments");
+    s.scrollY = 0;
+    s.layout();
+    frame();
+    const [{ y, dir }] = s.newsEdges();
+    expect(dir).toBe(1);
+    expect(s.box.shelves[1].y + (GRID_CARD_W * 4) / 3 - y).toBeGreaterThanOrEqual(8); // half the arrow and air
   });
 
   it("runs on after a flick, never back against it, gives way softly at its ends, and a touch catches it", () => {

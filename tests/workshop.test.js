@@ -325,7 +325,7 @@ describe("the bar of the hero page", () => {
       expect(all.filter((t) => t === "243"), tab).toHaveLength(1); // the coins stand once on the page
       const controls = s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]);
       const bar = controls.filter(([id]) => /^(back|home|coins|stars|tab:.*)$/.test(id));
-      const rects = tabRects(TABS);
+      const rects = tabRects(["UPGRADES", "TOYS", "COLOURS", "DESIGNS"]);
       expect(bar).toEqual([["back", FRAME.back], ...TABS.map((t, i) => [`tab:${t}`, rects[i]]).filter(([id]) => id !== `tab:${tab}`), ...(tab === "upgrades" ? [] : [["coins", FRAME.coins]]), ["home", FRAME.tool]]);
       checkTargets(controls);
       for (const [i, [id, r]] of controls.entries()) {

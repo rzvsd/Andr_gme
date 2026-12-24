@@ -72,6 +72,7 @@ export const TYPE = Object.freeze({
   floorReal: 12, // smallest real px of any kit text at the three check sizes
   kMax: 1.142, // 1 / 0.876: largest type factor (800 x 360)
   bodyLine: 26, // line pitch of every dialog body
+  bodyWeight: 500, // of a sentence; labels are 600
 });
 
 // 8 px spacing scale plus the phone safe insets.
@@ -152,7 +153,6 @@ export const MOTION = Object.freeze({
   travelBackMs: 250, // a place closes into it
   slideMs: 220, // between tabs of one section
   slidePx: 24,
-  carryMs: 300, // the hero hops to the hero page
   hopPx: 14,
   irisMs: 240, // PLAY into a match
   heroInMs: 140,
@@ -191,6 +191,7 @@ export const MOTION = Object.freeze({
   sampleMs: 90, // the speed of a swipe is read over its last moment
   streakEveryMs: 9000, // a shooting star
   streakMs: 800,
+  glowTurnMs: 4000, // the light goes once round an open GLOW card
   // The reward show of the lobby (lobby.md 4), inside showMs from the first frame.
   flyRoomMs: 300, // the last star leaves at most this long after the first: many stars fly closer together
   coinGapMs: 45, // between two coins on their way
@@ -337,8 +338,17 @@ export function trackingPx(px) {
 }
 
 // One frame for every lantern card and one edge for GOLD and GLOW (DDC D-13, D-14). soft: the light in a lit lantern of
-// the level ladder.
-export const CARD_COLORS = Object.freeze({ frame: "#d8c9a3", edge: "#e8cf7a", soft: "rgba(232, 207, 122, 0.24)", peach: "#f2c2b4" });
+// the level ladder. The names with Off are for a card that is not won yet. The light of a card is the colour of its hero or
+// of its shelf (lookOfCard in ui/lanternCard.js).
+export const CARD_COLORS = Object.freeze({
+  frame: "#d8c9a3", edge: "#e8cf7a", soft: "rgba(232, 207, 122, 0.24)", peach: "#f2c2b4",
+  frameOff: "rgba(216, 201, 163, 0.5)",
+  evening: Object.freeze(["rgba(27, 39, 96, 0.42)", "rgba(27, 39, 96, 0)"]), // over the window, from its top to its foot
+  eveningOff: Object.freeze(["rgba(27, 39, 96, 0.86)", "rgba(27, 39, 96, 0.5)"]),
+  plate: "rgba(5, 6, 10, 0.66)", plateOff: "rgba(5, 6, 10, 0.76)", // the ground of the words, over the colour of the card
+  star: "rgba(232, 207, 122, 0.9)", starOff: "rgba(232, 207, 122, 0.45)", // in the window of a card "AT NIGHT"
+  glowLow: "rgba(232, 207, 122, 0.03)", glowHigh: "rgba(232, 207, 122, 0.047)", // one stroke of the light round an open GLOW card
+});
 
 // The lobby (harness/design/lobby.md 3): the look of its glass, softer and rounder than a page panel, its key, and the
 // paint of the four small pictures on the rail (an island, two heroes, a star on a road, a card of the Star Book).
@@ -409,13 +419,28 @@ export const ROAD_LOOK = Object.freeze({
 
 // The page RECORDS of the Star Book (ui/recordsPage.js): the paint of its trophies, and of one that still waits.
 export const TROPHY = Object.freeze({
-  gold: "#ffd766", goldDeep: "#c98a2a", goldLight: "#fff3c2", bolt: "#ffb347", boltDeep: "#e0662a",
+  gold: "#ffd766", goldDeep: "#c98a2a", goldLight: "#fff3c2", step: "#ffb347", stepDeep: "#e0662a",
   ice: "#bfe6ff", iceDeep: "#4f8fd6", flame: "#ff8a4c", flameCore: "#ffe08a", sun: "#ff9f6b", sunDeep: "#e8596a",
   target: "#f0564f", targetLight: "#fff4e6", gem: "#c9a4ff", gemDeep: "#7a4fd0", gemLight: "#f0e2ff",
   wait: "#39426c", // not won yet: its shape in the dark
   glow: "rgba(255, 215, 102, 0.30)", glowMid: "rgba(255, 215, 102, 0.10)", glowOff: "rgba(255, 215, 102, 0)",
-  hero: "rgba(120, 140, 220, 0.42)", heroOff: "rgba(9, 11, 26, 0.9)", // the window a hero looks out of
   wire: "rgba(232, 236, 244, 0.28)", lamp: "#ffe6a3", lampGlow: "rgba(255, 226, 160, 0.42)", lampOff: "#2b3358",
+});
+
+// The room of the Star Book (ui/bookWorld.js): a bookcase in the evening light of the Star Road. Lists go from top to foot,
+// or from the middle of a light outwards.
+export const BOOK_LOOK = Object.freeze({
+  wall: Object.freeze(["#171440", "#2b2770", "#5a55b8"]),
+  light: Object.freeze(["rgba(127, 140, 255, 0.3)", "rgba(127, 140, 255, 0.1)", "rgba(127, 140, 255, 0)"]), // of the room
+  shelfLight: Object.freeze(["rgba(127, 140, 255, 0.24)", "rgba(127, 140, 255, 0.08)", "rgba(127, 140, 255, 0)"]),
+  paper: Object.freeze(["rgba(127, 140, 255, 0.15)", "rgba(127, 140, 255, 0.22)", "rgba(127, 140, 255, 0.29)"]), // the stars on the wall
+  bar: Object.freeze(["rgba(5, 6, 10, 0.4)", "rgba(5, 6, 10, 0.16)"]), // the quiet ground of the top bar
+  corner: Object.freeze(["rgba(5, 6, 10, 0)", "rgba(5, 6, 10, 0.3)"]), // where the wall meets a board
+  shade: Object.freeze(["rgba(5, 6, 10, 0.5)", "rgba(5, 6, 10, 0)"]), // of a board on the wall under it
+  board: Object.freeze(["#e39a3f", "#c07a3c", "rgba(192, 122, 60, 0.8)"]),
+  boardTurn: Object.freeze(["rgba(23, 20, 64, 0.06)", "rgba(23, 20, 64, 0.6)"]), // it turns away from the light
+  boardEdge: "#ffd183",
+  behind: "rgba(5, 6, 10, 0.88)", // behind an open card
 });
 
 // The six robots of the free duel, ROOKIE to LEGEND (ui/robotRanks.js): from soft to fierce.
