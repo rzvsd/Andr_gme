@@ -40,7 +40,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Swarm state:** running
 - **Integration branch:** `claude/project-thread-68to8e` (the only branch this run pushes)
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)
-- **Run id:** build wave wf_cdd4c64a-176
+- **Run id:** WP reviews wf_c3eff329-ef1 (build wave wf_cdd4c64a-176 is done)
 - **Greenfield:** no
 - **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✱ · T-366 whole-menu panel ○ · phone ○ · cutover (owner's yes) ○
 - **Next action:** when the WP reviews end, check and commit the fixes, then run the panel (T-366).
