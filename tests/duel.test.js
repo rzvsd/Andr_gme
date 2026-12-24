@@ -36,11 +36,12 @@ describe("the free duel page", () => {
     ["a new save", {}, "ROOKIE", ["0 / 2", "0 / 2", "0 / 2"], null, "WIN AND IT GETS STRONGER"],
     ["a save on its way", { botRank: 1, bestRank: 3, eggs: ["tower.mug", "spire.clock", "spire.cuckoo"] }, "SCOUT", ["1 / 2", "0 / 2", "2 / 2"], "STALKER", "WIN AND IT GETS STRONGER"],
     ["the last rank", { botRank: 5, bestRank: 5 }, "LEGEND", ["0 / 2", "0 / 2", "0 / 2"], null, "NO ROBOT IS STRONGER"],
-    ["REPLAY TUTORIAL", { botRank: 2, bestRank: 3, matches: 9, tutorialDone: false }, "ROOKIE", ["0 / 2", "0 / 2", "0 / 2"], "STALKER", "THE TUTORIAL AGAIN"],
-  ])("shows the rank now and the best one, and the secrets of each map: %s", (_name, state, now, secrets, best, line) => {
+    ["REPLAY TUTORIAL", { botRank: 2, bestRank: 3, matches: 9, tutorialDone: false }, "HUNTER", ["0 / 2", "0 / 2", "0 / 2"], "STALKER", "THE TUTORIAL AGAIN", "ROOKIE"],
+  ])("shows the rank now and the best one, and the secrets of each map: %s", (_name, state, now, secrets, best, line, rival = now) => {
     const { s, texts } = openScreen(new DuelScene(), { state: { tutorialDone: true, ...state } });
     const words = texts();
-    for (const rank of BOT_RANKS) expect(words.filter((w) => w === rank), rank).toHaveLength(rank === now ? 2 : 1); // on the line, and after VS
+    for (const rank of BOT_RANKS) expect(words.filter((w) => w === rank), rank).toHaveLength(rank === rival ? 2 : 1); // on the line, and after VS
+    expect(words[words.indexOf("VS") + 1]).toBe(rival);
     expect(words).toEqual(expect.arrayContaining(["VS", "NOW", line]));
     expect(words[words.indexOf("NOW") - 1]).toBe(now);
     expect(words.includes("BEST")).toBe(Boolean(best));

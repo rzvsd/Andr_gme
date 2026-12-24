@@ -6,8 +6,9 @@ import { MenuScene } from "../src/scenes/MenuScene.js";
 import { BAR } from "../src/ui/lobbyParts.js";
 import { FRAME, buildFrame, tabRects } from "../src/ui/frame.js";
 import * as topBar from "../src/ui/topBar.js";
+import { coinsPlace, starsPlace } from "../src/ui/topBar.js";
 import { ScreenBase } from "../src/ui/uiKit.js";
-import { createProgress, loadProgress } from "../src/config/progress.js";
+import { ROAD, createProgress, loadProgress } from "../src/config/progress.js";
 import { openScreen, withMatrix } from "./helpers/menuScreens.js";
 
 // The frame of harness/design/lobby.md 2: the same band on every menu page.
@@ -321,6 +322,16 @@ describe("the bar of a page", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("keeps the stars clear of the coins, however many there are", () => {
+    const wide = { measureLabel: (_ctx, text) => text.length * 12 }; // as wide as at 800 x 360
+    for (const [stars, coins] of [[250, 940], [9999, 99999], [99999, 999999]]) {
+      const p = { ...createProgress(), stars, coins, unlocked: ROAD.map((g) => `${g.kind}:${g.id}`) };
+      const place = starsPlace(wide, null, FRAME.stars, { progress: p });
+      expect(place.end.done).toBe(true);
+      expect(coinsPlace(wide, null, FRAME.coins, coins).x - 9 - place.x - place.width, `${stars} ${coins}`).toBeGreaterThanOrEqual(12 - 0.01);
+    }
   });
 
   it("gives the controls of the frame with their sounds, and leads where the frame says", () => {

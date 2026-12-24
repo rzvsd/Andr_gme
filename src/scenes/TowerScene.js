@@ -172,6 +172,7 @@ export class TowerScene {
     this.paused = false;
     this.pauseOverlay.hide();
     this.exitRequested = false;
+    this.fired = null;
     this.round = 0;
     this.elapsed = 0;
     this.resetInput();
@@ -540,6 +541,7 @@ export class TowerScene {
       this.setPaused(false);
     } else if (id === "quit") {
       this.exitRequested = true;
+      this.fired = { id, touch: this.pauseOverlay.layout.quit }; // the tap that leaves the match (Game.tapNow)
     } else {
       const { soundEnabled, musicEnabled } = this.settings;
       this.settings = saveSettings({

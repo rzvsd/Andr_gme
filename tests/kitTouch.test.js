@@ -662,10 +662,26 @@ describe("going to another place", () => {
     let during = null;
     expect(s.fired).toBeNull();
     press(DISC, () => { during = s.fired; });
-    expect(during).toEqual({ id: "rail:heroes", rect: DISC.visual });
+    expect(during).toEqual({ id: "rail:heroes", rect: DISC.visual, touch: DISC.touch }); // where it shows, and where it is hit
     expect(s.fired).toBeNull();
     press(PLAY, () => { throw new Error("broken action"); });
     expect(s.fired).toBeNull();
+  });
+
+  it("asks for the guard against a double tap when a tap opens or closes a dialog, not when Android Back closes it", () => {
+    const { s, press } = openPlace();
+    s.game.guardTap = vi.fn();
+    const spec = { title: "X", buttons: [{ id: "ok", text: "OK", kind: "primary" }], safeId: "ok" };
+    press(DISC, () => s.openDialog(spec));
+    expect(s.game.guardTap).toHaveBeenCalledTimes(1);
+    s.dialogBack();
+    expect(s.game.guardTap).toHaveBeenCalledTimes(1);
+    s.dlg = null;
+    s.openDialog(spec); // it opens by itself
+    expect(s.game.guardTap).toHaveBeenCalledTimes(1);
+    s.fired = { id: "dialog:scrim", touch: DISC.touch };
+    s.dlg.safe();
+    expect(s.game.guardTap).toHaveBeenCalledTimes(2);
   });
 
   it("opens a place from the middle of the pressed control, in CSS px on any screen", () => {

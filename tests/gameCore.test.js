@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Game } from "../src/core/Game.js";
 import { EventBus } from "../src/core/EventBus.js";
 import { loadSettings, saveSettings } from "../src/config/settings.js";
-import { COLORS, EASE, MOTION } from "../src/theme/tokens.js";
+import { COLORS, EASE, MOTION, designBoxTransform } from "../src/theme/tokens.js";
 
 function installDomMocks() {
   const listeners = new Map();
@@ -743,33 +743,81 @@ describe("travel", () => {
     expect(downs.length).toBe(2);
   });
 
-  it("drops the second tap of a double tap that opened a place, near the first one and not on BACK, and only for a moment", () => {
-    const downs = [];
-    const place = (name, back = false) => ({ handlePointerDown: ({ x }) => { downs.push(`${name} ${x}`); return true; }, isBackAt: () => back });
-    const open = (to, { back, travel = { kind: "open", origin: RAIL } } = {}) => {
-      downs.length = 0;
-      const game = startGame([], { menu: place("menu"), hall: place("hall", back), versus: place("versus") });
-      const tap = (x) => game.handlePointerDown({ clientX: x, clientY: 300, pointerId: 1, preventDefault() {} });
-      game.switchScene("menu");
+  describe("taps that come in twos and threes", () => {
+    const T = designBoxTransform(1280, 720);
+    const KEY = { x: (560 - T.offsetX) / T.scale, y: (280 - T.offsetY) / T.scale, width: 100 / T.scale, height: 40 / T.scale }; // 560..660, 280..320 in CSS px
+    let downs;
+    // A tap at 600, 300 on a control that opens `to` from `from`; act(game) in place of it. Then `tap` is a touch of its own.
+    const open = (to, { from = "menu", back = false, plain = false, key = false, act } = {}) => {
+      downs = [];
+      const place = (name) => ({ handlePointerDown: ({ x }) => { downs.push(`${name} ${x}`); return true; }, isBackAt: () => back });
+      const game = startGame([], Object.fromEntries(["menu", "hall", "workshop", "versus"].map((name) => [name, place(name)])));
+      const tap = (x, y = 300) => game.handlePointerDown({ clientX: x, clientY: y, pointerId: 1, preventDefault() {} });
+      const wait = (ms) => { for (let t = 0; t < ms; t += 1000 / 60) frame(game); };
+      game.switchScene(from);
       tap(600);
-      if (travel) game.travel(to, undefined, travel);
-      else game.switchScene(to);
+      if (!key) game.currentScene.fired = { id: "key", touch: KEY }; // the kit says so while the action of a control runs
+      const scene = game.currentScene;
+      if (act) act(game);
+      else if (plain) game.switchScene(to);
+      else game.travel(to, undefined, { kind: "open", origin: RAIL });
+      scene.fired = null;
       frame(game);
-      return { game, tap };
+      downs = [];
+      return { game, tap, wait };
     };
-    let o = open("hall");
-    o.tap(604); // the same finger again: dropped
-    o.tap(600 - 200); // another place of the screen: the player means it
-    expect(downs).toEqual(["menu 600", "hall 400"]);
-    for (let i = 0; i < 30; i += 1) frame(o.game);
-    o.tap(604);
-    expect(downs.at(-1)).toBe("hall 604"); // half a second later it is a tap of its own
-    o = open("hall", { back: true });
-    o.tap(604);
-    expect(downs.at(-1)).toBe("hall 604"); // a fast way home stays fast
-    o = open("versus", { travel: null });
-    o.tap(604);
-    expect(downs.at(-1)).toBe("versus 604"); // a match takes every touch
+
+    it("drops the second one near the first, inside the control that opened the place", () => {
+      const o = open("hall");
+      o.tap(604);
+      expect(downs).toEqual([]);
+      o.tap(604, 324); // near, but on what lies under that control
+      o.tap(400);
+      expect(downs).toEqual(["hall 604", "hall 400"]);
+      o.wait(500);
+      o.tap(604);
+      expect(downs.at(-1)).toBe("hall 604"); // half a second later it is a tap of its own
+    });
+
+    it("drops the third and the fourth too, until a moment went by without one", () => {
+      const o = open("hall");
+      for (let i = 0; i < 4; i += 1) {
+        o.wait(250);
+        o.tap(602);
+      }
+      expect(downs).toEqual([]);
+      o.wait(400);
+      o.tap(602);
+      expect(downs).toEqual(["hall 602"]);
+    });
+
+    it("never drops one on BACK, one in a match, or one after a key or Android Back", () => {
+      let o = open("hall", { back: true });
+      o.tap(604);
+      expect(downs).toEqual(["hall 604"]);
+      o = open("versus", { plain: true });
+      o.tap(604);
+      expect(downs).toEqual(["versus 604"]);
+      o = open("hall", { key: true });
+      o.tap(604);
+      expect(downs).toEqual(["hall 604"]);
+      o = open("hall");
+      o.game.switchScene("menu"); // Android Back at once
+      o.tap(604);
+      expect(downs).toEqual(["menu 604"]);
+    });
+
+    it("guards the way out of a match, and a card that opens on the same page", () => {
+      let o = open("menu", { from: "versus", plain: true });
+      o.tap(604);
+      expect(downs).toEqual([]); // PLAY may lie under QUIT TO MENU
+      o = open(null, { act: (game) => game.guardTap() });
+      o.tap(604);
+      expect(downs).toEqual([]);
+      o.wait(400);
+      o.tap(604);
+      expect(downs).toEqual(["menu 604"]);
+    });
   });
 
   it("keeps the first of two travels asked for in one frame", () => {
@@ -899,6 +947,15 @@ describe("travel", () => {
     expect(moves(start(false), [F, F, 200, F, F, F, F])).toEqual([false, false, false, false, false, false, true]);
     const slow = start(false); // a phone that never comes on time: the move starts all the same
     expect(moves(slow, [F, 100, 100, 100, 100]).at(-1)).toBe(true);
+    // a tab does not wait, a calm one neither: the lit word of the bar would be ahead of its page
+    for (const reduceFlashing of [false, true]) {
+      saveSettings({ reduceFlashing });
+      const tab = startGame([], { workshop: { drawn: false } });
+      tab.switchScene("menu");
+      tab.travel("workshop", undefined, { kind: "slide", region: { x: 0, y: 80, width: 1280, height: 600 } });
+      frame(tab);
+      expect([tab.run.kind, tab.run.cold]).toEqual([reduceFlashing ? "calm" : "slide", 0]);
+    }
   });
 
   it("ends a travel when the scene is switched plainly, and gives the memory of the copy back", () => {

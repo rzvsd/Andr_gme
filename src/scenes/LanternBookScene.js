@@ -141,6 +141,14 @@ export class LanternBookScene extends ScreenBase {
     };
     this.recordsBox = buildRecordsLayout();
     this.marks = new TileMarks(); // the cards that are new
+    this.onKeyDown = (event) => {
+      if (event.repeat && !event.code.startsWith("Arrow")) return;
+      if (event.code === "Tab") this.moveFocus(event.shiftKey ? -1 : 1);
+      else if (event.code.startsWith("Arrow")) this.stepCard(...{ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.code]);
+      else if (event.code === "Enter" || event.code === "Space") this.pressFocused(this.game);
+      else return;
+      event.preventDefault?.();
+    };
   }
 
   // payload: { card: id, tab: id, back: { scene, payload } }. With a card the book opens at it, with the card open;
@@ -148,6 +156,7 @@ export class LanternBookScene extends ScreenBase {
   onEnter(game, transition) {
     this.enterBase(game, transition);
     this.setUp(transition?.payload);
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
   setUp(payload = {}) {
@@ -169,6 +178,7 @@ export class LanternBookScene extends ScreenBase {
   }
 
   onExit() {
+    globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     cardStills.again();
     menuStills.again();
     this.exitBase();
@@ -206,6 +216,7 @@ export class LanternBookScene extends ScreenBase {
   // The open card, or null. While one is open the bar takes no touch, but for BACK. It closes the card and says so with
   // the name of the book; a card the book was opened with came from the caller, and BACK leads there.
   setOpened(opened) {
+    if (this.opened || opened) this.guardTap(); // the second tap of a double tap neither closes the card nor opens another
     this.opened = opened;
     this.leaving = null;
     this.barControls = this.frameControls({ active: this.tab, change: (id) => this.setTab(id), back: opened && !opened.there ? BOOK : "", disabled: Boolean(opened) });
@@ -222,7 +233,7 @@ export class LanternBookScene extends ScreenBase {
       this.controls.push(
         ...(this.usable() ? [{ id: "use", touch: box.use, onPress: () => this.use() }] : []),
         { id: "open", touch: box.detail, onPress: () => this.turnCard() },
-        { id: "close", touch: CLOSE_AREA, sound: "back", onPress: () => this.closeCard() }, // any other point
+        { id: "close", touch: CLOSE_AREA, sound: "back", noKey: true, onPress: () => this.closeCard() }, // any other point
       );
       return;
     }
@@ -266,6 +277,7 @@ export class LanternBookScene extends ScreenBase {
   closeCard() {
     const { card, turn } = this.opened;
     this.setOpened(null);
+    this.focusId &&= cardKey(card);
     if (!this.reduceFlashing) this.leaving = { card, turn, shown: 1 };
   }
 
@@ -304,26 +316,48 @@ export class LanternBookScene extends ScreenBase {
   }
 
   glideTo(what, glide) {
+    this.glides.delete(what);
     if (glide.to === this.placeOf(what)) return;
     if (!this.reduceFlashing) return void this.glides.set(what, { ...glide, atMs: this.t * 1000 });
     this.put(what, glide.to);
     this.layout();
   }
 
-  // The arrow of a shelf: some cards further.
-  leap(shelf, dir) {
+  // The arrow of a shelf: some cards further, from where it is or from where it still runs to.
+  leap(shelf, dir, cards = LEAP) {
     const from = this.placeOf(shelf);
-    const to = clamp((this.glides.get(shelf)?.to ?? from) + dir * LEAP * PITCH_X, 0, this.maxOf(shelf));
+    const to = clamp((this.glides.get(shelf)?.to ?? from) + dir * cards * PITCH_X, 0, this.maxOf(shelf));
     this.glideTo(shelf, { from, to, tau: MOTION.pressMs });
   }
 
-  // The arrow that stands beside a shelf at this point, as { shelf, dir }: the strip left or right of the cards, up to
-  // the edge of the screen. It is no control of the hit list, because it lies in the strip of the back gesture.
+  // The arrow keys go from card to card, and the shelf and the page follow.
+  stepCard(dx, dy) {
+    const all = this.shelves;
+    if (!all.length || this.opened) return;
+    const on = all.findIndex((s) => s.cards.some((c) => cardKey(c) === this.focusId));
+    const i = on < 0 ? clamp(Math.ceil(this.scrollY / PITCH_Y), 0, all.length - 1) : clamp(on + dy, 0, all.length - 1);
+    const j = on < 0 ? Math.ceil(this.scrollX[i] / PITCH_X) : clamp(all[on].cards.findIndex((c) => cardKey(c) === this.focusId) + dx, 0, all[i].cards.length - 1);
+    this.focusId = cardKey(all[i].cards[j]);
+    for (const [what, lo, hi] of [[i, (j - SHOWN + 1) * PITCH_X, j * PITCH_X], [PAGE, i * PITCH_Y + CARD_H - (BOTTOM - TOP), i * PITCH_Y]]) {
+      const goal = this.glides.get(what)?.to ?? this.placeOf(what);
+      this.glideTo(what, { from: this.placeOf(what), to: clamp(clamp(goal, lo, hi), 0, this.maxOf(what)), tau: MOTION.pressMs });
+    }
+  }
+
+  toShelf(shelf) {
+    this.glideTo(PAGE, { from: this.scrollY, to: clamp(shelf * PITCH_Y, 0, this.maxOf(PAGE)), tau: MOTION.pressMs });
+  }
+
+  // What an arrow at this point does, or null: the one to a new card over or under the screen, else the one beside
+  // `shelf`, in the strip left or right of the cards up to the edge of the screen. They are no controls of the hit list,
+  // because they lie in the strip of the back gesture.
   arrowAt(p, shelf) {
+    const news = p.x < VIEW.x ? this.newsEdges().find((e) => Math.abs(p.y - e.y) < HIT.touch / 2) : null;
+    if (news) return () => this.toShelf(news.shelf);
     const s = this.box.shelves[shelf];
     if (!s || p.y > s.y + CARD_H) return null;
-    if (p.x < VIEW.x) return s.left ? { shelf, dir: -1 } : null;
-    return p.x > VIEW.x + VIEW.width - ARROW_IN && s.right ? { shelf, dir: 1 } : null;
+    if (p.x < VIEW.x) return s.left ? () => this.leap(shelf, -1) : null;
+    return p.x > VIEW.x + VIEW.width - ARROW_IN && s.right ? () => this.leap(shelf, 1) : null;
   }
 
   handlePointerDown(pointer) {
@@ -333,9 +367,11 @@ export class LanternBookScene extends ScreenBase {
     const shelf = i >= 0 && i < this.shelves.length ? i : null;
     // A drag that starts on the top bar or the gesture bar scrolls nothing: it only cancels the press.
     const outside = p.y < TOP || p.y > BOTTOM;
-    if (this.drag) return super.handlePointerDown(pointer); // a second finger takes nothing from the first
-    // A touch stops what runs under it. Far from its rest it is caught, and the touch taps nothing.
-    const held = outside || this.opened ? [] : [PAGE, shelf].filter((what) => this.glides.has(what));
+    if (this.drag?.axis) return super.handlePointerDown(pointer); // a second finger takes nothing from one that drags
+    if (this.drag?.caught) this.letCaught(this.drag);
+    // A touch stops what runs under it. Far from its rest it is caught, and the touch taps nothing. A tap on an arrow
+    // stops nothing: it adds to the way that is left.
+    const held = outside || this.opened || this.arrowAt(p, shelf) ? [] : [PAGE, shelf].filter((what) => this.glides.has(what));
     const caught = held.some((what) => Math.abs(this.glides.get(what).to - this.placeOf(what)) > CATCH_PX);
     if (caught) for (const what of held) this.glides.delete(what);
     this.drag = { id: pointer.id, x: p.x, y: p.y, ms: nowMs(), axis: null, outside, shelf, caught, trail: null };
@@ -350,7 +386,7 @@ export class LanternBookScene extends ScreenBase {
     const dy = p.y - d.y;
     if (!d.axis && Math.hypot(dx, dy) >= DRAG_PX) {
       d.axis = d.outside || !this.shelves.length ? "none" : Math.abs(dx) > Math.abs(dy) && d.shelf !== null ? "x" : "y";
-      super.handlePointerCancel(pointer);
+      this.cancelPresses();
       if (d.axis === "x" && d.caught) this.letGo(PAGE);
       if (d.axis === "y" && d.caught && d.shelf !== null) this.letGo(d.shelf);
       if (d.axis !== "none") {
@@ -375,11 +411,9 @@ export class LanternBookScene extends ScreenBase {
     else if (d.caught) this.letCaught(d);
     if (d.axis || d.caught) return true;
     const p = this.toDesign(pointer);
-    const arrow = this.opened || d.shelf === null ? null : this.arrowAt(p, d.shelf);
-    const edge = !arrow && !this.opened && !d.outside && p.x < VIEW.x && this.newsEdges().find((e) => Math.abs(p.y - e.y) < HIT.touch / 2);
-    if (arrow || edge) {
-      if (arrow) this.leap(arrow.shelf, arrow.dir);
-      else this.glideTo(PAGE, { from: this.scrollY, to: clamp(edge.shelf * PITCH_Y, 0, this.maxOf(PAGE)), tau: MOTION.pressMs });
+    const arrow = this.opened || d.outside ? null : this.arrowAt(p, d.shelf);
+    if (arrow) {
+      arrow();
       game?.eventBus?.emit("ui_click", { source: "shelf-arrow", sound: "click" });
       return true;
     }
@@ -557,6 +591,7 @@ export class LanternBookScene extends ScreenBase {
 
   drawShelves(ctx) {
     const { box } = this;
+    const edges = this.newsEdges();
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, DRAW_TOP, DESIGN_BOX.width, DESIGN_BOX.height - DRAW_TOP);
@@ -576,7 +611,7 @@ export class LanternBookScene extends ScreenBase {
         [s.left, VIEW.x - 10, -1, shelf.cards.slice(0, Math.min(...shown))],
         [s.right, VIEW.x + VIEW.width + 7, 1, shelf.cards.slice(Math.max(...shown) + 1)],
       ]) {
-        if (!on) continue;
+        if (!on || (dir < 0 && edges.some((e) => Math.abs(e.y - s.y - CARD_H / 2) < HIT.touch / 2))) continue; // the arrow to a new card stands there
         chevron(ctx, x, s.y + CARD_H / 2, dir);
         const fresh = shown.length && away.find((card) => this.marks.alpha(cardKey(card), this.now) > 0);
         if (fresh) this.marks.draw(ctx, this.px, cardKey(fresh), x, s.y + CARD_H / 2 - HINT_UP, this.now, this.reduceFlashing);
@@ -610,7 +645,7 @@ export class LanternBookScene extends ScreenBase {
       }
       ctx.restore();
     });
-    for (const { shelf, dir, y } of this.newsEdges()) {
+    for (const { shelf, dir, y } of edges) {
       const card = this.shelves[shelf].cards.find((c) => this.marks.alpha(cardKey(c), this.now) > 0);
       ctx.save();
       ctx.translate(NEWS_X, y);

@@ -263,6 +263,96 @@ describe("star book", () => {
     expect([s.scrollX[0], s.drag.id]).toEqual([150, 1]);
   });
 
+  const at = (s, id, x, y) => ({ id, x: s.transform.offsetX + x * s.transform.scale, y: s.transform.offsetY + y * s.transform.scale });
+
+  it("adds two quick taps on the arrow of a shelf up", () => {
+    const { s, drag, run, tap } = openBook({ state: FULL });
+    tap("tab:moments");
+    s.shelves[0].cards.push(...s.shelves[0].cards.slice(0, 12).map((c, i) => ({ ...c, id: `more.${i}` }))); // a long shelf
+    s.layout();
+    const y = s.box.shelves[0].y + 60;
+    drag({ x: 870, y }, { x: 870, y }, 0);
+    run(160);
+    expect(s.scrollX[0]).toBeLessThan(600);
+    drag({ x: 870, y }, { x: 870, y }, 0);
+    run(1500);
+    expect(s.scrollX[0]).toBe(Math.min(1200, s.maxOf(0)));
+    expect(s.scrollX[0]).toBeGreaterThan(600);
+  });
+
+  it("scrolls under a second finger while the first one only rests, and the first one taps nothing then", () => {
+    const { s, run, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const y = s.box.shelves[0].y + 60;
+    const card = s.controls.find((c) => c.id.startsWith("card:")).touch;
+    s.handlePointerDown(at(s, 1, card.x + 20, card.y + 20));
+    s.handlePointerDown(at(s, 2, 700, y));
+    s.handlePointerMove(at(s, 2, 680, y));
+    s.handlePointerMove(at(s, 2, 480, y));
+    expect(s.scrollX[0]).toBe(200);
+    s.handlePointerUp(at(s, 1, card.x + 20, card.y + 20), s.game);
+    s.handlePointerUp(at(s, 2, 480, y), s.game);
+    run(1000);
+    expect([s.opened, s.pending]).toEqual([null, null]);
+    expect(s.scrollX[0]).toBeGreaterThanOrEqual(200);
+  });
+
+  it("stops what runs when the tab changes, and brings a shelf back to a whole card when its touch is cancelled", () => {
+    const { s, drag, run, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const y = s.box.shelves[0].y + 60;
+    drag({ x: 600, y }, { x: 480, y }, 6, { ms: 80, hold: 0 });
+    run(50);
+    expect(s.glides.size).toBe(1);
+    s.setTab("creatures");
+    run(200);
+    expect([s.glides.size, s.scrollX.every((x) => x === 0), s.scrollY]).toEqual([0, true, 0]);
+    s.setTab("moments");
+    s.handlePointerDown(at(s, 1, 600, y));
+    s.handlePointerMove(at(s, 1, 580, y));
+    s.handlePointerMove(at(s, 1, 500, y));
+    expect(s.scrollX[0]).toBe(80);
+    s.handlePointerCancel(at(s, 1, 500, y));
+    run(1500);
+    expect(s.scrollX[0]).toBe(100);
+  });
+
+  it("asks for the guard against a double tap when a tap opens or closes a card", () => {
+    const { s, tap, outside } = openBook({ state: MID });
+    s.game.guardTap = vi.fn();
+    tap("card:creature.dot");
+    expect(s.game.guardTap).toHaveBeenCalledTimes(1);
+    tap("open"); // it turns round
+    expect(s.game.guardTap).toHaveBeenCalledTimes(1);
+    outside();
+    expect(s.game.guardTap).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers the keyboard: the arrows go from card to card and the shelves follow, Enter opens, Tab goes round", () => {
+    const { s, run, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const key = (code, more = {}) => { s.onKeyDown({ code, ...more }); if (s.pending) s.firePending(s.game); run(700); };
+    const id = (shelf, card) => `card:${s.shelves[shelf].cards[card].id}`;
+    key("ArrowRight");
+    expect(s.focusId).toBe(id(0, 0)); // the first one starts at the first card
+    for (let i = 0; i < 8; i += 1) key("ArrowRight");
+    expect([s.focusId, s.scrollX[0]]).toEqual([id(0, 8), 200]);
+    expect(s.focusable().some((c) => c.id === s.focusId)).toBe(true);
+    key("ArrowDown");
+    key("ArrowDown");
+    expect(s.focusId.startsWith("card:") && s.shelves[2].cards.some((c) => `card:${c.id}` === s.focusId)).toBe(true);
+    expect(s.scrollY).toBeGreaterThan(0);
+    const card = s.focusId;
+    key("Enter");
+    expect(`card:${s.opened.card.id}`).toBe(card);
+    key("ArrowRight"); // nothing to go to
+    expect(`card:${s.opened.card.id}`).toBe(card);
+    s.goBack(s.game);
+    expect([s.opened, s.focusId]).toEqual([null, card]);
+    key("Tab");
+    expect(s.focusId).not.toBe(card);
+  });
+
   it("opens at the shelf of a new card, and points to one that lies under or over the screen", () => {
     const news = (id) => ({ ...MID, cards: [...MID.cards, id], seen: MID.cards.map((c) => `card:${c}`) });
     const { s, tap, frame, drag, run } = openBook({ state: news("secret.spire.all") });
@@ -278,6 +368,22 @@ describe("star book", () => {
     run(1500);
     frame();
     expect([s.scrollY, s.newsEdges()]).toEqual([s.maxOf("page"), []]);
+    // one on the first shelf: the arrow up goes before the arrow of the shelf it lies on
+    vi.unstubAllGlobals();
+    const first = s.shelves[0].cards.find((c) => !MID.cards.includes(c.id)).id;
+    const up = openBook({ state: news(first) });
+    up.tap("tab:moments");
+    const over = up.s.shelves.findIndex((sh) => sh.cards.some((c) => c.id === first));
+    up.s.scrollY = up.s.maxOf("page");
+    up.s.scrollX = up.s.shelves.map((_, i) => up.s.maxOf(i));
+    up.s.layout();
+    up.frame();
+    const [edge] = up.s.newsEdges();
+    expect(edge).toMatchObject({ shelf: over, dir: -1 });
+    const before = [...up.s.scrollX];
+    up.drag({ x: 150, y: edge.y }, { x: 150, y: edge.y }, 0);
+    up.run(1500);
+    expect([up.s.scrollX, up.s.scrollY]).toEqual([before, over * 130]);
   });
 
   it("gives the hero it stored back to the hall, and keeps USE when the phone stored nothing", () => {
@@ -557,7 +663,7 @@ describe("the book in the menu tree", () => {
     expect(news()).toEqual(all.filter((id) => !first.includes(id) && !second.includes(id))); // leaving clears nothing more
   });
 
-  it("clears nothing while a finger scrolls, during a travel, or under an open card but that card", () => {
+  it("clears nothing while a finger scrolls, while a shelf runs on, during a travel, or under an open card but that card", () => {
     const { s, frame, tap } = openBook({ state: { ...FULL, seen: [] }, payload: { tab: "moments" } });
     const all = news();
     s.game.travelling = true;
@@ -566,6 +672,9 @@ describe("the book in the menu tree", () => {
     s.drag = { id: 1, axis: "y", shelf: null };
     stand(frame);
     s.drag = null;
+    s.glides.set(0, { from: 0, to: 100, tau: 100, atMs: 0 });
+    stand(frame);
+    s.glides.clear();
     expect(news()).toEqual(all);
     const [id] = shows(s).filter((x) => all.includes(x));
     tap(`card:${id}`);

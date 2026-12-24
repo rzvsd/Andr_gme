@@ -436,14 +436,14 @@ about the game. Nothing on Settings explains a control.
 | Element | x | y | w | h |
 |---|---|---|---|---|
 | Scrim | full screen | | | |
-| Panel | 184 | 96 | 520 | 264 |
-| Title START OVER? (d2) | 216 | 144 (centre) | - | - |
-| Body line 1 (t1 Inter 500, text) | 216 | 196 (centre) | - | - |
-| Body line 2 (t1 Inter 500, muted) | 216 | 222 (centre) | - | - |
-| RESET (outline, t1) | 216 | 264 | 128 | 64 |
-| KEEP PROGRESS (primary, d2) | 356 | 264 | 316 | 64 |
+| Panel | 184 | 84 | 520 | 288 |
+| Title START OVER? (d2) | 216 | 132 (centre) | - | - |
+| Body lines 1 and 2 (t1 Inter 500, text) | 216 | 180, 206 (centre) | - | - |
+| Body line 3 (t1 Inter 500, muted) | 216 | 232 (centre) | - | - |
+| RESET (outline, t1) | 216 | 276 | 128 | 64 |
+| KEEP PROGRESS (primary, d2) | 356 | 276 | 316 | 64 |
 
-Body: "You lose {stars} stars, {unlocks} unlocks and {days} days." / "Settings stay. This cannot be undone." (numbers
+Body: "You lose {n} levels, {n} stars, {n} coins" / "and all you unlocked." / "Settings stay. This cannot be undone." (numbers
 from the save). Two actions in two places: the RESET PROGRESS button (bottom left) then RESET in the dialog (left);
 the safe primary is on the right. Back, Escape and a scrim tap choose KEEP PROGRESS.
 **Reset rules (WP-3b, `src/config/progress.js`).**

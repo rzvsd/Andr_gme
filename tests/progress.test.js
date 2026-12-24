@@ -17,7 +17,7 @@ import { FRAME } from "../src/ui/frame.js";
 import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
 import { POWERS, UPGRADES, gainText, kitOf, stepsOf } from "../src/config/powers.js";
-import { DESIGN_BOX, HIT, SPACE } from "../src/theme/tokens.js";
+import { DESIGN_BOX, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../src/theme/playerRoster.js";
@@ -1242,6 +1242,81 @@ describe("night lights (DDC 7.9)", () => {
     expect(texts()).toContain("AS CLUNK");
     expect(texts()).not.toContain("NOT SAVED");
     warn.mockRestore();
+  });
+
+  it("keeps coins, steps, colour, toys and lights as the phone has them when it refuses to save, and cheers for nothing", () => {
+    const { s, tap } = workshop({ heroWins: { dot: 10 }, coins: 500, unlocked: ["palette:mint", "thing:moon"] });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    tap("tab:thing");
+    tap("item:shroom");
+    const { setItem } = localStorage;
+    const kept = JSON.stringify(loadProgress());
+    const same = (what) => expect(JSON.stringify(s.progress), what).toBe(kept);
+    const sounds = [];
+    s.sound = (name) => sounds.push(name);
+    localStorage.setItem = () => { throw new Error("full"); };
+    tap("off");
+    same("the toy stays on");
+    expect([s.toy, s.placed?.id]).toEqual(["shroom", "shroom"]);
+    tap("item:moon");
+    same("no new toy");
+    expect(s.toy).toBe("shroom"); // the buttons stay with the toy that is there
+    const from = JSON.stringify(s.world);
+    s.dress({ ...s.world, things: [] }, false); // a finger moves it
+    expect(JSON.stringify(s.world)).not.toBe(from);
+    s.drag = { toy: "shroom", moved: true };
+    s.dropDrag();
+    same("a toy goes back when it is let go");
+    tap("tab:palette");
+    tap("item:mint");
+    same("the colour");
+    tap("glow");
+    same("the lights");
+    expect(s.trimTo).toBeNull();
+    tap("tab:upgrades");
+    tap("item:hearts");
+    same("the coins and the steps");
+    expect([s.bought, s.notSaved, sounds]).toEqual([null, true, ["pod_locked"]]);
+    localStorage.setItem = setItem;
+    tap("item:hearts");
+    expect([Boolean(s.bought), s.notSaved, sounds.at(-1), s.progress.coins < 500, loadProgress().coins]).toEqual([true, false, "upgrade", true, s.progress.coins]);
+  });
+
+  it("stands a little smaller while it cheers, so the bar stays clear, and grows back", () => {
+    const { s, tap } = workshop({ coins: 500 });
+    let clock = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const run = (ms) => { for (let t = 0; t < ms; t += 16) { clock += 16; s.update(0.016); } };
+    tap("tab:upgrades");
+    run(1000);
+    const { rig } = s;
+    tap("item:speed");
+    run(500);
+    expect(s.rig).toBeLessThan(rig * 0.96);
+    run(MOTION.cheerMs + 1000);
+    expect(s.rig).toBeCloseTo(rig, 1);
+  });
+
+  it("paints no toy buttons while the tab of a locked toy fades out", () => {
+    const { s, tap } = workshop({});
+    s.game.travel = (_name, _payload, o) => { o.change(); return true; };
+    const painted = [];
+    s.drawToyButtons = (_ctx, _controls, toy) => painted.push(toy?.id ?? null);
+    tap("tab:thing");
+    tap("item:shroom");
+    const locked = s.box.items.find((it) => !isUnlocked(s.progress, "thing", it.id)).id;
+    tap("tab:palette");
+    painted.length = 0;
+    tap("tab:upgrades"); // draws the first frame of the fade from COLOURS
+    expect(painted.every((id) => id === "shroom")).toBe(true);
+    tap("tab:thing");
+    tap(`item:${locked}`);
+    painted.length = 0;
+    tap("tab:palette");
+    s.left.atMs = performance.now();
+    s.render(new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }), getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true }), 1, null);
+    expect(painted.every((id) => id === null)).toBe(true);
+    expect(painted.length).toBeGreaterThan(0);
   });
 
   it("offers no buttons of another toy while a locked one stands on the stage", () => {

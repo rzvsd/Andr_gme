@@ -118,7 +118,7 @@ describe("level ladder screen", () => {
     expect(s.open).toBe(true);
   });
 
-  it("picks the level of a round window and of the castle, and no stop of an island that still sails", () => {
+  it("picks the level of a round window and of the castle, and a stop of an island that still sails where it is drawn", () => {
     const { s, at, settle } = openLevels(4);
     const touch = (x, y) => {
       s.handlePointerDown(at(x, y), s.game);
@@ -137,12 +137,50 @@ describe("level ladder screen", () => {
     expect(s.picked).toBe(10);
     s.pick(5);
     s.pick(15); // it sails now
-    const stop = s.controls.find((c) => c.id === "level:12").touch;
-    touch(stop.x + stop.width / 2, stop.y + stop.height / 2);
+    const there = nodeAt(12, 1);
+    touch(there.x, there.y); // where the stop will be: nothing is there yet
     expect(s.picked).toBe(15);
-    settle();
-    touch(stop.x + stop.width / 2, stop.y + stop.height / 2);
+    while (Math.abs(s.at - s.goal) > 0.2) s.update(1 / 60);
+    let now = nodeAt(12, s.at);
+    expect(now.x - there.x).toBeGreaterThan(60);
+    touch(now.x, now.y);
     expect(s.picked).toBe(12);
+    // a finger that is down holds the stop it met, while the island sails on
+    s.pick(5);
+    s.pick(15);
+    while (Math.abs(s.at - s.goal) > 0.3) s.update(1 / 60);
+    now = nodeAt(13, s.at);
+    s.handlePointerDown(at(now.x, now.y), s.game);
+    for (let i = 0; i < 6; i += 1) s.update(1 / 60);
+    expect(now.x - nodeAt(13, s.at).x).toBeGreaterThan(40);
+    s.handlePointerUp(at(now.x, now.y), s.game);
+    if (s.pending) s.firePending(s.game);
+    expect(s.picked).toBe(13);
+    settle();
+    touch(there.x, there.y);
+    expect(s.picked).toBe(12);
+  });
+
+  it("sails under a second finger while the first one only rests on the sea", () => {
+    const { s, at } = openLevels(14);
+    s.pick(5);
+    s.at = s.goal;
+    s.handlePointerDown(at(80, 300), s.game);
+    const two = (x) => ({ ...at(x, 200), id: 2 });
+    s.handlePointerDown(two(500), s.game);
+    s.handlePointerMove(two(300));
+    s.handlePointerUp(two(300), s.game);
+    expect(s.goal).toBe(1);
+  });
+
+  it("shakes the LOCKED key for Enter too, and keeps the lines of the ticket short enough for a small screen", () => {
+    const { s, texts, went, clicks } = openScreen(new LevelsScene(), { state: { levels: "1332", tutorialDone: true }, payload: { level: 7 } });
+    s.onKeyDown({ code: "Enter" });
+    expect([went, clicks]).toEqual([[], [{ source: "play", sound: "pod_locked" }]]);
+    s.pick(1);
+    const line = texts().find((t) => t.includes("FLAME"));
+    expect(line).toBe("+10 PER NEW FLAME");
+    expect(line.length).toBeLessThanOrEqual(18); // 210 px of the ticket at 800 x 360 (scripts/film/audit.cjs measures it)
   });
 
   it("with REDUCE FLASHING fades to another island and never shows one on its way", () => {

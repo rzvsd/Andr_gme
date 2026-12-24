@@ -13,10 +13,10 @@ import { COLD_FRAMES, COLD_MS, Curtain, ECHO_MS, FRAME_MS, LATE_MS, TRAVEL, calm
 // The fighter canvas (versusHeroLayer.js HERO_CANVAS_ID; not imported here, it pulls in Three.js).
 const HERO_CANVAS_ID = "hero-canvas";
 const clockMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const inside = (r, x, y) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height;
 // fadeStartMs after a switch, before the new scene's first frame: the fade clock starts on that frame, so a slow
 // first frame (a match loading) does not use up the fade.
 const FADE_PENDING = -1;
-const TAP_MS = 1000; // a switch that comes later than this after a touch was not caused by it
 
 export class Game {
   constructor(canvas) {
@@ -59,8 +59,8 @@ export class Game {
     this.run = null; // the travel on screen: { kind, origin, ms, seenMs, startMs, from }
     this.iris = null; // PLAY into a match: { name, payload, origin, lit, over, startMs }
     this.curtain = undefined; // made at the first travel; null when it cannot be made
-    this.lastDown = null; // the last touch that went to a scene: { x, y, atMs }
-    this.echo = null; // the tap that caused the last switch: { x, y, untilMs } (isEcho)
+    this.lastDown = null; // the last touch that went to a scene: { x, y } in CSS px
+    this.echo = null; // the tap that opened or closed the last place or card: { x, y, rect, untilMs } (isEcho)
     this.origins = new Map(); // place -> { from, origin }: the control it was opened from
     this.heroDrawn = false; // a scene drew heroes in this frame (ScreenBase.renderHeroes sets it)
     this.heroMul = 1; // the hero canvas under an iris
@@ -110,12 +110,12 @@ export class Game {
     this.endTravel();
     // A match needs the memory of the copy more than the menus need it kept.
     this.curtain?.release();
-    return this.#enter(name, payload, null);
+    return this.#enter(name, payload, null, this.tapNow());
   }
 
   // travel: { kind, origin, ms } when the picture travels (Game.travel), else null. The scenes get it as
-  // transition.travel, with transition.fromPayload (what the old scene was opened with).
-  #enter(name, payload, travel) {
+  // transition.travel, with transition.fromPayload (what the old scene was opened with). tap: the one that asked for it.
+  #enter(name, payload, travel, tap) {
     const nextScene = this.scenes.get(name);
     const previousScene = this.currentScene;
     const previousSceneName = this.currentSceneName;
@@ -134,9 +134,7 @@ export class Game {
     this.currentSceneName = name;
     this.currentScene = nextScene;
     this.currentPayload = payload;
-    const now = clockMs();
-    const tapped = this.lastDown && now - this.lastDown.atMs < TAP_MS && name !== "versus" && previousSceneName !== "versus"; // a match takes every touch
-    this.echo = tapped ? { x: this.lastDown.x, y: this.lastDown.y, untilMs: now + ECHO_MS } : null;
+    this.guardTap(name === "versus" ? null : tap); // a match takes every touch
     // The switch itself stays synchronous; only the first frames of the new scene fade in (renderSceneFade). A
     // travel has no black: the copy on the curtain covers the first frame.
     this.fadeStartMs = travel ? null : FADE_PENDING;
@@ -192,7 +190,7 @@ export class Game {
       this.iris = { name, payload, origin: at, lit: Boolean(lit), over: false, startMs: null, r: 0 };
       return true;
     }
-    this.queued = { name, payload, kind: resolved, origin, region, spare, dir, change, atMs: clockMs() };
+    this.queued = { name, payload, kind: resolved, origin, region, spare, dir, change, tap: this.tapNow(), atMs: clockMs() };
     return true;
   }
 
@@ -293,7 +291,7 @@ export class Game {
       if (q.change) {
         q.change();
         this.currentPayload = q.payload;
-      } else if (info) this.#enter(q.name, q.payload, info);
+      } else if (info) this.#enter(q.name, q.payload, info, q.tap);
       else this.switchScene(q.name, q.payload);
       return true;
     } catch (error) {
@@ -777,13 +775,31 @@ export class Game {
     this.routePointerEvent("handlePointerCancel", event);
   }
 
-  // The second tap of a double tap that opened a place is not meant for what lies there under the finger: for ECHO_MS
-  // after the switch a touch near the tap that caused it is dropped, unless it is on BACK (a fast way home stays fast).
+  // The tap whose action runs right now (`fired` of the scene): { x, y, rect } in CSS px, rect the touch area of its
+  // control. Null for a key, for Android Back and for what comes by itself.
+  tapNow() {
+    const { lastDown } = this;
+    const r = this.currentScene?.fired?.touch;
+    if (!lastDown || !r) return null;
+    const { scale, offsetX, offsetY } = designBoxTransform(this.viewWidth, this.viewHeight);
+    const area = { x: offsetX + r.x * scale, y: offsetY + r.y * scale, width: r.width * scale, height: r.height * scale };
+    return inside(area, lastDown.x, lastDown.y) ? { ...lastDown, rect: area } : null;
+  }
+
+  // Taps come in twos and threes, and only the first is meant for the control that opened a place or a card (or closed
+  // it), not for what lies under the finger then. Until ECHO_MS went by without one, a touch near it, inside the area
+  // that control had, is dropped, unless it is on BACK (a fast way home stays fast).
+  guardTap(tap = this.tapNow()) {
+    this.echo = tap && { ...tap, untilMs: clockMs() + ECHO_MS };
+  }
+
   isEcho(x, y) {
     const { echo } = this;
     if (!echo || clockMs() >= echo.untilMs) return false;
     const reach = HIT.touch * designBoxTransform(this.viewWidth, this.viewHeight).scale;
-    return Math.hypot(x - echo.x, y - echo.y) < reach && !this.currentScene?.isBackAt?.({ x, y });
+    if (Math.hypot(x - echo.x, y - echo.y) >= reach || !inside(echo.rect, x, y) || this.currentScene?.isBackAt?.({ x, y })) return false;
+    echo.untilMs = clockMs() + ECHO_MS;
+    return true;
   }
 
   routePointerEvent(handlerName, event) {
@@ -802,7 +818,7 @@ export class Game {
     const y = event.clientY - rect.top;
     if (down) {
       if (this.isEcho(x, y)) return;
-      this.lastDown = { x, y, atMs: clockMs() };
+      this.lastDown = { x, y };
     }
     const pointer = {
       id: event.pointerId ?? 0,

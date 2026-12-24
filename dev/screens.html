@@ -115,7 +115,7 @@
       return { ...p, worlds: { ...p.worlds, [hero]: encodeWorld(world) } };
     };
 
-    // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering) }
+    // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering), full (the phone refuses to save from then on) }
     const SCREENS = {
       home: {
         first: { fixture: null, scene: "menu" },
@@ -134,7 +134,8 @@
       settings: {
         rest: { fixture: mid, scene: "settings" },
         rich: { fixture: rich, scene: "settings", payload: { back: { scene: "hall" } } },
-        reset: { fixture: mid, scene: "settings", tap: { x: 48, y: 328, width: 384, height: 56 } },
+        reset: { fixture: () => ({ ...rich(), levels: atLevel(1235).levels, stars: 2530, coins: 12955 }), scene: "settings", tap: { x: 48, y: 328, width: 384, height: 56 } }, // much to lose: the longest line
+        unsaved: { fixture: mid, scene: "settings", full: true, tap: { x: 48, y: 96, width: 384, height: 48 } }, // a switch the phone did not keep
         privacy: { fixture: mid, scene: "settings", tap: { x: 456, y: 328, width: 180, height: 56 } },
         about: { fixture: mid, scene: "settings", tap: { x: 660, y: 328, width: 180, height: 56 } },
       },
@@ -165,6 +166,7 @@
         poor: { fixture: () => ({ ...atLevel(5), coins: 5 }), scene: "workshop", tap: { x: 338, y: 210, width: 200, height: 60 } }, // a tap on an upgrade that is too dear
         night: { fixture: () => ({ ...wearing("tower", "clunk"), heroWins: { clunk: 3 } }), scene: "workshop", payload: { tab: "palette" }, tap: { x: 338, y: 328, width: 200, height: 56 } }, // the rule of the night lights
         tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
+        unsaved: { fixture: () => ({ ...atLevel(5), coins: 500 }), scene: "workshop", full: true, tap: { x: 338, y: 210, width: 200, height: 60 } }, // an upgrade the phone did not keep
       },
       levels: {
         first: { fixture: null, scene: "levels" },
@@ -177,6 +179,7 @@
         stop11: { fixture: () => atLevel(11), scene: "levels" }, // the hero on the first stop of an island
         candy: { fixture: () => atLevel(41), scene: "levels" }, // the island with the widest name
         thousands: { fixture: () => atLevel(10000), scene: "levels" },
+        thousand: { fixture: () => ({ ...atLevel(10000), stars: 9999, coins: 99999 }), scene: "levels", payload: { level: 1000 } }, // the longest numbers, and three flames
       },
       road: {
         first: { fixture: null, scene: "road" },
@@ -300,10 +303,11 @@
       }
       if (spec.scene !== "menu") window.__game.switchScene(spec.scene, payload);
       await wait(300);
+      if (spec.full) Storage.prototype.setItem = () => { throw new Error("full"); };
       if (spec.tap) {
         await tap(spec.tap);
         await wait(300);
-        if (spec.scene === "settings" && !window.__game.currentScene?.dlg) throw new Error(`tap on ${state} opened no dialog`);
+        if (spec.scene === "settings" && !spec.full && !window.__game.currentScene?.dlg) throw new Error(`tap on ${state} opened no dialog`);
       }
       // Let entrances (MOTION.baseMs) and after-match steps (MOTION.slowMs) finish.
       await wait(700);

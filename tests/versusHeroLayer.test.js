@@ -372,16 +372,21 @@ describe("hero layer", () => {
     const top = (hop) => {
       const { layer, frame } = stubLayer();
       let high = 0;
+      let long = 0;
       frame([at("a", "dot", { hop })]);
-      for (let i = 0; i < 40; i += 1) {
+      for (let i = 0; i < 100; i += 1) {
         frame([at("a", "dot", { hop, win: true })]);
-        high = Math.max(high, layer.actors.get("a").motion.state.bob);
+        const { bob, sq } = layer.actors.get("a").motion.state;
+        high = Math.max(high, bob);
+        long = Math.max(long, sq);
       }
-      return high;
+      return { high, long };
     };
     const whole = top(undefined);
-    expect(whole).toBeGreaterThan(0.4);
-    expect(top(0.3)).toBeLessThan(whole * 0.5);
+    const low = top(0.16);
+    expect(whole.high).toBeGreaterThan(0.4);
+    expect(low.high).toBeLessThan(whole.high * 0.3);
+    expect(low.long - 1).toBeLessThan((whole.long - 1) * 0.5); // a low jump stretches the body less
   });
 
   it("does not wait for ever for a chip that never answers", async () => {

@@ -250,7 +250,7 @@ export class HallScene extends ScreenBase {
   // ---------- a finger along the pods ----------
   handlePointerDown(pointer) {
     const p = this.toDesign(pointer);
-    if (!this.drag && inRect(p, this.box.swipe)) this.drag = { id: pointer.id, x: p.x, from: this.chosen, moved: false };
+    if (!this.drag?.moved && inRect(p, this.box.swipe)) this.drag = { id: pointer.id, x: p.x, from: this.chosen, moved: false };
     return super.handlePointerDown(pointer);
   }
 
@@ -260,7 +260,7 @@ export class HallScene extends ScreenBase {
     const dx = this.toDesign(pointer).x - d.x;
     if (!d.moved && Math.abs(dx) > TAP_PX) {
       d.moved = true;
-      super.handlePointerCancel(pointer); // a swipe taps nothing
+      this.cancelPresses(); // a swipe taps nothing
     }
     if (!d.moved) return true;
     const to = Math.min(this.heroes.length - 1, Math.max(0, d.from - Math.round(dx / STEP_PX)));

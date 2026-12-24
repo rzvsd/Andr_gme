@@ -30,7 +30,6 @@ const NODE_R = 21;
 const AHEAD = 100; // levels after the next one that can be looked at
 const DRAG_PX = 8; // a finger that moves this far sails and taps nothing
 const FLICK = 0.12; // chapters: a swipe this long goes to the next island
-const NEAR = 0.03; // chapters: an island this near its place takes a tap on its stops
 const GLIDE = 7; // per second
 
 const RIG = 47; // of the hero on the map and of the rivals on the ticket
@@ -103,7 +102,7 @@ export class LevelsScene extends ScreenBase {
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.pick(this.picked + (event.code === "ArrowLeft" ? -1 : 1));
       else if (event.code === "Tab") this.moveFocus(event.shiftKey ? -1 : 1);
       else if (event.code === "Enter" || event.code === "Space") {
-        if (!this.pressFocused(this.game) && !this.focusId) this.play(this.game); // a focused button can be turned off
+        if (!this.pressFocused(this.game) && !this.focusId) this.pressKey(this.byId.get("play"), this.game); // a focused button can be turned off
       } else return;
       event.preventDefault?.();
     };
@@ -194,15 +193,21 @@ export class LevelsScene extends ScreenBase {
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
 
-  // The round window over a stop and the castle belong to their stop: a tap on them picks it. While the island still
-  // sails its stops take no touch: they are not where they are drawn.
+  // The round window over a stop and the castle belong to their stop: a tap on them picks it. While the island sails its
+  // stops are hit where they are drawn, and a finger that is down holds them where it met them.
   controlAt(p) {
     const c = super.controlAt(p);
-    const near = Math.abs(this.at - this.goal) < NEAR;
-    if (c) return near || !c.id.startsWith("level:") ? c : undefined;
-    if (!near || this.activeDialog()) return undefined;
-    const n = this.sights().find((s) => inRect(p, s.rect))?.n;
-    return n ? this.byId.get(`level:${n}`) : undefined;
+    if (this.activeDialog() || (c && !c.id.startsWith("level:")) || !this.onSea(p)) return c;
+    const at = this.drag ? this.drag.at : this.at;
+    const q = { x: p.x + (at - this.goal) * STEP, y: p.y };
+    const stop = this.controls.find((k) => k.id.startsWith("level:") && inRect(q, k.touch));
+    const n = stop ? null : this.sights().find((s) => inRect(q, s.rect))?.n;
+    return stop ?? (n ? this.byId.get(`level:${n}`) : undefined);
+  }
+
+  onSea(p) {
+    const { sea } = this.box;
+    return p.x >= sea.x && p.x <= sea.x + sea.width && p.y >= sea.y;
   }
 
   sights() {
@@ -223,8 +228,7 @@ export class LevelsScene extends ScreenBase {
   handlePointerDown(pointer) {
     this.reward = null; // any touch ends the show at the true counts, and still counts
     const p = this.toDesign(pointer);
-    const { sea } = this.box;
-    if (!this.drag && p.x >= sea.x && p.x <= sea.x + sea.width && p.y >= sea.y) this.drag = { id: pointer.id, x: p.x, at: this.at, moved: false };
+    if (!this.drag?.moved && this.onSea(p)) this.drag = { id: pointer.id, x: p.x, at: this.at, moved: false };
     return super.handlePointerDown(pointer);
   }
 
@@ -234,7 +238,7 @@ export class LevelsScene extends ScreenBase {
     const dx = this.toDesign(pointer).x - d.x;
     if (!d.moved && Math.abs(dx) >= DRAG_PX) {
       d.moved = true;
-      super.handlePointerCancel(pointer);
+      this.cancelPresses();
     }
     if (d.moved) this.at = clamp(d.at - dx / STEP, -0.12, chapterOf(this.last) + 0.12);
     return true;
@@ -243,8 +247,9 @@ export class LevelsScene extends ScreenBase {
   handlePointerUp(pointer, game) {
     const d = this.drag?.id === pointer.id ? this.drag : null;
     if (!d) return super.handlePointerUp(pointer, game);
+    if (!d.moved) super.handlePointerUp(pointer, game); // a tap
     this.drag = null;
-    if (!d.moved) return super.handlePointerUp(pointer, game);
+    if (!d.moved) return true;
     const way = this.at - this.goal;
     const to = this.goal + (Math.abs(way) < FLICK ? 0 : Math.sign(way) * Math.max(1, Math.round(Math.abs(way))));
     if (clamp(to, 0, chapterOf(this.last)) !== this.goal) this.sail(to);
@@ -435,7 +440,7 @@ export class LevelsScene extends ScreenBase {
     glass(ctx, box.ticket, { stroke: COLORS.lineStrong, radius: RADII.panel });
     this.kitLabel(ctx, `LEVEL ${level.n}`, x, 109, { ...o, size: TYPE.d2, role: "display" });
     const won = levelResult(p, level.n);
-    if (won) flames(ctx, right - 20, 107, won, CARD_COLORS.edge, COLORS.dim, 6);
+    if (won) flames(ctx, right - 20, 128, won, CARD_COLORS.edge, COLORS.dim, 6); // under the number, which may have five digits
     kindGlyph(ctx, level.kind, x + 8, 130, 6.5, CARD_COLORS.edge);
     this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge });
     this.drawPlan(ctx, box.plan, level);

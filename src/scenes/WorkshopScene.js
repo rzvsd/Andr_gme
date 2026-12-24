@@ -1,5 +1,5 @@
 import { seeLeaves } from "../config/marks.js";
-import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
+import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
 import { playPayload } from "../config/levels.js";
 import { HERO_LEVEL_MAX, POWERS, UPGRADES, gainText, heroLevel, priceOf, stepsMax, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
@@ -44,6 +44,7 @@ const TILE = Object.freeze({ look: { bottom: 64, height: 84 }, thing: { bottom: 
 const SLIDES = rect(ITEMS_X - HIT.touchGap, GRID.bandBottom + HIT.touchGap, GRID.right - ITEMS_X + HIT.touchGap * 2, GRID.bottom - HIT.primary - HIT.touchGap / 2 - GRID.bandBottom - HIT.touchGap); // the tiles, down to the line of PLAY
 const LINES = Object.freeze({ name: 346, rule: 366, count: 382 }); // under the stage
 const HOP = 0.16; // the jump after an upgrade, of a whole one: the hero fills the stage, and the bar stands over its head
+const CHEER_RIG = 0.95; // and it stands a little smaller while it cheers, so what is on its head stays under the words of the bar
 const LOCKED_ALPHA = 0.45; // the picture of a locked item
 const POINT_MS = Object.freeze({ stay: 900, fade: 320 }); // how long the tile of a gift stays lit after its ticket led here
 
@@ -229,31 +230,41 @@ export class WorkshopScene extends ScreenBase {
   nextHero(step) {
     const open = hallHeroes(this.roster).filter((id) => isUnlocked(this.progress, "hero", id));
     const id = open[(open.indexOf(this.hero) + step + open.length) % open.length];
-    saveProgress(equip(this.progress, "hero", id));
-    this.progress = loadProgress(); // a match starts with the hero the phone keeps, so that one stands here
-    this.notSaved = this.hero !== id;
+    this.store(equip(this.progress, "hero", id));
     this.rig = null;
     this.setTab(this.tab);
   }
 
+  // Saves, and shows what the phone keeps: a match starts with that. After a refused save all stays as it was, under
+  // NOT SAVED. True when it is stored.
+  store(next) {
+    saveProgress(next);
+    this.notSaved = !progressSaved();
+    this.progress = loadProgress();
+    return !this.notSaved;
+  }
+
   // One tap buys the next step. Without the coins the card says how many are missing.
   buy(id) {
-    const before = this.progress;
-    this.progress = buyUpgrade(before, this.hero, id);
-    if (this.progress === before) {
-      this.poor = priceOf(stepsOf(before, this.hero), id) === null ? null : id;
+    const next = buyUpgrade(this.progress, this.hero, id);
+    if (next === this.progress) {
+      this.poor = priceOf(stepsOf(next, this.hero), id) === null ? null : id;
       this.sound(this.poor ? "pod_locked" : "click"); // too dear, or at its top
       return;
     }
-    saveProgress(this.progress);
-    this.notSaved = loadProgress().coins !== this.progress.coins;
+    if (!this.store(next)) return this.sound("pod_locked");
     this.bought = { id, atMs: nowMs() };
     this.sound("upgrade");
   }
 
+  // The hero is glad about an upgrade.
+  cheers(now) {
+    return Boolean(this.bought) && now - this.bought.atMs < MOTION.cheerMs;
+  }
+
   changeTab(tab) {
     // Without the travel of the game the page is a cut (goPage): nothing fades.
-    this.left = typeof this.game?.travel === "function" ? { tab: this.tab, controls: this.byId, atMs: nowMs() } : null;
+    this.left = typeof this.game?.travel === "function" ? { tab: this.tab, controls: this.byId, toy: this.shownToy, atMs: nowMs() } : null;
     this.setTab(tab);
   }
 
@@ -294,24 +305,31 @@ export class WorkshopScene extends ScreenBase {
       return;
     }
     if (kind === "thing") {
+      const { toy } = this;
       this.toy = id;
       this.dress(addThing(this.world, id));
+      if (!this.placed) this.toy = toy; // it was not stored
       this.turnTo = this.placed && turnToSee(getHeroDef(this.hero).member, this.placed, this.turn);
     } else this.dress({ ...this.world, [kind === "palette" ? "colour" : "design"]: id });
   }
 
   // Puts a world on the hero in use. save: false while a finger still moves a toy.
   dress(world, save = true) {
-    this.progress = dressWorld(this.progress, this.hero, world);
-    if (!save) return;
-    this.aheadSoon();
-    saveProgress(this.progress);
-    this.notSaved = loadProgress().worlds[this.hero] !== this.progress.worlds[this.hero];
+    const next = dressWorld(this.progress, this.hero, world);
+    if (save) {
+      this.aheadSoon();
+      this.store(next);
+    } else this.progress = next;
   }
 
   // The toy the buttons are for, as it stands on the planet.
   get placed() {
     return this.world.things.find((t) => t.id === this.toy) ?? null;
+  }
+
+  // The toy whose buttons show. None while the stage shows a locked toy: they would change another one.
+  get shownToy() {
+    return this.preview === null ? this.placed : null;
   }
 
   grow(step) {
@@ -326,7 +344,7 @@ export class WorkshopScene extends ScreenBase {
     this.clearLines();
     if (!this.placed) return;
     this.dress(removeThing(this.world, this.toy));
-    this.toy = this.world.things.at(-1)?.id ?? null;
+    if (!this.placed) this.toy = this.world.things.at(-1)?.id ?? null;
   }
 
   // The switch shows the hero in use, so it ends the preview of a colour or a design: one look and one rule at a time.
@@ -339,8 +357,7 @@ export class WorkshopScene extends ScreenBase {
       return;
     }
     const on = !wearsGlowUp(this.progress, hero);
-    this.progress = saveProgress(switchGlowUp(this.progress, hero, on));
-    this.notSaved = wearsGlowUp(loadProgress(), hero) !== on;
+    if (!this.store(switchGlowUp(this.progress, hero, on))) return;
     this.trimTo = on;
     this.aheadSoon();
   }
@@ -415,7 +432,7 @@ export class WorkshopScene extends ScreenBase {
       if (Math.abs(this.turn) < 0.01) this.turn = 0;
     }
     // A taller world makes the hero step back.
-    const to = rigFor(getHeroDef(this.look()));
+    const to = rigFor(getHeroDef(this.look())) * (this.cheers(nowMs()) ? CHEER_RIG : 1);
     this.rig = this.rig === null ? to : this.rig + (to - this.rig) * (1 - Math.exp(-dt * 9));
   }
 
@@ -456,7 +473,7 @@ export class WorkshopScene extends ScreenBase {
     this.poked = this.pokeNow = false;
     this.renderHeroes(game, this.rig ?? rigFor(getHeroDef(this.look())), [{
       slot: "workshop", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, rim: COLORS.text, dim: this.preview !== null || this.peek ? 0.55 : 1,
-      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, hop: HOP, win: Boolean(this.bought) && now - this.bought.atMs < MOTION.cheerMs,
+      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, hop: HOP, win: this.cheers(now),
     }]);
     this.stillsAhead(now);
   }
@@ -739,25 +756,23 @@ export class WorkshopScene extends ScreenBase {
   // fades out and the new one in; between COLOURS and DESIGNS it is the same switch and stands still.
   drawLine(ctx, now) {
     const kind = (tab) => (tab === "upgrades" || tab === "thing" ? tab : "glow");
-    const paint = (tab, controls, alpha) => {
+    const paint = (tab, controls, toy, alpha) => {
       if (alpha <= 0) return;
       ctx.save();
       ctx.globalAlpha *= alpha;
       if (kind(tab) === "upgrades") this.drawHint(ctx, this.box.hint);
-      else if (kind(tab) === "thing") this.drawToyButtons(ctx, controls);
+      else if (kind(tab) === "thing") this.drawToyButtons(ctx, controls, toy);
       else this.drawGlowSwitch(ctx, controls.get("glow"));
       ctx.restore();
     };
     const { left } = this;
     const k = left && kind(left.tab) !== kind(this.tab) ? tween(now, left.atMs, MOTION.slideMs, EASE.outQuad) : 1;
-    if (k < 1) paint(left.tab, left.controls, 1 - k);
-    paint(this.tab, this.byId, k);
+    if (k < 1) paint(left.tab, left.controls, left.toy, 1 - k);
+    paint(this.tab, this.byId, this.shownToy, k);
   }
 
-  // Smaller, bigger and off for the toy with the accent line. None while the stage shows a locked toy: they would change
-  // another one.
-  drawToyButtons(ctx, controls) {
-    const t = this.preview === null ? this.placed : null;
+  // Smaller, bigger and off for toy `t`, the one with the accent line.
+  drawToyButtons(ctx, controls, t) {
     for (const [id, on] of [["small", t?.size > 1], ["big", t && t.size < SIZES.length], ["off", t]]) {
       const ctl = controls.get(id);
       ctl.disabled = !t;

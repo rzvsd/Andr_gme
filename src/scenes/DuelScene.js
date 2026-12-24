@@ -125,7 +125,7 @@ export class DuelScene extends ScreenBase {
     panel(ctx, r, { fill: COLORS.scrim, stroke: COLORS.lineStrong, radius: RADII.control }); // darker than glass: small words on a bright sea
     this.kitLine(ctx, [{ text: "VS", size: TYPE.t1, role: "display", color: COLORS.muted }, { text: BOT_RANKS[rival.rank], size: TYPE.d2, role: "display" }], r.x + RIVAL.inset, r.y + RIVAL.headY, { owner: r });
     this.kitLabel(ctx, rival.words, r.x + r.width - RIVAL.inset, r.y + RIVAL.headY, { color: CARD_COLORS.frame, align: "right", owner: r });
-    rankLine(this, ctx, r, { cache: this.cache, px, now: rival.rank, best: p.bestRank, y: r.y + RIVAL.headsY, size: RIVAL.head, names: true });
+    rankLine(this, ctx, r, { cache: this.cache, px, now: p.botRank, best: p.bestRank, y: r.y + RIVAL.headsY, size: RIVAL.head, names: true });
     this.primary(ctx, c("play"), "PLAY", { hero: true, sub: `${itemName("map", p.equipped.map)} · FIRST TO 3` });
     this.endBox(ctx);
     this.renderHeroes(game, 100, []);

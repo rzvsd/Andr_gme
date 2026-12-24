@@ -342,6 +342,20 @@ describe("walking the road", () => {
     }
   });
 
+  it("follows a second finger while the first one only rests, and the first one taps nothing then", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    const c = o.s.controls.find((k) => k.id === "stop:thing:mill").touch;
+    const thumb = { ...o.point(c.x + 40, c.y + 40), id: 7 };
+    o.s.handlePointerDown(thumb, o.game);
+    const from = o.s.at;
+    finger(o, 700, 500);
+    expect(o.s.at).toBeGreaterThan(from + 100);
+    o.s.handlePointerUp(thumb, o.game);
+    o.s.handlePointerUp(o.point(500, 200), o.game);
+    expect([Boolean(o.s.pending), Boolean(o.s.dlg)]).toEqual([false, false]);
+  });
+
   it("a finger that hardly moves is a tap on the gift", () => {
     const o = open(SAVES.mid);
     o.texts();

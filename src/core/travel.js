@@ -20,7 +20,7 @@ export const COLD_MS = 300;
 // and it comes to rest on the control. A steeper curve crosses a fifth to a half of the screen in that first frame
 // and reads as a cut; a curve with a slow start reads as a wait (filmed at 844x390, 60 frames a second).
 // The same goes for an iris: with inCubic nothing was dark for its first six frames.
-export const ECHO_MS = 350; // after a switch: the second tap of a double tap does nothing in the new place (Game.isEcho)
+export const ECHO_MS = 350; // after a place or a card opened: the second tap of a double tap does nothing there (Game.guardTap)
 export const TRAVEL = Object.freeze({
   open: { ms: MOTION.travelMs, ease: EASE.outQuad },
   close: { ms: MOTION.travelBackMs, ease: EASE.outQuad },

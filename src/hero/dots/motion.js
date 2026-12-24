@@ -268,8 +268,8 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
       if (act === "win") {
         const hop = hump(s.at, 0.1, 0.62) + hump(s.at, 0.95, 1.5);
         bob = 0.62 * hop * motion.hop;
-        if (hop > 0 && s.at < 0.12) s.sqV += 2;
-        for (const at of [0.62, 1.5]) if (s.at >= at && s.at - dt < at) { s.sqV -= 6 * feel.bounce; s.ripple = 0.9; s.ripT = 0; out.dust = 3; out.dustKind = "side"; }
+        if (hop > 0 && s.at < 0.12) s.sqV += 2 * motion.hop;
+        for (const at of [0.62, 1.5]) if (s.at >= at && s.at - dt < at) { s.sqV -= 6 * feel.bounce * motion.hop; s.ripple = 0.9; s.ripT = 0; out.dust = 3; out.dustKind = "side"; }
         if (feel.twirl) s.spin = ease((s.at - 0.95) / 0.55) * Math.PI * 2;
       }
       roll = Math.sin(s.t * 6) * 0.07;

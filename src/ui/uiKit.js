@@ -182,8 +182,8 @@ export class ScreenBase {
     this.pressAt = new Map(); // control id -> { downMs, upMs, from } (upMs null while held; from: the shape at downMs)
     this.keyIds = new Set(); // controls drawn as the primary key (primary())
     this.squash = 1; // text scale of the press being painted (kitPress), taken out again in textStyle
-    this.pending = null; // { id, fireAtMs, onPress, rect }
-    this.fired = null; // { id, rect } of the control whose action runs right now, else null
+    this.pending = null; // { id, fireAtMs, onPress, rect, touch }
+    this.fired = null; // { id, rect, touch } of the control whose action runs right now, else null: where it shows, and its touch area
     this.sceneName = null; // the name this scene is registered with; a scene sets it as a class field
     this.payload = undefined; // what the place was opened with
     this.arrival = null; // the travel it arrived by ({ kind, origin, ms }), or null after a plain switch
@@ -321,7 +321,7 @@ export class ScreenBase {
     const p = this.pending;
     this.pending = null;
     // A failed action fails alone. From tickPress (scene.update) a throw would stop the game loop.
-    this.fired = { id: p.id, rect: p.rect };
+    this.fired = { id: p.id, rect: p.rect, touch: p.touch };
     try {
       p.onPress?.(game ?? this.game);
     } catch (e) {
@@ -577,7 +577,7 @@ export class ScreenBase {
     // The press stays visible until the action fires.
     const fireAtMs = st.downMs + MOTION.pressMs;
     st.upMs = Math.max(now, fireAtMs);
-    this.pending = { id: c.id, fireAtMs, onPress: c.onPress, rect: c.visual ?? c.touch };
+    this.pending = { id: c.id, fireAtMs, onPress: c.onPress, rect: c.visual ?? c.touch, touch: c.touch };
     if (now >= fireAtMs) this.firePending(game);
   }
 
@@ -595,14 +595,18 @@ export class ScreenBase {
   // Enter or Space on the focused control: the same press, sound and hold as a tap. True when it acted.
   pressFocused(game) {
     const c = this.focusable().find((x) => x.id === this.focusId);
-    if (!c) return false;
+    if (c) this.pressKey(c, game);
+    return Boolean(c);
+  }
+
+  // A key presses this control: a locked one shakes, as under a tap.
+  pressKey(c, game) {
     this.pressDown(c, game);
     this.activate(c, game);
-    return true;
   }
 
   focusable() {
-    return this.hitList().filter((c) => c.touch && c.onPress && !c.disabled && !c.blocker && c.id !== "dialog:scrim");
+    return this.hitList().filter((c) => c.touch && c.onPress && !c.disabled && !c.blocker && !c.noKey);
   }
 
   releasePress(id, ms) {
@@ -680,7 +684,7 @@ export class ScreenBase {
     const c = this.controlAt(this.toDesign(pointer));
     if (c && c.id === id) {
       game?.eventBus?.emit("ui_click", { source: id });
-      this.fired = { id, rect: c.rect };
+      this.fired = { id, rect: c.rect, touch: c.rect };
       try {
         c.onPress(game ?? this.game);
       } finally {
@@ -688,6 +692,11 @@ export class ScreenBase {
       }
     }
     return true;
+  }
+
+  // A finger begins to drag: from now on no finger that is down taps.
+  cancelPresses() {
+    for (const id of [...this.pressed.keys(), ...this.kitPressed.keys()]) ScreenBase.prototype.handlePointerCancel.call(this, { id });
   }
 
   handlePointerCancel(pointer) {
@@ -1234,8 +1243,9 @@ export class ScreenBase {
       this.highlight(ctx, r, st.pressed);
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
-      const size = this.measureLabel(ctx, text, { size: TYPE.t1 }) > r.width - 2 * SPACE.s3 ? TYPE.t2 : TYPE.t1; // a long word in a narrow button
-      const opts = { size, color: c.disabled ? COLORS.dim : COLORS.text };
+      const fit = r.width - 2 * SPACE.s3;
+      const size = this.measureLabel(ctx, text, { size: TYPE.t1 }) > fit ? TYPE.t2 : TYPE.t1; // a long word in a narrow button
+      const opts = { size, fit, color: c.disabled ? COLORS.dim : COLORS.text };
       if (this.copiedLabel(ctx, c, cx, cy, { ...opts, kind })) return;
       this.kitLabel(ctx, text, cx, sub ? cy - 8 : cy, { ...opts, align: "center", kind, owner: r });
       if (sub) this.kitLabel(ctx, sub, cx, cy + 12, { color: COLORS.muted, align: "center", kind: "sub", owner: r });
@@ -1426,10 +1436,16 @@ export class ScreenBase {
         b.onPress?.(g);
       },
     }));
-    d.controls = [...d.buttons, { id: "dialog:panel", touch: layout.panel, blocker: true }, { id: "dialog:scrim", touch: big, onPress: d.safe, sound: "back" }];
+    d.controls = [...d.buttons, { id: "dialog:panel", touch: layout.panel, blocker: true }, { id: "dialog:scrim", touch: big, onPress: d.safe, sound: "back", noKey: true }];
     d.blocker = { id: "dialog:closing", touch: big, blocker: true };
     this.pending = null; // a screen action still waiting must not run under the dialog
     this.dlg = d;
+    this.guardTap();
+  }
+
+  // The tap that runs now opened or closed something on this page: the next one of a double tap does nothing there.
+  guardTap() {
+    if (this.fired) this.game?.guardTap?.();
   }
 
   // Always the 150 ms fade, with or without REDUCE FLASHING (dialog() adds no rise to a close). A dialog action
@@ -1438,6 +1454,7 @@ export class ScreenBase {
     const d = this.dlg;
     if (!d || d.closingAtMs != null) return;
     d.closingAtMs = nowMs();
+    this.guardTap();
     if (this.pending && d.controls.some((c) => c.id === this.pending.id)) this.pending = null;
   }
 

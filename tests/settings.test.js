@@ -267,7 +267,7 @@ describe("settings screen", () => {
     expect(L.reset.y + L.reset.height).toBe(GRID.bottom);
   });
 
-  it("says NOT SAVED ON THIS PHONE after a switch the phone did not keep, and the switch still works", async () => {
+  it("says NOT SAVED after a switch the phone did not keep, and the switch still works", async () => {
     const { scene, game, control } = await enterSettings();
     const { getSettings } = await import("../src/config/settings.js");
     const said = [];
@@ -279,7 +279,7 @@ describe("settings screen", () => {
     expect(words()).toEqual([]);
     localStorage.setItem = () => { throw new Error("full"); };
     control("sound").onPress(game);
-    expect([getSettings().soundEnabled, words()]).toEqual([false, ["NOT SAVED ON THIS PHONE"]]);
+    expect([getSettings().soundEnabled, words()]).toEqual([false, ["NOT SAVED"]]);
     localStorage.setItem = setItem;
     control("sound").onPress(game);
     expect([getSettings().soundEnabled, words()]).toEqual([true, []]);
@@ -292,16 +292,18 @@ describe("settings screen", () => {
     const spec = resetDialogSpec({ stars: 253, coins: 955, levels: "3".repeat(37) });
     const reset = dialogLayout(spec);
     expect(spec.title).toBe("START OVER?");
-    expect(spec.lines.map((l) => l.text)).toEqual(["You lose 37 levels, 253 stars, 955 coins and all you unlocked.", "Settings stay. This cannot be undone."]);
-    expect(sameRect(reset.panel, R(184, 96, 520, 264))).toBe(true);
-    expect(reset.title).toEqual({ x: 216, y: 144 });
-    expect(reset.body).toEqual([{ x: 216, y: 196 }, { x: 216, y: 222 }]);
+    expect(spec.lines.map((l) => l.text)).toEqual(["You lose 37 levels, 253 stars, 955 coins", "and all you unlocked.", "Settings stay. This cannot be undone."]);
+    const most = resetDialogSpec({ stars: 99999, coins: 99999, levels: "3".repeat(10000) });
+    for (const { text } of most.lines) expect(text.length).toBeLessThanOrEqual(50); // 53 letters fit the panel at 800 x 360
+    expect(sameRect(reset.panel, R(184, 84, 520, 288))).toBe(true);
+    expect(reset.title).toEqual({ x: 216, y: 132 });
+    expect(reset.body).toEqual([{ x: 216, y: 180 }, { x: 216, y: 206 }, { x: 216, y: 232 }]);
     const [resetBtn, keepBtn] = reset.buttons;
     expect([resetBtn.text, resetBtn.kind, keepBtn.text, keepBtn.kind]).toEqual(["RESET", "outline", "KEEP PROGRESS", "primary"]);
-    expect(sameRect(resetBtn.touch, R(216, 264, 128, 64)) && sameRect(keepBtn.touch, R(356, 264, 316, 64))).toBe(true);
+    expect(sameRect(resetBtn.touch, R(216, 276, 128, 64)) && sameRect(keepBtn.touch, R(356, 276, 316, 64))).toBe(true);
     expect(spec.safeId).toBe(keepBtn.id);
-    expect(resetDialogSpec({ stars: 1, coins: 0, levels: "" }).lines[0].text).toBe("You lose 1 star and all you unlocked.");
-    expect(resetDialogSpec({ stars: 1, coins: 1, levels: "1" }).lines[0].text).toBe("You lose 1 level, 1 star, 1 coin and all you unlocked.");
+    expect(resetDialogSpec({ stars: 1, coins: 0, levels: "" }).lines[0].text).toBe("You lose 1 star");
+    expect(resetDialogSpec({ stars: 1, coins: 1, levels: "1" }).lines[0].text).toBe("You lose 1 level, 1 star, 1 coin");
 
     for (const [s, title] of [[privacyDialogSpec(), "PRIVACY"], [aboutDialogSpec("1.0.0"), "ABOUT"]]) {
       const d = dialogLayout(s);

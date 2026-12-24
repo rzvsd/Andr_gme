@@ -407,7 +407,7 @@ export class RoadScene extends ScreenBase {
   handlePointerDown(pointer, game) {
     const p = this.toDesign(pointer);
     this.endLights();
-    if (this.tab !== VIEW.road || this.drag || this.activeDialog() || !inRect(p, this.swipeArea())) return super.handlePointerDown(pointer, game);
+    if (this.tab !== VIEW.road || this.drag?.moved || this.activeDialog() || !inRect(p, this.swipeArea())) return super.handlePointerDown(pointer, game);
     this.walk(nowMs());
     const caught = Boolean(this.glide && Math.abs(this.glide.to - this.at) > CATCH_PX);
     this.glide = null;
@@ -429,7 +429,7 @@ export class RoadScene extends ScreenBase {
     if (!d.moved && Math.abs(x - d.x) >= DRAG_PX) {
       d.moved = true;
       d.x = x; // it starts under the finger, without a jump
-      super.handlePointerCancel(pointer);
+      this.cancelPresses();
     }
     if (!d.moved) return true;
     track(d.trail, x, nowMs());

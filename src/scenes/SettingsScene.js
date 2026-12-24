@@ -44,9 +44,9 @@ export function resetDialogSpec(progress, onReset) {
   ];
   return {
     title: "START OVER?",
-    height: 264,
-    bodyTop: 100,
-    lines: [{ text: `You lose ${lost.join(", ")} and all you unlocked.` }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
+    height: 288,
+    bodyTop: 96,
+    lines: [{ text: `You lose ${lost.join(", ")}` }, { text: "and all you unlocked." }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
     buttons: [
       { id: "reset:confirm", text: "RESET", kind: "outline", onPress: onReset },
       { id: "reset:keep", text: "KEEP PROGRESS", kind: "primary" },
@@ -181,7 +181,7 @@ export class SettingsScene extends ScreenBase {
     this.beginScreen(ctx);
     const settings = getSettings();
     this.drawFrame(ctx);
-    if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", FRAME.stars.x - GRID.gutter, FRAME.titleY, { align: "right" }); // in the bar, beside the title
+    if (this.notSaved) this.kitLabel(ctx, "NOT SAVED", FRAME.stars.x - GRID.gutter, FRAME.titleY, { align: "right" }); // in the bar, beside the title: no room for more
     for (const c of this.rows) {
       if (c.id === "reset") this.outline(ctx, c, "RESET PROGRESS");
       else if (c.id === "privacy") this.secondary(ctx, c, "PRIVACY");

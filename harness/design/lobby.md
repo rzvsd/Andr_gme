@@ -112,8 +112,10 @@ MAP), so the show plays there, on the counts of the bar, and Home does not repla
 `Game.travel(name, payload, { kind, origin })`. The old frame is copied (2D canvas, and the hero canvas in the same
 task as its render), the scene switches, the new scene draws live underneath from its first frame, and the copy lies
 over it. Nothing live is ever drawn through a scale. Input belongs to the new scene from the switch; a fast BACK
-starts the next travel from the picture on screen. The second tap of a double tap is not meant for the new page: for
-350 ms a touch within one touch size (56) of the tap that opened it is dropped, but never on BACK, and never in a match.
+starts the next travel from the picture on screen. Kids tap twice and three times. Only the first tap is meant for the
+control: until 350 ms went by without one, a touch within one touch size (56) of it and inside the area of that control is
+dropped. This holds for a control that opens a place, opens or closes a card or a dialog, or leaves a match. It never holds
+on BACK, in a match, or after a key and Android Back.
 | Kind | When | What the player sees | ms |
 |---|---|---|---|
 | open | lobby to a section; any control that opens a page | the new place shows through a circle growing from the touched control; its heroes show only inside the circle | 300, outQuad: it moves from the first frame |

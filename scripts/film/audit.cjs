@@ -24,6 +24,12 @@ const EDGE = 2; // design px a text may come to the edge of its box
     const [screen, state] = shot.split("/");
     await open(screen, state);
     await page.waitForTimeout(1200);
+    const error = await page.evaluate("window.__screens.error");
+    if (error) {
+      found += 1;
+      console.log(`${size} ${shot}  not opened: ${error.split("\n")[0]}`);
+      continue;
+    }
     const bad = await page.evaluate((edge) => {
       const log = (window.__kitLog ?? []).filter((e) => e.text && e.rect);
       const say = (r) => [r.x, r.y, r.width, r.height].map((n) => Math.round(n)).join(",");

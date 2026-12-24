@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
+import { TowerScene } from "../src/scenes/TowerScene.js";
 import { VersusGameScene } from "../src/scenes/VersusGameScene.js";
 import { PAUSE_HERO_DIM, PAUSE_TAP, VersusPauseOverlay, buildPauseLayout } from "../src/ui/VersusPauseOverlay.js";
 import { MUTE_LAYOUT } from "../src/ui/VersusHUD.js";
@@ -325,6 +326,12 @@ describe("versus pause state", () => {
     expect(scene.settings).toMatchObject({ soundEnabled: true, musicEnabled: false });
     expect(scene.paused).toBe(true);
     scene.onExit(game);
+  });
+
+  it("QUIT TO MENU names itself as the tap that leaves, so a second one starts nothing on Home", () => {
+    const scene = new TowerScene();
+    scene.pressPauseControl("quit", {});
+    expect(scene.fired).toEqual({ id: "quit", touch: scene.pauseOverlay.layout.quit });
   });
 
   it("RESUME continues play; QUIT TO MENU leaves through the exit path and the exit clears the pause", () => {

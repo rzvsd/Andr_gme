@@ -7,6 +7,7 @@
 import { marks } from "../config/marks.js";
 import { roadProgress } from "../config/progress.js";
 import { COLORS, EASE, LOBBY, MOTION, TYPE } from "../theme/tokens.js";
+import { FRAME } from "./frame.js";
 import { BAR, coin, newDot, put, starGlyph } from "./lobbyParts.js";
 import { tween } from "./motion.js";
 import { coinGlyph } from "./powerGlyphs.js";
@@ -51,10 +52,10 @@ export function starsPlace(kit, ctx, r, { progress, show = null }) {
   const { stars } = progress;
   const end = roadProgress(stars, progress);
   const now = show?.road ?? end;
-  // With the road done nothing stands right of the count: it moves up to the coins.
+  // With the road done nothing stands right of the count: it moves up to the coins, however many there are.
   const width = BAR.star * 2 + GAP + kit.measureLabel(ctx, String(stars), WORD);
   const left = r.x + SIDE;
-  const right = r.x + r.width - SIDE - width;
+  const right = Math.min(r.x + r.width - SIDE, coinsPlace(kit, ctx, FRAME.coins, progress.coins).x - BAR.coin - GAP * 2) - width;
   const x = !end.done ? left : now.done ? right : left + (right - left) * (show?.next ? EASE.inOutCubic(show.next) : 0);
   return { x, y: mid(r), width, left, now, end };
 }
