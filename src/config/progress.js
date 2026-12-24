@@ -86,9 +86,10 @@ const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
 export const DAILY_HEROES = Object.freeze(["dot", "clunk", "zip", "hoop"]);
 // A new player has the cards of the free creatures from the start: they are never shown as new.
 export const FREE_CARDS = Object.freeze(CARDS.filter((c) => c.kind === "creature" && FREE.hero.includes(c.creature)).map((c) => c.id));
-// The marks (config/marks.js) read `seen`. Maps ("map:") and cards ("card:") are in it from version 1 of the list: a
-// save from before gets what it holds of them added once (normalizeProgress), so nothing old lights up as new.
-export const SEEN_VERSION = 1;
+// The marks (config/marks.js) read `seen`. Maps ("map:") and cards ("card:") are in it from version 1 of the list, the
+// night lights ("night:") from version 2: a save from before gets what it holds of them added once (normalizeProgress), so
+// nothing old lights up as new.
+export const SEEN_VERSION = 2;
 const DAILY_EPOCH = Date.UTC(2026, 11, 1); // Daily #1 is 2026-12-01
 
 // ---------- dates and seeds ----------
@@ -144,7 +145,7 @@ export function createProgress() {
     goals: { day: null, ids: [], counts: {}, done: [] },
     daily: { day: null, played: false, won: false, score: null, rounds: [] },
     tutorialDone: false,
-    seen: [], // keys of the heroes, toys, colours, designs, maps and cards the player has looked at (config/marks.js)
+    seen: [], // keys of the heroes, night lights, toys, colours, designs, maps and cards the player has looked at (config/marks.js)
     seenVersion: SEEN_VERSION, // which kinds `seen` holds
     eggs: [], // map secrets found, by id ("tower.mug"); no power, no stars
     seenTips: [], // first-match tips and first-pickup lines already shown, by id
@@ -273,13 +274,15 @@ export function normalizeProgress(raw) {
   // A save from before the coins gets its missing cards the same way, with no date.
   if (raw.coins === undefined) state.cards = [...state.cards, ...missingCards(state)];
   if (!isUnlocked(state, "hero", state.equipped.hero)) state.equipped.hero = base.equipped.hero; // a worn hero must be earned
-  // Maps and cards were never in `seen`. Once per save, the ones it holds count as seen: an old save lights no mark for
-  // them. Heroes, toys, colours and designs were always in it and keep the marks they have.
+  // Maps and cards were not in `seen` before version 1, the night lights not before version 2. Once per save, the ones it
+  // holds count as seen: an old save lights no mark for them. Heroes, toys, colours and designs were always in it and keep
+  // the marks they have.
   const seenVersion = count(raw.seenVersion);
-  if (seenVersion < SEEN_VERSION) {
-    const held = [...state.unlocked.filter((key) => key.startsWith("map:")), ...state.cards.filter((id) => !FREE_CARDS.includes(id)).map((id) => `card:${id}`)];
-    state.seen = [...new Set([...state.seen, ...held])];
-  }
+  const held = [
+    ...(seenVersion < 1 ? [...state.unlocked.filter((key) => key.startsWith("map:")), ...state.cards.filter((id) => !FREE_CARDS.includes(id)).map((id) => `card:${id}`)] : []),
+    ...(seenVersion < 2 ? ROSTER.filter((c) => isUnlocked(state, "night", c.id)).map((c) => itemKey("night", c.id)) : []),
+  ];
+  state.seen = [...new Set([...state.seen, ...held])];
   state.seenVersion = Math.max(SEEN_VERSION, seenVersion); // a save of a later build keeps its own
   return state;
 }
@@ -342,8 +345,10 @@ export function replayTutorial() {
 export const itemKey = (kind, id) => `${kind}:${kind === "hero" ? creatureId(id) : id}`;
 
 // A creature that is earned but has no def yet cannot be worn: it cannot be drawn.
+// "night": the night lights of an open hero. They follow from its wins (glowups.js), so `unlocked` never holds them.
 export function isUnlocked(state, kind, id) {
   if (kind === "hero") return kindled(state).includes(creatureId(id)) && ROSTER.some((c) => c.id === creatureId(id) && c.ready);
+  if (kind === "night") return isUnlocked(state, "hero", id) && glowUpOpen(state, id);
   return (FREE[kind] ?? []).includes(id) || state.unlocked.includes(itemKey(kind, id));
 }
 
@@ -471,7 +476,8 @@ export const mostCoins = (n) => levelCoins(n, 3);
 // The win counts for the equipped creature: it cannot change during a match.
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
 // Returns a new state and a summary for the result screen. summary.cards: the ids of the cards earned in this match,
-// from its result, its road steps and the secrets found in it (foundEgg).
+// from its result, its road steps and the secrets found in it (foundEgg). summary.unlocked: its gifts, { kind, id }, the
+// night lights of the hero in use last.
 export function recordMatch(prev, result, key = dayKey()) {
   const state = normalizeProgress(JSON.parse(JSON.stringify(prev)));
   openDay(state, key);
@@ -501,9 +507,10 @@ export function recordMatch(prev, result, key = dayKey()) {
   if (MAP_IDS.includes(map)) state.mapMatches[map] = (state.mapMatches[map] ?? 0) + 1; // a made map has no secrets
   if (result.botHero) state.met = creatureList([...state.met, ...(result.botHeroes ?? [result.botHero])]);
   const rankFrom = state.botRank;
+  const { hero } = state.equipped;
+  const lit = isUnlocked(state, "night", hero);
   if (won) {
     state.wins += 1;
-    const { hero } = state.equipped;
     state.heroWins[hero] = (state.heroWins[hero] ?? 0) + 1;
     state.streak += 1;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
@@ -562,6 +569,7 @@ export function recordMatch(prev, result, key = dayKey()) {
   const starsFrom = state.stars;
   state.stars += earned;
   const unlocked = applyUnlocks(state);
+  if (!lit && isUnlocked(state, "night", hero)) unlocked.push({ kind: "night", id: hero });
   grantCards(state, key);
   const cards = state.newCards.filter(cardDef); // a newer build may have saved ids this one does not know
   state.newCards = [];

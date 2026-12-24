@@ -64,7 +64,8 @@
       return { day: today(), ids, counts, done };
     }
 
-    const withCards = (p) => ({ ...p, cards: cardsEarned(p) }); // as after real matches, so nothing old shows as NEW
+    // As after real matches, so nothing old shows as NEW: its cards, and the night lights it has open were looked at.
+    const withCards = (p) => ({ ...p, cards: cardsEarned(p), seen: [...new Set([...p.seen, ...leaves(p).filter((k) => k.startsWith("night:"))])] });
     function mid() {
       const unlocked = unlockedAt(27); // next step: BEACON and WINDMILL at 30
       return withCards({
@@ -112,8 +113,11 @@
     const settled = (p) => {
       const { state } = recordMatch({ ...p, cards: createProgress().cards, bestRank: Math.max(p.bestRank, p.botRank) }, lost(0), today());
       const unlocked = [...new Set([...p.unlocked, ...state.unlocked.filter((k) => /^(hero|design):/.test(k))])];
-      return { ...p, bestRank: state.bestRank, unlocked, seen: [...unlocked], cards: state.cards };
+      return { ...p, bestRank: state.bestRank, unlocked, seen: [...unlocked, ...leaves(p).filter((k) => k.startsWith("night:"))], cards: state.cards };
     };
+    // One win before the night lights of DOT, with a level before it; and right after it, not looked at.
+    const almostLit = (n) => settled({ ...atLevel(n), stars: 38, unlocked: unlockedAt(38), wins: 9, heroWins: { dot: 9 } });
+    const lit = (hero = "dot") => { const p = almostLit(12); return { ...p, heroWins: { dot: 9, [hero]: 10 }, wins: 19, matches: 25 }; };
 
     // On the Star Road with so many stars.
     const atRoad = (stars) => { const unlocked = unlockedAt(stars); return withCards({ ...allUnlocked(), stars, unlocked, seen: [...unlocked] }); };
@@ -159,6 +163,7 @@
         champion: { fixture: () => calmly(far(33)), scene: "menu" },
         design: { fixture: () => calmly(far(45)), scene: "menu" },
         night: { fixture: () => calmly({ ...far(33), heroWins: { dot: 7 } }), scene: "menu" },
+        lights: { fixture: lit, scene: "menu" }, // the night lights are new
       },
       // Rects from DESIGN-DIRECTION.md 5.2 (until T-96 lands buildSettingsLayout()). RESET PROGRESS needs a save
       // that is not fresh. tap() checks that the point hits a control and that a dialog opens.
@@ -187,6 +192,8 @@
         all: { fixture: allUnlocked, scene: "hall" },
         full: { fixture: () => full("dot"), scene: "hall", payload: { hero: "dot" } }, // every upgrade bought: DRESS UP
         again: { fixture: () => ({ ...atLevel(5), tutorialDone: false }), scene: "hall" }, // after REPLAY TUTORIAL
+        lights: { fixture: lit, scene: "hall" }, // the night lights of the hero in front are new
+        lightsRow: { fixture: () => lit("zip"), scene: "hall" }, // and those of one in the row
       },
       workshop: {
         start: { fixture: () => ({ ...atLevel(5), coins: 150 }), scene: "workshop" },
@@ -202,6 +209,7 @@
         gift: { fixture: mid, scene: "workshop", payload: { tab: "thing", item: "moon" } }, // and of one that is there: its tile is lit for a moment
         poor: { fixture: () => ({ ...atLevel(5), coins: 5 }), scene: "workshop", tap: { x: 338, y: 210, width: 200, height: 60 } }, // a tap on an upgrade that is too dear
         night: { fixture: () => ({ ...wearing("tower", "clunk"), heroWins: { clunk: 3 } }), scene: "workshop", payload: { tab: "palette" }, tap: { x: 338, y: 328, width: 200, height: 56 } }, // the rule of the night lights
+        lights: { fixture: lit, scene: "workshop" }, // the way of the dot to the night lights
         tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
         unsaved: { fixture: () => ({ ...atLevel(5), coins: 500 }), scene: "workshop", full: true, tap: { x: 338, y: 210, width: 200, height: 60 } }, // an upgrade the phone did not keep
       },
@@ -262,6 +270,8 @@
         near: { fixture: () => settled({ ...atRoad(38), levels: atLevel(9).levels }), scene: "game_over", match: { ...won(1), level: { n: 9, rank: 1 }, map: "spire" } }, // and a hero that is nearer than the road
         night: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(12).levels, heroWins: { dot: 7 } }), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } }, // and the night lights
         map: { fixture: () => settled({ ...atRoad(13), botRank: 1 }), scene: "game_over", match: won(1) }, // a new map
+        lights: { fixture: () => almostLit(8), scene: "game_over", match: { ...won(1), level: { n: 8, rank: 1 }, map: "spire" } }, // the night lights open
+        lightsHero: { fixture: () => almostLit(10), scene: "game_over", match: { ...won(1), level: { n: 10, rank: 2 }, map: "spire" } }, // and beside a new hero
         loss: { fixture: () => settled(mid()), scene: "game_over", match: lost(1) },
         daily: { fixture: () => settled(mid()), scene: "game_over", match: { ...won(1), daily: true } },
         dailyLost: { fixture: () => settled(mid()), scene: "game_over", match: { ...lost(2), daily: true } },

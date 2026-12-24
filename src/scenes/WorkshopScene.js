@@ -1,3 +1,4 @@
+import { nextMatch } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
 import { HERO_LEVEL_MAX, POWERS, UPGRADES, gainSays, gainText, heroLevel, isFull, nextToUpgrade, priceOf, stepsMax, stepsOf } from "../config/powers.js";
@@ -17,7 +18,7 @@ import { TABLE, drawTurntable, paintWorkshop } from "../ui/workshopWorld.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph, powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
-import { nextMatch, playLine } from "./HallScene.js";
+import { playLine } from "./HallScene.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { NEXT_GAP_MS, WARM_GAP_MS } from "../ui/placeCache.js";
 import { itemName } from "../ui/itemNames.js";
@@ -117,7 +118,7 @@ export class WorkshopScene extends ScreenBase {
     this.roster = roster;
     this.tab = "upgrades";
     this.preview = null; // a locked item that was tapped: how it looks, and what it needs
-    this.marks = new TileMarks(); // the toys, colours and designs that are new
+    this.marks = new TileMarks(); // the toys, colours, designs and night lights that are new
     this.lines = { tab: null, now: new Map(), was: new Map(), going: [] }; // the lines under the stage (drawLines)
     this.frame = 0; // counts the turns of the tile pictures
     this.peek = false; // the night lights of a hero that has not opened them yet
@@ -189,10 +190,12 @@ export class WorkshopScene extends ScreenBase {
     return p.atMs === null ? 1 : 1 - tween(now, p.atMs + POINT_MS.stay, POINT_MS.fade, EASE.outQuad);
   }
 
-  // A new thing has been seen when its own tile stood on the screen long enough: its dot goes away. A tab that was not
-  // shown keeps its dots, and a locked tile its mark. The hall marks the heroes, the free duel the maps, the book its cards.
+  // A new thing has been seen when its own tile, or its switch, stood on the screen long enough: its dot goes away. A tab
+  // that was not shown keeps its dots, and a locked tile its mark. The hall marks the heroes, the free duel the maps, the
+  // book its cards.
   seeTiles(now) {
     const keys = this.tab === "upgrades" ? [] : this.box.items.map((it) => itemKey(this.tab, it.id));
+    if (this.byId.has("glow")) keys.push(itemKey("night", this.hero));
     const seen = this.marks.look(keys, now, this.game?.travelling);
     if (!seen.length) return;
     saveProgress(seeLeaves(loadProgress(), seen));
@@ -396,7 +399,9 @@ export class WorkshopScene extends ScreenBase {
       return;
     }
     const on = !wearsGlowUp(this.progress, hero);
-    if (!this.store((p) => switchGlowUp(p, hero, on))) return;
+    const key = itemKey("night", hero);
+    if (!this.store((p) => seeLeaves(switchGlowUp(p, hero, on), [key]))) return;
+    this.marks.fresh.delete(key); // used: from now on it says ON or OFF, and no more NEW
     this.trimTo = on;
     this.aheadSoon();
   }
@@ -813,7 +818,7 @@ export class WorkshopScene extends ScreenBase {
       if (more) this.drawMore(ctx, more);
       else if (kind(tab) === "upgrades") this.drawHint(ctx, this.box.more);
       else if (kind(tab) === "thing") this.drawToyButtons(ctx, controls, toy);
-      else this.drawGlowSwitch(ctx, controls.get("glow"));
+      else this.drawGlowSwitch(ctx, controls.get("glow"), now);
       ctx.restore();
     };
     const { left } = this;
@@ -836,18 +841,22 @@ export class WorkshopScene extends ScreenBase {
     }
   }
 
-  // NIGHT LIGHTS with ON or OFF once they are open; before that the lock and the wins so far.
-  drawGlowSwitch(ctx, ctl) {
+  // NIGHT LIGHTS with ON or OFF once they are open, or NEW with its dot, as on a tile; before that the lock and the wins so
+  // far.
+  drawGlowSwitch(ctx, ctl, now) {
     const p = this.progress;
     const open = glowUpOpen(p, this.hero);
     const on = wearsGlowUp(p, this.hero);
+    const key = itemKey("night", this.hero);
+    const fresh = !on && this.marks.has(key);
     this.tile(ctx, ctl, (r) => {
       if (on) panel(ctx, r, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
       this.kitLabel(ctx, "NIGHT LIGHTS", cx, cy - 10, { align: "center", kind: "chip", owner: r });
-      const segs = open ? [{ text: on ? "ON" : "OFF" }] : [{ glyph: "lock" }, { text: `${this.countOf(glowUpCard(this.hero))} WINS` }];
-      this.kitLine(ctx, segs, cx, cy + 10, { align: "center", color: on ? COLORS.accent : COLORS.muted, kind: "chip", owner: r });
+      const segs = open ? [{ text: on ? "ON" : fresh ? "NEW" : "OFF" }] : [{ glyph: "lock" }, { text: `${this.countOf(glowUpCard(this.hero))} WINS` }];
+      this.kitLine(ctx, segs, cx, cy + 10, { align: "center", color: on || fresh ? COLORS.accent : COLORS.muted, kind: "chip", owner: r });
+      this.marks.draw(ctx, this.px, key, r.x + r.width - TILE.dot, r.y + TILE.dot, now, this.reduceFlashing);
     });
   }
 

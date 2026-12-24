@@ -5,7 +5,7 @@ import { LevelsScene } from "../src/scenes/LevelsScene.js";
 import { BUBBLE, EDGE_TOP, HERO_TOP, RIG_MAX, VisitClock, beforeMatch, buildLobbyLayout, dotSpot, goalLight, idleTurn, lobbyRig, newDot, planReward, rewardPlan, rewardShow } from "../src/ui/lobbyParts.js";
 import * as glyphs from "../src/ui/powerGlyphs.js";
 import { PERCHES, ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
-import { leaves, marks } from "../src/config/marks.js";
+import { leaves, marks, seeLeaves } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
 import { ROAD, createProgress, dayKey, loadProgress, mostCoins, recordMatch, saveProgress } from "../src/config/progress.js";
@@ -230,6 +230,7 @@ describe("lobby", () => {
     const cases = [
       [{ ...DONE, levels: "333" }, "hero", ["hall", { hero: "zip" }]],
       [{ ...DONE, unlocked: ["thing:moon"] }, "gift", null],
+      [{ ...DONE, heroWins: { clunk: 10 } }, "gift", ["workshop", { hero: "clunk", tab: "palette" }]], // its night lights; DOT is in use
       [{ ...DONE, matches: 3, coins: 60 }, "upgrade", ["workshop", { tab: "upgrades" }]],
       [{ ...DONE, matches: 4 }, "road", ["road", { tab: "road" }]], // the Daily that waits stands on the TODAY card
       [{ ...DONE, stars: 70, matches: 4, unlocked: ROAD.filter((r) => r.stars <= 70).map((r) => `${r.kind}:${r.id}`), seen: ROAD.map((r) => `${r.kind}:${r.id}`) }, "ahead", ["levels", { level: 3 }]],
@@ -274,6 +275,8 @@ describe("lobby", () => {
     expect(shown({ levels: "333" })).toEqual(["heroes"]); // Zip opened
     expect(shown({ levels: "333", seen: ["hero:zip"] })).toEqual([]);
     expect(shown({ unlocked: ["thing:moon"] })).toEqual(["heroes"]);
+    expect(shown({ heroWins: { clunk: 10 } })).toEqual(["heroes"]); // night lights
+    expect(shown({ heroWins: { clunk: 10 }, seenVersion: 1 })).toEqual([]); // a save from before them
     // A save from before the marks holds maps and cards it never "saw": they count as seen, once.
     openScreen(new MenuScene(), { state: { ...DONE, ...FULL } });
     const seen = leaves(loadProgress()).filter((key) => !/^(map|card):/.test(key));
@@ -576,6 +579,36 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect([...line(0, giftMs)]).toEqual(["3 STARS TO GO", "2 STARS TO GO", "1 STAR TO GO"]);
     expect([...line(giftMs + MOTION.sheetOutMs + 40, 9999)]).toEqual(["NEW TOY"]);
     expect(open.sounds).toContain("power_ready");
+  });
+
+  // The bubble rests after every third match, but not for what that match gave.
+  it("names what the last match gave after a third match too, whichever way leads to Home, until the next match", () => {
+    const today = dayKey();
+    const match = (level) => saveProgress(recordMatch(loadProgress(), { won: Boolean(level), playerScore: level ? 3 : 1, botScore: level ? 1 : 3, rounds: [true, false, true, true], botHero: "clunk", map: "tower", ...(level && { level: { n: level, rank: 0 } }) }, today).state);
+    const base = { ...DONE, matches: 8, stars: 1, levels: "22", unlocked: ["thing:moon"], daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
+    for (const [from, matches] of [["game_over", 8], ["levels", 8], ["book", 8], ["levels", 7]]) { // 7: two matches before this visit
+      const { s, game } = openScreen(new MenuScene(), { state: { ...base, matches } });
+      expect(s.thing.id).toBe("thing:moon"); // it is there from before
+      s.onExit();
+      match(3); // it opens Zip
+      if (matches === 7) match(null);
+      expect(loadProgress().matches).toBe(9);
+      s.onEnter(game, { from });
+      expect([from, s.thing.id, s.thing.lines]).toEqual([from, "hero:zip", ["NEW HERO", "ZIP"]]);
+      s.onExit();
+      s.onEnter(game, { from: "settings" }); // still the same match, and nobody looked
+      expect(s.thing.id).toBe("hero:zip");
+      s.onExit();
+      saveProgress(seeLeaves(loadProgress(), ["hero:zip"]));
+      s.onEnter(game, { from: "hall" });
+      expect(s.thing.kind).toBe("card"); // the match gave cards too; the moon is older and rests
+      s.onExit();
+      for (let i = 0; i < 3; i += 1) match(null);
+      s.onEnter(game, { from: "versus" }); // after a third match again: the cards are older now
+      expect(s.thing.kind).not.toBe("card");
+      s.onExit();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("ends on a tap at any moment of the show: all is at its end value, and no star flies on", () => {

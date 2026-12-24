@@ -457,6 +457,47 @@ describe("the bar of the hero page", () => {
     expect(tabs().palette).toBe(true);
   });
 
+  it.each(["palette", "design"])("says NEW with a dot on the switch of new night lights on %s until it stood, and OFF on the next visit", (tab) => {
+    const state = { heroWins: { dot: 10 } };
+    const { s, texts, tap, game } = openWorkshop({ state });
+    const lit = () => marks(s.progress).tabs.heroes.palette;
+    const dot = () => s.marks.alpha("night:dot", performance.now());
+    stand(texts); // UPGRADES has no switch
+    expect([lit(), dot(), loadProgress().seen]).toEqual([true, 1, []]);
+    tap(`tab:${tab}`);
+    expect(texts()).toEqual(expect.arrayContaining(["NIGHT LIGHTS", "NEW"]));
+    expect(texts()).not.toContain("OFF");
+    later(MOTION.seenMs);
+    texts();
+    expect([lit(), loadProgress().seen]).toEqual([false, ["night:dot"]]);
+    later(MOTION.releaseMs);
+    expect(dot()).toBe(0);
+    s.onExit();
+    s.onEnter(game, { payload: { tab } });
+    expect(texts()).toContain("OFF");
+    expect(texts()).not.toContain("NEW");
+  });
+
+  it("a tap on the switch of new night lights turns them on, and they are new no more", () => {
+    const { s, texts, tap } = openWorkshop({ state: { heroWins: { dot: 10 } }, payload: { tab: "palette" } });
+    tap("glow"); // before it stood long enough to count as seen
+    expect([loadProgress().glowUps, loadProgress().seen]).toEqual([["dot"], ["night:dot"]]);
+    expect(texts()).not.toContain("NEW");
+    tap("glow");
+    expect(texts()).toContain("OFF");
+    expect(texts()).not.toContain("NEW");
+    expect(s.marks.alpha("night:dot", performance.now())).toBe(0);
+  });
+
+  it("comes from Home with the switch of another hero, which is not put in use, and marks COLOURS on its page only", () => {
+    const { s, texts, tap } = openWorkshop({ state: { heroWins: { clunk: 10 } }, payload: { hero: "clunk", tab: "palette" } });
+    expect([s.hero, s.tab, marks(s.progress).tabs.heroes.palette]).toEqual(["clunk", "palette", true]);
+    expect(texts()).toEqual(expect.arrayContaining(["NIGHT LIGHTS", "NEW"]));
+    expect(loadProgress().equipped.hero).toBe("dot");
+    tap("prev");
+    expect([s.hero, marks(s.progress).tabs.heroes.palette, marks(s.progress).sections.heroes]).toEqual(["dot", false, true]);
+  });
+
   it("does not store a toy that a finger is still moving when a tile is seen", () => {
     const { s, texts } = openWorkshop({ state: { unlocked: ["thing:moon"] }, payload: { tab: "thing" } });
     texts();

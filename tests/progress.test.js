@@ -25,7 +25,7 @@ import { VERSUS_MATCH_MODE_STORAGE_KEY } from "../src/config/versusMatchMode.js"
 import {
   challengeFromHash, challengeLink, challengePage, challengeText, dailyChallenge, decodeChallenge, encodeChallenge, goalLine, verdict, withDailyLink,
 } from "../src/config/challenge.js";
-import { CHAPTER, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelForPlayer, levelNews, levelSetup, playPayload, rivalCreatures } from "../src/config/levels.js";
+import { CHAPTER, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelForPlayer, levelNews, levelSetup, nextMatch, playPayload, playStarts, rivalCreatures } from "../src/config/levels.js";
 import { FIGHTER, WEAPONS, markedWeapons } from "../src/tower/towerData.js";
 import { POWER_MAX, powerParams } from "../src/tower/botRanks.js";
 import { getMap, placeArms } from "../src/tower/towerMaps.js";
@@ -79,7 +79,8 @@ describe("progress", () => {
       s = r.state;
       seen.push(...r.summary.unlocked.map((u) => `${u.kind}:${u.id}`));
     }
-    expect(seen).toEqual(ROAD.map((u) => `${u.kind}:${u.id}`));
+    expect(seen.filter((key) => key !== "night:dot")).toEqual(ROAD.map((u) => `${u.kind}:${u.id}`));
+    expect(seen.filter((key) => key === "night:dot")).toHaveLength(1); // the tenth win with DOT gives something else too
     expect(isUnlocked(s, "thing", "ufo")).toBe(true);
   });
 
@@ -604,7 +605,8 @@ describe("save version 2", () => {
   });
 });
 
-// The marks (config/marks.js, harness/design/lobby.md 2) read `seen`. Maps and cards are in it from SEEN_VERSION 1.
+// The marks (config/marks.js, harness/design/lobby.md 2) read `seen`. Maps and cards are in it from SEEN_VERSION 1, the
+// night lights from 2.
 describe("the seen list of the marks", () => {
   // A version 2 save as a build before the marks wrote it: no seenVersion; `seen` holds what the hall and the workshop put in.
   const BEFORE = Object.freeze({
@@ -615,7 +617,7 @@ describe("the seen list of the marks", () => {
   });
 
   it("starts empty for a new player, with the version of today", () => {
-    expect(SEEN_VERSION).toBe(1);
+    expect(SEEN_VERSION).toBe(2);
     expect(createProgress()).toMatchObject({ seen: [], seenVersion: SEEN_VERSION });
     expect(normalizeProgress({})).toMatchObject({ seen: [], seenVersion: SEEN_VERSION });
     expect(normalizeProgress(null)).toMatchObject({ seen: [], seenVersion: SEEN_VERSION });
@@ -635,6 +637,20 @@ describe("the seen list of the marks", () => {
     expect(later.seen).toEqual(s.seen);
   });
 
+  it("gives a save from before the night lights those it has open, once, and leaves its maps and cards as they are", () => {
+    const LIT = { ...copy(BEFORE), seenVersion: 1, heroWins: { dot: 14, zip: 9, gulp: 11 }, glowUps: ["dot"] }; // Gulp is not open
+    const s = normalizeProgress(copy(LIT));
+    expect(s.seen).toEqual([...BEFORE.seen, "night:dot"]);
+    expect(s.seenVersion).toBe(SEEN_VERSION);
+    expect(s.glowUps).toEqual(["dot"]); // the switch stays as it was
+    // the next lights that open are new, also after a load
+    const won = recordMatch({ ...s, equipped: { ...s.equipped, hero: "zip" } }, win(), DAY).state;
+    expect(normalizeProgress(copy(won)).seen).toEqual(s.seen);
+    expect(isUnlocked(won, "night", "zip")).toBe(true);
+    // and a save from before both lists gets both
+    expect(normalizeProgress({ ...LIT, seenVersion: undefined }).seen).toEqual(expect.arrayContaining(["map:spire", "card:road.depot", "night:dot"]));
+  });
+
   it("gives a version 1 save the same, after the cards it gets on the way", () => {
     const s = normalizeProgress(copy(V1));
     expect(s.seenVersion).toBe(SEEN_VERSION);
@@ -648,7 +664,7 @@ describe("the seen list of the marks", () => {
     const s = normalizeProgress({ ...copy(BEFORE), seenVersion: SEEN_VERSION });
     expect(s.seen).toEqual(BEFORE.seen);
     // a save of a later build keeps its own version
-    expect(normalizeProgress({ ...copy(BEFORE), seenVersion: 3 })).toMatchObject({ seen: BEFORE.seen, seenVersion: 3 });
+    expect(normalizeProgress({ ...copy(BEFORE), seenVersion: 9 })).toMatchObject({ seen: BEFORE.seen, seenVersion: 9 });
     // a broken flag counts as none
     for (const junk of ["x", -2, null, {}]) expect(normalizeProgress({ ...copy(BEFORE), seenVersion: junk }), String(junk)).toMatchObject({ seenVersion: SEEN_VERSION, seen: expect.arrayContaining(["map:spire", "card:road.depot"]) });
   });
@@ -1181,6 +1197,31 @@ describe("night lights (DDC 7.9)", () => {
     expect([glowUpOfCard("moment.wins10"), glowUpOfCard("creature.dot"), glowUpOfCard("nope")]).toEqual([null, null, null]);
   });
 
+  // The lights are a gift of the match that opens them: Result and Home read it from here.
+  it("names the night lights last among the gifts of the match that opens them, once, and never stores them", () => {
+    const at = (extra) => ({ ...openDay(createProgress(), DAY), tutorialDone: true, matches: 20, ...extra });
+    const gifts = (p, result = win()) => recordMatch(p, result, DAY).summary.unlocked.map((u) => `${u.kind}:${u.id}`);
+    const near = at({ stars: 14, levels: "22", heroWins: { dot: 9 } });
+    // the third level opens ZIP, the stars bring the DEPOT, and it is the tenth win with DOT
+    const r = recordMatch(near, win({ level: { n: 3, rank: 0 } }), DAY);
+    expect(r.summary.unlocked).toMatchObject([{ kind: "map", id: "warehouse" }, { kind: "hero", id: "zip" }, { kind: "night", id: "dot" }]);
+    expect(r.state.unlocked.join()).not.toContain("night");
+    expect(isUnlocked(r.state, "night", "dot")).toBe(true);
+    expect(r.state.glowUps).toEqual([]); // a tap turns them on
+    expect(r.state.seen).toEqual([]);
+    // not again, not for a loss, not for wins with another hero, not before the tenth
+    expect(gifts(r.state).join()).not.toContain("night");
+    expect(gifts(near, loss()).join()).not.toContain("night");
+    expect(gifts({ ...near, equipped: { ...near.equipped, hero: "clunk" } }).join()).not.toContain("night");
+    expect(gifts(at({ heroWins: { dot: 8 } })).join()).not.toContain("night");
+  });
+
+  it("counts them as owned only for a hero that is open", () => {
+    const p = { ...createProgress(), heroWins: { dot: 10, clunk: 9, gulp: 10 } };
+    expect(["dot", "clunk", "gulp"].map((id) => isUnlocked(p, "night", id))).toEqual([true, false, false]);
+    expect(isUnlocked({ ...p, unlocked: ["hero:gulp"] }, "night", "gulp")).toBe(true);
+  });
+
   it("puts the switch, or the three buttons of a toy, on the bottom line beside PLAY with the touch rules", () => {
     for (const kind of ["upgrades", "thing", "palette", "design"]) {
       const b = buildWorkshopLayout(kind);
@@ -1229,7 +1270,7 @@ describe("night lights (DDC 7.9)", () => {
   });
 
   it("switches it on and off at 10 wins, saved, with a trim moment each time", () => {
-    const { s, texts, tap } = workshop({ heroWins: { dot: 10 } });
+    const { s, texts, tap } = workshop({ heroWins: { dot: 10 }, seen: ["night:dot"] });
     expect(texts()).toEqual(expect.arrayContaining(["NIGHT LIGHTS", "OFF"]));
     tap("glow");
     expect([loadProgress().glowUps, s.trimTo]).toEqual([["dot"], true]);
@@ -1664,6 +1705,22 @@ describe("the level ladder", () => {
     // Without the tutorial: level 1 for a player who came through a friend's link, a free duel for a replayed tutorial.
     expect(playPayload({ ...createProgress(), matches: 1, tutorialDone: false })).toEqual({ level: 1 });
     expect(playPayload({ ...createProgress(), matches: 9, levels: "3", tutorialDone: false })).toEqual({ daily: false, map: "tower", botRank: 0 });
+  });
+
+  // PLAY of Home, of the road, of the hall, of the hero page and of Result.
+  it("PLAY of the menu starts the next level, or the tutorial that was asked for again, and says which", () => {
+    const store = new Map();
+    globalThis.localStorage = { setItem: (k, v) => store.set(String(k), String(v)), getItem: (k) => store.get(String(k)) ?? null, removeItem: (k) => store.delete(String(k)) };
+    for (const [more, word, payload] of [
+      [{ levels: "33", tutorialDone: true, playMode: "duel" }, "LEVEL 3", { level: 3 }], // also after a free duel
+      [{ levels: "", tutorialDone: false }, "LEVEL 1", { level: 1 }],
+      [{ levels: "33", tutorialDone: false }, "THE TUTORIAL AGAIN", { daily: false, map: "tower", botRank: 0 }],
+    ]) {
+      saveProgress({ ...createProgress(), ...more });
+      expect(playStarts(loadProgress())).toEqual({ level: payload.level ?? null, word });
+      expect(nextMatch()).toEqual(payload);
+      expect(loadProgress().playMode).toBe("levels");
+    }
   });
 
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {

@@ -172,6 +172,20 @@ describe("hero hall", () => {
     expect(texts()).not.toContain("NEW");
   });
 
+  it("shows a dot on the pod of a hero with new night lights, which only its page clears", () => {
+    const { s, texts } = openScreen(new HallScene(), { state: { heroWins: { dot: 10 } } });
+    const dots = () => { const drawn = vi.spyOn(s.marks, "draw"); texts(); const keys = drawn.mock.calls.map((c) => c[2]).filter((key) => s.marks.alpha(key, performance.now())); drawn.mockRestore(); return keys; };
+    expect(dots()).toEqual(["night:dot"]);
+    expect(texts()).not.toContain("NEW"); // the hero itself is not new
+    stand(texts);
+    s.onExit();
+    expect(loadProgress().seen).toEqual([]);
+    s.onEnter({ viewWidth: 891, viewHeight: 411 }, {});
+    expect(dots()).toEqual(["night:dot"]);
+    const seen = openScreen(new HallScene(), { state: { heroWins: { dot: 10 }, seen: ["night:dot"] } });
+    expect(seen.s.marks.has("night:dot")).toBe(false);
+  });
+
   it("clears the mark of a hero while its pod stands, not on the way out, and leaves a locked one its mark", () => {
     const { s, texts } = openScreen(new HallScene(), { state: { levels: "333", unlocked: ["thing:moon"] } });
     expect(marks(loadProgress()).sections.heroes).toBe(true);

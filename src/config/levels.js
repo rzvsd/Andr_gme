@@ -12,7 +12,7 @@ import { POWER_MAX } from "../tower/botRanks.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { createDice, hashString } from "../utils/seeded.js";
-import { BOT_RANKS, levelEase, nextLevel } from "./progress.js";
+import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
 
 export const LEVEL_RULES = 2;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
@@ -190,9 +190,18 @@ export function levelSetup(level) {
 }
 
 // ---------- what PLAY starts ----------
-// The payload of the match scene for PLAY on Home: the next level, or a free duel. A replayed
+// The payload of the match scene: the next level, or a free duel. A replayed
 // tutorial (Settings) is a free duel, but level 1 is as good a tutorial for a player who has not beaten it.
-export const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || !p.levels);
+const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || !p.levels);
 export const playPayload = (p) => (playsLevel(p) ? { level: nextLevel(p) } : { daily: false, map: p.equipped.map, botRank: p.botRank });
+// PLAY on the pages of the menu and on Result is always the next level, also after a free duel; after REPLAY TUTORIAL it is
+// the tutorial. nextMatch saves that and gives its payload. playStarts says which match it is: the level, or null for the
+// tutorial, and the word of the key.
+const onLevels = (p) => ({ ...p, playMode: "levels" });
+export const nextMatch = () => playPayload(saveProgress(onLevels(loadProgress())));
+export function playStarts(p) {
+  const level = playsLevel(onLevels(p)) ? nextLevel(p) : null;
+  return { level, word: level ? `LEVEL ${level}` : "THE TUTORIAL AGAIN" };
+}
 // The level as this player gets it now.
 export const levelForPlayer = (p, n) => easedLevel(n, levelEase(p, n));
