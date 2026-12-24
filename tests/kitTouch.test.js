@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
-import { loadSettings, saveSettings } from "../src/config/settings.js";
+import { getSettings, loadSettings, saveSettings } from "../src/config/settings.js";
 import { COLORS, HIT, LOBBY, MOTION, designBoxTransform } from "../src/theme/tokens.js";
 import { createProgress } from "../src/config/progress.js";
 import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
 import { keyFoot, keyRadius } from "../src/ui/mainKey.js";
 import { warmOne } from "../src/ui/placeCache.js";
 import { ScreenBase, registerWarm, rect } from "../src/ui/uiKit.js";
+import { SettingsScene } from "../src/scenes/SettingsScene.js";
+import { openScreen } from "./helpers/menuScreens.js";
 
 // A touch that answers (harness/design/lobby.md 4 and 7): the press of every kit control as a picture read from
 // time, the sound its click carries, and the vibration at touch down.
@@ -244,6 +246,91 @@ describe("the press of a kit control", () => {
     expect(fired).toEqual([]);
     expect(sent.filter(([name]) => name === "ui_click")).toEqual([]);
     expect(shape(frame(500)[TILE.id].m)).toEqual({ wide: 1, high: 1 });
+  });
+});
+
+// Two thumbs, or a finger that lands before the first one is done: one press.
+describe("two fingers on one control", () => {
+  // The second finger comes `after` ms after the first; both rest until `held`, and lift `apart` ms from each other.
+  const patterns = [0, 20, 60].flatMap((after) => [30, 90, 200].flatMap((held) => [20, 60].map((apart) => [after, Math.max(held, after + 10), apart])));
+  const press = ({ s, down, up, at }, c, [after, held, apart], order = [1, 2]) => {
+    const steps = [[0, () => down(c, 0, 1)], [after, () => down(c, after, 2)], [held, () => up(c, held, order[0])], [held + apart, () => up(c, held + apart, order[1])]].sort((a, b) => a[0] - b[0]);
+    for (let ms = 0; ms <= held + apart + 200; ms += 10) {
+      at(ms);
+      while (steps.length && steps[0][0] <= ms) steps.shift()[1]();
+      at(ms);
+      s.tickPress(1 / 60);
+    }
+  };
+
+  it.each(patterns)("the second %i ms after the first, the first up at %i ms, the other %i ms later: one press, one sound, one tick", (...pattern) => {
+    for (const order of [[1, 2], [2, 1]]) {
+      const kit = openKit();
+      press(kit, TILE, pattern, order);
+      expect(kit.fired).toEqual([TILE.id]);
+      expect(kit.sent.map(([name]) => name)).toEqual(["ui_down", "ui_click"]);
+      expect([kit.s.kitPressed.size, kit.s.pending]).toEqual([0, null]);
+      kit.down(TILE, 900);
+      kit.up(TILE, 1000);
+      expect(kit.fired).toEqual([TILE.id, TILE.id]); // the next tap counts
+    }
+  });
+
+  it("two fingers on two controls press both, and a finger that slides off leaves nothing to the other one", () => {
+    const { s, fired, down, up, at } = openKit();
+    down(TILE, 0, 1);
+    down(PLAY, 20, 2);
+    up(TILE, 120, 1);
+    up(PLAY, 140, 2);
+    expect(fired).toEqual([TILE.id, PLAY.id]);
+    down(TILE, 600, 3);
+    down(TILE, 620, 4);
+    at(640);
+    s.handlePointerMove({ id: 3, x: 5, y: 5 }, s.game);
+    up(TILE, 740, 4);
+    expect(fired).toHaveLength(2);
+  });
+
+  it("a key presses as before, and BACK takes every touch: a fast way home stays fast", () => {
+    const back = { id: "back", touch: rect(48, 20, 112, 56) };
+    const { s, fired, sent, down, up, at } = openKit({ controls: [TILE, back] });
+    down(back, 0, 1);
+    down(back, 20, 2);
+    up(back, 120, 1);
+    up(back, 150, 2);
+    expect(fired).toEqual(["back", "back"]);
+    at(600);
+    s.pressKey(s.controls[0], s.game);
+    at(620);
+    s.pressKey(s.controls[0], s.game);
+    expect(sent.filter(([name]) => name === "ui_click").slice(-2).map(([, e]) => e.source)).toEqual([TILE.id, TILE.id]);
+  });
+
+  it("a finger whose lift was lost under a travel does not hold its control for ever", () => {
+    const { s, fired, down, up, at } = openKit();
+    down(TILE, 0, 7); // it lifts in the frame that takes no input (Game.routePointerEvent)
+    at(3000);
+    s.handlePointerDown({ ...centre(TILE, 8), originalEvent: { isPrimary: true } }, s.game);
+    up(TILE, 3100, 8);
+    expect(fired).toEqual([TILE.id]);
+    expect(s.kitPressed.size).toBe(0);
+  });
+
+  it("flips a switch of SETTINGS once", async () => {
+    const { s, game, point } = openScreen(new SettingsScene());
+    const row = s.controls.find((c) => c.id === "sound");
+    const finger = (id) => point(row.touch.x + 40, row.touch.y + 20, id);
+    let on = getSettings().soundEnabled;
+    for (const [after, apart] of [[0, 20], [20, 60], [60, 30]]) {
+      for (const [ms, touch] of [[0, () => s.handlePointerDown(finger(1), game)], [after, () => s.handlePointerDown(finger(2), game)], [100, () => s.handlePointerUp(finger(1), game)], [apart, () => s.handlePointerUp(finger(2), game)]]) {
+        clock.ms += ms;
+        touch();
+        s.update(ms / 1000);
+      }
+      expect(getSettings().soundEnabled, `${after} and ${apart} ms`).toBe(!on);
+      on = !on;
+      clock.ms += 500;
+    }
   });
 });
 

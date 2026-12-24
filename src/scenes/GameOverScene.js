@@ -414,7 +414,7 @@ export class GameOverScene extends ScreenBase {
     const c = this.challengeOut;
     const link = challengeLink(c, this.challengePage);
     if (!link) return;
-    const result = await shareCard(challengeText(c, link));
+    const result = await shareCard(challengeText(c, link), visit);
     if (visit === this.visit && this.game) this.markShared("challenge", result);
   }
 
@@ -426,7 +426,7 @@ export class GameOverScene extends ScreenBase {
     // The card carries the Daily as a challenge, so a friend can play the same duel on any day.
     const text = withDailyLink(shareText(p, daily), daily, p.daily, this.challengePage);
     if (!text) return; // nothing to share: never an empty text, never COPIED
-    const result = await shareCard(text);
+    const result = await shareCard(text, visit);
     if (visit === this.visit && this.game) this.markShared("share", result);
   }
 

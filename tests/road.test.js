@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops, twistWords } from "../src/scenes/RoadScene.js";
-import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
+import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, paintEvening, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
 import { BOT_RANKS, COINS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
 import { LEVEL_GIFTS } from "../src/config/gifts.js";
 import { kitOf } from "../src/config/powers.js";
@@ -11,7 +11,8 @@ import * as menus from "../src/ui/menuWorld.js";
 import * as pictures from "../src/ui/itemPicture.js";
 import { KIND_NAMES, itemName } from "../src/ui/itemNames.js";
 import { STILL_BOX, getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
-import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE } from "../src/theme/tokens.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE, designBoxTransform } from "../src/theme/tokens.js";
+import { FRAME } from "../src/ui/frame.js";
 import { checkTargets, gap, later, menuPoints, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
 // The Star Road (harness/design/lobby.md 8): the gifts along the road, their tickets, the swipe, and TODAY.
@@ -66,7 +67,7 @@ describe("the gifts of the road", () => {
     const { texts } = open(SAVES[name]);
     const said = texts();
     expect(said.filter((t) => ["TOY", "COLOUR", "DUEL MAP"].includes(t))).toHaveLength({ first: 5, mid: 6, rich: 4 }[name]); // the kind of those on the screen, and of the next one at the foot
-    if (next) expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `${left} TO GO`, `${left} STARS TO GO`, KIND_NAMES[next.split(":")[0]], itemName(...next.split(":"))]));
+    if (next) expect(said).toEqual(expect.arrayContaining(["NEXT ON THE ROAD", `${left} TO GO`, `${left} STARS TO GO`, KIND_NAMES[next.split(":")[0]], itemName(...next.split(":"))]));
     else expect(said).toEqual(expect.arrayContaining(["ROAD", "DONE"]));
   });
 
@@ -121,8 +122,8 @@ describe("the gifts of the road", () => {
     const o = open(p);
     const said = o.texts();
     expect(said.join()).not.toMatch(/A WIN GIVES|undefined/); // stars open nothing any more
-    if (ahead.kind === "level") expect(said).toEqual(expect.arrayContaining(["EVERY GIFT IS YOURS", "NEXT: LEVEL 101"]));
-    else expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `BEAT LEVEL ${ahead.level}`, KIND_NAMES[ahead.kind], itemName(ahead.kind, ahead.id), `AT LEVEL ${ahead.level}`, `LEVEL ${beaten + 1}`]));
+    if (ahead.kind === "level") expect(said).toEqual(expect.arrayContaining(["THE ROAD IS DONE", "NEXT: LEVEL 101"]));
+    else expect(said).toEqual(expect.arrayContaining(["NEXT FROM THE LEVELS", `BEAT LEVEL ${ahead.level}`, KIND_NAMES[ahead.kind], itemName(ahead.kind, ahead.id), `AT LEVEL ${ahead.level}`, `LEVEL ${beaten + 1}`]));
     o.tap("goal"); // to the ticket of the level that gives it
     expect(o.went).toEqual([["levels", { level: ahead.level }]]);
   });
@@ -708,12 +709,77 @@ describe("TODAY", () => {
     expect(words).toBeLessThan(300 - 32 - 16);
   });
 
+  it("looks at the date about once a minute, not under a finger or an open ticket: after midnight the new day stands there", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 20, 23, 58, 30));
+      const before = dayKey();
+      const o = open({ ...SAVES.mid, daily: daily(before) }, { tab: "today" });
+      expect(o.texts()).toContain("NEW TOMORROW");
+      vi.setSystemTime(new Date(2026, 11, 21, 0, 0, 5));
+      later(30000);
+      expect(o.texts()).toContain("NEW TOMORROW"); // not a look in every frame
+      o.s.handlePointerDown(o.point(200, 200, 5), o.game); // on no key: it holds nothing
+      later(31000);
+      const key = o.s.byId.get("share").touch;
+      o.s.handlePointerDown(o.point(key.x + 9, key.y + 9), o.game);
+      expect(o.texts()).toContain("SHARE"); // it does not go away under the finger
+      o.s.handlePointerCancel(o.point(key.x + 9, key.y + 9), o.game);
+      const said = o.texts();
+      const now = dailyFor(dayKey());
+      expect(dayKey()).not.toBe(before);
+      expect(said).toEqual(expect.arrayContaining(["PLAY DAILY", `DAILY DUEL #${now.number}`, ...goalsFor(dayKey()).map((id) => GOALS[id].label)]));
+      expect(said).not.toContain("NEW TOMORROW");
+      expect(loadProgress().goals.day).toBe(dayKey());
+      // On the road the look waits for an open ticket.
+      vi.setSystemTime(new Date(2026, 11, 22, 0, 0, 5));
+      o.tap("tab:road");
+      o.s.today = "2026-12-21";
+      ticketOf(o, "thing:moon");
+      later(61000);
+      o.texts();
+      expect([Boolean(o.s.activeDialog()), o.s.today]).toEqual([true, "2026-12-21"]);
+      o.s.onBack();
+      later(MOTION.fadeMs + 61000);
+      o.texts();
+      expect(o.s.today).toBe(dayKey());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("over midnight the key shows the new day first", () => {
     const o = open(SAVES.mid, { tab: "today" });
     o.s.today = "2026-01-01"; // the page was opened then
     o.tap("daily");
     expect(o.went).toEqual([]);
     expect(o.s.today).toBe(day);
+  });
+});
+
+// A dot of light behind a word of the top bar reads as a part of a letter.
+describe("the stars of the sky", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const dots = []; // { x, y, r } of every small round light, in design px
+  const gradient = { addColorStop() {} };
+  const ctx = new Proxy({ globalAlpha: 1 }, { get: (o, k) => o[k] ?? (/Gradient$/.test(String(k)) ? () => gradient : k === "ellipse" || k === "arc" ? (x, y, r) => { if (r < 2) dots.push({ x, y, r }); } : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const words = [FRAME.back, { x: FRAME.tabsX, y: 20, width: 250, height: 56 }, FRAME.stars, FRAME.coins, FRAME.tool];
+  const behind = ({ x, y, r }) => y + r > 32 && y - r < 62 && words.some((w) => x + r > w.x && x - r < w.x + w.width);
+
+  it.each(SIZES)("none is behind the words of the bar at %ix%i, on the road and on Home, and the sky keeps its others", (width, height) => {
+    const { scale, offsetX, offsetY } = designBoxTransform(width, height);
+    const v = { left: -offsetX / scale, right: (width - offsetX) / scale, top: -offsetY / scale, bottom: (height - offsetY) / scale };
+    dots.length = 0;
+    paintEvening(ctx, { ...v, width: v.right - v.left, height: v.bottom - v.top });
+    expect(dots.length).toBeGreaterThan(120);
+    expect(dots.filter(behind)).toEqual([]);
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => ctx }) });
+    dots.length = 0;
+    menus.menuWorld.layers.clear();
+    menus.menuWorld.draw(ctx, { width, height, transform: { scale, offsetX, offsetY }, map: "tower", now: 0, quiet: true });
+    menus.menuWorld.layers.clear();
+    expect(dots.length).toBeGreaterThan(50);
+    expect(dots.filter(behind)).toEqual([]);
   });
 });
 

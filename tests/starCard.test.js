@@ -221,6 +221,21 @@ describe("star card", () => {
     expect(cardRule(createProgress(), cardDef("moment.flawless"))).toBe("WIN A MATCH 3-0"); // any other card has one rule
   });
 
+  it("draws a hero of the family on its card: the one in use when it is of it, else the first; every other card the one in use", () => {
+    const asked = vi.spyOn(heroLayer, "snapshot").mockReturnValue(null);
+    const drawn = (id, hero) => {
+      cardStills.clear();
+      asked.mockClear();
+      paint(id, { levels: "3".repeat(30), equipped: { ...createProgress().equipped, hero } });
+      return asked.mock.calls[0][0].member.id;
+    };
+    const families = CARDS.filter((c) => c.heroes);
+    expect(families.map((c) => c.title)).toEqual(["ROCKY FAMILY", "SHINY FAMILY"]);
+    for (const { id, heroes } of families) for (const { id: hero } of ROSTER) expect(drawn(id, hero), `${id} as ${hero}`).toBe(heroes.includes(hero) ? hero : heroes[0]);
+    for (const { id: hero } of ROSTER) expect(drawn("moment.firstWin", hero)).toBe(hero);
+    expect(CARDS.filter((c) => !c.creature && !c.heroes && ROSTER.some((h) => new RegExp(`\\b${h.name.toUpperCase()}\\b`).test(`${c.title} ${c.rule}`)))).toEqual([]); // no other card names a hero it does not draw
+  });
+
   it("is lit as soon as the hero is, also when the save does not list the card yet", () => {
     expect(paint("creature.zip", { levels: "111" }, { turn: 1 }).words).toContain("LIKES: races");
   });

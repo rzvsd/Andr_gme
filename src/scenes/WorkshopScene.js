@@ -583,7 +583,7 @@ export class WorkshopScene extends ScreenBase {
       line("NOT SAVED", LINES.rule);
       line("ON THIS PHONE", LINES.count);
     } else if (this.tab === "thing") {
-      line(`BIGGER ${growsUsed(this.world)} / ${growsOf(p)}`, LINES.rule);
+      if (toy) line(`BIGGER ${growsUsed(this.world)} / ${growsOf(p)}`, LINES.rule); // without a toy nothing grows (drawToyButtons)
       if (this.asked && growsOf(p) < GROWS_MAX) line(`LEVEL ${(championsBeaten(p) + 1) * CHAMPION_EVERY}: 1 MORE`, LINES.count);
     } else if (this.tab === "upgrades") {
       line(POWERS[hero].name, LINES.rule);
@@ -593,10 +593,10 @@ export class WorkshopScene extends ScreenBase {
     this.endLines(ctx, now);
   }
 
-  // Between the arrows, for the lines under the stage.
+  // Between the arrows, for the lines under the stage: clear of both on the smallest screen too.
   get lineRoom() {
     const { prev, next } = this.box;
-    return next.x - prev.x - prev.width - 8;
+    return next.x - prev.x - prev.width - HIT.touchGap * 2;
   }
 
   // A rule in one line, or in two about as long when it would run over the arrows beside it.
@@ -827,8 +827,10 @@ export class WorkshopScene extends ScreenBase {
     paint(this.tab, this.byId, this.shownToy, k);
   }
 
-  // Smaller, bigger and off for toy `t`, the one with the accent line.
+  // Smaller, bigger and off for toy `t`, the one with the accent line. While the hero wears none, what to do first.
   drawToyButtons(ctx, controls, t) {
+    const { x, y, width, height } = this.box.more;
+    if (!this.world.things.length && this.preview === null) this.kitLabel(ctx, "PUT A TOY ON FIRST", x + width / 2, y + height / 2, { align: "center" });
     for (const [id, on] of [["small", t?.size > 1], ["big", t && t.size < SIZES.length], ["off", t]]) {
       const ctl = controls.get(id);
       ctl.disabled = !t;

@@ -76,6 +76,33 @@ describe("workshop", () => {
     expect(bought().speed).toBe(1);
   });
 
+  // Coins do not come back, and a growth is one of few: two fingers on the key are one tap. after: from finger to finger;
+  // apart: from lift to lift.
+  it.each([0, 20, 60].flatMap((after) => [20, 60].flatMap((apart) => [40, 120].map((held) => [after, apart, held]))))("two fingers, %i ms apart down, %i ms apart up, held %i ms: one step of an upgrade, one growth of a toy", (after, apart, held) => {
+    const { s, game, point } = openWorkshop({ state: { coins: 300, levels: "3".repeat(20) } });
+    const both = (id) => {
+      const r = s.byId.get(id).touch;
+      const finger = (n) => point(r.x + r.width / 2 + n * 8, r.y + r.height / 2, n);
+      const wait = (ms) => { for (let t = 0; t < ms; t += 10) { later(10); s.tickPress(); } };
+      s.handlePointerDown(finger(1), game);
+      wait(after);
+      s.handlePointerDown(finger(2), game);
+      wait(held);
+      s.handlePointerUp(finger(1), game);
+      wait(apart);
+      s.handlePointerUp(finger(2), game);
+      wait(400);
+    };
+    both("item:power");
+    expect(loadProgress()).toMatchObject({ coins: 300 - UPGRADES[0].prices[0], upgrades: { dot: { power: 1 } } });
+    s.setTab("thing");
+    const size = () => loadProgress().worlds.dot?.length && s.placed.size;
+    s.pick("house"); // it stands on the hero, and is the toy of the keys
+    const before = size();
+    both("big");
+    expect(size()).toBe(before + 1);
+  });
+
   it("cheers for every upgrade, also for one bought while it still cheers for the last", () => {
     const { s, texts, tap } = openWorkshop({ state: { coins: 9000 } });
     const wins = [];
@@ -321,6 +348,45 @@ describe("workshop", () => {
     tap("off");
     expect(size()).toEqual([["house", 1]]);
     expect(loadProgress().worlds.clunk).toBe(s.progress.worlds.clunk);
+  });
+
+  it("a hero without a toy is told to put one on first: no count of growth, and no key that does nothing", () => {
+    const { s, texts, tap } = openWorkshop({ state: { levels: "3".repeat(10), stars: 9, worlds: { nap: "" } }, payload: { hero: "nap", tab: "thing" } });
+    expect(s.world.things).toEqual([]);
+    const said = texts();
+    expect(said).toContain("PUT A TOY ON FIRST");
+    expect(said.join()).not.toMatch(/BIGGER|TAKE OFF/);
+    const keys = () => ["small", "big", "off"].map((id) => s.hitList().filter((c) => !c.disabled).some((c) => c.id === id));
+    expect(keys()).toEqual([false, false, false]);
+    tap("item:ufo"); // locked: the stage shows it and its rule
+    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+    tap("item:tree");
+    expect(texts()).toEqual(expect.arrayContaining(["BIGGER 0 / 3", "TAKE OFF"]));
+    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+    expect(keys()).toEqual([true, true, true]);
+    tap("off");
+    expect(texts()).toContain("PUT A TOY ON FIRST");
+    tap("tab:palette");
+    later(MOTION.slideMs + 1);
+    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+  });
+
+  it("keeps the longest title and the longest rules under the stage clear of the arrows on every screen", () => {
+    for (const [width, height] of [[800, 360], [844, 390], [891, 411]]) {
+      const { s, texts } = openWorkshop({ state: { levels: "3".repeat(30) }, payload: { hero: "clunk", tab: "palette" }, width, height });
+      const { prev, next } = s.box;
+      const fits = [];
+      const label = s.kitLabel;
+      s.kitLabel = function log(ctx, text, x, y, o) { if (x === FIGHTER.x) fits.push([text, o.fit]); return label.call(this, ctx, text, x, y, o); };
+      s.peek = true;
+      texts();
+      expect(fits.map(([text]) => text)).toContain("CLUNK AT NIGHT");
+      for (const [text, fit] of fits) { // it stands in the middle between them
+        expect(FIGHTER.x - fit / 2 - prev.x - prev.width, text).toBeGreaterThanOrEqual(8 / s.transform.scale);
+        expect(next.x - FIGHTER.x - fit / 2, text).toBeGreaterThanOrEqual(8 / s.transform.scale);
+      }
+      vi.unstubAllGlobals();
+    }
   });
 
   it("turns the hero with a finger, and moves a toy to another place when the finger starts on it", () => {

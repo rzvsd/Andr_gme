@@ -7,6 +7,7 @@
 
 import { COLORS, TINTS, withAlpha } from "../theme/tokens.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
+import { FRAME } from "./frame.js";
 
 const PAINT = Object.freeze({
   tower: {
@@ -24,8 +25,6 @@ const PAINT = Object.freeze({
 });
 const BOXES = ["#8a3d2c", "#1f6a66", "#7c6a26", "#3a4a78"]; // DEPOT containers
 const LIGHT = Object.freeze({ x: 206, y: 196, r: 112 }); // the big light, behind the creature on its ledge
-// Where the creature stands: the top of the ledge and its right end. Home and the creature screen share this one.
-export const LEDGE = Object.freeze({ y: 316, right: 372 });
 // The roof of the lobby (harness/design/lobby.md 3): a longer ledge, the hero at x, the big light beside it.
 export const ROOF = Object.freeze({ y: 322, left: 128, right: 520, x: 300 });
 export const ROOF_LIGHT = Object.freeze({ x: 392, y: 176 });
@@ -61,6 +60,10 @@ function gradient(g, stops) {
   stops.forEach((c, i) => g?.addColorStop(Array.isArray(c) ? c[0] : i / (stops.length - 1), Array.isArray(c) ? c[1] : c));
   return g;
 }
+// Is a star of the sky behind the words of the top bar? A dot there reads as a part of a letter. Also for the Star Road.
+const WORDS = Object.freeze({ left: FRAME.back.x, right: FRAME.tool.x + FRAME.tool.width, top: FRAME.titleY - 16, bottom: FRAME.titleY + 14 });
+export const behindWords = (x, y, r) => x > WORDS.left - r && x < WORDS.right + r && y > WORDS.top - r && y < WORDS.bottom + r;
+
 const vertical = (ctx, y0, y1, stops) => gradient(ctx.createLinearGradient(0, y0, 0, y1), stops);
 const radial = (ctx, x, y, r, stops) => gradient(ctx.createRadialGradient(x, y, 0, x, y, r), stops);
 
@@ -107,7 +110,11 @@ function buildings(ctx, v, rnd, P, { base, min, max, color, lit, wide }, tops, c
 
 const FAR = {
   tower(ctx, v, rnd, P, at, town) {
-    for (let i = 0; i < 70; i += 1) circle(ctx, v.left + rnd() * v.width, rnd() * 210, 0.5 + rnd() * 0.9, withAlpha(P.mote, 0.25 + rnd() * 0.6));
+    for (let i = 0; i < 70; i += 1) {
+      const star = [v.left + rnd() * v.width, rnd() * 210, 0.5 + rnd() * 0.9];
+      const fill = withAlpha(P.mote, 0.25 + rnd() * 0.6);
+      if (!behindWords(...star)) circle(ctx, ...star, fill);
+    }
     disc(ctx, P, at);
     for (const [x, y, r] of [[-54, -30, 17], [38, -58, 11], [56, 16, 21], [-20, 44, 13]]) circle(ctx, at.x + x, at.y + y, r, withAlpha(P.disc[1], 0.55));
     buildings(ctx, v, rnd, P, { base: 330, min: 40, max: 150, color: P.far, lit: 0.22, wide: 52 }, null, town?.cells);
@@ -462,7 +469,7 @@ class MenuWorld {
   }
 
   // Draws the world over the whole view. The context is in CSS px, before the design-box transform.
-  // stage: a ledge like LEDGE, or null; light: the place of the big light; veil: 0..1, how much of it a dark cover hides (screens full of words).
+  // stage: a ledge like ROOF, or null; light: the place of the big light; veil: 0..1, how much of it a dark cover hides (screens full of words).
   // open: the right half keeps its light (the lobby). eyes: the pairs of eyes in the dark, [x, y, hero] each.
   // bright: 0..1, the lights come on (0 is black).
   // levels: how many windows the beaten levels light (with open). friends, cheer: the family on the roofs, see family().

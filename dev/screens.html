@@ -210,6 +210,7 @@
         poor: { fixture: () => ({ ...atLevel(5), coins: 5 }), scene: "workshop", tap: { x: 338, y: 210, width: 200, height: 60 } }, // a tap on an upgrade that is too dear
         night: { fixture: () => ({ ...wearing("tower", "clunk"), heroWins: { clunk: 3 } }), scene: "workshop", payload: { tab: "palette" }, tap: { x: 338, y: 328, width: 200, height: 56 } }, // the rule of the night lights
         lights: { fixture: lit, scene: "workshop" }, // the way of the dot to the night lights
+        bare: { fixture: () => ({ ...allUnlocked(), equipped: { ...allUnlocked().equipped, hero: "nap" } }), scene: "workshop", payload: { tab: "thing" } }, // a hero without a toy
         tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
         unsaved: { fixture: () => ({ ...atLevel(5), coins: 500 }), scene: "workshop", full: true, tap: { x: 338, y: 210, width: 200, height: 60 } }, // an upgrade the phone did not keep
       },
@@ -219,6 +220,9 @@
         new: { fixture: () => ({ ...newMap(), levels: atLevel(13).levels, coins: 1240 }), scene: "levels" }, // a dot at FREE DUEL
         far: { fixture: () => atLevel(100), scene: "levels" },
         locked: { fixture: () => atLevel(26), scene: "levels", payload: { level: 30 } },
+        lockedNear: { fixture: () => atLevel(14), scene: "levels", payload: { level: 15 } }, // one level before it, and the most lines
+        lockedAgain: { fixture: () => ({ ...atLevel(5), tutorialDone: false }), scene: "levels", payload: { level: 8 } }, // after REPLAY TUTORIAL; no gift
+        third: { fixture: () => atLevel(3), scene: "levels" }, // the longest kind of level, with a gift
         flames: { fixture: () => ({ ...atLevel(5), levels: "1332" }), scene: "levels", payload: { level: 1 } }, // won with one flame
         long: { fixture: () => atLevel(174), scene: "levels" }, // the longest line on a ticket: its letters come closer
         two: { fixture: () => atLevel(5), scene: "levels", payload: { level: 6 } }, // two robots, and a hero to win

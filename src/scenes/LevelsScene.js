@@ -1,6 +1,6 @@
-import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel, saveProgress } from "../config/progress.js";
+import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
-import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, rivalCreatures } from "../config/levels.js";
+import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
@@ -24,7 +24,7 @@ import { chevron } from "./WorkshopScene.js";
 // per chapter of ten levels, with a way from the beach to the castle of the champion. A swipe or the arrows sail to the
 // next island. The hero in use stands on the next level. A tap on a stop picks a level; the ticket on the right shows its
 // map, its rivals, what is new and what it gives, and PLAY starts it. The first tab of MAP, beside the free duel. Levels after the next one can be looked at, not
-// played. Only the islands in view are painted, so level 10000 costs no more than level 1.
+// played: their ticket says how many come before, and its PLAY starts the next one. Only the islands in view are painted, so level 10000 costs no more than level 1.
 
 const STEP = 640; // design px between two islands
 const NODE_R = 21;
@@ -39,6 +39,7 @@ const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.
 const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
 const GIFT = Object.freeze({ r: 17, pair: 15, gap: 6, next: 94 }); // the gifts on the ticket: their pictures (of two), and from the first to the second
 const LINE = Object.freeze({ y: 227, pitch: 16 }); // the lines under the plan
+const LOCK = Object.freeze({ up: 16, line: 20 }); // on the ticket of a locked level: how much less high its plan is, and the room of its own line over the key
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -166,14 +167,19 @@ export class LevelsScene extends ScreenBase {
     return this.picked <= this.next;
   }
 
+  get lockUp() {
+    return this.open ? 0 : LOCK.up;
+  }
+
   get settled() {
     return Math.abs((this.at ?? this.goal) - this.goal) < 0.002 && !this.drag?.moved;
   }
 
+  // The picked level. From one that is still locked the way leads over the next one: its PLAY starts what PLAY on Home
+  // starts, also the tutorial after REPLAY TUTORIAL.
   play(game) {
-    if (!this.open) return;
-    if (this.progress.playMode !== "levels") saveProgress({ ...loadProgress(), playMode: "levels" });
-    this.go(game, "versus", { level: this.picked });
+    const next = nextMatch();
+    this.go(game, "versus", this.open ? { level: this.picked } : next);
   }
 
   layout() {
@@ -183,7 +189,7 @@ export class LevelsScene extends ScreenBase {
       { id: "prev", touch: box.pager.prev, radius: HIT.touch / 2, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
       { id: "next", touch: box.pager.next, radius: HIT.touch / 2, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
       { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => { this.guardTap(); this.pick(this.next); } }, // it goes away under the finger
-      { id: "play", kind: this.open ? "primary" : undefined, touch: box.play, locked: !this.open, onPress: (g) => this.play(g) },
+      { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.play(g) },
       ...STOPS.map((_, i) => goal * CHAPTER + i + 1).filter((n) => n <= this.last).map((n) => {
         const { x, y } = nodeAt(n, goal);
         return { id: `level:${n}`, touch: rect(x - HIT.touch / 2, y - HIT.touch / 2, HIT.touch, HIT.touch), radius: HIT.touch / 2, onPress: () => this.pick(n) };
@@ -298,7 +304,8 @@ export class LevelsScene extends ScreenBase {
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
     const heroes = rivalCreatures(level, p.equipped.hero);
-    const { feetY, gap } = box.rivals;
+    const { gap } = box.rivals;
+    const feetY = box.rivals.feetY - this.lockUp;
     const x = heroes.length > 1 ? box.rivals.pair : box.rivals.x;
     const actors = heroes.map((heroId, i) => ({
       slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.3,
@@ -445,16 +452,24 @@ export class LevelsScene extends ScreenBase {
     const right = x + width;
     const o = { owner: box.ticket };
     glass(ctx, box.ticket, { stroke: COLORS.lineStrong, radius: RADII.panel });
-    this.kitLabel(ctx, `LEVEL ${level.n}`, x, 109, { ...o, size: TYPE.d2, role: "display" });
     const won = levelResult(p, level.n);
     if (won) flames(ctx, right - 20, 128, won, CARD_COLORS.edge, COLORS.dim, 6); // under the number, which may have five digits
+    // With a gift the coins stand in the corner: the gifts take their place over the key.
+    const gifts = giftsOfLevel(p, level.n);
+    const best = mostCoins(level.n);
+    const room = [width, width]; // of the two lines beside them
+    if (gifts.length) {
+      room[0] -= this.kitLabel(ctx, "UP TO", right, 111, { ...o, align: "right", color: COLORS.mutedOn }) + HIT.gap;
+      room[1] -= this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, 131, { ...o, align: "right" }) + HIT.gap;
+    }
+    this.kitLabel(ctx, `LEVEL ${level.n}`, x, 109, { ...o, size: TYPE.d2, role: "display", fit: room[0] });
     kindGlyph(ctx, level.kind, x + 8, 130, 6.5, CARD_COLORS.edge);
-    this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge });
-    this.drawPlan(ctx, box.plan, level);
+    this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge, fit: room[1] - 22 });
+    const top = LINE.y - this.lockUp;
+    this.drawPlan(ctx, { ...box.plan, height: box.plan.height - this.lockUp }, level);
 
     // What is new, in one or two lines, and then the rest of the setup: on a line of its own, or
     // behind the last one where the ticket is full.
-    const gifts = giftsOfLevel(p, level.n);
     const news = this.wrap(ctx, levelNews(level), width);
     const setup = this.wrap(ctx, levelSetup(level), width);
     const lines = news.map((text) => [{ text, color: COLORS.text, fit: width }]);
@@ -463,34 +478,28 @@ export class LevelsScene extends ScreenBase {
     const joined = full && setup.length === 1 && this.measureLabel(ctx, `${news.at(-1)} \u00b7 ${setup[0]}`) <= width;
     if (joined) lines.at(-1).push({ text: "\u00b7", color: CARD_COLORS.frame }, ...rest);
     else lines.push(...rest.map((segment) => [segment]));
-    lines.slice(0, 3).forEach((line, i) => this.kitLine(ctx, line, x, LINE.y + i * LINE.pitch, o));
+    lines.slice(0, 3).forEach((line, i) => this.kitLine(ctx, line, x, top + i * LINE.pitch, o));
 
     // What a win gives: the coins, and the gifts with their pictures; on a beaten level how its flames are lit.
-    const under = LINE.y + (lines.length - 0.5) * LINE.pitch;
-    const y = (under + box.play.y) / 2;
-    const best = mostCoins(level.n);
-    if (gifts.length) {
-      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, 131, { ...o, align: "right" });
-      this.drawGifts(ctx, gifts, x, under, y, o);
-    } else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
+    const under = top + (lines.length - 0.5) * LINE.pitch;
+    const foot = box.play.y - (this.open ? 0 : LOCK.line);
+    const y = (under + foot) / 2;
+    if (gifts.length) this.drawGifts(ctx, gifts, x, y, o);
+    else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
     else if (won) {
       this.kitLabel(ctx, "WIN 3\u20130: ALL 3 FLAMES", x, y - 8, { ...o, color: CARD_COLORS.edge });
       this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${COINS.flame} PER NEW FLAME` }], x, y + 9, o);
     } else this.kitLine(ctx, [{ glyph: "coin", r: 10 }, { text: `UP TO +${best}`, size: TYPE.t1, role: "display" }], x, y, o);
 
-    if (this.open) this.primary(ctx, this.byId.get("play"), "PLAY");
-    else {
-      this.kitPress(ctx, this.byId.get("play"), (r, st) => { // it shakes as every locked thing does
-        panel(ctx, r, { fill: COLORS.surface2, stroke: st.lockFlash ? COLORS.text : COLORS.line, radius: RADII.control });
-        const cx = r.x + r.width / 2;
-        this.kitLine(ctx, [{ glyph: "lock" }, { text: "LOCKED", size: TYPE.t1 }], cx, r.y + 23, { align: "center", color: COLORS.text, owner: r });
-        this.kitLabel(ctx, `BEAT LEVEL ${this.next} FIRST`, cx, r.y + 45, { align: "center", color: COLORS.mutedOn, owner: r });
-      });
-    }
+    const key = this.byId.get("play");
+    if (this.open) return this.primary(ctx, key, "PLAY");
+    const before = level.n - this.next;
+    this.kitLine(ctx, [{ glyph: "lock" }, { text: `${before} ${before === 1 ? "LEVEL" : "LEVELS"} BEFORE IT` }], x + width / 2, box.play.y - LOCK.line / 2, { ...o, align: "center" });
+    return this.primary(ctx, key, "PLAY", { sub: playStarts(this.progress).word });
   }
 
   // The gifts of a level: the picture, its kind and its name. Two stand side by side under their own line.
-  drawGifts(ctx, gifts, x, under, middle, o) {
+  drawGifts(ctx, gifts, x, middle, o) {
     const two = gifts.length > 1;
     const r = two ? GIFT.pair : GIFT.r;
     const y = two ? middle + 9 : middle;
