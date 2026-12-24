@@ -328,13 +328,13 @@ describe("versus pause state", () => {
     scene.onExit(game);
   });
 
-  it("QUIT TO MENU names itself as the tap that leaves, so a second one starts nothing on Home", () => {
+  it("QUIT TO HOME names itself as the tap that leaves, so a second one starts nothing on Home", () => {
     const scene = new TowerScene();
     scene.pressPauseControl("quit", {});
     expect(scene.fired).toEqual({ id: "quit", touch: scene.pauseOverlay.layout.quit });
   });
 
-  it("RESUME continues play; QUIT TO MENU leaves through the exit path and the exit clears the pause", () => {
+  it("RESUME continues play; QUIT TO HOME leaves through the exit path and the exit clears the pause", () => {
     const scene = new VersusGameScene();
     const game = createFakeGame();
     const events = [];
@@ -391,7 +391,7 @@ describe("versus pause state", () => {
     expect(dimAt).toBeGreaterThan(goalAt);
     expect(dimAt).toBeGreaterThan(muteAt);
     const texts = ops.slice(dimAt).filter((op) => op.op === "fillText").map((op) => op.args[0]);
-    expect(texts).toEqual(["PAUSED", "RESUME", "QUIT TO MENU", "SFX ON", "MUSIC ON"]);
+    expect(texts).toEqual(["PAUSED", "RESUME", "QUIT TO HOME", "SOUND ON", "MUSIC ON"]);
     expect(scene.renderer.heroEntries.map((entry) => entry.dim)).toEqual([PAUSE_HERO_DIM, PAUSE_HERO_DIM]);
 
     scene.onKeyDown({ code: "Escape" });

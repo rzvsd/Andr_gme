@@ -423,9 +423,9 @@ export function shineBand(ctx, r, t) {
 }
 
 // ---------- the TODAY card ----------
-// picture: the map of the Daily Duel (a canvas), dim while the Daily is locked.
-export function todayCard(cache, px, w, h, map, picture, locked) {
-  return sprite(cache, `today:${map}:${locked}:${w}x${h}`, px, w, h, LOBBY.soft.blur * 1.6, (c) => {
+// picture: the map of the Daily Duel (a canvas), dim while there is nothing to play: it is locked, or lost.
+export function todayCard(cache, px, w, h, map, picture, dim) {
+  return sprite(cache, `today:${map}:${dim}:${w}x${h}`, px, w, h, LOBBY.soft.blur * 1.6, (c) => {
     glassOn(c, px, (k) => {
       k.beginPath();
       k.roundRect(0, 0, w, h, LOBBY.radius.card);
@@ -433,7 +433,7 @@ export function todayCard(cache, px, w, h, map, picture, locked) {
     const { x, y, r } = TODAY.window;
     windowOn(c, x, y, r, (k) => {
       if (!picture) return;
-      if (locked) k.globalAlpha = LOBBY.dim;
+      if (dim) k.globalAlpha = LOBBY.dim;
       k.drawImage(picture, x - r, y - r, r * 2, r * 2);
     });
   });
@@ -490,16 +490,16 @@ export function bubbleGlass(cache, px, w, h) {
 }
 
 export const OF_LOOK = new Set(["hero", "palette", "design", "upgrade"]); // a picture of these shows a look and changes with it
-// What the bubble shows, in its round window. kind and id: the picture of nextThing(); unlit: the dark shape of a
-// hero that is not opened yet. draw: { item(c, kind, id, x, y, r, unlit) -> false while the still is not made,
-// map(id, size) -> a canvas, look: the look id of the hero in use, colors: { power, ... } }. Null until its still is made.
-export function bubblePicture(cache, px, { kind, id, unlit = false }, draw) {
+// What the bubble shows, in its round window: the picture of nextThing(). glowUp: a hero with its night lights. draw:
+// { item(c, kind, id, x, y, r, { glowUp }) -> false while the still is not made, map(id, size) -> a canvas, look: the
+// look id of the hero in use, colors: { power, ... } }. Null until its still is made.
+export function bubblePicture(cache, px, { kind, id, glowUp = false }, draw) {
   const r = BUBBLE.picture.r - 1.5;
-  return sprite(cache, `thing:${kind}:${id}:${unlit}:${OF_LOOK.has(kind) ? draw.look : ""}`, px, r * 2, r * 2, 0, (c) => {
+  return sprite(cache, `thing:${kind}:${id}:${glowUp}:${OF_LOOK.has(kind) ? draw.look : ""}`, px, r * 2, r * 2, 0, (c) => {
     c.beginPath();
     c.arc(r, r, r, 0, TAU);
     c.clip();
-    if (kind === "map" || kind === "daily") {
+    if (kind === "map") {
       const image = draw.map(id, r * 2);
       if (image) c.drawImage(image, 0, 0, r * 2, r * 2);
       return true;
@@ -521,12 +521,7 @@ export function bubblePicture(cache, px, { kind, id, unlit = false }, draw) {
       c.translate(0, -1);
       return bookPicture(c);
     }
-    if (kind === "level") {
-      c.scale(0.8, 0.8);
-      c.translate(0, 4);
-      return islandPicture(c);
-    }
-    return draw.item(c, kind, id, 0, 0, r, unlit);
+    return draw.item(c, kind, id, 0, 0, r, { glowUp });
   });
 }
 
@@ -664,7 +659,8 @@ export class VisitClock {
 }
 
 // The save as it was when the first match since the last show began: coins spent in a place before it are not counted,
-// and a rematch goes on from the first match. The page that pays the match takes it, so it is paid once.
+// and a rematch, or a match from another place on the way, goes on from the first match. The page that pays the match (the
+// map after a level, else Home, whichever way it is reached) takes it, so it is paid once.
 export const beforeMatch = {
   save: null,
   bus: null,
@@ -674,7 +670,7 @@ export const beforeMatch = {
     this.bus = bus;
     this.save = null;
     bus.on("scene:switch", (e) => {
-      if (this.bus === bus && e?.to === "versus" && e.from !== "game_over" && e.from !== "versus") this.save = load();
+      if (this.bus === bus && e?.to === "versus" && e.from !== "game_over" && e.from !== "versus") this.save ??= load();
     });
   },
   take() {

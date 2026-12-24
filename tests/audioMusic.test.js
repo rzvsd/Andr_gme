@@ -5,6 +5,7 @@ import { SFX, VOICE_PEAK } from "../src/audio/synthAudio.js";
 import { FAMILY, getMember } from "../src/hero/dots/family/index.js";
 import { creatureSfx, voiceSfx } from "../src/hero/lantern/voices.js";
 import { MusicManager } from "../src/audio/MusicManager.js";
+import { SCENES } from "../src/core/nav.js";
 
 // Minimal WebAudio stand-in. Counts node creation so tests can see when a
 // loop or an SFX really hits the graph.
@@ -89,6 +90,27 @@ describe("MusicManager synth loops", () => {
 
     music.dispose();
     expect(music.currentTrack).toBe(null);
+  });
+
+  it("plays the menu music in every place of the menu tree, also straight after a Result", () => {
+    const bus = new EventBus();
+    const music = new MusicManager(bus, { audioContextFactory: () => createFakeAudioContext() });
+    music.subscribe();
+    const own = { versus: "bgm_battle", game_over: "bgm_gameover" };
+    const go = (to) => {
+      bus.emit("scene:switch", { to, name: to });
+      return music.currentTrack;
+    };
+    for (const name of SCENES) {
+      expect(go("game_over"), "Result").toBe(own.game_over);
+      expect(go(name), `Result, then ${name}`).toBe(own[name] ?? "bgm_menu");
+    }
+    // from page to page the same loop goes on
+    go("menu");
+    infoSpy.mockClear();
+    for (const name of SCENES) if (!own[name]) go(name);
+    expect(infoSpy).not.toHaveBeenCalled();
+    music.dispose();
   });
 
   it("stops the loop when disabled and restarts it when re-enabled", () => {

@@ -613,7 +613,7 @@ export class TowerScene {
         const [y, h] = team.length > 1 ? [16.5 + row * 9, 6] : [20, 8];
         for (let i = 0; i < g.maxHp; i += 1) {
           ctx.fillStyle = i < g.hp ? TEAM[g.team] : COLORS.line;
-          ctx.fillRect(x + 72 + i * pip, y, pip - 2, h);
+          ctx.fillRect(x + 82 + i * pip, y, pip - 2, h);
         }
       });
       label(String(f.score), x + 136, 25, displayFont(16), COLORS.text, "right");
@@ -752,7 +752,7 @@ export class TowerScene {
     }
 
     scorePill([p1], 28, "YOU");
-    scorePill(bots, DESIGN_BOX.width - 28 - 150, bots.length > 1 ? "BOTS" : "BOT");
+    scorePill(bots, DESIGN_BOX.width - 28 - 150, bots.length > 1 ? "ROBOTS" : "ROBOT");
     circleButton(BTN_PAUSE, "", false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
@@ -775,7 +775,7 @@ export class TowerScene {
         }
         // The first match ever teaches the controls; later matches show no hints.
         if (this.hints) {
-          ["FIND THE BOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
+          ["FIND THE ROBOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
             label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
         }
       }
@@ -783,7 +783,7 @@ export class TowerScene {
     } else if (this.phase === "replay") {
       label("REPLAY", CENTER_X, 128, displayFont(24), COLORS.text, "center", trackingPx(24));
       const won = this.lastWinner === 0;
-      label(won ? "YOU SCORE" : "BOT SCORES", CENTER_X, 154, textFont(12, 600), TEAM[won ? 0 : 1], "center", trackingPx(12));
+      label(won ? "YOU SCORE" : "ROBOT SCORES", CENTER_X, 154, textFont(12, 600), TEAM[won ? 0 : 1], "center", trackingPx(12));
       ctx.beginPath();
       ctx.roundRect(BTN_SKIP.x - BTN_SKIP.w / 2, BTN_SKIP.y - BTN_SKIP.h / 2, BTN_SKIP.w, BTN_SKIP.h, 12);
       ctx.fillStyle = withAlpha(COLORS.bg, 0.7);
@@ -799,7 +799,7 @@ export class TowerScene {
       ctx.restore();
     } else if (this.phase === "ko") {
       const won = this.lastWinner === 0;
-      label(won ? "YOU SCORE" : "BOT SCORES", CENTER_X, 160, displayFont(36), TEAM[won ? 0 : 1], "center", trackingPx(36));
+      label(won ? "YOU SCORE" : "ROBOT SCORES", CENTER_X, 160, displayFont(36), TEAM[won ? 0 : 1], "center", trackingPx(36));
     }
 
     // Controls.

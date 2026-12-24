@@ -3,7 +3,7 @@ import {
   BASIC_GOALS, BOT_RANKS, COINS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
   dailyNumber, dayKey, equip, foundEgg, goalsFor, isFreshProgress, isUnlocked, loadProgress, normalizeProgress, openDay, progressSaved, recordMatch,
   buyUpgrade, replayTutorial, resetProgress, roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp, dressWorld, worldOf,
-  FREE_CARDS, SEEN_VERSION, addSeen,
+  FREE_CARDS, SEEN_VERSION, addSeen, mostCoins,
 } from "../src/config/progress.js";
 import {
   CARDS, CARD_PROPS, FINISHES, RANK_NAMES, ROAD_CARDS, cardDef, cardFinish, cardHints, cardProgress, cardsEarned, makeCards,
@@ -413,6 +413,18 @@ const copy = (o) => JSON.parse(JSON.stringify(o));
 // What `seen` held before the marks: every key but those of maps and cards, which an old save gets once.
 const oldKinds = (seen) => seen.filter((key) => !/^(map|card):/.test(key));
 
+// A save of the released game, as it wrote it after 51 matches: 31 levels beaten, no coins, no list of the marks.
+// Heroes came from the Star Road then, so Nap, Ray and Gulp are open by the levels of today and not in `unlocked`.
+const RELEASED = Object.freeze({
+  version: 2, stars: 145, matches: 51, wins: 31, streak: 1, bestStreak: 8, botRank: 2, lossRun: 0, dayCount: 9, tutorialDone: true, bestRank: 2, flawless: 10, dailyPlays: 0, dailyWins: 0, goalsDone: 11, playMode: "levels", levels: "2213231222311333321221231121133", levelLosses: 0,
+  days: ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"],
+  unlocked: ["thing:moon", "hero:zip", "palette:mint", "map:warehouse", "thing:light", "thing:mill", "hero:hoop", "design:1", "map:spire", "palette:sky", "hero:nova", "palette:coral", "design:2", "thing:rocket", "palette:lemon", "design:3"],
+  equipped: {"hero": "dot", "map": "tower"}, worlds: {}, goals: {"day": "2026-12-09", "ids": ["flare", "rounds5", "play3"], "counts": {"flare": 0, "rounds5": 5, "play3": 3}, "done": ["rounds5", "play3"]}, daily: {"day": "2026-12-09", "played": false, "won": false, "score": null, "rounds": []},
+  seen: [], eggs: [], seenTips: [], heroWins: {"dot": 31}, met: ["gulp", "ray", "nap", "clunk", "hoop", "nova", "zip"], mapMatches: {"tower": 9, "warehouse": 8, "spire": 5}, newCards: [], glowUps: [],
+  cards: ["creature.dot", "creature.clunk", "creature.zip", "moment.firstWin", "road.firstSteps", "moment.rank2", "road.depot", "moment.flawless", "road.capStand", "creature.hoop", "moment.wins10", "moment.glowup.dot", "road.spire", "creature.nova", "road.freshPaint", "moment.rank3", "road.fezNight", "daily.goals10"],
+  cardDates: {"creature.zip": "2026-12-01", "moment.firstWin": "2026-12-01", "road.firstSteps": "2026-12-01", "moment.rank2": "2026-12-02", "road.depot": "2026-12-02", "moment.flawless": "2026-12-02", "road.capStand": "2026-12-02", "creature.hoop": "2026-12-03", "moment.wins10": "2026-12-03", "moment.glowup.dot": "2026-12-03", "road.spire": "2026-12-03", "creature.nova": "2026-12-05", "road.freshPaint": "2026-12-06", "moment.rank3": "2026-12-07", "road.fezNight": "2026-12-08", "daily.goals10": "2026-12-09"},
+});
+
 describe("save version 2", () => {
   beforeEach(() => {
     const store = new Map();
@@ -475,6 +487,41 @@ describe("save version 2", () => {
     expect(s.coins).toBe(10 * COINS.level + (1 + 2 + 3 + 7) * COINS.flame + COINS.champion);
     expect(normalizeProgress({ ...copy(s), coins: 12 }).coins).toBe(12);
     expect(normalizeProgress({ ...copy(s), coins: -5 }).coins).toBe(0);
+  });
+
+  it("gives a save of the released game what its levels open today, without a word at the next Result", () => {
+    const s = normalizeProgress(copy(RELEASED));
+    // nothing of the save is lost
+    for (const [key, value] of Object.entries(RELEASED)) {
+      if (["unlocked", "cards", "seen"].includes(key)) expect(s[key], key).toEqual(expect.arrayContaining(value));
+      else if (key === "goals" || key === "equipped") expect(s[key], key).toMatchObject(value);
+      else expect(s[key], key).toEqual(value);
+    }
+    // it has the heroes of its levels, with their cards and no date
+    for (const id of ["nap", "ray", "gulp"]) {
+      expect(RELEASED.unlocked).not.toContain(`hero:${id}`);
+      expect(s.unlocked).toContain(`hero:${id}`);
+      expect(s.cards).toContain(`creature.${id}`);
+      expect(s.cardDates).not.toHaveProperty(`creature.${id}`);
+    }
+    expect(new Set(s.unlocked).size).toBe(s.unlocked.length);
+    expect(new Set(s.cards).size).toBe(s.cards.length);
+    // the hall still shows them as new, and the bubble leads there
+    for (const id of ["nap", "ray", "gulp"]) expect(s.seen).not.toContain(`hero:${id}`);
+    // a lost match gave none of it, so its Result names none of it
+    const { state, summary } = recordMatch(s, loss(), "2026-12-24");
+    expect([summary.unlocked, summary.cards]).toEqual([[], []]);
+    expect(state.unlocked).toEqual(s.unlocked);
+    // loading it again changes nothing
+    expect(normalizeProgress(copy(s))).toEqual(s);
+  });
+
+  it("names a hero at the Result of its own level, also for a save of the released game", () => {
+    const s = normalizeProgress({ ...copy(RELEASED), levels: "2".repeat(9), unlocked: ["hero:zip", "hero:hoop"] });
+    expect(s.unlocked).not.toContain("hero:nap");
+    const { summary } = recordMatch(s, win({ level: { n: 10, rank: 0 }, map: "tower" }), DAY);
+    expect(summary.unlocked).toContainEqual({ kind: "hero", id: "nap" });
+    expect(summary.cards).toContain("creature.nap");
   });
 
   it("gives the same save when it loads a second time", () => {
@@ -706,6 +753,15 @@ describe("coins and upgrades", () => {
     const champion = recordMatch({ ...createProgress(), levels: "111111111" }, win({ ...level(10), botScore: 0 }), DAY);
     expect(got(champion)).toBe(COINS.level + 3 * COINS.flame + COINS.champion);
     expect(champion.summary.coins.lines.map((l) => l.label)).toEqual(["LEVEL 10", "3 FLAMES", "CHAMPION"]);
+  });
+
+  it("knows the most a level can pay: what the match pays for all its flames", () => {
+    expect(mostCoins(1)).toBe(COINS.level + 3 * COINS.flame);
+    expect(mostCoins(10)).toBe(COINS.level + 3 * COINS.flame + COINS.champion);
+    for (const n of [1, 7, 10, 20, 33]) {
+      const paid = recordMatch({ ...createProgress(), levels: "1".repeat(n - 1) }, win({ ...level(n), botScore: 0 }), DAY);
+      expect(got(paid), `level ${n}`).toBe(mostCoins(n));
+    }
   });
 
   it("pays duels and the counted Daily, and a lost match too", () => {
@@ -1476,12 +1532,12 @@ describe("challenge a friend", () => {
 
   it("says what beats it and judges the result by the margin", () => {
     expect(goalLine(duel)).toBe("BEAT IT: WIN 3\u20130");
-    expect(goalLine({ ...duel, score: [3, 0] })).toBe("MATCH IT: WIN 3\u20130");
+    expect(goalLine({ ...duel, score: [3, 0] })).toBe("WIN 3\u20130 TOO");
     expect(goalLine({ ...duel, score: [3, 2] })).toBe("BEAT IT: WIN 3\u20131 OR BETTER");
-    expect(goalLine({ ...duel, score: [2, 3] })).toBe("BEAT IT: WIN THE DUEL");
+    expect(goalLine({ ...duel, score: [2, 3] })).toBe("BEAT IT: WIN THE MATCH");
     expect(goalLine({ ...duel, score: [0, 3] })).toBe("BEAT IT: SCORE 1 OR WIN");
     expect(verdict(duel, 3, 0)).toBe("YOU BEAT IT");
-    expect(verdict(duel, 3, 1)).toBe("YOU MATCHED IT");
+    expect(verdict(duel, 3, 1)).toBe("JUST AS GOOD");
     expect(verdict(duel, 3, 2)).toBe("NOT BEATEN YET");
   });
 

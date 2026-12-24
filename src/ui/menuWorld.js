@@ -44,6 +44,7 @@ const CAP = Object.freeze({ over: 2, h: 5 }); // the flat top of such a house
 const BEACON = Object.freeze({ everyMs: 3200, r: 11 }); // the light of the aerial breathes
 const STREAK = Object.freeze({ everyMs: 13000, ms: 700, from: [852, 90], way: [-170, 66], tail: 0.22 }); // a shooting star over the open sky
 const HOP = Object.freeze({ everyMs: 9000, ms: 420, px: 5 }); // each friend hops now and then
+const CHEER = Object.freeze({ atMs: 260, gapMs: 90, hops: 2, px: 8 }); // after a won match they hop with the hero, one after the other
 const CLOUD = Object.freeze({ w: 260, h: 40, alpha: 0.18, speed: 0.005, room: 340 }); // speed: design px per ms
 const CLOUDS = Object.freeze([[0.1, 92, 1], [0.5, 142, 0.8], [0.8, 66, 0.9]]); // start (share of the way), y, size
 const FADE_MS = 400;
@@ -412,8 +413,8 @@ function alive(ctx, id, P, now, alpha) {
 }
 
 // The family on the roofs: { hero, picture: { canvas, w, h, foot }, alpha } stands there, { hero } alone is a pair of
-// eyes. Each blinks or hops in its own time.
-function family(ctx, friends, perches, now, bright) {
+// eyes. Each blinks or hops in its own time. cheer: ms since they began to be glad about a win, or null.
+function family(ctx, friends, perches, now, cheer) {
   const a = ctx.globalAlpha;
   const eyes = [];
   friends.forEach((f, i) => {
@@ -422,8 +423,9 @@ function family(ctx, friends, perches, now, bright) {
     if (!f.open) eyes.push([at.x, at.y - 9, f.hero]);
     else if (f.picture) {
       const t = ((now + i * 1370) % HOP.everyMs) / HOP.ms;
-      const up = now && t < 1 ? HOP.px * Math.sin(Math.PI * t) : 0;
-      ctx.globalAlpha = a * bright * f.alpha;
+      const glad = cheer === null ? -1 : (cheer - CHEER.atMs - i * CHEER.gapMs) / HOP.ms;
+      const up = !now ? 0 : glad > 0 && glad < CHEER.hops ? CHEER.px * Math.abs(Math.sin(Math.PI * glad)) : t < 1 ? HOP.px * Math.sin(Math.PI * t) : 0;
+      ctx.globalAlpha = a * f.alpha;
       ctx.drawImage(f.picture.canvas, at.x - f.picture.w / 2, at.y - f.picture.h + f.picture.foot - up, f.picture.w, f.picture.h);
     }
   });
@@ -463,8 +465,8 @@ class MenuWorld {
   // stage: a ledge like LEDGE, or null; light: the place of the big light; veil: 0..1, how much of it a dark cover hides (screens full of words).
   // open: the right half keeps its light (the lobby). eyes: the pairs of eyes in the dark, [x, y, hero] each.
   // bright: 0..1, the lights come on (0 is black).
-  // levels: how many windows the beaten levels light (with open). friends: the family on the roofs, see family().
-  draw(ctx, { width, height, transform, dpr = 1, map, now, quiet = false, stage = null, light: bigLight = LIGHT, veil = 0, ahead = false, open = false, eyes = EYES, bright = 1, levels = 0, friends = [] }) {
+  // levels: how many windows the beaten levels light (with open). friends, cheer: the family on the roofs, see family().
+  draw(ctx, { width, height, transform, dpr = 1, map, now, quiet = false, stage = null, light: bigLight = LIGHT, veil = 0, ahead = false, open = false, eyes = EYES, bright = 1, levels = 0, friends = [], cheer = null }) {
     if (typeof document === "undefined" || !(width > 0)) return;
     const { scale, offsetX, offsetY } = transform;
     const top = offsetY / scale;
@@ -497,7 +499,7 @@ class MenuWorld {
       ctx.globalAlpha = t;
       ctx.translate(0, top);
       clouds(ctx, v, set?.cloud, clock);
-      eyes = [...eyes, ...family(ctx, friends, PERCHES, clock, 1)];
+      eyes = [...eyes, ...family(ctx, friends, PERCHES, clock, cheer)];
       if (clock && stage) alive(ctx, id, PAINT[id], clock, t);
       ctx.translate(0, -top);
       ctx.globalAlpha = 1;

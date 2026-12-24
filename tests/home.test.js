@@ -7,7 +7,7 @@ import { PERCHES, ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
 import { leaves, marks } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
 import { POWERS } from "../src/config/powers.js";
-import { createProgress, dailyFor, dayKey, loadProgress, recordMatch, roadProgress, saveProgress } from "../src/config/progress.js";
+import { ROAD, createProgress, dayKey, loadProgress, mostCoins, recordMatch, roadProgress, saveProgress } from "../src/config/progress.js";
 import { saveSettings } from "../src/config/settings.js";
 import { SECTIONS } from "../src/core/nav.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
@@ -23,6 +23,7 @@ useBakedMeshes();
 
 const fullWorld = THINGS.reduce((world, t) => sizeThing(addThing(world, t.id), t.id, SIZES.length), EMPTY_WORLD);
 const DONE = { tutorialDone: true };
+const CHALLENGE = Object.freeze({ score: [3, 1], botRank: 1, botHero: "clunk", map: "tower", twist: null, level: 0 }); // of a friend
 const PATHS = ["beginPath", "arc", "ellipse", "lineTo", "bezierCurveTo", "quadraticCurveTo", "roundRect", "rect"];
 
 // The clock of the scene, and the brand moment as a test wants it: `cold()` makes the next Home the first of the app.
@@ -152,6 +153,7 @@ describe("lobby layout (harness/design/lobby.md 3)", () => {
   it("lets the bubble grow to the right for a long line, clear of the card and of the bar", () => {
     const { s } = openScreen(new MenuScene(), { state: DONE });
     const bubble = () => s.controls.find((c) => c.id === "bubble").touch;
+    s.thing = { ...s.thing, id: "short", lines: ["NEW TOY", "MOON"] };
     frame(s);
     expect(bubble()).toEqual(b.bubble); // two short lines
     const room = b.bubble.width - BUBBLE.textX - BUBBLE.pad;
@@ -205,19 +207,6 @@ describe("lobby", () => {
     expect(went.at(-1)[0]).toBe("settings");
   });
 
-  it("opens a sheet with the same facts where the ROAD page is not built yet", () => {
-    const sheet = (id) => {
-      const { s, tap, went, texts, game } = openScreen(new MenuScene(), { state: { ...DONE, stars: 27 } });
-      game.scenes = new Map([["menu", s]]);
-      tap(id);
-      expect(went).toEqual([]);
-      return texts();
-    };
-    expect(sheet("stars")).toEqual(expect.arrayContaining(["STAR ROAD", "27 stars."]));
-    expect(sheet("rail:road")).toContain("STAR ROAD");
-    expect(sheet("today").filter((line) => /^(Done|\d+ of \d+) · /.test(line))).toHaveLength(3);
-  });
-
   it("starts the next level with one tap on PLAY, also after a free duel, and the iris closes on the hero", () => {
     const { s, tap, went, travels } = openScreen(new MenuScene(), { state: { ...DONE, playMode: "duel", levels: "22" } });
     expect(frame(s).texts).toContain("LEVEL 3");
@@ -240,7 +229,9 @@ describe("lobby", () => {
     const cases = [
       [{ ...DONE, levels: "333" }, "hero", ["hall", { hero: "zip" }]],
       [{ ...DONE, unlocked: ["thing:moon"] }, "gift", null],
-      [{ ...DONE, matches: 3 }, "daily", ["road", { tab: "today" }]],
+      [{ ...DONE, matches: 3, coins: 60 }, "upgrade", ["workshop", { tab: "upgrades" }]],
+      [{ ...DONE, matches: 4 }, "road", ["road", { tab: "road" }]], // the Daily that waits stands on the TODAY card
+      [{ ...DONE, stars: 70, matches: 4, unlocked: ROAD.filter((r) => r.stars <= 70).map((r) => `${r.kind}:${r.id}`), seen: ROAD.map((r) => `${r.kind}:${r.id}`) }, "ahead", ["levels", { level: 3 }]],
       [DONE, null, null],
     ];
     for (const [state, kind, target] of cases) {
@@ -399,7 +390,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
   });
 
   it("keeps its painted pictures for the way back from a place, and gives those of things back for a match", () => {
-    const { s, tap, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } }); // the bubble: the Daily Duel, with its map
+    const { s, tap, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, unlocked: ["map:warehouse"] } }); // the bubble: a new map
     const things = () => [...s.parts.keys()].filter((key) => /^(thing|gift):/.test(key)).length;
     frame(s);
     const painted = s.parts.size;
@@ -566,8 +557,8 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect(open.s.thing.lines).toEqual(["NEW TOY", "WINDMILL"]);
     const { giftMs } = open.s.step.plan;
     const seen = show(open, MOTION.showMs);
-    const line = (from, to) => new Set(seen.filter(([ms]) => ms >= from && ms < to).flatMap(([, texts]) => texts.filter((w) => /TO$|^NEW TOY$/.test(w))));
-    expect([...line(0, giftMs)]).toEqual(["3 STARS TO", "2 STARS TO", "1 STAR TO"]);
+    const line = (from, to) => new Set(seen.filter(([ms]) => ms >= from && ms < to).flatMap(([, texts]) => texts.filter((w) => /TO GO$|^NEW TOY$/.test(w))));
+    expect([...line(0, giftMs)]).toEqual(["3 STARS TO GO", "2 STARS TO GO", "1 STAR TO GO"]);
     expect([...line(giftMs + MOTION.sheetOutMs + 40, 9999)]).toEqual(["NEW TOY"]);
     expect(open.sounds).toContain("power_ready");
   });
@@ -637,6 +628,25 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     }
   });
 
+  it("shows the hero full from the first frame after a match with REDUCE FLASHING, as a still or a shape until its rig is there", () => {
+    for (const [quiet, warm, stand, fade] of [[true, false, [1], 1], [true, true, [], 1], [false, false, [], 0]]) { // else both come up from the dark
+      const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
+      s.onExit();
+      heroLayer.kept.set("dot", { ready: true, warm });
+      saveSettings({ reduceFlashing: quiet });
+      calmOn = quiet;
+      fakeLayer();
+      s.onEnter(game, { from: "game_over" });
+      const shades = [];
+      const pen = new Proxy({ globalAlpha: 1 }, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { if (k === "globalAlpha") shades.push(v); return true; } });
+      const waiting = s.drawWaiting.bind(s);
+      s.drawWaiting = (ctx, now, brand) => waiting(pen, now, brand);
+      frame(s);
+      heroLayer.kept.delete("dot");
+      expect([shades, s.heroFade]).toEqual([stand, fade]);
+    }
+  });
+
   it("draws no eyes of the dark while a friend's challenge stands over a cold start, nor when it closes", () => {
     fakeLayer();
     vi.spyOn(menuWorld, "draw").mockImplementation(() => {});
@@ -652,7 +662,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     s.onExit();
     cold();
     heroLayer.actors.clear();
-    game.challenge = { score: [3, 1], botRank: 1, botHero: "clunk", map: "tower", twist: null, level: 0 };
+    game.challenge = CHALLENGE;
     s.onEnter(game, {});
     const eyes = [];
     const look = (ms) => { for (const end = t + ms; t < end; t += 16) eyes.push(frame(s).ellipses); };
@@ -685,6 +695,54 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     expect(counts(frame(s).texts)).toEqual([14, 25]);
     s.onExit();
     s.onEnter(game, { from: "game_over" }); // nothing more was won
+    expect(s.step).toBeNull();
+  });
+
+  it("pays a match also when Home is reached by a way round (the Result, the book, Home), once and never twice", () => {
+    const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, stars: 10, coins: 25 } });
+    let hear;
+    game.eventBus = { ...game.eventBus, on: (name, fn) => { if (name === "scene:switch") hear = fn; } };
+    const path = (...names) => names.slice(1).forEach((to, i) => hear({ from: names[i], to }));
+    s.onEnter(game, { from: "hall" });
+    s.onExit();
+    path("menu", "versus", "game_over", "book", "menu");
+    saveProgress({ ...loadProgress(), stars: 13, coins: 60, wins: 1, streak: 1 });
+    s.onEnter(game, { from: "book" });
+    expect([s.step.plan.from, s.step.plan.to]).toEqual([{ stars: 10, coins: 25 }, { stars: 13, coins: 60 }]);
+    expect([s.enterAtMs, s.won]).toEqual([null, false]); // no fade over the travel, and the hop belongs to the match
+    expect(counts(frame(s).texts)).toEqual([10, 25]);
+    run(s, MOTION.showMs + 20);
+    expect([s.step, counts(frame(s).texts)]).toEqual([null, [13, 60]]);
+    s.onExit();
+    s.onEnter(game, { from: "book" });
+    expect([s.step, counts(frame(s).texts)]).toEqual([null, [13, 60]]);
+    // a second match from the page on the way: both are paid, from the first one on
+    s.onExit();
+    path("menu", "versus", "game_over", "road");
+    saveProgress({ ...loadProgress(), stars: 14 });
+    path("road", "versus", "game_over", "hall", "menu");
+    saveProgress({ ...loadProgress(), stars: 17, coins: 5 }); // and 55 coins spent in the hall
+    s.onEnter(game, { from: "hall" });
+    expect([s.step.plan.from.stars, s.step.plan.to.stars]).toEqual([13, 17]);
+    expect(counts(frame(s).texts)).toEqual([13, 5]); // what is spent is gone at once
+    s.onExit();
+  });
+
+  it("shows a match that is not paid yet at its end state with REDUCE FLASHING, and does not keep it for later", () => {
+    const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, stars: 10, coins: 25 } });
+    let hear;
+    game.eventBus = { ...game.eventBus, on: (name, fn) => { if (name === "scene:switch") hear = fn; } };
+    s.onEnter(game, { from: "hall" });
+    s.onExit();
+    hear({ from: "menu", to: "versus" });
+    saveProgress({ ...loadProgress(), stars: 13, coins: 60 });
+    saveSettings({ reduceFlashing: true });
+    calmOn = true;
+    s.onEnter(game, { from: "book" });
+    expect([s.step, counts(frame(s).texts)]).toEqual([null, [13, 60]]);
+    s.onExit();
+    saveSettings({ reduceFlashing: false });
+    s.onEnter(game, { from: "book" });
     expect(s.step).toBeNull();
   });
 
@@ -740,13 +798,12 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
   });
 
   it("opens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it", () => {
-    const challenge = { score: [3, 1], botRank: 1, botHero: "clunk", map: "tower", twist: null, level: 0 };
     for (const [id, want] of [["challenge:later", []], ["challenge:play", ["versus", "fade"]]]) {
       cold();
       const { s, game, went, travels, point } = openScreen(new MenuScene(), { state: DONE });
       s.onExit();
       cold();
-      game.challenge = challenge;
+      game.challenge = CHALLENGE;
       s.onEnter(game, {});
       expect(game.challenge).toBeNull();
       const prepare = vi.spyOn(heroLayer, "prepare").mockResolvedValue();
@@ -834,6 +891,55 @@ describe("lobby at rest", () => {
       }
     }
     menuWorld.layers.clear();
+  });
+
+  // Home with a picture of Zip on its roof, made on an earlier visit.
+  const withZip = (o = {}) => {
+    const open = openScreen(new MenuScene(), { state: { ...DONE, levels: "333", matches: 4 } });
+    const { s, game } = open;
+    frame(s);
+    s.onExit();
+    const canvas = { name: "zip" };
+    s.parts.set(`friend:${s.friends.find((f) => f.hero === "zip").look}@${s.px}`, { canvas, pad: 0, w: 1, h: 1 });
+    if (o.won) saveProgress({ ...loadProgress(), wins: 1, streak: 1 });
+    if (o.calm) { saveSettings({ reduceFlashing: true }); calmOn = true; }
+    s.onEnter(game, { from: o.from ?? "hall" });
+    return { s, y: () => frame(s).images.find((i) => i.image === canvas)?.y };
+  };
+
+  it("shows a friend it has met at once on the way back, with no fade", () => {
+    const { s, y } = withZip();
+    expect(s.friends.find((f) => f.hero === "zip")).toMatchObject({ alpha: 1 });
+    expect(y()).toEqual(expect.any(Number)); // in the first frame
+  });
+
+  it("lets the friends hop twice with the hero after a won match, and not after a lost one or with REDUCE FLASHING", () => {
+    const hops = (o) => {
+      const { s, y } = withZip({ from: "game_over", ...o });
+      const at = [];
+      for (let i = 0; i < 110; i += 1) { t += 16; at.push(y()); }
+      const rest = Math.max(...at);
+      const up = at.map((v) => rest - v > 6); // higher than the hop it does now and then
+      expect(s.cheer).toBe(Boolean(o.won));
+      return up.filter((on, i) => on && !up[i - 1]).length;
+    };
+    expect(hops({ won: true })).toBe(2);
+    expect(hops({})).toBe(0);
+    expect(hops({ won: true, calm: true })).toBe(0);
+  });
+
+  it("keeps one painted light, that of the hero in use", () => {
+    const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, levels: "3".repeat(30) } });
+    const lights = () => [...s.parts.keys()].filter((key) => key.startsWith("aura:"));
+    for (const hero of ["dot", "clunk", "zip", "dot"]) {
+      s.onExit();
+      const p = loadProgress();
+      saveProgress({ ...p, equipped: { ...p.equipped, hero } });
+      s.onEnter(game, { from: "workshop" });
+      frame(s);
+      expect(lights(), hero).toHaveLength(1);
+      expect(lights()[0]).toContain(s.look.tint);
+    }
   });
 
   it("gives each friend its own place: whole on the screen, apart, and clear of every control and of the hero's name", () => {
@@ -944,9 +1050,9 @@ describe("the hero of the lobby acts (a real motion, no WebGL)", () => {
 
   it("leaves while a sheet is up and comes back after it", () => {
     const shown = fakeLayer();
-    const { s } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
+    const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
     run(s, 200);
-    s.openToday();
+    s.offerChallenge(Object.assign(game, { challenge: CHALLENGE }));
     const before = shown.length;
     run(s, 200);
     expect(shown.length).toBe(before); // no hero over the sheet
@@ -958,56 +1064,95 @@ describe("the hero of the lobby acts (a real motion, no WebGL)", () => {
   });
 });
 
-describe("lobby sheets, keys and the day", () => {
-  const press = (o, id) => {
-    const r = o.s.hitList().find((c) => c.id === id).touch;
-    const p = o.point(r.x + r.width / 2, r.y + r.height / 2);
-    o.s.handlePointerDown(p, o.game);
-    o.s.handlePointerUp(p, o.game);
-    if (o.s.pending) o.s.firePending(o.game);
-  };
-
-  it("offers the Daily Duel as the one key of the TODAY sheet, and starts it", () => {
-    const o = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
-    o.s.openToday();
-    const kinds = Object.fromEntries(o.s.dlg.buttons.map((b) => [b.id, b.kind]));
-    expect(kinds).toEqual({ "today:close": "secondary", "today:daily": "primary" });
-    press(o, "today:daily");
-    expect(o.went).toEqual([["versus", { daily: true }]]);
-    expect(o.travels[0].kind).toBe("fade"); // the hero is away: no iris
-  });
-
-  it("shows the result of a played Daily Duel with SHARE, and CLOSE is the key of a sheet with nothing to play", () => {
-    const o = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, daily: { day: dayKey(), played: true, won: true, score: [3, 1], rounds: [true, false, true, true] } } });
-    o.s.openToday();
-    expect(Object.fromEntries(o.s.dlg.buttons.map((b) => [b.id, b.kind]))).toEqual({ "today:result": "secondary", "today:close": "primary" });
-    press(o, "today:result");
-    expect(o.texts()).toEqual(expect.arrayContaining([`DAILY #${dailyFor(dayKey()).number}`, "SHARE", "CLOSE"]));
-    const share = vi.spyOn(o.s, "share").mockResolvedValue();
-    press(o, "card:share");
-    expect(share).toHaveBeenCalledTimes(1);
-    expect(o.s.dialogOpen).toBe(true);
-    const fresh = openScreen(new MenuScene(), { state: DONE });
-    fresh.s.openToday();
-    expect(fresh.s.dlg.buttons.map((b) => [b.id, b.kind])).toEqual([["today:close", "primary"]]);
-  });
-
-  it("changes the day over midnight: a new Daily, new goals, no old sheet", () => {
+describe("lobby words, keys and the day", () => {
+  // Midnight passes between the first frame and `later`.
+  const midnight = (state, later, challenge) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
       vi.setSystemTime(new Date(2026, 11, 20, 23, 59));
-      const { s } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3 } });
-      const { number } = s.daily;
-      s.openToday();
+      const o = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, ...state } });
+      if (challenge) o.s.offerChallenge(Object.assign(o.game, { challenge }));
+      frame(o.s);
+      const { number } = o.s.daily;
       vi.setSystemTime(new Date(2026, 11, 21, 0, 1));
+      later(o.s, number);
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it("changes the day over midnight when the app comes back: a new Daily and new goals", () => {
+    midnight({}, (s, number) => {
       document.visibilityState = "visible";
       s.onVisible();
       expect(s.daily.number).toBe(number + 1);
       expect(s.progress.goals.day).toBe(dayKey());
-      expect(s.dialogOpen).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
+      expect(loadProgress().goals.day).toBe(dayKey());
+    });
+  });
+
+  it("changes the day over midnight while it only stands there: it looks at the date once a minute", () => {
+    const played = { daily: { day: "2026-12-20", played: true, won: false, score: [1, 3], rounds: [true, false, false, false] } };
+    midnight(played, (s, number) => {
+      expect(frame(s).texts).toEqual(expect.arrayContaining(["DAILY PLAYED", "NEW TOMORROW"]));
+      const look = vi.spyOn(s, "lookAtDay");
+      run(s, 59000, 10);
+      expect([look.mock.calls.length, s.daily.number]).toEqual([0, number]);
+      run(s, 2000, 10);
+      expect([look.mock.calls.length, s.daily.number]).toEqual([1, number + 1]);
+      const { texts } = frame(s);
+      expect(texts).toContain("DAILY DUEL");
+      expect(texts).not.toContain("DAILY PLAYED");
+      expect(s.progress.daily.played).toBe(false);
+      run(s, 61000, 10);
+      expect(look.mock.calls.length).toBe(2);
+    });
+  });
+
+  it("keeps the sheet of a friend's challenge over midnight", () => {
+    midnight({}, (s, number) => {
+      document.visibilityState = "visible";
+      s.onVisible();
+      expect(s.daily.number).toBe(number + 1);
+      expect(s.activeDialog()).toBeTruthy();
+      expect(frame(s).texts).toContain("A FRIEND'S CHALLENGE");
+    }, CHALLENGE);
+  });
+
+  it("says on the TODAY card what happened today: a win with its score, a lost one with when it goes on", () => {
+    const card = (daily) => frame(openScreen(new MenuScene(), { state: { ...DONE, matches: 3, daily: { day: dayKey(), rounds: [], ...daily } } }).s).texts;
+    expect(card({ played: true, won: true, score: [3, 1] })).toEqual(expect.arrayContaining(["DAILY DUEL", "WON 3\u20131"]));
+    const lost = card({ played: true, won: false, score: [1, 3] });
+    expect(lost).toEqual(expect.arrayContaining(["DAILY PLAYED", "NEW TOMORROW"]));
+    expect(lost.join(" ")).not.toMatch(/LOST|1\u20133/);
+  });
+
+  it("names on PLAY what it starts: the next level, or the tutorial when it was asked for again", () => {
+    const key = (state) => {
+      const o = openScreen(new MenuScene(), { state });
+      const { texts } = frame(o.s);
+      o.tap("play");
+      return [texts, o.went[0][1]];
+    };
+    const [level, plays] = key({ ...DONE, levels: "222" });
+    expect(level).toEqual(expect.arrayContaining(["PLAY", "LEVEL 4", `UP TO +${mostCoins(4)}`]));
+    expect(plays).toMatchObject({ level: 4 });
+    const [again, tutorial] = key({ tutorialDone: false, matches: 12, levels: "222" });
+    expect(again).toEqual(expect.arrayContaining(["PLAY", "THE TUTORIAL AGAIN"]));
+    expect(again.join(" ")).not.toMatch(/LEVEL \d|UP TO/);
+    expect(tutorial?.level).toBeUndefined();
+  });
+
+  it("says in the sheet of a challenge that it is the same match, without upgrades, and what beats it", () => {
+    const sheet = (challenge) => {
+      const { s, game } = openScreen(new MenuScene(), { state: DONE });
+      s.offerChallenge(Object.assign(game, { challenge }));
+      return s.dlg.spec.lines.map((l) => l.text);
+    };
+    expect(sheet(CHALLENGE)).toEqual(["They won 3\u20131 on Tower.", "Robot: Scout Clunk.", "You play the same match, with no upgrades.", "Beat it: win 3\u20130."]);
+    const level = sheet({ ...CHALLENGE, score: [1, 3], level: 30, botHeroes: ["zip", "nova"], botHero: "zip" });
+    expect(level.slice(0, 2)).toEqual(["They lost 1\u20133 on level 30.", "Tower, against Zip and Nova."]);
+    for (const line of [...sheet(CHALLENGE), ...level]) expect(line).not.toMatch(/\bbots?\b/i);
   });
 
   it("starts the match with Enter, and with Tab the focused control", () => {

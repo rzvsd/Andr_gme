@@ -22,6 +22,10 @@ export const STARTERS = Object.freeze(["dot", "clunk", "zip", "hoop"]);
 // One row per def of dots/family. `ready`: the hero can be drawn. A row without it is never a bot and never shown as new.
 export const ROSTER = Object.freeze(FAMILY.map(({ id, name, kin, earn }) => Object.freeze({ id, name, kin, earn, ready: true })));
 
+// The ids of the heroes in the order they open: those from the start, then by the level that opens each. The hall, the
+// marks and RECORDS show them so.
+export const heroOrder = (roster = ROSTER) => roster.filter((c) => c.ready).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id);
+
 // One rule per earn kind, over the progress state. A hero opens when its level of the ladder is beaten.
 const RULES = {
   free: () => true,
