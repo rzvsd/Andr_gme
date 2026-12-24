@@ -33,7 +33,7 @@ export default {
     B.tail.toRot = [-0.35 * Math.max(run, act === "win" ? 1 : 0) - Math.max(-0.7, Math.min(0.9, -s.vy * 0.06)), 0, 0];
   },
   quirk: "spin", ko: "roll",
-  bio: ["LIKES: short cuts", "HIDES FROM: queues", "HABIT: arrives before it leaves"],
+  bio: ["LIKES: races", "HIDES FROM: red lights", "ALWAYS: too early"],
   sounds: { shot: "scratch", hit: "fizz", land: "click", ko: "puff" },
   tellMark: "spark",
   earn: { kind: "level", value: 3 },

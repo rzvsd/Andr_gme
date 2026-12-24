@@ -28,7 +28,7 @@ export default {
   mouth: { on: ["body"], at: [-0.33, 0.74], width: 0.11, smile: 0.02, open: 0.17, rest: 0.35, minZ: 0.1 },
   wakes: true,
   quirk: "yawn", ko: "roll",
-  bio: ["LIKES: Mondays, asleep", "HIDES FROM: alarm clocks", "HABIT: snores in the dark"],
+  bio: ["LIKES: soft pillows", "HIDES FROM: mornings", "ALWAYS: snores"],
   sounds: { shot: "rustle", hit: "squelch", land: "pat", ko: "rustle" },
   tellMark: "leaf",
   earn: { kind: "level", value: 10 },

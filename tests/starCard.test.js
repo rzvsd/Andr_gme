@@ -4,11 +4,11 @@ import { FAMILY } from "../src/hero/dots/family/index.js";
 import { EMPTY_WORLD, encodeWorld, firstWorld } from "../src/hero/dots/world.js";
 import { EV } from "../src/hero/lantern/rigState.js";
 import { RULES } from "../src/hero/lantern/rules.js";
-import { CARD_COLORS, TINTS, TYPE } from "../src/theme/tokens.js";
-import { CARDS, CARD_PROPS, cardDef } from "../src/hero/lantern/cards.js";
+import { CARD_COLORS, COLORS, TINTS, TYPE, designBoxTransform, withAlpha } from "../src/theme/tokens.js";
+import { CARDS, CARD_PROPS, cardDef, cardRule } from "../src/hero/lantern/cards.js";
 import { STILL_BOX, getHeroDef, heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { busy, menusEnd } from "../src/ui/placeCache.js";
-import { DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, menuStills } from "../src/ui/lanternCard.js";
+import { DETAIL_CARD_W, FACE_W, GLOW_LIGHT, GRID_CARD_W, SHELF_LOOK, StillCache, cardPath, cardRect, cardRig, cardStills, drawCard, drawShade, edgeOf, menuStills } from "../src/ui/lanternCard.js";
 import { PROPS, buildProp } from "../src/ui/cardProps.js";
 import * as THREE from "three";
 import { FULL, menuPoints, useBakedMeshes } from "./helpers/menuScreens.js";
@@ -57,8 +57,8 @@ function overEdge(r, { x, feetY, unit }, points) {
   for (const [px, py, rim] of points) {
     const dx = x + px * unit - (r.x + r.width / 2);
     const dy = Math.min(0, feetY - py * unit - (r.y + r.width / 2)); // under the arch only the sides count
-    const under = feetY - py * unit + rim - (r.y + r.height - 5);
-    most = Math.max(most, Math.hypot(dx, dy) + rim - (r.width / 2 - 5), under);
+    const under = feetY - py * unit + rim - (r.y + r.height - edgeOf(r.width));
+    most = Math.max(most, Math.hypot(dx, dy) + rim - (r.width / 2 - edgeOf(r.width)), under);
   }
   return most;
 }
@@ -82,19 +82,21 @@ describe("star card", () => {
     ]);
   });
 
-  it("keeps every text of every card at 11 px or more and inside the card, on both sides", () => {
+  // The Result names no scale: then the words are as large as the smallest screen needs them.
+  it.each([[891, 411], [844, 390], [800, 360], [800, 360, "no"]])("keeps every text of every card at 12 real px or more and inside the card, on both sides, at %i x %i, %s scale given", (width, height, no) => {
+    const { scale } = designBoxTransform(width, height);
     for (const over of [{}, HINTED, FULL]) {
       for (const { id } of CARDS) {
         for (const opts of [{ width: GRID_CARD_W }, { width: 225 }, { width: 225, turn: 1 }, { turn: 1 }]) {
-          const { texts, words, r } = paint(id, over, opts);
+          const { texts, words, r } = paint(id, over, no ? opts : { ...opts, scale });
           expect(texts.length, id).toBeGreaterThan(0);
           for (const t of texts) {
-            expect(t.px, `${id}: ${t.text}`).toBeGreaterThanOrEqual(TYPE.min);
-            expect(t.width, `${id}: ${t.text}`).toBeLessThanOrEqual(r.width - 8);
+            expect(t.px * scale, `${id}: ${t.text}`).toBeGreaterThanOrEqual(TYPE.floorReal);
+            expect(t.width, `${id}: ${t.text}`).toBeLessThanOrEqual(r.width - 2 * edgeOf(r.width));
             expect(t.y, `${id}: ${t.text}`).toBeGreaterThan(r.y + r.width / 4);
             expect(t.y + t.px / 2, `${id}: ${t.text}`).toBeLessThan(r.y + r.height - 5);
           }
-          for (let i = 1; i < texts.length; i += 1) expect(texts[i].y - texts[i - 1].y, `${id}: ${texts[i].text}`).toBeGreaterThanOrEqual(11);
+          for (let i = 1; i < texts.length; i += 1) expect(texts[i].y - texts[i - 1].y, `${id}: ${texts[i].text}`).toBeGreaterThanOrEqual(12);
           expect(words.join(" "), id).not.toMatch(/undefined|NaN|null|\?/);
         }
       }
@@ -104,42 +106,53 @@ describe("star card", () => {
 
   it("shows the name and the kind on the front, the bio, wins and date on the detail side", () => {
     expect(paint("creature.dot", FULL).words).toEqual(["DOT", "PLANET"]);
+    expect(paint("creature.dot", FULL, { width: GRID_CARD_W }).words).toEqual(["DOT"]); // the kind waits on the open card
     expect(paint("creature.dot", FULL, { turn: 1 }).words).toEqual([
-      "DOT", "PLANET", "LIKES: new neighbours", "HIDES FROM: vacuum cleaners", "HABIT: counts its trees twice", "GLOW · 1234 WINS · 12 DEC",
+      "DOT", "PLANET", "LIKES: new friends", "HIDES FROM: loud noises", "ALWAYS: hugs its tree", "GLOW · 1234 WINS · 12 DEC",
     ]);
     expect(paint("creature.hoop", FULL, { turn: 1 }).words.at(-1)).toBe("1 WIN · 12 DEC");
     expect(paint("creature.clunk", {}, { turn: 1 }).words.at(-1)).toBe("0 WINS"); // a card from the start has no date
-    expect(paint("moment.wins10", FULL, { turn: 1 }).words).toEqual(["10 WINS", "WIN 10 DUELS", "GOLD · 12 DEC"]);
+    expect(paint("moment.wins10", FULL, { turn: 1 }).words).toEqual(["10 WINS", "WIN 10 MATCHES", "GOLD · 12 DEC"]);
+    expect(paint("creature.dot", FULL, { turn: 1, width: 225 }).words.at(-1)).toBe("1234 WINS · 12 DEC"); // no room for GLOW: the edge says it
   });
 
-  it("shows an unlit card with its one rule, the count, MET and the hints it has earned", () => {
-    expect(paint("creature.zip", {}, { turn: 1 }).words).toEqual(["ZIP", "COMET", "LIGHT IT UP: BEAT LEVEL 3", "0 / 3"]);
-    expect(paint("creature.hoop", HINTED, { turn: 1 }).words).toEqual(["HOOP", "RING WORLD", "MET", "LIGHT IT UP: BEAT LEVEL 6", "2 / 6"]);
-    expect(paint("creature.hoop", HINTED, { width: GRID_CARD_W }).words.sort()).toEqual(["2 / 6", "HOOP", "MET"]);
+  it("shows a card that is not won yet with its one rule, the count, that the hero was seen, and the hints it has earned", () => {
+    expect(paint("creature.zip", {}, { turn: 1 }).words).toEqual(["ZIP", "COMET", "TO GET IT: BEAT LEVEL 3", "0 / 3"]);
+    expect(paint("creature.hoop", HINTED, { turn: 1 }).words).toEqual(["HOOP", "RING WORLD", "TO GET IT: BEAT LEVEL 6", "2 / 6", "SEEN IN A MATCH"]);
+    expect(paint("creature.hoop", HINTED, { width: GRID_CARD_W }).words.sort()).toEqual(["2 / 6", "HOOP"]);
     const hints = (n) => paint("secret.tower.mug", { mapMatches: { tower: n } }, { turn: 1 }).words.join(" ");
-    expect(hints(4)).toMatch(/^NIGHT MUG LIGHT IT UP: FIND NIGHT MUG IN TOWER$/);
+    expect(hints(4)).toMatch(/^NIGHT MUG TO GET IT: FIND THIS SECRET IN TOWER$/);
     expect(hints(5)).toMatch(/LOOK ON THE TOP FLOOR$/);
     expect(hints(15)).toMatch(/SHOOT THE MUG ON THE TOP FLOOR$/);
   });
 
+  it("names on a family card the heroes that are missing", () => {
+    const words = (levels) => paint("moment.shelf.rocky", { levels }, { turn: 1 }).words.join(" ");
+    expect(words("")).toMatch(/TO GET IT: OPEN HOOP AND NAP 2 \/ 4$/);
+    expect(words("222222")).toMatch(/TO GET IT: OPEN NAP 3 \/ 4$/);
+    expect(cardRule(createProgress(), cardDef("moment.shelf.shiny"))).toBe("OPEN ZIP, NOVA, RAY AND GULP");
+    expect(cardRule({ ...createProgress(), levels: "2".repeat(10) }, cardDef("moment.shelf.rocky"))).toBe("OPEN ALL HEROES OF THE ROCKY FAMILY");
+    expect(cardRule(createProgress(), cardDef("moment.flawless"))).toBe("WIN A MATCH 3-0"); // any other card has one rule
+  });
+
   it("is lit as soon as the hero is, also when the save does not list the card yet", () => {
-    expect(paint("creature.zip", { levels: "111" }, { turn: 1 }).words).toContain("LIKES: short cuts");
+    expect(paint("creature.zip", { levels: "111" }, { turn: 1 }).words).toContain("LIKES: races");
   });
 
   it("gives a hero without a def no bio and no tint of another hero", () => {
     const planned = (id) => ({ ...cardDef(id), ready: false });
     const words = (state) => paint(planned("creature.zip"), state, { turn: 1 }).words;
-    expect(words(FULL)).toEqual(["ZIP", "COMET", "LIGHT IT UP: BEAT LEVEL 3", "3 / 3"]);
+    expect(words(FULL)).toEqual(["ZIP", "COMET", "TO GET IT: BEAT LEVEL 3", "3 / 3"]);
     const { texts } = paint(planned("creature.hoop"), HINTED, { turn: 1 });
-    expect(texts.find((t) => t.text === "MET").color).toBe(TINTS.hoop);
+    expect(texts.find((t) => t.text === "SEEN IN A MATCH").color).toBe(TINTS.hoop);
   });
 
   it("has one brass frame, and the gold edge only on a lit GOLD or GLOW card", () => {
-    const frame = `${CARD_COLORS.frame} 2`;
+    const frame = `${CARD_COLORS.frame} 6`;
     const edge = `${CARD_COLORS.edge} 2`;
     const strokes = (id, over, opts) => paint(id, over, opts).strokes;
     expect(strokes("creature.hoop", FULL)).toEqual([frame]);
-    expect(strokes("moment.wins10", {})).toEqual([frame]);
+    expect(strokes("moment.flawless", {}, { turn: 1 })).toEqual([`${withAlpha(CARD_COLORS.frame, 0.5)} 6`]); // the same frame, fainter until it is won
     expect(strokes("creature.clunk", FULL)).toEqual([frame, edge]);
     expect(strokes("creature.dot", FULL)).toEqual([frame, edge]);
     expect(strokes("creature.dot", FULL, { open: true })).toEqual([...GLOW_LIGHT.widths.map(() => "light"), frame, edge]);
@@ -151,11 +164,12 @@ describe("star card", () => {
     const all = (alpha) => 1 - (1 - alpha) ** GLOW_LIGHT.widths.length; // the strokes lie over each other
     expect(all(GLOW_LIGHT.high) - all(GLOW_LIGHT.low)).toBeGreaterThan(0);
     expect(all(GLOW_LIGHT.high) - all(GLOW_LIGHT.low)).toBeLessThanOrEqual(0.15);
-    const light = (nowMs, reduceFlashing) => paint("creature.dot", FULL, { open: true, nowMs, reduceFlashing }).lines;
+    const light = (nowMs, reduceFlashing) => paint("creature.dot", FULL, { open: true, nowMs, reduceFlashing }).lines.slice(0, -1); // the last one is the light in the window
     expect(light(1000, false)).not.toEqual(light(0, false));
     expect(light(GLOW_LIGHT.periodMs, false)).toEqual(light(0, false));
     expect(light(1000, true)).toEqual(light(0, true));
-    expect(paint("creature.dot", FULL, { nowMs: 1000 }).lines).toEqual([]);
+    expect(light(0, false)).toHaveLength(1);
+    expect(paint("creature.dot", FULL, { nowMs: 1000 }).lines).toHaveLength(1);
   });
 
   it("asks the hero layer for a still in whole px, with the prop beside the hero only for that call", () => {
@@ -177,8 +191,8 @@ describe("star card", () => {
     paint("moment.glowup.hoop", mine);
     paint("road.freshPaint", mine); // what it gives, on the hero in use
     expect(asked).toEqual([
-      ["dot", "default", "win", false, true], ["clunk", "mint", "win", true, true], ["zip", "default", "unlit", false, true], ["hoop", "default", "unlit", true, true],
-      ["clunk", "sky", "unlit", false, true],
+      ["dot", "default", "win", false, true], ["clunk", "mint", "win", true, true], ["zip", "default", "idle", false, true], ["hoop", "default", "idle", true, true],
+      ["clunk", "sky", "idle", false, true],
     ]);
     expect(inScene()).toBe(false);
     expect(paint("creature.dot", {}, { turn: 1, live: true }).images).toEqual([]);
@@ -223,19 +237,17 @@ describe("star card", () => {
   it("has one prop per id of the card table, of the size of a hero and cheap to draw", () => {
     expect(Object.keys(PROPS).sort()).toEqual([...CARD_PROPS].sort());
     for (const id of CARD_PROPS) {
-      for (const lit of [true, false]) {
-        const rig = buildProp(id, lit);
-        const box = new THREE.Box3().setFromObject(rig.root, true);
-        const size = box.getSize(new THREE.Vector3());
-        expect(box.min.y, id).toBeGreaterThanOrEqual(-0.02);
-        expect(size.y, id).toBeGreaterThan(0.6);
-        expect(size.y, id).toBeLessThanOrEqual(1.35);
-        expect(Math.max(box.max.x, -box.min.x), id).toBeLessThanOrEqual(0.66); // the room beside the hero
-        let tris = 0;
-        rig.root.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ?? o.geometry.attributes.position).count / 3; });
-        expect(tris, id).toBeLessThanOrEqual(6000);
-        rig.dispose();
-      }
+      const rig = buildProp(id, 0.02);
+      const box = new THREE.Box3().setFromObject(rig.root, true);
+      const size = box.getSize(new THREE.Vector3());
+      expect(box.min.y, id).toBeGreaterThanOrEqual(-0.02);
+      expect(size.y, id).toBeGreaterThan(0.6);
+      expect(size.y, id).toBeLessThanOrEqual(1.35);
+      expect(Math.max(box.max.x, -box.min.x), id).toBeLessThanOrEqual(0.66); // the room beside the hero
+      let tris = 0;
+      rig.root.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ?? o.geometry.attributes.position).count / 3; });
+      expect(tris, id).toBeLessThanOrEqual(6000);
+      rig.dispose();
     }
   });
 

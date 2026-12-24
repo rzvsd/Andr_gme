@@ -3,10 +3,10 @@ import { DuelScene, buildDuelLayout } from "../src/scenes/DuelScene.js";
 import { LevelsScene } from "../src/scenes/LevelsScene.js";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
 import { BOT_RANKS, createProgress, loadProgress } from "../src/config/progress.js";
-import { GRID, HIT } from "../src/theme/tokens.js";
+import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
 import { FRAME, tabRects } from "../src/ui/frame.js";
 import { rankLine } from "../src/ui/robotRanks.js";
-import { checkTargets, gap, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
+import { checkTargets, gap, later, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 // The free duel (harness/design/lobby.md 2): the second tab of MAP, under the same bar and over the same sea as the
 // islands. What the page plays: tests/hall.test.js "free duel".
@@ -23,7 +23,7 @@ describe("the free duel page", () => {
       get: (_o, k) => (k === "translate" ? (x) => { at = x; } : k === "drawImage" ? (image) => log.push(["head", at, image.lit]) : k === "stroke" ? () => log.push(["ring", at]) : k === "fill" ? () => log.push(["fill", at]) : () => {}),
       set: () => true,
     });
-    const cache = { get: (key) => ({ canvas: { lit: key.includes(":true") }, pad: 0, w: 1, h: 1, px: 1 }), has: () => true, set() {} };
+    const cache = { get: (key) => ({ canvas: { lit: key.includes(":null") }, pad: 0, w: 1, h: 1, px: 1 }), has: () => true, set() {} };
     rankLine({ kitLabel() {} }, ctx, { x: 0, y: 0, width: 60, height: 20 }, { cache, px: 1, now: 1, best: 3, y: 0, size: 10 });
     const heads = log.filter(([what]) => what === "head");
     expect(heads.map(([, x]) => x)).toEqual([5, 15, 25, 35, 45, 55]);
@@ -70,7 +70,7 @@ describe("the free duel page", () => {
     const { s, texts } = openScreen(new DuelScene(), { width, height });
     texts();
     const all = s.controls.map((c) => [c.id, c.touch]);
-    expect(all.map(([id]) => id)).toEqual(["back", "tab:islands", "stars", "coins", ...MAP_IDS.map((id) => `map:${id}`), "play"]);
+    expect(all.map(([id]) => id)).toEqual(["back", "tab:islands", "stars", "coins", ...MAP_IDS.map((id) => `map:${id}`), ...BOT_RANKS.map((_, i) => `robot:${i}`), "play"]);
     checkTargets(all);
     for (const [id, r] of all) {
       expect(Math.min(r.width, r.height), id).toBeGreaterThanOrEqual(HIT.touch);
@@ -82,6 +82,33 @@ describe("the free duel page", () => {
     const b = buildDuelLayout();
     for (const r of [b.play, b.rival, ...b.maps.map((m) => m.rect)]) expect(r.y).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
     expect(gap(b.rival, b.play)).toBeGreaterThanOrEqual(HIT.touchGap);
+  });
+
+  it.each([
+    [1, "SCOUT", "BEAT ROOKIE TO MEET SCOUT", false],
+    [2, "HUNTER", "YOU PLAY HUNTER NOW", false],
+    [0, "ROOKIE", "ROOKIE IS TOO EASY NOW", false],
+    [3, "RANGER", "BEAT HUNTER TO MEET RANGER", false],
+    [5, "LEGEND", "BEAT SHADOW TO MEET LEGEND", true],
+  ])("a robot answers a tap: %i, %s says how it comes, and shakes when the player has not met it", (i, _name, line, shakes) => {
+    const now = i === 1 ? 0 : 2;
+    const { s, tap, texts, clicks, travels } = openScreen(new DuelScene(), { state: { tutorialDone: true, botRank: now, bestRank: 3 } });
+    tap(`robot:${i}`);
+    expect(texts()).toContain(line);
+    expect(texts()).not.toContain("WIN AND IT GETS STRONGER");
+    expect([s.shakes.has(`robot:${i}`), clicks.at(-1).sound === "pod_locked"]).toEqual([shakes, shakes]);
+    later(MOTION.holdMs + 1);
+    expect(texts()).toContain("WIN AND IT GETS STRONGER");
+    expect([travels, s.focusable().some((c) => c.id.startsWith("robot:"))]).toEqual([[], false]); // it starts nothing, and the keyboard passes it
+  });
+
+  it.each(SIZES)("keeps every word of the robots inside their panel at %ix%i", (width, height) => {
+    const { s, texts } = openScreen(new DuelScene(), { state: { tutorialDone: true, botRank: 3, bestRank: 5 }, width, height });
+    texts();
+    const { rival } = buildDuelLayout();
+    const words = s.kitLog.filter((l) => l.rect.y > rival.y && l.rect.x < rival.x + rival.width);
+    expect(words.map((l) => l.text)).toEqual(expect.arrayContaining(["NOW", "BEST", ...BOT_RANKS]));
+    for (const l of words) expect(l.rect.y + l.rect.height, l.text).toBeLessThanOrEqual(rival.y + rival.height - 4);
   });
 
   it("shows the bar of the section: HOME, the two tabs, the stars and the coins of the save", () => {

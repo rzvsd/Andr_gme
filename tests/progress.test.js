@@ -864,7 +864,10 @@ describe("cards of the Star Book (DDC 7.7)", () => {
       for (const line of c.hints) expect(line, c.id).toMatch(/^[A-Z0-9 ,]{5,42}$/);
       expect(c.target, c.id).toBeGreaterThanOrEqual(1);
       if (c.kind === "creature") expect([c.finish, c.prop, c.look]).toEqual([null, null, null]);
-      else expect([FINISHES.includes(c.finish), CARD_PROPS.includes(c.prop) !== Boolean(c.look)], c.id).toEqual([true, true]); // a prop, or the player's hero with new toys on it
+      else {
+        expect(FINISHES.includes(c.finish), c.id).toBe(true);
+        expect([CARD_PROPS.includes(c.prop), Boolean(c.look), Boolean(c.robot)].filter(Boolean), c.id).toHaveLength(1); // a prop, the player's hero with new toys on it, or a robot
+      }
       for (const id of c.look?.things ?? []) expect(THINGS.map((t) => t.id), c.id).toContain(id);
     }
     expect(cardDef("moment.junk")).toBeNull();
@@ -1036,7 +1039,7 @@ describe("cards of the Star Book (DDC 7.7)", () => {
     const honk = cardDef("secret.depot.forklift");
     const hints = (n) => cardHints(fresh({ mapMatches: { warehouse: n, tower: 99 } }), honk);
     expect([0, 4, 5, 14, 15, 90].map((n) => hints(n).length)).toEqual([0, 0, 1, 1, 2, 2]);
-    expect(hints(15)).toEqual(["LOOK ON THE GROUND FLOOR", "SHOOT ONE FORKLIFT 3 TIMES IN A ROUND"]);
+    expect(hints(15)).toEqual(["LOOK ON THE GROUND FLOOR", "SHOOT ONE TRUCK 3 TIMES IN A ROUND"]);
     expect(cardHints(createProgress(), cardDef("moment.firstWin"))).toEqual([]);
     for (const c of CARDS.filter((card) => card.kind === "secret")) expect(c.hints, c.id).toHaveLength(c.id.endsWith(".all") ? 0 : 2);
   });
@@ -1099,7 +1102,7 @@ describe("night lights (DDC 7.9)", () => {
     // the same moment as its card (the hook): their card is earned exactly when they open
     for (const n of [9, 10]) expect(cardsEarned(at(n)).includes(glowUpCardId(id)), `${id} ${n}`).toBe(glowUpOpen(at(n), id));
     expect(glowUpOfCard(glowUpCardId(id))).toBe(id);
-    expect(glowUpCard(id).rule).toBe(`WIN 10 DUELS WITH ${ROSTER.find((c) => c.id === id).name.toUpperCase()}`);
+    expect(glowUpCard(id).rule).toBe(`WIN 10 MATCHES WITH ${ROSTER.find((c) => c.id === id).name.toUpperCase()}`);
     // the switch
     expect(switchGlowUp(at(9), id, true)).toEqual(at(9));
     const on = switchGlowUp(at(10), id, true);
@@ -1146,7 +1149,7 @@ describe("night lights (DDC 7.9)", () => {
     expect(texts()).not.toContain("OFF");
     tap("glow");
     expect(s.peek).toBe(true);
-    expect(texts()).toEqual(expect.arrayContaining(["DOT AT NIGHT", "WIN 10 DUELS WITH DOT", "9 / 10 WINS"]));
+    expect(texts()).toEqual(expect.arrayContaining(["DOT AT NIGHT", "WIN 10 MATCHES WITH DOT", "9 / 10 WINS"]));
     expect(loadProgress().glowUps).toEqual([]);
     tap("glow");
     expect(s.peek).toBe(false);
@@ -1163,7 +1166,7 @@ describe("night lights (DDC 7.9)", () => {
     tap("glow");
     expect([s.preview, s.peek]).toEqual([null, true]);
     const frame = texts();
-    expect(frame.filter((t) => /^(REACH|BEAT|WIN) /.test(t))).toEqual(["WIN 10 DUELS WITH DOT"]);
+    expect(frame.filter((t) => /^(REACH|BEAT|WIN) /.test(t))).toEqual(["WIN 10 MATCHES WITH DOT"]);
     expect(frame).toContain("DOT AT NIGHT");
     expect(frame.filter((t) => t.startsWith("7 / 10"))).toHaveLength(1); // the count shows in the switch only
     expect(frame.filter((t) => t === "ON")).toHaveLength(1); // the colour or design in use; a locked switch never says ON

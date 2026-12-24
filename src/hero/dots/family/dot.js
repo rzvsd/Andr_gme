@@ -19,7 +19,7 @@ export default {
   eyes: { at: [0.2, 0.92, 0.5], size: [0.15, 0.17, 0.1], turn: [-10, 20, 0], lidPal: 0, lids: 0.16, slant: 0.2 },
   mouth: { on: ["body"], at: [0.05, 0.68], width: 0.17, smile: 0.08, open: 0.2, rest: 0.25, minZ: 0.25 },
   quirk: "bounce", ko: "roll",
-  bio: ["LIKES: new neighbours", "HIDES FROM: vacuum cleaners", "HABIT: counts its trees twice"],
+  bio: ["LIKES: new friends", "HIDES FROM: loud noises", "ALWAYS: hugs its tree"],
   sounds: { shot: "tink", hit: "buzz", land: "bong", ko: "buzz" },
   tellMark: "ring",
   earn: { kind: "free" },
