@@ -1127,7 +1127,7 @@ describe("night lights (DDC 7.9)", () => {
       const b = buildWorkshopLayout(kind);
       expect(b.items.map((it) => it.id)).toEqual(itemsOf(kind));
       const line = kind === "thing" ? [b.small, b.big, b.off] : kind === "upgrades" ? [] : [b.glow];
-      const rects = [b.back, FRAME.tool, b.prev, b.next, b.play, ...line, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect)];
+      const rects = [FRAME.back, FRAME.tool, b.prev, b.next, b.play, ...line, ...b.tabs.map((t) => t.rect), ...b.items.map((t) => t.rect)];
       for (const r of rects) {
         expect(r.x + r.width, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.width - SPACE.insetX);
         expect(r.y + r.height, `${kind} ${JSON.stringify(r)}`).toBeLessThanOrEqual(DESIGN_BOX.height - SPACE.insetBottom);
@@ -1217,11 +1217,12 @@ describe("night lights (DDC 7.9)", () => {
     localStorage.setItem = () => {
       throw new Error("full");
     };
+    const said = () => texts().filter((t) => ["NOT SAVED", "ON THIS PHONE"].includes(t)); // two lines, between the arrows
     tap("glow");
-    expect(texts()).toContain("NOT SAVED ON THIS PHONE");
+    expect(said()).toEqual(["NOT SAVED", "ON THIS PHONE"]);
     tap("tab:thing");
     tap("item:shroom");
-    expect(texts()).toContain("NOT SAVED ON THIS PHONE");
+    expect(said()).toEqual(["NOT SAVED", "ON THIS PHONE"]);
     localStorage.setItem = (k, v) => store.set(String(k), String(v));
     tap("off");
     expect(texts()).not.toContain("NOT SAVED ON THIS PHONE");

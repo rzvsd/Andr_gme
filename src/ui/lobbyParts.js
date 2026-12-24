@@ -582,9 +582,10 @@ export function giftRing(cache, px, next, draw) {
 // and all of it ends inside MOTION.showMs. The stars won fly one by one to their count, more than LOBBY.fly.stars of
 // them in equal shares; the count and the road bar rise with each landing. A gift the road reaches fills the bar, its
 // ring pops, and later the next gift takes its place. The coins follow, a few for the whole sum, and their count runs up.
-// from, to: { stars, coins }, before the matches and of the save. goals: how many goals were finished.
+// from, to: { stars, coins }, before the matches and of the save. goals: how many goals were finished. save: whose gifts
+// the road reads (roadProgress).
 export const TURN_MS = MOTION.sheetOutMs + MOTION.popMs; // the bubble turns to another thing
-export function rewardPlan(from, to, goals = 0) {
+export function rewardPlan(from, to, goals = 0, save = null) {
   const { fly } = LOBBY;
   const start = MOTION.revealMs;
   const won = Math.max(0, to.stars - from.stars);
@@ -600,7 +601,7 @@ export function rewardPlan(from, to, goals = 0) {
     const atMs = coinsFrom + stagger(i, MOTION.coinGapMs);
     return { atMs, endMs: atMs + MOTION.flyMs };
   });
-  const first = roadProgress(from.stars);
+  const first = roadProgress(from.stars, save);
   const hit = first.next ? stars.find((f) => f.count >= first.next.stars) : null;
   const giftMs = hit ? hit.endMs + MOTION.pressMs : null; // the bar is full then
   const swapMs = hit ? Math.min(giftMs + MOTION.giftHoldMs, MOTION.showMs - MOTION.baseMs) : null;
@@ -609,7 +610,7 @@ export function rewardPlan(from, to, goals = 0) {
   const coinEnd = coins.length ? coins.at(-1).endMs + MOTION.bumpMs : start;
   const turnMs = giftMs ?? Math.min(Math.max(starEnd, coinEnd), MOTION.showMs - TURN_MS); // the bubble says the next thing from here on
   const endMs = Math.max(starEnd, coinEnd, turnMs + TURN_MS, hit ? swapMs + MOTION.baseMs : 0, ...goalMs.map((at) => at + MOTION.popMs));
-  return { from: { stars: from.stars, coins: from.coins }, to: { stars: to.stars, coins: to.coins }, stars, coins, first: hit ? first : null, giftMs, swapMs, goalMs, turnMs, starEnd, endMs };
+  return { from: { stars: from.stars, coins: from.coins }, to: { stars: to.stars, coins: to.coins }, save, stars, coins, first: hit ? first : null, giftMs, swapMs, goalMs, turnMs, starEnd, endMs };
 }
 
 // What the lobby shows `ms` after its first frame. It returns { stars, coins, starBump, coinBump, road (the step the bar
@@ -618,7 +619,7 @@ export function rewardPlan(from, to, goals = 0) {
 const hump = (ms, long) => (ms > 0 && ms < long ? Math.sin((Math.PI * ms) / long) : 0);
 const part = (ms, long) => Math.min(1, Math.max(0, ms / long));
 export function rewardShow(plan, ms) {
-  const { from, to, stars, coins, first, giftMs, swapMs } = plan;
+  const { from, to, save, stars, coins, first, giftMs, swapMs } = plan;
   const bump = (list) => 1 + (MOTION.bumpScale - 1) * list.reduce((top, f) => Math.max(top, hump(ms - f.endMs, MOTION.bumpMs)), 0);
   let count = Math.min(from.stars, to.stars);
   let filled = count; // the bar follows each landing
@@ -628,7 +629,7 @@ export function rewardShow(plan, ms) {
   }
   if (!stars.length) count = filled = to.stars;
   const run = coins.length ? EASE.outQuad(part(ms - coins[0].endMs, coins.at(-1).endMs - coins[0].endMs + MOTION.bumpMs)) : 1;
-  const road = first ? { ...first, fraction: Math.min(1, (filled - first.from) / (first.to - first.from)) } : roadProgress(filled);
+  const road = first ? { ...first, fraction: Math.min(1, (filled - first.from) / (first.to - first.from)) } : roadProgress(filled, save);
   return {
     stars: count,
     coins: coins.length ? Math.round(from.coins + (to.coins - from.coins) * run) : to.coins,
@@ -690,7 +691,7 @@ export function planReward(before, to, today) {
   const was = before.goals.day === today ? before.goals.done : [];
   const goals = to.goals.ids.filter((id) => to.goals.done.includes(id) && !was.includes(id));
   if (!goals.length && to.stars <= before.stars && to.coins <= before.coins) return null;
-  return new RewardRun(rewardPlan(before, to, goals.length), goals);
+  return new RewardRun(rewardPlan(before, to, goals.length, to), goals);
 }
 
 const TRAIL = Object.freeze([[2, 56], [1, 28], [0, 0]]); // a flying star and what follows it: how pale, and ms behind it

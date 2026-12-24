@@ -190,10 +190,8 @@ export class ScreenBase {
     this.arrival = null; // the travel it arrived by ({ kind, origin, ms }), or null after a plain switch
     this.shakes = new Map(); // control id -> locked-tap start ms
     this.pops = new Map(); // control id -> ms at which a place closed into it
-    this.looking = null; // { part, atMs }: what the player looks at (lookAt)
-    this.looked = new Set(); // the parts of the page that stood long enough to count as seen
     this.anims = new Map(); // key -> { value, atMs } (toggle pill, chip select)
-    this.copied = new Map(); // control id -> ms until COPIED shows
+    this.copied = new Map(); // control id -> { result, untilMs }: how a share went (markShared)
     this.cache = new Map(); // glow sprites and gradients, cleared when the size of the screen changes
     this.cacheFor = ""; // the size the cache was filled at
     this.bar = null; // the top bar: { frame, tool, title, byId } (frameControls)
@@ -235,8 +233,6 @@ export class ScreenBase {
     this.game = game;
     this.sceneName ??= transition?.to ?? null;
     this.payload = transition?.payload;
-    this.looking = null;
-    this.looked.clear();
     this.arrival = transition?.travel ?? null;
     if (this.arrival?.kind !== "slide") resetLine(); // the mint line of the tabs glides on only between tabs
     this.pressed.clear();
@@ -469,7 +465,7 @@ export class ScreenBase {
     if (frame.tabs.length) this.drawTabs(ctx, frame, o, part, progress);
     if (frame.stars) {
       const r = frame.stars.rect;
-      const place = starsPlace(this, ctx, r, { stars, show });
+      const place = starsPlace(this, ctx, r, { progress, show });
       part("stars", r, veilRect(r, place.x, place.width), () => paintStars(this, ctx, r, place, { ...o, stars }));
     }
     part("coins", frame.coins.rect, frame.coins.rect, () => paintCoins(this, ctx, frame.coins.rect, { ...o, coins }));
@@ -495,18 +491,15 @@ export class ScreenBase {
         ctx.globalAlpha *= TAB_DIM + (1 - TAB_DIM) * litShare(t.rect, line);
         this.kitLabel(ctx, t.word, x, t.rect.y + t.rect.height / 2, { ...style, kind: "tab", owner: t.rect });
         ctx.restore();
-        if (fresh[t.id]) paintDot(ctx, parts, px, t.rect, x, w);
+        const dot = this.dotShare(`dot:${t.id}`, Boolean(fresh[t.id]));
+        if (dot <= 0) return;
+        ctx.save();
+        ctx.globalAlpha *= dot;
+        paintDot(ctx, parts, px, t.rect, x, w);
+        ctx.restore();
       });
     }
     paintLine(ctx, lit.t.rect, line);
-  }
-
-  // Say in every frame what the player looks at: a tab, or the one page of a place. It has been seen when it stood
-  // for MOTION.seenMs with no travel running (lobby.md 2); then it is in `looked`, for the marks a scene clears.
-  lookAt(part) {
-    const now = nowMs();
-    if (this.game?.travelling || this.looking?.part !== part) this.looking = { part, atMs: now };
-    else if (now - this.looking.atMs >= MOTION.seenMs) this.looked.add(part);
   }
 
   // Another page of the same place (a tab): `change` shows it. The old page slides away inside `region` (a design
@@ -1076,6 +1069,12 @@ export class ScreenBase {
     return t >= 1 ? 1 : ease(clamp01(t));
   }
 
+  // How much of a mint dot shows, 0..1: it is there at once, and fades when what was new under it has been seen.
+  dotShare(key, on) {
+    const t = this.changeProgress(key, on, MOTION.releaseMs, EASE.outQuad, { calmCut: true });
+    return on ? 1 : 1 - t;
+  }
+
   highlight(ctx, r, t, radius = RADII.control) {
     if (t <= 0) return;
     ctx.save();
@@ -1084,17 +1083,22 @@ export class ScreenBase {
     ctx.restore();
   }
 
-  // Shows a check and COPIED in place of the control's label for MOTION.holdMs.
-  markCopied(id) {
-    this.copied.set(id, nowMs() + MOTION.holdMs);
+  // How a share went (platform/share.js), in place of the label of its control for MOTION.holdMs: a check and COPIED, or
+  // NOT SENT. A share sheet that was used or closed needs no word.
+  markShared(id, result) {
+    if (result === "copied" || result === "failed") this.copied.set(id, { result, untilMs: nowMs() + MOTION.holdMs });
   }
 
   copiedLabel(ctx, c, cx, cy, opts) {
-    const until = this.copied.get(c.id);
-    if (until == null) return false;
-    if (nowMs() >= until) {
+    const mark = this.copied.get(c.id);
+    if (!mark) return false;
+    if (nowMs() >= mark.untilMs) {
       this.copied.delete(c.id);
       return false;
+    }
+    if (mark.result === "failed") {
+      this.kitLabel(ctx, "NOT SENT", cx, cy, { ...opts, align: "center", owner: c.visual ?? c.touch });
+      return true;
     }
     const w = this.measureLabel(ctx, "COPIED", opts) + 20;
     checkGlyph(ctx, cx - w / 2 + 7, cy, 7, opts.color, true);

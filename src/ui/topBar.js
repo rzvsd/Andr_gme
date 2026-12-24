@@ -45,10 +45,11 @@ export function bumped(ctx, x, y, k = 1, paint) {
 // The rect of a veil round words that stand from x to x + w in the rect r of the bar.
 export const veilRect = (r, x, w) => ({ x: x - VEIL.x, y: r.y + VEIL.y, width: w + VEIL.x * 2, height: r.height - VEIL.y * 2 });
 
-// Where the stars stand in r. stars: of the save. show: a running count (rewardShow in ui/lobbyParts.js), or null.
+// Where the stars stand in r. progress: the save. show: a running count (rewardShow in ui/lobbyParts.js), or null.
 // It returns { x, y, width, left, now, end }: now and end are the road (roadProgress) that shows and that of the save.
-export function starsPlace(kit, ctx, r, { stars, show = null }) {
-  const end = roadProgress(stars);
+export function starsPlace(kit, ctx, r, { progress, show = null }) {
+  const { stars } = progress;
+  const end = roadProgress(stars, progress);
   const now = show?.road ?? end;
   // With the road done nothing stands right of the count: it moves up to the coins.
   const width = BAR.star * 2 + GAP + kit.measureLabel(ctx, String(stars), WORD);
@@ -63,6 +64,9 @@ export function paintStars(kit, ctx, r, place, { parts, px, stars, show = null }
   put(ctx, starGlyph(parts, px), x, y - BAR.star);
   bumped(ctx, x + BAR.star, y, show?.starBump, () => kit.kitLabel(ctx, String(show?.stars ?? stars), x + BAR.star * 2 + GAP, y, { ...WORD, kind: "stars", owner: r }));
 }
+
+// The middle of the coin beside that count: where coins fly to.
+export const coinsPlace = (kit, ctx, r, coins) => ({ x: r.x + r.width - SIDE - kit.measureLabel(ctx, String(coins), WORD) - GAP - BAR.coin, y: mid(r) });
 
 export function paintCoins(kit, ctx, r, { parts, px, coins, show = null }) {
   const gold = coin(parts, px, BAR.coin, coinGlyph);

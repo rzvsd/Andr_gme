@@ -6,6 +6,7 @@ import { CHAPTER } from "../src/config/levels.js";
 import { CASTLE, ISLAND, STOPS } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";
 import * as topBar from "../src/ui/topBar.js";
+import { FRAME } from "../src/ui/frame.js";
 import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
 import { beforeMatch } from "../src/ui/lobbyParts.js";
 import { saveSettings } from "../src/config/settings.js";
@@ -134,18 +135,18 @@ describe("level ladder screen", () => {
   it("walks the hero on to the next stop after a win, and stands still when nothing changed", () => {
     const { s, game } = openLevels(4);
     const spot = (n) => { const { x, y } = nodeAt(n, 0); return { x, y: y - 9 }; };
-    expect(s.walkSpot(performance.now())).toEqual(spot(5));
+    expect(s.walkSpot(0)).toEqual(spot(5));
     s.onExit();
     saveProgress({ ...loadProgress(), levels: "22223" });
     s.onEnter(game, {});
-    expect(s.walkSpot(s.walk).x).toBeCloseTo(spot(5).x, 3);
-    const half = s.walkSpot(s.walk + 750);
+    expect(s.walkSpot(0).x).toBeCloseTo(spot(5).x, 3);
+    const half = s.walkSpot(750);
     expect(half.x).toBeGreaterThan(spot(5).x);
     expect(half.x).toBeLessThan(spot(6).x);
-    expect(s.walkSpot(s.walk + 5000)).toEqual(spot(6));
+    expect(s.walkSpot(5000)).toEqual(spot(6));
     s.onExit();
     s.onEnter(game, {});
-    expect(s.walk).toBe(null);
+    expect(s.walks).toBe(false);
   });
 
   it("puts the hero that a level opens next to its stop, until it is open", () => {
@@ -163,7 +164,7 @@ describe("level ladder screen", () => {
   });
 });
 
-// Travel (harness/design/lobby.md 5): PLAY closes the iris on its key, BACK closes to the lobby.
+// After a level the way back leads over the map (lobby.md 4): the reward show plays here.
 describe("the level map after a level", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -193,6 +194,46 @@ describe("the level map after a level", () => {
     expect([o.s.reward, beforeMatch.save]).toEqual([null, null]);
   });
 
+  it("lets the stars and the coins fly to their counts, each star with its tick, and paints no island meanwhile", () => {
+    const o = afterLevel();
+    const inAir = [];
+    const draw = o.s.reward.draw.bind(o.s.reward);
+    o.s.reward.draw = (ctx, ms, spots) => {
+      let n = 0;
+      draw(new Proxy(ctx, { get: (c, k) => (k === "drawImage" ? () => { n += 1; } : c[k]) }), ms, spots);
+      inAir.push(n);
+      const { coinAt, starAt, from } = spots;
+      expect([coinAt.y, starAt.y]).toEqual([FRAME.coins.y + FRAME.coins.height / 2, FRAME.stars.y + FRAME.stars.height / 2]);
+      expect(coinAt.x).toBeGreaterThan(FRAME.coins.x);
+      expect(from.x).toBeCloseTo(o.s.walkSpot(o.s.visit.ms).x, 5); // from where the hero is now
+    };
+    placeCache.clear(); // no island is left from another test
+    const painted = vi.spyOn(o.s, "islandOf");
+    for (let ms = 0; ms <= MOTION.showMs && o.s.reward; ms += 16) { o.counts(); o.pass(16); }
+    expect(Math.max(...inAir)).toBeGreaterThan(2);
+    expect(inAir[0]).toBe(0);
+    expect(o.sounds.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(painted.mock.calls.map(([ch]) => ch))).toEqual(new Set([0])); // the one on the screen
+    for (let ms = 0; ms <= 2000; ms += 100) { o.counts(); o.pass(100); }
+    expect(painted.mock.calls.some(([ch]) => ch === 1)).toBe(true); // and the next one after it
+  });
+
+  it("waits with the picture: a stop of a second eats nothing of it", () => {
+    const o = afterLevel();
+    expect(o.counts()).toEqual([27, 240]);
+    o.pass(1000);
+    expect(o.counts()).toEqual([27, 240]);
+    expect(o.s.visit.ms).toBeLessThan(MOTION.baseMs);
+  });
+
+  it("is not played when the map is opened from another place: Home still pays it", () => {
+    const o = afterLevel({ from: "menu" });
+    expect(o.counts()).toEqual([31, 300]);
+    expect(o.s.reward).toBe(null);
+    expect(beforeMatch.save).toMatchObject({ stars: 27 });
+    beforeMatch.save = null;
+  });
+
   it("ends at the true counts on a touch and on a key, and does not play with REDUCE FLASHING", () => {
     const a = afterLevel();
     expect(a.counts()).toEqual([27, 240]);
@@ -206,6 +247,7 @@ describe("the level map after a level", () => {
   });
 });
 
+// Travel (harness/design/lobby.md 5): PLAY closes the iris on its key, BACK closes to the lobby.
 describe("the level map travels", () => {
   it("closes the iris on PLAY with the picked level, and closes to the lobby with BACK", () => {
     for (const [width, height] of [[891, 411], [800, 360]]) {

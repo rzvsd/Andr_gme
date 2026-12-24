@@ -60,19 +60,10 @@ export function buildRoadLayout() {
   };
 }
 
-// The way to the next gift: roadProgress() with the gifts of the save. An older save may hold a gift that stands further
-// on now; it is the player's, so the road leads past it.
-export function roadOf(progress) {
-  const road = roadProgress(progress.stars);
-  const next = ROAD.find((s) => s.stars > progress.stars && !isUnlocked(progress, s.kind, s.id)) ?? null;
-  if (next === road.next) return road;
-  return { ...road, next, to: next?.stars ?? road.from, fraction: next ? (progress.stars - road.from) / (next.stars - road.from) : 1, done: !next };
-}
-
 // The state of every gift of the road for a save: { ...stop, index, key, look, left }. look: "won" (it is the player's),
 // "next" (the one the road leads to now) or "far". left: the stars still to go.
 export function roadStops(progress) {
-  const { next } = roadOf(progress);
+  const { next } = roadProgress(progress.stars, progress);
   return STOPS.map((stop, index) => ({
     ...stop, index, key: itemKey(stop.kind, stop.id),
     look: isUnlocked(progress, stop.kind, stop.id) ? "won" : next === ROAD[index] ? "next" : "far",
@@ -83,7 +74,7 @@ export function roadStops(progress) {
 // What comes after the road: the last rung of nextThing() (the next hero and its level, or the next level). Asked with
 // a copy of the save in which nothing else waits, so both always say the same. Null while the road still leads on.
 export function afterRoad(progress, today) {
-  if (!roadOf(progress).done) return null;
+  if (!roadProgress(progress.stars, progress).done) return null;
   const quiet = { ...seeLeaves(progress, newLeaves(progress)), stars: Math.max(progress.stars, ROAD.at(-1).stars), coins: 0, matches: 0, goals: { ...progress.goals, day: null } };
   return nextThing(quiet, today);
 }
@@ -165,7 +156,8 @@ export class RoadScene extends ScreenBase {
     this.waits = new Map(); // the stills that are missing or coming up (fadeInStill)
     this.tab = VIEW.road;
     this.at = 0; // the x of the road at the left edge of the design box
-    this.ledTo = null; // the place a ticket led to: who comes back by the stars of its bar finds the road as it was
+    this.ledTo = null; // the place a ticket led to: who comes straight back by the stars of its bar finds the road as it was
+    this.bus = null; // the event bus of the game: it says when the player goes on from there to another place
     this.onKeyDown = (event) => {
       if (event.repeat && !event.code.startsWith("Arrow")) return;
       const way = event.code === "ArrowLeft" ? -1 : event.code === "ArrowRight" ? 1 : 0;
@@ -225,7 +217,7 @@ export class RoadScene extends ScreenBase {
     const p = this.progress;
     this.daily = dailyFor(this.today);
     this.stops = roadStops(p);
-    this.road = roadOf(p);
+    this.road = roadProgress(p.stars, p);
     this.ahead = afterRoad(p, this.today);
     this.heroX = standX(p.stars);
     const id = lookOf(p);
@@ -323,7 +315,7 @@ export class RoadScene extends ScreenBase {
   async share() {
     const page = challengePage({ native: Capacitor.isNativePlatform() });
     const result = await shareCard(withDailyLink(shareText(this.progress, this.daily), this.daily, this.progress.daily, page));
-    if (result === "copied") this.markCopied("share");
+    this.markShared("share", result);
   }
 
   // The line at the foot: back to where the player stands, and from there on into the ticket of the next gift.
@@ -335,8 +327,17 @@ export class RoadScene extends ScreenBase {
 
   goAhead(game) {
     const { scene, payload } = this.ahead.target;
+    this.leadTo(game, scene, payload);
+  }
+
+  leadTo(game, scene, payload) {
+    const bus = (game ?? this.game)?.eventBus;
+    if (bus && this.bus !== bus) {
+      this.bus = bus;
+      bus.on("scene:switch", (e) => { if (e?.from === this.ledTo && e.to !== "road") this.ledTo = null; });
+    }
     this.ledTo = scene;
-    this.go(game, scene, payload);
+    return this.go(game, scene, payload);
   }
 
   // ---------- the ticket ----------
@@ -367,8 +368,7 @@ export class RoadScene extends ScreenBase {
       const p = saveProgress({ ...equip(loadProgress(), "map", way.id), playMode: "duel" }); // not read again: the device may refuse it
       return this.go(game, "versus", playPayload(p), { lit: false });
     }
-    this.ledTo = way.scene;
-    return this.go(game, way.scene, way.payload);
+    return this.leadTo(game, way.scene, way.payload);
   }
 
   // ---------- walking the road ----------

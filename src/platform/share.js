@@ -1,6 +1,6 @@
 // Share a text card. Android: the system share sheet through the official Capacitor plugin. Web: the Web Share
 // API, else the clipboard. Nothing leaves the phone unless the player taps Share and picks an app.
-// Returns "shared", "copied" or "failed".
+// Returns "shared", "copied", "closed" (the player left the share sheet) or "failed" (nothing was sent or copied).
 
 import { Capacitor } from "@capacitor/core";
 
@@ -19,8 +19,9 @@ export async function shareText(text) {
       await navigator.clipboard.writeText(text);
       return "copied";
     }
-  } catch {
-    // The player closed the sheet, or the browser refused: nothing to do.
+  } catch (error) {
+    // The Web Share API says AbortError, the Android plugin "Share canceled".
+    if (error?.name === "AbortError" || /cancel/i.test(error?.message ?? "")) return "closed";
   }
   return "failed";
 }

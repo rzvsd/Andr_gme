@@ -332,7 +332,7 @@ export class GameOverScene extends ScreenBase {
     const link = challengeLink(c, this.challengePage);
     if (!link) return;
     const result = await shareCard(challengeText(c, link));
-    if (result === "copied" && visit === this.visit && this.game) this.markCopied("challenge");
+    if (visit === this.visit && this.game) this.markShared("challenge", result);
   }
 
   async share() {
@@ -344,7 +344,7 @@ export class GameOverScene extends ScreenBase {
     const text = withDailyLink(shareText(p, daily), daily, p.daily, this.challengePage);
     if (!text) return; // nothing to share: never an empty text, never COPIED
     const result = await shareCard(text);
-    if (result === "copied" && visit === this.visit && this.game) this.markCopied("share");
+    if (visit === this.visit && this.game) this.markShared("share", result);
   }
 
   update(dt) {
@@ -561,7 +561,7 @@ export class GameOverScene extends ScreenBase {
     const gain = this.kept ? s.starsTo - s.starsFrom : 0;
     const stars = Math.round(s.starsFrom + gain * EASE.outQuart(k));
     return {
-      quiet, stars, road: roadProgress(stars), fraction: roadProgress(s.starsFrom + gain * EASE.inOutCubic(k)).fraction,
+      quiet, stars, road: roadProgress(stars, this.progress), fraction: roadProgress(s.starsFrom + gain * EASE.inOutCubic(k), this.progress).fraction,
       fresh: this.kept && k >= 1 ? s.unlocked : [],
     };
   }

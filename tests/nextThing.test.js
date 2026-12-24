@@ -122,10 +122,13 @@ describe("the one next thing", () => {
   it("else the road: the next gift and the stars to go", () => {
     expect(check(nextThing(quiet({ stars: 1 }), DAY))).toEqual({ id: "road:thing:moon", kind: "road", lines: ["3 STARS TO", "MOON"], picture: { kind: "thing", id: "moon" }, target: { scene: "road", payload: { tab: "road" } } });
     expect(nextThing(createProgress(), DAY).lines).toEqual(["4 STARS TO", "MOON"]);
-    const at = (stars) => quiet({ stars, unlocked: ROAD.map((s) => `${s.kind}:${s.id}`), seen: ROAD.map((s) => `${s.kind}:${s.id}`) });
+    const at = (stars, more = []) => quiet({ stars, unlocked: [...ROAD.filter((s) => s.stars <= stars).map((s) => `${s.kind}:${s.id}`), ...more], seen: ROAD.map((s) => `${s.kind}:${s.id}`) });
     expect(nextThing(at(14), DAY).lines).toEqual(["1 STAR TO", "DEPOT"]);
     expect(nextThing(at(15), DAY)).toMatchObject({ id: "road:thing:light", lines: ["7 STARS TO", "BEACON"] });
     expect(nextThing(at(239), DAY).lines).toEqual(["1 STAR TO", "UFO"]);
+    // an older save that holds a gift past its stars: the road leads to the one after it
+    expect(nextThing(at(70), DAY).lines).toEqual(["26 STARS TO", "LAVA"]);
+    expect(nextThing(at(70, ["palette:coral"]), DAY).lines).toEqual(["44 STARS TO", "ROCKET"]);
   });
 
   it("road done: the next hero and the level that opens it", () => {
@@ -210,7 +213,7 @@ describe("the two lines of the bubble", () => {
       take(quiet({ goals: { day: DAY, ids: [id], counts: { [id]: goal.target - 1 }, done: [] } }), "goal", id);
     }
     for (const card of CARDS.filter((c) => c.ready && !createProgress().cards.includes(c.id))) take(quiet({ cards: [...createProgress().cards, card.id] }), "card", card.id);
-    for (let stars = 0; stars < ROAD.at(-1).stars; stars += 1) take(quiet({ stars, unlocked: owned, seen: owned }), "road", `${stars} stars`);
+    for (let stars = 0; stars < ROAD.at(-1).stars; stars += 1) take(quiet({ stars, unlocked: owned.filter((key) => !ROAD.some((s) => s.stars > stars && key === `${s.kind}:${s.id}`)), seen: owned }), "road", `${stars} stars`);
     for (const c of ROSTER.filter((h) => h.earn.kind === "level")) take(quiet({ stars: 240, levels: "2".repeat(c.earn.value - 1), unlocked: ROAD.map((s) => `${s.kind}:${s.id}`), seen: owned }), "ahead", c.id);
     for (const n of [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 99, 100, 1000, 54321]) take(quiet({ stars: 240, levels: "2".repeat(n - 1), unlocked: owned, seen: owned }), "level", `level ${n}`);
     expect(new Set(lines).size).toBeGreaterThan(120);

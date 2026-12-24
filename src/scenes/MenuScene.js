@@ -27,7 +27,7 @@ import {
   gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, RAIL, railGlass, railPicture, planReward,
   ringBurst, roadBar, shineBand, sprite, stillOfLook, todayCard, winInTime,
 } from "../ui/lobbyParts.js";
-import { bumped, paintCoins, paintStars, starsPlace } from "../ui/topBar.js";
+import { bumped, coinsPlace, paintCoins, paintStars, starsPlace } from "../ui/topBar.js";
 
 // Home is a lobby (harness/design/lobby.md 3 and 4): the hero in use stands big on its roof at night, PLAY is the one
 // key, and round it stand a card for today, one bubble with the next thing, a rail of four places and a quiet top bar.
@@ -216,7 +216,7 @@ export class MenuScene extends ScreenBase {
     // The painted parts stay for the next visit, so a way back from a place shows the lobby whole in its first
     // frame. When a match starts, only the pictures on screen now stay: after it the show begins with them.
     if (this.toMatch) {
-      const { next } = roadProgress(this.progress.stars);
+      const { next } = roadProgress(this.progress.stars, this.progress);
       const keep = [this.thing && `thing:${this.thing.picture.kind}:${this.thing.picture.id}:`, next && `gift:${next.kind}:${next.id}:`];
       for (const key of [...this.parts.keys()]) if (/^(thing|gift):/.test(key) && !keep.some((k) => k && key.startsWith(k))) this.parts.delete(key);
     }
@@ -353,7 +353,7 @@ export class MenuScene extends ScreenBase {
   // The Star Road in two lines.
   openRoad() {
     const p = this.progress;
-    const { next } = roadProgress(p.stars);
+    const { next } = roadProgress(p.stars, p);
     this.openDialog({
       title: "STAR ROAD",
       lines: [
@@ -389,7 +389,7 @@ export class MenuScene extends ScreenBase {
   async share() {
     const page = challengePage({ native: Capacitor.isNativePlatform() });
     const result = await shareCard(withDailyLink(shareText(this.progress, this.daily), this.daily, this.progress.daily, page));
-    if (result === "copied") this.markCopied("card:share");
+    this.markShared("card:share", result);
   }
 
   // The iris closes on the hero; from a sheet (the hero is away) it is the plain fade.
@@ -733,7 +733,7 @@ export class MenuScene extends ScreenBase {
     this.kitPress(ctx, this.byId.get("stars"), (r, st) => {
       veil(r, st);
       const over = show ? EASE.outQuad(show.next) : 1; // the next step of the road takes the place of the reached one
-      const place = starsPlace(this, ctx, r, { stars: p.stars, show });
+      const place = starsPlace(this, ctx, r, { progress: p, show });
       const { y, left, now, end } = place;
       paintStars(this, ctx, r, place, { ...bar, stars: p.stars });
       this.starAt = { x: place.x + BAR.star, y };
@@ -769,7 +769,7 @@ export class MenuScene extends ScreenBase {
     this.kitPress(ctx, this.byId.get("coins"), (r, st) => {
       veil(r, st);
       paintCoins(this, ctx, r, { ...bar, coins: p.coins });
-      if (show) this.coinAt = { x: r.x + r.width - 4 - this.measureLabel(ctx, String(p.coins), { size: TYPE.t1, role: "display" }) - 6 - BAR.coin, y: mid(r) };
+      if (show) this.coinAt = coinsPlace(this, ctx, r, p.coins);
     });
 
     this.kitPress(ctx, this.byId.get("settings"), (r, st) => {

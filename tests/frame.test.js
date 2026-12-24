@@ -408,6 +408,26 @@ describe("the bar of a page", () => {
     expect(at("workshop", { tabs: HERO_PAGE }, { unlocked: ["thing:moon", "map:warehouse"] })).toEqual(["thing"]);
   });
 
+  it("fades the dot of a tab away once what was new under it has been seen", () => {
+    const dots = vi.spyOn(topBar, "paintDot").mockImplementation(() => {});
+    const { s, texts } = open("levels", {}, { state: { unlocked: ["map:warehouse"] } });
+    const share = vi.spyOn(s, "dotShare");
+    const frame = () => {
+      dots.mockClear();
+      share.mockClear();
+      texts();
+      const at = share.mock.calls.findIndex(([key]) => key === "dot:duel");
+      return { share: share.mock.results[at].value, drawn: dots.mock.calls.length };
+    };
+    expect(frame()).toEqual({ share: 1, drawn: 1 });
+    s.progress = { ...s.progress, seen: [...s.progress.seen, "map:warehouse"] };
+    const fade = [];
+    for (let ms = 0; ms <= MOTION.releaseMs + 32; ms += 16) fade.push(frame());
+    expect(fade[0].share).toBeGreaterThan(0.5); // no cut
+    expect(fade.map((f) => f.share)).toEqual(fade.map((f) => f.share).sort((a, b) => b - a));
+    expect(fade.at(-1)).toEqual({ share: 0, drawn: 0 });
+  });
+
   it("keeps the counts of Home on their pixels, in every state of the road and at every size", () => {
     for (const [width, height] of [[844, 390], [800, 360], [891, 411]]) {
       for (const state of [{ stars: 0 }, { stars: 27, coins: 240 }, { stars: 250, coins: 1940 }]) {

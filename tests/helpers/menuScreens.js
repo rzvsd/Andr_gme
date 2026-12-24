@@ -145,7 +145,7 @@ export function later(ms) {
   clockMs += ms;
   performance.now = testNow;
 }
-// A page that stands long enough to count as seen (ScreenBase.lookAt); `draw` draws one frame.
+// A page that stands long enough to count as seen (src/ui/tileMarks.js); `draw` draws one frame.
 export function stand(draw, ms = MOTION.seenMs) {
   draw();
   later(ms);

@@ -79,7 +79,7 @@ function newCard(fresh) {
 
 // Always something: the next gift of the road, then the next hero of the ladder, then the next level.
 function theRoad(p) {
-  const { next } = roadProgress(p.stars);
+  const { next } = roadProgress(p.stars, p);
   if (next) {
     const left = next.stars - p.stars;
     return answer(`road:${itemKey(next.kind, next.id)}`, "road", [`${left} ${left === 1 ? "STAR" : "STARS"} TO`, itemName(next.kind, next.id)], { kind: next.kind, id: next.id }, "road", { tab: "road" });

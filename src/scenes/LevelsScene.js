@@ -13,7 +13,7 @@ import { drawItem } from "../ui/itemPicture.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
 import { BAR, VisitClock, beforeMatch, planReward } from "../ui/lobbyParts.js";
-import { barParts, starsPlace } from "../ui/topBar.js";
+import { barParts, coinsPlace, starsPlace } from "../ui/topBar.js";
 import * as haptics from "../platform/haptics.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
@@ -119,7 +119,7 @@ export class LevelsScene extends ScreenBase {
     this.last = Math.min(LEVEL_MAX, this.next + AHEAD);
     this.drag = null;
     // After a level was beaten the hero walks on to the next stop.
-    this.walk = before && this.next === before + 1 && chapterOf(before) === chapterOf(this.next) && !this.reduceFlashing ? nowMs() : null;
+    this.walks = Boolean(before && this.next === before + 1 && chapterOf(before) === chapterOf(this.next) && !this.reduceFlashing);
     this.at = null;
     this.pick(Number(payload?.level) || this.next);
     this.at = this.goal;
@@ -246,8 +246,8 @@ export class LevelsScene extends ScreenBase {
     this.kitLabel(ctx, `LEVELS ${start}\u2013${start + CHAPTER - 1}`, box.name.x, box.name.line);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) if (!c(id).disabled) this.drawArrow(ctx, c(id), dir);
     if (!c("now").disabled) this.secondary(ctx, c("now"), `TO LEVEL ${this.next}`);
+    if (show) this.drawReward(ctx, visitMs, show); // behind the ticket: no word is crossed
     this.drawTicket(ctx, level);
-    if (show) this.drawReward(ctx, now, visitMs, show);
     this.endBox(ctx);
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
@@ -256,21 +256,20 @@ export class LevelsScene extends ScreenBase {
     const actors = heroes.map((heroId, i) => ({
       slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.3,
     }));
-    const me = this.walkSpot(now);
+    const me = this.walkSpot(visitMs);
     if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });
     this.renderHeroes(game, RIG, actors);
   }
 
   // What was won flies from the hero on its stop to the counts of the bar.
-  drawReward(ctx, now, ms, show) {
+  drawReward(ctx, ms, show) {
     const { stars, coins } = this.bar.frame;
     const p = this.progress;
-    const place = starsPlace(this, ctx, stars.rect, { stars: p.stars, show });
-    const me = this.walkSpot(now);
-    const r = coins.rect;
+    const place = starsPlace(this, ctx, stars.rect, { progress: p, show });
+    const me = this.walkSpot(ms);
     this.reward.draw(ctx, ms, {
       parts: barParts(this.px), px: this.px, from: { x: me.x, y: me.y - RIG / 2 }, starAt: { x: place.x + BAR.star, y: place.y },
-      coinAt: { x: r.x + r.width - 4 - this.measureLabel(ctx, String(p.coins), { size: TYPE.t1, role: "display" }) - 6 - BAR.coin, y: r.y + r.height / 2 },
+      coinAt: coinsPlace(this, ctx, coins.rect, p.coins),
       cue: (name) => {
         this.sound(name);
         if (name === "power_ready") haptics.win();
@@ -288,10 +287,11 @@ export class LevelsScene extends ScreenBase {
     });
   }
 
-  // Where the hero stands, or walks: a hop from the stop before to the next level. Design px.
-  walkSpot(now) {
+  // Where the hero stands, or walks: a hop from the stop before to the next level. Design px. ms: of this visit, the
+  // clock of the reward show, so what flies from the hero starts where it is, also after a stop of the picture.
+  walkSpot(ms) {
     const to = nodeAt(this.next, this.at);
-    const t = this.walk === null ? 1 : clamp((now - this.walk - MOTION.baseMs) / MOTION.walkMs, 0, 1);
+    const t = this.walks ? clamp((ms - MOTION.baseMs) / MOTION.walkMs, 0, 1) : 1;
     if (t >= 1) return { x: to.x, y: to.y - 9 };
     const from = nodeAt(this.next - 1, this.at);
     const k = EASE.inOutCubic(t);
@@ -318,7 +318,7 @@ export class LevelsScene extends ScreenBase {
 
   // While the map rests, the islands on both sides are painted, so a swipe does not wait.
   paintAhead(now) {
-    if (!this.settled || now - this.enteredMs < 700) return;
+    if (!this.settled || this.reward || now - this.enteredMs < 700) return; // nothing is painted while the reward flies
     const ch = [this.goal + 1, this.goal - 1].find((k) => k >= 0 && k <= chapterOf(this.last) && !this.hasIsland(k));
     if (ch === undefined) return;
     this.islandOf(ch);

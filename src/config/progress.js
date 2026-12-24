@@ -357,11 +357,13 @@ export function roadStep(item) {
   return ROAD.find((s) => itemKey(s.kind, s.id) === key) ?? null;
 }
 
-// The next road step after `stars`, and how far the bar is from the previous step.
-export function roadProgress(stars) {
-  const next = ROAD.find((s) => s.stars > stars) ?? null;
-  const index = next ? ROAD.indexOf(next) : ROAD.length;
-  const from = index > 0 ? ROAD[index - 1].stars : 0;
+// The next road step after `stars`, and how far the bar is from the step before. save: with it a gift that stands
+// further on and is the player's already (an older save may hold one) is no next step: the road leads past it. `stars`
+// may be fewer than the save has, while a page counts them up.
+export function roadProgress(stars, save = null) {
+  const early = (s) => Boolean(save) && s.stars > save.stars && isUnlocked(save, s.kind, s.id);
+  const next = ROAD.find((s) => s.stars > stars && !early(s)) ?? null;
+  const from = ROAD.reduce((at, s) => (s.stars <= stars ? s.stars : at), 0);
   const to = next ? next.stars : from;
   return { next, from, to, fraction: next ? (stars - from) / (to - from) : 1, done: !next };
 }

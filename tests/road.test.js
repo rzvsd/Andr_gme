@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadOf, roadStops, twistWords } from "../src/scenes/RoadScene.js";
+import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops, twistWords } from "../src/scenes/RoadScene.js";
 import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
 import { BOT_RANKS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, roadProgress } from "../src/config/progress.js";
+import { EventBus } from "../src/core/EventBus.js";
 import { menusEnd, placeCache } from "../src/ui/placeCache.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { itemName } from "../src/ui/itemNames.js";
@@ -82,13 +83,13 @@ describe("the gifts of the road", () => {
     const all = roadStops(p);
     expect(all.find((s) => s.key === "palette:coral").look).toBe("won");
     expect(all.filter((s) => s.look === "next").map((s) => [s.key, s.left])).toEqual([["thing:rocket", 44]]);
-    expect(roadOf(p).fraction).toBeCloseTo(5 / 49);
+    expect(roadProgress(p.stars, p).fraction).toBeCloseTo(5 / 49);
     const o = open(save);
     expect(o.texts()).toEqual(expect.arrayContaining(["44 STARS TO GO", itemName("thing", "rocket")]));
     const every = { ...p, unlocked: gifts(999) }; // it holds them all: the road is done
-    expect(roadOf(every).done).toBe(true);
+    expect(roadProgress(every.stars, every).done).toBe(true);
     expect(["ahead", "level"]).toContain(afterRoad(every, dayKey()).kind);
-    for (const save2 of Object.values(SAVES)) expect(roadOf({ ...createProgress(), ...save2 })).toEqual(roadProgress(save2.stars ?? 0));
+    for (const save2 of Object.values(SAVES)) expect(roadProgress(save2.stars ?? 0, { ...createProgress(), ...save2 })).toEqual(roadProgress(save2.stars ?? 0));
   });
 
   it("the hero stands between the last gift that was reached and the next one, further on with every star", () => {
@@ -220,6 +221,16 @@ describe("the bar, the tabs and the keys", () => {
     expect(o.pages.map((p) => p.dir)).toEqual([1, -1]);
     o.tap("back");
     expect(o.travels.map((t) => [t.name, t.kind])).toEqual([["menu", "close"]]);
+  });
+
+  it.each([["copied", "COPIED"], ["failed", "NOT SENT"], ["closed", "SHARE"], ["shared", "SHARE"]])("SHARE of the daily that was %s says %s, then SHARE again", (result, word) => {
+    const today = dayKey();
+    const { s, texts } = open({ ...SAVES.mid, daily: daily(today) }, { tab: "today" });
+    expect(texts()).toContain("SHARE");
+    s.markShared("share", result);
+    expect(texts().filter((w) => ["SHARE", "COPIED", "NOT SENT"].includes(w))).toEqual([word]);
+    later(MOTION.holdMs + 1);
+    expect(texts().filter((w) => ["SHARE", "COPIED", "NOT SENT"].includes(w))).toEqual(["SHARE"]);
   });
 
   it("PLAY starts the next level, as on Home, in an iris round the hero", () => {
@@ -557,6 +568,39 @@ describe("what the road keeps", () => {
       expect(Math.abs(strips.at(-1).end - litTo - 12)).toBeLessThanOrEqual(1);
     }
     placeCache.clear();
+  });
+});
+
+describe("the way back to the road", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // The road with an event bus that works, scrolled to the gift at 145 stars, whose ticket led to its place.
+  function led() {
+    const o = open(SAVES.mid);
+    const bus = new EventBus();
+    o.game.eventBus = bus;
+    ticketOf(o, "thing:moon");
+    o.s.at = 1200;
+    tapTicket(o, "ticket:go");
+    expect(o.went[0][0]).toBe("workshop");
+    const move = (from, to) => { bus.emit("scene:switch", { from, to }); if (to === "road") o.s.onEnter(o.game, { from }); };
+    return { ...o, move };
+  }
+
+  it("finds the road where it was when the player comes straight back", () => {
+    const { s, move } = led();
+    move("road", "workshop");
+    move("workshop", "road");
+    expect(s.at).toBe(1200);
+  });
+
+  it("opens at the hero again when the player went on somewhere else first", () => {
+    const { s, move } = led();
+    move("road", "workshop");
+    move("workshop", "menu");
+    move("menu", "workshop");
+    move("workshop", "road");
+    expect(s.at).toBeCloseTo(cameraFor(standX(27)), 0);
   });
 });
 
