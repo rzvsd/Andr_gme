@@ -6,13 +6,15 @@ import { ScreenBase, glass, panel, rect, registerRehearsal } from "../ui/uiKit.j
 import { paintSea } from "../ui/islandWorld.js";
 import { mapPicture } from "../ui/menuWorld.js";
 import { itemName } from "../ui/itemNames.js";
-import { rankLine } from "../ui/robotRanks.js";
+import { rankCell, rankLine } from "../ui/robotRanks.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { EGG_TOTAL, secretCount } from "../tower/eggs.js";
-import { CARD_COLORS, COLORS, GRID, RADII, TYPE, span, colX } from "../theme/tokens.js";
+import { CARD_COLORS, COLORS, GRID, MOTION, RADII, TYPE, span, colX } from "../theme/tokens.js";
 
 // The free duel: three maps as three large pictures, each with the secrets found on it. A tap picks one, PLAY starts a
-// match on it against a robot of the player's own rank: the panel shows the six ranks, the one now and the best one. The second tab of MAP, beside the islands, over the same sea: only the page under the bar changes.
+// match on it against a robot of the player's own rank: the panel shows the six ranks, the one now and the best one. A
+// robot cannot be picked: a tap on one says for a moment how it comes. The second tab of MAP, beside the islands, over
+// the same sea: only the page under the bar changes.
 registerRehearsal("duel", 4.6); // its three pictures are painted while the lobby rests
 
 const LINES = Object.freeze({
@@ -24,15 +26,20 @@ const LINES = Object.freeze({
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const DOT_IN = 14; // the mint dot of a new map, from the top right corner of its picture
 const PANEL_H = 110; // the panel of the robot and the PLAY key beside it
-const RIVAL = Object.freeze({ inset: 16, headY: 21, headsY: 56, head: 13 });
+const RIVAL = Object.freeze({ inset: 16, headY: 21, headsY: 55, head: 13, tapY: 36, tapWide: 76 }); // tapY, tapWide: the touch rects of the robots
 
 export function buildDuelLayout() {
   const gap = 14;
   const lineY = GRID.bottom - PANEL_H;
+  const rival = rect(GRID.left, lineY, colX(8) - GRID.gutter - GRID.left, PANEL_H);
   const width = (GRID.right - GRID.left - gap * (MAP_IDS.length - 1)) / MAP_IDS.length;
   return {
     maps: MAP_IDS.map((id, i) => ({ id, rect: rect(GRID.left + i * (width + gap), 88, width, lineY - 12 - 88) })),
-    rival: rect(GRID.left, lineY, colX(8) - GRID.gutter - GRID.left, PANEL_H),
+    rival,
+    robots: BOT_RANKS.map((_, i) => {
+      const { x, width: wide } = rankCell(rival, i);
+      return rect(x + (wide - RIVAL.tapWide) / 2, lineY + RIVAL.tapY, RIVAL.tapWide, PANEL_H - RIVAL.tapY);
+    }),
     play: rect(colX(8), lineY, span(4), PANEL_H),
   };
 }
@@ -63,10 +70,12 @@ export class DuelScene extends ScreenBase {
   setUp() {
     this.progress = loadProgress();
     this.notSaved = false;
+    this.told = null; // the robot that was tapped: { rank, atMs }
     this.marks.open(this.progress);
     this.controls = [
       ...this.frameControls(),
       ...this.box.maps.map((m) => ({ id: `map:${m.id}`, touch: m.rect, mapId: m.id, locked: !isUnlocked(this.progress, "map", m.id), onPress: () => this.pickMap(m.id) })),
+      ...this.box.robots.map((touch, i) => ({ id: `robot:${i}`, touch, rank: i, locked: i > this.progress.bestRank, noKey: true, onPress() {} })),
       { id: "play", kind: "primary", touch: this.box.play, onPress: (g) => this.play(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
@@ -90,15 +99,29 @@ export class DuelScene extends ScreenBase {
     this.notSaved = this.progress.equipped.map !== id;
   }
 
+  // A robot tells how it comes, also a locked one, which shakes.
+  activate(c, game) {
+    super.activate(c, game);
+    if (c.rank !== undefined) this.told = { rank: c.rank, atMs: nowMs() };
+  }
+
+  toldWords(now) {
+    if (!this.told || nowMs() - this.told.atMs > MOTION.holdMs) return "";
+    const { rank } = this.told;
+    if (rank === now) return `YOU PLAY ${BOT_RANKS[rank]} NOW`;
+    return rank < now ? `${BOT_RANKS[rank]} IS TOO EASY NOW` : `BEAT ${BOT_RANKS[rank - 1]} TO MEET ${BOT_RANKS[rank]}`;
+  }
+
   // The robot of the next match, and the words beside it. After REPLAY TUTORIAL it is the first one, and a win moves no
   // rank (recordMatch).
   rival() {
     const { botRank, tutorialDone, matches } = this.progress;
     const again = !tutorialDone && matches > 0;
+    const told = again ? "" : this.toldWords(botRank);
     const words = this.notSaved ? "NOT SAVED ON THIS PHONE"
       : again ? "THE TUTORIAL AGAIN"
-        : botRank === BOT_RANKS.length - 1 ? "NO ROBOT IS STRONGER" : "WIN AND IT GETS STRONGER";
-    return { rank: tutorialDone ? botRank : 0, words };
+        : told || (botRank === BOT_RANKS.length - 1 ? "NO ROBOT IS STRONGER" : "WIN AND IT GETS STRONGER");
+    return { rank: tutorialDone ? botRank : 0, words, told: Boolean(told) };
   }
 
   play(game) {
@@ -123,9 +146,9 @@ export class DuelScene extends ScreenBase {
     const r = box.rival;
     const rival = this.rival();
     panel(ctx, r, { fill: COLORS.scrim, stroke: COLORS.lineStrong, radius: RADII.control }); // darker than glass: small words on a bright sea
-    this.kitLine(ctx, [{ text: "VS", size: TYPE.t1, role: "display", color: COLORS.muted }, { text: BOT_RANKS[rival.rank], size: TYPE.d2, role: "display" }], r.x + RIVAL.inset, r.y + RIVAL.headY, { owner: r });
-    this.kitLabel(ctx, rival.words, r.x + r.width - RIVAL.inset, r.y + RIVAL.headY, { color: CARD_COLORS.frame, align: "right", owner: r });
-    rankLine(this, ctx, r, { cache: this.cache, px, now: p.botRank, best: p.bestRank, y: r.y + RIVAL.headsY, size: RIVAL.head, names: true });
+    this.kitLine(ctx, [{ text: "VS", size: TYPE.t1, role: "display", color: COLORS.mutedOn }, { text: BOT_RANKS[rival.rank], size: TYPE.d2, role: "display" }], r.x + RIVAL.inset, r.y + RIVAL.headY, { owner: r });
+    this.kitLabel(ctx, rival.words, r.x + r.width - RIVAL.inset, r.y + RIVAL.headY, { color: rival.told ? COLORS.text : CARD_COLORS.frame, align: "right", owner: r });
+    rankLine(this, ctx, r, { cache: this.cache, px, now: p.botRank, best: p.bestRank, y: r.y + RIVAL.headsY, size: RIVAL.head, names: true, press: (i, paint) => this.kitPress(ctx, c(`robot:${i}`), paint) });
     this.primary(ctx, c("play"), "PLAY", { hero: true, sub: `${itemName("map", p.equipped.map)} · FIRST TO 3` });
     this.endBox(ctx);
     this.renderHeroes(game, 100, []);
@@ -159,11 +182,11 @@ export class DuelScene extends ScreenBase {
       }
       this.highlight(ctx, r, st.pressed);
       const o = { kind: "chip", owner: r };
-      this.kitLabel(ctx, itemName("map", id), r.x + 14, r.y + r.height - 32, { ...o, size: TYPE.t1, role: "display", color: ctl.locked ? COLORS.muted : COLORS.text });
+      this.kitLabel(ctx, itemName("map", id), r.x + 14, r.y + r.height - 32, { ...o, size: TYPE.t1, role: "display", color: ctl.locked ? COLORS.mutedOn : COLORS.text });
       const found = secretCount(this.progress.eggs, id);
-      this.kitLabel(ctx, `SECRETS ${found} / ${EGG_TOTAL}`, r.x + r.width - 14, r.y + r.height - 32, { ...o, color: found ? CARD_COLORS.edge : COLORS.muted, align: "right" });
+      this.kitLabel(ctx, `SECRETS ${found} / ${EGG_TOTAL}`, r.x + r.width - 14, r.y + r.height - 32, { ...o, color: found ? CARD_COLORS.edge : COLORS.mutedOn, align: "right" });
       if (ctl.locked) this.kitLine(ctx, [{ glyph: "lock" }, { text: `REACH ${roadStep({ kind: "map", id })?.stars ?? "?"}` }, { glyph: "star", r: 5 }], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.text });
-      else this.kitLabel(ctx, LINES[id], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.muted });
+      else this.kitLabel(ctx, LINES[id], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.mutedOn });
       this.marks.draw(ctx, this.px, itemKey("map", id), r.x + r.width - DOT_IN, r.y + DOT_IN, this.now, this.reduceFlashing);
     });
   }

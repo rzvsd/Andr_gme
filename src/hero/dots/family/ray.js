@@ -37,7 +37,7 @@ export default {
     B.shades.toMove = [0, 0.3 * off, 0.04 * off];
   },
   quirk: "shades", ko: "roll",
-  bio: ["LIKES: being looked at", "HIDES FROM: umbrellas", "HABIT: wears shades at night"],
+  bio: ["LIKES: photos of Ray", "HIDES FROM: umbrellas", "ALWAYS: in sunglasses"],
   sounds: { shot: "puff", hit: "gutter", land: "tap", ko: "hiss" },
   tellMark: "ember",
   earn: { kind: "level", value: 20 },

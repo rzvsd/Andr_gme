@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanternBookScene, buildBookLayout } from "../src/scenes/LanternBookScene.js";
 import { marks, newLeaves } from "../src/config/marks.js";
-import { tabsOf } from "../src/core/nav.js";
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { firstWorld } from "../src/hero/dots/world.js";
 import { ROSTER } from "../src/hero/roster.js";
@@ -10,10 +9,12 @@ import { CARDS, cardDef, cardsEarned } from "../src/hero/lantern/cards.js";
 import { heroLayer, heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { FRAME, buildFrame } from "../src/ui/frame.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardRect, cardRig, cardStills, drawCard, isCardLit, stillKey } from "../src/ui/lanternCard.js";
-import { menusEnd } from "../src/ui/placeCache.js";
+import { menusEnd, placeCache } from "../src/ui/placeCache.js";
 import { FULL, checkTargets, stand, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
+const PITCH = GRID_CARD_W + 13; // from card to card on a shelf
+const ROOM = { width: 1, height: 1 }; // the painted room behind the shelves (ui/bookWorld.js)
 
 // A Star Book without a browser. `frame` draws one frame: its texts with their px and box, and the pictures it drew.
 // `drag` moves one finger through the real pointer path, in design px; `run` steps the clock in ticks of 1/60 s.
@@ -31,6 +32,7 @@ function openBook({ state = {}, payload, width = 891, height = 411, refuse = fal
   const game = { viewWidth: width, viewHeight: height, dpr: 2, switchScene: (name, p) => (went.push([name, p]), true) };
   const s = roster ? new LanternBookScene(roster) : new LanternBookScene();
   s.onEnter(game, { payload });
+  placeCache.take(s.placeKey("book", game.dpr), () => ROOM);
   const actors = [];
   s.renderHeroes = (_g, rig, list) => { actors.splice(0, actors.length, ...list.map((a) => ({ ...a, rig }))); };
   const gradient = { addColorStop() {} };
@@ -49,7 +51,7 @@ function openBook({ state = {}, payload, width = 891, height = 411, refuse = fal
           px: parseFloat(own.font.split(" ")[1]) * k, align: own.textAlign, width: own.measureText(text).width * k,
         });
       },
-      drawImage: (image, x, y, w, h) => images.push({ image, x, y, w, h }),
+      drawImage: (image, x, y, w, h) => { if (image !== ROOM) images.push({ image, x, y, w, h }); },
     }, game.dpr);
     s.render(new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) }), 1, game);
     return { texts, words: texts.map((t) => t.text), images };
@@ -97,14 +99,14 @@ describe("star book", () => {
       if (tab !== s.tab) tap(`tab:${tab}`);
       expect(bar().map(([id]) => id)).toEqual(["back", ...["creatures", "moments", "records"].filter((id) => id !== tab).map((id) => `tab:${id}`), "stars", "coins"]);
       const counts = s.shelves.map((sh) => sh.cards.length);
-      for (const scrollY of [0, 37, 130, 1000]) {
+      for (const scrollY of [0, 37, 152, 1000]) {
         for (const sx of [0, 55, 300]) {
-          const b = buildBookLayout(counts, Math.min(scrollY, Math.max(0, counts.length * 130 - 326)), counts.map(() => sx));
+          const b = buildBookLayout(counts, Math.min(scrollY, Math.max(0, counts.length * 152 - 314.4)), counts.map(() => sx));
           checkTargets([...bar(), ...cardTargets(b)]);
           for (const [id, r] of cardTargets(b)) expect(r.y, id).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
         }
       }
-      expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(7, s.shelves[0].cards.length)); // a whole first row at the start
+      expect(cardTargets(s.box).length).toBeGreaterThanOrEqual(Math.min(6, s.shelves[0].cards.length)); // a whole first row at the start
     }
     tap("tab:creatures");
     tap("card:creature.clunk");
@@ -149,26 +151,26 @@ describe("star book", () => {
     const { s, frame, tap } = openBook({ state: MID });
     const kins = [...new Set(ROSTER.map((c) => c.kin))];
     expect(s.shelfLists.creatures.map((sh) => sh.name)).toEqual(kins.map((k) => k.toUpperCase()));
-    expect(s.shelfLists.moments.map((sh) => sh.name)).toEqual(["MOMENTS", "ROAD", "DAILY", "SECRETS"]);
+    expect(s.shelfLists.moments.map((sh) => sh.name)).toEqual(["MATCHES", "ROAD", "DAILY", "SECRETS"]);
     const all = [...s.shelfLists.creatures, ...s.shelfLists.moments].flatMap((sh) => sh.cards.map((c) => c.id));
     expect(all.sort()).toEqual(CARDS.filter((c) => c.ready).map((c) => c.id).sort());
     const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
     expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["clunk", "dot", "hoop", "zip"]);
     const words = frame().words;
-    expect(words).toEqual(expect.arrayContaining(["ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "TROPHIES", "RECORDS", "HOME", "45"]));
+    expect(words).toEqual(expect.arrayContaining(["ROCKY", "SHINY", "3 / 4", "1 / 4", "0 / 4", "HEROES", "TROPHIES", "RECORDS", "HOME", "45"]));
     tap("tab:moments");
-    expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", `2 / ${10 + 2}`]));
+    expect(frame().words).toEqual(expect.arrayContaining(["MATCHES", "ROAD", "WON 3-0", "SCOUT", "DAILY", `2 / ${10 + 2}`]));
     expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);
     const later = new LanternBookScene(ROSTER.map((c) => (c.id === "ray" ? { ...c, ready: false } : c)));
     const ids = Object.values(later.shelfLists).flatMap((list) => list.flatMap((sh) => sh.cards.map((c) => c.id)));
     expect(ids.filter((id) => id.endsWith("ray"))).toEqual([]);
   });
 
-  it("names each family on its shelf and the kind of a hero on its card", () => {
+  it("names each family on its shelf, and the kind of a hero on its open card only", () => {
     const { frame, tap, run } = openBook({ state: MID });
     const { words } = frame();
-    for (const name of ["ROCKY", "SHINY", "METEOR", "COMET"]) expect(words.filter((w) => w === name), name).toHaveLength(1);
-    expect(words).toContain("MET"); // Gulp was met: its face still says so
+    for (const name of ["ROCKY", "SHINY"]) expect(words.filter((w) => w === name), name).toHaveLength(1);
+    for (const name of ["METEOR", "COMET"]) expect(words).not.toContain(name);
     tap("card:creature.clunk");
     run(400);
     expect(frame().words).toEqual(expect.arrayContaining(["CLUNK", "METEOR"]));
@@ -181,14 +183,14 @@ describe("star book", () => {
     drag({ x: 600, y }, { x: 420, y }, 18);
     expect([s.scrollX[0], s.opened]).toEqual([170, null]); // it starts under the finger
     run(1000);
-    expect(s.scrollX[0]).toBe(200);
-    expect(s.box.shelves[0].cards.filter((c) => c.hit && c.hit.width === GRID_CARD_W).map((c) => c.index)).toEqual([2, 3, 4, 5, 6, 7, 8]);
+    expect(s.scrollX[0]).toBe(PITCH);
+    expect(s.box.shelves[0].cards.filter((c) => c.hit && c.hit.width === GRID_CARD_W).map((c) => c.index)).toEqual([1, 2, 3, 4, 5, 6]);
     drag({ x: 700, y }, { x: 100, y: y + 6 }, 10);
     run(1000);
     drag({ x: 700, y }, { x: 100, y }, 10);
     run(1000);
     const last = s.shelves[0].cards.length - 1;
-    expect(s.box.shelves[0].cards.at(-1)).toMatchObject({ index: last, rect: { x: 160 + 6 * 100 } }); // the last card at the right end
+    expect(s.box.shelves[0].cards.at(-1)).toMatchObject({ index: last, rect: { x: 160 + 5 * PITCH } }); // the last card at the right end
     drag({ x: 500, y: 320 }, { x: 510, y: 100 });
     expect(s.scrollY).toBeGreaterThan(0);
     drag({ x: 500, y: 300 }, { x: 500, y: 0 });
@@ -208,12 +210,12 @@ describe("star book", () => {
     const left = s.scrollX[0];
     expect([left > 90, left < 120]).toEqual([true, true]);
     let last = left;
-    for (let i = 0; i < 90; i += 1) {
+    for (let i = 0; i < 100; i += 1) {
       run(1000 / 60);
       expect(s.scrollX[0]).toBeGreaterThanOrEqual(last); // on, and on
       last = s.scrollX[0];
     }
-    expect([last > 300, last % 100, s.glides.size]).toEqual([true, 0, 0]); // it rests on a whole card
+    expect([last > 300, last % PITCH, s.glides.size]).toEqual([true, 0, 0]); // it rests on a whole card
     // a short quick one still goes one card on
     drag({ x: 500, y }, { x: 530, y }, 6, { ms: 60, hold: 0 });
     run(1500);
@@ -248,9 +250,12 @@ describe("star book", () => {
     press(150); // no arrow there yet
     expect([s.scrollX[0], clicks]).toEqual([0, []]);
     press(870);
-    expect([s.scrollX[0], clicks]).toEqual([s.maxOf(0), ["shelf-arrow"]]); // six cards, or up to the end
+    expect([s.scrollX[0], clicks]).toEqual([5 * PITCH, ["shelf-arrow"]]); // five cards on: the last one that showed is the first
     press(870);
-    expect([s.scrollX[0], clicks.length]).toEqual([s.maxOf(0), 1]); // no arrow at the end
+    expect([s.scrollX[0], clicks.length]).toEqual([s.maxOf(0), 2]);
+    press(870);
+    expect([s.scrollX[0], clicks.length]).toEqual([s.maxOf(0), 2]); // no arrow at the end
+    press(150);
     press(150);
     expect([s.scrollX[0], s.opened]).toEqual([0, null]);
     const at = (id, x) => ({ id, x: s.transform.offsetX + x * s.transform.scale, y: s.transform.offsetY + y * s.transform.scale });
@@ -276,7 +281,7 @@ describe("star book", () => {
     expect(s.scrollX[0]).toBeLessThan(600);
     drag({ x: 870, y }, { x: 870, y }, 0);
     run(1500);
-    expect(s.scrollX[0]).toBe(Math.min(1200, s.maxOf(0)));
+    expect(s.scrollX[0]).toBe(Math.min(10 * PITCH, s.maxOf(0)));
     expect(s.scrollX[0]).toBeGreaterThan(600);
   });
 
@@ -382,7 +387,7 @@ describe("star book", () => {
     expect(s.scrollX[0]).toBe(80);
     s.handlePointerCancel(at(s, 1, 500, y));
     run(1500);
-    expect(s.scrollX[0]).toBe(100);
+    expect(s.scrollX[0]).toBe(PITCH);
   });
 
   it("asks for the guard against a double tap when a tap opens or closes a card", () => {
@@ -404,7 +409,7 @@ describe("star book", () => {
     key("ArrowRight");
     expect(s.focusId).toBe(id(0, 0)); // the first one starts at the first card
     for (let i = 0; i < 8; i += 1) key("ArrowRight");
-    expect([s.focusId, s.scrollX[0]]).toEqual([id(0, 8), 200]);
+    expect([s.focusId, s.scrollX[0]]).toEqual([id(0, 8), 3 * PITCH]);
     expect(s.focusable().some((c) => c.id === s.focusId)).toBe(true);
     key("ArrowDown");
     key("ArrowDown");
@@ -427,7 +432,7 @@ describe("star book", () => {
     tap("tab:moments");
     const shelf = s.shelves.findIndex((sh) => sh.cards.some((c) => c.id === "secret.spire.all"));
     expect([shelf, s.scrollY, s.newsEdges()]).toEqual([3, s.maxOf("page"), []]);
-    drag({ x: 500, y: 120 }, { x: 500, y: 380 }, 20);
+    drag({ x: 500, y: 95 }, { x: 500, y: 410 }, 20);
     run(1500);
     frame();
     expect([s.scrollY, s.newsEdges()]).toEqual([0, [expect.objectContaining({ shelf: 3, dir: 1 })]]);
@@ -451,7 +456,7 @@ describe("star book", () => {
     const before = [...up.s.scrollX];
     up.drag({ x: 150, y: edge.y }, { x: 150, y: edge.y }, 0);
     up.run(1500);
-    expect([up.s.scrollX, up.s.scrollY]).toEqual([before, over * 130]);
+    expect([up.s.scrollX, up.s.scrollY]).toEqual([before, over * 152]);
   });
 
   it("gives the hero it stored back to the hall, and keeps USE when the phone stored nothing", () => {
@@ -488,7 +493,7 @@ describe("star book", () => {
     run(150);
     expect(s.opened.turn).toBe(1);
     const { words, images } = frame();
-    expect(words).toEqual(expect.arrayContaining(["LIKES: new neighbours", "ON"])); // Dot is in use
+    expect(words).toEqual(expect.arrayContaining(["LIKES: new friends", "ON"])); // Dot is in use
     const rig = cardRig(new Proxy({ measureText: (t) => ({ width: t.length * 7 }) }, { get: (o, k) => o[k] ?? (() => {}) }), cardDef("creature.dot"), loadProgress(), s.box.detail);
     expect(actors).toEqual([expect.objectContaining({ heroId: rig.heroId, x: rig.x, win: true })]);
     expect(images.every((im) => im.w < 100)).toBe(true); // the open card shows the live creature, not a still
@@ -503,7 +508,7 @@ describe("star book", () => {
     const fresh = openBook({ state: { stars: 12 } });
     fresh.tap("card:creature.hoop"); // not lit: no hero, no USE
     fresh.run(400);
-    expect(fresh.frame().words).toEqual(expect.arrayContaining(["LIGHT IT UP: BEAT LEVEL 6", "0 / 6"]));
+    expect(fresh.frame().words).toEqual(expect.arrayContaining(["TO GET IT: BEAT LEVEL 6", "0 / 6"]));
     expect([fresh.actors, fresh.s.controls.some((c) => c.id === "use")]).toEqual([[], false]);
   });
 
@@ -597,7 +602,7 @@ describe("star book", () => {
           images = frame().images;
           expect(made.mock.calls.length - before).toBeLessThanOrEqual(1);
         }
-        const shown = s.box.shelves.reduce((n, sh) => n + sh.cards.length, 0);
+        const shown = s.box.shelves.flatMap((sh, i) => sh.cards.filter((c) => !s.shelves[i].cards[c.index].robot)).length; // a robot is painted: it needs no picture
         expect([images.length, s.quads]).toEqual([shown, shown]);
         tap(s.controls.find((c) => c.id.startsWith("card:")).id);
         run(400);
@@ -640,18 +645,19 @@ describe("star book", () => {
     expect(stillKey(ctx, cardDef("moment.glowup.dot"), state, cardRect(0, 0, 88), { px: 2 })).not.toBe(stillKey(ctx, cardDef("creature.dot"), state, cardRect(0, 0, 88), { px: 2 }));
   });
 
-  it("keeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card", () => {
+  it.each([[891, 411], [844, 390], [800, 360]])("keeps every text at 12 real px or more at %i x %i, on a fresh, a mid and a full save, on both sides of an open card", (width, height) => {
     for (const state of [{}, MID, FULL]) {
-      const { s, frame, tap, run, outside } = openBook({ state });
+      const { s, frame, tap, run, outside } = openBook({ state, width, height });
+      const small = () => frame().texts.filter((t) => t.px * s.transform.scale < TYPE.floorReal - 0.01).map((t) => [t.text, t.px * s.transform.scale]);
       for (const tab of ["creatures", "moments"]) {
         if (tab !== s.tab) tap(`tab:${tab}`); // the lit tab is no control
         const ids = s.controls.filter((c) => c.id.startsWith("card:")).map((c) => c.id);
-        for (const t of frame().texts) expect(t.px, t.text).toBeGreaterThanOrEqual(TYPE.min);
+        expect(small()).toEqual([]);
         for (const id of ids.slice(0, 3)) {
           tap(id);
           run(MOTION.sheetInMs + MOTION.revealMs + 34); // in its place and turned: on its way and in the turn it is smaller
           for (const side of ["detail", "front"]) {
-            for (const t of frame().texts) expect(t.px, `${id}, ${side}: ${t.text}`).toBeGreaterThanOrEqual(TYPE.min);
+            expect(small(), `${id}, ${side}`).toEqual([]);
             tap("open");
             run(1000); // turned, and the spring of the press is out
           }
@@ -660,6 +666,33 @@ describe("star book", () => {
       }
       vi.unstubAllGlobals();
     }
+  });
+
+  it("fills the page: two whole shelves that end near the foot, the next one looks out under them, and the names stay left of the cards", () => {
+    for (const [width, height] of [[891, 411], [844, 390], [800, 360]]) {
+      const { s, frame, tap } = openBook({ state: FULL, width, height });
+      tap("tab:moments");
+      const foot = (i) => s.box.shelves[i].y + s.box.shelves[i].cards[0].rect.height;
+      expect([foot(1) > 370, foot(1) <= 389, s.box.shelves[2].y < 398]).toEqual([true, true, true]);
+      const names = frame().texts.filter((t) => ["MATCHES", "ROAD"].includes(t.text));
+      expect(names).toHaveLength(2);
+      for (const t of names) expect(t.x + t.width, t.text).toBeLessThanOrEqual(s.box.view.x);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("counts the heroes as the hero hall does, and the same heroes at night on their own", () => {
+    const { frame } = openBook({ state: FULL });
+    const counts = frame().words.filter((w) => /^\d \/ \d$/.test(w));
+    expect(counts.slice(0, 4)).toEqual(["4 / 4", "2 / 4", "4 / 4", "0 / 4"]); // 8 heroes; Dot and Clunk have 10 wins
+  });
+
+  it("puts a hero in use without undoing a match that was played in another tab", () => {
+    const { tap } = openBook({ state: MID });
+    tap("card:creature.clunk");
+    saveProgress({ ...loadProgress(), stars: 48, wins: 5 }); // the other tab
+    tap("use");
+    expect(loadProgress()).toMatchObject({ stars: 48, wins: 5, equipped: { hero: "clunk" } });
   });
 });
 

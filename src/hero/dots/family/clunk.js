@@ -24,7 +24,7 @@ export default {
   eyes: { at: [0.19, 0.97, 0.5], size: [0.15, 0.15, 0.09], odd: [1.12, 0.82], turn: [-6, 10, 0], lidPal: 2, lids: 0.34, slant: 0.4 },
   mouth: { on: ["body"], at: [0.04, 0.68], width: 0.2, smile: -0.03, open: 0.14, rest: 0.6, teeth: 2, minZ: 0.2 },
   quirk: "stomp", ko: "roll",
-  bio: ["LIKES: soft landings", "HIDES FROM: windows", "HABIT: says sorry to floors"],
+  bio: ["LIKES: soft landings", "HIDES FROM: windows", "ALWAYS: says sorry"],
   sounds: { shot: "clank", hit: "donk", land: "thud", ko: "creak" },
   tellMark: "soot",
   earn: { kind: "free" },

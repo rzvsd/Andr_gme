@@ -1,11 +1,12 @@
 // RECORDS, the third tab of the Star Book (harness/design/lobby.md 8): what a player has done, as a shelf of trophies.
-// recordsOf() reads the numbers from the save and nothing else; drawRecords() paints them. A trophy that is not won yet
-// stands as a dark shape, as an unlit card does. The page has no control.
+// recordsOf() reads the numbers from the save and nothing else; drawRecords() paints them. A trophy that is not won yet is
+// a pale shape on the wall, and a hero that is not opened yet a shape in its own colour, as on its card. The page has no control.
 import { BOT_RANKS, dayKey, isUnlocked } from "../config/progress.js";
 import { ROSTER } from "../hero/roster.js";
 import { getHeroDef, lookOf } from "../scenes/versus/versusHeroLayer.js";
 import { EGGS, secretCount } from "../tower/eggs.js";
-import { COLORS, EASE, GRID, LOBBY, MOTION, TROPHY, TYPE } from "../theme/tokens.js";
+import { COLORS, EASE, GRID, LOBBY, MOTION, ROAD_LOOK, TINTS, TROPHY, TYPE } from "../theme/tokens.js";
+import { POD_COLORS } from "./hallWorld.js";
 import { drawItem } from "./itemPicture.js";
 import { drawShade, fadeInStill } from "./lanternCard.js";
 import { put, sprite } from "./lobbyParts.js";
@@ -186,13 +187,13 @@ const PAINT = {
     poly(c, [[14.6, 11.4], [21, 11.4], [17, 17.4]], TROPHY.gemLight);
   },
 };
-function trophy(cache, px, id, size, lit) {
+export function trophy(cache, px, id, size, lit) {
   return sprite(cache, `trophy:${id}:${size}:${lit}`, px, size, size, 2, (c) => {
     c.save();
     c.scale(size / 44, size / 44);
     PAINT[id](c);
     c.restore();
-    if (!lit) darken(c, size, size);
+    if (!lit) darken(c, size, size, ROAD_LOOK.dark.edge);
   });
 }
 
@@ -217,7 +218,10 @@ export function drawRecords(kit, ctx, box, records, { progress, cache, px, now, 
     paint();
     ctx.restore();
   };
-  const show = (id, x, y, size, lit, i) => popped(x, y, 0.6 + 0.4 * come(i), () => put(ctx, trophy(cache, px, id, size, lit), -size / 2, -size / 2));
+  const show = (id, x, y, size, lit, i) => popped(x, y, 0.6 + 0.4 * come(i), () => {
+    ctx.globalAlpha *= lit ? 1 : LOBBY.dim;
+    put(ctx, trophy(cache, px, id, size, lit), -size / 2, -size / 2);
+  });
   const r = records;
 
   // The cup of all wins: the largest thing on the page.
@@ -226,7 +230,7 @@ export function drawRecords(kit, ctx, box, records, { progress, cache, px, now, 
   const mid = { align: "center", kind: "record", owner: box.cup };
   kit.kitLabel(ctx, String(r.wins), CUP.x, CUP.numberY, { ...mid, size: TYPE.d1, role: "display" });
   kit.kitLabel(ctx, r.wins === 1 ? "WIN" : "WINS", CUP.x, CUP.wordY, { ...mid, size: TYPE.t1 });
-  kit.kitLabel(ctx, r.matches ? `OF ${r.matches} ${r.matches === 1 ? "MATCH" : "MATCHES"}` : "THE CUP WAITS", CUP.x, CUP.subY, { ...mid, color: COLORS.muted });
+  kit.kitLabel(ctx, r.matches ? `OF ${r.matches} ${r.matches === 1 ? "MATCH" : "MATCHES"}` : "THE CUP WAITS", CUP.x, CUP.subY, { ...mid, color: COLORS.mutedOn });
 
   const mark = r.since ? " *" : ""; // counted from a later win on
   const rows = [
@@ -241,33 +245,33 @@ export function drawRecords(kit, ctx, box, records, { progress, cache, px, now, 
     const b = box.small[i];
     show(id, b.x + SMALL.wide / 2, b.y + SMALL.wide / 2, SMALL.wide, n > 0, 1 + i);
     const o = { kind: "record", owner: b };
-    kit.kitLine(ctx, [{ text: String(n), size: TYPE.d2, role: "display" }, ...(more ? [{ text: more, color: COLORS.muted }] : [])], b.x + SMALL.textX, b.y + SMALL.numberY, o);
-    kit.kitLabel(ctx, word, b.x + SMALL.textX, b.y + SMALL.wordY, { ...o, color: COLORS.muted });
+    kit.kitLine(ctx, [{ text: String(n), size: TYPE.d2, role: "display" }, ...(more ? [{ text: more, color: COLORS.mutedOn }] : [])], b.x + SMALL.textX, b.y + SMALL.numberY, o);
+    kit.kitLabel(ctx, word, b.x + SMALL.textX, b.y + SMALL.wordY, { ...o, color: COLORS.mutedOn });
   });
 
-  kit.kitLabel(ctx, `WINS WITH EACH HERO${mark}`, SMALL.x, FACES.headY, { color: COLORS.muted });
-  if (r.since) kit.kitLabel(ctx, `* COUNTED SINCE WIN ${r.since}`, GRID.right, FACES.headY, { color: COLORS.muted, align: "right" });
+  kit.kitLabel(ctx, `WINS WITH EACH HERO${mark}`, SMALL.x, FACES.headY, { color: COLORS.mutedOn });
+  if (r.since) kit.kitLabel(ctx, `* COUNTED SINCE WIN ${r.since}`, GRID.right, FACES.headY, { color: COLORS.mutedOn, align: "right" });
   const top = Math.max(...r.heroes.map((h) => h.wins));
   box.heroes.forEach((spot, i) => {
     const hero = r.heroes[i];
     popped(spot.x, spot.y, 0.6 + 0.4 * come(3 + i), () => face(ctx, hero, spot.r, { progress, cache, px, now, stills, waits, fresh, best: top > 0 && hero.wins === top }));
-    if (hero.owned || hero.wins) kit.kitLabel(ctx, String(hero.wins), spot.x, FACES.countY, { size: TYPE.t1, role: "display", color: hero.wins ? COLORS.text : COLORS.muted, align: "center", kind: "record" });
+    if (hero.owned || hero.wins) kit.kitLabel(ctx, String(hero.wins), spot.x, FACES.countY, { size: TYPE.t1, role: "display", color: hero.wins ? COLORS.text : COLORS.mutedOn, align: "center", kind: "record" });
   });
 
   drawDays(kit, ctx, box.days, r, { cache, px, now, at, calm });
   glass(ctx, box.ranks, { stroke: LOBBY.edge, radius: LOBBY.radius.card });
   const f = box.ranks;
-  kit.kitLine(ctx, [{ text: "ROBOT", color: COLORS.muted }, { text: BOT_RANKS[r.rank], size: TYPE.t1, role: "display" }], f.x + FOOT.inset, f.y + FOOT.headY, { owner: f, kind: "record" });
-  kit.kitLine(ctx, [{ text: "BEST", color: COLORS.muted }, { text: BOT_RANKS[r.bestRank], color: TROPHY.gold }], f.x + f.width - FOOT.inset, f.y + FOOT.headY, { align: "right", owner: f, kind: "record" });
+  kit.kitLine(ctx, [{ text: "ROBOT", color: COLORS.mutedOn }, { text: BOT_RANKS[r.rank], size: TYPE.t1, role: "display" }], f.x + FOOT.inset, f.y + FOOT.headY, { owner: f, kind: "record" });
+  kit.kitLine(ctx, [{ text: "BEST", color: COLORS.mutedOn }, { text: BOT_RANKS[r.bestRank], color: TROPHY.gold }], f.x + f.width - FOOT.inset, f.y + FOOT.headY, { align: "right", owner: f, kind: "record" });
   rankLine(kit, ctx, f, { cache, px, now: r.rank, best: r.bestRank, y: f.y + FOOT.lineY + 2, size: FOOT.head, pop: (i) => 0.6 + 0.4 * come(6 + i) });
 }
 
-// The picture of a hero in its window, with its feet at 0, feet: unlit while it is not found, as on its card. False while
-// the picture is not made. The book makes them ahead with this too, so the page opens with its heroes.
+// The picture of a hero in its window, with its feet at 0, feet. False while it is not made. The book makes them ahead with
+// this too, so the page opens with its heroes.
 const HEAD = Object.freeze({ tall: 2.9, feet: 1.04 }); // of the radius of the window
 export const RECORD_HEROES = HEROES;
 export const heroPicture = (ctx, id, { stills, progress, px, ready }) => drawItem(ctx, {
-  stills, progress, kind: "hero", id, x: 0, bottom: FACES.r * HEAD.feet, height: FACES.r * HEAD.tall, px, ready, unlit: !isUnlocked(progress, "hero", id),
+  stills, progress, kind: "hero", id, x: 0, bottom: FACES.r * HEAD.feet, height: FACES.r * HEAD.tall, px, ready,
 });
 
 // A hero in its round window. best: the gold ring of the most wins.
@@ -278,9 +282,13 @@ function face(ctx, { id, owned }, r, { progress, cache, px, now, stills, waits, 
   ctx.fillStyle = COLORS.dialog;
   ctx.fill();
   ctx.clip();
-  if (owned) put(ctx, glow(cache, px, r, [TROPHY.hero, TROPHY.heroOff]), -r, -r);
+  ctx.globalAlpha *= owned ? 1 : LOBBY.dim;
+  put(ctx, glow(cache, px, r, [TINTS[id], POD_COLORS[id]]), -r, -r); // the light of its card
+  ctx.globalAlpha /= owned ? 1 : LOBBY.dim;
   const def = getHeroDef(lookOf(progress, id));
-  fadeInStill(ctx, waits, id, now, () => drawShade(ctx, def, 0, r * HEAD.feet, r * HEAD.tall), () => heroPicture(ctx, id, { stills, progress, px, ready: fresh }));
+  const shade = () => drawShade(ctx, def, 0, r * HEAD.feet, r * HEAD.tall);
+  if (!owned) shade();
+  else fadeInStill(ctx, waits, id, now, shade, () => heroPicture(ctx, id, { stills, progress, px, ready: fresh }));
   ctx.restore();
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, TAU);
@@ -294,8 +302,8 @@ function drawDays(kit, ctx, box, r, { cache, px, now, at, calm }) {
   glass(ctx, box, { stroke: LOBBY.edge, radius: LOBBY.radius.card });
   const o = { owner: box, kind: "record" };
   const lit = r.days.filter(Boolean).length;
-  kit.kitLine(ctx, [{ text: String(r.dayCount), size: TYPE.t1, role: "display" }, { text: r.dayCount === 1 ? "DAY PLAYED" : "DAYS PLAYED", color: COLORS.muted }], box.x + FOOT.inset, box.y + FOOT.headY, o);
-  kit.kitLabel(ctx, `${lit} OF THE LAST ${DAYS}`, box.x + box.width - FOOT.inset, box.y + FOOT.headY, { ...o, color: COLORS.muted, align: "right" });
+  kit.kitLine(ctx, [{ text: String(r.dayCount), size: TYPE.t1, role: "display" }, { text: r.dayCount === 1 ? "DAY PLAYED" : "DAYS PLAYED", color: COLORS.mutedOn }], box.x + FOOT.inset, box.y + FOOT.headY, o);
+  kit.kitLabel(ctx, `${lit} OF THE LAST ${DAYS}`, box.x + box.width - FOOT.inset, box.y + FOOT.headY, { ...o, color: COLORS.mutedOn, align: "right" });
   const step = (box.width - FOOT.inset * 2) / DAYS;
   const spot = (i) => ({ x: box.x + FOOT.inset + step * (i + 0.5), y: box.y + FOOT.lineY + FOOT.sag * Math.sin((Math.PI * ((i % 7) + 0.5)) / 7) });
   ctx.beginPath();

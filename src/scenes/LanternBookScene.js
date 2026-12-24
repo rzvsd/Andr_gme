@@ -3,33 +3,35 @@ import { equip, isUnlocked, loadProgress, saveProgress } from "../config/progres
 import { SECTIONS, tabsOf } from "../core/nav.js";
 import { makeCards } from "../hero/lantern/cards.js";
 import { ROSTER } from "../hero/roster.js";
-import { DETAIL_CARD_W, GRID_CARD_W, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, menuStills, stillKey } from "../ui/lanternCard.js";
-import { RECORD_HEROES, buildRecordsLayout, drawRecords, heroPicture, recordsOf } from "../ui/recordsPage.js";
+import { crown, paintBook, shelfBay } from "../ui/bookWorld.js";
+import { DETAIL_CARD_W, GRID_CARD_W, SHELF_LOOK, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, menuStills, stillKey } from "../ui/lanternCard.js";
+import { put } from "../ui/lobbyParts.js";
+import { RECORD_HEROES, buildRecordsLayout, drawRecords, heroPicture, recordsOf, trophy } from "../ui/recordsPage.js";
 import { CATCH_PX, DRAG_PX, glideAt, pulled, runOn, speedOf, track } from "../ui/softScroll.js";
 import { TileMarks } from "../ui/tileMarks.js";
-import { ScreenBase, label, panel, rect, registerRehearsal, registerWarm } from "../ui/uiKit.js";
-import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, HIT, MOTION, TINTS, TYPE, withAlpha } from "../theme/tokens.js";
+import { ScreenBase, panel, rect, registerPlace, registerRehearsal, registerWarm, star } from "../ui/uiKit.js";
+import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, TINTS, TROPHY, TYPE, withAlpha } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
 
-// The Star Book (DDC 7.10, where it is the Lantern Book): every card, lit or not, on shelves. HEROES has one shelf per
-// family (kin), MOMENTS one per kind of the other cards. The rows
-// scroll up and down, each shelf sideways with a snap per card (ui/softScroll.js). A tap opens the card large; a tap on it turns it; USE
+// The Star Book (DDC 7.10, where it is the Lantern Book): every card, won or not, in a bookcase (ui/bookWorld.js). HEROES has
+// one shelf per family (kin), its heroes first and then the same heroes at night; TROPHIES one per kind of the other cards.
+// The shelves scroll up and down, each one sideways with a snap per card (ui/softScroll.js). A tap opens the card large; a tap on it turns it; USE
 // puts a lit creature in use. The third tab, RECORDS, shows what the player has done (ui/recordsPage.js). There is no
 // primary control here (DDC D-20). Opens from the lobby, the hero hall and the small cards of the Result screen.
 
 const TOP = 88; // under the top bar
 const BOTTOM = DESIGN_BOX.height - 22; // the last tap point, over the gesture bar
-const DRAW_TOP = 80; // the shelves are drawn from here to the bottom edge
-const COLUMN_X = 40;
-const LABEL_W = 120; // the label column, the same on both tabs
+const DRAW_TOP = 83; // the shelves are drawn from here, the foot of the board under the bar, to the bottom edge
+const COLUMN_X = GRID.left;
+const LABEL_W = 112; // the label column, the same on both tabs
 const CARDS_X = COLUMN_X + LABEL_W;
 const VIEW = rect(CARDS_X, TOP, DESIGN_BOX.width - 40 - CARDS_X, BOTTOM - TOP); // where a card takes a tap
 const CARD_H = (GRID_CARD_W * 4) / 3;
-const PITCH_X = GRID_CARD_W + 12;
-const PITCH_Y = 130; // a card and the shelf edge under it
-const SHOWN = 7; // whole cards on a shelf at a snap point
+const PITCH_X = GRID_CARD_W + 13;
+const PITCH_Y = 152; // a card and the board it stands on
+const SHOWN = 6; // whole cards on a shelf at a snap point
 const PAGE = "page"; // the shelves together, which scroll up and down; a number is one shelf, which scrolls sideways
-const LEAP = 6; // cards: a tap on the arrow of a shelf
+const LEAP = 5; // cards: a tap on the arrow of a shelf
 const OFF_STAGE_X = -400; // the live creature is made here while its card turns
 // A picture is a still from the hero layer. At most this many different ones on the screen at once (the still cache
 // keeps 24), and at most one new one a frame, so a new page does not stop the game loop.
@@ -37,13 +39,14 @@ const MAX_STILLS = 24;
 const NEW_STILLS = 1;
 
 const FAMILIES = Object.freeze([["rocky", TINTS.dot], ["shiny", TINTS.nova]]);
-const SHELF_KINDS = Object.freeze([["moment", "MOMENTS"], ["road", "ROAD"], ["daily", "DAILY"], ["secret", "SECRETS"]]);
+const SHELF_KINDS = Object.freeze([["moment", "MATCHES"], ["road", "ROAD"], ["daily", "DAILY"], ["secret", "SECRETS"]]);
 const RECORDS = "records"; // the tab without cards
 const BOOK = SECTIONS.find((s) => s.id === "book").word;
 const RING = 4; // the ring of the keyboard round a card (kitPress)
 const DOT_AT = GRID_CARD_W * 0.86; // the mint dot of a new card, on the shoulder of its arch: from its left edge
 const DOT_DOWN = GRID_CARD_W * 0.14;
-const ARROW_IN = 3; // the strip of the right arrow starts this far inside the shelf, in the gap after the last card
+const ARROW_IN = 2; // the strip of the right arrow starts this far inside the shelf, in the gap after the last card
+const SIGN = Object.freeze({ y: 28, size: 34, nameY: 62, countY: 82, nightY: 101, wide: LABEL_W - 8 }); // the names of a shelf, from its top
 const NEWS_X = COLUMN_X + LABEL_W - 26; // the arrow to a new card on a shelf over or under the screen, beside the names of the shelves
 const NEWS_IN = 14; // from the edge
 const HINT_UP = 20; // the dot over a scroll mark, when a new card lies on that side
@@ -91,6 +94,7 @@ export function buildBookLayout(counts = [], scrollY = 0, scrollX = []) {
 
 // The book is drawn once ahead while the lobby rests, and the stills of the cards it opens with are made: the shelves
 // of HEROES that show, as far as they show, then the heroes of RECORDS.
+registerPlace("book", paintBook, 5.4);
 registerRehearsal("book", 5.5);
 let books = null; // what the shelves hold, read from the scene once
 let aside = null; // a small canvas: it measures the text of a card, and the card is drawn there
@@ -103,7 +107,9 @@ registerWarm((view) => {
     rank: 8 + i / 100,
     work() {
       const made = menuStills.made;
-      const drawn = heroPicture(nothing, id, { stills: menuStills, progress: loadProgress(), px: view.scale * view.dpr });
+      const progress = loadProgress();
+      if (!isUnlocked(progress, "hero", id)) return "none"; // it stands there as a shape
+      const drawn = heroPicture(nothing, id, { stills: menuStills, progress, px: view.scale * view.dpr });
       return !drawn ? "wait" : menuStills.made > made ? "done" : "none";
     },
   }));
@@ -114,10 +120,10 @@ registerWarm((view) => {
       aside ??= document.createElement("canvas").getContext("2d");
       const progress = loadProgress();
       const card = books[i].cards[it.index];
-      const px = view.scale * view.dpr;
-      const key = stillKey(aside, card, progress, it.rect, { px });
+      const look = { px: view.scale * view.dpr, scale: view.scale };
+      const key = stillKey(aside, card, progress, it.rect, look);
       if (cardStills.has(key)) return "none";
-      drawCard(aside, card, progress, it.rect, { px });
+      drawCard(aside, card, progress, it.rect, look);
       return cardStills.has(key) ? "done" : "wait";
     },
   }))).concat(heroes);
@@ -135,9 +141,9 @@ export class LanternBookScene extends ScreenBase {
     const ofHero = [...cards.filter((c) => c.kind === "creature"), ...cards.filter((c) => c.kind !== "creature" && c.creature)]; // the heroes, then the same heroes at night
     this.shelfLists = {
       creatures: FAMILIES
-        .map(([kin, tint]) => ({ name: kin.toUpperCase(), kin, tint, cards: ofHero.filter((c) => kinOf.get(c.creature) === kin) }))
+        .map(([kin, tint]) => ({ name: kin.toUpperCase(), kind: kin, tint, cards: ofHero.filter((c) => kinOf.get(c.creature) === kin) }))
         .filter((s) => s.cards.length),
-      moments: SHELF_KINDS.map(([kind, name]) => ({ name, kin: null, cards: cards.filter((c) => c.kind === kind && !c.creature) })).filter((s) => s.cards.length),
+      moments: SHELF_KINDS.map(([kind, name]) => ({ name, kind, tint: SHELF_LOOK[kind].tint, cards: cards.filter((c) => c.kind === kind && !c.creature) })).filter((s) => s.cards.length),
       [RECORDS]: [], // no shelf and no card
     };
     this.recordsBox = buildRecordsLayout();
@@ -288,7 +294,7 @@ export class LanternBookScene extends ScreenBase {
 
   use() {
     const id = this.opened.card.creature;
-    saveProgress(equip(this.progress, "hero", id));
+    saveProgress(equip(loadProgress(), "hero", id)); // read again: a match may have been played in another tab
     this.progress = loadProgress(); // what the phone keeps: ON only shows for a hero that is stored
     this.notSaved = this.progress.equipped.hero !== id;
     const { back } = this.payload ?? {};
@@ -491,8 +497,9 @@ export class LanternBookScene extends ScreenBase {
 
   // A card with no picture yet is the same card with a silhouette.
   drawOne(ctx, card, r, opts = {}) {
-    const look = { px: this.px, lit: isCardLit(this.progress, card), nowMs: this.t * 1000, reduceFlashing: this.reduceFlashing, ...opts };
-    const pictured = !opts.live && this.picture(stillKey(ctx, card, this.progress, r, look));
+    const look = { px: this.px, scale: this.transform.scale, lit: isCardLit(this.progress, card), nowMs: this.t * 1000, reduceFlashing: this.reduceFlashing, ...opts };
+    const key = stillKey(ctx, card, this.progress, r, look);
+    const pictured = !opts.live && key !== null && this.picture(key);
     if (pictured) this.quads += 1;
     drawCard(ctx, card, this.progress, r, { ...look, picture: pictured || Boolean(opts.live) });
   }
@@ -508,16 +515,21 @@ export class LanternBookScene extends ScreenBase {
     this.fresh = NEW_STILLS;
     this.quads = 0; // pictures drawn this frame: one per card that shows one (the draw readout)
     const o = this.opened;
-    const rig = o && o.turn === 1 ? cardRig(ctx, o.card, p, box.detail) : null; // the live creature takes the place of the still
-    if (o && !rig) this.picture(stillKey(ctx, o.card, p, box.detail, { px: this.px, turn: o.turn })); // the open card is first in line for a picture
-    this.beginScreen(ctx);
+    const { scale } = this.transform;
+    const rig = o && o.turn === 1 ? cardRig(ctx, o.card, p, box.detail, { scale }) : null; // the live creature takes the place of the still
+    const first = o && !rig ? stillKey(ctx, o.card, p, box.detail, { px: this.px, scale, turn: o.turn }) : null;
+    if (first) this.picture(first); // the open card is first in line for a picture
+    this.beginPlace(ctx, "book", paintBook);
     this.now = nowMs();
     this.seeCards(this.now);
 
+    // The shelves scroll away behind the board under the bar; the trophies stand in front of its shade.
+    if (this.tab !== RECORDS) this.drawShelves(ctx);
+    put(ctx, crown(this.cache, this.px, this.width / scale), -this.transform.offsetX / scale, GRID.bandBottom);
     // An open card covers the bar (which takes no tap then); it goes dark with the shelves and is not drawn under the card.
+    // After the board: the ring of the keyboard round a control of the bar reaches over it.
     if (!o || o.shown < 1) this.drawFrame(ctx);
     if (this.tab === RECORDS) this.drawRecords(ctx);
-    else this.drawShelves(ctx);
     if (this.leaving) this.drawLeaving(ctx);
 
     if (o) {
@@ -529,12 +541,9 @@ export class LanternBookScene extends ScreenBase {
       if (use && k > 0) {
         ctx.save();
         ctx.globalAlpha *= k;
-        const on = e.hero === o.card.creature;
-        if (on) this.chip(ctx, use, "ON", { selected: true });
-        else {
-          panel(ctx, box.use, { fill: COLORS.bg, stroke: null }); // the shelves do not show through the button
-          this.secondary(ctx, use, "USE");
-        }
+        panel(ctx, box.use, { fill: COLORS.bg, stroke: null }); // the shelves do not show through the button
+        if (e.hero === o.card.creature) this.chip(ctx, use, "ON", { selected: true });
+        else this.secondary(ctx, use, "USE");
         if (this.notSaved) {
           const words = "NOT SAVED ON THIS PHONE";
           const ground = rect(box.use.x - 8, box.use.y - 30, this.measureLabel(ctx, words) + 16, 24); // the shelves do not show through the words
@@ -547,8 +556,8 @@ export class LanternBookScene extends ScreenBase {
     this.endBox(ctx);
 
     // One live rig at most: the open creature card. It is made off the stage while the card turns to its detail side.
-    const live = rig ?? (o && o.to === 1 ? cardRig(ctx, o.card, p, box.detail) : null); // null for a card that is not a lit creature
-    this.renderHeroes(game, live?.rig ?? 1, live ? [{ slot: "book-card", heroId: live.heroId, x: rig ? live.x : OFF_STAGE_X, feetY: live.feetY, facing: 1, win: Boolean(rig) }] : []);
+    const live = rig ?? (o && o.to === 1 ? cardRig(ctx, o.card, p, box.detail, { scale }) : null); // null for a card that is not a lit creature
+    this.renderHeroes(game, live?.rig ?? 1, live ? [{ slot: "book-card", heroId: live.heroId, x: rig ? live.x : OFF_STAGE_X, feetY: live.feetY, facing: 1, rim: COLORS.text, win: Boolean(rig) }] : []);
   }
 
   // The dark behind an open card, over the whole view.
@@ -578,8 +587,9 @@ export class LanternBookScene extends ScreenBase {
     this.darken(ctx, shown);
     ctx.save();
     ctx.globalAlpha *= Math.max(0, shown);
-    const made = cardStills.has(stillKey(ctx, card, this.progress, r, { px: this.px, turn }));
-    drawCard(ctx, card, this.progress, r, { px: this.px, turn, live: !made, reduceFlashing: true });
+    const look = { px: this.px, scale: this.transform.scale, turn };
+    const made = cardStills.has(stillKey(ctx, card, this.progress, r, look));
+    drawCard(ctx, card, this.progress, r, { ...look, live: !made, reduceFlashing: true });
     ctx.restore();
   }
 
@@ -593,23 +603,42 @@ export class LanternBookScene extends ScreenBase {
     });
   }
 
+  // The bookcase, as far as it shows: it goes on over the first shelf and under the last one.
+  drawCase(ctx) {
+    const { scale, offsetX, offsetY } = this.transform;
+    const bay = shelfBay(this.cache, this.px, this.width / scale, PITCH_Y, CARD_H);
+    const end = (this.height - offsetY) / scale;
+    for (let y = TOP - this.scrollY - PITCH_Y * Math.ceil((TOP - this.scrollY - DRAW_TOP) / PITCH_Y); y < end; y += PITCH_Y) put(ctx, bay, -offsetX / scale, y);
+  }
+
+  // The sign and the name of a shelf, and how many of its cards the player has. The heroes are counted as in the hero
+  // hall; a moon counts the same heroes at night.
+  drawSign(ctx, shelf, top) {
+    const x = COLUMN_X;
+    const y = top + SIGN.y;
+    if (shelf.kind === "road") star(ctx, x + SIGN.size / 2, y, SIGN.size / 2, TROPHY.gold);
+    else if (TROPHY_OF[shelf.kind]) put(ctx, trophy(this.cache, this.px, TROPHY_OF[shelf.kind], SIGN.size, true), x, y - SIGN.size / 2);
+    else familySign(ctx, shelf.kind, x + SIGN.size / 2, y, shelf.tint);
+    this.kitLabel(ctx, shelf.name, x, top + SIGN.nameY, { size: TYPE.t1, role: "display", fit: SIGN.wide });
+    const count = (cards) => `${cards.filter((card) => isCardLit(this.progress, card)).length} / ${cards.length}`;
+    const heroes = shelf.cards.filter((card) => card.kind === "creature");
+    this.kitLabel(ctx, count(heroes.length ? heroes : shelf.cards), x, top + SIGN.countY, { color: COLORS.mutedOn });
+    if (heroes.length) this.kitLine(ctx, [{ glyph: moonGlyph, r: 5, color: CARD_COLORS.edge }, { text: count(shelf.cards.filter((card) => card.kind !== "creature")) }], x, top + SIGN.nightY, { color: COLORS.mutedOn });
+  }
+
   drawShelves(ctx) {
     const { box } = this;
+    const { scale, offsetX } = this.transform;
     const edges = this.newsEdges();
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, DRAW_TOP, DESIGN_BOX.width, DESIGN_BOX.height - DRAW_TOP);
+    ctx.rect(-offsetX / scale, DRAW_TOP, this.width / scale, this.height / scale); // the whole view, which may be wider than the design box
     ctx.clip();
+    this.drawCase(ctx);
     box.shelves.forEach((s, i) => {
       if (!s.cards.length) return;
       const shelf = this.shelves[i];
-      const tint = shelf.tint ?? CARD_COLORS.frame;
-      const lit = shelf.cards.filter((card) => isCardLit(this.progress, card)).length;
-      if (shelf.kin) shelfSign(ctx, shelf.kin, COLUMN_X + 10, s.y + 16, tint);
-      label(ctx, shelf.name, COLUMN_X, s.y + (shelf.kin ? 44 : 16), { size: TYPE.t2 });
-      label(ctx, `${lit} / ${shelf.cards.length}`, COLUMN_X, s.y + (shelf.kin ? 62 : 34), { size: TYPE.min, color: COLORS.muted });
-      ctx.fillStyle = withAlpha(tint, 0.3); // the shelf edge
-      ctx.fillRect(COLUMN_X, s.y + CARD_H + 5, VIEW.x + VIEW.width - COLUMN_X, 2);
+      this.drawSign(ctx, shelf, s.y);
       const shown = s.cards.filter((it) => it.hit).map((it) => it.index);
       for (const [on, x, dir, away] of [
         [s.left, VIEW.x - 10, -1, shelf.cards.slice(0, Math.min(...shown))],
@@ -662,10 +691,22 @@ export class LanternBookScene extends ScreenBase {
   }
 }
 
-// The sign of a family on its shelf edge (DDC 7.3), in its tint, about 16 px. Never on a card.
-function shelfSign(ctx, kin, x, y, color) {
+const TROPHY_OF = Object.freeze({ moment: "cup", daily: "daily", secret: "secrets" }); // the trophy of RECORDS that stands for a shelf
+
+function moonGlyph(ctx, x, y, r, color) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, Math.PI * 0.35, Math.PI * 1.65);
+  ctx.arc(x + r * 0.62, y, r * 0.86, Math.PI * 1.5, Math.PI * 0.5, true);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// The sign of a family at its shelf (DDC 7.3), in its tint, about 16 px. Never on a card.
+function familySign(ctx, kin, x, y, color) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(1.7, 1.7);
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
   ctx.lineWidth = 1.6;

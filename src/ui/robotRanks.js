@@ -24,10 +24,10 @@ const shape = (c, points, color) => {
   c.fill();
 };
 
-// Fills what is painted so far with one dark colour: the shape of a thing that still waits.
-export function darken(c, w, h) {
+// Lays one colour over what is painted so far: the shape of a thing that still waits.
+export function darken(c, w, h, color = TROPHY.wait) {
   c.globalCompositeOperation = "source-atop";
-  c.fillStyle = TROPHY.wait;
+  c.fillStyle = color;
   c.fillRect(-w, -h, w * 3, h * 3);
   c.globalCompositeOperation = "source-over";
 }
@@ -65,25 +65,33 @@ function head(c, rank, look) {
   }
 }
 
-export function robotHead(cache, px, rank, r, lit) {
+// The head of a robot. wait: the colour that lies over one the player has not reached yet, null for none.
+const HEAD_AT = 0.58; // its middle, of the height of its picture
+export function robotHead(cache, px, rank, r, wait = null) {
   const k = r / 10;
   const w = 24 * k;
   const h = 26 * k;
-  return sprite(cache, `robot:${rank}:${r}:${lit}`, px, w, h, PAD, (c) => {
+  return sprite(cache, `robot:${rank}:${r}:${wait}`, px, w, h, PAD, (c) => {
     c.save();
-    c.translate(w / 2, h * 0.58);
+    c.translate(w / 2, h * HEAD_AT);
     c.scale(k, k);
     head(c, rank, ROBOTS[rank]);
     c.restore();
-    if (!lit) darken(c, w, h);
+    if (wait) darken(c, w, h, wait);
   });
+}
+// Draws it with the middle of the head at x, y.
+export function drawRobot(ctx, image, x, y) {
+  if (image) put(ctx, image, x - image.w / 2, y - image.h * HEAD_AT);
 }
 
 // The line in the rect r. now, best: indexes into BOT_RANKS. y: the middle of the heads. size: their radius. names: also
-// the name of each rank, with NOW and BEST under them. pop: (i) => 0..1, how far head i has come in.
-export function rankLine(kit, ctx, r, { cache, px, now, best, y, size, names = false, pop = () => 1 }) {
-  const cell = r.width / BOT_RANKS.length;
-  const at = (i) => r.x + cell * (i + 0.5);
+// the name of each rank, with NOW and BEST under them. pop: (i) => 0..1, how far head i has come in. press(i, paint)
+// draws robot i with its name, for a page where a robot answers a tap.
+const NAME = Object.freeze({ y: 15, tagY: 29 }); // from the foot of a head, inside a panel that ends 14 px lower
+export const rankCell = (r, i) => ({ x: r.x + (r.width / BOT_RANKS.length) * i, width: r.width / BOT_RANKS.length });
+export function rankLine(kit, ctx, r, { cache, px, now, best, y, size, names = false, pop = () => 1, press = (_i, paint) => paint() }) {
+  const at = (i) => rankCell(r, i).x + rankCell(r, i).width / 2;
   const track = (from, to, color) => {
     ctx.beginPath();
     ctx.roundRect(at(from), y - LOBBY.radius.bar / 2, at(to) - at(from), LOBBY.radius.bar, LOBBY.radius.bar / 2);
@@ -92,9 +100,9 @@ export function rankLine(kit, ctx, r, { cache, px, now, best, y, size, names = f
   };
   track(0, BOT_RANKS.length - 1, LOBBY.track);
   if (best > 0) track(0, best, TROPHY.goldDeep);
-  BOT_RANKS.forEach((name, i) => {
+  BOT_RANKS.forEach((name, i) => press(i, () => {
     const k = pop(i);
-    const image = robotHead(cache, px, i, size, i <= best);
+    const image = robotHead(cache, px, i, size, i <= best ? null : TROPHY.wait);
     ctx.save();
     ctx.translate(at(i), y);
     ctx.scale(k, k);
@@ -107,15 +115,15 @@ export function rankLine(kit, ctx, r, { cache, px, now, best, y, size, names = f
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    if (image) put(ctx, image, -image.w / 2, -image.h * 0.58);
+    drawRobot(ctx, image, 0, 0);
     if (i === best) { // on the dark, so it reads beside the crown too
       star(ctx, size, -size * 0.95, size * 0.72, COLORS.dialog);
       star(ctx, size, -size * 0.95, size * 0.46, TROPHY.gold);
     }
     ctx.restore();
     if (!names) return;
-    kit.kitLabel(ctx, name, at(i), y + size + 16, { size: TYPE.t2, color: i === now ? COLORS.text : COLORS.muted, align: "center", owner: r });
+    kit.kitLabel(ctx, name, at(i), y + size + NAME.y, { size: TYPE.t2, color: i === now ? COLORS.text : COLORS.mutedOn, align: "center", owner: r });
     const tag = i === now ? "NOW" : i === best ? "BEST" : "";
-    kit.kitLabel(ctx, tag, at(i), y + size + 33, { color: i === now ? COLORS.accent : TROPHY.gold, align: "center", owner: r });
-  });
+    kit.kitLabel(ctx, tag, at(i), y + size + NAME.tagY, { color: i === now ? COLORS.accent : TROPHY.gold, align: "center", owner: r });
+  }));
 }
