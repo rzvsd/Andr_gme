@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScene.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
-import { createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
+import { BOT_RANKS, createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/gifts.js";
-import { CHAPTER } from "../src/config/levels.js";
-import { CASTLE, ISLAND, STOPS } from "../src/ui/islandWorld.js";
+import { CHAPTER, levelFor, levelNews, levelSetup } from "../src/config/levels.js";
+import { CASTLE, ISLAND, STOPS, islandPicture } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";
 import * as topBar from "../src/ui/topBar.js";
 import { FRAME } from "../src/ui/frame.js";
 import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
 import { beforeMatch } from "../src/ui/lobbyParts.js";
 import { saveSettings } from "../src/config/settings.js";
-import { checkTargets, gap, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
+import { checkTargets, gap, openScreen, useBakedMeshes, withMatrix } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -225,6 +225,69 @@ describe("level ladder screen", () => {
     const lines = texts().filter((t) => t.includes("FLAME"));
     expect(lines).toEqual(["WIN 3\u20130: ALL 3 FLAMES", "+10 PER NEW FLAME"]);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(21); // 202 px of the ticket at 800 x 360 (scripts/film/audit.cjs measures it)
+  });
+
+  // The letters of Inter 600 in thousandths of their size, measured in the game. Chakra Petch is no wider.
+  const LETTERS = Object.fromEntries("0:660 1:423 2:623 3:636 4:666 5:612 6:640 7:576 8:640 9:640 A:728 B:659 C:737 D:722 E:605 F:588 G:749 H:746 I:277 J:580 K:703 L:565 M:922 N:759 O:769 P:645 Q:773 R:652 S:650 T:660 U:736 V:728 W:1020 X:720 Y:713 Z:652 \u00b7:319 \u2013:500 -:465 +:673"
+    .split(" ").map((pair) => [pair[0], Number(pair.slice(2))]).concat([[" ", 252], [":", 319]]));
+  it.each([[800, 360], [844, 390], [891, 411]])("keeps every line of the ticket of the first 400 levels inside it at %ix%i, and loses none", (width, height) => {
+    const { s } = openScreen(new LevelsScene(), { state: { levels: "2", tutorialDone: true }, width, height });
+    s.drawIsland = s.paintAhead = () => {};
+    s.last = 400; // as if the map was open that far, with every gift still to win
+    const gradient = { addColorStop() {} };
+    const own = withMatrix({ font: "", letterSpacing: "0px", createLinearGradient: () => gradient, createRadialGradient: () => gradient });
+    own.measureText = (text) => ({ width: [...String(text)].reduce((sum, l) => sum + LETTERS[l] / 1000 * parseFloat(own.font.match(/([\d.]+)px/)[1]) + parseFloat(own.letterSpacing), 0) });
+    const ctx = new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) });
+    const { ticket, text } = s.box;
+    for (let n = 1; n <= 400; n += 1) {
+      s.pick(n);
+      s.render(ctx, 1, null);
+      const said = s.kitLog.filter((e) => e.owner?.x === ticket.x);
+      for (const e of said) {
+        expect(e.rect.width, `level ${n}: ${e.text}`).toBeGreaterThan(0);
+        expect(e.rect.x + e.rect.width, `level ${n}: ${e.text}`).toBeLessThanOrEqual(text.x + text.width + 0.5);
+      }
+      const all = said.map((e) => e.text).join(" ");
+      const words = `${levelNews(levelFor(n))} ${levelSetup(levelFor(n))}`.split(" ").filter((word) => word !== "\u00b7"); // a line may break there
+      for (const word of words) expect(all, `level ${n}`).toContain(word);
+    }
+  });
+
+  it("names the hearts and the map of a champion, and no rank: a robot before it can have a higher one", () => {
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(29), tutorialDone: true } });
+    for (let n = 10; n <= 200; n += 10) {
+      const level = levelFor(n);
+      expect([level.kind, levelNews(level)]).toEqual(["champion", `${level.rivals[0].hp} HEARTS`]);
+      expect(levelSetup(level)).not.toBe("");
+    }
+    s.pick(10);
+    expect(texts()).toContain("6 HEARTS");
+    expect(texts().filter((t) => BOT_RANKS.some((rank) => t.includes(rank)))).toEqual([]);
+  });
+
+  it("paints every island with all its shallow water inside its picture: no straight edge", () => {
+    for (const px of [1, 2]) {
+      for (let chapter = 0; chapter < 80; chapter += 1) {
+        const water = []; // the outline of the first shape that is filled, the widest one
+        let filled = false;
+        let from;
+        const line = (...to) => { if (!filled) water.push(to); from = to; };
+        const own = withMatrix({
+          createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
+          moveTo: line,
+          quadraticCurveTo: (cx, cy, x, y) => { const [ax, ay] = from; line((ax + 2 * cx + x) / 4, (ay + 2 * cy + y) / 4); line(x, y); },
+          fill: () => { filled = true; },
+        });
+        vi.stubGlobal("document", { createElement: () => ({ getContext: () => new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) }) }) });
+        const { width, height } = islandPicture(chapter, px);
+        expect(water.length).toBeGreaterThan(20);
+        const m = own.getTransform();
+        for (const [x, y] of water) {
+          const at = [m.a * x + m.e, m.d * y + m.f];
+          expect(Math.min(at[0], at[1], width - at[0], height - at[1]), `island ${chapter + 1} at ${x}, ${y}`).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
   });
 
   it("says how flames are lit only on a beaten level that misses some, and it is true", () => {

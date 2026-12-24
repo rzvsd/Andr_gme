@@ -916,14 +916,14 @@ export class ScreenBase {
 
   // A row of text and glyph segments on one line: [{ text, size, role, color } | { glyph: "star" | "check" | "lock" |
   // "coin" | a function (ctx, x, y, r, color), color, r }]. Texts are 8 apart, a glyph sits 6 from its neighbour. align "right" ends the row at x, "center"
-  // centres it on x.
+  // centres it on x. fit, of a text: as in kitLabel().
   kitLine(ctx, segments, x, y, { align = "left", color = COLORS.text, owner = null, kind = "label" } = {}) {
     const parts = segments.map((s) => {
       if (s.glyph) {
         const r = s.r ?? (s.glyph === "lock" ? 5 : 7);
         return { ...s, r, w: r * 2 };
       }
-      return { ...s, w: this.measureLabel(ctx, s.text, s) };
+      return { ...s, w: Math.min(this.measureLabel(ctx, s.text, s), s.fit ?? Infinity) };
     });
     let total = 0;
     parts.forEach((p, i) => {
@@ -939,7 +939,7 @@ export class ScreenBase {
       else if (p.glyph === "check") checkGlyph(ctx, cx + p.r, y, p.r, c, p.done ?? true);
       else if (p.glyph === "coin") coinGlyph(ctx, cx + p.r, y, p.r);
       else if (p.glyph) p.glyph(ctx, cx + p.r, y, p.r, c);
-      else this.kitLabel(ctx, p.text, cx, y, { size: p.size, role: p.role, color: c, kind, owner });
+      else this.kitLabel(ctx, p.text, cx, y, { size: p.size, role: p.role, color: c, kind, owner, fit: p.fit });
       cx += p.w;
     }
     return total;
@@ -1086,7 +1086,7 @@ export class ScreenBase {
   }
 
   // 1 Primary: the one filled accent control of a page, the same key as PLAY on Home (ui/mainKey.js). hero: d1 label and
-  // the shine (FREE DUEL), else d2 (dialogs, Result). Under a press its face sinks MOTION.keySinkPx into its base and
+  // the shine (FREE DUEL), else d2 (dialogs, Result). sub: a text, or segments of kitLine(). Under a press its face sinks MOTION.keySinkPx into its base and
   // comes back up with the spring of every release. The key does not scale.
   primary(ctx, c, text, { sub = "", hero = false } = {}) {
     this.keyIds.add(c.id);
@@ -1103,7 +1103,9 @@ export class ScreenBase {
       const main = { size: hero ? TYPE.d1 : TYPE.d2, role: "display", color: COLORS.accentInk };
       if (!this.copiedLabel(ctx, c, cx, cy, { ...main, kind: "primary" })) {
         this.kitLabel(ctx, text, cx, sub ? cy - (hero ? 10 : 8) : cy, { ...main, align: "center", kind: "primary", owner: r });
-        if (sub) this.kitLabel(ctx, sub, cx, cy + (hero ? 20 : 14), { color: COLORS.accentInk, align: "center", kind: "sub", owner: r, fit: r.width - 2 * SPACE.s3 });
+        const under = { color: COLORS.accentInk, align: "center", kind: "sub", owner: r };
+        if (Array.isArray(sub)) this.kitLine(ctx, sub, cx, cy + (hero ? 20 : 14), under);
+        else if (sub) this.kitLabel(ctx, sub, cx, cy + (hero ? 20 : 14), { ...under, fit: r.width - 2 * SPACE.s3 });
       }
       ctx.restore();
     }, { key: true });

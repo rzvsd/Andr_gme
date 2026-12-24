@@ -14,6 +14,7 @@ import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
 import { FRAME, tabRects } from "../src/ui/frame.js";
 import { marks } from "../src/config/marks.js";
 import { goUp } from "../src/core/nav.js";
+import { Game } from "../src/core/Game.js";
 import { HallScene } from "../src/scenes/HallScene.js";
 import { checkTargets, contrast, gap, later, onBg, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
@@ -47,6 +48,32 @@ describe("workshop", () => {
     expect(texts()).toContain(POWERS.clunk.name);
     expect(loadProgress().upgrades.clunk?.power ?? 0).toBe(0);
     expect(texts().join()).not.toMatch(/undefined|NaN/);
+  });
+
+  // The real guard of the game (Game.isEcho) on real touches. ms: from the moment the first tap has bought its step.
+  it.each([[60, 1], [200, 1], [400, 2]])("a second tap on the same upgrade %i ms after the first: %i bought in all", (ms, steps) => {
+    const { s, game, point } = openWorkshop({ state: { coins: 5000 } });
+    for (const name of ["tapNow", "guardTap", "isEcho"]) game[name] = Game.prototype[name];
+    game.currentScene = s;
+    const touch = (id) => {
+      const r = s.byId.get(id).touch;
+      const p = point(r.x + r.width / 2, r.y + r.height / 2);
+      const echo = game.isEcho(p.x, p.y, performance.now());
+      if (!echo) game.lastDown = p;
+      s.handlePointerDown({ ...p, echo }, game);
+      s.handlePointerUp(p, game);
+      later(MOTION.pressMs);
+      if (s.pending) s.firePending(game);
+    };
+    const bought = () => loadProgress().upgrades.dot;
+    later(5000);
+    touch("item:power");
+    expect(bought()).toMatchObject({ power: 1 });
+    later(ms);
+    touch("item:power");
+    expect([bought().power, loadProgress().coins]).toEqual([steps, 5000 - UPGRADES[0].prices.slice(0, steps).reduce((a, b) => a + b)]);
+    touch("item:speed"); // another card always answers
+    expect(bought().speed).toBe(1);
   });
 
   it("cheers for every upgrade, also for one bought while it still cheers for the last", () => {
@@ -187,14 +214,23 @@ describe("workshop", () => {
   describe("a hero with every upgrade", () => {
     const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]));
 
-    it("leads on to the next hero that can be upgraded", () => {
-      const { s, texts, tap, went } = openWorkshop({ state: { levels: "333", upgrades: { dot: all } } });
+    it("leads on to the next hero that can be upgraded, for a look: the hero in use stays until something is done there", () => {
+      const { s, texts, tap, went } = openWorkshop({ state: { levels: "333", tutorialDone: true, upgrades: { dot: all } } });
       expect(texts()).toEqual(expect.arrayContaining(["DOT IS FULL", "UPGRADE CLUNK"]));
       expect(texts()).not.toContain("LEVELS GIVE MORE COINS");
       checkTargets(s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]));
       tap("more");
-      expect([s.hero, s.tab, loadProgress().equipped.hero, went]).toEqual(["clunk", "upgrades", "clunk", []]);
-      expect(texts()).toContain("LEVELS GIVE MORE COINS");
+      expect([s.hero, s.tab, loadProgress().equipped.hero, went]).toEqual(["clunk", "upgrades", "dot", []]);
+      expect(texts()).toEqual(expect.arrayContaining(["CLUNK", "LEVELS GIVE MORE COINS", "LEVEL 4 · AS CLUNK"]));
+      s.onExit();
+      expect(loadProgress().equipped.hero).toBe("dot");
+      for (const id of ["item:power", "play"]) {
+        vi.unstubAllGlobals();
+        const page = openWorkshop({ state: { levels: "333", tutorialDone: true, coins: 500, upgrades: { dot: all } } });
+        page.tap("more");
+        page.tap(id);
+        expect([id, loadProgress().equipped.hero]).toEqual([id, "clunk"]);
+      }
     });
 
     it("leads to the toys when all open heroes are full", () => {

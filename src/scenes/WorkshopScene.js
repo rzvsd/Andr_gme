@@ -29,8 +29,9 @@ import { COLORS, EASE, GRID, HIT, MOTION, RADII, SPACE, TYPE } from "../theme/to
 // coins of played matches (config/powers.js). TOYS, COLOURS and DESIGNS build its world (hero/dots/world.js) and never
 // change play. A locked toy or colour shows the stars it needs on the Star Road, a locked design the champion that gives
 // it. Nothing here is sold for money. A drag turns the hero round, and on TOYS a toy on it can be dragged to another
-// place. NIGHT LIGHTS (DDC 7.9) open after 10 wins with the hero. The arrows beside the name go to the next
-// open hero. The bar is the one of every page (ScreenBase): BACK to the hall, the four tabs, the coins and HOME.
+// place. NIGHT LIGHTS (DDC 7.9) open after 10 wins with the hero. The arrows beside the name put the next open hero in
+// use; the way on from a full hero only looks at the next one. The bar is the one of every page (ScreenBase): BACK to
+// the hall, the four tabs, the coins and HOME.
 
 export const FIGHTER = Object.freeze({ x: TABLE.x, feetY: TABLE.y + 5 });
 // The rig height of a hero there (the kit maps it to the hit box, 1.9 units). A world with tall toys makes the hero
@@ -222,7 +223,7 @@ export class WorkshopScene extends ScreenBase {
   wayOn(touch) {
     if (!isFull(stepsOf(this.progress, this.hero))) return [];
     const next = nextToUpgrade(this.progress, this.open);
-    return [{ id: "more", touch, next, onPress: (g) => (next ? this.show(next) : this.byId.get("tab:thing").onPress(g)) }];
+    return [{ id: "more", touch, next, onPress: (g) => (next ? this.lookAt(next) : this.byId.get("tab:thing").onPress(g)) }];
   }
 
   // The next level with the hero on the turntable. When storage refuses that hero the first tap only says so, as in the
@@ -248,6 +249,14 @@ export class WorkshopScene extends ScreenBase {
   nextHero(step) {
     const { open } = this;
     this.show(open[(open.indexOf(this.hero) + step + open.length) % open.length]);
+  }
+
+  // That hero comes onto the turntable for a look, as from the bubble of Home: the hero in use stays in use.
+  lookAt(id) {
+    this.progress = equip(loadProgress(), "hero", id);
+    this.notSaved = false;
+    this.rig = null;
+    this.setTab(this.tab);
   }
 
   // That hero comes onto the turntable, and in use.
@@ -283,6 +292,7 @@ export class WorkshopScene extends ScreenBase {
     if (!this.store((p) => buyUpgrade(p, hero, id))) return this.sound("pod_locked");
     this.layout(); // with its last step the way on comes up
     this.bought = { id, atMs: nowMs() };
+    this.guardTap(); // coins do not come back: the second tap of a double tap buys nothing
     this.sound("upgrade");
   }
 

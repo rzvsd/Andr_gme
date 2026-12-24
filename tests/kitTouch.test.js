@@ -431,6 +431,24 @@ describe("text under a press", () => {
     expect(write(20)).toBeGreaterThan(64); // it runs over: a check of the page finds that
   });
 
+  it("keeps a row to the room of its text, and writes a row of text and glyphs under the word of the main key", () => {
+    const { s, ctx, frame } = openKit();
+    ctx.measureText = (t) => ({ width: t.length * (7 + parseFloat(ctx.letterSpacing)) });
+    const row = (fit) => { let w; frame(0, () => { w = s.kitLine(ctx, [{ text: "LIGHTHOUSE", fit }], 100, 100); }); return [w, s.kitLog[0].rect.width]; };
+    const [free] = row(undefined);
+    expect(row(free + 1)[0]).toBe(free);
+    for (const w of row(70)) expect(w).toBeCloseTo(70, 6);
+    const coin = vi.fn();
+    frame(0, () => s.primary(ctx, s.controls[1], "PLAY", { sub: [{ text: "A WIN GIVES 8" }, { glyph: coin, r: 7 }] }));
+    expect(ctx.drawn.filter((d) => d.op === "text").map((d) => d.text)).toEqual(["PLAY", "A WIN GIVES 8"]);
+    const words = s.kitLog.find((e) => e.text === "A WIN GIVES 8");
+    const [, x, , r, color] = coin.mock.calls[0];
+    expect([words.kind, r, color]).toEqual(["sub", 7, COLORS.accentInk]);
+    const { touch } = PLAY; // the row stands in the middle of the key, the glyph after its words
+    expect((words.rect.x + x + r) / 2).toBeCloseTo(touch.x + touch.width / 2, 0);
+    expect(x - r).toBeGreaterThan(words.rect.x + words.rect.width);
+  });
+
   it("still scales the text of a part that is drawn scaled as a whole", () => {
     const { s, ctx, frame } = openKit();
     const size = (k) => {

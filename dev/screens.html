@@ -211,6 +211,7 @@
         far: { fixture: () => atLevel(100), scene: "levels" },
         locked: { fixture: () => atLevel(26), scene: "levels", payload: { level: 30 } },
         flames: { fixture: () => ({ ...atLevel(5), levels: "1332" }), scene: "levels", payload: { level: 1 } }, // won with one flame
+        long: { fixture: () => atLevel(174), scene: "levels" }, // the longest line on a ticket: its letters come closer
         two: { fixture: () => atLevel(5), scene: "levels", payload: { level: 6 } }, // two robots, and a hero to win
         gifts: { fixture: () => atLevel(10), scene: "levels" }, // a champion that gives a hero and a design
         design: { fixture: () => atLevel(48), scene: "levels", payload: { level: 50 } }, // and one that gives a design only
@@ -233,7 +234,8 @@
         todayFirst: { fixture: null, scene: "road", payload: { tab: "today" } },
         todayWon: { fixture: dailyDone, scene: "road", payload: { tab: "today" } },
         todayDone: { fixture: () => ({ ...dailyDone(), goals: goalsState(3) }), scene: "road", payload: { tab: "today" } }, // all three goals too
-        todayLost: { fixture: () => ({ ...allUnlocked(), daily: { day: today(), played: true, won: false, score: [1, 3], rounds: [false, true, false, false] } }), scene: "road", payload: { tab: "today" } },
+        todayRoadDone: { fixture: () => ({ ...allUnlocked(), goalsDone: 38, daily: mid().daily }), scene: "road", payload: { tab: "today" } }, // stars open nothing any more: the coins
+        todayLost: { fixture: () => ({ ...allUnlocked(), goalsDone: 38, daily: { day: today(), played: true, won: false, score: [1, 3], rounds: [false, true, false, false] } }), scene: "road", payload: { tab: "today" } },
       },
       book: {
         heroes: { fixture: mid, scene: "book" },
