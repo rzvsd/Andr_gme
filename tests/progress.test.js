@@ -1235,11 +1235,11 @@ describe("night lights (DDC 7.9)", () => {
     localStorage.setItem = () => { throw new Error("full"); };
     tap("next");
     expect(s.hero).toBe("dot");
-    expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED", "AS DOT"]));
+    expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED", "LEVEL 1 · AS DOT"]));
     localStorage.setItem = (k, v) => store.set(String(k), String(v));
     tap("next");
     expect(s.hero).toBe("clunk");
-    expect(texts()).toContain("AS CLUNK");
+    expect(texts()).toContain("LEVEL 1 · AS CLUNK");
     expect(texts()).not.toContain("NOT SAVED");
     warn.mockRestore();
   });

@@ -1,7 +1,8 @@
 // The hero hall (harness/design/hero-hall.md): a long steel hall with a row of glass pods. paintHall() is the part that
 // stands still: the walls, the lamps and the shining floor, painted once per screen size (ScreenBase.beginPlace).
 // drawPod() and drawGlass() draw one pod, live. Coordinates are design px. The colours live here: they are paint, no UI part.
-import { GRID, withAlpha } from "../theme/tokens.js";
+import { EASE, GRID, withAlpha } from "../theme/tokens.js";
+import { vertical } from "./sprites.js";
 
 const STEEL = Object.freeze({
   sky: ["#0a1220", "#16253a", "#2a4160"], panel: "#1f3149", edge: "#7fa2cc", dark: "#0a111c", lamp: "#e9f6ff", glow: "#7cc4ff",
@@ -11,15 +12,8 @@ const STEEL = Object.freeze({
 export const POD_COLORS = Object.freeze({
   dot: "#2f6bff", clunk: "#7fae12", zip: "#12a8d6", hoop: "#e0479b", nap: "#8a6bd1", nova: "#f0a800", ray: "#ff6a1f", gulp: "#6a2fe0",
 });
-export const FLOOR_Y = 262;
-export const FEET = 294; // where the pod in front stands
+const FLOOR_Y = 262;
 const FAR = Object.freeze({ x: 445, y: 176 }); // where all lines of the hall meet
-
-function vertical(ctx, y0, y1, stops) {
-  const g = ctx.createLinearGradient(0, y0, 0, y1);
-  stops.forEach((c, i) => g?.addColorStop(i / (stops.length - 1), c));
-  return g;
-}
 
 function radial(ctx, x, y, r, stops) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -116,9 +110,18 @@ export function insidePod(ctx, r, parts, paint) {
   ctx.restore();
 }
 
-// Behind the hero: the light on the floor, the lit tube, the cap with its lamp. light: 0..1; beam: the light from the
-// roof on the pod in front, 0..1; it comes out under the top bar.
-export function drawPod(ctx, r, parts, { color, light, beam = 0 }) {
+// Light or dark along the width of the tube, strongest at both edges: it is round. at: how far it reaches in, of the width.
+function rounded(ctx, t, color, alpha, at) {
+  const g = ctx.createLinearGradient(t.x, 0, t.x + t.width, 0);
+  for (const [k, a] of [[0, alpha], [at, 0], [1 - at, 0], [1, alpha]]) g?.addColorStop(k, withAlpha(color, a));
+  ctx.fillStyle = g;
+  ctx.fillRect(t.x, t.y, t.width, t.height);
+}
+
+// Behind the hero: the light on the floor, the lit tube, the floor of the pod with its ring of light. light: 0..1; beam: the
+// light from the roof on the pod in front, 0..1; it comes out under the top bar. night: the pod of a hero that is not open
+// yet is dark, with one lamp in its colour behind the hero.
+export function drawPod(ctx, r, parts, { color, light, beam = 0, night = false }) {
   const t = tubeOf(r, parts);
   const cx = r.x + r.width / 2;
   const foot = r.y + r.height;
@@ -138,17 +141,47 @@ export function drawPod(ctx, r, parts, { color, light, beam = 0 }) {
   ctx.fill();
   ctx.save();
   ctx.clip();
-  ctx.globalAlpha = 0.28 + 0.72 * light;
+  ctx.globalAlpha = night ? 0.3 + 0.4 * light : 0.28 + 0.72 * light;
   ctx.fillStyle = vertical(ctx, t.y, t.y + t.height, [withAlpha(color, 0.55), withAlpha(color, 0.9), color]);
   ctx.fillRect(t.x, t.y, t.width, t.height);
   ctx.fillStyle = radial(ctx, cx, t.y + 2, t.height * 0.95, [withAlpha(STEEL.lamp, 0.85), withAlpha(STEEL.lamp, 0.2), withAlpha(STEEL.lamp, 0)]);
-  ctx.fillRect(t.x, t.y, t.width, t.height);
+  if (!night) ctx.fillRect(t.x, t.y, t.width, t.height);
   ctx.globalAlpha = 1;
+  if (night) {
+    ctx.fillStyle = radial(ctx, cx, t.y + t.height * 0.62, t.height * 0.55, [color, withAlpha(color, 0.6), withAlpha(color, 0)]);
+    ctx.fillRect(t.x, t.y, t.width, t.height);
+  }
+  rounded(ctx, t, STEEL.dark, night ? 0.5 : 0.2, 0.34);
   // the round floor of the pod
   ctx.beginPath();
   ctx.ellipse(cx, t.y + t.height, t.width * 0.62, t.width * 0.13, 0, 0, Math.PI * 2);
   ctx.fillStyle = withAlpha(STEEL.dark, 0.45);
   ctx.fill();
+  ctx.strokeStyle = withAlpha(STEEL.lamp, 0.25 + 0.5 * light);
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// A pod wakes when it has come to the front: a ring of light goes up through it, from its floor to the lamp under the cap.
+// k: 0..1. Drawn inside the tube (insidePod), behind the hero.
+export function drawWake(ctx, r, parts, color, k) {
+  if (!(k > 0 && k < 1)) return;
+  const t = tubeOf(r, parts);
+  const cx = r.x + r.width / 2;
+  const y = t.y + t.height * (1 - EASE.inOutCubic(k));
+  const tail = t.height * 0.4;
+  ctx.save();
+  ctx.globalAlpha *= Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.08));
+  ctx.fillStyle = vertical(ctx, y, y + tail, [withAlpha(STEEL.lamp, 0.55), withAlpha(color, 0.35), withAlpha(color, 0)]);
+  ctx.fillRect(t.x, y, t.width, tail);
+  ctx.beginPath();
+  ctx.ellipse(cx, y, t.width * 0.5, t.width * 0.1, 0, 0, Math.PI * 2);
+  ctx.fillStyle = withAlpha(STEEL.lamp, 0.3);
+  ctx.fill();
+  ctx.strokeStyle = STEEL.lamp;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -175,7 +208,17 @@ export function drawGlass(ctx, r, parts, { color, light, shut, chosen = null }) 
     ctx.fillRect(cx - 0.6, t.y, 1.2, t.height);
     ctx.globalAlpha = 1;
   }
+  rounded(ctx, t, STEEL.lamp, 0.3, 0.12);
   ctx.restore();
+  // The light of the hall on its left shoulder
+  const bend = Math.min(t.width / 2, t.height * 0.34);
+  ctx.beginPath();
+  ctx.arc(t.x + bend, t.y + bend, bend - t.width * 0.075, Math.PI * 1.08, Math.PI * 1.36);
+  ctx.strokeStyle = withAlpha(STEEL.lamp, 0.28 + 0.4 * light);
+  ctx.lineWidth = t.width * 0.035;
+  ctx.lineCap = "round";
+  ctx.stroke();
+  ctx.lineCap = "butt";
   tubePath(ctx, t);
   ctx.strokeStyle = withAlpha(STEEL.metal[0], 0.55 + 0.35 * light);
   ctx.lineWidth = 2;

@@ -1,12 +1,10 @@
-// Small drawing and touch kit shared by the Home, Locker and Result screens. Everything is drawn in the
-// 891 x 411 design box (DESIGN.md) with the tokens in src/theme/tokens.js; tap rects use the same box.
+// The drawing and touch kit of every menu page. Everything is drawn in the 891 x 411 design box (DESIGN.md) with the
+// tokens in src/theme/tokens.js; tap rects use the same box.
 //
-// Two generations live here (harness/DESIGN-DIRECTION.md section 3):
-// - Old API, frozen until the Locker moves over (H-1): label(), panel(), bar(), button(), roundIcon(),
-//   withPress(), beginBox(). Old controls are { id, rect, onPress }: padded hit, fire on pointer-up.
-// - New parts (ScreenBase methods): primary, secondary, outline, chip, toggle, row,
-//   progressBar, block, tile, dialog (openDialog / closeDialog / dialogBack), fighterStage, kitLabel, kitLine.
-//   New controls are { id, touch, visual?, onPress, disabled?, locked? }: hit-tested on `touch` exactly; drawn on
+// - Plain shapes: label(), panel(), glass(), bar(), star() and the glyphs.
+// - Parts (ScreenBase methods, harness/DESIGN-DIRECTION.md section 3): primary, secondary, outline, chip, toggle, row,
+//   progressBar, tile, dialog (openDialog / closeDialog / dialogBack), kitLabel, kitLine.
+//   Controls are { id, touch, visual?, onPress, disabled?, locked? }: hit-tested on `touch` exactly; drawn on
 //   `visual` (default `touch`). Press: pointer-down shows it, sliding off cancels, pointer-up plays ui_click and
 //   fires onPress no sooner than MOTION.pressMs after pointer-down (from tickPress). Draw with beginScreen().
 //   An action that throws is logged and fails alone (the game loop goes on).
@@ -43,6 +41,7 @@ import { FRAME, buildFrame } from "./frame.js";
 import { originFrom } from "../core/travel.js";
 import { busy, menusEnd, placeCache, restAhead, wantAhead, warmOne } from "./placeCache.js";
 import { press as pressShape, pressOver } from "./motion.js";
+import { drawKey, keyRadius } from "./mainKey.js";
 import { menuWorld } from "./menuWorld.js";
 import { DRAG_PX } from "./softScroll.js";
 import { coinGlyph } from "./powerGlyphs.js";
@@ -63,7 +62,7 @@ const ROLE = Object.freeze({
   caps: { family: FONTS.text, weight: 600, track: TYPE.trackCaps },
   body: { family: FONTS.text, weight: 500, track: 0 },
 });
-const GLOW_BLUR = 28; // design px
+const TIGHT = -0.04; // em: the closest the letters of a long word come (kitLabel, fit)
 const FAR_LIGHT = Object.freeze({ x: 730, y: 60 }); // on a screen without a creature the big light stands top right
 const PLACE_PX = 2; // painted px per CSS px of a place, at most
 const POP_PX = 8; // design px a control grows by at most when a place has closed into it
@@ -101,8 +100,6 @@ function watchMatch(game) {
   });
 }
 let viewSize = ""; // the size of the screen the shared pictures were made for
-const KEY_BASE = 6; // design px of the deep base under a primary
-const SHINE = Object.freeze({ everyMs: 5200, ms: 900 });
 
 export function label(ctx, text, x, y, { size = 12, display = false, weight = 600, color = COLORS.text, align = "left", caps = true } = {}) {
   ctx.font = display ? displayFont(size, weight === 600 ? 700 : weight) : textFont(size, weight);
@@ -165,7 +162,6 @@ export function bar(ctx, r, fraction, color = COLORS.accent) {
   ctx.restore();
 }
 
-// A tappable control: { id, rect, onPress, kind: "primary" | "secondary" | "chip", disabled }
 export class ScreenBase {
   // False until the first visit is over: Game.travel holds the copy a little longer over a place that was never drawn.
   drawn = false;
@@ -175,11 +171,8 @@ export class ScreenBase {
     this.height = 1;
     this.transform = designBoxTransform(1, 1);
     this.controls = [];
-    this.pressed = new Map(); // pointer id -> control id
-    this.pressT = new Map(); // control id -> 0..1
     this.game = null;
-    // New parts.
-    this.kitPressed = new Map(); // pointer id -> control id (touch controls)
+    this.kitPressed = new Map(); // pointer id -> control id
     this.fingers = new Map(); // pointer id -> a finger on a page that scrolls (fingerDown)
     this.drag = null; // the one of them the page follows
     this.pressAt = new Map(); // control id -> { downMs, upMs, from } (upMs null while held; from: the shape at downMs)
@@ -237,8 +230,6 @@ export class ScreenBase {
     this.payload = transition?.payload;
     this.arrival = transition?.travel ?? null;
     if (this.arrival?.kind !== "slide") resetLine(); // the mint line of the tabs glides on only between tabs
-    this.pressed.clear();
-    this.pressT.clear();
     this.resetKitState();
     this.onResize(game?.viewWidth, game?.viewHeight, game);
     this.reduceFlashing = calm();
@@ -293,7 +284,6 @@ export class ScreenBase {
     this.rehearsal = null;
     heroLayer.clear();
     heroLayer.setLightPreset("match");
-    this.pressed.clear();
     this.resetKitState();
     this.game = null;
   }
@@ -312,12 +302,8 @@ export class ScreenBase {
     this.dropFingers();
   }
 
-  tickPress(dt) {
-    const ms = Math.max(0, Number(dt) || 0) * 1000;
-    for (const [id, t] of this.pressT) {
-      const held = [...this.pressed.values()].includes(id);
-      this.pressT.set(id, held ? 1 : Math.max(0, t - ms / MOTION.releaseMs));
-    }
+  // Each tick: an action that waits for its press to have shown (activate).
+  tickPress() {
     if (this.pending && nowMs() >= this.pending.fireAtMs) this.firePending();
   }
 
@@ -547,8 +533,7 @@ export class ScreenBase {
   }
 
   controlAt(p) {
-    // New controls hit on `touch` exactly. Old small targets get padding up to the 48 px minimum.
-    const c = this.hitList().find((c) => !c.disabled && (c.touch ? inRect(p, c.touch) : inRect(p, c.rect, Math.max(0, (HIT.min - Math.min(c.rect.width, c.rect.height)) / 2))));
+    const c = this.hitList().find((x) => !x.disabled && inRect(p, x.touch));
     return c?.blocker ? undefined : c;
   }
 
@@ -561,7 +546,7 @@ export class ScreenBase {
     return this.hitList().find((c) => c.id === id);
   }
 
-  // Release on a touch control (pointer-up on it, or pressFocused): click sound, then the locked shake, or an
+  // Release on a control (pointer-up on it, or pressFocused): click sound, then the locked shake, or an
   // action that fires no sooner than MOTION.pressMs after the press began. A new press replaces a waiting one.
   // The click carries the sound the control wishes (`sound`); a locked control always sounds locked.
   activate(c, game) {
@@ -585,7 +570,7 @@ export class ScreenBase {
     if (now >= fireAtMs) this.firePending(game);
   }
 
-  // Keyboard focus (section 3 "focused"): enabled touch controls in hit-list order; inside a dialog only its
+  // Keyboard focus (section 3 "focused"): enabled controls in hit-list order; inside a dialog only its
   // buttons. Returns the focused id (null when nothing can take focus).
   moveFocus(step = 1) {
     const list = this.focusable();
@@ -610,7 +595,7 @@ export class ScreenBase {
   }
 
   focusable() {
-    return this.hitList().filter((c) => c.touch && c.onPress && !c.disabled && !c.blocker && !c.noKey);
+    return this.hitList().filter((c) => c.onPress && !c.disabled && !c.blocker && !c.noKey);
   }
 
   releasePress(id, ms) {
@@ -651,17 +636,14 @@ export class ScreenBase {
   handlePointerDown(pointer, game) {
     if (pointer.echo) return true; // the second tap of a double tap (Game.isEcho)
     const c = this.controlAt(this.toDesign(pointer));
-    if (c?.touch) {
+    if (c) {
       this.kitPressed.set(pointer.id, c.id);
       this.pressDown(c, game);
-    } else if (c) {
-      this.pressed.set(pointer.id, c.id);
-      this.pressT.set(c.id, 1);
     }
     return true;
   }
 
-  // Sliding off a touch control cancels its press.
+  // Sliding off a control cancels its press.
   handlePointerMove(pointer) {
     const id = this.kitPressed.get(pointer?.id);
     if (id) {
@@ -675,27 +657,12 @@ export class ScreenBase {
   }
 
   handlePointerUp(pointer, game) {
-    const kid = this.kitPressed.get(pointer.id);
-    if (kid) {
-      this.kitPressed.delete(pointer.id);
-      const c = this.controlAt(this.toDesign(pointer));
-      if (!c || c.id !== kid) this.releasePress(kid, nowMs());
-      else this.activate(c, game);
-      return true;
-    }
-    const id = this.pressed.get(pointer.id);
-    this.pressed.delete(pointer.id);
+    const id = this.kitPressed.get(pointer.id);
     if (!id) return true;
+    this.kitPressed.delete(pointer.id);
     const c = this.controlAt(this.toDesign(pointer));
-    if (c && c.id === id) {
-      game?.eventBus?.emit("ui_click", { source: id });
-      this.fired = { id, rect: c.rect, touch: c.rect };
-      try {
-        c.onPress(game ?? this.game);
-      } finally {
-        this.fired = null;
-      }
-    }
+    if (!c || c.id !== id) this.releasePress(id, nowMs());
+    else this.activate(c, game);
     return true;
   }
 
@@ -739,15 +706,14 @@ export class ScreenBase {
   // A finger begins to drag: from now on no finger that is down taps.
   cancelPresses() {
     for (const d of this.fingers.values()) d.quiet = true;
-    for (const id of [...this.pressed.keys(), ...this.kitPressed.keys()]) ScreenBase.prototype.handlePointerCancel.call(this, { id });
+    for (const id of [...this.kitPressed.keys()]) ScreenBase.prototype.handlePointerCancel.call(this, { id });
   }
 
   handlePointerCancel(pointer) {
-    this.pressed.delete(pointer.id);
-    const kid = this.kitPressed.get(pointer.id);
-    if (kid) {
+    const id = this.kitPressed.get(pointer.id);
+    if (id) {
       this.kitPressed.delete(pointer.id);
-      this.releasePress(kid, nowMs());
+      this.releasePress(id, nowMs());
     }
     return true;
   }
@@ -765,8 +731,7 @@ export class ScreenBase {
     }
   }
 
-  // New screens: the black field and the design box, without the old structure-tinted glow (Home and Settings
-  // carry no `structure` colour). Pair with endBox().
+  // A page over the painted world (ui/menuWorld.js): the world, then the design box. Pair with endBox().
   beginScreen(ctx, { map = this.map, stage = null, light = stage ? undefined : FAR_LIGHT, veil = stage ? 0 : 0.55, ahead = false } = {}) {
     this.startFrame(ctx);
     const { scale, offsetX, offsetY } = this.transform;
@@ -810,73 +775,8 @@ export class ScreenBase {
     return canvas;
   }
 
-  beginBox(ctx) {
-    this.startFrame(ctx);
-    const { scale, offsetX, offsetY } = this.transform;
-    ctx.save();
-    ctx.fillStyle = COLORS.bg;
-    ctx.fillRect(0, 0, this.width, this.height);
-    ctx.translate(offsetX, offsetY);
-    ctx.scale(scale, scale);
-    // Faint stage light so the black has value.
-    const g = ctx.createRadialGradient(DESIGN_BOX.width / 2, DESIGN_BOX.height * 0.35, 10, DESIGN_BOX.width / 2, DESIGN_BOX.height * 0.35, DESIGN_BOX.width * 0.6);
-    g.addColorStop(0, withAlpha(COLORS.structure, 0.07));
-    g.addColorStop(1, withAlpha(COLORS.structure, 0));
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, DESIGN_BOX.width, DESIGN_BOX.height);
-  }
-
   endBox(ctx) {
     ctx.restore();
-  }
-
-  withPress(ctx, c, paint) {
-    const t = this.pressT.get(c.id) ?? 0;
-    const s = 1 - (1 - MOTION.pressScale) * t;
-    const cx = c.rect.x + c.rect.width / 2;
-    const cy = c.rect.y + c.rect.height / 2;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(s, s);
-    ctx.translate(-cx, -cy);
-    paint();
-    ctx.restore();
-  }
-
-  // Primary: the one accent button. Secondary: outline. Sub text sits under the main text.
-  button(ctx, c, text, sub = "", kind = c.kind ?? "secondary") {
-    this.withPress(ctx, c, () => {
-      const r = c.rect;
-      const cx = r.x + r.width / 2;
-      const cy = r.y + r.height / 2;
-      if (kind === "primary") {
-        ctx.save();
-        ctx.shadowColor = COLORS.accentGlow;
-        ctx.shadowBlur = 32;
-        panel(ctx, r, { fill: COLORS.accent, stroke: null, radius: RADII.control });
-        ctx.restore();
-        label(ctx, text, cx, sub ? cy - 9 : cy + 1, { size: 24, display: true, color: COLORS.accentInk, align: "center" });
-        if (sub) label(ctx, sub, cx, cy + 17, { size: 11, color: COLORS.accentInk, align: "center" });
-      } else {
-        panel(ctx, r, { fill: COLORS.surface2, stroke: c.highlight ? COLORS.accent : COLORS.lineStrong, radius: RADII.control, width: c.highlight ? 2 : 1 });
-        label(ctx, text, cx, sub ? cy - 8 : cy + 1, { size: sub ? 13 : 13, color: c.disabled ? COLORS.dim : COLORS.text, align: "center" });
-        if (sub) label(ctx, sub, cx, cy + 10, { size: 11, color: c.subColor ?? COLORS.muted, align: "center" });
-      }
-    });
-  }
-
-  roundIcon(ctx, c, paintGlyph) {
-    this.withPress(ctx, c, () => {
-      const r = c.rect;
-      ctx.beginPath();
-      ctx.arc(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS.surface2;
-      ctx.fill();
-      ctx.strokeStyle = COLORS.lineStrong;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      paintGlyph(r.x + r.width / 2, r.y + r.height / 2);
-    });
   }
 
   // Creatures on the WebGL overlay. actors: [{ slot, heroId, x, feetY (design px), facing, dim, rim, win, glowUp, trim }]
@@ -936,19 +836,20 @@ export class ScreenBase {
     ctx.fill();
   }
 
-  // ===== New parts (DESIGN-DIRECTION.md section 3) ===========================================================
+  // ===== The parts (DESIGN-DIRECTION.md section 3) ===========================================================
 
   // Text in screen space at its real px size (2.2): the size comes from fontPx(), the position is mapped through
   // the current transform (box, and the squash of a press) and rounded to whole backing px, so the letters stay
-  // sharp while their control moves. fit: a text wider than this goes without its letter spacing. Returns the width in
-  // design px.
+  // sharp while their control moves. fit: a text wider than this has its letters closer together, down to TIGHT. Returns
+  // the width in design px.
   kitLabel(ctx, text, x, y, { size = TYPE.t2, role = "caps", color = COLORS.text, align = "left", kind = "label", owner = null, fit = Infinity } = {}) {
     // Missing data (null or undefined) draws nothing, never the words "undefined" or "null".
     const str = text == null ? "" : String(text);
     if (!str) return 0;
     const m = ctx.getTransform();
     const st = this.textStyle(ctx, size, role, m);
-    if (fit < Infinity && this.measureLabel(ctx, str, { size, role }) > fit) st.track = 0;
+    const over = fit < Infinity ? this.measureLabel(ctx, str, { size, role }) - fit : 0;
+    if (over > 0) st.track = Math.max(TIGHT * st.px, st.track - (over * st.unitX) / Math.max(1, str.length - 1));
     const bx = m.a * x + m.c * y + m.e;
     const by = m.b * x + m.d * y + m.f;
     // Letter spacing trails the last letter: move centred and right text so the letters sit on the anchor.
@@ -1168,26 +1069,6 @@ export class ScreenBase {
     return true;
   }
 
-  // Glow under a primary, blurred once per size and resize, then drawn as an image.
-  glowSprite(w, h) {
-    const unit = this.dpr * this.transform.scale;
-    const key = `glow:${w}x${h}@${unit}`;
-    let g = this.cache.get(key);
-    if (g) return g;
-    const pad = GLOW_BLUR * 1.5;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.ceil((w + pad * 2) * unit));
-    canvas.height = Math.max(1, Math.ceil((h + pad * 2) * unit));
-    const sctx = canvas.getContext("2d");
-    sctx.scale(canvas.width / (w + pad * 2), canvas.height / (h + pad * 2));
-    sctx.shadowColor = COLORS.accentGlow;
-    sctx.shadowBlur = GLOW_BLUR * unit;
-    panel(sctx, rect(pad, pad, w, h), { fill: COLORS.accentGlow, stroke: null, radius: RADII.control });
-    g = { canvas, pad };
-    this.keep(key, g);
-    return g;
-  }
-
   cached(key, build) {
     let v = this.cache.get(key);
     if (!v) {
@@ -1203,69 +1084,31 @@ export class ScreenBase {
     if (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value);
   }
 
-  // 1 Primary: the one filled accent control. hero: d1 label (Home PLAY), else d2 (dialogs, Result).
-  // A thick key: a deep base that stands still, and a face with light from above that sinks MOTION.keySinkPx into
-  // it under a press and comes back up with the spring of every release. The key does not scale.
+  // 1 Primary: the one filled accent control of a page, the same key as PLAY on Home (ui/mainKey.js). hero: d1 label and
+  // the shine (FREE DUEL), else d2 (dialogs, Result). Under a press its face sinks MOTION.keySinkPx into its base and
+  // comes back up with the spring of every release. The key does not scale.
   primary(ctx, c, text, { sub = "", hero = false } = {}) {
     this.keyIds.add(c.id);
+    c.radius = keyRadius((c.visual ?? c.touch).height); // of its focus ring too
+    const px = this.transform.scale * this.dpr;
     this.kitPress(ctx, c, (r, st) => {
-      const glow = this.glowSprite(r.width, r.height);
-      ctx.drawImage(glow.canvas, r.x - glow.pad, r.y - glow.pad, r.width + glow.pad * 2, r.height + glow.pad * 2);
-      // Where the face has gone down, the base no longer shows over it.
-      const down = Math.max(0, st.sink);
-      const body = down > 0 ? rect(r.x, r.y + down, r.width, r.height - down) : r;
-      panel(ctx, body, { fill: COLORS.accentDeep, stroke: null, radius: RADII.control });
+      const shine = hero && !calm() ? (nowMs() % MOTION.shineEveryMs) / MOTION.shineMs : 0;
+      const face = drawKey(ctx, barParts(px), px, r, { sink: st.sink, shine });
       ctx.save();
       ctx.translate(0, st.sink);
-      const face = rect(r.x, r.y, r.width, r.height - KEY_BASE);
-      panel(ctx, face, {
-        fill: this.cached(`face:${r.y},${r.height}`, () => {
-          const g = ctx.createLinearGradient(0, face.y, 0, face.y + face.height);
-          g.addColorStop(0, COLORS.accentTop);
-          g.addColorStop(0.35, COLORS.accent);
-          g.addColorStop(1, COLORS.accent);
-          return g;
-        }),
-        stroke: null, radius: RADII.control,
-      });
-      if (hero && !calm()) this.shine(ctx, face);
-      ctx.restore();
-      this.highlight(ctx, body, st.pressed);
-      ctx.save();
-      ctx.translate(0, st.sink);
-      const cx = r.x + r.width / 2;
-      const cy = r.y + (r.height - KEY_BASE) / 2;
+      this.highlight(ctx, face, st.pressed, c.radius);
+      const cx = face.x + face.width / 2;
+      const cy = face.y + face.height / 2;
       const main = { size: hero ? TYPE.d1 : TYPE.d2, role: "display", color: COLORS.accentInk };
       if (!this.copiedLabel(ctx, c, cx, cy, { ...main, kind: "primary" })) {
         this.kitLabel(ctx, text, cx, sub ? cy - (hero ? 10 : 8) : cy, { ...main, align: "center", kind: "primary", owner: r });
-        if (sub) this.kitLabel(ctx, sub, cx, cy + (hero ? 20 : 14), { color: COLORS.accentInk, align: "center", kind: "sub", owner: r });
+        if (sub) this.kitLabel(ctx, sub, cx, cy + (hero ? 20 : 14), { color: COLORS.accentInk, align: "center", kind: "sub", owner: r, fit: r.width - 2 * SPACE.s3 });
       }
       ctx.restore();
     }, { key: true });
   }
 
-  // 2 Secondary: surface2, 1 px lineStrong, t1 caps label. 3 Outline: the same without fill, destructive only.
-  // A band of light crosses the face now and then: the eye finds the main button.
-  shine(ctx, r) {
-    const t = (nowMs() % SHINE.everyMs) / SHINE.ms;
-    if (t >= 1) return;
-    const x = r.x - 60 + (r.width + 120) * EASE.inOutCubic(t);
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(r.x, r.y, r.width, r.height, RADII.control);
-    ctx.clip();
-    ctx.globalAlpha *= 0.45;
-    ctx.fillStyle = COLORS.impact;
-    ctx.beginPath();
-    ctx.moveTo(x, r.y);
-    ctx.lineTo(x + 26, r.y);
-    ctx.lineTo(x - 4, r.y + r.height);
-    ctx.lineTo(x - 30, r.y + r.height);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
+  // 2 Secondary: glass, 1 px lineStrong, t1 caps label. 3 Outline: the same without fill, destructive only.
   secondary(ctx, c, text, { sub = "" } = {}) {
     this.plainButton(ctx, c, text, sub, COLORS.surface2, "secondary");
   }
@@ -1383,20 +1226,6 @@ export class ScreenBase {
     panel(ctx, rect(r.x, r.y, Math.max(r.height, r.width * f), r.height), { fill: COLORS.accent, stroke: null, radius: r.height / 2 });
   }
 
-  // 10 Unboxed block: a header line centred at y (left muted, right text; strings or kitLine segments), then its
-  // rule 12 below: a 4 px progress bar when `fraction` is a number, else a 1 px line. No panel.
-  block(ctx, { x, y, width }, { left = [], right = [], fraction = null, rule = true } = {}) {
-    const owner = rect(x, y - 12, width, 24);
-    const segs = (v) => (typeof v === "string" ? [{ text: v }] : v);
-    if (left.length) this.kitLine(ctx, segs(left), x, y, { color: COLORS.muted, owner, kind: "block" });
-    if (right.length) this.kitLine(ctx, segs(right), x + width, y, { align: "right", color: COLORS.text, owner, kind: "block" });
-    if (typeof fraction === "number") this.progressBar(ctx, rect(x, y + 12, width, 4), fraction);
-    else if (rule) {
-      ctx.fillStyle = COLORS.line;
-      ctx.fillRect(x, y + 12, width, 1);
-    }
-  }
-
   // A secondary-look tappable with custom content (Home Daily tile). paint(visualRect, state).
   tile(ctx, c, paint) {
     this.kitPress(ctx, c, (r, st) => {
@@ -1405,50 +1234,6 @@ export class ScreenBase {
       glass(ctx, r, { stroke: st.lockFlash ? COLORS.text : COLORS.lineStrong });
       this.highlight(ctx, r, st.pressed);
       paint(r, st);
-    });
-  }
-
-  // 13a Stage light: spotlight cone from the band (y 76) to the feet and a grey floor glow. The rig itself is drawn by
-  // renderHeroes() after endBox(); without WebGL a disc in heroColor stands in.
-  // A soft light in the colour of the hero behind it, breathing slowly.
-  stageLight(ctx, { x, feetY, rig, heroColor = COLORS.muted, tint = COLORS.text }) {
-    const y = feetY - rig * 0.5;
-    const r = rig * 0.95;
-    ctx.save();
-    ctx.globalAlpha *= calm() ? 0.8 : 0.8 + 0.2 * Math.sin(nowMs() / 900);
-    ctx.fillStyle = this.cached(`aura:${x},${y},${tint}`, () => {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, withAlpha(tint, 0.4));
-      g.addColorStop(0.5, withAlpha(tint, 0.14));
-      g.addColorStop(1, withAlpha(tint, 0));
-      return g;
-    });
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    ctx.restore();
-    if (!heroLayer.isAvailable()) {
-      ctx.beginPath();
-      ctx.arc(x, feetY - rig * 0.4, rig * 0.22, 0, Math.PI * 2);
-      ctx.fillStyle = heroColor;
-      ctx.fill();
-    }
-  }
-
-  // 13 Fighter stage: the stage light and the plate (name d2, a t2 muted line under it, an arrow, the new-item dot).
-  // The whole stage is c.touch; the plate shows the press.
-  fighterStage(ctx, c, { name, sub, plate, fighter, heroColor, tint, dot = false }) {
-    this.stageLight(ctx, { ...fighter, heroColor, tint });
-    this.kitPress(ctx, { ...c, visual: plate }, (r, st) => {
-      glass(ctx, r);
-      this.highlight(ctx, r, st.pressed);
-      this.kitLabel(ctx, name, r.x + 16, r.y + 20, { size: TYPE.d2, role: "display", kind: "plate", owner: r });
-      this.kitLabel(ctx, sub, r.x + 16, r.y + 42, { color: COLORS.muted, kind: "plate", owner: r });
-      rightArrowGlyph(ctx, r.x + r.width - 20, r.y + r.height / 2, COLORS.text);
-      if (dot) {
-        ctx.beginPath();
-        ctx.arc(r.x + r.width - DOT.in, r.y + DOT.in, DOT.r, 0, Math.PI * 2);
-        ctx.fillStyle = COLORS.accent;
-        ctx.fill();
-      }
     });
   }
 
@@ -1677,27 +1462,6 @@ export function rightArrowGlyph(ctx, cx, cy, color = COLORS.text) {
   ctx.lineJoin = "miter";
 }
 
-export function shareGlyph(ctx, cx, cy, color = COLORS.text) {
-  const pts = [
-    [cx + 6, cy - 6],
-    [cx - 6, cy],
-    [cx + 6, cy + 6],
-  ];
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(...pts[0]);
-  ctx.lineTo(...pts[1]);
-  ctx.lineTo(...pts[2]);
-  ctx.stroke();
-  ctx.fillStyle = color;
-  for (const [x, y] of pts) {
-    ctx.beginPath();
-    ctx.arc(x, y, 2.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
 // LEFT-HANDED diagram, 40x24 around (cx, cy): stick ring on one side, two button dots on the other. Left-handed
 // puts the stick on the right.
 export function handsGlyph(ctx, cx, cy, leftHanded = false, color = COLORS.muted) {
@@ -1715,35 +1479,5 @@ export function handsGlyph(ctx, cx, cy, leftHanded = false, color = COLORS.muted
     ctx.beginPath();
     ctx.arc(cx + dx * s, cy + dy, 3, 0, Math.PI * 2);
     ctx.fill();
-  }
-}
-
-export function speakerGlyph(ctx, cx, cy, on) {
-  ctx.fillStyle = COLORS.text;
-  ctx.beginPath();
-  ctx.moveTo(cx - 9, cy - 4);
-  ctx.lineTo(cx - 5, cy - 4);
-  ctx.lineTo(cx, cy - 9);
-  ctx.lineTo(cx, cy + 9);
-  ctx.lineTo(cx - 5, cy + 4);
-  ctx.lineTo(cx - 9, cy + 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = COLORS.text;
-  ctx.lineWidth = 1.8;
-  if (on) {
-    ctx.beginPath();
-    ctx.arc(cx + 2, cy, 5, -0.9, 0.9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx + 2, cy, 9, -0.9, 0.9);
-    ctx.stroke();
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(cx + 4, cy - 5);
-    ctx.lineTo(cx + 12, cy + 5);
-    ctx.moveTo(cx + 12, cy - 5);
-    ctx.lineTo(cx + 4, cy + 5);
-    ctx.stroke();
   }
 }

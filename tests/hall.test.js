@@ -7,10 +7,12 @@ import { goUp } from "../src/core/nav.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
+import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
 import { menuStills } from "../src/ui/lanternCard.js";
-import { POWERS } from "../src/config/powers.js";
-import { DESIGN_BOX, GRID, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
+import { POWERS, UPGRADES } from "../src/config/powers.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
 import { FRAME } from "../src/ui/frame.js";
+import * as hallWorld from "../src/ui/hallWorld.js";
 import { area, checkTargets, gap, later, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
@@ -58,6 +60,41 @@ describe("hero hall", () => {
     expect(went).toEqual([["versus", { level: 8 }]]);
   });
 
+  it("starts the next level with PLAY, also after a free duel, and the key says which", () => {
+    const { texts, tap, went } = openScreen(new HallScene(), { state: { levels: "2222", tutorialDone: true, playMode: "duel", seen: ["hero:zip"] } });
+    expect(texts()).toEqual(expect.arrayContaining(["PLAY", "LEVEL 5 · AS DOT"]));
+    tap("pod:clunk");
+    expect(texts()).toContain("LEVEL 5 · AS CLUNK");
+    tap("pod:gulp"); // locked: the hero in use plays
+    expect(texts()).toContain("LEVEL 5 · AS CLUNK");
+    tap("play");
+    expect([went, loadProgress().playMode]).toEqual([[["versus", { level: 5 }]], "levels"]);
+  });
+
+  it("says on PLAY that the tutorial comes again", () => {
+    const { texts, tap, went } = openScreen(new HallScene(), { state: { levels: "2222", tutorialDone: false, seen: ["hero:zip"] } });
+    expect(texts()).toContain("THE TUTORIAL AGAIN");
+    tap("play");
+    expect(went[0][1].level).toBeUndefined();
+  });
+
+  it("sends a hero with every upgrade to its toys, not to its upgrades", () => {
+    const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]));
+    const { texts, tap, went } = openScreen(new HallScene(), { state: { upgrades: { dot: all } } });
+    expect(texts()).toContain("DRESS UP");
+    expect(texts()).not.toContain("UPGRADE");
+    tap("upgrade");
+    tap("pod:clunk");
+    expect(texts()).toContain("UPGRADE");
+    tap("upgrade");
+    expect(went).toEqual([["workshop", { tab: "thing" }], ["workshop", { tab: "upgrades" }]]);
+  });
+
+  it("writes the name of a locked hero in the colour for words on lit glass", () => {
+    const { words } = openScreen(new HallScene());
+    expect(words().find((w) => w.text === "GULP").color).toBe(COLORS.mutedOn);
+  });
+
   it("puts an open hero in use when its pod comes forward, and goes on to its upgrades", () => {
     const { tap, went, sounds } = openScreen(new HallScene());
     tap("pod:clunk");
@@ -81,12 +118,12 @@ describe("hero hall", () => {
   });
 
   it("says NOT SAVED when storage refuses the hero, and names the one a match starts with", () => {
-    const { texts, tap } = openScreen(new HallScene(), { state: { levels: "333", equipped: { hero: "zip" }, seen: ["hero:zip"] } });
+    const { texts, tap } = openScreen(new HallScene(), { state: { levels: "333", tutorialDone: true, equipped: { hero: "zip" }, seen: ["hero:zip"] } });
     const kept = globalThis.localStorage.getItem;
     vi.stubGlobal("localStorage", { getItem: kept, setItem: () => { throw new Error("full"); } });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     tap("pod:clunk");
-    expect(texts()).toEqual(expect.arrayContaining(["CLUNK", "NOT SAVED ON THIS PHONE", "AS ZIP"]));
+    expect(texts()).toEqual(expect.arrayContaining(["CLUNK", "NOT SAVED ON THIS PHONE", "LEVEL 4 · AS ZIP"]));
     tap("pod:zip");
     expect(texts()).not.toContain("NOT SAVED ON THIS PHONE");
     vi.restoreAllMocks();
@@ -96,11 +133,11 @@ describe("hero hall", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     for (const [id, place] of [["play", "versus"], ["upgrade", "workshop"], ["coins", "workshop"]]) {
       const { s, texts, tap, went, full } = openScreen(new HallScene(), { state: { levels: "333", tutorialDone: true } });
-      expect([s.hero, texts().includes("AS ZIP")]).toEqual(["zip", true]); // it is new, so the hall opened there
+      expect([s.hero, texts().includes("LEVEL 4 · AS ZIP")]).toEqual(["zip", true]); // it is new, so the hall opened there
       full.on = true;
       tap(id);
       expect([id, went]).toEqual([id, []]);
-      expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED ON THIS PHONE", "AS DOT"]));
+      expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED ON THIS PHONE", "LEVEL 4 · AS DOT"]));
       tap(id);
       expect([id, went.map(([name]) => name), loadProgress().equipped.hero]).toEqual([id, [place], "dot"]);
       vi.unstubAllGlobals();
@@ -299,6 +336,44 @@ describe("the hall travels", () => {
     tap("back");
     expect(clicks.map((c) => [c.source, c.sound])).toEqual([["book", "pod_open"], ["back", "back"]]);
     expect(sounds).toHaveLength(2);
+  });
+
+  it("wakes the pod that comes to the front with one light; a touch ends it, and REDUCE FLASHING has none", () => {
+    const wake = vi.spyOn(hallWorld, "drawWake");
+    const { s, texts, tap, point } = openScreen(new HallScene());
+    // In how many frames from now on a light goes up in the pod in front.
+    const lit = () => {
+      wake.mockClear();
+      for (let t = 0; t < 2 * MOTION.shineMs; t += 50) { later(34); s.update(0.05); texts(); }
+      return wake.mock.calls.filter(([, , , , k]) => k > 0 && k < 1).length;
+    };
+    tap("pod:clunk");
+    expect(lit()).toBeGreaterThan(5);
+    expect(lit()).toBe(0); // once
+    tap("pod:gulp");
+    s.handlePointerDown(point(445, 200));
+    expect(lit()).toBe(0);
+    s.handlePointerUp(point(445, 200), s.game);
+    s.reduceFlashing = true;
+    tap("pod:dot");
+    expect(lit()).toBe(0);
+    vi.restoreAllMocks();
+  });
+
+  it("makes the row picture of the hero in front ahead, so it is there when its pod steps back", () => {
+    let shut = false; // no picture can be made
+    vi.spyOn(heroLayer, "snapshot").mockImplementation((_def, _pose, width, height) => (shut ? null : { width, height, close() {} }));
+    menuStills.clear();
+    const { s, texts, tap } = openScreen(new HallScene());
+    const walk = () => { for (let i = 0; i < 40; i += 1) { later(34); s.update(0.05); texts(); } };
+    walk();
+    expect(s.isLive(0)).toBe(true); // the rig stands there, not a picture
+    shut = true;
+    tap("pod:clunk");
+    walk();
+    expect(s.waits.has("dot|false")).toBe(false); // nothing was missing
+    vi.restoreAllMocks();
+    menuStills.clear();
   });
 
   it("keeps its stills for the next visit, and draws the pods at rest from pictures painted once", () => {
