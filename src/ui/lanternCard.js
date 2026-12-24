@@ -489,10 +489,11 @@ const giftLook = (state, { things, colour }) =>
   heroLookId(state.equipped.hero, things.reduce((world, id) => sizeThing(addThing(world, id), id, 2), { ...EMPTY_WORLD, colour }));
 
 // The still a card shows in its box: what it shows, its size, and its cache key. A card "AT NIGHT" shows its hero with
-// its night lights on (DDC 7.9). A card without a hero shows the player's own, in its world. tint: the one colour of a
-// card that is not won yet.
+// its night lights on (DDC 7.9). A card without a hero shows the player's own, in its world, and a family card one of that
+// family: the player's own when it is of it, else the first. tint: the one colour of a card that is not won yet.
 function stillOf(card, state, box, lit, px) {
-  const { hero } = state.equipped;
+  const own = state.equipped.hero;
+  const hero = !card.heroes || card.heroes.includes(own) ? own : card.heroes[0];
   const look = card.look ? giftLook(state, card.look) : lookOf(state, card.creature ?? hero);
   const glowUp = lit && (card.creature ? isNight(card) : wearsGlowUp(state, hero)); // the lights would be spots on a shape
   const { deep, tint } = lookOfCard(card);
