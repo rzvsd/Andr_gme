@@ -211,6 +211,9 @@
         new: { fixture: () => ({ ...newMap(), levels: atLevel(13).levels, coins: 1240 }), scene: "levels" }, // a dot at FREE DUEL
         far: { fixture: () => atLevel(100), scene: "levels" },
         locked: { fixture: () => atLevel(26), scene: "levels", payload: { level: 30 } },
+        lockedNear: { fixture: () => atLevel(14), scene: "levels", payload: { level: 15 } }, // one level before it, and the most lines
+        lockedAgain: { fixture: () => ({ ...atLevel(5), tutorialDone: false }), scene: "levels", payload: { level: 8 } }, // after REPLAY TUTORIAL; no gift
+        third: { fixture: () => atLevel(3), scene: "levels" }, // the longest kind of level, with a gift
         flames: { fixture: () => ({ ...atLevel(5), levels: "1332" }), scene: "levels", payload: { level: 1 } }, // won with one flame
         long: { fixture: () => atLevel(174), scene: "levels" }, // the longest line on a ticket: its letters come closer
         two: { fixture: () => atLevel(5), scene: "levels", payload: { level: 6 } }, // two robots, and a hero to win
