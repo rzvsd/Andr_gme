@@ -7,7 +7,7 @@ import { SIZES, THINGS } from "../hero/dots/things.js";
 import { CHAMPION_EVERY, COLOURS, DESIGNS, GROWS_MAX, addThing, championsBeaten, growsOf, growsUsed, removeThing, sizeThing } from "../hero/dots/world.js";
 import { cardProgress } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
-import { ROSTER } from "../hero/roster.js";
+import { ROSTER, heroOrder } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { tabRects } from "../ui/frame.js";
 import { tween } from "../ui/motion.js";
@@ -17,7 +17,7 @@ import { TABLE, drawTurntable, paintWorkshop } from "../ui/workshopWorld.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph, powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
-import { hallHeroes, nextMatch, playLine } from "./HallScene.js";
+import { nextMatch, playLine } from "./HallScene.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { NEXT_GAP_MS, WARM_GAP_MS } from "../ui/placeCache.js";
 import { itemName } from "../ui/itemNames.js";
@@ -233,7 +233,7 @@ export class WorkshopScene extends ScreenBase {
 
   // The heroes the player has, as they stand in the hall.
   get open() {
-    return hallHeroes(this.roster).filter((id) => isUnlocked(this.progress, "hero", id));
+    return heroOrder(this.roster).filter((id) => isUnlocked(this.progress, "hero", id));
   }
 
   get hero() {
@@ -774,7 +774,7 @@ export class WorkshopScene extends ScreenBase {
     return tileStill(ctx, this, kind, id, at);
   }
 
-  // The picture of a tile, inside its edge. Until it is made a dark shape: the hero, or a disc for a toy.
+  // The picture of a tile, inside its edge. Until it is made its shape in the light of the hero, or a disc for a toy.
   drawPicture(ctx, r, id, unlocked) {
     const kind = this.tab;
     const at = kind === "thing" ? TILE.thing : TILE.look;

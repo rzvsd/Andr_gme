@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops, twistWords } from "../src/scenes/RoadScene.js";
 import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
 import { BOT_RANKS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
-import { LEVEL_GIFTS } from "../src/config/levelGifts.js";
+import { LEVEL_GIFTS } from "../src/config/gifts.js";
 import { kitOf } from "../src/config/powers.js";
 import { EventBus } from "../src/core/EventBus.js";
 import { menusEnd, placeCache } from "../src/ui/placeCache.js";

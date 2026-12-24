@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScene.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
 import { createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
-import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/levelGifts.js";
+import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/gifts.js";
 import { CHAPTER } from "../src/config/levels.js";
 import { CASTLE, ISLAND, STOPS } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";

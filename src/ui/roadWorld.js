@@ -7,7 +7,7 @@
 
 import { ROAD, roadProgress } from "../config/progress.js";
 import { COLORS, DESIGN_BOX, LOBBY, ROAD_LOOK as L } from "../theme/tokens.js";
-import { put, sprite } from "./lobbyParts.js";
+import { put, sprite } from "./sprites.js";
 import { placeCache } from "./placeCache.js";
 import { kindGlyph } from "./levelGlyphs.js";
 import { checkGlyph, star } from "./uiKit.js";
@@ -505,9 +505,11 @@ export function dailyWindow(cache, px, w, h, key, picture, pictureW, shift, shut
       c.drawImage(image, shift, 0, pictureW, h);
       c.globalAlpha = 1;
     }
-    const side = c.createLinearGradient(0, 0, w * 0.8, 0); // the words stand on the left
-    c.fillStyle = stops(side, [L.cardShade, L.cardShadeOff]);
-    c.fillRect(0, 0, w, h);
+    // The words stand on the left: nothing of the picture shows through them.
+    for (const [from, to] of [[0, 0.8], [0.18, 0.48]]) {
+      c.fillStyle = stops(c.createLinearGradient(w * from, 0, w * to, 0), [L.cardShade, L.cardShadeOff]);
+      c.fillRect(0, 0, w, h);
+    }
     c.fillStyle = vertical(c, h * 0.62, h, [L.cardShadeOff, L.cardShade]);
     c.fillRect(0, h * 0.62, w, h * 0.38);
     c.restore();

@@ -172,7 +172,7 @@ export function levelNews(level) {
   const map = getMap(level.map).name;
   if (kind === "arms") return only ? `ONLY ${weaponName(only, marks[only])}` : news.map((id) => weaponName(id, marks[id])).join(" · ");
   if (kind === "rival") return powerName(rivals[0].power);
-  if (kind === "more") return `${arms.length} WEAPONS`;
+  if (kind === "more") return `${arms.length} BLASTERS`;
   if (kind.startsWith("back")) return `BACK TO ${map}`;
   if (kind === "duo") return `2 X ${powerName(rivals[0].power)} · ${rivals[0].hp} ${rivals[0].hp === 1 ? "HEART" : "HEARTS"} EACH`;
   if (kind === "champion") return `${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS`;
@@ -184,13 +184,13 @@ export function levelSetup(level) {
   const { kind, arms, rivals } = level;
   return [
     kind === "map" || kind.startsWith("back") ? "" : getMap(level.map).name,
-    kind === "backArms" ? `${arms.length} WEAPONS` : "",
+    kind === "backArms" ? `${arms.length} BLASTERS` : "",
     ["rival", "duo", "champion"].includes(kind) ? "" : `VS ${rivals.length > 1 ? `${rivals.length} X ` : ""}${powerName(rivals[0].power)}`,
   ].filter(Boolean).join(" · ");
 }
 
 // ---------- what PLAY starts ----------
-// The payload of the match scene for PLAY on Home and in the Locker: the next level, or a free duel. A replayed
+// The payload of the match scene for PLAY on Home: the next level, or a free duel. A replayed
 // tutorial (Settings) is a free duel, but level 1 is as good a tutorial for a player who has not beaten it.
 export const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || !p.levels);
 export const playPayload = (p) => (playsLevel(p) ? { level: nextLevel(p) } : { daily: false, map: p.equipped.map, botRank: p.botRank });

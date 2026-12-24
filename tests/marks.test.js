@@ -5,7 +5,6 @@ import { SECTIONS, tabsOf } from "../src/core/nav.js";
 import { CARDS } from "../src/hero/lantern/cards.js";
 import { ROSTER, heroOrder } from "../src/hero/roster.js";
 import { buildDuelLayout } from "../src/scenes/DuelScene.js";
-import { hallHeroes } from "../src/scenes/HallScene.js";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { buildWorkshopLayout, itemsOf } from "../src/scenes/WorkshopScene.js";
 
@@ -240,7 +239,7 @@ describe("the pages", () => {
   const cardsOn = (tab) => book.shelfLists[tab].flatMap((shelf) => shelf.cards.map((c) => `card:${c.id}`));
   const tiles = (kind) => itemsOf(kind).map((id) => itemKey(kind, id));
   const PAGES = [
-    ["the hall", "heroes", null, hallHeroes().map((id) => itemKey("hero", id))],
+    ["the hall", "heroes", null, heroOrder().map((id) => itemKey("hero", id))],
     ["the hero page, TOYS", "heroes", "thing", tiles("thing")],
     ["the hero page, COLOURS", "heroes", "palette", tiles("palette")],
     ["the hero page, DESIGNS", "heroes", "design", tiles("design")],

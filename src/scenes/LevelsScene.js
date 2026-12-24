@@ -1,5 +1,5 @@
-import { COINS, dayKey, levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
-import { giftsOfLevel } from "../config/levelGifts.js";
+import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel, saveProgress } from "../config/progress.js";
+import { giftsOfLevel } from "../config/gifts.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, rivalCreatures } from "../config/levels.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
@@ -452,16 +452,23 @@ export class LevelsScene extends ScreenBase {
     this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge });
     this.drawPlan(ctx, box.plan, level);
 
-    // What is new, in one or two lines, and then the rest of the setup
-    const lines = this.wrap(ctx, levelNews(level), width).map((text) => [text, COLORS.text]);
-    lines.push(...this.wrap(ctx, levelSetup(level), width).map((text) => [text, CARD_COLORS.frame]));
-    lines.slice(0, 3).forEach(([text, color], i) => this.kitLabel(ctx, text, x, LINE.y + i * LINE.pitch, { ...o, color }));
+    // What is new, in one or two lines, and then the rest of the setup: on a line of its own, or
+    // behind the last one where the ticket is full.
+    const gifts = giftsOfLevel(p, level.n);
+    const news = this.wrap(ctx, levelNews(level), width);
+    const setup = this.wrap(ctx, levelSetup(level), width);
+    const lines = news.map((text) => [{ text, color: COLORS.text }]);
+    const rest = setup.map((text) => ({ text, color: CARD_COLORS.frame }));
+    const full = news.length > 1 || gifts.length > 1;
+    const joined = full && setup.length === 1 && this.measureLabel(ctx, `${news.at(-1)} \u00b7 ${setup[0]}`) <= width;
+    if (joined) lines.at(-1).push({ text: "\u00b7", color: CARD_COLORS.frame }, ...rest);
+    else lines.push(...rest.map((segment) => [segment]));
+    lines.slice(0, 3).forEach((line, i) => this.kitLine(ctx, line, x, LINE.y + i * LINE.pitch, o));
 
     // What a win gives: the coins, and the gifts with their pictures; on a beaten level how its flames are lit.
     const under = LINE.y + (lines.length - 0.5) * LINE.pitch;
     const y = (under + box.play.y) / 2;
-    const gifts = giftsOfLevel(p, level.n);
-    const best = COINS.level + COINS.flame * 3 + (level.n % CHAPTER ? 0 : COINS.champion);
+    const best = mostCoins(level.n);
     if (gifts.length) {
       this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, 131, { ...o, align: "right" });
       this.drawGifts(ctx, gifts, x, under, y, o);
@@ -486,9 +493,9 @@ export class LevelsScene extends ScreenBase {
   drawGifts(ctx, gifts, x, under, middle, o) {
     const two = gifts.length > 1;
     const r = two ? GIFT.pair : GIFT.r;
-    const y = two ? under + 36 : middle;
+    const y = two ? middle + 9 : middle;
     const quiet = { ...o, color: COLORS.mutedOn };
-    if (two) this.kitLabel(ctx, "A WIN GIVES", x, under + 10, quiet);
+    if (two) this.kitLabel(ctx, "A WIN GIVES", x, y - 27, quiet);
     gifts.forEach((gift, i) => {
       const cx = x + r + i * GIFT.next;
       this.drawRound(ctx, gift, cx, y, r);

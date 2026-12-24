@@ -135,7 +135,7 @@ export class VersusGameScene {
       const code = event?.code;
       if (code === "Escape" || code === "KeyP" || code === "Backspace") {
         // Escape is also the Android Back key (MainActivity dispatches it): one press pauses,
-        // the next resumes. Quitting is the pause screen's QUIT TO MENU button.
+        // the next resumes. Quitting is the pause screen's QUIT TO HOME button.
         if (!event?.repeat) {
           this.setPaused(!this.paused, this.activeGame);
         }

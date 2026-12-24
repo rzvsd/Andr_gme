@@ -20,9 +20,11 @@ import { playPayload, playsLevel } from "../config/levels.js";
 import { BRAND, COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
-  gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, RAIL, railGlass, railPicture, planReward,
-  ringBurst, roadBar, shineBand, sprite, stillOfLook, todayCard, winInTime,
+  gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, lobbyRig, lock, nameShade, newDot, powerSign, RAIL, railGlass, railPicture, planReward,
+  ringBurst, roadBar, stillOfLook, todayCard, winInTime,
 } from "../ui/lobbyParts.js";
+import { put, sprite } from "../ui/sprites.js";
+import { drawKey, keyRadius } from "../ui/mainKey.js";
 import { bumped, coinsPlace, paintCoins, paintStars, starsPlace } from "../ui/topBar.js";
 
 // Home is a lobby (harness/design/lobby.md 3 and 4): the hero in use stands big on its roof at night, PLAY is the one
@@ -639,7 +641,7 @@ export class MenuScene extends ScreenBase {
   }
 
   // While the rig is not built (a slow start): the best picture of the hero there is, a still another place has made or
-  // its dark shape. It comes up when the hero should have landed and leaves when it drops in. The rig that left for a
+  // its shape. It comes up when the hero should have landed and leaves when it drops in. The rig that left for a
   // sheet is back in the next frame: only when it takes longer the still comes up. With REDUCE FLASHING it stands in from
   // the first frame, so the roof is never empty; a rig whose shader is warm is there in this same frame.
   drawWaiting(ctx, now, brand) {
@@ -660,7 +662,7 @@ export class MenuScene extends ScreenBase {
     ctx.restore();
   }
 
-  // The dark shape of the hero in a round window, until its picture is made. kind and id as in bubblePicture().
+  // The shape of the hero in a round window, until its picture is made. kind and id as in bubblePicture().
   shadeIn(ctx, { kind, id }, x, y, r) {
     if (!OF_LOOK.has(kind) || kind === "upgrade") return;
     const look = lookWith(this.progress, kind, id);
@@ -941,13 +943,10 @@ export class MenuScene extends ScreenBase {
       ctx.translate(-r.x - r.width / 2, -r.y - r.height / 2);
     }
     this.kitPress(ctx, play, (r, st) => {
-      put(ctx, keyBase(this.parts, this.px, r.width, r.height), r.x, r.y);
+      const face = drawKey(ctx, this.parts, this.px, r, { sink: st.sink, shine: shineT });
       ctx.save();
       ctx.translate(0, st.sink);
-      put(ctx, keyFace(this.parts, this.px, r.width, r.height), r.x, r.y);
-      shineBand(ctx, r, shineT);
-      const face = rect(r.x, r.y, r.width, r.height - LOBBY.keyBase);
-      this.highlight(ctx, face, st.pressed, LOBBY.radius.key);
+      this.highlight(ctx, face, st.pressed, keyRadius(r.height));
       const cx = face.x + face.width / 2;
       const cy = face.y + face.height / 2;
       this.kitLabel(ctx, "PLAY", cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });

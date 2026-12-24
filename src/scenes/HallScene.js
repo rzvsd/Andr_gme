@@ -3,7 +3,7 @@ import { POWERS, gainSays, gainText, heroLevel, isFull, stepsOf } from "../confi
 import { seeLeaves } from "../config/marks.js";
 import { equip, isUnlocked, itemKey, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
-import { ROSTER } from "../hero/roster.js";
+import { ROSTER, heroOrder } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 import { POD_COLORS, drawGlass, drawPod, drawWake, insidePod, paintHall, tubeOf } from "../ui/hallWorld.js";
 import { itemName } from "../ui/itemNames.js";
@@ -45,9 +45,6 @@ const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn
 const mix = (a, b, t) => a + (b - a) * t;
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-// The heroes along the hall, in the order in which they open.
-export const hallHeroes = (roster = ROSTER) => roster.filter((c) => c.ready).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id);
-
 // PLAY of the hall and of the hero page: always the next level, as PLAY on Home, also after a free duel. nextMatch
 // saves that and gives its payload; playLine is the second line of the key: which match it is, and with which hero.
 // After REPLAY TUTORIAL the next match is the tutorial (playsLevel).
@@ -67,7 +64,7 @@ export function podRow(grow) {
 }
 
 // Where everything is at rest, with pod `chosen` in front.
-export function buildHallLayout(chosen = 0, count = hallHeroes().length) {
+export function buildHallLayout(chosen = 0, count = heroOrder().length) {
   const y = GRID.bottom - 78;
   const strip = rect(GRID.left, y, GRID.right - GRID.left, 78);
   const line = y + (strip.height - HIT.primary) / 2;
@@ -105,7 +102,7 @@ function rowStill(stills, progress, id, px) {
 // while it opens (harness/evidence/T-360/hall-spikes.md).
 registerPlace("hall", paintHall, 1);
 registerRehearsal("hall", 1.5);
-registerWarm((view) => hallHeroes().map((id, i) => ({
+registerWarm((view) => heroOrder().map((id, i) => ({
   key: `hall:still:${id}`,
   rank: id === loadProgress().equipped.hero ? 0.6 : 2 + i / 100, // the hero in use has its shader already
   work() {
@@ -121,7 +118,7 @@ export class HallScene extends ScreenBase {
   constructor(roster = ROSTER) {
     super();
     this.roster = roster;
-    this.heroes = hallHeroes(roster);
+    this.heroes = heroOrder(roster);
     this.stills = menuStills; // kept across visits
     this.pods = new Map(); // the pictures of the pods at rest
     this.waits = new Map(); // the stills that are missing or coming up (fadeInStill)

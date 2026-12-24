@@ -32,7 +32,7 @@ describe("versus match mode", () => {
       "human-vs-human",
       "human-vs-bot",
     ]);
-    expect(getVersusMatchMode("human-vs-bot").p2Label).toBe("BOT");
+    expect(getVersusMatchMode("human-vs-bot").p2Label).toBe("ROBOT");
   });
 
   it("persists and restores the selected mode", () => {

@@ -2,14 +2,14 @@
 // recordsOf() reads the numbers from the save and nothing else; drawRecords() paints them. A trophy that is not won yet is
 // a pale shape on the wall, and a hero that is not opened yet a shape in its own colour, as on its card. The page has no control.
 import { BOT_RANKS, dayKey, isUnlocked } from "../config/progress.js";
-import { ROSTER } from "../hero/roster.js";
+import { heroOrder } from "../hero/roster.js";
 import { getHeroDef, lookOf } from "../scenes/versus/versusHeroLayer.js";
 import { EGGS, secretCount } from "../tower/eggs.js";
 import { COLORS, EASE, GRID, LOBBY, MOTION, ROAD_LOOK, TINTS, TROPHY, TYPE } from "../theme/tokens.js";
 import { POD_COLORS } from "./hallWorld.js";
 import { drawItem } from "./itemPicture.js";
 import { drawShade, fadeInStill } from "./lanternCard.js";
-import { put, sprite } from "./lobbyParts.js";
+import { put, sprite } from "./sprites.js";
 import { stagger, tween } from "./motion.js";
 import { darken, rankLine } from "./robotRanks.js";
 import { glass, rect, star } from "./uiKit.js";
@@ -18,7 +18,7 @@ const TAU = Math.PI * 2;
 export const DAYS = 28;
 
 // ---------- the numbers ----------
-const HEROES = ROSTER.filter((c) => c.ready).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id);
+const HEROES = heroOrder();
 
 // The keys of the last 28 days, today last. By the calendar, so a day of 23 or 25 hours is one day.
 export function lastDays(today = new Date(), n = DAYS) {

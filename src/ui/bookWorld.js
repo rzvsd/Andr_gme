@@ -2,7 +2,7 @@
 // (ScreenBase.beginPlace); shelfBay() is one shelf, the wall over its board and the board, painted once per screen size and
 // drawn where the page scrolls it to. Coordinates are design px; the paint is that of the road (ROAD_LOOK).
 import { COLORS, GRID, ROAD_LOOK, withAlpha } from "../theme/tokens.js";
-import { sprite } from "./lobbyParts.js";
+import { sprite } from "./sprites.js";
 import { star } from "./uiKit.js";
 
 const [WALL_LIT, WALL, WALL_DARK] = ROAD_LOOK.glass;

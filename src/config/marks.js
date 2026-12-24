@@ -30,7 +30,7 @@ const FROM_START = new Set([
 
 export const kindOf = (key) => key.slice(0, key.indexOf(":"));
 export const idOf = (key) => key.slice(key.indexOf(":") + 1);
-// The tab of the book a card lies on, as the book sorts its shelves: a card of a hero under HEROES, the rest under MOMENTS.
+// The tab of the book a card lies on, as the book sorts its shelves: a card of a hero under HEROES, the rest under TROPHIES.
 export const bookTabOf = (cardId) => (cardDef(cardId)?.creature ? "creatures" : "moments");
 
 // Where a leaf lies: the section of the rail and the tab under it (the tabs of core/nav.js; for a toy, a colour and a

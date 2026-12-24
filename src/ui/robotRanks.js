@@ -3,7 +3,7 @@
 // the free duel page and on RECORDS of the Star Book. Drawing only: the ranks come from the save.
 import { COLORS, LOBBY, ROBOTS, TROPHY, TYPE } from "../theme/tokens.js";
 import { BOT_RANKS } from "../config/progress.js";
-import { put, sprite } from "./lobbyParts.js";
+import { put, sprite } from "./sprites.js";
 import { star } from "./uiKit.js";
 
 const TAU = Math.PI * 2;

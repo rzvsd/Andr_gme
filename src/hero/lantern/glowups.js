@@ -1,5 +1,5 @@
 // Night lights: the glow-up of the Dot family (DDC 7.9). After 10 match wins with one hero (the moment its card turns GOLD
-// and its card "AT NIGHT" is earned) the player may switch them on in the Locker: the night side of the planet, with the
+// and its card "AT NIGHT" is earned) the player may switch them on on the hero page: the night side of the planet, with the
 // lights of its towns. Cosmetic only: the hit box, speed, jump and shots never read it.
 // The rules are pure; `wearGlowUp` puts the look on a rig.
 import { cardDef, cardProgress } from "./cards.js";

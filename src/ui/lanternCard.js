@@ -13,7 +13,7 @@ import { rootTurn, yawOf } from "../hero/dots/motion.js";
 import { CARD_COLORS, COLORS, LOBBY, MOTION, RADII, ROAD_LOOK, TINTS, TROPHY, TYPE, displayFont, fontPx, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 import { buildProp } from "./cardProps.js";
 import { POD_COLORS } from "./hallWorld.js";
-import { put, sprite } from "./lobbyParts.js";
+import { put, sprite } from "./sprites.js";
 import { busy, whenMenusEnd } from "./placeCache.js";
 import { drawRobot, robotHead } from "./robotRanks.js";
 import { bar, label, panel, rect, star } from "./uiKit.js";

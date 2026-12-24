@@ -5,7 +5,8 @@
 import { newLeaves } from "../config/marks.js";
 import { EASE, MOTION } from "../theme/tokens.js";
 import { barParts } from "./topBar.js";
-import { newDot, put } from "./lobbyParts.js";
+import { newDot } from "./lobbyParts.js";
+import { put } from "./sprites.js";
 import { tween } from "./motion.js";
 
 export class TileMarks {

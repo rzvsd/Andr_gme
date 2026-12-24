@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HallScene, buildHallLayout, hallHeroes } from "../src/scenes/HallScene.js";
+import { HallScene, buildHallLayout } from "../src/scenes/HallScene.js";
 import { DuelScene, buildDuelLayout } from "../src/scenes/DuelScene.js";
 import { createProgress, loadProgress, openDay, recordMatch } from "../src/config/progress.js";
 import { marks, newLeaves } from "../src/config/marks.js";
@@ -7,6 +7,7 @@ import { goUp } from "../src/core/nav.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
+import { heroOrder } from "../src/hero/roster.js";
 import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
 import { menuStills } from "../src/ui/lanternCard.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
@@ -19,7 +20,7 @@ useBakedMeshes();
 
 describe("hero hall", () => {
   afterEach(() => vi.unstubAllGlobals());
-  const count = hallHeroes().length;
+  const count = heroOrder().length;
 
   it.each(Array.from({ length: 8 }, (_, i) => i))("keeps the touch rules with pod %i in front, and every pod on the screen", (i) => {
     const b = buildHallLayout(i, count);

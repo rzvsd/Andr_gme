@@ -5,7 +5,7 @@ import { makeCards } from "../hero/lantern/cards.js";
 import { ROSTER } from "../hero/roster.js";
 import { crown, paintBook, shelfBay } from "../ui/bookWorld.js";
 import { DETAIL_CARD_W, GRID_CARD_W, SHELF_LOOK, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, menuStills, stillKey } from "../ui/lanternCard.js";
-import { put } from "../ui/lobbyParts.js";
+import { put } from "../ui/sprites.js";
 import { RECORD_HEROES, buildRecordsLayout, drawRecords, heroPicture, recordsOf, trophy } from "../ui/recordsPage.js";
 import { CATCH_PX, DRAG_PX, glideAt, pulled, runOn, speedOf, track } from "../ui/softScroll.js";
 import { TileMarks } from "../ui/tileMarks.js";

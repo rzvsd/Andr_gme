@@ -1,7 +1,8 @@
+import { useGift } from "../src/config/gifts.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameOverScene, SHOW_START_MS, SKIP_GUARD_SECONDS, buildResultLayout, cardMoment, cardTimes, gotPanel } from "../src/scenes/GameOverScene.js";
 import {
-  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, useGift, wayTo, wrapMoment,
+  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wayTo, wrapMoment,
 } from "../src/ui/resultParts.js";
 import { BOT_RANKS, GOALS, ROAD, createProgress, isUnlocked, loadProgress, recordMatch, saveProgress, worldOf } from "../src/config/progress.js";
 import { KINDS, levelFor } from "../src/config/levels.js";

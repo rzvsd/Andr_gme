@@ -1,4 +1,5 @@
 import { BOT_RANKS, dailyFor, dayKey, equip, itemKey, loadProgress, nextLevel, roadProgress, saveProgress, shareText } from "../config/progress.js";
+import { useGift } from "../config/gifts.js";
 import { cardDef } from "../hero/lantern/cards.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { cardPath, cardRect, cardRig, cardStills, drawCard, menuStills } from "../ui/lanternCard.js";
@@ -12,7 +13,8 @@ import { challengeLink, challengePage, challengeText, verdict, withDailyLink } f
 import { KINDS, levelFor, playPayload } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { flames } from "../ui/levelGlyphs.js";
-import { VisitClock, put, railPicture } from "../ui/lobbyParts.js";
+import { VisitClock, railPicture } from "../ui/lobbyParts.js";
+import { put } from "../ui/sprites.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { nextHalo, roundLight } from "../ui/roadWorld.js";
 import { robotHead } from "../ui/robotRanks.js";
@@ -20,7 +22,7 @@ import { POWERS } from "../config/powers.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import {
   FLOAT, PANEL_INSET, POP_MS, REST_MS, WORDS_MS, drawSparks, giftBall, giftKey, giftRing, giftsOf, gotRows, nextPrize, panelGlass, raysOf, slotAt, slotStart, slotsMs, slotsOf,
-  softLight, standOf, useGift, wayTo, wrapMoment, wrappedBall,
+  softLight, standOf, wayTo, wrapMoment, wrappedBall,
 } from "../ui/resultParts.js";
 import { Capacitor } from "@capacitor/core";
 import { CARD_COLORS, COLORS, EASE, LOBBY, MOTION, ROAD_LOOK, SPACE, STAR_R, TINTS, TYPE } from "../theme/tokens.js";
@@ -673,7 +675,7 @@ export class GameOverScene extends ScreenBase {
   drawCardMoment(ctx) {
     const { box, card, cardState: state, seen } = this;
     const ms = this.at - SHOW_START_MS;
-    const look = { px: this.px, nowMs: this.t * 1000, reduceFlashing: this.reduceFlashing, dim: PICTURE_ALPHA };
+    const look = { px: this.px, scale: this.transform.scale, nowMs: this.t * 1000, reduceFlashing: this.reduceFlashing, dim: PICTURE_ALPHA };
     const r = box.prize;
     if (ms < 0) {
       const next = this.warm.shift();
@@ -699,7 +701,7 @@ export class GameOverScene extends ScreenBase {
       if (m.light < 1) big(1, { lit: false });
       if (m.light > 0) big(m.light, { live: out > 0 });
       ctx.globalAlpha = this.fade * m.light;
-      if (out > 0) this.drawPower(ctx, r, cardRig(ctx, card, state, r)?.feetY ?? r.y + r.height, out);
+      if (out > 0) this.drawPower(ctx, r, cardRig(ctx, card, state, r, { scale: this.transform.scale })?.feetY ?? r.y + r.height, out);
       else if (!seen) this.kitLabel(ctx, "NEW", r.x + r.width, r.y + 10, { color: COLORS.accent, align: "right" });
     });
     if (!this.guest) return null;
@@ -707,7 +709,7 @@ export class GameOverScene extends ScreenBase {
     // text between them: the hero layer is drawn over this canvas.
     if (m.step === 0) return { x: OFF_STAGE_X, feetY: FEET_Y, dim: 0, win: false };
     const there = m.step >= 0.5;
-    const at = there ? { x: PAIR.guestX, feetY: FEET_Y } : cardRig(ctx, card, state, r);
+    const at = there ? { x: PAIR.guestX, feetY: FEET_Y } : cardRig(ctx, card, state, r, { scale: this.transform.scale });
     return { ...at, dim: this.fade * (there ? 2 * m.step - 1 : 1 - 2 * m.step), win: there && this.won && !seen };
   }
 

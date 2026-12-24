@@ -1,15 +1,14 @@
 import {
-  BOT_RANKS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, dressWorld, equip, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText, worldOf,
+  BOT_RANKS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, equip, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText, worldOf,
 } from "../config/progress.js";
 import { challengePage, withDailyLink } from "../config/challenge.js";
-import { nextLevelGift } from "../config/levelGifts.js";
+import { nextLevelGift, useGift } from "../config/gifts.js";
 import { KINDS, levelFor, playPayload, playsLevel } from "../config/levels.js";
-import { addThing } from "../hero/dots/world.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf } from "./versus/versusHeroLayer.js";
 import { ScreenBase, inRect, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
-import { put } from "../ui/lobbyParts.js";
+import { put } from "../ui/sprites.js";
 import { mapPicture } from "../ui/menuWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
@@ -21,7 +20,7 @@ import {
   BUBBLE, CAMERA_MAX, END, GOAL, RULE_R, STOPS, STREAK, TAG, TICKET, bubbleAt, bubbleBack, bubbleFront, cameraFor, dailyWindow, drawRing, drawRoad, endStar, goalsCard,
   heroShadow, lampLight, lampSpots, nextHalo, paintEvening, roadY, roundLight, roundPicture, ruleSign, standX, stopRect, streak, tagGlass, tagStar, ticketPaper, tilesAhead,
 } from "../ui/roadWorld.js";
-import { COLORS, DESIGN_BOX, EASE, GRID, HIT, LOBBY, MOTION, RADII, ROAD_LOOK, TYPE } from "../theme/tokens.js";
+import { COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, ROAD_LOOK, TYPE } from "../theme/tokens.js";
 import { Capacitor } from "@capacitor/core";
 
 // ROAD, the fourth section of the menu (harness/design/lobby.md 8): a road of stars in the evening sky over the city.
@@ -372,16 +371,8 @@ export class RoadScene extends ScreenBase {
       const p = saveProgress({ ...equip(loadProgress(), "map", way.id), playMode: "duel" }); // not read again: the device may refuse it
       return this.go(game, "versus", playPayload(p), { lit: false });
     }
-    if (way.wear) this.putOn(way.wear);
+    if (way.wear) saveProgress(useGift(loadProgress(), way.wear)); // PUT IT ON: the hero page opens with it on the hero
     return this.leadTo(game, way.scene, way.payload);
-  }
-
-  // PUT IT ON does what it says: the hero page opens with the gift on the hero.
-  putOn({ kind, id }) {
-    const p = loadProgress();
-    const { hero } = p.equipped;
-    const world = worldOf(p, hero);
-    saveProgress(dressWorld(p, hero, kind === "thing" ? addThing(world, id) : { ...world, colour: id }));
   }
 
   // ---------- walking the road ----------

@@ -20,9 +20,10 @@
 
 import { cardDef } from "../hero/lantern/cards.js";
 import { glowUpCard } from "../hero/lantern/glowups.js";
-import { CHAMPION_EVERY, DESIGNS, championsBeaten, designOpen } from "../hero/dots/world.js";
-import { ROSTER, heroOrder } from "../hero/roster.js";
+import { CHAMPION_EVERY, championsBeaten } from "../hero/dots/world.js";
+import { heroOrder } from "../hero/roster.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
+import { nextLevelGift } from "./gifts.js";
 import { levelFor, rivalCreatures } from "./levels.js";
 import { bookTabOf, idOf, kindOf, newLeaves } from "./marks.js";
 import { UPGRADES, priceOf, stepsOf } from "./powers.js";
@@ -112,14 +113,12 @@ function atLevel(p, level, id, name, picture) {
   return { wins: left, thing: answer(`ahead:${id}`, "ahead", [toGo(left, "LEVEL"), name], picture, "levels", { level }) };
 }
 
-function nextHero(p) {
-  const id = heroOrder().find((h) => !isUnlocked(p, "hero", h));
-  return id ? atLevel(p, ROSTER.find((c) => c.id === id).earn.value, id, named("hero", id), { kind: "hero", id }) : null;
-}
-
-function nextDesign(p) {
-  const id = DESIGNS.findIndex((_, n) => !designOpen(p, n));
-  return id < 0 ? null : atLevel(p, DESIGNS[id].champions * CHAMPION_EVERY, `design:${id}`, named("design", id), { kind: "design", id });
+// The next hero, then the next design.
+function levelGift(p) {
+  const gift = nextLevelGift(p);
+  if (!gift) return null;
+  const { level, kind, id } = gift;
+  return atLevel(p, level, kind === "hero" ? id : itemKey(kind, id), named(kind, id), { kind, id });
 }
 
 // There is always a next champion.
@@ -138,7 +137,7 @@ function nightLights(p) {
 
 // Of two that are as near, the first of this list.
 function nearestPrize(p) {
-  return [nextHero(p) ?? nextDesign(p), nextGift(p), nextChampion(p), nightLights(p)].filter(Boolean).reduce((near, x) => (x.wins < near.wins ? x : near)).thing;
+  return [levelGift(p), nextGift(p), nextChampion(p), nightLights(p)].filter(Boolean).reduce((near, x) => (x.wins < near.wins ? x : near)).thing;
 }
 
 export function nextThing(progress, today = dayKey()) {

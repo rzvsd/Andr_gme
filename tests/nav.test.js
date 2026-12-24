@@ -209,7 +209,7 @@ const WAYS = [
   ["settings", "versus", undefined, undefined, "fade"], // REPLAY TUTORIAL
   // the match and its result
   ["versus", "game_over", RESULT, { level: 4 }, "fade"],
-  ["versus", "menu", { from: "versus" }, { level: 4 }, "fade"], // QUIT TO MENU
+  ["versus", "menu", { from: "versus" }, { level: 4 }, "fade"], // QUIT TO HOME
   ["game_over", "versus", { level: 5 }, RESULT, "fade"], // NEXT, REMATCH
   ["game_over", "menu", undefined, RESULT, "fade"],
   ["game_over", "levels", undefined, RESULT, "fade"], // after a level

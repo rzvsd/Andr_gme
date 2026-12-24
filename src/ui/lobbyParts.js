@@ -12,6 +12,7 @@ import { buildFrame } from "./frame.js";
 import { ROOF } from "./menuWorld.js";
 import { Flights, Timeline, stagger } from "./motion.js";
 import { coinGlyph, powerGlyph } from "./powerGlyphs.js";
+import { put, sprite, vertical } from "./sprites.js";
 import { checkGlyph, gearGlyph, lockGlyph, rect, star } from "./uiKit.js";
 
 const TAU = Math.PI * 2;
@@ -89,53 +90,11 @@ export function eyeSpots(def, rig, turn = 0) {
   }));
 }
 
-// ---------- sprites ----------
-// A part painted once. w, h: its box in design px; pad: room round the box for a shade or a thing that breaks its
-// edge; paint(c, px) draws with the box at 0,0 and may return false (not ready: nothing is kept, null comes back).
-export function sprite(cache, key, px, w, h, pad, paint) {
-  const id = `${key}@${px}`;
-  const kept = cache.get(id);
-  if (kept) return kept;
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.ceil((w + pad * 2) * px));
-  canvas.height = Math.max(1, Math.ceil((h + pad * 2) * px));
-  const c = canvas.getContext("2d");
-  if (!c) return null;
-  c.scale(px, px);
-  c.translate(pad, pad);
-  if (paint(c, px) === false) return null;
-  const made = { canvas, pad, w, h, px };
-  cache.set(id, made);
-  return made;
-}
-
-// Draws a sprite with its box at x, y, on whole pixels of the screen while nothing scales it, so a hairline stays one
-// pixel wide.
-export function put(ctx, s, x, y) {
-  if (!s) return;
-  let left = x - s.pad;
-  let top = y - s.pad;
-  let w = s.w + s.pad * 2;
-  let h = s.h + s.pad * 2;
-  const m = ctx.getTransform?.();
-  if (m && m.a > 0 && m.d > 0 && !m.b && !m.c) {
-    left = (Math.round(m.a * left + m.e) - m.e) / m.a;
-    top = (Math.round(m.d * top + m.f) - m.f) / m.d;
-    if (Math.abs(m.a - s.px) < 1e-6 && Math.abs(m.d - s.px) < 1e-6) {
-      w = s.canvas.width / m.a;
-      h = s.canvas.height / m.d;
-    }
-  }
-  ctx.drawImage(s.canvas, left, top, w, h);
-}
-
 // ---------- paint helpers ----------
 function stops(g, list) {
   list.forEach((c, i) => g?.addColorStop(Array.isArray(c) ? c[0] : i / (list.length - 1), Array.isArray(c) ? c[1] : c));
   return g;
 }
-const vertical = (c, y0, y1, list) => stops(c.createLinearGradient(0, y0, 0, y1), list);
 const radial = (c, x, y, r, list) => stops(c.createRadialGradient(x, y, 0, x, y, r), list);
 
 function oval(c, x, y, rx, ry, fill) {
@@ -352,75 +311,6 @@ export function newDot(cache, px) {
   });
 }
 export const dotSpot = (disc) => ({ x: disc.x + disc.r * 0.72 - RAIL.dot, y: disc.y - disc.r * 0.72 - RAIL.dot });
-
-// ---------- PLAY ----------
-// The base of the key with its light under it; it stands still.
-export function keyBase(cache, px, w, h) {
-  const pad = LOBBY.glow * 1.6;
-  return sprite(cache, `key:base:${w}x${h}`, px, w, h, pad, (c) => {
-    c.save();
-    c.shadowColor = COLORS.accentGlow;
-    c.shadowBlur = LOBBY.glow * px;
-    c.shadowOffsetY = LOBBY.soft.drop * px;
-    c.beginPath();
-    c.roundRect(0, 0, w, h, LOBBY.radius.key);
-    c.fillStyle = COLORS.accentDeep;
-    c.fill();
-    c.restore();
-    c.beginPath();
-    c.roundRect(0, 0, w, h, LOBBY.radius.key);
-    c.fillStyle = vertical(c, h - LOBBY.keyBase * 2.5, h, [COLORS.accentDeep, LOBBY.keyFoot]);
-    c.fill();
-  });
-}
-
-// The face of the key: light from above, a gloss on its upper half, and it turns away at its lower edge.
-export function keyFace(cache, px, w, h) {
-  const r = LOBBY.radius.key;
-  const fh = h - LOBBY.keyBase;
-  return sprite(cache, `key:face:${w}x${h}`, px, w, fh, 0, (c) => {
-    c.beginPath();
-    c.roundRect(0, 0, w, fh, r);
-    c.fillStyle = vertical(c, 0, fh, [COLORS.accentTop, [0.45, COLORS.accent], COLORS.accent]);
-    c.fill();
-    c.save();
-    c.clip();
-    c.fillStyle = vertical(c, fh * 0.6, fh, [LOBBY.keyShadeOff, LOBBY.keyShade]);
-    c.fillRect(0, fh * 0.6, w, fh * 0.4);
-    c.restore();
-    const inset = 4;
-    c.beginPath();
-    c.roundRect(inset, inset, w - inset * 2, fh * 0.44, [r - inset, r - inset, r * 0.7, r * 0.7]);
-    c.fillStyle = vertical(c, inset, inset + fh * 0.44, [LOBBY.gloss, LOBBY.glossOff]);
-    c.fill();
-    c.beginPath();
-    c.roundRect(0.75, 0.75, w - 1.5, fh - 1.5, r - 0.75);
-    c.lineWidth = 1.5;
-    c.strokeStyle = vertical(c, 0, fh * 0.5, [LOBBY.rim, LOBBY.rimOff]);
-    c.stroke();
-  });
-}
-
-// One band of light crosses the face. t: 0..1. A moving part: drawn live while it runs.
-export function shineBand(ctx, r, t) {
-  if (!(t > 0 && t < 1)) return;
-  const fh = r.height - LOBBY.keyBase;
-  const x = r.x - 70 + (r.width + 140) * EASE.inOutCubic(t);
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(r.x, r.y, r.width, fh, LOBBY.radius.key);
-  ctx.clip();
-  ctx.globalAlpha *= LOBBY.shine;
-  ctx.fillStyle = COLORS.impact;
-  ctx.beginPath();
-  ctx.moveTo(x, r.y);
-  ctx.lineTo(x + 34, r.y);
-  ctx.lineTo(x - 2, r.y + fh);
-  ctx.lineTo(x - 36, r.y + fh);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
 
 // ---------- the TODAY card ----------
 // picture: the map of the Daily Duel (a canvas), dim while there is nothing to play: it is locked, or lost.

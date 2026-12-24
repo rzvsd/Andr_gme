@@ -16,7 +16,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-export const DEFAULT_FILES = ["src/scenes/MenuScene.js", "src/scenes/SettingsScene.js", "src/scenes/GameOverScene.js", "src/scenes/WorkshopScene.js", "src/scenes/HallScene.js", "src/scenes/LevelsScene.js", "src/scenes/DuelScene.js", "src/ui/lobbyParts.js", "src/ui/topBar.js", "src/ui/tileMarks.js", "src/scenes/RoadScene.js", "src/ui/roadWorld.js", "src/ui/recordsPage.js", "src/ui/robotRanks.js"];
+export const DEFAULT_FILES = ["src/scenes/MenuScene.js", "src/scenes/SettingsScene.js", "src/scenes/GameOverScene.js", "src/scenes/WorkshopScene.js", "src/scenes/HallScene.js", "src/scenes/LevelsScene.js", "src/scenes/DuelScene.js", "src/ui/lobbyParts.js", "src/ui/topBar.js", "src/ui/tileMarks.js", "src/scenes/RoadScene.js", "src/ui/roadWorld.js", "src/ui/recordsPage.js", "src/ui/robotRanks.js", "src/ui/mainKey.js", "src/ui/sprites.js", "src/ui/resultParts.js"];
 const ALLOW_PATH = join(ROOT, "scripts/design-lint.allow.json");
 
 // ---------- source scanning ----------

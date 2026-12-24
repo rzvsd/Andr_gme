@@ -2,14 +2,13 @@
 // gift that opens, and the paint. A gift stands here as on the Star Road: a ball of glass over a pad of light. A new one
 // comes wrapped, lands on its pad, shakes and pops open. Nothing here reads the save or a clock: the scene hands both in.
 
-import { GOALS, dressWorld, equip, isUnlocked, nextLevel, roadProgress, worldOf } from "../config/progress.js";
+import { nextLevelGift } from "../config/gifts.js";
+import { GOALS, nextLevel, roadProgress } from "../config/progress.js";
 import { KINDS, levelFor } from "../config/levels.js";
-import { CHAMPION_EVERY, DESIGNS, addThing } from "../hero/dots/world.js";
-import { ROSTER } from "../hero/roster.js";
 import { EASE, COLORS, LOBBY, MOTION, ROAD_LOOK as L, TROPHY } from "../theme/tokens.js";
 import { KIND_NAMES, itemName } from "./itemNames.js";
 import { drawItem } from "./itemPicture.js";
-import { sprite } from "./lobbyParts.js";
+import { sprite } from "./sprites.js";
 import { lightPicture, mapPicture } from "./menuWorld.js";
 import { star } from "./uiKit.js";
 
@@ -74,23 +73,8 @@ export const wayTo = ({ kind, id }) =>
   kind === "hero" ? { scene: "hall", payload: { hero: id } } : kind === "map" ? { scene: "duel" } : { scene: "workshop", payload: { tab: kind, item: id } };
 // The key under the large gift: [word, line under it]. A new hero is there only when an old save has its card already.
 export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "IN FREE DUEL"] : [kind === "hero" ? `SEE ${itemName(kind, id)}` : "PUT IT ON"]);
-// The key does what it says, on the map of the free duel or on the hero in use; then the page of the gift opens.
-export function useGift(progress, { kind, id }) {
-  if (kind === "map") return equip(progress, "map", id);
-  if (kind === "hero") return progress;
-  const { hero } = progress.equipped;
-  const world = worldOf(progress, hero);
-  return dressWorld(progress, hero, kind === "thing" ? addThing(world, id) : { ...world, [kind === "palette" ? "colour" : "design"]: id });
-}
 
 // ---------- what comes next ----------
-// The gift that a level of the ladder gives next, { level, kind, id }: the next hero, then the next design. Null: all won.
-function nextLevelGift(progress) {
-  const heroes = ROSTER.filter((c) => c.ready && c.earn.kind === "level").map((c) => ({ level: c.earn.value, kind: "hero", id: c.id })).sort((a, b) => a.level - b.level);
-  const designs = DESIGNS.map((d, id) => ({ level: d.champions * CHAMPION_EVERY, kind: "design", id }));
-  return [...heroes, ...designs].find((g) => g.level > 0 && !isUnlocked(progress, g.kind, g.id)) ?? null;
-}
-
 // What a match without a gift shows: the next gift of the road; road done: the next one of the levels; all won: the next
 // level. { kind, id, lines: [how far, what], fraction: how full its ring is, unlit, way }. stars: while they are counted up.
 export function nextPrize(progress, stars = progress.stars) {
