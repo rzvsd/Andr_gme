@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RoadScene, afterRoad, buildRoadLayout, giftWay, roadStops } from "../src/scenes/RoadScene.js";
-import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
-import { GOALS, ROAD, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, roadProgress } from "../src/config/progress.js";
-import { placeCache } from "../src/ui/placeCache.js";
+import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadOf, roadStops, twistWords } from "../src/scenes/RoadScene.js";
+import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
+import { BOT_RANKS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, roadProgress } from "../src/config/progress.js";
+import { menusEnd, placeCache } from "../src/ui/placeCache.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { itemName } from "../src/ui/itemNames.js";
-import { COLORS, DESIGN_BOX, GRID, HIT, MOTION } from "../src/theme/tokens.js";
-import { checkTargets, gap, later, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
+import { STILL_BOX, getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
+import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE } from "../src/theme/tokens.js";
+import { checkTargets, gap, later, menuPoints, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
 // The Star Road (harness/design/lobby.md 8): the gifts along the road, their tickets, the swipe, and TODAY.
 useBakedMeshes();
@@ -75,6 +76,21 @@ describe("the gifts of the road", () => {
     }
   });
 
+  it("an older save that holds a gift past its stars: it is won, and the road leads to the next one that is not", () => {
+    const save = at(70, { unlocked: [...gifts(70), "palette:coral"] });
+    const p = { ...createProgress(), ...save };
+    const all = roadStops(p);
+    expect(all.find((s) => s.key === "palette:coral").look).toBe("won");
+    expect(all.filter((s) => s.look === "next").map((s) => [s.key, s.left])).toEqual([["thing:rocket", 44]]);
+    expect(roadOf(p).fraction).toBeCloseTo(5 / 49);
+    const o = open(save);
+    expect(o.texts()).toEqual(expect.arrayContaining(["44 STARS TO GO", itemName("thing", "rocket")]));
+    const every = { ...p, unlocked: gifts(999) }; // it holds them all: the road is done
+    expect(roadOf(every).done).toBe(true);
+    expect(["ahead", "level"]).toContain(afterRoad(every, dayKey()).kind);
+    for (const save2 of Object.values(SAVES)) expect(roadOf({ ...createProgress(), ...save2 })).toEqual(roadProgress(save2.stars ?? 0));
+  });
+
   it("the hero stands between the last gift that was reached and the next one, further on with every star", () => {
     let last = 0;
     for (let stars = 0; stars <= 260; stars += 1) {
@@ -113,10 +129,10 @@ describe("the ticket of a gift", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    ["thing:moon", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "thing" }]],
-    ["thing:mill", "AT 30", "SEE IN WORKSHOP", ["workshop", { tab: "thing" }]],
-    ["palette:mint", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "palette" }]],
-    ["palette:bone", "AT 210", "SEE IN WORKSHOP", ["workshop", { tab: "palette" }]],
+    ["thing:moon", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "thing", item: "moon" }]],
+    ["thing:mill", "AT 30", "SEE IN WORKSHOP", ["workshop", { tab: "thing", item: "mill" }]],
+    ["palette:mint", "YOURS", "SEE IN WORKSHOP", ["workshop", { tab: "palette", item: "mint" }]],
+    ["palette:bone", "AT 210", "SEE IN WORKSHOP", ["workshop", { tab: "palette", item: "bone" }]],
     ["map:spire", "AT 52", "SEE THE MAPS", ["duel", undefined]],
   ])("%s: %s, %s", (key, state, text, went) => {
     const o = open(SAVES.mid);
@@ -136,11 +152,25 @@ describe("the ticket of a gift", () => {
     expect(loadProgress().playMode).toBe("duel");
   });
 
+  it("a device that refuses to save still starts the free duel on that map", () => {
+    const o = open(SAVES.mid);
+    ticketOf(o, "map:warehouse");
+    localStorage.setItem = () => { throw new Error("full"); };
+    const quiet = vi.spyOn(console, "warn").mockImplementation(() => {});
+    tapTicket(o, "ticket:go");
+    quiet.mockRestore();
+    expect(o.went).toHaveLength(1);
+    const [scene, payload] = o.went[0];
+    expect(scene).toBe("versus");
+    expect(payload?.level).toBeUndefined();
+    expect(JSON.stringify(payload)).toContain("warehouse");
+  });
+
   it("every gift of ROAD leads somewhere the menu knows", () => {
     for (const g of ROAD) {
       for (const won of [true, false]) {
         const way = giftWay(g, won);
-        expect(way.play === true || way.scene === "duel" || (way.scene === "workshop" && way.payload.tab === g.kind), `${g.kind}:${g.id}`).toBe(true);
+        expect(way.play === true || way.scene === "duel" || (way.scene === "workshop" && way.payload.tab === g.kind && way.payload.item === g.id), `${g.kind}:${g.id}`).toBe(true);
       }
     }
   });
@@ -200,6 +230,20 @@ describe("the bar, the tabs and the keys", () => {
     expect(loadProgress().playMode).toBe("levels");
     expect(o.travels[0].origin.x).toBeGreaterThan(300);
     expect(o.travels[0].origin.x).toBeLessThan(600);
+  });
+
+  it("PLAY names the level only when a hero waits at a later one", () => {
+    const win = `A WIN GIVES ${STARS.win} STARS`;
+    for (const [levels, kind] of [["2332", "ahead"], ["3".repeat(37), "level"]]) {
+      const save = { ...SAVES.rich, levels };
+      const { s, texts } = open(save);
+      const said = texts();
+      expect(s.ahead.kind).toBe(kind);
+      const level = `LEVEL ${nextLevel({ ...createProgress(), ...save })}`;
+      expect(said.includes(win)).toBe(kind === "level");
+      if (kind === "ahead") expect(said).toContain(level);
+      vi.unstubAllGlobals();
+    }
   });
 
   it.each(SIZES)("keeps the touch rules at %ix%i on both tabs, wherever the road stands", (width, height) => {
@@ -299,6 +343,24 @@ describe("walking the road", () => {
     expect(o.s.dlg.ticket.stop.id).toBe("mill");
   });
 
+  it("a tap on a gift cut by the edge of the screen brings it to the middle, and the next tap opens it", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    const mint = STOPS.find((g) => g.id === "mint");
+    o.s.at = mint.x - 40; // half of it stands left of the touch area
+    o.s.placeStops();
+    expect(o.s.byId.has("stop:palette:mint")).toBe(false);
+    const p = o.point(50, mint.y - 60);
+    o.s.handlePointerDown(p, o.game);
+    o.s.handlePointerUp(p, o.game);
+    expect(o.s.dlg).toBeFalsy();
+    later(3000);
+    o.texts();
+    expect(o.s.at).toBeCloseTo(cameraFor(mint.x));
+    o.tap("stop:palette:mint");
+    expect(o.s.dlg.ticket.stop.id).toBe("mint");
+  });
+
   it("the line at the foot leads back to the hero and then into the ticket of the next gift", () => {
     const o = open(SAVES.mid);
     o.texts();
@@ -344,13 +406,13 @@ describe("the lights of the road", () => {
     expect(o.s.lightsMs).not.toBeNull();
   });
 
-  it("nothing is replayed on the way back from where a ticket led, and the road stands as it was left", () => {
+  it("nothing is replayed for who comes by the stars of the page a ticket led to, and the road stands as it was left", () => {
     const o = open(SAVES.mid);
-    ticketOf(o, "palette:bone");
+    ticketOf(o, "map:spire");
     const left = o.s.at;
     tapTicket(o, "ticket:go");
     o.s.onExit();
-    o.s.onEnter(o.game, { from: "workshop", payload: undefined });
+    o.s.onEnter(o.game, { from: "duel", payload: { tab: "road" } });
     expect(o.s.at).toBe(left);
     expect(o.s.lights(performance.now()).ring).toBe(1);
     o.s.onExit();
@@ -397,6 +459,34 @@ describe("TODAY", () => {
     expect(o.travels[0].kind).toBe("iris");
   });
 
+  // The letters are at most this wide, in parts of their size, with their spacing (measured in the game: 0.84 for the widest word).
+  const WIDE = { [TYPE.d1]: 0.92, [TYPE.t1]: 0.92, [TYPE.t2]: 0.92 };
+  it("no word of the Daily reaches its rival, for every twist, rival and rank", () => {
+    const { rival } = buildRoadLayout();
+    const said = [];
+    for (const played of [false, true]) {
+      for (const hero of DAILY_HEROES) {
+        const def = getHeroDef(hero);
+        const unit = rivalHeight(def) / STILL_BOX.h;
+        const reach = Math.max(...menuPoints(def.member, 60, (t) => t % 10 === 0).map(([x]) => x)) * unit;
+        expect(reach).toBeGreaterThan(40);
+        for (const twist of Object.keys(DAILY_TWISTS)) {
+          const o = open({ ...SAVES.mid, daily: played ? daily(day) : undefined }, { tab: "today" });
+          o.s.daily = { ...o.s.daily, twist, botHero: hero, rank: BOT_RANKS.indexOf("STALKER") };
+          const label = o.s.kitLabel;
+          o.s.kitLabel = function log(ctx, text, x, y, more = {}) {
+            if (more.kind === "daily" && y < o.s.box.dailyKey.y) said.push({ text, end: x + String(text).length * (more.size ?? TYPE.t2) * WIDE[more.size ?? TYPE.t2], free: rival.x - reach });
+            return label.call(this, ctx, text, x, y, more);
+          };
+          o.texts();
+          vi.unstubAllGlobals();
+        }
+      }
+    }
+    for (const { label } of Object.values(DAILY_TWISTS)) for (const word of twistWords(label)) expect(said.some((w) => w.text === word)).toBe(true);
+    for (const w of said) expect(w.end, w.text).toBeLessThan(w.free);
+  });
+
   it.each([["WON 3\u20131", {}, COLORS.accent], ["LOST 1\u20133", { won: false, score: [1, 3], rounds: [false, true, false, false] }, COLORS.text]])("played: %s, SHARE, new tomorrow", (text, more, color) => {
     const o = open({ ...SAVES.mid, daily: daily(day, more) }, { tab: "today" });
     const said = o.words();
@@ -427,6 +517,46 @@ describe("TODAY", () => {
     o.tap("daily");
     expect(o.went).toEqual([]);
     expect(o.s.today).toBe(day);
+  });
+});
+
+describe("what the road keeps", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("gives its sprites back when a match starts, and keeps one card of the goals", () => {
+    const o = open(SAVES.mid, { tab: "today" });
+    o.texts();
+    expect(o.s.parts.size).toBeGreaterThan(0);
+    const card = (fraction) => goalsCard(o.s.parts, 1, 300, 296, [{ id: "play3", fraction, done: false }]);
+    expect(card(0.5)).toBe(card(0.5));
+    card(0.7);
+    expect([...o.s.parts.keys()].filter((k) => k.startsWith("goals:"))).toHaveLength(1);
+    menusEnd();
+    expect(o.s.parts.size).toBe(0);
+  });
+
+  it("the lit road ends in a fade: its strips lie side by side and get weaker", () => {
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => new Proxy({}, { get: (_o, k) => (/Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}) }) }) });
+    placeCache.clear();
+    for (const litTo of [standX(27), 460, 455, 470]) { // also over the seam of two tiles (x 460)
+      const strips = [];
+      let alpha = 1;
+      const ctx = {
+        get globalAlpha() { return alpha; }, set globalAlpha(v) { alpha = v; }, save() {}, restore() { alpha = 1; },
+        getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+        drawImage: (_i, ...n) => { if (n.length === 8) strips.push({ x: n[4], end: n[4] + n[6], alpha }); },
+      };
+      drawRoad(ctx, { dpr: 1, scale: 1, camera: 0, litTo, left: 0, right: 891 });
+      strips.forEach((s, i) => {
+        if (!i) return;
+        expect(s.x).toBeCloseTo(strips[i - 1].end);
+        expect(s.alpha).toBeLessThanOrEqual(strips[i - 1].alpha);
+      });
+      expect(strips[0].alpha).toBe(1);
+      expect(strips.at(-1).alpha).toBeLessThan(0.1);
+      expect(Math.abs(strips.at(-1).end - litTo - 12)).toBeLessThanOrEqual(1);
+    }
+    placeCache.clear();
   });
 });
 

@@ -15,7 +15,7 @@ import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { tween } from "../ui/motion.js";
-import { NEXT_GAP_MS } from "../ui/placeCache.js";
+import { NEXT_GAP_MS, whenMenusEnd } from "../ui/placeCache.js";
 import {
   BUBBLE, CAMERA_MAX, END, GOAL, STOPS, STREAK, TAG, TICKET, bubbleAt, bubbleBack, bubbleFront, cameraFor, dailyWindow, drawRing, drawRoad, endStar, goalsCard,
   heroShadow, lampLight, lampSpots, nextHalo, paintEvening, roadY, roundLight, roundPicture, standX, stopRect, streak, tagGlass, tagStar, ticketPaper, tilesAhead,
@@ -60,10 +60,19 @@ export function buildRoadLayout() {
   };
 }
 
+// The way to the next gift: roadProgress() with the gifts of the save. An older save may hold a gift that stands further
+// on now; it is the player's, so the road leads past it.
+export function roadOf(progress) {
+  const road = roadProgress(progress.stars);
+  const next = ROAD.find((s) => s.stars > progress.stars && !isUnlocked(progress, s.kind, s.id)) ?? null;
+  if (next === road.next) return road;
+  return { ...road, next, to: next?.stars ?? road.from, fraction: next ? (progress.stars - road.from) / (next.stars - road.from) : 1, done: !next };
+}
+
 // The state of every gift of the road for a save: { ...stop, index, key, look, left }. look: "won" (it is the player's),
 // "next" (the one the road leads to now) or "far". left: the stars still to go.
 export function roadStops(progress) {
-  const { next } = roadProgress(progress.stars);
+  const { next } = roadOf(progress);
   return STOPS.map((stop, index) => ({
     ...stop, index, key: itemKey(stop.kind, stop.id),
     look: isUnlocked(progress, stop.kind, stop.id) ? "won" : next === ROAD[index] ? "next" : "far",
@@ -74,15 +83,16 @@ export function roadStops(progress) {
 // What comes after the road: the last rung of nextThing() (the next hero and its level, or the next level). Asked with
 // a copy of the save in which nothing else waits, so both always say the same. Null while the road still leads on.
 export function afterRoad(progress, today) {
-  if (!roadProgress(progress.stars).done) return null;
-  const quiet = { ...seeLeaves(progress, newLeaves(progress)), coins: 0, matches: 0, goals: { ...progress.goals, day: null } };
+  if (!roadOf(progress).done) return null;
+  const quiet = { ...seeLeaves(progress, newLeaves(progress)), stars: Math.max(progress.stars, ROAD.at(-1).stars), coins: 0, matches: 0, goals: { ...progress.goals, day: null } };
   return nextThing(quiet, today);
 }
 
-// Where the ticket of a gift leads: { text, scene, payload, play }. A map that is open is played on at once.
+// Where the ticket of a gift leads: { text, scene, payload, play }. A map that is open is played on at once. The hero
+// page is told the tab and the gift (item).
 export function giftWay({ kind, id }, won) {
   if (kind === "map") return won ? { text: "PLAY ON IT", play: true, id } : { text: "SEE THE MAPS", scene: "duel", payload: undefined };
-  return { text: "SEE IN WORKSHOP", scene: "workshop", payload: { tab: kind } };
+  return { text: "SEE IN WORKSHOP", scene: "workshop", payload: { tab: kind, item: id } };
 }
 
 // ---------- what is made ahead ----------
@@ -105,12 +115,20 @@ const heroOnRoad = (progress, px, stills, more) => {
 
 // The rival of the Daily, as tall as its place on TODAY lets it be.
 const RIVAL_PLACE = Object.freeze({ x: 332, feetY: 292 }); // x: in its window
-const rivalHeight = (def) => Math.min(RIVAL / HERO_RIG_HEIGHT_UNITS, (RIVAL_PLACE.feetY - GRID.top) / def.top) * STILL_BOX.h;
+export const rivalHeight = (def) => Math.min(RIVAL / HERO_RIG_HEIGHT_UNITS, (RIVAL_PLACE.feetY - GRID.top) / def.top) * STILL_BOX.h;
 function rivalStill(stills, id, px, ready = () => true) {
   const def = getHeroDef(id);
   const h = Math.round(rivalHeight(def) * px);
   return stills.get(`rival|${id}|${h}`, () => (ready() ? heroLayer.snapshot(def, "idle", Math.round((h * STILL_BOX.w) / STILL_BOX.h), h, { rim: COLORS.text }) : null));
 }
+
+// The twist of the Daily in large letters, a word on a line: the longest would run into the rival on one line.
+export const twistWords = (label) => label.split(" ");
+const TWIST_LINE = 31; // from line to line
+
+// The sprites of the road, kept across visits and given back when a match starts.
+const sprites = new Map();
+whenMenusEnd(() => sprites.clear());
 
 registerPlace("road", paintEvening, 6);
 registerWarm((view) => {
@@ -142,12 +160,12 @@ export class RoadScene extends ScreenBase {
     super();
     this.box = buildRoadLayout();
     this.stills = menuStills; // kept across visits
-    this.parts = new Map(); // the sprites of this screen size
+    this.parts = sprites; // of this screen size
     this.came = new Map(); // gift -> when its picture was made on screen, for its fade
     this.waits = new Map(); // the stills that are missing or coming up (fadeInStill)
     this.tab = VIEW.road;
     this.at = 0; // the x of the road at the left edge of the design box
-    this.ledTo = null; // the place a ticket led to: coming back from it replays nothing
+    this.ledTo = null; // the place a ticket led to: who comes back by the stars of its bar finds the road as it was
     this.onKeyDown = (event) => {
       if (event.repeat && !event.code.startsWith("Arrow")) return;
       const way = event.code === "ArrowLeft" ? -1 : event.code === "ArrowRight" ? 1 : 0;
@@ -179,7 +197,7 @@ export class RoadScene extends ScreenBase {
     globalThis.document?.addEventListener?.("visibilitychange", this.onVisible);
   }
 
-  // back: the player comes back from where a ticket led: the road stands as it was left.
+  // back: the player comes from where a ticket led: the road stands as it was left.
   setUp(payload, back = false) {
     const look = this.look?.id;
     this.read();
@@ -207,7 +225,7 @@ export class RoadScene extends ScreenBase {
     const p = this.progress;
     this.daily = dailyFor(this.today);
     this.stops = roadStops(p);
-    this.road = roadProgress(p.stars);
+    this.road = roadOf(p);
     this.ahead = afterRoad(p, this.today);
     this.heroX = standX(p.stars);
     const id = lookOf(p);
@@ -266,7 +284,8 @@ export class RoadScene extends ScreenBase {
     this.placeStops();
   }
 
-  // The gifts move with the road: their rects follow it. A gift that is not whole on the screen is no control.
+  // The gifts move with the road: their rects follow it. A gift that is not whole on the screen is no control; a tap on
+  // it brings it to the middle (handlePointerUp).
   placeStops() {
     const stops = [];
     if (this.tab === VIEW.road) {
@@ -281,12 +300,6 @@ export class RoadScene extends ScreenBase {
   }
 
   // ---------- the travel contract ----------
-  // The control that leads to `from`, when it stands on the screen: the gift whose ticket led there, else the goal line.
-  originOf(from) {
-    if (from === "levels" && this.ahead) return this.byId.get("stop:ahead")?.touch ?? this.box.goal;
-    return from === "workshop" || from === "duel" ? this.byId.get(this.lastStop)?.touch ?? this.box.goal : null;
-  }
-
   // Where the iris of a PLAY closes: the hero on the road, or the rival of the Daily. None while the hero is off screen.
   heroSpot() {
     const { box } = this;
@@ -331,7 +344,6 @@ export class RoadScene extends ScreenBase {
     const { box } = this;
     const won = stop.look === "won";
     const way = giftWay(stop, won);
-    this.lastStop = `stop:${stop.key}`;
     this.endLights();
     this.openDialog({
       title: itemName(stop.kind, stop.id),
@@ -352,8 +364,8 @@ export class RoadScene extends ScreenBase {
 
   follow(game, way) {
     if (way.play) {
-      saveProgress({ ...equip(loadProgress(), "map", way.id), playMode: "duel" });
-      return this.go(game, "versus", playPayload(loadProgress()), { lit: false });
+      const p = saveProgress({ ...equip(loadProgress(), "map", way.id), playMode: "duel" }); // not read again: the device may refuse it
+      return this.go(game, "versus", playPayload(p), { lit: false });
     }
     this.ledTo = way.scene;
     return this.go(game, way.scene, way.payload);
@@ -435,7 +447,11 @@ export class RoadScene extends ScreenBase {
     this.drag = null;
     if (!d.moved) {
       if (d.caught || this.at < 0 || this.at > CAMERA_MAX) this.runTo(this.at);
-      return d.caught ? true : super.handlePointerUp(pointer, game);
+      if (d.caught) return true;
+      const p = this.toDesign(pointer);
+      const cut = this.stopControls.find((c) => !this.byId.has(c.id) && inRect(p, c.touch)); // it stands half off the screen
+      if (cut) this.runTo(cameraFor(cut.stop.x));
+      return super.handlePointerUp(pointer, game);
     }
     // It runs on with the speed of the finger and comes to rest softly, also at an end of the road.
     const now = nowMs();
@@ -548,7 +564,8 @@ export class RoadScene extends ScreenBase {
     if (shows(this.heroX)) this.drawHero(ctx, now, lit);
     this.drawGoal(ctx);
     this.makeAhead(now);
-    const sub = this.road.done && this.progress.tutorialDone ? `LEVEL ${nextLevel(this.progress)}` : `A WIN GIVES ${STARS.win} STARS`;
+    // The level, when a hero waits at a later one; else the page names the level already, or stars count here.
+    const sub = this.ahead?.kind === "ahead" && this.progress.tutorialDone ? `LEVEL ${nextLevel(this.progress)}` : `A WIN GIVES ${STARS.win} STARS`;
     this.primary(ctx, this.byId.get("play"), "PLAY", { sub });
   }
 
@@ -580,7 +597,7 @@ export class RoadScene extends ScreenBase {
     const { stop } = c;
     const next = stop.look === "next";
     const won = stop.look === "won";
-    const look = won && lit.x < stop.x ? "far" : stop.look;
+    const look = won && !this.lightsOn && lit.x < stop.x ? "far" : stop.look;
     const b = bubbleAt(stop, next);
     const x = b.x - this.at;
     const y = b.y + (this.ms ? Math.sin(this.ms / 900 + stop.index * 1.7) * 1.6 : 0);
@@ -818,8 +835,7 @@ export class RoadScene extends ScreenBase {
     const shut = p.matches === 0;
     const wide = 690;
     const middle = box.rival.x - r.x;
-    const image = this.cached(`daily:${d.map}@${px}`, () => mapPicture(d.map, wide, r.height, px));
-    put(ctx, dailyWindow(parts, px, r.width, r.height, d.map, image, wide, middle - wide / 2, shut), r.x, r.y);
+    put(ctx, dailyWindow(parts, px, r.width, r.height, d.map, () => mapPicture(d.map, wide, r.height, px), wide, middle - wide / 2, shut), r.x, r.y);
     this.drawRival(ctx, now);
     const o = { owner: r, kind: "daily" };
     const x = r.x + 20;
@@ -838,9 +854,11 @@ export class RoadScene extends ScreenBase {
       this.secondary(ctx, key, "SHARE");
       return;
     }
-    this.kitLabel(ctx, twist, x, r.y + 60, { ...o, size: TYPE.d1, role: "display", color: shut ? COLORS.muted : COLORS.text });
-    this.kitLabel(ctx, itemName("map", d.map), x, r.y + 90, o);
-    this.kitLabel(ctx, vs, x, r.y + 110, { ...o, color: COLORS.muted });
+    const words = twistWords(twist);
+    words.forEach((word, i) => this.kitLabel(ctx, word, x, r.y + 59 + i * TWIST_LINE, { ...o, size: TYPE.d1, role: "display", color: shut ? COLORS.muted : COLORS.text }));
+    const under = r.y + 59 + (words.length - 1) * TWIST_LINE;
+    this.kitLabel(ctx, itemName("map", d.map), x, under + 31, o);
+    this.kitLabel(ctx, vs, x, under + 51, { ...o, color: COLORS.muted });
     if (shut) {
       this.kitLine(ctx, [{ glyph: "lock" }, { text: "OPENS AFTER 1 DUEL" }], x, key.touch.y + key.touch.height / 2, o);
       this.primary(ctx, key, "PLAY", { sub: `A WIN GIVES ${STARS.win} STARS` });

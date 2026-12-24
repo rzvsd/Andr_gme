@@ -235,6 +235,9 @@ function tilePicture(t, i, lit, dpr) {
 }
 const tile = (t, i, lit, dpr) => placeCache.take(tileKey(t, i, lit, dpr), () => tilePicture(t, i, lit, dpr));
 
+// The lit road ends in a short fade, painted in steps over the dark one. litTo is its middle.
+const FADE = Object.freeze({ w: 24, steps: 24 });
+
 // What the road needs before it opens: the tiles round the camera first (ui/placeCache.js wantAhead). A tile further on
 // is made ahead only while there is room for it: it never pushes the picture of another place out.
 export function tilesAhead(dpr, scale, camera, litTo) {
@@ -244,7 +247,7 @@ export function tilesAhead(dpr, scale, camera, litTo) {
     const x0 = FROM + i * t.step;
     const far = Math.max(0, x0 - camera - DESIGN_BOX.width, camera - x0 - t.step);
     for (const lit of [false, true]) {
-      if (lit ? x0 >= litTo : far > 0 && x0 + t.step <= litTo) continue; // it shows only the other one
+      if (lit ? x0 >= litTo + FADE.w / 2 : far > 0 && x0 + t.step <= litTo - FADE.w / 2) continue; // it shows only the other one
       const roomy = () => placeCache.bytes < placeCache.limit * ROOMY;
       out.push({ key: tileKey(t, i, lit, dpr), far, build: () => (far === 0 || roomy() ? tilePicture(t, i, lit, dpr) : null) });
     }
@@ -263,16 +266,29 @@ export function drawRoad(ctx, { dpr, scale, camera, litTo, left, right }) {
     const x = (x0 + i * t.w - m.e) / m.a;
     if (x + w < left || x > right) continue;
     const from = FROM + i * t.step;
-    const part = Math.min(1, Math.max(0, (litTo - from) / t.step));
-    if (part < 1) {
+    const full = litTo - FADE.w / 2 - from; // design px of this tile that are lit in full
+    if (full < t.step) {
       const dark = tile(t, i, false, dpr);
       if (dark) ctx.drawImage(dark, x, top, w, BAND.height);
     }
-    if (part > 0) {
-      const lit = tile(t, i, true, dpr);
-      const cut = lit && Math.max(1, Math.round(lit.width * part));
-      if (lit) ctx.drawImage(lit, 0, 0, cut, lit.height, x, top, (w * cut) / lit.width, BAND.height);
+    if (full + FADE.w <= 0) continue;
+    const lit = tile(t, i, true, dpr);
+    if (!lit) continue;
+    // A part of the lit tile, from a to b (design px). Its edges lie on whole px of the screen, so no seam shows.
+    const strip = (a, b) => {
+      const [p0, p1] = [a, b].map((v) => Math.round((Math.min(t.step, Math.max(0, v)) / t.step) * t.w));
+      const k = lit.width / t.w;
+      if (p1 > p0) ctx.drawImage(lit, p0 * k, 0, (p1 - p0) * k, lit.height, x + p0 / m.a, top, (p1 - p0) / m.a, BAND.height);
+    };
+    strip(0, full);
+    if (full >= t.step) continue;
+    ctx.save();
+    const alpha = ctx.globalAlpha;
+    for (let s = 0; s < FADE.steps; s += 1) {
+      ctx.globalAlpha = alpha * (1 - (s + 0.5) / FADE.steps);
+      strip(full + (FADE.w * s) / FADE.steps, full + (FADE.w * (s + 1)) / FADE.steps);
     }
+    ctx.restore();
   }
 }
 export const lampSpots = Object.freeze(lampXs.map((x) => Object.freeze({ x, y: roadY(x) - HALF - 17 })));
@@ -361,7 +377,7 @@ export const tagStar = (cache, px, r, color) => sprite(cache, `tagstar:${r}:${co
 // The light of a lamp that breathes, and the light that runs ahead when the lamps come on.
 export const lampLight = (cache, px, r = 15) => sprite(cache, `lamp:${r}`, px, r * 2, r * 2, 0, (c) => glowOn(c, r, r, r, r, [L.lamp, L.lampOff]));
 export const nextHalo = (cache, px, r) => sprite(cache, `halo:${r}`, px, r * 2, r * 2, 0, (c) => glowOn(c, r, r, r, r, [L.haloOff, [0.6, L.halo], L.haloOff]));
-export const heroShadow = (cache, px) => sprite(cache, "shadow", px, 52, 12, 0, (c) => glowOn(c, 26, 6, 26, 6, [L.shadow, [0.6, L.shadow], L.haloOff]));
+export const heroShadow = (cache, px) => sprite(cache, "shadow", px, 52, 12, 0, (c) => glowOn(c, 26, 6, 26, 6, [L.shadow, [0.6, L.shadow], L.shadowOff]));
 
 // The star at the end of the road.
 export function endStar(cache, px, lit) {
@@ -457,9 +473,16 @@ export function ticketPaper(cache, px, won) {
 }
 
 // ---------- TODAY ----------
-// The window on the place of the Daily Duel. picture: its map (a canvas), drawn from `shift` left of the box.
+// A large sprite of which one is enough: the one before it, with another state, is given back.
+function only(cache, kind, key, px, w, h, pad, paint) {
+  const name = `${kind}:${key}:${w}x${h}`;
+  if (!cache.has(`${name}@${px}`)) for (const k of [...cache.keys()]) if (k.startsWith(`${kind}:`)) cache.delete(k);
+  return sprite(cache, name, px, w, h, pad, paint);
+}
+
+// The window on the place of the Daily Duel. picture(): its map (a canvas), drawn from `shift` left of the box.
 export function dailyWindow(cache, px, w, h, key, picture, pictureW, shift, shut) {
-  return sprite(cache, `daily:${key}:${shut}:${w}x${h}`, px, w, h, 26, (c) => {
+  return only(cache, "daily", `${key}:${shut}`, px, w, h, 26, (c) => {
     const path = () => {
       c.beginPath();
       c.roundRect(0, 0, w, h, LOBBY.radius.card);
@@ -475,9 +498,10 @@ export function dailyWindow(cache, px, w, h, key, picture, pictureW, shift, shut
     c.save();
     path();
     c.clip();
-    if (picture) {
+    const image = picture();
+    if (image) {
       c.globalAlpha = shut ? L.far : 1;
-      c.drawImage(picture, shift, 0, pictureW, h);
+      c.drawImage(image, shift, 0, pictureW, h);
       c.globalAlpha = 1;
     }
     const side = c.createLinearGradient(0, 0, w * 0.62, 0); // the words stand on the left
@@ -497,7 +521,7 @@ export const GOAL = Object.freeze({ top: 46, pitch: 80, r: 23, x: 38, textX: 74,
 // The card of the three goals. goals: [{ id, fraction, done }].
 export function goalsCard(cache, px, w, h, goals) {
   const key = goals.map((g) => `${g.id}/${g.fraction}/${g.done}`).join("|");
-  return sprite(cache, `goals:${key}:${w}x${h}`, px, w, h, 26, (c) => {
+  return only(cache, "goals", key, px, w, h, 26, (c) => {
     c.save();
     c.shadowColor = LOBBY.shade;
     c.shadowBlur = LOBBY.soft.blur * px;

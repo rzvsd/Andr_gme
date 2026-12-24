@@ -1,0 +1,11 @@
+OK   midRoad expected ['27', '240', '30', '3 TO GO', '3 STARS TO GO', 'WINDMILL'] missing []
+OK   ticketNext expected ['27', '240', '30', '3 TO GO', '3 STARS TO GO', 'WINDMILL'] missing []
+OK   ticketWon expected ['27', '240', '30', '3 TO GO', '3 STARS TO GO', 'WINDMILL'] missing []
+OK   today expected ['27', '240', 'FIRE A FLARE', '0 OF 1', 'PLAY THE DAILY DUEL', '0 OF 1', 'PLAY 3 DUELS', '0 OF 3', 'PLAY DAILY'] missing []
+OK   rich expected ['250', '940', 'EVERY GIFT OF THE ROAD IS YOURS', 'LEVEL 38'] missing []
+OK   todayRich expected ['250', '940', 'FIRE A FLARE', '0 OF 1', 'PLAY THE DAILY DUEL', '0 OF 1', 'PLAY 3 DUELS', '0 OF 3', 'PLAY DAILY'] missing []
+OK   first expected ['0', '0', '4', '4 TO GO', '4 STARS TO GO', 'MOON'] missing []
+OK   todayFirst expected ['0', '0', 'FIRE A FLARE', '0 OF 1', 'PLAY THE DAILY DUEL', '0 OF 1', 'PLAY 3 DUELS', '0 OF 3', 'OPENS AFTER 1 DUEL'] missing []
+OK   wonRoad expected ['33', '240', '52', '19 TO GO', '19 STARS TO GO', 'SPIRE'] missing []
+OK   todayWon expected ['33', '240', 'FIRE A FLARE', '0 OF 1', 'PLAY THE DAILY DUEL', '0 OF 1', 'PLAY 3 DUELS', '0 OF 3', 'WON 3–2', 'NEW TOMORROW', 'SHARE'] missing []
+missing in all: 0
