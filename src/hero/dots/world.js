@@ -13,7 +13,7 @@ export const CROWD = 24; // degrees between two things
 
 // Planet colours: ground, land, arms and legs. null = the character's own. The order is part of the code: never reorder.
 export const COLOURS = Object.freeze({
-  default: { name: "OWN", pal: null },
+  default: { name: "CLASSIC", pal: null },
   mint: { name: "MINT", pal: ["#2fd6b0", "#f4fff0", "#17a386"] },
   sky: { name: "ICE", pal: ["#9fe8ff", "#ffffff", "#5cc8ee"] },
   coral: { name: "LAVA", pal: ["#ff7a33", "#c23a26", "#e05418"] },
@@ -25,7 +25,7 @@ const COLOUR_IDS = Object.keys(COLOURS);
 
 // Designs of the ground (paint.js draws them). A champion of the level ladder opens each one but the first.
 export const DESIGNS = Object.freeze([
-  { name: "OWN", champions: 0 }, { name: "STRIPES", champions: 1 }, { name: "SPOTS", champions: 2 }, { name: "SWIRL", champions: 3 },
+  { name: "CLASSIC", champions: 0 }, { name: "STRIPES", champions: 1 }, { name: "SPOTS", champions: 2 }, { name: "SWIRL", champions: 3 },
   { name: "ZIGZAG", champions: 5 }, { name: "CHECKS", champions: 7 }, { name: "STARS", champions: 10 },
 ].map(Object.freeze));
 

@@ -75,7 +75,7 @@ export function hudFor(mapId, st) {
   const def = SURPRISES[mapId];
   const on = st.phase === "on";
   return {
-    line: def && st.lineT > 0 ? `${st.team === 0 ? "YOU" : "RIVAL"} ${def.verb}` : null,
+    line: def && st.lineT > 0 ? `${st.team === 0 ? "YOU" : "ROBOT"} ${def.verb}` : null,
     wetLevel: mapId === "tower" && on ? def.level : null,
     bellT: mapId === "spire" && on ? st.t : 0,
   };

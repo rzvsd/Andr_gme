@@ -58,7 +58,7 @@ describe("the rects of the frame", () => {
     expect(FRAME.coins).toEqual(R(694, 20, 80, 56));
     expect(FRAME.tool).toEqual(R(784, 20, 56, 56));
     expect(FRAME.tabsX).toBe(172);
-    expect(FRAME.tab).toEqual({ min: 96, max: 120, gap: 10, count: 4 });
+    expect(FRAME.tab).toEqual({ min: 96, max: 124, gap: 10, count: 4 });
     expect(HIT.touch).toBe(56);
     expect(HIT.touchGap).toBe(10);
     expect([GRID.left, GRID.right, GRID.bandTop, GRID.bandBottom]).toEqual([48, 840, 20, 76]);
@@ -77,14 +77,14 @@ describe("the rects of the frame", () => {
 });
 
 describe("tabRects", () => {
-  it("lays one to four tabs from x 172, 96 to 120 wide, 10 apart", () => {
+  it("lays one to four tabs from x 172, 96 to 124 wide, 10 apart", () => {
     for (let n = 1; n <= 4; n += 1) {
       const rects = tabRects(Array.from({ length: n }, (_, i) => `TAB ${i}`));
       expect(rects).toHaveLength(n);
       expect(rects[0].x).toBe(172);
       rects.forEach((r, i) => {
         expect(r.width, `${n} tabs`).toBeGreaterThanOrEqual(96);
-        expect(r.width, `${n} tabs`).toBeLessThanOrEqual(120);
+        expect(r.width, `${n} tabs`).toBeLessThanOrEqual(124);
         expect(r.width, `${n} tabs`).toBe(rects[0].width);
         expect([r.y, r.height]).toEqual([20, 56]);
         if (i) expect(r.x - (rects[i - 1].x + rects[i - 1].width)).toBe(10);
@@ -96,9 +96,9 @@ describe("tabRects", () => {
   });
 
   it("fits up to three tabs before the stars", () => {
-    expect(tabRects(["ISLANDS"]).map((r) => r.width)).toEqual([120]);
-    expect(tabRects(["ISLANDS", "FREE DUEL"]).map((r) => [r.x, r.width])).toEqual([[172, 120], [302, 120]]);
-    expect(tabRects(["HEROES", "MOMENTS", "RECORDS"]).map((r) => [r.x, r.width])).toEqual([[172, 106], [288, 106], [404, 106]]);
+    expect(tabRects(["ISLANDS"]).map((r) => r.width)).toEqual([124]);
+    expect(tabRects(["ISLANDS", "FREE DUEL"]).map((r) => [r.x, r.width])).toEqual([[172, 124], [306, 124]]);
+    expect(tabRects(["HEROES", "TROPHIES", "RECORDS"]).map((r) => [r.x, r.width])).toEqual([[172, 106], [288, 106], [404, 106]]);
     for (const n of [1, 2, 3]) {
       const rects = tabRects(Array(n).fill("TAB"));
       checkBand([["back", FRAME.back], ...rects.map((r, i) => [`tab ${i}`, r]), ["stars", FRAME.stars], ["coins", FRAME.coins], ["tool", FRAME.tool]]);
@@ -191,8 +191,8 @@ describe("buildFrame", () => {
     expect(tabs({ scene: "duel" })).toEqual([["islands", "ISLANDS", false], ["duel", "FREE DUEL", true]]);
     expect(tabs({ scene: "road" })).toEqual([["road", "STAR ROAD", true], ["today", "TODAY", false]]);
     expect(tabs({ scene: "road", payload: { tab: "today" } })).toEqual([["road", "STAR ROAD", false], ["today", "TODAY", true]]);
-    expect(tabs({ scene: "book" })).toEqual([["creatures", "HEROES", true], ["moments", "MOMENTS", false], ["records", "RECORDS", false]]);
-    expect(tabs({ scene: "book", active: "moments" })).toEqual([["creatures", "HEROES", false], ["moments", "MOMENTS", true], ["records", "RECORDS", false]]);
+    expect(tabs({ scene: "book" })).toEqual([["creatures", "HEROES", true], ["moments", "TROPHIES", false], ["records", "RECORDS", false]]);
+    expect(tabs({ scene: "book", active: "moments" })).toEqual([["creatures", "HEROES", false], ["moments", "TROPHIES", true], ["records", "RECORDS", false]]);
     for (const scene of ["menu", "hall", "workshop", "settings"]) expect(tabs({ scene }), scene).toEqual([]);
     for (const s of SECTIONS) expect(buildFrame({ scene: s.scene }).tabs.map((t) => t.id)).toEqual(tabsOf(s.id).map((t) => t.id));
   });
@@ -359,9 +359,9 @@ describe("the bar of a page", () => {
 
   it("changes its own tabs in place: the page under the bar slides to the right side, the caller stays", () => {
     const back = { scene: "game_over", payload: { won: true } };
-    const three = [["creatures", "HEROES"], ["moments", "MOMENTS"], ["records", "RECORDS"]];
+    const three = [["creatures", "HEROES"], ["moments", "TROPHIES"], ["records", "RECORDS"]];
     const { s, tap, pages, travels, texts } = open("book", { tabs: three }, { payload: { card: "moment.firstWin", back } });
-    expect(texts()).toEqual(["RESULT", "HEROES", "MOMENTS", "RECORDS", "0", "0"]);
+    expect(texts()).toEqual(["RESULT", "HEROES", "TROPHIES", "RECORDS", "0", "0"]);
     tap("tab:records");
     expect(s.shown).toEqual(["records"]);
     expect(ids(s)).toEqual(["back", "tab:creatures", "tab:moments", "stars", "coins"]);

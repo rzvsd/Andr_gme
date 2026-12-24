@@ -10,6 +10,7 @@ export const COLORS = Object.freeze({
   lineStrong: "rgba(255, 255, 255, 0.22)",
   text: "#e8ecf4",
   muted: "#8e97a8",
+  mutedOn: "#b4bccb", // muted words on a picture or on lit glass (4.5:1 there)
   dim: "#5d6577",
   structure: "#8fa3bf", // platform outlines, keylines
   accent: "#5ef0b8", // the one neon: primary button, selection, focus

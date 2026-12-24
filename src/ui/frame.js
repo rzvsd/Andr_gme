@@ -20,7 +20,7 @@ export const FRAME = Object.freeze({
   coins,
   tool,
   tabsX: 172, // the tabs, or the title of a page without tabs, start here
-  tab: Object.freeze({ min: 96, max: 120, gap: HIT.touchGap, count: 4 }),
+  tab: Object.freeze({ min: 96, max: 124, gap: HIT.touchGap, count: 4 }),
   titleY: (GRID.bandTop + GRID.bandBottom) / 2,
 });
 

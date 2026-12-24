@@ -530,7 +530,7 @@ describe("TODAY", () => {
         expect(reach).toBeGreaterThan(40);
         for (const twist of Object.keys(DAILY_TWISTS)) {
           const o = open({ ...SAVES.mid, daily: played ? daily(day) : undefined }, { tab: "today" });
-          o.s.daily = { ...o.s.daily, twist, botHero: hero, rank: BOT_RANKS.indexOf("STALKER") };
+          o.s.daily = { ...o.s.daily, twist, botHero: hero, rank: BOT_RANKS.indexOf("RANGER") };
           const label = o.s.kitLabel;
           o.s.kitLabel = function log(ctx, text, x, y, more = {}) {
             if (more.kind === "daily" && y < o.s.box.dailyKey.y) said.push({ text, end: x + String(text).length * (more.size ?? TYPE.t2) * WIDE[more.size ?? TYPE.t2], free: rival.x - reach });

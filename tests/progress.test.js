@@ -306,7 +306,7 @@ describe("start over and replay (DESIGN-DIRECTION.md 5.2, 5.3)", () => {
   });
 
   it("gives only the basic goals before the first duel", () => {
-    expect(BASIC_GOALS.map((id) => GOALS[id].label)).toEqual(["PLAY 3 DUELS", "WIN 2 DUELS", "PLAY THE DAILY DUEL"]);
+    expect(BASIC_GOALS.map((id) => GOALS[id].label)).toEqual(["PLAY 3 MATCHES", "WIN 2 MATCHES", "PLAY THE DAILY DUEL"]);
     expect(openDay(createProgress(), DAY).goals.ids).toEqual([...BASIC_GOALS]);
     expect(recordMatch(createProgress(), win(), DAY).state.goals.ids).toEqual([...BASIC_GOALS]);
     expect(openDay({ ...createProgress(), tutorialDone: true }, DAY).goals.ids).toEqual(goalsFor(DAY));
@@ -1487,7 +1487,7 @@ describe("challenge a friend", () => {
 
   it("shares no personal data, and the Daily card carries its duel as a link", () => {
     const text = challengeText(duel, "https://example.test/play/#c=x");
-    expect(text.split("\n")).toEqual(["BLIND DUEL · CHALLENGE", "WON 3-1 · SPIRE · VS STALKER ZIP · FLARE NIGHT", "🟥🟦🟥🟥", "Can you beat it? https://example.test/play/#c=x"]);
+    expect(text.split("\n")).toEqual(["BLIND DUEL · CHALLENGE", "WON 3-1 · SPIRE · VS RANGER ZIP · FLARE NIGHT", "🟥🟦🟥🟥", "Can you beat it? https://example.test/play/#c=x"]);
     const s = recordMatch(openDay(createProgress(), DAY), win({ daily: true }), DAY).state;
     const daily = dailyFor(DAY);
     const card = withDailyLink(shareText(s), daily, s.daily, "https://example.test/play/");
@@ -1525,7 +1525,7 @@ describe("the level ladder", () => {
       expect(l.arms.length, why).toBeGreaterThan(0);
       expect(new Set(l.arms).size, why).toBe(l.arms.length);
       for (const id of l.arms) expect(WEAPONS[id], `${why} ${id}`).toBeTruthy();
-      expect(l.rivals.length, why).toBe(KINDS[l.kind] === "TWO RIVALS" ? 2 : 1);
+      expect(l.rivals.length, why).toBe(KINDS[l.kind] === "TWO ROBOTS" ? 2 : 1);
       for (const r of l.rivals) {
         expect(r.power, why).toBeGreaterThanOrEqual(0);
         expect(r.power, why).toBeLessThanOrEqual(POWER_MAX + 0.7);

@@ -350,11 +350,11 @@ describe("result star rows", () => {
   it("shows up to 4 rows as they are and folds the goals of a longer list into one row", async () => {
     const { starRows } = await import("../src/scenes/GameOverScene.js");
     const goal = (label) => ({ label, stars: 2, goal: true });
-    const four = [{ label: "PLAYED", stars: 1 }, goal("PLAY 3 DUELS"), goal("WIN 5 ROUNDS"), goal("FIRE A FLARE")];
+    const four = [{ label: "PLAYED", stars: 1 }, goal("PLAY 3 MATCHES"), goal("WIN 5 ROUNDS"), goal("FIRE A FLARE")];
     expect(starRows(four)).toEqual(four);
-    const six = [{ label: "WIN", stars: 3 }, { label: "FLAWLESS", stars: 1 }, { label: "DAILY DUEL", stars: 5 }, ...four.slice(1)];
+    const six = [{ label: "WIN", stars: 3 }, { label: "WON 3-0", stars: 1 }, { label: "DAILY DUEL", stars: 5 }, ...four.slice(1)];
     const rows = starRows(six);
-    expect(rows.map((r) => r.label)).toEqual(["WIN", "FLAWLESS", "DAILY DUEL", "3 GOALS"]);
+    expect(rows.map((r) => r.label)).toEqual(["WIN", "WON 3-0", "DAILY DUEL", "3 GOALS"]);
     const sum = (list) => list.reduce((n, r) => n + r.stars, 0);
     expect(sum(rows)).toBe(sum(six));
     expect(sum(rows)).toBe(15);
@@ -368,8 +368,8 @@ describe("result star rows", () => {
     expect(starRows(both)).toEqual([{ label: "PLAYED", stars: 1 }, { label: "DAILY DUEL", stars: 4 }, goal("FIRE A FLARE")]);
     expect(sum(starRows(both))).toBe(sum(both));
     // With the Daily goal merged, the rest still fold only when they overflow.
-    const many = [{ label: "WIN", stars: 3 }, { label: "FLAWLESS", stars: 1 }, ...both.slice(1), goal("WIN 5 ROUNDS")];
-    expect(starRows(many).map((r) => r.label)).toEqual(["WIN", "FLAWLESS", "DAILY DUEL", "2 GOALS"]);
+    const many = [{ label: "WIN", stars: 3 }, { label: "WON 3-0", stars: 1 }, ...both.slice(1), goal("WIN 5 ROUNDS")];
+    expect(starRows(many).map((r) => r.label)).toEqual(["WIN", "WON 3-0", "DAILY DUEL", "2 GOALS"]);
     expect(sum(starRows(many))).toBe(sum(many));
   });
 });

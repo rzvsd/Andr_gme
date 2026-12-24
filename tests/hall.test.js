@@ -354,7 +354,7 @@ describe("marks clear where the player sees the thing", () => {
     expect([dots(p), line(p)]).toEqual([["book"], "NEW CARD / FIRST WIN"]);
     expect(p.seen).toContain("map:warehouse");
     expect(p.seen).not.toContain("map:spire"); // locked on the page: its mark waits
-    // the book, HEROES tab only: the cards of MOMENTS stay new
+    // the book, HEROES tab only: the cards of TROPHIES stay new
     p = visit(new LanternBookScene(), p);
     expect([dots(p), marks(p).tabs.book]).toEqual([["book"], { creatures: false, moments: true, records: false }]);
     // the book opened at a card (the bubble's target): the large card covers the shelves, so only this one was seen

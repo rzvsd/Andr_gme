@@ -26,7 +26,7 @@ export const STARS = Object.freeze({ win: 3, loss: 1, flawless: 1, goal: 2, dail
 // win of a level, `flame`: each new flame of a level, `champion`: more for the first win over a champion.
 export const COINS = Object.freeze({ level: 30, flame: 10, champion: 60, win: 15, loss: 5, dailyWin: 40, dailyLoss: 15 });
 
-export const BOT_RANKS = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "STALKER", "SHADOW", "LEGEND"]);
+export const BOT_RANKS = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "RANGER", "SHADOW", "LEGEND"]);
 export const RANK_DOWN_AFTER_LOSSES = 2;
 
 export const FREE = Object.freeze({
@@ -59,8 +59,8 @@ export const ROAD = Object.freeze([
 
 // Daily goals. `stat` names the match stat that moves the goal.
 export const GOALS = Object.freeze({
-  play3: { label: "PLAY 3 DUELS", target: 3, stat: "played" },
-  win2: { label: "WIN 2 DUELS", target: 2, stat: "won" },
+  play3: { label: "PLAY 3 MATCHES", target: 3, stat: "played" },
+  win2: { label: "WIN 2 MATCHES", target: 2, stat: "won" },
   rounds5: { label: "WIN 5 ROUNDS", target: 5, stat: "roundsWon" },
   pickupKo: { label: "SCORE WITH A PICKUP", target: 1, stat: "pickupKos" },
   locker: { label: "HIDE IN A LOCKER", target: 1, stat: "lockers" },
@@ -75,10 +75,10 @@ export const BASIC_GOALS = Object.freeze(["play3", "win2", "daily"]);
 
 export const DAILY_TWISTS = Object.freeze({
   flares: { label: "FLARE NIGHT", pickup: "flare" },
-  whisper: { label: "WHISPER ONLY", pickup: "quiet" },
-  boomer: { label: "BOOMER BRAWL", pickup: "wide" },
-  fuse: { label: "SHORT FUSE", lightsOnAfter: 25 },
-  blackout: { label: "SHORT LAMPS", lampsOff: true },
+  whisper: { label: "QUIET SHOTS", pickup: "quiet" },
+  boomer: { label: "BIG SHOTS", pickup: "wide" },
+  fuse: { label: "LIGHTS ON SOON", lightsOnAfter: 25 },
+  blackout: { label: "LAMPS GO OUT", lampsOff: true },
 });
 const TWIST_IDS = Object.keys(DAILY_TWISTS);
 const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
@@ -490,7 +490,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   add(won ? "WIN" : "PLAYED", won ? STARS.win : STARS.loss);
   if (won && Number(result.botScore) === 0) {
-    add("FLAWLESS", STARS.flawless);
+    add("WON 3-0", STARS.flawless);
     state.flawless += 1;
   }
 

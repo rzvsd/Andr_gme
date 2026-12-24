@@ -237,7 +237,7 @@ describe("the pages", () => {
     ["the hero page, DESIGNS", "heroes", "design", tiles("design")],
     ["the free duel page", "map", "duel", buildDuelLayout().maps.map((m) => itemKey("map", m.id))],
     ["the book, HEROES", "book", "creatures", cardsOn("creatures")],
-    ["the book, MOMENTS", "book", "moments", cardsOn("moments")],
+    ["the book, TROPHIES", "book", "moments", cardsOn("moments")],
   ];
   const all = () => normalizeProgress({ stars: 999, levels: "3".repeat(100), wins: 100, bestRank: 5, cards: CARDS.map((c) => c.id), seenVersion: 1 });
 

@@ -130,7 +130,7 @@ describe("the rail", () => {
   });
 
   it("has the tabs of the book as the book has them today", () => {
-    expect(tabsOf("book").map((t) => [t.id, t.word])).toEqual([["creatures", "HEROES"], ["moments", "MOMENTS"], ["records", "RECORDS"]]);
+    expect(tabsOf("book").map((t) => [t.id, t.word])).toEqual([["creatures", "HEROES"], ["moments", "TROPHIES"], ["records", "RECORDS"]]);
     expect(tabsOf("book").map((t) => t.id)).toEqual(Object.keys(new LanternBookScene().shelfLists)); // a list of shelves for each
     for (const t of tabsOf("book")) expect(t).toMatchObject({ scene: "book", payload: { tab: t.id } });
   });

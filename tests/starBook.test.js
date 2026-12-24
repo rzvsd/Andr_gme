@@ -117,7 +117,7 @@ describe("star book", () => {
     const words = frame().words;
     expect(words).toContain("BOOK"); // BACK leads to the shelves
     expect(words).not.toContain("HOME");
-    expect(words.filter((w) => ["HEROES", "MOMENTS", "RECORDS", "300"].includes(w))).toEqual([]); // not drawn under it
+    expect(words.filter((w) => ["HEROES", "TROPHIES", "RECORDS", "300"].includes(w))).toEqual([]); // not drawn under it
     tap("back");
     expect(s.controls.some((c) => c.disabled)).toBe(false);
   });
@@ -155,7 +155,7 @@ describe("star book", () => {
     const lit = CARDS.filter((c) => c.ready && MID.cards.includes(c.id));
     expect(lit.filter((c) => c.kind === "creature").map((c) => c.creature).sort()).toEqual(["clunk", "dot", "hoop", "zip"]);
     const words = frame().words;
-    expect(words).toEqual(expect.arrayContaining(["ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "MOMENTS", "RECORDS", "HOME", "45"]));
+    expect(words).toEqual(expect.arrayContaining(["ROCKY", "SHINY", "3 / 8", "1 / 8", "HEROES", "TROPHIES", "RECORDS", "HOME", "45"]));
     tap("tab:moments");
     expect(frame().words).toEqual(expect.arrayContaining(["MOMENTS", "ROAD", "FLAWLESS", "SCOUT", "DAILY", `2 / ${10 + 2}`]));
     expect(frame().words.join(" ")).not.toMatch(/undefined|NaN|null|\?/);

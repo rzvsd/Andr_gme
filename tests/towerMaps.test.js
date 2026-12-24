@@ -565,7 +565,7 @@ describe("map surprises", () => {
     for (const id of MAP_IDS) {
       for (const team of [0, 1]) {
         const { line } = hudFor(id, startSurprise(readyState(), team, SURPRISES[id]));
-        expect(line.startsWith(team === 0 ? "YOU " : "RIVAL ")).toBe(true);
+        expect(line.startsWith(team === 0 ? "YOU " : "ROBOT ")).toBe(true);
         expect(line).toBe(line.toUpperCase());
         expect(line.length).toBeLessThanOrEqual(22);
         expect(line).not.toMatch(/[!\u2014]/);

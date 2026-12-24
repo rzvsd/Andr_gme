@@ -86,7 +86,7 @@ describe("records", () => {
     const old = normalizeProgress({ version: 1, stars: 40, matches: 30, wins: 18, bestStreak: 5, botRank: 3, days: ["2026-11-20"], dayCount: 1, eggs: ["tower.mug"] });
     const { texts } = open(old);
     const said = texts();
-    expect(said).toEqual(expect.arrayContaining(["18", "OF 30 MATCHES", "5", "3-0 WINS *", "DAILY WINS *", "GOALS DONE *", "WINS WITH EACH HERO *", "* COUNTED SINCE WIN 19", "STALKER"]));
+    expect(said).toEqual(expect.arrayContaining(["18", "OF 30 MATCHES", "5", "3-0 WINS *", "DAILY WINS *", "GOALS DONE *", "WINS WITH EACH HERO *", "* COUNTED SINCE WIN 19", "RANGER"]));
     expect(recordsOf(old)).toMatchObject({ since: 19, flawless: 0, goalsDone: 0, dailyWins: 0, rank: 3, bestRank: 3, secrets: 1 });
     const next = recordMatch(old, { won: true, playerScore: 3, botScore: 0, rounds: [true, true, true] }).state;
     expect(recordsOf(next)).toMatchObject({ since: 19, flawless: 1, wins: 19 }); // the note stays true

@@ -99,8 +99,8 @@ describe("the one next thing", () => {
 
   it("a goal of today one step from done: ROAD, tab TODAY", () => {
     const goals = (ids, counts, done = []) => quiet({ goals: { day: DAY, ids, counts, done } });
-    expect(check(nextThing(goals(["play3", "win2", "locker"], { play3: 2 }), DAY))).toEqual({ id: "goal:play3", kind: "goal", lines: ["PLAY 3 DUELS", "2 OF 3"], picture: { kind: "goal", id: "play3" }, target: { scene: "road", payload: { tab: "today" } } });
-    expect(nextThing(goals(["play3", "win2", "rounds5"], { play3: 1, win2: 1, rounds5: 3 }), DAY).lines).toEqual(["WIN 2 DUELS", "1 OF 2"]);
+    expect(check(nextThing(goals(["play3", "win2", "locker"], { play3: 2 }), DAY))).toEqual({ id: "goal:play3", kind: "goal", lines: ["PLAY 3 MATCHES", "2 OF 3"], picture: { kind: "goal", id: "play3" }, target: { scene: "road", payload: { tab: "today" } } });
+    expect(nextThing(goals(["play3", "win2", "rounds5"], { play3: 1, win2: 1, rounds5: 3 }), DAY).lines).toEqual(["WIN 2 MATCHES", "1 OF 2"]);
     expect(nextThing(goals(["rounds5"], { rounds5: 4 }), DAY).lines).toEqual(["WIN 5 ROUNDS", "4 OF 5"]);
     // not begun, two steps left, done, or a goal of one step that was one step away all day
     expect(nextThing(goals(["play3", "win2", "rounds5"], { play3: 1, rounds5: 3 }), DAY).kind).not.toBe("goal");
@@ -124,7 +124,7 @@ describe("the one next thing", () => {
     expect(nextThing(createProgress(), DAY).lines).toEqual(["4 STARS TO", "MOON"]);
     const at = (stars, more = []) => quiet({ stars, unlocked: [...ROAD.filter((s) => s.stars <= stars).map((s) => `${s.kind}:${s.id}`), ...more], seen: ROAD.map((s) => `${s.kind}:${s.id}`) });
     expect(nextThing(at(14), DAY).lines).toEqual(["1 STAR TO", "DEPOT"]);
-    expect(nextThing(at(15), DAY)).toMatchObject({ id: "road:thing:light", lines: ["7 STARS TO", "BEACON"] });
+    expect(nextThing(at(15), DAY)).toMatchObject({ id: "road:thing:light", lines: ["7 STARS TO", "LIGHTHOUSE"] });
     expect(nextThing(at(239), DAY).lines).toEqual(["1 STAR TO", "UFO"]);
     // an older save that holds a gift past its stars: the road leads to the one after it
     expect(nextThing(at(70), DAY).lines).toEqual(["26 STARS TO", "LAVA"]);

@@ -23,7 +23,7 @@ export const ROAD_CARDS = Object.freeze([
   { id: "roadsEnd", title: "ROAD END", stars: 240, items: ["palette:bone", "thing:ufo"] },
 ].map(Object.freeze));
 
-export const RANK_NAMES = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "STALKER", "SHADOW", "LEGEND"]);
+export const RANK_NAMES = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "RANGER", "SHADOW", "LEGEND"]);
 
 // Map secrets by egg id. The first hint says where, the second says what to do.
 const SECRETS = {

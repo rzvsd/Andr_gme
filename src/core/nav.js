@@ -54,7 +54,7 @@ const TABS = Object.freeze({
   map: Object.freeze([tab("islands", "ISLANDS", "levels"), tab("duel", "FREE DUEL", "duel")]),
   heroes: Object.freeze([]),
   road: Object.freeze([tab("road", "STAR ROAD", "road", { tab: "road" }), tab("today", "TODAY", "road", { tab: "today" })]),
-  book: Object.freeze([tab("creatures", "HEROES", "book", { tab: "creatures" }), tab("moments", "MOMENTS", "book", { tab: "moments" }), tab("records", "RECORDS", "book", { tab: "records" })]),
+  book: Object.freeze([tab("creatures", "HEROES", "book", { tab: "creatures" }), tab("moments", "TROPHIES", "book", { tab: "moments" }), tab("records", "RECORDS", "book", { tab: "records" })]),
 });
 const NO_TABS = Object.freeze([]);
 export const tabsOf = (section) => TABS[section] ?? NO_TABS;

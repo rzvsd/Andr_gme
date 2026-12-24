@@ -20,12 +20,12 @@ export const CHAPTER = 10;
 
 export const KINDS = Object.freeze({
   map: "NEW MAP",
-  arms: "BETTER ARMS",
-  rival: "STRONGER RIVAL",
-  more: "MORE ARMS",
-  duo: "TWO RIVALS",
-  backArms: "MORE ARMS",
-  backDuo: "TWO RIVALS",
+  arms: "NEW BLASTERS",
+  rival: "STRONGER ROBOT",
+  more: "MORE BLASTERS",
+  duo: "TWO ROBOTS",
+  backArms: "MORE BLASTERS",
+  backDuo: "TWO ROBOTS",
   champion: "CHAMPION",
 });
 
@@ -33,7 +33,7 @@ export const KINDS = Object.freeze({
 const FIRST_CHAPTER = ["map", "arms", "rival", "map", "more", "duo", "backArms", "map", "backDuo", "champion"];
 const FIRST_MAPS = [0, 0, 0, 1, 1, 1, 0, 2, 1, 2];
 
-// Arms come in this order, two with each BETTER ARMS level; the first two are there from level 1. Later the same levels
+// Arms come in this order, two with each NEW BLASTERS level; the first two are there from level 1. Later the same levels
 // raise marks, two at a time, round and round this list up to mark V.
 const ARMS_ORDER = ["quiet", "wide", "flare", "twin", "bouncer", "popper", "punch", "trap", "lance", "plumb", "firefly"];
 const NOT_IN_HAND = ["flare", "trap", "plumb"]; // no weapon to start a round with: they do not shoot ahead
@@ -98,7 +98,7 @@ function makeLevel(n) {
   const d = diceFor("level", n);
   const index = mapIndex(chapter, at, kinds, d);
 
-  const before = chapter + (kinds.indexOf("arms") < at ? 1 : 0); // BETTER ARMS levels before this one
+  const before = chapter + (kinds.indexOf("arms") < at ? 1 : 0); // NEW BLASTERS levels before this one
   const better = before + (kind === "arms" ? 1 : 0);
   const fresh = ARMS_ORDER.slice(known(before), known(better)); // weapons never seen before
   const raised = ARMS_ORDER.filter((id) => markOf(id, better) > markOf(id, before));
