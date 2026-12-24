@@ -1,6 +1,7 @@
 import {
   BOT_RANKS, COINS, DAILY_TWISTS, GOALS, STARS, dailyFor, dayKey, isUnlocked, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText,
 } from "../config/progress.js";
+import { TALL_RATE } from "../hero/dots/motion.js";
 import { getSettings } from "../config/settings.js";
 import { POWERS, heroLevel, stepsOf } from "../config/powers.js";
 import { marks } from "../config/marks.js";
@@ -44,7 +45,6 @@ const FRIEND = Object.freeze({ w: 38, h: 46, foot: 1.6 }); // the still of a her
 const BIG_LINE = Object.freeze({ size: TYPE.t1, role: "display" }); // the second line of the bubble: the thing itself
 const BRAND_WORD_Y = ROOF.y + 34; // the large wordmark stands on the dark front of the roof: the hero lands on it
 const STIFF = 230; // the spring of a body (the usual k of hero/dots/motion.js)
-const LIMIT = 20; // per second: how fast a stretch may still grow close to the top of the screen
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const calm = () => Boolean(getSettings().reduceFlashing);
@@ -585,7 +585,7 @@ export class MenuScene extends ScreenBase {
     const unit = rig / HERO_RIG_HEIGHT_UNITS;
     const { hop, tall } = jumpRoom(def, rig, s.act, s.at);
     const jump = Math.max(0, s.bob) * def.member.size * unit;
-    s.sqV = Math.min(s.sqV, (tall - s.sq) * LIMIT);
+    s.sqV = Math.min(s.sqV, (tall - s.sq) * TALL_RATE);
     return jump * (1 - hop);
   }
 

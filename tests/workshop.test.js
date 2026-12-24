@@ -3,6 +3,7 @@ import { FIGHTER, WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/sce
 import { loadProgress, saveProgress } from "../src/config/progress.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
 import { COLOURS, DESIGNS, addThing, firstWorld } from "../src/hero/dots/world.js";
+import { WIN_MS } from "../src/hero/dots/motion.js";
 import { THINGS } from "../src/hero/dots/things.js";
 import { deltaE2000 } from "../src/hero/lantern/rules.js";
 import { COLORS } from "../src/theme/tokens.js";
@@ -62,6 +63,7 @@ describe("workshop", () => {
     texts();
     expect([wins[0], wins.at(-1)]).toEqual([false, false]);
     expect(new Set(wins.filter(Boolean)).size).toBe(2); // a new number each time: the hero layer starts a new cheer
+    expect(s.cheers(performance.now(), WIN_MS)).toBe(true); // the smaller rig stays until its win is over
   });
 
   it("sells nothing without the coins, and says how many are missing", () => {

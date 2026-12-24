@@ -13,6 +13,7 @@ import { drawItem } from "../ui/itemPicture.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
 import { BAR, VisitClock, beforeMatch, planReward } from "../ui/lobbyParts.js";
+import { DRAG_PX } from "../ui/softScroll.js";
 import { barParts, coinsPlace, starsPlace } from "../ui/topBar.js";
 import * as haptics from "../platform/haptics.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
@@ -28,7 +29,6 @@ import { chevron } from "./WorkshopScene.js";
 const STEP = 640; // design px between two islands
 const NODE_R = 21;
 const AHEAD = 100; // levels after the next one that can be looked at
-const DRAG_PX = 8; // a finger that moves this far sails and taps nothing
 const FLICK = 0.12; // chapters: a swipe this long goes to the next island
 const GLIDE = 7; // per second
 
@@ -182,7 +182,7 @@ export class LevelsScene extends ScreenBase {
       ...this.frameControls(),
       { id: "prev", touch: box.pager.prev, radius: HIT.touch / 2, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
       { id: "next", touch: box.pager.next, radius: HIT.touch / 2, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
-      { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => this.pick(this.next) },
+      { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => { this.guardTap(); this.pick(this.next); } }, // it goes away under the finger
       { id: "play", kind: this.open ? "primary" : undefined, touch: box.play, locked: !this.open, onPress: (g) => this.play(g) },
       ...STOPS.map((_, i) => goal * CHAPTER + i + 1).filter((n) => n <= this.last).map((n) => {
         const { x, y } = nodeAt(n, goal);

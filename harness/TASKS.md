@@ -1021,7 +1021,7 @@ existing test files only.
 Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 655c2f1, a79dcde). Brief for all: `harness/design/lobby.md`.
 
 ## T-361 One top bar on every page, MAP tabs
-- status: doing (built 2026-12-24, not reviewed)
+- status: done (2026-12-24, review round 2 passed, 4.6)
 - depends: T-360 (reads the kit and travel of a79dcde)
 - owns: `src/ui/frame.js`, `src/ui/topBar.js`, `src/ui/uiKit.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js` (bar), `src/ui/islandWorld.js`, `tests/frame.test.js`, `tests/kitTouch.test.js`, `tests/levels.test.js`, `tests/duel.test.js`, `dev/screens.html`, `scripts/design-lint.mjs`
 - risk: normal
@@ -1037,7 +1037,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - check: `tests/road.test.js`; stills for three saves; strips of open, swipe, ticket, tab, close, PLAY DAILY
 
 ## T-363 Hero hall and hero page under the bar, marks per tile
-- status: doing (built 2026-12-24, review round 1 failed: 1 major in the code review)
+- status: done (2026-12-24, review round 4 passed, 4.6)
 - depends: T-361 (uses its bar)
 - owns: `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/ui/tileMarks.js`, `tests/hall.test.js`, `tests/workshop.test.js`; shared, own lines only: `dev/screens.html`
 - risk: normal
@@ -1045,7 +1045,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - check: own tests; stills of the hall and four tabs; strips of the walk there and back
 
 ## T-364 Book with RECORDS, Settings and free duel under the bar
-- status: doing (built 2026-12-24, not reviewed)
+- status: done (2026-12-24, review round 4 passed, 4.7)
 - depends: T-361 (uses its bar)
 - owns: `src/scenes/LanternBookScene.js`, `src/ui/lanternCard.js`, `src/scenes/SettingsScene.js`, `src/scenes/DuelScene.js` (content), `src/scenes/GameOverScene.js`, `src/ui/recordsPage.js`, `src/ui/robotRanks.js`, `src/core/nav.js` (the RECORDS tab), `tests/nav.test.js`, `tests/records.test.js`, `src/config/progress.js`, `tests/progress.test.js`, `tests/starBook.test.js`, `tests/starCard.test.js`, `tests/settings.test.js`, `tests/duel.test.js`, `tests/result.test.js`
 - risk: normal
@@ -1061,7 +1061,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - check: `tests/home.test.js`; strips of a win with 4 stars, a loss with 1, a tap in the middle, calm mode
 
 ## T-366 WP-INT: wiring, films of the whole menu, docs
-- status: todo
+- status: doing (2026-12-24, panel round 1)
 - depends: T-361..T-365 (reviews the joined result)
 - owns: handoffs from T-361..T-365, `docs/ARCHITECTURE.md`, `docs/AGENT_STATE.md`, `DESIGN.md`, `harness/evidence/T-366/`
 - risk: normal

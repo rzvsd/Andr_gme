@@ -44,6 +44,7 @@ import { originFrom } from "../core/travel.js";
 import { busy, menusEnd, placeCache, restAhead, wantAhead, warmOne } from "./placeCache.js";
 import { press as pressShape, pressOver } from "./motion.js";
 import { menuWorld } from "./menuWorld.js";
+import { DRAG_PX } from "./softScroll.js";
 import { coinGlyph } from "./powerGlyphs.js";
 import {
   ARROW, backStyle, barParts, lineAt, litShare, marksOf, paintCoins, paintDot, paintLine, paintStars, resetLine, starsPlace, tabStyle, veilRect,
@@ -702,17 +703,25 @@ export class ScreenBase {
   // one the page follows: the first that moves far enough (the scene sets d.moved), so a thumb that rests on the screen
   // stops nobody. d.quiet: this finger taps nothing any more.
   fingerDown(pointer, rest) {
-    const d = { id: pointer.id, moved: false, quiet: Boolean(pointer.echo), ...rest };
+    const d = { id: pointer.id, from: this.toDesign(pointer), moved: false, quiet: Boolean(pointer.echo), ...rest };
     this.fingers.set(d.id, d);
     if (!this.drag?.moved) this.drag = d;
     return d;
   }
 
-  // The finger that moves now, when the page may follow it. Null: another one drags, or it came down elsewhere.
+  // The finger that moves now, when the page may follow it. Null: another one drags, a dialog is open, or it came down
+  // elsewhere. A finger that swipes along beside the one that drags is out: it neither takes the page over later nor taps.
   fingerMoves(pointer) {
     const d = this.fingers.get(pointer.id);
-    if (d && !this.drag?.moved) this.drag = d;
-    return d && this.drag === d ? d : null;
+    if (!d || this.activeDialog()) return null;
+    if (!this.drag?.moved) this.drag = d;
+    if (this.drag === d) return d;
+    const p = this.toDesign(pointer);
+    if (Math.hypot(p.x - d.from.x, p.y - d.from.y) >= DRAG_PX) {
+      this.fingers.delete(d.id);
+      ScreenBase.prototype.handlePointerCancel.call(this, pointer);
+    }
+    return null;
   }
 
   fingerUp(pointer) {

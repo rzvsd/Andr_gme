@@ -53,7 +53,7 @@ export const BONE_FLOATS = 7;
 const BONE = BONE_FLOATS; // turn (3), move (3), scale
 const THING_BONES = THINGS.length * 2 + 1;
 
-const TALL_RATE = 20; // per second: how fast a stretch may still grow close to its limit (motion.tall)
+export const TALL_RATE = 20; // per second: how fast a stretch may still grow close to its limit (motion.tall)
 const RUN_SPEED = 7; // movement.js RUN; the legs go as fast as the ground
 const YAW = [0.62, 0.85]; // the turn towards the player: in the menus, in a match
 const ACTS = { shoot: 0.45, hit: 0.5, win: 1.6, trim: 0.7, bounce: 0.9, spin: 1.1, yawn: 2.2, shades: 1.1, stomp: 1, gulp: 1.2 };

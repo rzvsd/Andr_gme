@@ -395,11 +395,20 @@ describe("hero layer", () => {
     const { layer, frame } = stubLayer();
     const act = () => layer.actors.get("a").motion.state;
     frame([at("a", "dot")]);
-    for (let i = 0; i < 40; i += 1) frame([at("a", "dot", { win: 500 })]);
+    for (let i = 0; i < 25; i += 1) frame([at("a", "dot", { win: 500 })]);
     const { at: into } = act();
-    expect([act().act, into > 0.4]).toEqual(["win", true]);
+    expect([act().act, into > 0.3]).toEqual(["win", true]);
+    expect(act().bob).toBeGreaterThan(0);
     frame([at("a", "dot", { win: 1500 })]);
-    expect([act().act, act().at < 0.1]).toEqual(["win", true]);
+    expect(act().at).toBeGreaterThan(into); // in the air: it lands first
+    let starts = 0;
+    for (let i = 0, last = act().at; i < 60; i += 1) {
+      const { bob } = act();
+      frame([at("a", "dot", { win: 1500 })]);
+      if (act().at < last) { starts += 1; expect(bob).toBe(0); }
+      last = act().at;
+    }
+    expect([act().act, starts]).toEqual(["win", 1]);
   });
 
   it("keeps its own habits low too, where something stands over its head", () => {

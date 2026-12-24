@@ -319,6 +319,22 @@ describe("star book", () => {
     expect(s.scrollX[0]).toBe(from - 40);
   });
 
+  it("a finger that slipped on the bar, or beside the one that drags, taps nothing where it lifts", () => {
+    const { s, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const [y, y2] = [0, 1].map((i) => s.box.shelves[i].y + 60);
+    s.handlePointerDown(at(s, 1, 850, 60)); // the bar, over the arrow of the first shelf
+    s.handlePointerMove(at(s, 1, 870, y));
+    s.handlePointerUp(at(s, 1, 870, y), s.game);
+    expect([s.glides.size, s.pending]).toEqual([0, null]);
+    s.handlePointerDown(at(s, 1, 500, y));
+    s.handlePointerMove(at(s, 1, 480, y));
+    s.handlePointerDown(at(s, 2, 840, y2));
+    s.handlePointerMove(at(s, 2, 870, y2));
+    s.handlePointerUp(at(s, 2, 870, y2), s.game);
+    expect([s.glides.size, s.pending, s.fingers.size]).toEqual([0, null, 1]);
+  });
+
   it("does not follow the first finger back to where it started when it moves after another one swiped", () => {
     const { s, tap } = openBook({ state: MID });
     tap("tab:moments");

@@ -173,6 +173,33 @@ describe("level ladder screen", () => {
     expect(s.goal).toBe(1);
   });
 
+  it("sails one island when two fingers swipe together, whichever lifts first", () => {
+    for (const first of [1, 2]) {
+      const { s, at } = openLevels(14);
+      s.pick(5);
+      s.at = s.goal;
+      const two = (id, k) => ({ ...at(500 + (id - 1) * 70 - k * 20, 200), id });
+      for (const id of [1, 2]) s.handlePointerDown(two(id, 0), s.game);
+      for (let k = 1; k < 9; k += 1) for (const id of [1, 2]) s.handlePointerMove(two(id, k));
+      s.handlePointerUp(two(first, 8), s.game);
+      s.update(1 / 60);
+      s.handlePointerMove(two(3 - first, 9));
+      s.handlePointerUp(two(3 - first, 9), s.game);
+      expect([s.goal, s.fingers.size], `finger ${first}`).toEqual([1, 0]);
+    }
+  });
+
+  it("starts from where the map is, not from where it was when the finger came down", () => {
+    const { s, at } = openLevels(14);
+    s.pick(5);
+    s.pick(15); // it sails to the next island
+    s.handlePointerDown(at(500, 200), s.game);
+    while (Math.abs(s.at - s.goal) > 0.2) s.update(1 / 60);
+    const here = s.at;
+    s.handlePointerMove(at(491, 200));
+    expect(Math.abs(s.at - here)).toBeLessThan(0.05);
+  });
+
   it("sails under the first finger also when another one lands beside it, and under the second tap of a double tap", () => {
     for (const echo of [false, true]) {
       const { s, at } = openLevels(14);

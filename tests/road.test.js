@@ -368,6 +368,18 @@ describe("walking the road", () => {
     expect(o.s.at).toBe(from + 180);
   });
 
+  it("stands still behind an open ticket, also under a thumb that rested on it before", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    o.s.handlePointerDown({ ...o.point(440, 290), id: 7 }, o.game);
+    o.tap("stop:thing:mill");
+    const from = o.s.at;
+    expect(Boolean(o.s.activeDialog())).toBe(true);
+    o.s.handlePointerMove({ ...o.point(400, 290), id: 7 }, o.game);
+    o.s.handlePointerMove({ ...o.point(240, 290), id: 7 }, o.game);
+    expect(o.s.at).toBe(from);
+  });
+
   it("the second tap of a double tap opens no gift", () => {
     const o = open(SAVES.mid);
     o.texts();

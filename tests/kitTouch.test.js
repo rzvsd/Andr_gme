@@ -684,6 +684,24 @@ describe("going to another place", () => {
     expect(s.game.guardTap).toHaveBeenCalledTimes(2);
   });
 
+  it("presses nothing with the second tap of a double tap, on a control and on a button of a dialog", () => {
+    const { s, sent, fired, down, up } = openKit();
+    s.handlePointerDown({ ...centre(TILE), echo: true }, s.game);
+    up(TILE, 60);
+    expect([s.kitPressed.size, s.pressAt.size, s.pending, fired.length, sent.length]).toEqual([0, 0, null, 0, 0]);
+    down(TILE, 400);
+    expect(s.kitPressed.size).toBe(1); // a tap of its own does
+    up(TILE, 460);
+    const act = vi.fn();
+    s.pending = null;
+    s.openDialog({ title: "X", buttons: [{ id: "ok", text: "OK", kind: "primary", onPress: act }], safeId: "ok" });
+    const ok = s.hitList().find((c) => c.id === "ok");
+    s.handlePointerDown({ ...centre(ok), echo: true }, s.game);
+    s.handlePointerUp(centre(ok), s.game);
+    if (s.pending) s.firePending(s.game);
+    expect(act).not.toHaveBeenCalled();
+  });
+
   it("opens a place from the middle of the pressed control, in CSS px on any screen", () => {
     for (const [width, height] of [[891, 411], [800, 360], [844, 390]]) {
       const { s, went, press } = openPlace({ width, height });

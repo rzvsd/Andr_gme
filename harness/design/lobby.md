@@ -113,8 +113,8 @@ MAP), so the show plays there, on the counts of the bar, and Home does not repla
 task as its render), the scene switches, the new scene draws live underneath from its first frame, and the copy lies
 over it. Nothing live is ever drawn through a scale. Input belongs to the new scene from the switch; a fast BACK
 starts the next travel from the picture on screen. Kids tap twice and three times. Only the first tap is meant for the
-control: until 350 ms went by without one, a touch within one touch size (56) of it and inside the area of that control is
-dropped. This holds for a control that opens a place, opens or closes a card or a dialog, or leaves a match. It never holds
+control: until 350 ms went by without one, a touch within one touch size (56) of it and on the area of that control (8 px
+larger on every side) presses nothing. It may still begin a swipe. The time counts from when the finger came down. This holds for a control that opens a place, opens or closes a card or a dialog, or leaves a match. It never holds
 on BACK, in a match, or after a key and Android Back.
 | Kind | When | What the player sees | ms |
 |---|---|---|---|

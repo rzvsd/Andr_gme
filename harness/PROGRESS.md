@@ -3,7 +3,7 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-23
+- **Updated:** 2026-12-24
 - **Hero hall, powers, workshop, islands (T-350, 2026-12-23):** owner: the menus are "still not professional enough", everything leads to one single menu. Now four places: Home with three picture doors, a hero hall with eight glass pods, a workshop with upgrades for coins from play, a level map of islands. One real superpower per hero with a POWER button; heroes open by levels beaten. Branch `claude/project-thread-68to8e`. Report: `harness/evidence/T-350/report.md`. Open: the merge into `main_2` (needs the owner's yes), the play verdict.
 - **Level ladder (T-330, 2026-12-22):** owner: a change with each level, up to 10000, "in an automated way". Levels, maps and rivals come from rules (`src/config/levels.js`, `src/tower/mapMaker.js`); new LEVELS screen, 4 new weapons, matches against two robots, level links. Branch `claude/project-thread-c0crfq`, PR into `main_2`. Report: `harness/evidence/T-330/report.md`. Open: the owner's play verdict, phone run.
 - **Robot and fight rules (T-311, 2026-12-22):** owner: "too easy". The robot now finds its way to the player on every floor and shoots from the first match; 3 shots then 3 s pause for every weapon; 5 hits. 2026-12-23: the robot also shoots at close range and every rank is stronger, because close shots hit since T-330 (LEVEL_RULES 2). Report: `harness/evidence/T-311/report.md`. Open: the owner's play verdict.
@@ -36,11 +36,11 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
 - **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
-- **Phase:** M-3 screens (built; T-362 and T-365 passed review, T-363 has one major to fix, T-364 and T-361 not reviewed)
-- **Swarm state:** paused (2026-12-24: the owner moves the work to the cloud)
-- **Integration branch:** `claude/project-thread-68to8e` (the only branch this run pushes)
+- **Phase:** M-3 screens (T-361..T-365 passed their reviews; T-366, the whole-menu panel, is running)
+- **Swarm state:** running (2026-12-24, in the cloud; the owner typed `/harness:swarm` again for parallel helpers)
+- **Integration branch:** `claude/project-thread-ocazwk` (the only branch this run pushes; it began at cedcbb8 of `claude/project-thread-68to8e`, on top of `main_2`)
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)
 - **Run id:** none active (the PC runs are stopped)
 - **Greenfield:** no
-- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✱ · T-366 whole-menu panel ○ · phone ○ · cutover (owner's yes) ○
-- **Next action:** read `harness/HANDOFF.md`, then fix finding 1 of `harness/evidence/T-363/round-1-code.md`.
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✱ · phone ○ · cutover (owner's yes) ○
+- **Next action:** T-366: panel rounds in `harness/evidence/T-366/` until all four pass in one round (at most five), the safety check, then the owner's yes for `main_2`.

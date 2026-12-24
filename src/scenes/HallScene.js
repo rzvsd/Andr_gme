@@ -13,6 +13,7 @@ import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { RAIL, put, railPicture } from "../ui/lobbyParts.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
+import { DRAG_PX } from "../ui/softScroll.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { barParts } from "../ui/topBar.js";
 import { ScreenBase, glass, inRect, lockGlyph, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
@@ -34,7 +35,6 @@ const TITLE = Object.freeze({ text: "HERO HALL", size: TYPE.d2, role: "display",
 const DOT = Object.freeze({ in: 7, down: 3 }); // the mint dot of a new hero, from the corner of its name plate
 const GROW_RATE = 11; // per second
 const STEP_PX = 74; // a swipe of this length goes one pod on
-const TAP_PX = 8;
 const SIGN_R = 15; // the sign over a pod
 const LOCKED_ALPHA = 0.62;
 const REST = 0.001; // nearer than this to its goal, a pod or a door stands still
@@ -249,7 +249,7 @@ export class HallScene extends ScreenBase {
   // ---------- a finger along the pods ----------
   handlePointerDown(pointer) {
     const p = this.toDesign(pointer);
-    if (inRect(p, this.box.swipe)) this.fingerDown(pointer, { x: p.x, from: this.chosen });
+    if (inRect(p, this.box.swipe)) this.fingerDown(pointer, { x: p.x, first: this.chosen });
     return super.handlePointerDown(pointer);
   }
 
@@ -257,13 +257,13 @@ export class HallScene extends ScreenBase {
     const d = this.fingerMoves(pointer);
     if (!d) return super.handlePointerMove(pointer);
     const dx = this.toDesign(pointer).x - d.x;
-    if (!d.moved && Math.abs(dx) > TAP_PX) {
+    if (!d.moved && Math.abs(dx) >= DRAG_PX) {
       d.moved = true;
-      d.from = this.chosen; // another finger may have swiped since
+      d.first = this.chosen; // another finger may have swiped since
       this.cancelPresses(); // a swipe taps nothing
     }
     if (!d.moved) return true;
-    const to = Math.min(this.heroes.length - 1, Math.max(0, d.from - Math.round(dx / STEP_PX)));
+    const to = Math.min(this.heroes.length - 1, Math.max(0, d.first - Math.round(dx / STEP_PX)));
     if (to !== this.chosen) this.choose(to);
     return true;
   }

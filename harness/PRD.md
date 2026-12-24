@@ -348,14 +348,15 @@ places without a cut or a stop. Brief: `harness/design/lobby.md`. **Quality bar:
 | One branch, one work folder: WPs have disjoint files and no worktree or branch of their own; the orchestrator commits | This run may push one branch, the owner wants the work kept in this folder, and the PC has 8 GB of memory |
 | No PR per WP. One PR into `main_2` only on the owner's yes | Every merge into `main_2` publishes the game |
 | At most 2 agents at once, one browser each | Memory and processor of this PC |
+| In the cloud (from 2026-12-24 on): the four panel reviewers work at the same time. The work starts from `main_2`, never from GitHub's default `main` | Owner: "let help here to parralel subagents for this work", "start the session from the main_2 branch" |
 
 | ID | Check | Proof | Status |
 |---|---|---|---|
 | A-360 | No black and no cut between menu places; a repeat visit has no frame over 50 ms in the desktop browser; REDUCE FLASHING gives a 150 ms cross-fade | films, frame log | open (T-366) |
-| A-361 | Every page shares one top bar: BACK names its target, stars and coins stand still between pages; every page is within two taps of Home | tests, stills at 800x360, 844x390 and 891x411 | open (T-361) |
-| A-362 | ROAD, TODAY and RECORDS are real pages and each number on them equals the save | tests, stills for a new, a middle and a rich save | open (T-362, T-364) |
-| A-363 | A "new" dot clears only when its own tile was on screen for 400 ms | tests with real scenes | open (T-363) |
-| A-364 | After a match the stars fly once and count true, on Home or (after a level) on the map, in 1.6 s at most; any tap ends it at the true values | tests, film | open (T-365) |
+| A-361 | Every page shares one top bar: BACK names its target, stars and coins stand still between pages; every page is within two taps of Home | tests, stills at 800x360, 844x390 and 891x411 | pass (`harness/evidence/T-361/round-2.md`, tests) |
+| A-362 | ROAD, TODAY and RECORDS are real pages and each number on them equals the save | tests, stills for a new, a middle and a rich save | pass (`harness/evidence/T-362/`, `T-364/round-4.md`, tests) |
+| A-363 | A "new" dot clears only when its own tile was on screen for 400 ms | tests with real scenes | pass (`harness/evidence/T-363/round-4.md`, tests) |
+| A-364 | After a match the stars fly once and count true, on Home or (after a level) on the map, in 1.6 s at most; any tap ends it at the true values | tests, film | pass (`harness/evidence/T-365/`, tests) |
 | A-365 | The whole-menu panel passes in one round (build and tests, behaviour 4.5 of 5 or more, rubric, product) | `harness/evidence/T-366/` | open (panel) |
 | A-366 | On the owner's phone the menu keeps 55 frames a second or more in 20 journeys | phone log | open (T-367) |
 | A-367 | The owner played it and said yes to the merge | owner's words | open |

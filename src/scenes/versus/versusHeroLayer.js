@@ -408,8 +408,10 @@ export class HeroLayer {
     state.facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
     if (typeof entry.trim === "boolean") trimFromRig(actor, entry.trim);
     for (let i = actor.stepped ? 0 : Math.min(0, ticks - 1); i < ticks; i += 1) {
-      state.ev = entry.win && entry.win !== actor.won ? EV.win : 0;
-      actor.won = entry.win || false;
+      const jumps = motion.act === "win" && motion.state.bob > 0; // the next cheer waits until it stands: no turn is cut
+      const wins = entry.win && entry.win !== actor.won && !jumps;
+      state.ev = wins ? EV.win : 0;
+      if (wins || !entry.win) actor.won = entry.win || false;
       actor.stepped = true;
       motion.step(state, TICK);
     }

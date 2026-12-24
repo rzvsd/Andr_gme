@@ -242,7 +242,7 @@ Every scene is an object registered with `game.registerScene(name, scene)`. `Gam
 | `render(ctx, alpha, game)` | Each frame; `alpha` is the interpolation between steps |
 | `onResize(width, height, game)` | The viewport changed |
 | `onBack(game)` (optional) | Android back or desktop Escape (`src/platform/back.js` `handleBack`). Return `true` when the scene handled it (for example a dialog closed, or Result swallows Back during its 0.8 s input guard); otherwise the router runs `backAction()`: pause in the match, background on Home, Home everywhere else. Desktop Escape skips the router on the scenes in `OWN_ESCAPE` (`versus`, `game_over`); they handle Escape in their own keydown listener, so their `onBack` sees only Android back |
-| `handlePointerDown/Move/Up/Cancel(pointer, game)` (optional) | Canvas pointer events; return `true` to take the event |
+| `handlePointerDown/Move/Up/Cancel(pointer, game)` (optional) | Canvas pointer events; return `true` to take the event. `pointer.echo` marks the second tap of a double tap whose first one opened or closed something (`Game.isEcho`): it may drag, and must press nothing. `ScreenBase` sees to that for its controls and for `fingerDown`; a scene with a handler of its own looks at it |
 | `heroFade` (optional property, 0..1) | The scene's own fighter fade. `Game.renderSceneFade` sets `#hero-canvas` opacity to (1 - fade overlay alpha) x `heroFade`, and writes no inline style when the result is 1. Home uses it for the fighter reveal and the come-back after a dialog |
 
 `game.switchScene(name, payload)` is synchronous: `onExit` and `onEnter` run before it returns. `Game` then
