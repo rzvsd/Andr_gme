@@ -377,9 +377,9 @@ export function createPlay(canvas, { plate, rec, audio, save, onChange, onDone, 
     nudge(da, dp) {
       if (phase === "aim") setAim(aim.a + da, aim.p + dp);
     },
-    /** End the line now, where it is. */
+    /** End the line now, where it is. A second tap that comes at once after Draw is not a lift. */
     lift() {
-      if (phase !== "fly") return;
+      if (phase !== "fly" || f.n < 36) return;
       f.result = DRY;
       finish();
     },

@@ -559,6 +559,7 @@ export function start() {
   window.addEventListener("resize", () => screen?.resize?.());
   window.addEventListener("keydown", (e) => screen?.key?.(e));
   window.addEventListener("pointerdown", () => audio.unlock(), { once: true });
+  document.addEventListener("visibilitychange", () => audio.hide(document.hidden));
   let last = performance.now();
   const tick = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000);

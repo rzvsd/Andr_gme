@@ -146,6 +146,12 @@ export const audio = {
     on = value;
     if (r) r.master.gain.setTargetAtTime(on ? 1 : 0, r.ac.currentTime, 0.05);
   },
+  /** No sound while the game is off the screen. It comes back with the game. */
+  hide(hidden) {
+    if (!r) return;
+    if (hidden) r.ac.suspend();
+    else r.ac.resume();
+  },
   launch(power) {
     r?.pluck(0, 0, 0.14);
     r?.pluck(5, 0.03, 0.04 + 0.08 * power, 1);

@@ -23,7 +23,9 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
-      const hit = await cache.match(request.mode === "navigate" ? "./" : request);
+      // Look up by address only. Some hosts mark every file "Vary: Origin"; a script request then
+      // misses the cache, and the game does not open with no network.
+      const hit = await cache.match(request.mode === "navigate" ? "./" : request, { ignoreVary: true });
       return hit || fetch(request);
     }),
   );
