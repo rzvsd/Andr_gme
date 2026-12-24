@@ -67,6 +67,7 @@ export const LIGHT_PRESETS = Object.freeze({
 const TICK = 1 / 60; // the motion steps on its own 60 Hz clock at any frame rate (DDC 4.5)
 const MAX_FRAME = 0.1; // seconds one frame can catch up
 const WIN_STILL = 55; // ticks into the win: at rest between the two hops, both arms up
+const HABIT_WAIT = 1; // seconds until the first habit of a hero that may have them again (hop)
 export const STILL_BOX = Object.freeze({ w: 2.5, h: 3, floor: 0.1 }); // units a still shows, and the room under the feet: the tallest look is 2.85
 export const TOY_BOX = Object.freeze({ w: 0.8, h: 0.8, floor: 0.1 }); // the same for a still of one toy
 
@@ -79,6 +80,14 @@ function buildActor(def, { size, light, ...options } = {}) {
   rig.setWorld(def.world);
   motion.setWorld(def.world);
   return { rig, motion };
+}
+
+// The motion in the pose of a win still. It is fresh: the same steps from the same start give the same pose.
+function strikeWin(motion, state) {
+  for (let i = 0; i < WIN_STILL; i += 1) {
+    state.ev = i === 0 ? EV.win : 0;
+    motion.step(state, TICK);
+  }
 }
 
 // Pose a rig, then set its look for this frame. rim: hex colour or null for the team colour. dim: 0..1 on everything.
@@ -202,7 +211,8 @@ export class HeroLayer {
     this.camera.updateProjectionMatrix();
   }
 
-  getActor(slot, heroId) {
+  // win: of its first entry. A hero that begins in the pose of its still has the start of a still, too.
+  getActor(slot, heroId, win = false) {
     const existing = this.actors.get(slot);
     if (existing && existing.heroId === heroId) {
       return existing;
@@ -216,7 +226,7 @@ export class HeroLayer {
     if (existing) {
       this.removeActor(existing);
     }
-    const { rig, motion } = buildActor(def, { seed: this.built + 1 });
+    const { rig, motion } = buildActor(def, { seed: win === "still" ? 0 : this.built + 1 });
     const place = new THREE.Group(); // the motion writes the rig's own position
     place.add(rig.root);
     this.stage.add(place);
@@ -332,13 +342,16 @@ export class HeroLayer {
   // frame: { width, height, dpr, unitPx, nowMs, reduceFlashing, actors: [entry] }
   // entry: { slot, heroId, x, y (feet, screen px), facing, visible (default true),
   //          rimColor ("#rrggbb", default the player's red),
-  //          size (1 is its own size, for a hero that pops in or out; it grows from its feet),
+  //          size (1 is its own size, for a hero that pops in or out or steps out of a picture of another size; it grows
+  //          from its feet),
   //          dim (0..1 brightness multiplier, default 1; the result screen dims the loser),
-  //          win (true plays the full win once, from the frame it becomes true; a number again when it changes),
+  //          win (true plays the full win once, from the frame it becomes true; a number again when it changes; "still"
+  //          from its first entry on: it holds the pose of its win still, and goes on with that win from the entry without it),
   //          glowUp (true: the night lights, false: the plain look; left out keeps the rig's look),
   //          trim (true or false: the trim moment toward that look, once, in the frame it is given; DDC 7.9),
   //          arm (the weapon in its hand, an id of hero/dots/arms.js; null: none; left out: the blaster),
-  //          hop (how high it jumps in a win and in its habits, default 1), tall (the most its body may stretch, 1 is its size at rest; no limit by default),
+  //          hop (how high it jumps in a win and in its habits, default 1; 0: it has no habits, it breathes, blinks and
+  //          looks around), tall (the most its body may stretch, 1 is its size at rest; no limit by default),
   //          turn (radians the hero is turned round, for the builder), poke (true: a finger touched it in this frame) }
   render(frame) {
     if (!this.isAvailable()) {
@@ -359,7 +372,7 @@ export class HeroLayer {
         continue;
       }
       seen.add(entry.slot);
-      const actor = this.getActor(entry.slot, entry.heroId);
+      const actor = this.getActor(entry.slot, entry.heroId, entry.win);
       actor.motion.reduce = frame.reduceFlashing;
       this.#updateActor(actor, entry, ticks, unitPx);
     }
@@ -409,6 +422,12 @@ export class HeroLayer {
     place.visible = entry.visible !== false && this.#canDraw(actor.def);
     state.facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
     if (typeof entry.trim === "boolean") trimFromRig(actor, entry.trim);
+    if (entry.hop === 0) motion.state.quirkAt = HABIT_WAIT;
+    if (entry.win === "still") {
+      if (!actor.stepped) strikeWin(motion, state);
+      actor.stepped = true;
+      ticks = 0;
+    }
     for (let i = actor.stepped ? 0 : Math.min(0, ticks - 1); i < ticks; i += 1) {
       const jumps = motion.act === "win" && motion.state.bob > 0; // the next cheer waits until it stands: no turn is cut
       const wins = entry.win && entry.win !== actor.won && !jumps;
@@ -443,10 +462,8 @@ export class HeroLayer {
     rig.setGlowUp(glowUp);
     rig.setArm(null);
     const state = createRigState();
-    for (let i = 0; i < (pose === "win" ? WIN_STILL : 1); i += 1) {
-      state.ev = pose === "win" && i === 0 ? EV.win : 0;
-      motion.step(state, TICK);
-    }
+    if (pose === "win") strikeWin(motion, state);
+    else motion.step(state, TICK);
     if (pose === "unlit") {
       rig.setShape(true);
       applyPose(rig, motion, 1, COLORS.dim, 1);

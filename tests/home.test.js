@@ -552,7 +552,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
 
   it("turns the bubble to the new gift when the road reaches it, and never names it before", () => {
     const today = dayKey();
-    const quiet = { stars: 27, coins: 25, matches: 9, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [true, false, true, true] } };
+    const quiet = { stars: 27, coins: 25, matches: 10, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [true, false, true, true] } };
     const open = after(quiet, (p) => ({ ...p, seen: leaves(p), stars: 31 }));
     expect(open.s.thing.lines).toEqual(["NEW TOY", "WINDMILL"]);
     const { giftMs } = open.s.step.plan;

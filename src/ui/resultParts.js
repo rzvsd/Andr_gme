@@ -2,13 +2,12 @@
 // gift that opens, and the paint. A gift stands here as on the Star Road: a ball of glass over a pad of light. A new one
 // comes wrapped, lands on its pad, shakes and pops open. Nothing here reads the save or a clock: the scene hands both in.
 
-import { nextLevelGift } from "../config/gifts.js";
-import { GOALS, nextLevel, roadProgress } from "../config/progress.js";
-import { KINDS, levelFor } from "../config/levels.js";
+import { nearestPrize } from "../config/nextThing.js";
+import { GOALS } from "../config/progress.js";
 import { EASE, COLORS, LOBBY, MOTION, ROAD_LOOK as L, TROPHY } from "../theme/tokens.js";
-import { KIND_NAMES, itemName } from "./itemNames.js";
+import { itemName } from "./itemNames.js";
 import { drawItem } from "./itemPicture.js";
-import { sprite } from "./sprites.js";
+import { sprite, vertical } from "./sprites.js";
 import { lightPicture, mapPicture } from "./menuWorld.js";
 import { star } from "./uiKit.js";
 
@@ -19,34 +18,35 @@ const clamp01 = (k) => Math.min(1, Math.max(0, k));
 // The rows of the stars. The "PLAY THE DAILY DUEL" goal adds its stars to the DAILY DUEL row, so the Daily does not read
 // as paying twice. Every other goal keeps its own row while the rows fit; when they do not, the goal rows fold into one
 // "N GOALS" row (at most 3 other rows: WIN or PLAYED, WON 3-0, DAILY DUEL), so the rows always add up to the stars the
-// road counts.
-export const STAR_ROWS_MAX = 4;
-export function starRows(breakdown, max = STAR_ROWS_MAX) {
+// road counts. max: rows, the coins have one of ROWS_MAX.
+export const ROWS_MAX = 5;
+export function starRows(breakdown, max = ROWS_MAX - 1) {
   const duel = breakdown.find((b) => !b.goal && b.label === "DAILY DUEL");
   const dailyGoal = duel ? breakdown.find((b) => b.goal && b.label === GOALS.daily.label) : null;
   const rows = dailyGoal
     ? breakdown.filter((b) => b !== dailyGoal).map((b) => (b === duel ? { ...b, stars: b.stars + dailyGoal.stars } : b))
     : breakdown;
   const goals = rows.filter((b) => b.goal);
-  if (rows.length <= max || goals.length === 0) return rows.slice(0, max);
+  if (rows.length <= max || goals.length === 0) return rows;
   const stars = goals.reduce((n, b) => n + b.stars, 0);
   const label = `${goals.length} ${goals.length === 1 ? "GOAL" : "GOALS"}`;
-  return [...rows.filter((b) => !b.goal), { label, stars, goal: true }].slice(0, max);
+  return [...rows.filter((b) => !b.goal), { label, stars, goal: true }];
 }
 
 // Every row of the panel YOU GOT: { label, stars } | { label, coins } | { label, grows } | { label, rank }. The stars and the
-// coins always stand there; a toy that may grow and the rank of the robot come while there is room. ranked: a free duel,
+// coins always stand there, and the goals make room for a toy that may grow: its row is the last one and a key to the toys.
+// The rank of the robot comes while there is room. max: how many rows the panel holds. ranked: a free duel,
 // the only match whose next robot follows the rank. kept: the phone saved the match; else nothing but the rows of the
 // stars is shown, and the page says that they are not saved.
-export const ROWS_MAX = 5;
-export function gotRows(s, { kept = true, ranked = false } = {}) {
-  const rows = starRows(s.breakdown).map(({ label, stars }) => ({ label, stars }));
+export function gotRows(s, { kept = true, ranked = false, max = ROWS_MAX } = {}) {
+  const rows = starRows(s.breakdown, max - (s.grows > 0 ? 2 : 1)).map(({ label, stars }) => ({ label, stars }));
   if (!kept) return rows;
   const coins = s.coins ? s.coins.to - s.coins.from : 0;
   if (coins > 0) rows.push({ label: "COINS", coins });
-  if (s.grows > 0) rows.push({ label: "MAKE A TOY BIGGER", grows: s.grows });
-  if (ranked && s.rankTo !== s.rankFrom) rows.push({ label: s.rankTo > s.rankFrom ? "ROBOT RANK UP" : "ROBOT RANK DOWN", rank: s.rankTo });
-  return rows.slice(0, ROWS_MAX);
+  const toys = s.grows > 0 ? [{ label: "MAKE A TOY BIGGER", grows: s.grows }] : [];
+  if (ranked && s.rankTo !== s.rankFrom && rows.length + toys.length < max) rows.push({ label: s.rankTo > s.rankFrom ? "ROBOT RANK UP" : "ROBOT RANK DOWN", rank: s.rankTo });
+  rows.push(...toys);
+  return rows.slice(0, max);
 }
 
 // The gifts of a match, the one for the large place first. guest: the new hero that steps out of its card.
@@ -68,27 +68,20 @@ export function slotsOf(gifts, cards) {
   return [...all.slice(0, SLOTS_MAX - 1), { more: rest.length, first: rest[0] }];
 }
 
-// Where a gift is used: a hero stands in the hall, a map on the page of the free duel, the rest on its tab of the hero page.
+// Where a gift is used: a hero stands in the hall, a map on the page of the free duel, which has it chosen, the rest on its
+// tab of the hero page.
 export const wayTo = ({ kind, id }) =>
-  kind === "hero" ? { scene: "hall", payload: { hero: id } } : kind === "map" ? { scene: "duel" } : { scene: "workshop", payload: { tab: kind, item: id } };
+  kind === "hero" ? { scene: "hall", payload: { hero: id } } : kind === "map" ? { scene: "duel", payload: { map: id } } : { scene: "workshop", payload: { tab: kind, item: id } };
 // The key under the large gift: [word, line under it]. A new hero is there only when an old save has its card already.
-export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "IN FREE DUEL"] : [kind === "hero" ? `SEE ${itemName(kind, id)}` : "PUT IT ON"]);
+export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "FREE DUEL"] : [kind === "hero" ? `SEE ${itemName(kind, id)}` : "PUT IT ON"]);
 
 // ---------- what comes next ----------
-// What a match without a gift shows: the next gift of the road; road done: the next one of the levels; all won: the next
-// level. { kind, id, lines: [how far, what], fraction: how full its ring is, unlit, way }. stars: while they are counted up.
+// What a match without a gift shows: the nearest prize, by the rule and in the words of the bubble of Home
+// (config/nextThing.js). { kind, id, glowUp, title: the words over it, lines: [how far, what], fraction: how full its ring
+// is, way: { scene, payload } }. A champion is a robot to beat, no gift. stars: while they are counted up.
 export function nextPrize(progress, stars = progress.stars) {
-  const { next, fraction } = roadProgress(stars, progress);
-  if (next) {
-    const { kind, id } = next;
-    const left = next.stars - Math.floor(stars);
-    return { kind, id, lines: [`${left} ${left === 1 ? "STAR" : "STARS"} TO GO`, `${KIND_NAMES[kind]} · ${itemName(kind, id)}`], fraction, unlit: false, way: { scene: "road", payload: { tab: "road" } } };
-  }
-  const n = nextLevel(progress);
-  const gift = nextLevelGift(progress);
-  if (!gift) return { kind: "level", id: n, lines: [`LEVEL ${n}`, KINDS[levelFor(n).kind]], fraction: 0, unlit: false, way: { scene: "levels", payload: { level: n } } };
-  const { level, kind, id } = gift;
-  return { kind, id, lines: [`BEAT LEVEL ${level}`, `${KIND_NAMES[kind]} · ${itemName(kind, id)}`], fraction: (n - 1) / level, unlit: kind === "hero", way: { scene: "levels", payload: { level } } };
+  const { thing, share, gift } = nearestPrize(progress, stars);
+  return { ...thing.picture, title: gift ? "NEXT GIFT" : "COMING NEXT", lines: thing.lines, fraction: share, way: thing.target };
 }
 
 // ---------- the clock of a gift that opens ----------
@@ -121,12 +114,11 @@ export const slotAt = (ms, i) => EASE.settle((ms - slotStart(i)) / MOTION.popMs)
 export const slotsMs = (n) => (n ? MOTION.popMs + slotStart(n - 1) : 0);
 
 // ---------- paint ----------
-function gradient(g, list) {
+function radial(c, x, y, r, list) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
   list.forEach((s, i) => (Array.isArray(s) ? g?.addColorStop(s[0], s[1]) : g?.addColorStop(i / (list.length - 1), s)));
   return g;
 }
-const vertical = (c, y0, y1, list) => gradient(c.createLinearGradient(0, y0, 0, y1), list);
-const radial = (c, x, y, r, list) => gradient(c.createRadialGradient(x, y, 0, x, y, r), list);
 function oval(c, x, y, rx, ry, fill, turn = 0) {
   c.beginPath();
   c.ellipse(x, y, rx, ry, turn, 0, TAU);
@@ -251,23 +243,23 @@ export function wrappedBall(cache, px, r) {
 }
 
 // The picture of a gift or of the next one, round r, r and as large as its ball. False when it is not made yet.
-// draw: { stills, progress, px, ready }. A level is its number: the scene writes it on the ball.
-function drawPicture(c, { kind, id, unlit = false }, r, { stills, progress, px, ready }) {
-  if (kind === "level") return true;
+// draw: { stills, progress, px, ready }. glowUp: a hero with its night lights. "more": a clear ball, the scene writes on it.
+function drawPicture(c, { kind, id, glowUp = false }, r, { stills, progress, px, ready }) {
+  if (kind === "more") return true;
   if (kind === "map") {
     const image = mapPicture(id, r * 2, r * 2, px);
     if (image) c.drawImage(image, 0, 0, r * 2, r * 2);
     return true;
   }
   const toy = kind === "thing";
-  return drawItem(c, { stills, progress, kind, id, x: r, bottom: r * (toy ? 1.84 : 1.9), height: r * (toy ? 1.75 : 2.5), px, unlit, ready });
+  return drawItem(c, { stills, progress, kind, id, x: r, bottom: r * (toy ? 1.84 : 1.9), height: r * (toy ? 1.75 : 2.5), px, glowUp, ready });
 }
 
 // A ball of glass with the picture of a gift in it, painted once. item null: the empty ball, with a star, that stands in
 // until the still of the picture is made (then this returns null). look: whose colours a colour, a design and a hero show.
 // ringed: the scene draws the ring of the next gift round it, so it has no rim of gold.
 export function giftBall(cache, px, item, r, { look = "", ringed = false, ...draw } = {}) {
-  const key = item ? `${item.kind}:${item.id}:${item.unlit ? "unlit" : ""}:${look}` : "empty";
+  const key = item ? `${item.kind}:${item.id}:${Boolean(item.glowUp)}:${look}` : "empty";
   return sprite(cache, `ball:${key}:${ringed}:${r}`, px, r * 2, r * 2, 4, (c) => {
     c.save();
     c.beginPath();

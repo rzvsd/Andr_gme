@@ -424,6 +424,54 @@ describe("hero layer", () => {
     expect(high(0.16)).toBeLessThan(high(1) * 0.4);
   });
 
+  it("has no habits of its own where the page wants it quiet, and has them again after", () => {
+    const { layer, frame } = stubLayer();
+    const acts = (hop, seconds) => {
+      const seen = new Set();
+      for (let i = 0; i < seconds * 60; i += 1) { frame([at("a", "dot", { hop })]); seen.add(layer.actors.get("a").motion.state.act); }
+      return [...seen];
+    };
+    expect(acts(0, 40)).toEqual(["idle"]);
+    expect(acts(1, 40).length).toBeGreaterThan(1);
+  });
+
+  // A new hero on Result: its picture in the card comes alive.
+  it("waits in the pose of its win still, goes on from there, and cheers anew when it is told to win", () => {
+    stubCanvas();
+    try {
+      for (const id of ["zip", "nova", "gulp"]) {
+        const { layer, seen, frame } = stubLayer();
+        // Every part of a rig, where it is.
+        const pose = (rig) => { const out = []; rig.traverse((o) => { o.updateMatrix(); out.push(...o.matrix.elements); }); return out; };
+        for (let i = 0; i < 7; i += 1) frame([at("other", "dot")]); // not the first hero of this layer
+        layer.snapshot(getHeroDef(id), "win", 264, 352);
+        const still = pose(seen.at(-2).rigs[0]);
+        for (let i = 0; i < 90; i += 1) frame([at("a", id, { win: "still" })]);
+        const { rig, motion } = layer.actors.get("a");
+        const held = pose(rig.root);
+        expect(held).toHaveLength(still.length);
+        held.forEach((v, i) => expect(Math.abs(v - still[i])).toBeLessThan(0.06)); // it is drawn between two ticks, so less than one tick away
+        expect(motion.act).toBe("win");
+        const { at: into } = motion.state;
+        frame([at("a", id)]);
+        expect(motion.state.at - into).toBeCloseTo(1 / 60, 5); // one tick on, in the same jump
+        const step = Math.max(...pose(rig.root).map((v, i) => Math.abs(v - held[i])));
+        expect(step).toBeLessThan(0.2);
+        let last = motion.state.at;
+        let anew = 0;
+        for (let i = 0; i < 60; i += 1) {
+          frame([at("a", id, { win: true })]);
+          if (motion.state.at < last) anew += 1;
+          last = motion.state.at;
+        }
+        expect([motion.act, anew]).toEqual(["win", 1]);
+        layer.clear();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not wait for ever for a chip that never answers", async () => {
     const { layer, frame } = stubLayer();
     layer.renderer.compileAsync = async () => {};
