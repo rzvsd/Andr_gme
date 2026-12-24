@@ -1,6 +1,7 @@
 // Marks: the mint dots that say "something new is in here" (harness/design/lobby.md 2). Pure functions of the save.
-// A leaf is a thing the player owns: a hero, a toy, a colour, a design, a map or a star card, as a key ("hero:zip",
-// "thing:moon", "palette:mint", "design:1", "map:spire", "card:road.depot"). It is new until its key is in `seen`.
+// A leaf is a thing the player owns: a hero, its night lights, a toy, a colour, a design, a map or a star card, as a key
+// ("hero:zip", "night:zip", "thing:moon", "palette:mint", "design:1", "map:spire", "card:road.depot"). It is new until its
+// key is in `seen`.
 // A parent (a tab, a disc of the rail) shows one dot while a leaf below it is new.
 // Only new things that are owned make a mark. A thing to do (the Daily Duel, an upgrade the coins can pay, a goal
 // nearly done) never does: it goes to the bubble (config/nextThing.js) and the TODAY card.
@@ -15,6 +16,7 @@ import { FREE, FREE_CARDS, addSeen, isUnlocked, itemKey } from "./progress.js";
 // Every item of each kind, in the order it is shown: the heroes as they open, the rest as their page lists them.
 const ITEMS = Object.freeze({
   hero: heroOrder(),
+  night: heroOrder(),
   thing: THINGS.map((t) => t.id),
   palette: Object.keys(COLOURS),
   design: DESIGNS.map((_, id) => id),
@@ -33,10 +35,11 @@ export const idOf = (key) => key.slice(key.indexOf(":") + 1);
 // The tab of the book a card lies on, as the book sorts its shelves: a card of a hero under HEROES, the rest under TROPHIES.
 export const bookTabOf = (cardId) => (cardDef(cardId)?.creature ? "creatures" : "moments");
 
-// Where a leaf lies: the section of the rail and the tab under it (the tabs of core/nav.js; for a toy, a colour and a
-// design the tab of the hero page). A hero stands in the hall, which has no tabs.
+// Where a leaf lies: the section of the rail and the tab under it (the tabs of core/nav.js; for a toy, a colour, a design
+// and the switch of the night lights the tab of the hero page). A hero stands in the hall, which has no tabs.
 const PLACES = Object.freeze({
   hero: { section: "heroes", tab: null },
+  night: { section: "heroes", tab: "palette" },
   thing: { section: "heroes", tab: "thing" },
   palette: { section: "heroes", tab: "palette" },
   design: { section: "heroes", tab: "design" },
@@ -57,6 +60,12 @@ export function newLeaves(progress) {
   return leaves(progress).filter((key) => !seen.has(key) && !FROM_START.has(key));
 }
 
+// The new leaves that the save `before` did not have.
+export function cameSince(before, progress) {
+  const had = new Set(leaves(before));
+  return newLeaves(progress).filter((key) => !had.has(key));
+}
+
 // What shows a dot: { sections: { map, heroes, road, book }, tabs: { section: { tab: bool } }, leaves: the new keys }.
 // Nothing new lies under ROAD: a gift of the road is marked where it is used.
 export function marks(progress) {
@@ -68,10 +77,13 @@ export function marks(progress) {
     road: { road: false, today: false },
     book: { creatures: false, moments: false, records: false },
   };
+  // The hero page has the switch of its own hero only: the lights of another one light no tab there. (Its save has the hero
+  // it shows in use.)
+  const elsewhere = (key) => kindOf(key) === "night" && idOf(key) !== progress.equipped.hero;
   for (const key of fresh) {
     const { section, tab } = placeOf(key);
     sections[section] = true;
-    if (tab) tabs[section][tab] = true;
+    if (tab && !elsewhere(key)) tabs[section][tab] = true;
   }
   return { sections, tabs, leaves: fresh };
 }

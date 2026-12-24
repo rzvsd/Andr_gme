@@ -1,9 +1,9 @@
 import {
-  BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, equip, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText, worldOf,
+  BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText, worldOf,
 } from "../config/progress.js";
 import { challengePage, withDailyLink } from "../config/challenge.js";
 import { nextLevelGift, useGift } from "../config/gifts.js";
-import { KINDS, levelFor, playPayload, playsLevel } from "../config/levels.js";
+import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf } from "./versus/versusHeroLayer.js";
@@ -34,7 +34,6 @@ const HERO = Object.freeze({ top: 92, body: 62 }); // the hero on the road, desi
 const RIVAL = 172; // the rig of the rival of the Daily
 const HOP_PX = 12;
 const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn nowhere
-const AGAIN = "THE TUTORIAL AGAIN";
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -312,8 +311,7 @@ export class RoadScene extends ScreenBase {
 
   // The next level, as PLAY on Home. The hero is a picture here, so nothing stays lit in the dark.
   play(game) {
-    const p = saveProgress({ ...loadProgress(), playMode: "levels" });
-    this.go(game, "versus", playPayload(p), { lit: false });
+    this.go(game, "versus", nextMatch(), { lit: false });
   }
 
   playDaily(game) {
@@ -374,7 +372,7 @@ export class RoadScene extends ScreenBase {
 
   follow(game, way) {
     if (way.play) {
-      const p = saveProgress({ ...equip(loadProgress(), "map", way.id), playMode: "duel" }); // not read again: the device may refuse it
+      const p = saveProgress(useGift(loadProgress(), { kind: "map", id: way.id })); // not read again: the device may refuse it
       return this.go(game, "versus", playPayload(p), { lit: false });
     }
     if (way.wear) saveProgress(useGift(loadProgress(), way.wear)); // PUT IT ON: the hero page opens with it on the hero
@@ -568,15 +566,14 @@ export class RoadScene extends ScreenBase {
     this.primary(ctx, this.byId.get("play"), "PLAY", { sub: this.playSub() });
   }
 
-  // What PLAY starts: the next level, or the tutorial after REPLAY TUTORIAL, as on every page.
+  // What PLAY starts, in the word of every page.
   get starts() {
-    const p = this.progress;
-    return playsLevel({ ...p, playMode: "levels" }) ? `LEVEL ${nextLevel(p)}` : AGAIN;
+    return playStarts(this.progress).word;
   }
 
   // On STAR ROAD the key says what a win gives while the stars still open something.
   playSub() {
-    if (this.starts === AGAIN) return AGAIN;
+    if (!playStarts(this.progress).level) return this.starts;
     if (!this.ahead) return `A WIN GIVES ${STARS.win} STARS`;
     return this.ahead.kind === "level" ? "" : this.starts; // the page names that level already
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LEAF_KINDS, bookTabOf, idOf, kindOf, leaves, marks, newLeaves, placeOf, seeLeaves } from "../src/config/marks.js";
-import { FREE, ROAD, createProgress, itemKey, normalizeProgress, openDay, recordMatch } from "../src/config/progress.js";
+import { LEAF_KINDS, bookTabOf, cameSince, idOf, kindOf, leaves, marks, newLeaves, placeOf, seeLeaves } from "../src/config/marks.js";
+import { FREE, ROAD, SEEN_VERSION, createProgress, itemKey, normalizeProgress, openDay, recordMatch } from "../src/config/progress.js";
 import { SECTIONS, tabsOf } from "../src/core/nav.js";
 import { CARDS } from "../src/hero/lantern/cards.js";
 import { ROSTER, heroOrder } from "../src/hero/roster.js";
@@ -44,12 +44,13 @@ describe("leaves", () => {
   });
 
   it("has a leaf for every kind of the brief", () => {
-    expect(LEAF_KINDS).toEqual(["hero", "thing", "palette", "design", "map", "card"]);
-    const all = leaves(normalizeProgress({ stars: 999, levels: "3".repeat(100), wins: 100, bestRank: 5, cards: CARDS.map((c) => c.id) }));
+    expect(LEAF_KINDS).toEqual(["hero", "night", "thing", "palette", "design", "map", "card"]);
+    const all = leaves(normalizeProgress({ stars: 999, levels: "3".repeat(100), wins: 100, heroWins: { dot: 10, zip: 12, hoop: 9 }, bestRank: 5, cards: CARDS.map((c) => c.id) }));
     for (const kind of LEAF_KINDS) expect(all.some((key) => kindOf(key) === kind), kind).toBe(true);
     for (const step of ROAD) expect(all, step.id).toContain(itemKey(step.kind, step.id));
     for (const c of ROSTER) expect(all).toContain(`hero:${c.id}`);
     expect(all.filter((key) => kindOf(key) === "design")).toEqual([0, 1, 2, 3, 4, 5, 6].map((n) => `design:${n}`));
+    expect(all.filter((key) => kindOf(key) === "night")).toEqual(["night:dot", "night:zip"]); // ten wins each
     expect(new Set(all).size).toBe(all.length);
     expect(idOf("card:moment.glowup.dot")).toBe("moment.glowup.dot");
   });
@@ -66,6 +67,7 @@ describe("an old save", () => {
   it("lights nothing on its first start with the marks", () => {
     const p = normalizeProgress(copy(OLD));
     expect(p.unlocked).toEqual(expect.arrayContaining(["map:warehouse", "map:spire"]));
+    expect(leaves(p)).toContain("night:dot"); // twelve wins with DOT
     expect(newLeaves(p)).toEqual([]);
     expect(marks(p)).toEqual({ sections: NOTHING, tabs: marks(createProgress()).tabs, leaves: [] });
   });
@@ -126,6 +128,20 @@ describe("marks", () => {
       expect(placeOf(key)).toEqual({ section: "heroes", tab });
     }
     expect(placeOf("hero:zip")).toEqual({ section: "heroes", tab: null });
+  });
+
+  it("lights HEROES for new night lights, and COLOURS on the page of their own hero only", () => {
+    const at = (hero) => ({ ...createProgress(), levels: "222", seen: ["hero:zip"], heroWins: { zip: 10 }, equipped: { ...createProgress().equipped, hero } });
+    for (const [hero, tabs] of [["zip", ["heroes.palette"]], ["dot", []]]) {
+      const m = marks(at(hero));
+      expect(m.leaves).toEqual(["night:zip"]);
+      expect(m.sections).toEqual({ ...NOTHING, heroes: true });
+      expect(lit(m), hero).toEqual(tabs);
+    }
+    expect(placeOf("night:zip")).toEqual({ section: "heroes", tab: "palette" });
+    expect(marks(seeLeaves(at("zip"), ["night:zip"])).leaves).toEqual([]);
+    // the tenth win of a hero that is not open makes no mark
+    expect(leaves({ ...at("dot"), heroWins: { gulp: 10 } }).join()).not.toContain("night");
   });
 
   it("lights MAP and its FREE DUEL tab for a map from the road", () => {
@@ -202,6 +218,20 @@ describe("marks", () => {
   });
 });
 
+describe("cameSince", () => {
+  it("names the new leaves that the earlier save did not have", () => {
+    const before = { ...openDay(createProgress(), DAY), tutorialDone: true, stars: 14, levels: "22", unlocked: ["thing:moon"], heroWins: { dot: 9 } };
+    before.goals.ids = [];
+    const after = recordMatch(before, win({ level: { n: 3, rank: 0 } }), DAY).state; // Zip, the Depot, the lights of DOT; and their cards
+    const came = cameSince(before, after);
+    expect(came).toEqual(expect.arrayContaining(["hero:zip", "night:dot", "map:warehouse", "card:moment.firstWin", "card:moment.glowup.dot"]));
+    expect(came).not.toContain("thing:moon"); // it was there, and is still new
+    expect(newLeaves(after)).toContain("thing:moon");
+    expect(cameSince(before, seeLeaves(after, ["hero:zip"]))).not.toContain("hero:zip"); // looked at on the way
+    expect(cameSince(after, after)).toEqual([]);
+  });
+});
+
 describe("seeLeaves", () => {
   const p = Object.freeze({ ...createProgress(), unlocked: ["thing:moon", "palette:mint"], seen: Object.freeze(["thing:moon"]) });
 
@@ -241,13 +271,13 @@ describe("the pages", () => {
   const PAGES = [
     ["the hall", "heroes", null, heroOrder().map((id) => itemKey("hero", id))],
     ["the hero page, TOYS", "heroes", "thing", tiles("thing")],
-    ["the hero page, COLOURS", "heroes", "palette", tiles("palette")],
+    ["the hero page, COLOURS, with the switch of its hero", "heroes", "palette", [...tiles("palette"), "night:dot"]],
     ["the hero page, DESIGNS", "heroes", "design", tiles("design")],
     ["the free duel page", "map", "duel", buildDuelLayout().maps.map((m) => itemKey("map", m.id))],
     ["the book, HEROES", "book", "creatures", cardsOn("creatures")],
     ["the book, TROPHIES", "book", "moments", cardsOn("moments")],
   ];
-  const all = () => normalizeProgress({ stars: 999, levels: "3".repeat(100), wins: 100, bestRank: 5, cards: CARDS.map((c) => c.id), seenVersion: 1 });
+  const all = () => normalizeProgress({ stars: 999, levels: "3".repeat(100), wins: 100, heroWins: { dot: 10 }, bestRank: 5, cards: CARDS.map((c) => c.id), seenVersion: SEEN_VERSION });
 
   it("show every leaf on one page, so no kind keeps its dot for want of a page", () => {
     const fresh = newLeaves(all());

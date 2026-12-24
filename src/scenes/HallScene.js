@@ -1,7 +1,7 @@
-import { playPayload, playsLevel } from "../config/levels.js";
+import { nextMatch, playStarts } from "../config/levels.js";
 import { POWERS, gainSays, gainText, heroLevel, isFull, stepsOf } from "../config/powers.js";
 import { seeLeaves } from "../config/marks.js";
-import { equip, isUnlocked, itemKey, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
+import { equip, isUnlocked, itemKey, loadProgress, saveProgress } from "../config/progress.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER, heroOrder } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
@@ -24,7 +24,8 @@ import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tok
 // over it. The chosen pod steps forward, opens, and shows the power; the strip under it says what the power does. A
 // locked hero is behind glass and says which level opens it. A tap on an open hero puts it in use; UPGRADE opens its hero
 // page (DRESS UP, at the toys, when every upgrade is bought). PLAY starts the next level, as on Home. A swipe or the
-// arrows walk along the pods. The bar over it is the one of every page (ScreenBase), with the star book as its tool.
+// arrows walk along the pods. A mint dot on a pod: the hero is new, or the night lights on its page are. The bar over it
+// is the one of every page (ScreenBase), with the star book as its tool.
 
 const FEET_Y = 282; // where the pods stand; the chosen one is nearer
 const NEAR_Y = 294;
@@ -33,7 +34,7 @@ const BIG = Object.freeze({ width: 158, height: 208, cap: 12, base: 42 });
 const GAP = HIT.touchGap;
 const UNDER_BAR = GRID.bandBottom + HIT.touchGap; // nothing of the page is higher
 const TITLE = Object.freeze({ text: "HERO HALL", size: TYPE.d2, role: "display", gap: 14 });
-const DOT = Object.freeze({ in: 7, down: 3 }); // the mint dot of a new hero, from the corner of its name plate
+const DOT = Object.freeze({ in: 7, down: 3 }); // the mint dot, from the corner of the name plate
 const GROW_RATE = 11; // per second
 const STEP_PX = 74; // a swipe of this length goes one pod on
 const SIGN_R = 15; // the sign over a pod
@@ -45,11 +46,11 @@ const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn
 const mix = (a, b, t) => a + (b - a) * t;
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-// PLAY of the hall and of the hero page: always the next level, as PLAY on Home, also after a free duel. nextMatch
-// saves that and gives its payload; playLine is the second line of the key: which match it is, and with which hero.
-// After REPLAY TUTORIAL the next match is the tutorial (playsLevel).
-export const nextMatch = () => playPayload(saveProgress({ ...loadProgress(), playMode: "levels" }));
-export const playLine = (p, hero) => (playsLevel({ ...p, playMode: "levels" }) ? `LEVEL ${nextLevel(p)} · AS ${itemName("hero", hero)}` : "THE TUTORIAL AGAIN");
+// The second line of PLAY in the hall and on the hero page: which match it starts (config/levels.js), and with which hero.
+export function playLine(p, hero) {
+  const { level, word } = playStarts(p);
+  return level ? `${word} · AS ${itemName("hero", hero)}` : word;
+}
 
 // The row of pods for how far each one has stepped forward (0..1).
 export function podRow(grow) {
@@ -122,7 +123,7 @@ export class HallScene extends ScreenBase {
     this.stills = menuStills; // kept across visits
     this.pods = new Map(); // the pictures of the pods at rest
     this.waits = new Map(); // the stills that are missing or coming up (fadeInStill)
-    this.marks = new TileMarks(); // the heroes that are new
+    this.marks = new TileMarks(); // the heroes and the night lights that are new
     this.turnOf = 0;
     this.onKeyDown = (event) => {
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.choose(this.chosen + (event.code === "ArrowLeft" ? -1 : 1));
@@ -440,7 +441,9 @@ export class HallScene extends ScreenBase {
       ? this.marks.has(itemKey("hero", id)) ? [{ text: "NEW" }] : [{ glyph: flash, r: 5 }, { text: String(heroLevel(stepsOf(this.progress, id))) }]
       : [{ text: `LEVEL ${this.levelOf(id)}` }];
     this.kitLine(ctx, row, x, y + (big ? 32 : 26), { align: "center", color: open ? COLORS.accent : COLORS.text, kind: "chip", owner: pod });
-    this.marks.draw(ctx, this.px, itemKey("hero", id), pod.x + pod.width - DOT.in, y + DOT.down, this.now, this.reduceFlashing);
+    // The dot of night lights stays until their switch was seen, on the page of this hero.
+    const lights = itemKey("night", id);
+    this.marks.draw(ctx, this.px, this.marks.has(lights) ? lights : itemKey("hero", id), pod.x + pod.width - DOT.in, y + DOT.down, this.now, this.reduceFlashing);
   }
 
   levelOf(id) {

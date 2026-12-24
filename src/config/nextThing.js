@@ -1,14 +1,15 @@
 // The one next thing (harness/design/lobby.md 2): what the bubble beside the hero on the lobby says, and where a tap on
 // it leads. A pure function of the save and the date. The first rung of this ladder that holds wins:
 //   hero     a hero that opened and was not looked at yet          -> the hall, at that hero
-//   gift     a toy, a colour, a map or a design, owned and new     -> the page where it is used, a map at that map
+//   gift     a toy, a colour, a map, the night lights of a hero
+//            or a design, owned and new                            -> the page where it is used, a map at that map
 //   upgrade  a step the coins can pay: for the hero in use, or for
 //            another one when the hero in use has them all; it
 //            speaks after every second match                       -> the hero page, UPGRADES
 //   goal     a goal of today, begun, with one step left            -> ROAD, tab TODAY
 //   card     a star card that was not looked at yet, the newest    -> the book, at that card
 // A child may not follow a line, and then it must not stand for days: after every third match the bubble leaves out all
-// that is new (not in the first three, where the first gifts come). The dots stay.
+// that is new (not in the first three, where the first gifts come), but never what the last match gave. The dots stay.
 // Then the nearest prize, counted in wins, so the line moves with every match and there is always one. Result shows it
 // too (nextPrize in ui/resultParts.js):
 //   road     the next gift of the Star Road and the stars to go    -> ROAD, tab STAR ROAD
@@ -26,7 +27,7 @@ import { glowUpCard } from "../hero/lantern/glowups.js";
 import { CHAMPION_EVERY, championsBeaten } from "../hero/dots/world.js";
 import { heroOrder } from "../hero/roster.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
-import { LEVEL_GIFTS, nextLevelGift } from "./gifts.js";
+import { LEVEL_GIFTS, nextLevelGift, pictureOf } from "./gifts.js";
 import { levelFor, rivalCreatures } from "./levels.js";
 import { bookTabOf, idOf, kindOf, newLeaves } from "./marks.js";
 import { UPGRADES, priceOf, stepsOf } from "./powers.js";
@@ -48,14 +49,15 @@ function newHero(fresh) {
   return answer(key, "hero", ["NEW HERO", itemName("hero", id)], { kind: "hero", id }, "hall", { hero: id });
 }
 
-// The gifts of the road first, in its order; then a design, which a champion gives.
+// The gifts of the road first, in its order; then the night lights, then a design, which a champion gives.
 function newGift(fresh) {
   const [key] = fresh.filter((k) => !["hero", "card"].includes(kindOf(k))).sort((a, b) => roadOrder(a) - roadOrder(b));
   if (!key) return null;
   const { kind, id } = itemOf(key);
-  const lines = [`NEW ${KIND_NAMES[kind]}`, itemName(kind, id)];
   // A map is picked on the free duel page, which has it chosen; a toy, a colour and a design on their tab of the hero page.
-  return kind === "map" ? answer(key, "gift", lines, { kind, id }, "duel", { map: id }) : answer(key, "gift", lines, { kind, id }, "workshop", { tab: kind });
+  // The switch of the night lights lies under COLOURS on the page of its own hero, which is not put in use by a look.
+  const [scene, payload] = kind === "map" ? ["duel", { map: id }] : ["workshop", kind === "night" ? { hero: id, tab: "palette" } : { tab: kind }];
+  return answer(key, "gift", [`NEW ${KIND_NAMES[kind]}`, itemName(kind, id)], pictureOf({ kind, id }), scene, payload);
 }
 
 // The cheapest step of a hero that the coins can pay, or null. all: it has no step left to buy.
@@ -140,7 +142,7 @@ function nightLights(p) {
   const { hero } = p.equipped;
   const { count, target } = glowUpCard(hero);
   const left = target - count(p);
-  return left > 0 ? { wins: left, share: count(p) / target, gift: true, thing: answer(`ahead:night:${hero}`, "ahead", [toGo(left, "WIN"), "NIGHT LIGHTS"], { kind: "hero", id: hero, glowUp: true }, "workshop", { tab: "palette" }) } : null;
+  return left > 0 ? { wins: left, share: count(p) / target, gift: true, thing: answer(`ahead:night:${hero}`, "ahead", [toGo(left, "WIN"), itemName("night", hero)], pictureOf({ kind: "night", id: hero }), "workshop", { tab: "palette" }) } : null;
 }
 
 // The one rule for the bubble of Home and for Result. Of two that are as near, the first of this list.
@@ -148,8 +150,10 @@ export function nearestPrize(p, stars = p.stars) {
   return [levelGift(p), nextGift(p, stars), nextChampion(p), nightLights(p)].filter(Boolean).reduce((near, x) => (x.wins < near.wins ? x : near));
 }
 
-export function nextThing(progress, today = dayKey()) {
+// given: the keys of what the last match gave (cameSince in marks.js).
+export function nextThing(progress, today = dayKey(), given = []) {
   const { matches } = progress;
-  const fresh = matches > 3 && matches % 3 === 0 ? [] : newLeaves(progress);
+  const rests = matches > 3 && matches % 3 === 0;
+  const fresh = newLeaves(progress).filter((key) => !rests || given.includes(key));
   return newHero(fresh) ?? newGift(fresh) ?? upgradeReady(progress) ?? goalNear(progress, today) ?? newCard(progress, fresh) ?? nearestPrize(progress).thing;
 }

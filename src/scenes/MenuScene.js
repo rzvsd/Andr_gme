@@ -2,7 +2,7 @@ import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, isUnlocked, loadProgress, mo
 import { TALL_RATE } from "../hero/dots/motion.js";
 import { getSettings } from "../config/settings.js";
 import { POWERS, heroLevel, stepsOf } from "../config/powers.js";
-import { marks } from "../config/marks.js";
+import { cameSince, marks } from "../config/marks.js";
 import { nextThing } from "../config/nextThing.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
@@ -16,7 +16,7 @@ import { UPGRADE_COLORS, coinGlyph } from "../ui/powerGlyphs.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
-import { playPayload, playsLevel } from "../config/levels.js";
+import { nextMatch, playStarts } from "../config/levels.js";
 import { BRAND, COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
@@ -69,6 +69,7 @@ export class MenuScene extends ScreenBase {
     this.fresh = false; // no frame was drawn since onEnter: the clocks of an arrival start with the first one
     this.enterAtMs = null; // the scene fade of an arrival from a match, else null
     this.step = null; // after a match with something won: the reward show (planRewards)
+    this.given = []; // what the matches before this visit gave: the bubble never leaves it out
     this.visit = new VisitClock(); // since the first frame of this visit: the reward show and the hop after a win
     this.firstMs = 0; // the time of that frame
     this.dayAtMs = 0; // when it last looked at the date (lookAtDay)
@@ -116,13 +117,17 @@ export class MenuScene extends ScreenBase {
     this.enterBase(game, transition);
     beforeMatch.watch(game?.eventBus, loadProgress);
     const unpaid = beforeMatch.take(); // a match that no page has paid yet
-    const before = unpaid ?? this.progress;
+    const last = this.progress; // as Home showed it last
+    const before = unpaid ?? last;
     const now = nowMs();
     const quiet = calm();
     this.today = dayKey();
     this.dayAtMs = now;
     this.progress = saveProgress(openDay(loadProgress(), this.today));
     this.daily = dailyFor(this.today);
+    // Whichever way leads here after a match (Result, the map, the book): what is there now and was not on the last visit.
+    const told = this.given;
+    if (this.progress.matches !== last.matches) this.given = cameSince(last, this.progress);
     const from = transition?.from;
     const afterMatch = from === "versus" || from === "game_over";
     // Three arrivals: the cold start (once), from a match (the scene fade, then the rewards), from a place (the travel
@@ -151,7 +156,7 @@ export class MenuScene extends ScreenBase {
     this.heroGone = false;
     this.heroBackAtMs = null;
     this.buildControls();
-    if ((afterMatch || unpaid) && !quiet) this.step = this.planRewards(before);
+    if ((afterMatch || unpaid) && !quiet) this.step = this.planRewards(before, told);
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
     if (game?.challenge) this.offerChallenge(game);
@@ -159,13 +164,13 @@ export class MenuScene extends ScreenBase {
   }
 
   // What was won since `before`, as a show (ui/lobbyParts.js planReward). Null when nothing was. thing: what the bubble
-  // says until it turns; marks: the dots of before.
-  planRewards(before) {
+  // says until it turns, told: what it did not leave out then; marks: the dots of before.
+  planRewards(before, told) {
     const p = this.progress;
     const run = planReward(before, p, this.today);
     if (!run) return null;
     const old = { ...before, seen: p.seen, equipped: p.equipped, upgrades: p.upgrades };
-    return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing: nextThing(old, this.today), thingFor: before.stars, levels: nextLevel(old) - 1 };
+    return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing: nextThing(old, this.today, told), thingFor: before.stars, levels: nextLevel(old) - 1 };
   }
 
   // The next thing while the stars still come in: that of the save before. The stars to a gift of the road count down with
@@ -266,7 +271,7 @@ export class MenuScene extends ScreenBase {
     const box = this.layoutBox;
     const p = this.progress;
     const to = (scene, payload) => (g) => this.go(g, scene, payload);
-    this.thing = nextThing(p, this.today); // what the bubble says
+    this.thing = nextThing(p, this.today, this.given); // what the bubble says
     this.bubbleRects = new Map(); // the glass of the bubble, fitted to its words
     this.marks = marks(p);
     this.controls = [
@@ -280,7 +285,7 @@ export class MenuScene extends ScreenBase {
       ...box.frame.controls.map((c) => ({ id: c.id, touch: c.touch, radius: RADII.panel, sound: "pod_open", onPress: to(c.target.scene, c.target.payload) })),
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
-    this.level = playsLevel(this.asLevels(p)) ? nextLevel(p) : null; // what PLAY starts; null: the tutorial again
+    this.starts = playStarts(p); // what PLAY starts
     // The look changes only with the progress, which is reloaded here.
     const { hero } = p.equipped;
     const lookId = lookOf(p);
@@ -342,17 +347,11 @@ export class MenuScene extends ScreenBase {
     return { x: offsetX + x * scale, y: offsetY + y * scale };
   }
 
-  // PLAY on Home is the next level, also after a free duel.
-  asLevels(p) {
-    return { ...p, playMode: "levels" };
-  }
-
   // The iris closes on the hero.
   startMatch(game) {
     if (!game) return;
     this.toMatch = true;
-    this.progress = saveProgress(this.asLevels(loadProgress())); // read again: another tab may have saved
-    this.go(game, "versus", playPayload(this.progress), { origin: this.heroSpot() });
+    this.go(game, "versus", nextMatch(), { origin: this.heroSpot() });
   }
 
   // ---------- touch ----------
@@ -952,16 +951,16 @@ export class MenuScene extends ScreenBase {
       const cy = face.y + face.height / 2;
       this.kitLabel(ctx, "PLAY", cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });
       const o = { align: "center", color: COLORS.accentInk, kind: "sub", owner: r };
-      if (this.level) {
+      const { level, word } = this.starts;
+      if (level) {
         const gold = coin(this.parts, this.px, KEY.coin, coinGlyph);
         this.kitLine(ctx, [
-          { text: `LEVEL ${this.level}` },
+          { text: word },
           { text: "·" },
-          { text: `UP TO +${mostCoins(this.level)}` },
+          { text: `UP TO +${mostCoins(level)}` },
           { glyph: (g, gx, gy, gr) => put(g, gold, gx - gr, gy - gr), r: KEY.coin },
         ], cx, cy + KEY.subY, o);
-      } else this.kitLabel(ctx, "THE TUTORIAL AGAIN", cx, cy + KEY.subY, o); // after REPLAY TUTORIAL in Settings
-
+      } else this.kitLabel(ctx, word, cx, cy + KEY.subY, o);
       ctx.restore();
     }, { key: true });
     ctx.restore();

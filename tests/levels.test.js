@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScene.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
-import { BOT_RANKS, createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
+import { BOT_RANKS, createProgress, isUnlocked, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/gifts.js";
 import { CHAPTER, levelFor, levelNews, levelSetup } from "../src/config/levels.js";
+import { nearestPrize } from "../src/config/nextThing.js";
+import { ROSTER } from "../src/hero/roster.js";
 import { CASTLE, ISLAND, STOPS, islandPicture } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";
 import * as topBar from "../src/ui/topBar.js";
@@ -323,6 +325,17 @@ describe("level ladder screen", () => {
     expect(LEVEL_GIFTS).toHaveLength(12);
     const early = normalizeProgress({ ...createProgress(), unlocked: ["hero:gulp"], levels: "3" }); // an older save holds a hero before its level
     expect(giftsOfLevel(early, 30)).toEqual([{ level: 30, kind: "design", id: 3 }]);
+  });
+
+  // A design can come before a hero: an older save can hold every hero of the first levels, and no design.
+  it("the next gift is the one with the fewest levels to go, whatever its kind", () => {
+    expect(LEVEL_GIFTS.map((g) => g.level)).toEqual(LEVEL_GIFTS.map((g) => g.level).sort((a, b) => a - b));
+    expect(LEVEL_GIFTS.filter((g) => g.level === 10).map((g) => g.kind)).toEqual(["hero", "design"]); // the hero of a level first
+    const before = normalizeProgress({ ...createProgress(), tutorialDone: true, matches: 20, stars: 224, levels: "2".repeat(8), unlocked: ROSTER.filter((c) => c.id !== "gulp").map((c) => `hero:${c.id}`) });
+    const { state } = recordMatch(before, { won: false, playerScore: 1, botScore: 3, rounds: [true, false, false, false], botHero: "clunk", level: { n: 9, rank: 1 }, map: "tower" });
+    expect(isUnlocked(state, "hero", "gulp")).toBe(false);
+    expect(nextLevelGift(state)).toEqual({ level: 10, kind: "design", id: 1 });
+    expect(nearestPrize(state).thing).toMatchObject({ id: "ahead:design:1", lines: ["2 LEVELS TO GO", "DESIGN · STRIPES"] });
   });
 
   it("with REDUCE FLASHING fades to another island and never shows one on its way", () => {

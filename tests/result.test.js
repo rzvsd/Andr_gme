@@ -105,6 +105,7 @@ describe("the parts of the result", () => {
     const won = [{ kind: "palette", id: "sky" }, { kind: "design", id: 1 }, { kind: "thing", id: "moon" }, { kind: "map", id: "mill" }, { kind: "hero", id: "nap" }];
     expect(giftsOf(won).map((g) => g.kind)).toEqual(["hero", "map", "thing", "design", "palette"]);
     expect(giftsOf(won, "nap").map((g) => g.kind)).toEqual(["map", "thing", "design", "palette"]); // the guest has its card
+    expect(giftsOf([...won, { kind: "night", id: "dot" }]).map((g) => g.kind)).toEqual(["hero", "night", "map", "thing", "design", "palette"]); // the night lights right after a hero
     const [a, b, c, d] = giftsOf(won, "nap");
     expect(slotsOf([], [])).toEqual([]);
     expect(slotsOf([a, b], ["x", "y"])).toEqual([{ gift: a }, { gift: b }, { cards: ["x", "y"] }]);
@@ -121,6 +122,9 @@ describe("the parts of the result", () => {
     const played = useGift({ ...p, playMode: "levels" }, { kind: "map", id: "warehouse" });
     expect([played.equipped.map, played.playMode]).toEqual(["warehouse", "duel"]);
     expect(useGift(p, { kind: "hero", id: "zip" })).toBe(p); // the hall shows it
+    const lit = useGift({ ...p, heroWins: { clunk: 10 } }, { kind: "night", id: "clunk" });
+    expect([lit.glowUps, lit.equipped.hero]).toEqual([["clunk"], "dot"]); // its own hero is lit, no other one is put in use
+    expect(useGift(p, { kind: "night", id: "clunk" }).glowUps).toEqual([]); // not open
     expect(useGift(createProgress(), { kind: "thing", id: "moon" }).worlds).toEqual(createProgress().worlds); // not owned: nothing changes
   });
 
@@ -129,6 +133,8 @@ describe("the parts of the result", () => {
       { scene: "workshop", payload: { tab: "thing", item: "x" } }, { scene: "workshop", payload: { tab: "palette", item: "x" } }, { scene: "workshop", payload: { tab: "design", item: "x" } },
       { scene: "duel", payload: { map: "x" } }, { scene: "hall", payload: { hero: "x" } },
     ]);
+    expect(wayTo({ kind: "night", id: "dot" })).toEqual({ scene: "workshop", payload: { hero: "dot", tab: "palette" } }); // its switch lies under COLOURS
+    expect(giftKey({ kind: "night", id: "dot" })).toEqual(["TURN ON"]);
     expect(giftKey({ kind: "map", id: "mill" })).toEqual(["PLAY ON IT", "FREE DUEL"]);
     expect(giftKey({ kind: "thing", id: "moon" })).toEqual(["PUT IT ON"]);
     expect(giftKey({ kind: "hero", id: "zip" })).toEqual(["SEE ZIP"]);
@@ -386,6 +392,22 @@ describe("result card moment", () => {
     expect(went).toEqual([]);
   });
 
+  // It comes alive where its picture stood: with less light on the picture it would get brighter there.
+  it("gives the picture of the new hero the full light, as the hero has when it comes alive", () => {
+    vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
+    vi.spyOn(heroLayer, "snapshot").mockImplementation((_d, _p, w, h) => ({ width: w, height: h, close() {} }));
+    vi.spyOn(heroLayer, "toy").mockImplementation((_id, w, h) => ({ width: w, height: h, close() {} }));
+    const { s, run, words, pictures, actors } = openResult(NEW_HERO);
+    run(SHOW_START_MS + 990); // the last moment of the picture
+    words();
+    later(MOTION.heroInMs); // the picture is there and has come up
+    words();
+    expect([s.guest, pictures]).toEqual(["zip", [1]]);
+    run(20);
+    words();
+    expect(actors[1]).toMatchObject({ dim: 1, win: false });
+  });
+
   it("leaves a light, the sign and the name of the power in the card, never an empty window", () => {
     const { run, texts, s } = openResult(NEW_HERO);
     run(SHOW_START_MS + 900);
@@ -583,6 +605,65 @@ describe("the gift of a match", () => {
     expect(newLeaves(loadProgress())).not.toContain("thing:moon");
   });
 
+  // The tenth win with DOT.
+  const nineWins = (more) => ({ ...noCards({ stars: 5, wins: 9, matches: 12, unlocked: ["thing:moon"], heroWins: { dot: 9 }, ...more }), seen: ["thing:moon"] });
+  const lights = (more = {}, o = {}) => openResult({ state: nineWins(more), summary: { cards: [] }, ...o });
+
+  it("TURN ON puts the new night lights on and opens the page of their hero at the switch", () => {
+    const { s, run, tap, texts, went } = lights();
+    expect(s.gift).toEqual({ kind: "night", id: "dot" });
+    expect(newLeaves(loadProgress())).toContain("night:dot");
+    run(TO_END);
+    expect(texts()).toEqual(expect.arrayContaining(["NEW LOOK", "NIGHT LIGHTS", "TURN ON"]));
+    tap("prize");
+    expect(went).toEqual([["workshop", { hero: "dot", tab: "palette" }]]);
+    expect(loadProgress().glowUps).toEqual(["dot"]);
+    expect(newLeaves(loadProgress())).not.toContain("night:dot");
+  });
+
+  it("beside a new hero the night lights stand in a small place, with their name on two lines when it is too narrow", () => {
+    const unlocked = [["night", "dot"], ["design", 1], ["palette", "sky"]].map(([kind, id]) => ({ kind, id }));
+    for (const [more, width, height, name] of [[unlocked.slice(0, 1), 891, 411, ["NEW LOOK", "NIGHT LIGHTS"]], [unlocked, 800, 360, ["|NIGHT|", "|LIGHTS|"]]]) {
+      const { s, run, words, texts, tap, went } = openResult({ state: nineWins(), width, height, summary: { ...NEW_HERO.summary, unlocked: more } });
+      run(TO_END);
+      expect([s.guest, s.slots[0]]).toEqual(["zip", { gift: { kind: "night", id: "dot" } }]);
+      const said = texts().join("|");
+      for (const word of name) expect(said, `${more.length} gifts`).toContain(word);
+      words();
+      const place = s.box.slots[0];
+      for (const w of s.kitLog.filter((x) => x.rect.x + x.rect.width > place.x && x.rect.x < place.x + place.width && x.rect.y > place.y)) {
+        expect(w.rect.x, w.text).toBeGreaterThanOrEqual(place.x - SPACE.s1);
+        expect(w.rect.x + w.rect.width, w.text).toBeLessThanOrEqual(place.x + place.width + SPACE.s1);
+      }
+      tap("slot:0");
+      expect(went).toEqual([["workshop", { hero: "dot", tab: "palette" }]]);
+      expect(loadProgress().glowUps).toEqual([]); // a small place shows a gift, it does not put it on
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("says NOT SAVED when the phone refuses to put a gift on; the next tap opens its page", () => {
+    for (const [open, page] of [[lights, { hero: "dot", tab: "palette" }], [() => openResult(MOON), { tab: "thing", item: "moon" }]]) {
+      const { run, tap, texts, went, full } = open();
+      run(TO_END);
+      full.on = true;
+      tap("prize");
+      expect([went, texts().includes("NOT SAVED ON THIS PHONE")]).toEqual([[], true]);
+      tap("prize");
+      expect(went).toEqual([["workshop", page]]);
+      expect([loadProgress().glowUps, loadProgress().worlds]).toEqual([[], createProgress().worlds]);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("a phone that refuses the match names no night lights as won", () => {
+    const { s, run, texts } = lights({}, { refuse: true });
+    run(TO_END);
+    expect(s.gift).toBeNull();
+    expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED ON THIS PHONE", "1 WIN TO GO", "NIGHT LIGHTS"]));
+    expect(texts().join()).not.toMatch(/NEW LOOK|TURN ON/);
+  });
+
   it("PLAY ON IT starts a free duel on the new map at once", () => {
     const { run, tap, went, texts } = openResult({ state: noCards({ stars: 13, wins: 4, unlocked: ["thing:moon", "palette:mint"] }), summary: { cards: [] } });
     run(TO_END);
@@ -752,6 +833,52 @@ describe("the keys and the words", () => {
     const title = all.find((w) => /^(YOU WIN|ROBOTS? WINS?)$/.test(w.text));
     expect(title.x + title.width).toBeLessThanOrEqual(s.box.prize.x - HIT.gap); // the card never cuts it
     expect(title.x).toBeGreaterThanOrEqual(GRID.left);
+  });
+
+  // The keys beside the main key: one size for their words, and each as wide as its own words need.
+  const level = (levels, match = {}, more = {}) => ({ state: { levels: "3".repeat(levels), tutorialDone: true }, match: { level: { n: levels + 1, rank: 1 }, ...match }, payload: DUEL, summary: { cards: [] }, ...more });
+  const PAIRS = [
+    ["a level", level(4), ["CHALLENGE", "MAP"]], ["a lost level", level(4, LOST), ["CHALLENGE", "MAP"]], ["a free duel", { payload: DUEL, summary: { cards: [] } }, ["CHALLENGE", "HOME"]],
+    ["a won Daily", { state: { levels: "33", tutorialDone: true }, match: { daily: true }, summary: { cards: [] } }, ["PLAY", "HOME"]],
+    ["a won Daily, far on", { state: { levels: "3".repeat(1234), tutorialDone: true }, match: { daily: true }, summary: { cards: [] } }, ["PLAY", "HOME"]],
+    ["a won Daily, the tutorial again", { state: { levels: "33", tutorialDone: false }, match: { daily: true }, summary: { cards: [] } }, ["PLAY", "HOME"]],
+    ["a lost Daily", { state: { levels: "33", tutorialDone: true }, match: { daily: true, ...LOST }, summary: { cards: [] } }, ["SHARE", "HOME"]],
+    ["a challenge", { payload: { ...DUEL, challenge: from([3, 0]) }, summary: { cards: [] } }, ["CHALLENGE", "HOME"]],
+    ["a challenge that is beaten", { payload: { ...DUEL, challenge: from([3, 2]) }, summary: { cards: [] } }, ["TRY AGAIN", "HOME"]],
+    ...ROSTER.filter((c) => c.earn.kind === "level").map((c) => [`new: ${c.name}`, level(4, {}, { summary: { cards: [`creature.${c.id}`] } }), ["PLAY", "MAP"]]),
+  ];
+  it.each(PAIRS.flatMap(([name, o, says]) => [[891, 411], [844, 390], [800, 360]].map(([w, h]) => [name, w, h, o, says])))("the two small keys after %s at %i x %i share one size and their room", (_name, width, height, o, says) => {
+    const { s, run, words } = openResult({ ...o, width, height });
+    run(TO_END);
+    words();
+    const pair = s.controls.filter((c) => c.kind !== "primary" && c.touch.y === s.box.primary.y).sort((a, b) => a.touch.x - b.touch.x);
+    checkTargets([["primary", s.box.primary], ["prize", s.box.prize], ...pair.map((c) => [c.id, c.touch])]);
+    const main = pair.map(({ touch }) => s.kitLog.filter((w) => w.owner && w.owner.x === touch.x && w.owner.width === touch.width));
+    expect(main.map(([word]) => word.text)).toEqual(says);
+    const sizes = main.map(([word]) => word.realPx);
+    expect(sizes[0]).toBe(sizes[1]);
+    expect(sizes[0]).toBeGreaterThanOrEqual(14);
+    pair.forEach(({ id, touch }, i) => {
+      expect(Math.min(touch.width, touch.height), id).toBeGreaterThanOrEqual(HIT.touch);
+      for (const w of main[i]) {
+        expect(w.rect.x - touch.x, w.text).toBeGreaterThanOrEqual(SPACE.s2);
+        expect(touch.x + touch.width - w.rect.x - w.rect.width, w.text).toBeGreaterThanOrEqual(SPACE.s2);
+      }
+    });
+    expect(pair[0].touch.x).toBe(612); // under the large place, from edge to edge
+    expect(pair[1].touch.x + pair[1].touch.width).toBeCloseTo(840);
+  });
+
+  it("the small keys stand still while one of them says how a share went", () => {
+    const { s, run, words, texts } = openResult({ payload: DUEL, summary: { cards: [] } });
+    run(TO_END);
+    words();
+    const { touch } = s.byId.get("challenge");
+    for (const [result, word] of [["failed", "NOT SENT"], ["copied", "COPIED"]]) {
+      s.markShared("challenge", result);
+      expect(texts()).toContain(word);
+      expect(s.byId.get("challenge").touch).toEqual(touch);
+    }
   });
 
   it("lights one light for every round, as on TODAY, and the head names the robot", () => {

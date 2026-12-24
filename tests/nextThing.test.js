@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
-import { seeLeaves } from "../src/config/marks.js";
+import { cameSince, seeLeaves } from "../src/config/marks.js";
 import { LINE_MAX, NEXT_KINDS, nearestPrize, nextThing } from "../src/config/nextThing.js";
 import { UPGRADES } from "../src/config/powers.js";
 import { GOALS, ROAD, buyUpgrade, createProgress, dailyFor, dayKey, nextLevel, normalizeProgress, openDay, recordMatch } from "../src/config/progress.js";
@@ -20,7 +20,7 @@ const quiet = (extra = {}) => ({
 });
 const ALL_HEROES = ROSTER.map((c) => `hero:${c.id}`);
 const ROAD_KEYS = ROAD.map((s) => `${s.kind}:${s.id}`);
-const ALL = [...ALL_HEROES, ...ROAD_KEYS, ...DESIGNS.map((_, n) => `design:${n}`)];
+const ALL = [...ALL_HEROES, ...ROAD_KEYS, ...DESIGNS.map((_, n) => `design:${n}`), ...ROSTER.map((c) => `night:${c.id}`)];
 const FULL = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length])); // every step of a hero
 // The Star Road is done, nothing is new, and the night lights are on: only the levels lead further.
 const roadDone = (levels, extra = {}) => quiet({ stars: 240, levels: "2".repeat(levels), unlocked: ROAD_KEYS, seen: ALL, heroWins: { dot: 10 }, ...extra });
@@ -73,6 +73,16 @@ describe("the one next thing", () => {
     before.goals.ids = [];
     const after = recordMatch(before, win(), DAY).state; // 6 stars: the moon at 4; and the first win card
     expect(nextThing(after, DAY)).toMatchObject({ kind: "gift", lines: ["NEW TOY", "MOON"] });
+  });
+
+  it("new night lights: the page of their own hero, tab COLOURS, with the hero in its lights", () => {
+    const p = quiet({ levels: "222", seen: ["hero:zip"], heroWins: { zip: 10 } }); // DOT is in use
+    expect(check(nextThing(p, DAY))).toEqual({ id: "night:zip", kind: "gift", lines: ["NEW LOOK", "NIGHT LIGHTS"], picture: { kind: "hero", id: "zip", glowUp: true }, target: { scene: "workshop", payload: { hero: "zip", tab: "palette" } } });
+    expect(nextThing(seeLeaves(p, ["night:zip"]), DAY).kind).toBe("road");
+    // after a new hero and the gifts of the road, before a design
+    expect(nextThing({ ...p, seen: [] }, DAY).id).toBe("hero:zip");
+    expect(nextThing({ ...p, unlocked: ["design:1", "thing:moon"] }, DAY).id).toBe("thing:moon");
+    expect(nextThing({ ...p, unlocked: ["design:1"] }, DAY).id).toBe("night:zip");
   });
 
   it("an upgrade the coins can pay: the hero page, UPGRADES", () => {
@@ -155,6 +165,22 @@ describe("the one next thing", () => {
     expect(said({ seen: ["hero:zip", "thing:moon", "card:creature.zip"] })).toBe("card card card card card road card card road card");
     // the turn of the coins comes too
     expect(said({ coins: 60 })).toBe("hero hero hero hero hero road hero hero upgrade hero");
+  });
+
+  it("never leaves out what the last match gave, also after a third match", () => {
+    const before = quiet({ levels: "22", unlocked: ["thing:moon"], matches: 8 }); // the moon is older and was not looked at
+    before.goals.ids = [];
+    const after = recordMatch(before, win({ level: { n: 3, rank: 0 } }), DAY).state; // the ninth match opens Zip
+    expect(after.matches).toBe(9);
+    const given = cameSince(before, after);
+    expect(given).toContain("hero:zip");
+    expect(nextThing(after, DAY).kind).toBe("road"); // it cannot know by the save alone
+    expect(nextThing(after, DAY, given)).toMatchObject({ id: "hero:zip", lines: ["NEW HERO", "ZIP"] });
+    // looked at: then its card. The moon does not come back before the next match
+    const seen = seeLeaves(after, ["hero:zip"]);
+    expect(nextThing(seen, DAY, given).kind).toBe("card");
+    expect(nextThing(seeLeaves(seen, given), DAY, given).kind).toBe("road");
+    expect(nextThing({ ...seen, matches: 10 }, DAY).id).toBe("thing:moon");
   });
 
   it("else the road: the stars to go and what they bring", () => {
@@ -265,6 +291,7 @@ describe("the two lines of the bubble", () => {
     for (const c of ROSTER.filter((h) => h.earn.kind !== "free")) take(quiet({ unlocked: ALL, seen: seenBut(`hero:${c.id}`) }), "hero", c.id);
     for (const s of ROAD) take(quiet({ unlocked: ALL, seen: seenBut(`${s.kind}:${s.id}`) }), "gift", s.id);
     for (const n of DESIGNS.keys()) if (n) take(quiet({ unlocked: ALL, seen: seenBut(`design:${n}`) }), "gift", `design ${n}`);
+    for (const { id } of ROSTER) take(quiet({ unlocked: ALL, seen: seenBut(`night:${id}`), heroWins: { [id]: 10 } }), "gift", `night ${id}`);
     for (const u of UPGRADES) {
       u.prices.forEach((price, step) => {
         const steps = { ...FULL, [u.id]: step };
@@ -304,13 +331,14 @@ describe("four weeks with the bubble", () => {
     const random = seededRandom(seed);
     const said = [];
     let p = createProgress();
+    let given = []; // what the last match gave, as Home hands it in
     for (let day = 0; day < 28; day += 1) {
       const today = dayKey(new Date(2026, 11, 1 + day));
       for (let match = 0; match < 6; match += 1) {
         p = openDay(p, today);
         if (buys === "alone") p = UPGRADES.reduce((s, u) => buyUpgrade(s, s.equipped.hero, u.id), p);
-        let next = check(nextThing(p, today));
-        for (; (looks && ["hero", "gift", "card"].includes(next.kind)) || (buys === "bubble" && next.kind === "upgrade"); next = check(nextThing(p, today))) {
+        let next = check(nextThing(p, today, given));
+        for (; (looks && ["hero", "gift", "card"].includes(next.kind)) || (buys === "bubble" && next.kind === "upgrade"); next = check(nextThing(p, today, given))) {
           const was = JSON.stringify([p.seen, p.upgrades]);
           p = next.kind === "upgrade" ? buyUpgrade(p, next.target.payload.hero ?? p.equipped.hero, next.id.split(":").at(-1)) : seeLeaves(p, [next.id]);
           expect(JSON.stringify([p.seen, p.upgrades]), `${next.id} can be done`).not.toBe(was);
@@ -321,7 +349,9 @@ describe("four weeks with the bubble", () => {
         const level = levelFor(n);
         const result = win({ won, playerScore: won ? 3 : 1, botScore: won ? 1 : 3, rounds: won ? [true, false, true, true] : [false, true, false, false], cleanRounds: random() < 0.3 ? 1 : 0, lockers: random() < 0.2 ? 1 : 0 });
         const daily = match === 1;
+        const before = p;
         p = recordMatch(p, daily ? { ...result, daily, dailyDay: today, botHero: dailyFor(today).botHero } : { ...result, map: level.map, botHero: rivalCreatures(level, p.equipped.hero)[0], level: { n, rank: levelRank(level) } }, today).state;
+        given = cameSince(before, p);
       }
     }
     return said;

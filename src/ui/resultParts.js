@@ -2,6 +2,7 @@
 // gift that opens, and the paint. A gift stands here as on the Star Road: a ball of glass over a pad of light. A new one
 // comes wrapped, lands on its pad, shakes and pops open. Nothing here reads the save or a clock: the scene hands both in.
 
+import { pictureOf } from "../config/gifts.js";
 import { nearestPrize } from "../config/nextThing.js";
 import { GOALS } from "../config/progress.js";
 import { EASE, COLORS, LOBBY, MOTION, ROAD_LOOK as L, TROPHY } from "../theme/tokens.js";
@@ -49,8 +50,9 @@ export function gotRows(s, { kept = true, ranked = false, max = ROWS_MAX } = {})
   return rows.slice(0, max);
 }
 
-// The gifts of a match, the one for the large place first. guest: the new hero that steps out of its card.
-const LARGE_FIRST = ["hero", "map", "thing", "design", "palette"];
+// The gifts of a match, the one for the large place first. guest: the new hero that steps out of its card. The night lights
+// come right after a hero: the large place counted down the wins to them.
+const LARGE_FIRST = ["hero", "night", "map", "thing", "design", "palette"];
 export function giftsOf(unlocked, guest = null) {
   return unlocked
     .filter((u) => !(u.kind === "hero" && u.id === guest))
@@ -68,12 +70,15 @@ export function slotsOf(gifts, cards) {
   return [...all.slice(0, SLOTS_MAX - 1), { more: rest.length, first: rest[0] }];
 }
 
-// Where a gift is used: a hero stands in the hall, a map on the page of the free duel, which has it chosen, the rest on its
-// tab of the hero page.
-export const wayTo = ({ kind, id }) =>
-  kind === "hero" ? { scene: "hall", payload: { hero: id } } : kind === "map" ? { scene: "duel", payload: { map: id } } : { scene: "workshop", payload: { tab: kind, item: id } };
+// Where a gift is used: a hero stands in the hall, a map on the page of the free duel, which has it chosen, the night lights
+// have their switch under COLOURS on the page of their hero, the rest is on its tab of the hero page.
+export function wayTo({ kind, id }) {
+  if (kind === "hero") return { scene: "hall", payload: { hero: id } };
+  if (kind === "map") return { scene: "duel", payload: { map: id } };
+  return { scene: "workshop", payload: kind === "night" ? { hero: id, tab: "palette" } : { tab: kind, item: id } };
+}
 // The key under the large gift: [word, line under it]. A new hero is there only when an old save has its card already.
-export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "FREE DUEL"] : [kind === "hero" ? `SEE ${itemName(kind, id)}` : "PUT IT ON"]);
+export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "FREE DUEL"] : [kind === "hero" ? `SEE ${itemName(kind, id)}` : kind === "night" ? "TURN ON" : "PUT IT ON"]);
 
 // ---------- what comes next ----------
 // What a match without a gift shows: the nearest prize, by the rule and in the words of the bubble of Home
@@ -268,7 +273,7 @@ export function giftBall(cache, px, item, r, { look = "", ringed = false, ...dra
     c.fillStyle = radial(c, r * 0.8, r * 0.5, r * 1.6, L.glassLit);
     c.fillRect(0, 0, r * 2, r * 2);
     if (!item) star(c, r, r, r * 0.34, L.rim);
-    else if (!drawPicture(c, item, r, { ...draw, px })) return false;
+    else if (!drawPicture(c, pictureOf(item), r, { ...draw, px })) return false;
     c.save();
     c.translate(r * 0.62, r * 0.34);
     c.rotate(-0.5);

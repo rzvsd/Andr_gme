@@ -1,4 +1,4 @@
-import { BOT_RANKS, dailyFor, dayKey, equip, itemKey, loadProgress, nextLevel, roadProgress, saveProgress, shareText } from "../config/progress.js";
+import { BOT_RANKS, dailyFor, dayKey, equip, itemKey, loadProgress, nextLevel, progressSaved, roadProgress, saveProgress, shareText } from "../config/progress.js";
 import { useGift } from "../config/gifts.js";
 import { cardDef } from "../hero/lantern/cards.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
@@ -11,7 +11,7 @@ import * as haptics from "../platform/haptics.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withDailyLink } from "../config/challenge.js";
-import { KINDS, levelFor, playPayload, playsLevel } from "../config/levels.js";
+import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { flames } from "../ui/levelGlyphs.js";
 import { VisitClock, railPicture } from "../ui/lobbyParts.js";
@@ -54,26 +54,29 @@ const LIGHTS = Object.freeze({ gap: 18, pitch: 24, r: 9, flame: 7 }); // the lig
 const GOT = Object.freeze({ y: 128, headY: 21, first: 34, bare: 10, tight: 24, foot: 42, pitch: 40, room: 186, ball: 15, key: 8, strip: 32, in: 8 }); // the panel; first: over the rows, with the head YOU GOT, bare: without it, tight: a row lower than this has no room for the head; foot: the stars and their bar; key: how much more a row takes that is a key; strip, in: its glass, and how far it stands in
 const PRIZE = Object.freeze({ x: 726, y: 131, r: 54, kindY: 41, nameY: 242, lineY: 270, key: rect(640, 266, 172, 48) }); // the ball of the gift, or of the next one
 const SLOT = Object.freeze({ y: 304, height: 80, wide: 108, small: 74, gap: 8, r: 21, ballY: 24, kindY: 56, nameY: 71 });
-const PICTURE_ALPHA = 0.92; // the picture of the big card stays under the light of the primary key (DDC 7.8); its text does not dim
+const RIGHT = rect(612, 322, 228, 62); // the small keys beside the main key
+const SENT = Object.freeze({ share: "NOT SENT", challenge: "NOT SENT" }); // the longest word that a key says after a tap (copiedLabel)
+// The picture of the big card stays under the light of the primary key (DDC 7.8); its text does not dim. A new hero comes
+// alive where its picture stood, so that one has the full light.
+const PICTURE_ALPHA = 0.92;
 
 const stageMiddle = (guest) => (guest ? (PAIR.x + PAIR.guestX) / 2 : ALONE.x);
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const clamp01 = (k) => Math.min(1, Math.max(0, k));
 
 // The rects of the page. card: the large place holds a card (a guest always comes out of one). side: there is a key
-// beside HOME; with a guest that place is for PLAY AS <HERO> and the other key goes to the free top left. slots: how
-// many places stand under the fighter.
+// beside HOME; with a guest that place is for PLAY AS <HERO> and the other key goes to the free top left. Two keys beside
+// each other share their room by their words when they are drawn (drawPair). slots: how many places stand under the fighter.
 export function buildResultLayout({ card = false, guest = false, side = false, slots = 0 } = {}) {
   const w = slots > 2 ? SLOT.small : SLOT.wide;
   const left = Math.max(48, stageMiddle(guest) - (slots * w + (slots - 1) * SLOT.gap) / 2);
-  const right = rect(612, 322, 228, 62);
-  const half = (right.width - SPACE.s2) / 2;
+  const half = (RIGHT.width - SPACE.s2) / 2;
   return {
     primary: rect(HEAD.x, 322, HEAD.width, 62),
-    home: guest || side ? rect(right.x + half + SPACE.s2, right.y, half, right.height) : right,
-    as: guest ? rect(right.x, right.y, half, right.height) : null,
-    side: !side ? null : guest ? rect(48, 20, 184, 56) : rect(right.x, right.y, half, right.height),
-    prize: card ? cardRect(615, 14, CARD_W) : rect(right.x, 28, right.width, 286),
+    home: guest || side ? rect(RIGHT.x + half + SPACE.s2, RIGHT.y, half, RIGHT.height) : RIGHT,
+    as: guest ? rect(RIGHT.x, RIGHT.y, half, RIGHT.height) : null,
+    side: !side ? null : guest ? rect(48, 20, 184, 56) : rect(RIGHT.x, RIGHT.y, half, RIGHT.height),
+    prize: card ? cardRect(615, 14, CARD_W) : rect(RIGHT.x, 28, RIGHT.width, 286),
     slots: Array.from({ length: slots }, (_, i) => rect(left + i * (w + SLOT.gap), SLOT.y, w, SLOT.height)),
   };
 }
@@ -344,9 +347,9 @@ export class GameOverScene extends ScreenBase {
     return this.kept ? Math.min(after, nextLevel(this.progress)) : after;
   }
 
-  // The next level, as PLAY on the road.
+  // The next level, as PLAY on every page.
   playLevel(game) {
-    this.go(game, "versus", playPayload(saveProgress({ ...loadProgress(), playMode: "levels" })));
+    this.go(game, "versus", nextMatch());
   }
 
   // The new hero is the one in use from now on, it is new no more, and the next match starts with it.
@@ -362,7 +365,7 @@ export class GameOverScene extends ScreenBase {
   }
 
   // The large place: the gift is put to use and its page opens there, or the match on the new map; the nearest prize leads
-  // to its place.
+  // to its place. When storage refuses the gift the first tap only says so, as in the hall; the next one opens the page.
   pressPrize(game) {
     const { gift } = this;
     if (!gift) {
@@ -371,8 +374,10 @@ export class GameOverScene extends ScreenBase {
       return;
     }
     const p = saveProgress(seeLeaves(useGift(loadProgress(), gift), [itemKey(gift.kind, gift.id)])); // not read again: the phone may refuse it
+    const told = this.notSaved;
+    this.notSaved = !progressSaved();
     if (gift.kind === "map") this.go(game, "versus", playPayload(p));
-    else this.openGift(game, gift);
+    else if (told || !this.notSaved) this.openGift(game, gift);
   }
 
   openGift(game, gift) {
@@ -715,10 +720,13 @@ export class GameOverScene extends ScreenBase {
         ctx.restore();
         ctx.globalAlpha *= clamp01(open);
         const kind = gift ? KIND_NAMES[gift.kind] : "";
-        const fresh = cards ? "NEW" : gift ? `NEW ${kind}` : "";
-        this.kitLabel(ctx, this.measureLabel(ctx, fresh) > width ? kind : fresh, x, top + SLOT.kindY, { color: COLORS.accent, align: "center" });
         const name = gift ? itemName(gift.kind, gift.id) : cards ? `${cards.length} ${cards.length === 1 ? "CARD" : "CARDS"}` : "MORE";
-        this.kitLabel(ctx, name, x, top + (more ? SLOT.kindY : SLOT.nameY), { align: "center", fit: width });
+        const fits = (text) => this.measureLabel(ctx, text) <= width;
+        const fresh = cards ? "NEW" : gift ? `NEW ${kind}` : "";
+        // Two words that are too long for a small place, NIGHT LIGHTS, have both lines for them.
+        const [over, under] = fits(name) || !name.includes(" ") ? [fits(fresh) ? fresh : kind, name] : name.split(" ");
+        this.kitLabel(ctx, over, x, top + SLOT.kindY, { color: COLORS.accent, align: "center" });
+        this.kitLabel(ctx, under, x, top + (more ? SLOT.kindY : SLOT.nameY), { align: "center", fit: width });
       });
       drawSparks(ctx, x, y, r, (this.at - this.slotsAtMs - slotStart(i)) / MOTION.slowMs);
     } else if (gift) {
@@ -818,17 +826,18 @@ export class GameOverScene extends ScreenBase {
   }
 
   drawKeys(ctx) {
-    const { box, byId, daily, won, ladder, guest, beaten, progress: p, summary: s } = this;
-    const draw = (id, text, sub = "") => {
+    const { box, byId, won, ladder, guest, beaten, progress: p, summary: s } = this;
+    const pair = []; // the keys beside each other
+    const draw = (id, text, sub = "", shown = 1) => {
       const c = byId.get(id);
       if (!c) return;
       if (c.kind === "primary") this.primary(ctx, c, text, { sub });
+      else if (c.touch.y === RIGHT.y) pair.push({ c, text, sub, shown });
       else this.secondary(ctx, c, text, { sub });
     };
     draw("share", "SHARE", won ? "SHOW A FRIEND" : "");
-    // After REPLAY TUTORIAL the next match is the tutorial, as in the hall. A small key has room for one word.
-    const next = playsLevel({ ...p, playMode: "levels" }) ? `LEVEL ${nextLevel(p)}` : byId.get("play")?.kind === "primary" ? "THE TUTORIAL AGAIN" : "TUTORIAL";
-    draw("play", "PLAY", next);
+    const { level, word } = playStarts(p);
+    draw("play", "PLAY", level || byId.get("play")?.kind === "primary" ? word : "TUTORIAL"); // a small key has room for one word
     if (this.result?.challenge) draw("rematch", "TRY AGAIN", beaten ? "" : "SAME CHALLENGE");
     else if (ladder) draw("rematch", won ? "NEXT LEVEL" : "TRY AGAIN", levelLine(this.levelAfter()));
     else {
@@ -841,14 +850,38 @@ export class GameOverScene extends ScreenBase {
       draw("rematch", "REMATCH", `${moved ? "NEXT: " : ""}${newMap ? `${itemName("map", nextMap)} · ` : ""}VS ${BOT_RANKS[rank]}`);
     }
     draw("challenge", "CHALLENGE", beaten ? "SEND IT BACK" : "A FRIEND");
+    if (box.as) draw("as", "PLAY", `AS ${itemName("hero", guest)}`, this.fade * this.part(this.slotsAtMs, MOTION.fadeMs)); // when the new hero stands on the stage
     draw("menu", ladder ? "MAP" : "HOME");
-    if (!box.as) return;
-    const shown = this.fade * this.part(this.slotsAtMs, MOTION.fadeMs); // when the new hero stands on the stage
-    if (shown <= 0) return;
-    ctx.save();
-    ctx.globalAlpha *= shown;
-    draw("as", "PLAY", `AS ${itemName("hero", guest)}`);
-    ctx.restore();
+    this.drawPair(ctx, pair);
+  }
+
+  // The keys beside the main key, [{ c, text, sub, shown }]: each is as wide as its words need, and their words have one
+  // size, TYPE.t1 or the largest under it that fits. They are laid out when they are drawn, as the bubble of Home: a word
+  // keeps its real size on every screen, the box does not. A key looks as secondary() paints it.
+  drawPair(ctx, keys) {
+    const wide = (text, size) => this.measureLabel(ctx, text, { size });
+    const needs = (size) => keys.map(({ c, text, sub }) => 2 * SPACE.s3 + Math.max(wide(text, size), wide(SENT[c.id], size), wide(sub, TYPE.t2)));
+    const spare = (size) => needs(size).reduce((left, w) => left - w, RIGHT.width - SPACE.s2 * (keys.length - 1));
+    let size = TYPE.t1;
+    while (size > TYPE.t2 && spare(size) < 0) size -= 0.5;
+    const more = spare(size) / keys.length;
+    let { x } = RIGHT;
+    needs(size).forEach((need, i) => {
+      const { c, text, sub, shown } = keys[i];
+      c.touch = rect(x, RIGHT.y, need + more, RIGHT.height);
+      x += need + more + SPACE.s2;
+      if (shown <= 0) return;
+      ctx.save();
+      ctx.globalAlpha *= shown;
+      this.tile(ctx, c, (r) => {
+        const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
+        const o = { size, color: c.disabled ? COLORS.dim : COLORS.text, kind: "secondary" };
+        if (this.copiedLabel(ctx, c, cx, cy, o)) return;
+        this.kitLabel(ctx, text, cx, sub ? cy - 8 : cy, { ...o, align: "center", owner: r });
+        if (sub) this.kitLabel(ctx, sub, cx, cy + 12, { color: COLORS.muted, align: "center", kind: "sub", owner: r });
+      });
+      ctx.restore();
+    });
   }
 
   // The fighter and the guest, on the canvas of the rigs over this one. Without WebGL a disc in the colour of the
