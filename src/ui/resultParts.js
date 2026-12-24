@@ -70,13 +70,6 @@ export function slotsOf(gifts, cards) {
   return [...all.slice(0, SLOTS_MAX - 1), { more: rest.length, first: rest[0] }];
 }
 
-// Where a gift is used: a hero stands in the hall, a map on the page of the free duel, which has it chosen, the night lights
-// have their switch under COLOURS on the page of their hero, the rest is on its tab of the hero page.
-export function wayTo({ kind, id }) {
-  if (kind === "hero") return { scene: "hall", payload: { hero: id } };
-  if (kind === "map") return { scene: "duel", payload: { map: id } };
-  return { scene: "workshop", payload: kind === "night" ? { hero: id, tab: "palette" } : { tab: kind, item: id } };
-}
 // The key under the large gift: [word, line under it]. A new hero is there only when an old save has its card already.
 export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "FREE DUEL"] : [kind === "hero" ? `SEE ${itemName(kind, id)}` : kind === "night" ? "TURN ON" : "PUT IT ON"]);
 
@@ -248,9 +241,13 @@ export function wrappedBall(cache, px, r) {
 }
 
 // The picture of a gift or of the next one, round r, r and as large as its ball. False when it is not made yet.
-// draw: { stills, progress, px, ready }. glowUp: a hero with its night lights. "more": a clear ball, the scene writes on it.
+// draw: { stills, progress, px, ready }. glowUp: a hero with its night lights. "more": a dark ball, the scene writes on it.
 function drawPicture(c, { kind, id, glowUp = false }, r, { stills, progress, px, ready }) {
-  if (kind === "more") return true;
+  if (kind === "more") {
+    c.fillStyle = L.moreShade;
+    c.fillRect(0, 0, r * 2, r * 2);
+    return true;
+  }
   if (kind === "map") {
     const image = mapPicture(id, r * 2, r * 2, px);
     if (image) c.drawImage(image, 0, 0, r * 2, r * 2);

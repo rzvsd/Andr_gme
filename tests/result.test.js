@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useGift } from "../src/config/gifts.js";
+import { useGift, wayTo } from "../src/config/gifts.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { GameOverScene, POWER, SHOW_START_MS, SKIP_GUARD_SECONDS, STEP_MS, buildResultLayout, cardMoment, cardTimes, gotPanel } from "../src/scenes/GameOverScene.js";
 import {
-  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wayTo, wrapMoment,
+  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wrapMoment,
 } from "../src/ui/resultParts.js";
 import { BOT_RANKS, GOALS, ROAD, createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress, worldOf } from "../src/config/progress.js";
 import { KINDS, levelFor, playPayload } from "../src/config/levels.js";
@@ -867,6 +867,26 @@ describe("the keys and the words", () => {
     });
     expect(pair[0].touch.x).toBe(612); // under the large place, from edge to edge
     expect(pair[1].touch.x + pair[1].touch.width).toBeCloseTo(840);
+  });
+
+  // With the widths of the font itself: words that are too wide together get smaller, both to the same size.
+  it("the words of the two small keys get smaller together until both fit", () => {
+    const { s, run, words } = openResult({ payload: DUEL, summary: { cards: [] } });
+    run(TO_END);
+    words();
+    const wide = (em) => ({ font: "", letterSpacing: "0px", measureText(text) { return { width: String(text).length * em * parseFloat(this.font.match(/([\d.]+)px/)[1]) }; } });
+    const pair = ["menu", "challenge"].map((id) => ({ c: s.byId.get(id) ?? { id, touch: s.box.primary }, text: "TWELVE CHARS", shown: 1 }));
+    const drawn = (em) => {
+      const own = withMatrix(wide(em));
+      s.kitLog.length = 0;
+      s.drawPair(new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) }), pair);
+      return s.kitLog.filter((w) => w.text === "TWELVE CHARS").map((w) => w.realPx);
+    };
+    const [large, small] = [drawn(0.3), drawn(0.68)];
+    expect(large[0]).toBe(large[1]);
+    expect(small[0]).toBe(small[1]);
+    expect(small[0]).toBeLessThan(large[0]);
+    expect(pair.reduce((sum, { c }) => sum + c.touch.width, SPACE.s2)).toBeCloseTo(840 - 612); // still from edge to edge
   });
 
   it("the small keys stand still while one of them says how a share went", () => {

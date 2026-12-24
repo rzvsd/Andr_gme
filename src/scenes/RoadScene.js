@@ -1,5 +1,5 @@
 import {
-  BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, isUnlocked, itemKey, loadProgress, nextLevel, openDay, roadProgress, saveProgress, shareText, worldOf,
+  BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, isUnlocked, itemKey, loadProgress, nextLevel, openDay, progressSaved, roadProgress, saveProgress, shareText, worldOf,
 } from "../config/progress.js";
 import { challengePage, withDailyLink } from "../config/challenge.js";
 import { nextLevelGift, useGift } from "../config/gifts.js";
@@ -391,8 +391,9 @@ export class RoadScene extends ScreenBase {
       const p = saveProgress(useGift(loadProgress(), { kind: "map", id: way.id })); // not read again: the device may refuse it
       return this.go(game, "versus", playPayload(p), { lit: false });
     }
-    if (way.wear) saveProgress(useGift(loadProgress(), way.wear)); // PUT IT ON: the hero page opens with it on the hero
-    return this.leadTo(game, way.scene, way.payload);
+    if (!way.wear) return this.leadTo(game, way.scene, way.payload);
+    saveProgress(useGift(loadProgress(), way.wear)); // PUT IT ON: the hero page opens with it on the hero, or says why not
+    return this.leadTo(game, way.scene, { ...way.payload, notSaved: !progressSaved() });
   }
 
   // ---------- walking the road ----------

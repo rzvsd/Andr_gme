@@ -11,6 +11,7 @@ import * as menus from "../src/ui/menuWorld.js";
 import * as pictures from "../src/ui/itemPicture.js";
 import { KIND_NAMES, itemName } from "../src/ui/itemNames.js";
 import { STILL_BOX, getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
+import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, TYPE, designBoxTransform } from "../src/theme/tokens.js";
 import { FRAME } from "../src/ui/frame.js";
 import { checkTargets, gap, later, menuPoints, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
@@ -148,9 +149,9 @@ describe("the ticket of a gift", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    ["thing:moon", "YOURS", "PUT IT ON", ["workshop", { tab: "thing", item: "moon" }]],
+    ["thing:moon", "YOURS", "PUT IT ON", ["workshop", { tab: "thing", item: "moon", notSaved: false }]],
     ["thing:mill", "AT 30", "TRY IT ON", ["workshop", { tab: "thing", item: "mill" }]],
-    ["palette:mint", "YOURS", "PUT IT ON", ["workshop", { tab: "palette", item: "mint" }]],
+    ["palette:mint", "YOURS", "PUT IT ON", ["workshop", { tab: "palette", item: "mint", notSaved: false }]],
     ["palette:bone", "AT 210", "TRY IT ON", ["workshop", { tab: "palette", item: "bone" }]],
     ["map:spire", "AT 52", "SEE THE MAPS", ["duel", undefined]],
   ])("%s: %s, %s", (key, state, text, went) => {
@@ -180,6 +181,24 @@ describe("the ticket of a gift", () => {
       tapTicket(o, "ticket:go");
     }
     expect([world(), o.went.at(-1)]).toEqual([before, ["workshop", { tab: "palette", item: "mint" }]]);
+  });
+
+  it("PUT IT ON on a phone that refuses the save: the hero page opens and says NOT SAVED", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const o = open(SAVES.mid);
+    ticketOf(o, "thing:moon");
+    o.full.on = true;
+    tapTicket(o, "ticket:go");
+    const [scene, payload] = o.went.at(-1);
+    expect([scene, payload]).toEqual(["workshop", { tab: "thing", item: "moon", notSaved: true }]);
+    expect(worldOf(loadProgress(), "dot").things.map((t) => t.id)).not.toContain("moon");
+    vi.unstubAllGlobals();
+    for (const refused of [true, false]) {
+      const page = openScreen(new WorkshopScene(), { state: SAVES.mid, payload: { ...payload, notSaved: refused } });
+      expect(page.texts().filter((t) => ["NOT SAVED", "ON THIS PHONE"].includes(t))).toEqual(refused ? ["NOT SAVED", "ON THIS PHONE"] : []);
+      vi.unstubAllGlobals();
+    }
+    vi.restoreAllMocks();
   });
 
   it("every name stays on its ticket", () => {

@@ -8,7 +8,7 @@ import { PERCHES, ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
 import { leaves, marks, seeLeaves } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
-import { ROAD, createProgress, dayKey, loadProgress, mostCoins, recordMatch, saveProgress } from "../src/config/progress.js";
+import { ROAD, createProgress, dayKey, loadProgress, mostCoins, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { saveSettings } from "../src/config/settings.js";
 import { SECTIONS } from "../src/core/nav.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
@@ -609,6 +609,30 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
       s.onExit();
       vi.unstubAllGlobals();
     }
+  });
+
+  it("says until it turns what it said before the match, also when that was a gift of the match before", () => {
+    const today = dayKey();
+    const quiet = { stars: 31, levels: "222", matches: 8, seen: [], daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
+    const open = after({ ...quiet, matches: 7, stars: 28 }, (p) => ({ ...p, stars: 31, matches: 8 }));
+    const given = open.s.given;
+    expect(given).toContain("thing:mill");
+    open.s.onExit();
+    saveProgress({ ...loadProgress(), stars: 32, matches: 9 }); // the ninth match: the bubble rests, but not from what the eighth gave
+    t += 5000;
+    open.s.onEnter(open.game, { from: "game_over" });
+    expect(open.s.step.thing.id).toBe("thing:mill");
+    expect(open.s.thing.id).not.toBe("thing:mill");
+  });
+
+  it("a gift that was put on at the Result is not a line of the bubble any more, not even while the stars still come in", () => {
+    const today = dayKey();
+    const quiet = { stars: 27, coins: 25, matches: 10, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [true, false, true, true] } };
+    const open = after(quiet, (p) => { const won = { ...p, stars: 31, matches: 11 }; return { ...won, seen: leaves(normalizeProgress(won)) }; });
+    const now = open.s.thing.lines[0];
+    expect(now).not.toMatch(/^NEW/);
+    const said = new Set(show(open, MOTION.showMs).flatMap(([, texts]) => texts.filter((w) => /TO GO$|^NEW TOY$|WINDMILL/.test(w))));
+    expect([...said]).toEqual([now]);
   });
 
   it("ends on a tap at any moment of the show: all is at its end value, and no star flies on", () => {

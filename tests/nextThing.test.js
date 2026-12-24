@@ -56,14 +56,14 @@ describe("the one next thing", () => {
 
   it("a new gift of the road: the page where it is used", () => {
     const toy = nextThing(quiet({ unlocked: ["thing:moon"] }), DAY);
-    expect(check(toy)).toEqual({ id: "thing:moon", kind: "gift", lines: ["NEW TOY", "MOON"], picture: { kind: "thing", id: "moon" }, target: { scene: "workshop", payload: { tab: "thing" } } });
+    expect(check(toy)).toEqual({ id: "thing:moon", kind: "gift", lines: ["NEW TOY", "MOON"], picture: { kind: "thing", id: "moon" }, target: { scene: "workshop", payload: { tab: "thing", item: "moon" } } }); // the page points at it
     const colour = nextThing(quiet({ unlocked: ["palette:mint"] }), DAY);
-    expect(check(colour)).toMatchObject({ kind: "gift", lines: ["NEW COLOUR", "MINT"], target: { scene: "workshop", payload: { tab: "palette" } } });
+    expect(check(colour)).toMatchObject({ kind: "gift", lines: ["NEW COLOUR", "MINT"], target: { scene: "workshop", payload: { tab: "palette", item: "mint" } } });
     const map = nextThing(quiet({ unlocked: ["map:warehouse"] }), DAY);
     expect(check(map)).toMatchObject({ id: "map:warehouse", kind: "gift", lines: ["NEW DUEL MAP", "DEPOT"], picture: { kind: "map", id: "warehouse" }, target: { scene: "duel", payload: { map: "warehouse" } } }); // the page has it chosen
     // a design from a champion is a gift too, after the gifts of the road
     const design = nextThing(quiet({ unlocked: ["design:1"] }), DAY);
-    expect(check(design)).toMatchObject({ id: "design:1", kind: "gift", lines: ["NEW DESIGN", "STRIPES"], picture: { kind: "design", id: 1 }, target: { scene: "workshop", payload: { tab: "design" } } });
+    expect(check(design)).toMatchObject({ id: "design:1", kind: "gift", lines: ["NEW DESIGN", "STRIPES"], picture: { kind: "design", id: 1 }, target: { scene: "workshop", payload: { tab: "design", item: 1 } } });
     expect(nextThing(quiet({ unlocked: ["design:1", "palette:sky", "map:warehouse", "thing:light"] }), DAY).id).toBe("map:warehouse"); // in the order of the road
     expect(nextThing(quiet({ unlocked: ["thing:moon"], seen: ["thing:moon"] }), DAY).kind).not.toBe("gift");
   });
@@ -181,6 +181,14 @@ describe("the one next thing", () => {
     expect(nextThing(seen, DAY, given).kind).toBe("card");
     expect(nextThing(seeLeaves(seen, given), DAY, given).kind).toBe("road");
     expect(nextThing({ ...seen, matches: 10 }, DAY).id).toBe("thing:moon");
+  });
+
+  it("names what the last match gave before older things that are still new, also before an older hero", () => {
+    const p = quiet({ levels: "222", unlocked: ["thing:moon", "palette:mint"], matches: 10 }); // nobody looked at Zip and the moon
+    expect(nextThing(p, DAY).id).toBe("hero:zip");
+    expect(nextThing(p, DAY, ["palette:mint"])).toMatchObject({ id: "palette:mint", lines: ["NEW COLOUR", "MINT"] });
+    expect(nextThing(seeLeaves(p, ["palette:mint"]), DAY, ["palette:mint"]).id).toBe("hero:zip"); // looked at: then the older ones
+    expect(nextThing(p, DAY, ["card:road.depot"]).id).toBe("hero:zip"); // a card is less than a hero
   });
 
   it("else the road: the stars to go and what they bring", () => {

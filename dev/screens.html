@@ -284,7 +284,7 @@
         nova: { fixture: () => settled({ ...atRoad(130), levels: atLevel(15).levels }), scene: "game_over", match: { ...won(1), level: { n: 15, rank: 2 }, map: "spire" } }, // the brightest card
         gulp: { fixture: () => settled({ ...atRoad(185), levels: atLevel(30).levels }), scene: "game_over", match: { ...won(1), level: { n: 30, rank: 3 }, map: "ufo" } }, // and the darkest
         three: { fixture: () => settled({ ...atRoad(63), levels: atLevel(10).levels }), scene: "game_over", match: { ...won(0), level: { n: 10, rank: 2 }, map: "spire" } }, // a hero, a design and a colour
-        more: { fixture: () => settled({ ...atRoad(18), levels: "33", tutorialDone: true }), scene: "game_over", match: { ...won(0), level: { n: 3, rank: 1 } }, gifts: [{ kind: "map", id: "warehouse" }, { kind: "palette", id: "mint" }, { kind: "thing", id: "moon" }, { kind: "hero", id: "zip" }] }, // more gifts than places
+        more: { fixture: () => settled({ ...atLevel(10), stars: 29, unlocked: unlockedAt(29), wins: 9, heroWins: { dot: 9 } }), scene: "game_over", match: { ...won(1), level: { n: 10, rank: 2 }, map: "spire" } }, // more gifts than places
         level: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } },
         levelLost: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...lost(2), level: { n: 12, rank: 1 }, map: "spire" } },
         robots: { fixture: () => settled(atLevel(5)), scene: "game_over", match: { ...lost(1), botHeroes: ["clunk", "hoop"], level: { n: 5, rank: 1 } } }, // two robots
@@ -381,7 +381,7 @@
         const r = recordMatch(before, spec.match, today());
         if (!spec.full) saveProgress(r.state);
         payload = {
-          progress: spec.gifts ? { ...r.summary, unlocked: spec.gifts } : r.summary, map: spec.match.map ?? before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
+          progress: r.summary, map: spec.match.map ?? before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
           stats: { p1Kills: spec.match.playerScore, p2Kills: spec.match.botScore }, playerLook: before.equipped.hero,
           botKey: spec.match.botHero, botKeys: spec.match.botHeroes ?? [spec.match.botHero], rounds: spec.match.rounds, level: spec.match.level && { n: spec.match.level.n, ease: 0 },
           challenge: spec.match.challenge ?? null,

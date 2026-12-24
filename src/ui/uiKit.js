@@ -163,6 +163,9 @@ export function bar(ctx, r, fraction, color = COLORS.accent) {
   ctx.restore();
 }
 
+// What a control says when a share did not go out (markShared).
+export const NOT_SENT = "NOT SENT";
+
 export class ScreenBase {
   // False until the first visit is over: Game.travel holds the copy a little longer over a place that was never drawn.
   drawn = false;
@@ -1071,7 +1074,7 @@ export class ScreenBase {
       return false;
     }
     if (mark.result === "failed") {
-      this.kitLabel(ctx, "NOT SENT", cx, cy, { ...opts, align: "center", owner: c.visual ?? c.touch });
+      this.kitLabel(ctx, NOT_SENT, cx, cy, { ...opts, align: "center", owner: c.visual ?? c.touch });
       return true;
     }
     const w = this.measureLabel(ctx, "COPIED", opts) + 20;

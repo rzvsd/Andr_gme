@@ -1,6 +1,7 @@
 import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
+import { toGo } from "../config/nextThing.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
@@ -494,8 +495,7 @@ export class LevelsScene extends ScreenBase {
 
     const key = this.byId.get("play");
     if (this.open) return this.primary(ctx, key, "PLAY");
-    const before = level.n - this.next;
-    this.kitLine(ctx, [{ glyph: "lock" }, { text: `${before} ${before === 1 ? "LEVEL" : "LEVELS"} BEFORE IT` }], x + width / 2, box.play.y - LOCK.y, { ...o, align: "center" });
+    this.kitLine(ctx, [{ glyph: "lock" }, { text: toGo(level.n - this.next + 1, "LEVEL") }], x + width / 2, box.play.y - LOCK.y, { ...o, align: "center" });
     return this.primary(ctx, key, "PLAY", { sub: playStarts(this.progress).word });
   }
 

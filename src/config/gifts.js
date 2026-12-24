@@ -33,3 +33,11 @@ export function useGift(progress, { kind, id }) {
   const world = worldOf(progress, hero);
   return dressWorld(progress, hero, kind === "thing" ? addThing(world, id) : { ...world, [kind === "palette" ? "colour" : "design"]: id });
 }
+
+// Where a gift is used: a hero stands in the hall, a map on the page of the free duel, which has it chosen, the night lights
+// have their switch under COLOURS on the page of their hero, the rest is on its tab of the hero page.
+export function wayTo({ kind, id }) {
+  if (kind === "hero") return { scene: "hall", payload: { hero: id } };
+  if (kind === "map") return { scene: "duel", payload: { map: id } };
+  return { scene: "workshop", payload: kind === "night" ? { hero: id, tab: "palette" } : { tab: kind, item: id } };
+}

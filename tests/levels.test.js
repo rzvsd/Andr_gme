@@ -109,10 +109,10 @@ describe("level ladder screen", () => {
     expect(went.at(-1)).toEqual(["versus", { level: 12 }]);
   });
 
-  it("says on the ticket of a locked level how many levels come before it, and leads on: its PLAY starts the next one, as PLAY everywhere", () => {
+  it("says on the ticket of a locked level how many levels are still to go, the same number as the bubble of Home, and leads on: its PLAY starts the next one, as PLAY everywhere", () => {
     const { s, texts, tap, went, travels, clicks } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: true, playMode: "duel" } });
     const key = () => s.byId.get("play");
-    for (const [n, line] of [[6, "1 LEVEL BEFORE IT"], [7, "2 LEVELS BEFORE IT"], [30, "25 LEVELS BEFORE IT"]]) { // 5 comes next
+    for (const [n, line] of [[6, "2 LEVELS TO GO"], [7, "3 LEVELS TO GO"], [30, "26 LEVELS TO GO"]]) { // 4 are beaten
       s.pick(n);
       expect(texts()).toEqual(expect.arrayContaining([line, "PLAY", "LEVEL 5", `LEVEL ${n}`]));
       expect(texts().join()).not.toMatch(/LOCKED|FIRST/);
@@ -121,16 +121,27 @@ describe("level ladder screen", () => {
     tap("play");
     expect([went, travels[0].kind, clicks.at(-1), loadProgress().playMode]).toEqual([[["versus", { level: 5 }]], "iris", { source: "play" }, "levels"]);
     s.pick(5);
-    expect(texts().join()).not.toMatch(/BEFORE IT/);
+    expect(texts().join()).not.toMatch(/TO GO/);
     s.pick(7);
     s.focusId = null;
     s.onKeyDown({ code: "Enter" });
     expect(went.at(-1)).toEqual(["versus", { level: 5 }]);
   });
 
+  it("a level that the bubble of Home names says the same number on its ticket", () => {
+    for (const beaten of [12, 13, 28, 45]) {
+      const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(beaten), stars: 250, tutorialDone: true } });
+      const prize = nearestPrize({ ...loadProgress(), wins: 0 }).thing;
+      expect([beaten, prize.kind, prize.target.scene]).toEqual([beaten, "ahead", "levels"]);
+      s.pick(prize.target.payload.level);
+      if (!s.open) expect(texts()).toContain(prize.lines[0]);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("the ticket of a locked level starts the tutorial, and says so, when that is what PLAY starts", () => {
     const { s, texts, tap, went } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: false }, payload: { level: 7 } });
-    expect(texts()).toEqual(expect.arrayContaining(["2 LEVELS BEFORE IT", "PLAY", "THE TUTORIAL AGAIN"]));
+    expect(texts()).toEqual(expect.arrayContaining(["3 LEVELS TO GO", "PLAY", "THE TUTORIAL AGAIN"]));
     tap("play");
     expect(went).toEqual([["versus", playPayload({ ...loadProgress(), playMode: "levels" })]]);
     expect(went[0][1].level).toBeUndefined();

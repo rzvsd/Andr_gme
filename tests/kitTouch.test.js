@@ -291,6 +291,20 @@ describe("two fingers on one control", () => {
     expect(fired).toHaveLength(2);
   });
 
+  it("a touch that comes when the first finger is up but its action still waits presses nothing", () => {
+    const { s, fired, sent, down, up, at } = openKit();
+    down(TILE, 0, 1);
+    up(TILE, 20, 1);
+    expect([s.pending?.id, s.kitPressed.size, fired]).toEqual([TILE.id, 0, []]); // it waits for MOTION.pressMs
+    down(TILE, 40, 2);
+    expect(s.kitPressed.size).toBe(0);
+    up(TILE, 60, 2);
+    at(MOTION.pressMs + 10);
+    s.tickPress(1);
+    expect(fired).toEqual([TILE.id]);
+    expect(sent.map(([name]) => name)).toEqual(["ui_down", "ui_click"]);
+  });
+
   it("a key presses as before, and BACK takes every touch: a fast way home stays fast", () => {
     const back = { id: "back", touch: rect(48, 20, 112, 56) };
     const { s, fired, sent, down, up, at } = openKit({ controls: [TILE, back] });

@@ -144,13 +144,13 @@ export class WorkshopScene extends ScreenBase {
   }
 
   // payload: { hero, tab, item }: the page of that hero, when it is open, at that tab, pointing at that item (the ticket
-  // of a gift). Without a hero: the one in use.
+  // of a gift). Without a hero: the one in use. notSaved: the phone did not keep that item on the hero.
   onEnter(game, transition) {
-    const { hero, tab, item } = transition?.payload ?? {};
+    const { hero, tab, item, notSaved = false } = transition?.payload ?? {};
     this.enterBase(game, transition);
     // The page reads the save as if its hero was in use. Only store() writes that.
     this.progress = equip(loadProgress(), "hero", hero ?? loadProgress().equipped.hero);
-    this.notSaved = false;
+    this.notSaved = notSaved;
     this.turn = 0;
     this.drag = null;
     this.rig = null;
@@ -305,6 +305,7 @@ export class WorkshopScene extends ScreenBase {
   }
 
   changeTab(tab) {
+    this.dropDrag(); // the travel takes no input: the lift of a finger that rests on the hero could be lost
     // Without the travel of the game the page is a cut (goPage): nothing fades.
     this.left = typeof this.game?.travel === "function" ? { tab: this.tab, controls: this.byId, toy: this.shownToy, atMs: nowMs() } : null;
     this.setTab(tab);

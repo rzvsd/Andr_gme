@@ -412,6 +412,19 @@ describe("workshop", () => {
     expect(house()).not.toEqual(before);
     expect(loadProgress().worlds.dot).toBe(s.progress.worlds.dot);
   });
+
+  // The travel to another tab takes no input, so the lift of that finger never comes.
+  it("lets go of the hero when another finger opens a tab: its finger is not waited for", () => {
+    const { s, tap, point } = openWorkshop();
+    s.update(1 / 60);
+    s.handlePointerDown(point(90, 260, 7));
+    s.handlePointerMove(point(170, 260, 7));
+    expect(s.drag?.id).toBe(7);
+    tap("tab:palette");
+    expect([s.tab, s.drag]).toEqual(["palette", null]);
+    s.handlePointerDown(point(90, 260, 8)); // the next touch turns it again
+    expect(s.drag?.id).toBe(8);
+  });
 });
 
 // The bar of every page (harness/design/lobby.md 2): BACK HALL, the four tabs, the coins and HOME; no stars here.

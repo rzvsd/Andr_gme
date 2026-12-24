@@ -41,7 +41,8 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   match a scene change is a cut plus one 150 ms fade-in from black; the fighter canvas fades in with it.
   In the match, fighter reveals flicker 300 ms. Durations come from `MOTION`, curves from `EASE`. Match
   timers run from dt; menu animations (Home, Settings, Result) from `performance.now()` in `render`.
-  REDUCE FLASHING (Settings) turns the scene fade into a cut on every scene change, and turns off movement
+  REDUCE FLASHING (Settings) turns the fade from black into a cut around a match, and every travel between menu places, Result
+  included, into a 150 ms cross-fade (lobby.md 5). It turns off movement
   and scale on the menu screens. Fades of information stay on Home and in dialogs; after a match, the Home
   road and the Result rows, gift and card show the new value at once. The match reads it too (DDC 4.4).
 - Theme: the Dot family, eight things from the sky (owner pick 2026-12-22, in place of the Lantern Folk): Dot the

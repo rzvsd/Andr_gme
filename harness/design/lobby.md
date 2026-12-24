@@ -64,12 +64,14 @@ The primary key of a page ends at 840,384.
   at their switch; the tab COLOURS lights only for those of the hero on that page. A parent (tab, rail disc) shows one mint dot while a leaf below shows. A leaf is
   seen when its own tile was on screen for `MOTION.seenMs`; a dot never clears by leaving a page unseen.
 - Only new things you own make dots. Things to do never do: they go to the bubble and the TODAY card.
-- `src/config/nextThing.js`: `nextThing(progress, today, given)`, first hit: new hero · new gift · an upgrade the coins can
-  pay (after every second match; for the hero in use, or for another one when it is full) · a goal one step from done ·
+- `src/config/nextThing.js`: `nextThing(progress, today, given)`, first hit: the new hero, then the new gift, that the last
+  match gave (`given`) · an older new hero · an older new gift · an upgrade the coins can pay (after every second match; for the hero in use, or for another one when it is full) · a goal one step from done ·
   new card · else the nearest prize, counted in wins: a gift of the road, the next hero or design, the next champion, the
   night lights. There is always one. After every third match it leaves out all that is new, but never what the last match
-  gave (`given`), so no line stands for days when a child does not follow it; the dots stay. It never says what the TODAY card or PLAY says. It returns what to show and
-  where a tap leads: a map to its place on FREE DUEL, chosen. Result shows the same nearest prize (`nearestPrize`).
+  gave, so no line stands for days when a child does not follow it; the dots stay. It never says what the TODAY card or PLAY says. It returns what to show and
+  where a tap leads (`wayTo` in `gifts.js`, one rule with Result and ROAD): a map to its place on FREE DUEL, chosen; a toy to its
+  tile, lit. Result shows the same nearest prize (`nearestPrize`). A gift that was put on at the Result is no line on Home any
+  more, not even while its show counts up. What the last match gave is known until the app closes, and is not kept in the save.
 - By itself: at launch the brand moment, the arrival, then at most one sheet (a friend's challenge from a link).
   After a match: Result, then on the lobby the reward show, 1.6 s at most. The lobby pays whatever no page has paid yet,
   also after a detour over the book. No other popup.
@@ -108,7 +110,7 @@ it; after 60 s without a touch only breath, blink and the world go on. Never two
 **Touch.** Down: 70 ms ramp to height 0.95 and width 1.02, with the veil; the action still waits 90 ms. The main key of every page
 (`ui/mainKey.js`): its face sinks into its base instead, 4 px on PLAY and in proportion on a smaller key. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
 starts from the value shown. Locked: the shake, the lock sound, no action. The ticket of a locked level has no locked key: it
-says how many levels are before it, and its PLAY starts the next match.
+says how many levels are still to go to win it, the same number as the bubble and Result, and its PLAY starts the next match.
 A refused save is never shown as done: the page reads the save back, shows what the phone keeps, and says NOT SAVED. Hero poke: `poke()`, the hero's voice,
 its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
 
@@ -134,7 +136,8 @@ whose action still waits, presses nothing; BACK always answers. One share sheet 
 | carry | lobby or hall to the hero page and back | as open and close, and the hero keeps its rig (one shared slot, never destroyed): it never leaves the screen | 300, back 250 |
 | iris | PLAY into a match | the key sinks, a dark circle closes on the hero, which stays lit (on the map, where the hero is small, on the key); then the match's own fade | 240 |
 | fade | match, Result, anything else | today's 150 ms fade from black | 150 |
-REDUCE FLASHING: every kind becomes a 150 ms cross-fade from the copy; no circle, no hop. Another island on the map too.
+REDUCE FLASHING: every kind becomes a 150 ms cross-fade from the copy; no circle, no hop. Another island on the map too, and
+the way from Result to a menu page and back. Between a match and Result, and into a rematch, it is a cut.
 A hero's own cheer (the hop after an upgrade or a win) stays: it is no flash and no change of the page.
 
 **Scrolling** (STAR ROAD, the shelves of the book; `src/ui/softScroll.js`): the page follows the finger, gives way softly

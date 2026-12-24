@@ -173,8 +173,11 @@ export class Game {
   travel(name, payload = undefined, { kind, origin, region, spare, dir, change, lit } = {}) {
     if (!this.scenes.has(name)) return false;
     if (!this.currentScene) return this.switchScene(name, payload);
-    const asked = kind ?? travelKind(this.currentSceneName, name, payload, this.currentPayload);
     const calm = Boolean(getSettings().reduceFlashing);
+    // With REDUCE FLASHING the plain fade is a cut. Between Result and a menu page it is the calm cross-fade, as an open.
+    const ends = [this.currentSceneName, name];
+    const usual = kind ?? travelKind(this.currentSceneName, name, payload, this.currentPayload);
+    const asked = calm && usual === "fade" && ends.includes("game_over") && !ends.includes("versus") ? "open" : usual;
     // The curtain is made when first needed. An iris copies only as the calm cross-fade into the match.
     const copies = asked === "open" || asked === "close" || asked === "slide" || asked === "carry" || (asked === "iris" && calm);
     const resolved = this.travelMode === "off" ? "fade" : resolveKind(asked, { calm, curtain: !copies || this.hasCurtain(), to: name, origin });

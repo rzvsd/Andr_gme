@@ -411,6 +411,7 @@ export const ROAD_LOOK = Object.freeze({
   beam: "rgba(255, 226, 160, 0.38)", beamFar: "rgba(170, 165, 240, 0.20)", beamOff: "rgba(255, 226, 160, 0)", beamFarOff: "rgba(170, 165, 240, 0)",
   halo: "rgba(94, 240, 184, 0.42)", haloOff: "rgba(94, 240, 184, 0)",
   tag: "rgba(12, 11, 34, 0.82)",
+  moreShade: "rgba(9, 8, 28, 0.38)", // on the ball that says how many more gifts there are, behind its number
   shadow: "rgba(30, 20, 60, 0.45)", shadowOff: "rgba(30, 20, 60, 0)",
   bigStar: "#ffd766", bigStarDeep: "#c98a2a", bigStarOff: "#7d78bb", bigStarOffDeep: "#4b4688",
   cardShade: "rgba(9, 8, 28, 0.88)", cardShadeOff: "rgba(9, 8, 28, 0)",

@@ -164,13 +164,18 @@ export class MenuScene extends ScreenBase {
   }
 
   // What was won since `before`, as a show (ui/lobbyParts.js planReward). Null when nothing was. thing: what the bubble
-  // says until it turns, told: what it did not leave out then; marks: the dots of before.
+  // says until it turns, told: what it did not leave out then; marks: the dots of before. used: the gift of that line was
+  // already put to use on the way here (PUT IT ON on Result): then the bubble says from the start what it says now.
   planRewards(before, told) {
     const p = this.progress;
     const run = planReward(before, p, this.today);
     if (!run) return null;
     const old = { ...before, seen: p.seen, equipped: p.equipped, upgrades: p.upgrades };
-    return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing: nextThing(old, this.today, told), thingFor: before.stars, levels: nextLevel(old) - 1 };
+    const was = nextThing(old, this.today, told);
+    const id = was.id.slice(was.id.indexOf(":") + 1); // "road:thing:mill", "ahead:night:dot", "ahead:zip"
+    const used = ["road", "ahead"].includes(was.kind) && [id, `hero:${id}`].some((key) => p.seen.includes(key));
+    const thing = used ? nextThing(p, this.today, this.given) : was;
+    return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing, used, thingFor: before.stars, levels: nextLevel(old) - 1 };
   }
 
   // The next thing while the stars still come in: that of the save before. The stars to a gift of the road count down with
@@ -178,7 +183,7 @@ export class MenuScene extends ScreenBase {
   thingSoFar(stars) {
     const { step } = this;
     const n = step.plan.first ? Math.min(stars, step.plan.first.next.stars - 1) : stars;
-    if (step.thing.kind === "road" && step.thingFor !== n) {
+    if (!step.used && step.thing.kind === "road" && step.thingFor !== n) {
       step.thingFor = n;
       step.thing = nextThing({ ...step.old, stars: n }, this.today);
     }

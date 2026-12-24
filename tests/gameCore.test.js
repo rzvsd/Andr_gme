@@ -468,7 +468,7 @@ describe("travel", () => {
 
   function startGame(log = [], extra = {}) {
     const game = new Game(new mocks.FakeCanvas());
-    for (const name of ["menu", "hall", "workshop", "settings", "versus"]) {
+    for (const name of ["menu", "hall", "workshop", "settings", "versus", "game_over", "book"]) {
       // every test scene draws a hero, as a page of the kit does (ScreenBase.renderHeroes)
       game.registerScene(name, { ...makeScene(name, log), render: (ctx, alpha, g) => { log.push(`${name}:render`); g.heroDrawn = true; }, ...(extra[name] ?? {}) });
     }
@@ -647,6 +647,24 @@ describe("travel", () => {
     expect(asked.at(-1)[0]).toBe("settings");
     expect([game.travelStats.kind, radii()]).toEqual(["calm", []]);
     expect(Number(game.curtain.holder.style.opacity)).toBeLessThan(1);
+  });
+
+  it("with REDUCE FLASHING it goes from Result to a menu page and back with the cross-fade; a match stays a cut", () => {
+    const game = startGame();
+    game.switchScene("versus");
+    const go = (name, o) => {
+      const before = game.travelStats;
+      game.travel(name, undefined, o);
+      frame(game);
+      const kind = game.travelStats === before ? "cut" : game.travelStats.kind;
+      for (let i = 0; i < 14; i += 1) frame(game);
+      expect([game.currentSceneName, game.travelling]).toEqual([name, false]);
+      return kind;
+    };
+    const steps = [["game_over"], ["menu", { kind: "fade" }], ["game_over"], ["book", { kind: "fade" }], ["game_over", { kind: "fade" }], ["versus", { kind: "fade" }]];
+    expect(steps.map((step) => go(...step))).toEqual(["cut", "cut", "cut", "cut", "cut", "cut"]); // the fade from black
+    saveSettings({ reduceFlashing: true });
+    expect(steps.map((step) => go(...step))).toEqual(["cut", "calm", "calm", "calm", "calm", "cut"]);
   });
 
   it("is a cross-fade from the copy with REDUCE FLASHING, and ends at once when it is switched on on the way", () => {

@@ -1,9 +1,9 @@
 import { BOT_RANKS, dailyFor, dayKey, equip, itemKey, loadProgress, nextLevel, progressSaved, roadProgress, saveProgress, shareText } from "../config/progress.js";
-import { useGift } from "../config/gifts.js";
+import { useGift, wayTo } from "../config/gifts.js";
 import { cardDef } from "../hero/lantern/cards.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { cardPath, cardRect, cardRig, cardStills, drawCard, menuStills } from "../ui/lanternCard.js";
-import { ScreenBase, glass, panel, rect } from "../ui/uiKit.js";
+import { NOT_SENT, ScreenBase, glass, panel, rect } from "../ui/uiKit.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 import { chevron } from "./WorkshopScene.js";
 import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
@@ -23,7 +23,7 @@ import { POWERS } from "../config/powers.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import {
   FLOAT, PANEL_INSET, POP_MS, REST_MS, ROWS_MAX, WORDS_MS, drawSparks, giftBall, giftKey, giftRing, giftsOf, gotRows, nextPrize, panelGlass, raysOf, slotAt, slotStart, slotsMs, slotsOf,
-  softLight, standOf, wayTo, wrapMoment, wrappedBall,
+  softLight, standOf, wrapMoment, wrappedBall,
 } from "../ui/resultParts.js";
 import { Capacitor } from "@capacitor/core";
 import { CARD_COLORS, COLORS, EASE, HIT, LOBBY, MOTION, ROAD_LOOK, SPACE, STAR_R, TINTS, TYPE } from "../theme/tokens.js";
@@ -55,7 +55,7 @@ const GOT = Object.freeze({ y: 128, headY: 21, first: 34, bare: 10, tight: 24, f
 const PRIZE = Object.freeze({ x: 726, y: 131, r: 54, kindY: 41, nameY: 242, lineY: 270, key: rect(640, 266, 172, 48) }); // the ball of the gift, or of the next one
 const SLOT = Object.freeze({ y: 304, height: 80, wide: 108, small: 74, gap: 8, r: 21, ballY: 24, kindY: 56, nameY: 71 });
 const RIGHT = rect(612, 322, 228, 62); // the small keys beside the main key
-const SENT = Object.freeze({ share: "NOT SENT", challenge: "NOT SENT" }); // the longest word that a key says after a tap (copiedLabel)
+const SENT = Object.freeze({ share: NOT_SENT, challenge: NOT_SENT }); // the longest word that a key says after a tap (copiedLabel)
 // The picture of the big card stays under the light of the primary key (DDC 7.8); its text does not dim. A new hero comes
 // alive where its picture stood, so that one has the full light.
 const PICTURE_ALPHA = 0.92;
