@@ -6,10 +6,12 @@ import { POWERS, heroLevel, stepsOf } from "../config/powers.js";
 import { marks } from "../config/marks.js";
 import { nextThing } from "../config/nextThing.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
-import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLayer, lookOf } from "./versus/versusHeroLayer.js";
+import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
 import { ROSTER } from "../hero/roster.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
-import { StillCache } from "../ui/lanternCard.js";
+import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
+import { Flights } from "../ui/motion.js";
+import * as haptics from "../platform/haptics.js";
 import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/menuWorld.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph } from "../ui/powerGlyphs.js";
@@ -22,10 +24,11 @@ import { CHAPTER, levelFor, playPayload, playsLevel } from "../config/levels.js"
 import { Capacitor } from "@capacitor/core";
 import { COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
-  BAR, BUBBLE, KEY, NAME, TODAY, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, eyeSpots, gear, giftRing,
-  goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, railGlass, railPicture, rewardShow, roadBar, shineBand, sprite,
-  starGlyph, todayCard,
+  BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, drawFlyer, emptyRing, eyeSpots,
+  flyPicture, gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, RAIL, railGlass, railPicture, rewardPlan,
+  rewardShow, ringBurst, roadBar, shineBand, sprite, stillOfLook, todayCard, winInTime,
 } from "../ui/lobbyParts.js";
+import { bumped, paintCoins, paintStars, starsPlace } from "../ui/topBar.js";
 
 // Home is a lobby (harness/design/lobby.md 3 and 4): the hero in use stands big on its roof at night, PLAY is the one
 // key, and round it stand a card for today, one bubble with the next thing, a rail of four places and a quiet top bar.
@@ -41,6 +44,7 @@ const AURA_R = 180;
 const FRIEND = Object.freeze({ w: 38, h: 46, foot: 1.6 }); // the still of a hero on a far roof: the body is about 28 high
 const BIG_LINE = Object.freeze({ size: TYPE.t1, role: "display" }); // the second line of the bubble: the thing itself
 const BRAND_WORD_Y = ROOF.y + 34; // the large wordmark stands on the dark front of the roof: the hero lands on it
+const TRAIL = Object.freeze([[2, 56], [1, 28], [0, 0]]); // a flying star and what follows it: how pale, and ms behind it
 const STIFF = 230; // the spring of a body (the usual k of hero/dots/motion.js)
 const LIMIT = 20; // per second: how fast a stretch may still grow close to the top of the screen
 
@@ -58,14 +62,18 @@ export class MenuScene extends ScreenBase {
     super();
     this.layoutBox = buildLobbyLayout();
     this.progress = loadProgress();
-    this.stills = new StillCache(); // the pictures in the bubble and in the ring of the next gift
+    this.stills = menuStills; // the pictures in the bubble and in the ring of the next gift, kept across visits
+    this.fades = new Map(); // the pictures that are missing or coming up (fadeInStill)
     this.parts = new Map(); // the painted parts of this screen size
     this.waits = new Map(); // a picture that waits for its still: key -> when to ask again
     this.brand = null; // the clock of the cold start, else null
     this.fresh = false; // no frame was drawn since onEnter: the clocks of an arrival start with the first one
     this.enterAtMs = null; // the scene fade of an arrival from a match, else null
-    this.step = null; // after a match: { fromStars, fromCoins, fromDone, atMs }
+    this.before = null; // the save as it was when the first match since the last lobby began
+    this.heard = null; // the event bus it listens to for that
+    this.step = null; // after a match with something won: the reward show (planRewards)
     this.lastMs = 0; // the time of the last frame
+    this.firstMs = 0; // the time of the first frame of this visit
     this.glance = 0; // 0..1: how far the body has turned with its eyes
     this.won = false; // the hero hops once after a won match
     this.landAtMs = null; // cold start: when the hero began to drop on its roof
@@ -107,7 +115,9 @@ export class MenuScene extends ScreenBase {
 
   onEnter(game, transition) {
     this.enterBase(game, transition);
-    const before = this.progress;
+    this.watchMatches(game);
+    const before = this.before ?? this.progress;
+    this.before = null;
     const now = nowMs();
     this.today = dayKey();
     this.progress = saveProgress(openDay(loadProgress(), this.today));
@@ -120,9 +130,7 @@ export class MenuScene extends ScreenBase {
     MenuScene.brandShown = true;
     this.brand = cold && !calm() ? brandTimeline(this.layoutBox.rail.length) : null;
     this.enterAtMs = afterMatch || (cold && !this.brand) ? now : null;
-    this.step = afterMatch && before
-      ? { fromStars: before.stars, fromCoins: before.coins, fromDone: before.goals.day === this.today ? [...before.goals.done] : [], atMs: now }
-      : null;
+    this.step = null;
     this.fresh = true;
     this.glance = 0;
     // The last match was won: a loss sets the streak to 0, and a rematch does not pass through the lobby.
@@ -138,10 +146,80 @@ export class MenuScene extends ScreenBase {
     this.heroGone = false;
     this.heroBackAtMs = null;
     this.buildControls();
+    if (afterMatch && !calm()) this.step = this.planRewards(before, now);
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
     if (game?.challenge) this.offerChallenge(game);
     heroLayer.prepare(ROSTER.map((c) => c.id)); // any of them can be the next rival
+  }
+
+  // The old numbers of a reward show are those of the moment the match began: coins spent in a place before it, and stars
+  // the level map has shown, are not counted twice. A rematch goes on from the first match.
+  watchMatches(game) {
+    const bus = game?.eventBus;
+    if (typeof bus?.on !== "function" || this.heard === bus) return;
+    this.heard = bus;
+    bus.on("scene:switch", (e) => {
+      if (e?.to === "versus" && e.from !== "game_over" && e.from !== "versus") this.before = loadProgress();
+    });
+  }
+
+  // What was won since `before`, as a show (ui/lobbyParts.js rewardPlan). Null when nothing was. thing: what the bubble
+  // says until it turns; marks: the dots of before.
+  planRewards(before, now) {
+    const p = this.progress;
+    const was = before.goals.day === this.today ? before.goals.done : [];
+    const goals = p.goals.ids.filter((id) => p.goals.done.includes(id) && !was.includes(id));
+    if (!goals.length && p.stars <= before.stars && p.coins <= before.coins) return null;
+    const old = { ...before, seen: p.seen, equipped: p.equipped, upgrades: p.upgrades };
+    return { plan: rewardPlan(before, p, goals.length), goals, atMs: now, old, marks: marks(old).sections, thing: null, thingFor: null, flights: null, tickMs: 0, rang: false, levels: nextLevel(old) - 1 };
+  }
+
+  // The next thing while the stars still come in: that of the save before, with the stars counted so far. The gift they
+  // reach stays the next one until the bubble turns.
+  thingSoFar(stars) {
+    const { step } = this;
+    const n = step.plan.first ? Math.min(stars, step.plan.first.next.stars - 1) : stars;
+    if (step.thingFor !== n) {
+      step.thingFor = n;
+      step.thing = nextThing({ ...step.old, stars: n }, this.today);
+    }
+    return step.thing;
+  }
+
+  // The stars and the coins on their way, from the chest of the hero to the glyph of their count.
+  drawFlights(ctx, now) {
+    const { step } = this;
+    if (!step?.plan || !this.starAt) return;
+    const { plan, atMs } = step;
+    if (!step.flights) {
+      const { fly } = LOBBY;
+      step.flights = new Flights();
+      const add = (kind, to) => (f, i) => {
+        const side = i % 2 ? 1 : -1;
+        step.flights.add({ from: this.look.chest, to, atMs: atMs + f.atMs, lift: kind === "star" ? fly.lift + (side * fly.fan * (1 + (i % 3))) / 2 : fly.coinLift, ease: EASE.toss, data: { kind, side } });
+      };
+      plan.stars.forEach(add("star", this.starAt));
+      plan.coins.forEach(add("coin", this.coinAt));
+    }
+    for (const [back, ms] of TRAIL) {
+      for (const f of step.flights.read(now - ms)) drawFlyer(ctx, flyPicture(this.parts, this.px, f.data.kind), f, back);
+    }
+    // A soft tick for each star that is down, two notes for the coins; a gift rings.
+    for (const { data } of step.flights.landed(now)) {
+      if (data.kind === "coin") {
+        if (!step.paid) this.sound("coin");
+        step.paid = true;
+      } else if (now - step.tickMs >= MOTION.tickGapMs) {
+        step.tickMs = now;
+        this.sound("click");
+      }
+    }
+    if (plan.giftMs != null && !step.rang && now - atMs >= plan.giftMs) {
+      step.rang = true;
+      this.sound("power_ready");
+      haptics.win();
+    }
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
@@ -171,11 +249,17 @@ export class MenuScene extends ScreenBase {
   onExit() {
     window.removeEventListener("keydown", this.onKeyDown);
     document.removeEventListener("visibilitychange", this.onVisible);
-    this.stills.clear(); // a painted picture keeps its own copy
+    this.stills.again();
     this.waits.clear();
+    this.fades.clear();
+    this.step = null;
     // The painted parts stay for the next visit, so a way back from a place shows the lobby whole in its first
-    // frame. The pictures of things go when a match starts: after it the bubble has something else to say.
-    if (this.toMatch) for (const key of [...this.parts.keys()]) if (/^(thing|gift):/.test(key)) this.parts.delete(key);
+    // frame. When a match starts, only the pictures on screen now stay: after it the show begins with them.
+    if (this.toMatch) {
+      const { next } = roadProgress(this.progress.stars);
+      const keep = [this.thing && `thing:${this.thing.picture.kind}:${this.thing.picture.id}:`, next && `gift:${next.kind}:${next.id}:`];
+      for (const key of [...this.parts.keys()]) if (/^(thing|gift):/.test(key) && !keep.some((k) => k && key.startsWith(k))) this.parts.delete(key);
+    }
     this.toMatch = false;
     this.exitBase();
   }
@@ -200,7 +284,7 @@ export class MenuScene extends ScreenBase {
     const p = this.progress;
     const to = (scene, payload) => (g) => this.open(g, scene, payload);
     this.thing = nextThing(p, this.today); // what the bubble says
-    this.bubbleFor = null; // the thing and the screen size its glass was fitted to
+    this.bubbleRects = new Map(); // the glass of the bubble, fitted to its words
     this.marks = marks(p);
     this.controls = [
       { id: "play", kind: "primary", touch: box.play, radius: LOBBY.radius.key, onPress: (g) => this.startMatch(g, false) },
@@ -242,7 +326,6 @@ export class MenuScene extends ScreenBase {
         return drawItem(k, { stills: this.stills, progress: this.progress, kind, id, x, bottom: y + r * (toy ? 0.78 : 1.02), height: r * (toy ? 1.7 : 3), px: this.px, unlit });
       },
     };
-    this.thingPicture = this.thing ? { ...this.thing.picture, unlit: this.thing.kind === "ahead" } : null;
     // The rest of the family is out there on the roofs: a pair of eyes in the dark until a hero is opened.
     this.friends = hallHeroes().filter((id) => id !== hero).map((id) => ({ hero: id, open: isUnlocked(p, "hero", id), look: lookOf(p, id), picture: null, atMs: 0, alpha: 0 }));
     this.beaten = nextLevel(p) - 1; // one window of the town each
@@ -414,14 +497,17 @@ export class MenuScene extends ScreenBase {
     if (this.fresh) { // an arrival begins with its first drawn frame
       this.fresh = false;
       if (this.enterAtMs != null) this.enterAtMs = now;
-      if (this.step) this.step.atMs = now + MOTION.revealMs;
-      this.lastMs = now;
+      if (this.step) this.step.atMs = now;
+      this.firstMs = this.lastMs = now;
       this.restAtMs = now;
     }
     if (quiet) this.brand = null;
     const brand = this.brand;
     const at = (cue) => (brand ? brand.at(cue, now) : 1);
     const c = (id) => this.byId.get(id);
+    if (quiet) this.step = null;
+    const show = this.step ? rewardShow(this.step.plan, now - this.step.atMs) : null;
+    const levels = show && now - this.step.atMs < this.step.plan.starEnd ? Math.min(this.beaten, this.step.levels) : this.beaten; // the window of the level just beaten
 
     this.startFrame(ctx);
     this.px = this.transform.scale * this.dpr;
@@ -431,7 +517,7 @@ export class MenuScene extends ScreenBase {
     ctx.fillRect(0, 0, this.width, this.height);
     menuWorld.draw(ctx, {
       width: this.width, height: this.height, transform: this.transform, dpr: this.dpr, map: p.equipped.map, now, quiet,
-      stage: ROOF, light: ROOF_LIGHT, open: true, eyes: [], friends: this.friends, levels: this.beaten, bright: at("lights"),
+      stage: ROOF, light: ROOF_LIGHT, open: true, eyes: [], friends: this.friends, levels, bright: at("lights"),
     });
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
@@ -450,12 +536,12 @@ export class MenuScene extends ScreenBase {
       });
       put(ctx, aura, look.chest.x - AURA_R, look.chest.y - AURA_R);
       if (!live) put(ctx, this.standIn(), ROOF.x - look.rig / 2, ROOF.y - look.rig);
+      else if (!dialog) this.drawWaiting(ctx, now, brand);
       ctx.restore();
     }
     this.kitPress(ctx, c("hero"), () => {}); // nothing of its own to draw: the ring of the keyboard focus only
 
     // The idle director: one actor at a time, and none while an arrival runs, a finger is down or a sheet is up.
-    const show = this.step && !quiet ? rewardShow({ stars: this.step.fromStars, coins: this.step.fromCoins }, p, now - this.step.atMs) : null;
     const arriving = Boolean(brand && !(brand.done(now) && this.landed)) || Boolean(show && !show.over);
     const busy = arriving || dialog || this.kitPressed.size > 0 || Boolean(this.pending);
     if (busy) this.restAtMs = now; // the rest counts from the release, not from the touch
@@ -463,12 +549,14 @@ export class MenuScene extends ScreenBase {
     const shineT = turn?.actor === "shine" ? turn.ms / MOTION.shineMs : brand && brand.began("shine", now) && !brand.snapped ? brand.at("shine", now) : 0;
 
     this.drawBar(ctx, p, show, at);
-    this.drawRail(ctx, at);
+    this.drawRail(ctx, at, show);
     this.drawName(ctx, at("name"));
-    this.drawToday(ctx, p, now, quiet, at("card"));
-    if (this.thing) this.drawBubble(ctx, now, at("bubble"), turn?.actor === "breath" ? turn.ms / MOTION.breathMs : 0);
+    this.drawToday(ctx, p, now, at("card"));
+    if (show) this.drawFlights(ctx, now); // behind the bubble: no word is crossed
+    if (this.thing) this.drawNext(ctx, now, at("bubble"), turn?.actor === "breath" ? turn.ms / MOTION.breathMs : 0, show);
     this.drawPlay(ctx, at("play"), shineT);
     if (brand) this.drawBrand(ctx, now, brand);
+    if (show?.over) this.step = null;
 
     this.dialog(ctx);
     this.endBox(ctx);
@@ -514,6 +602,7 @@ export class MenuScene extends ScreenBase {
     const motion = heroLayer.actors?.get(SLOT)?.motion;
     const s = motion?.state;
     if (!s) return 0; // the poke waits for the rig
+    if (this.won) winInTime(s, (this.lastMs - this.firstMs) / 1000);
     if (this.pokeNow) {
       this.pokeNow = false;
       motion.poke();
@@ -619,6 +708,36 @@ export class MenuScene extends ScreenBase {
     });
   }
 
+  // While the rig is not built (a slow start): the best picture of the hero there is, a still another place has made or
+  // its dark shape. It comes up when the hero should have landed and leaves when it drops in.
+  drawWaiting(ctx, now, brand) {
+    if (heroLayer.actors?.get(SLOT)?.place?.visible === true && this.landAtMs === null && !brand) return;
+    const late = brand ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - this.firstMs - MOTION.pressMs) / MOTION.dropMs);
+    const gone = this.landAtMs === null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
+    if (!(late > gone)) return;
+    const { lookId, def, rig } = this.look;
+    const height = (STILL_BOX.h * rig) / HERO_RIG_HEIGHT_UNITS;
+    ctx.save();
+    ctx.globalAlpha *= late * (1 - gone);
+    const still = stillOfLook(this.stills, lookId);
+    if (still) ctx.drawImage(still, ROOF.x - (height * STILL_BOX.w) / STILL_BOX.h / 2, ROOF.y - height + (STILL_BOX.floor * height) / STILL_BOX.h, (height * STILL_BOX.w) / STILL_BOX.h, height);
+    else drawShade(ctx, def, ROOF.x, ROOF.y, height);
+    ctx.restore();
+  }
+
+  // The dark shape of the hero in a round window, until its picture is made. kind and id as in bubblePicture().
+  shadeIn(ctx, { kind, id }, x, y, r) {
+    if (!OF_LOOK.has(kind) || kind === "upgrade") return;
+    const look = lookWith(this.progress, kind, id);
+    const key = `shade:${look.split("~")[0]}:${r}`; // a shape is of the hero alone
+    put(ctx, this.waiting(key, () => sprite(this.parts, key, this.px, r * 2, r * 2, 0, (k) => {
+      k.beginPath();
+      k.arc(r, r, r, 0, Math.PI * 2);
+      k.clip();
+      return drawShade(k, getHeroDef(look), r, r * 2.02, r * 3);
+    })), x - r, y - r);
+  }
+
   // A picture that waits for a still of the hero layer is asked for again a little later, not in every frame.
   waiting(key, make) {
     const now = nowMs();
@@ -645,23 +764,16 @@ export class MenuScene extends ScreenBase {
     if (a <= 0) return;
     ctx.save();
     ctx.globalAlpha *= a;
+    const bar = { parts: this.parts, px: this.px, show }; // the counts are drawn as on every page (ui/topBar.js)
     const veil = (r, st) => this.highlight(ctx, r, st.pressed, RADII.panel);
 
     this.kitPress(ctx, this.byId.get("stars"), (r, st) => {
       veil(r, st);
-      const y = mid(r);
-      const size = { size: TYPE.t1, role: "display", kind: "stars", owner: r };
-      const count = String(show?.stars ?? p.stars);
-      const now = show?.road ?? roadProgress(p.stars);
-      const end = roadProgress(p.stars);
       const over = show ? EASE.outQuad(show.next) : 1; // the next step of the road takes the place of the reached one
-      // With the road done nothing stands right of the count: it moves up to the coins.
-      const wide = BAR.star * 2 + 6 + this.measureLabel(ctx, String(p.stars), size);
-      const left = r.x + 4;
-      const right = r.x + r.width - 4 - wide;
-      const x = !end.done ? left : now.done ? right : left + (right - left) * (show?.next ? EASE.inOutCubic(show.next) : 0);
-      put(ctx, starGlyph(this.parts, this.px), x, y - BAR.star);
-      this.bumped(ctx, x + BAR.star, y, show?.starBump, () => this.kitLabel(ctx, count, x + BAR.star * 2 + 6, y, size));
+      const place = starsPlace(this, ctx, r, { stars: p.stars, show });
+      const { y, left, now, end } = place;
+      paintStars(this, ctx, r, place, { ...bar, stars: p.stars });
+      this.starAt = { x: place.x + BAR.star, y };
       const step = (road, alpha, ring) => {
         if (road.done || alpha <= 0) return;
         const ringX = r.x + r.width - BAR.ring * 2 - 3;
@@ -674,23 +786,27 @@ export class MenuScene extends ScreenBase {
         const part = clamp01(road.fraction);
         if (full && part > 0) ctx.drawImage(full.canvas, 0, 0, Math.max(1, Math.round(full.canvas.width * part)), full.canvas.height, left, by, w * part, BAR.roadH);
         const key = `gift:${road.next.kind}:${road.next.id}`;
-        const made = this.waiting(key, () => giftRing(this.parts, this.px, road.next, this.draw));
-        this.bumped(ctx, ringX + BAR.ring, y, ring, () => put(ctx, made, ringX, y - BAR.ring));
+        bumped(ctx, ringX + BAR.ring, y, ring, () => fadeInStill(ctx, this.fades, key, nowMs(), () => {
+          put(ctx, emptyRing(this.parts, this.px), ringX, y - BAR.ring);
+          this.shadeIn(ctx, road.next, ringX + BAR.ring, y, BAR.ring - 1);
+        }, () => {
+          const made = this.waiting(key, () => giftRing(this.parts, this.px, road.next, this.draw));
+          put(ctx, made, ringX, y - BAR.ring);
+          return Boolean(made);
+        }));
         ctx.restore();
       };
       const swaps = show && now.next !== end.next; // the road reached a gift
       if (swaps && end.next) this.waiting(`gift:${end.next.kind}:${end.next.id}`, () => giftRing(this.parts, this.px, end.next, this.draw)); // ready for its turn
       step(now, swaps ? 1 - over : 1, show?.ring);
       if (swaps) step(end, over, 1);
+      if (show) ringBurst(ctx, r.x + r.width - BAR.ring - 3, y, show.burst);
     });
 
     this.kitPress(ctx, this.byId.get("coins"), (r, st) => {
       veil(r, st);
-      const gold = coin(this.parts, this.px, BAR.coin, coinGlyph);
-      this.bumped(ctx, r.x + r.width - 4 - BAR.coin * 2, mid(r), show?.coinBump, () => this.kitLine(ctx, [
-        { glyph: (k, gx, gy, gr) => put(k, gold, gx - gr, gy - gr), r: BAR.coin },
-        { text: String(show?.coins ?? p.coins), size: TYPE.t1, role: "display" },
-      ], r.x + r.width - 4, mid(r), { align: "right", kind: "coins", owner: r }));
+      paintCoins(this, ctx, r, { ...bar, coins: p.coins });
+      if (show) this.coinAt = { x: r.x + r.width - 4 - this.measureLabel(ctx, String(p.coins), { size: TYPE.t1, role: "display" }) - 6 - BAR.coin, y: mid(r) };
     });
 
     this.kitPress(ctx, this.byId.get("settings"), (r, st) => {
@@ -701,22 +817,9 @@ export class MenuScene extends ScreenBase {
     ctx.restore();
   }
 
-  // Paints a part k times its size round x, y: a count or a ring that answers.
-  bumped(ctx, x, y, k = 1, paint) {
-    if (k === 1) {
-      paint();
-      return;
-    }
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(k, k);
-    ctx.translate(-x, -y);
-    paint();
-    ctx.restore();
-  }
-
-  // The rail: four glass discs with a small picture each, and a mint dot while something new waits behind one.
-  drawRail(ctx, at) {
+  // The rail: four glass discs with a small picture each, and a mint dot while something new waits behind one. A dot of
+  // what was just won pops when the bubble turns.
+  drawRail(ctx, at, show) {
     this.layoutBox.rail.forEach((s, i) => {
       const k = at(`rail${i}`);
       if (k <= 0) return;
@@ -743,7 +846,8 @@ export class MenuScene extends ScreenBase {
         put(ctx, railPicture(this.parts, this.px, s.id, this.look.heroColor), r.x, r.y);
         if (this.marks.sections[s.id]) {
           const d = dotSpot(s.disc);
-          put(ctx, newDot(this.parts, this.px), d.x, d.y);
+          const size = show && !this.step.marks[s.id] ? EASE.settle(clamp01(show.turn / MOTION.popMs)) : 1;
+          if (size > 0) bumped(ctx, d.x + RAIL.dot, d.y + RAIL.dot, size, () => put(ctx, newDot(this.parts, this.px), d.x, d.y));
         }
         ctx.restore();
         this.kitLabel(ctx, s.word, s.wordAt.x, s.wordAt.y, { align: "center", kind: "rail", owner: s.touch });
@@ -781,7 +885,7 @@ export class MenuScene extends ScreenBase {
   }
 
   // TODAY: the Daily Duel with its map in a round window, and one light for each goal of the day.
-  drawToday(ctx, p, now, quiet, k) {
+  drawToday(ctx, p, now, k) {
     const a = clamp01(k);
     if (a <= 0) return;
     const d = this.daily;
@@ -804,42 +908,62 @@ export class MenuScene extends ScreenBase {
         const score = p.daily.score ?? [0, 0];
         this.kitLabel(ctx, `${p.daily.won ? "WON" : "LOST"} ${score[0]}\u2013${score[1]}`, x, y, { ...o, size: TYPE.t1, role: "display" });
       } else this.kitLabel(ctx, DAILY_TWISTS[d.twist].label, x, y, { ...o, size: TYPE.t1, role: "display" });
-      // The lights of the goals. A goal done in the match just played: its light comes on (at once with REDUCE FLASHING).
+      // The lights of the goals. A goal done in the match just played: its light pops on, one after the other.
       const L = TODAY.light;
       const ids = p.goals.ids;
       ids.forEach((id, i) => {
         const done = p.goals.done.includes(id);
         const lx = r.x + r.width - L.right - (ids.length - 1 - i) * L.pitch - L.r;
         const ly = r.y + L.y - L.r;
-        const fresh = done && this.step && !quiet && !this.step.fromDone.includes(id);
-        const on = fresh ? EASE.outQuad(clamp01((now - this.step.atMs) / MOTION.fadeMs)) : 1;
+        const turn = this.step ? this.step.goals.indexOf(id) : -1;
+        const on = turn < 0 ? 1 : clamp01((now - this.step.atMs - this.step.plan.goalMs[turn]) / MOTION.popMs);
         if (!done || on < 1) put(ctx, goalLight(this.parts, this.px, false), lx, ly);
-        if (done && on > 0) {
-          ctx.save();
-          ctx.globalAlpha *= on;
-          put(ctx, goalLight(this.parts, this.px, true), lx, ly);
-          ctx.restore();
-        }
+        if (!done || on <= 0) return;
+        const size = on < 1 ? 1 + (MOTION.giftPop - 1) * Math.sin(Math.PI * on) : 1;
+        ctx.save();
+        ctx.globalAlpha *= EASE.outQuart(on);
+        bumped(ctx, lx + L.r, ly + L.r, size, () => put(ctx, goalLight(this.parts, this.px, true), lx, ly));
+        ctx.restore();
       });
     });
     ctx.restore();
   }
 
-  // The bubble by the head of the hero: the one next thing, with its picture. breath: 0..1 through one breath.
-  drawBubble(ctx, now, k, breath) {
+  // What the bubble says. During a reward show it is the next thing of before, which counts down with the stars; then
+  // that one goes back into the tail and the new one grows out of it.
+  drawNext(ctx, now, k, breath, show) {
+    const control = this.byId.get("bubble");
+    control.touch = this.bubbleRect(ctx, this.thing);
+    const was = show ? this.thingSoFar(show.stars) : this.thing;
+    if (!show || !was || was.id === this.thing.id) {
+      // The same thing, with the stars counted so far.
+      this.drawBubble(ctx, now, was ?? this.thing, control, k, breath);
+      return;
+    }
+    const out = clamp01(show.turn / MOTION.sheetOutMs);
+    if (out < 1) this.drawBubble(ctx, now, was, { id: "bubble", touch: this.bubbleRect(ctx, was) }, 1 - EASE.inCubic(out), 0);
+    else this.drawBubble(ctx, now, this.thing, control, EASE.settle(clamp01((show.turn - MOTION.sheetOutMs) / MOTION.popMs)), 0);
+  }
+
+  // The glass is as wide as its longer line needs: a word is 12 real px on every screen, the box is not.
+  bubbleRect(ctx, thing) {
+    const base = this.layoutBox.bubble;
+    const fit = `${thing.lines.join("|")}@${this.px}`;
+    let r = this.bubbleRects.get(fit);
+    if (!r) {
+      const widest = Math.max(this.measureLabel(ctx, thing.lines[0]), this.measureLabel(ctx, thing.lines[1], BIG_LINE));
+      r = rect(base.x, base.y, Math.min(GRID.right - base.x, Math.max(base.width, Math.ceil(BUBBLE.textX + widest + BUBBLE.pad))), base.height);
+      this.bubbleRects.set(fit, r);
+    }
+    return r;
+  }
+
+  // The bubble by the head of the hero: a next thing, with its picture. breath: 0..1 through one breath.
+  drawBubble(ctx, now, thing, control, k, breath) {
     const a = clamp01(k);
     if (a <= 0) return;
-    const thing = this.thing;
-    const base = this.layoutBox.bubble;
-    const tip = bubbleTip(base);
-    // The glass is as wide as its longer line needs: a word is 12 real px on every screen, the box is not.
-    const fit = `${thing.id}@${this.px}`;
-    if (this.bubbleFor !== fit) {
-      this.bubbleFor = fit;
-      const widest = Math.max(this.measureLabel(ctx, thing.lines[0]), this.measureLabel(ctx, thing.lines[1], BIG_LINE));
-      const width = Math.min(GRID.right - base.x, Math.max(base.width, Math.ceil(BUBBLE.textX + widest + BUBBLE.pad)));
-      this.byId.get("bubble").touch = rect(base.x, base.y, width, base.height);
-    }
+    const tip = bubbleTip(this.layoutBox.bubble);
+    const picture = { ...thing.picture, unlit: thing.kind === "ahead" };
     ctx.save();
     ctx.globalAlpha *= a;
     const grow = (k === 1 ? 1 : 0.8 + 0.2 * k) * (1 + (MOTION.breathScale - 1) * Math.sin(Math.PI * clamp01(breath)));
@@ -848,12 +972,16 @@ export class MenuScene extends ScreenBase {
       ctx.scale(grow, grow);
       ctx.translate(-tip.x, -tip.y);
     }
-    this.kitPress(ctx, this.byId.get("bubble"), (r, st) => {
+    this.kitPress(ctx, control, (r, st) => {
       put(ctx, bubbleGlass(this.parts, this.px, r.width, r.height), r.x, r.y);
       this.highlight(ctx, r, st.pressed, LOBBY.radius.bubble);
       const pr = BUBBLE.picture.r - 1.5;
-      const made = this.waiting(`thing:${thing.id}`, () => bubblePicture(this.parts, this.px, this.thingPicture, this.draw));
-      put(ctx, made, r.x + BUBBLE.picture.x - pr, r.y + BUBBLE.picture.y - pr);
+      const [px, py] = [r.x + BUBBLE.picture.x, r.y + BUBBLE.picture.y];
+      fadeInStill(ctx, this.fades, `thing:${thing.id}`, now, () => this.shadeIn(ctx, picture, px, py, pr), () => {
+        const made = this.waiting(`thing:${thing.id}`, () => bubblePicture(this.parts, this.px, picture, this.draw));
+        put(ctx, made, px - pr, py - pr);
+        return Boolean(made);
+      });
       const o = { kind: "bubble", owner: r };
       this.kitLabel(ctx, thing.lines[0], r.x + BUBBLE.textX, r.y + BUBBLE.firstY, { ...o, color: COLORS.muted });
       this.kitLabel(ctx, thing.lines[1], r.x + BUBBLE.textX, r.y + BUBBLE.secondY, { ...o, ...BIG_LINE });

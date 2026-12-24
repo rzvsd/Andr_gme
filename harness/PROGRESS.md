@@ -42,5 +42,5 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)
 - **Run id:** build wave wf_cdd4c64a-176
 - **Greenfield:** no
-- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361 bar and MAP tabs ✱ · T-362 ROAD, T-363 heroes, T-364 book, T-365 rewards ○ · WP reviews ○ · T-366 whole-menu panel ○ · phone ○ · cutover (owner's yes) ○
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361 bar and MAP tabs built · T-362 ROAD ✱, T-363 heroes ✱, T-364 book ○, T-365 rewards ○ · WP reviews ○ · T-366 whole-menu panel ○ · phone ○ · cutover (owner's yes) ○
 - **Next action:** when the build wave ends, check and commit it, then run the review loops for T-361..T-365.

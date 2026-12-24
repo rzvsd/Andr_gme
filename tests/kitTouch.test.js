@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
 import { loadSettings, saveSettings } from "../src/config/settings.js";
 import { COLORS, MOTION, designBoxTransform } from "../src/theme/tokens.js";
+import { createProgress } from "../src/config/progress.js";
 import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
 import { warmOne } from "../src/ui/placeCache.js";
 import { ScreenBase, registerWarm, rect } from "../src/ui/uiKit.js";
@@ -851,5 +852,47 @@ describe("the vibration of a dialog", () => {
     s.dlg = null;
     down(PLAY, 600);
     expect(downs(sent)).toEqual(["medium"]);
+  });
+});
+
+// The top bar of a page (ScreenBase.frameControls and drawFrame): what it leads to is in tests/frame.test.js.
+describe("the press of the bar", () => {
+  const page = () => {
+    const kit = openKit({ controls: [] });
+    kit.s.sceneName = "levels";
+    kit.s.controls = kit.s.frameControls();
+    const draw = (ms) => {
+      kit.frame(ms, (ctx) => kit.s.drawFrame(ctx, { progress: { ...createProgress(), stars: 27, coins: 240 } }));
+      return kit.ctx.drawn.filter((d) => d.op === "fill" && d.fill === COLORS.surface3);
+    };
+    return { ...kit, draw, get: (id) => kit.s.controls.find((c) => c.id === id) };
+  };
+
+  it("answers on every part with the veil and a squash, inside the band and clear of its neighbours", () => {
+    for (const id of ["back", "tab:duel", "stars", "coins"]) {
+      const { draw, down, get, sent, s } = page();
+      expect(draw(-16), id).toEqual([]);
+      const c = get(id);
+      down(c);
+      const [rest] = draw(0);
+      expect(rest.alpha, id).toBe(1);
+      expect(rest.y).toBeGreaterThanOrEqual(20);
+      expect(rest.y + rest.height).toBeLessThanOrEqual(76);
+      expect(rest.x, id).toBeGreaterThanOrEqual(c.touch.x - 10); // BACK: its veil starts a little left of its arrow
+      expect(rest.x + rest.width, id).toBeLessThanOrEqual(c.touch.x + c.touch.width);
+      const [held] = draw(MOTION.tapInMs);
+      expect(held.height / rest.height, id).toBeCloseTo(MOTION.tapScale, 6);
+      expect(held.width / rest.width, id).toBeCloseTo(MOTION.tapWide, 6);
+      expect(sent[0], id).toEqual(["ui_down", { source: id, haptic: null }]);
+      expect(s.kitPressed.size).toBe(1);
+      vi.spyOn(performance, "now").mockImplementation(() => clock.ms);
+    }
+  });
+
+  it("shows no veil on the lit tab: it is no control", () => {
+    const { draw, s, at } = page();
+    at(0);
+    s.handlePointerDown({ id: 1, x: 232, y: 48 }, s.game);
+    expect([draw(16), s.kitPressed.size]).toEqual([[], 0]);
   });
 });

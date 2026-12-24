@@ -4,13 +4,17 @@
 // The colours live here: they are paint, no UI part.
 import { withAlpha } from "../theme/tokens.js";
 
-export const ISLAND = Object.freeze({ x: 16, y: 74, width: 592, height: 332 }); // the box an island is painted in
-// The ten stops of the way, from the beach to the castle.
-export const STOPS = Object.freeze([
-  [84, 256], [130, 314], [205, 336], [284, 326], [362, 340], [438, 318], [494, 262], [428, 214], [342, 226], [250, 216],
+const LOW = 10; // the island lies this much under the place it is painted for: the flag of its castle stays under the top bar
+export const ISLAND = Object.freeze({ x: 16, y: 74 + LOW, width: 592, height: 332 }); // the box of its picture
+// The ten stops of the way, from the beach to the castle, as painted. Two stops stand 66 apart or more on one axis:
+// each is a control of 56 with 10 between.
+const WAY = Object.freeze([
+  [84, 250], [130, 316], [205, 336], [284, 326], [362, 340], [438, 322], [494, 256], [428, 214], [342, 226], [250, 216],
 ].map(([x, y]) => Object.freeze({ x, y })));
+export const STOPS = Object.freeze(WAY.map(({ x, y }) => Object.freeze({ x, y: y + LOW }))); // on the screen
 const SEA = Object.freeze(["#0d5fae", "#1583cb", "#22a6dc", "#38bfe0"]);
 const WHITE = "#ffffff";
+const SHADE_END = 190;
 
 export const BIOMES = Object.freeze([
   { name: "GREEN ISLE", land: ["#a5ea62", "#6cc63f"], side: "#a8713c", sand: "#ffe7a8", road: "#fff1c9", edge: "#c89b57", tree: "round", leaf: ["#3fae4a", "#7edb5c"], peak: ["#58b244", "#8fdd63", null], wall: ["#e9e3d6", "#b9ad9a"], roof: "#e84c4c" },
@@ -64,8 +68,9 @@ export function paintSea(ctx, v) {
     ctx.lineWidth = 1.8;
     ctx.stroke();
   }
-  ctx.fillStyle = vertical(ctx, v.top, 84, [withAlpha("#05294f", 0.75), withAlpha("#05294f", 0.45), withAlpha("#05294f", 0)]);
-  ctx.fillRect(v.left, v.top, v.width, 84 - v.top);
+  // The sky over it goes dark towards the top: the words of the top bar and the name of the island stand on it.
+  ctx.fillStyle = vertical(ctx, v.top, SHADE_END, [withAlpha("#05294f", 0.85), withAlpha("#05294f", 0.8), withAlpha("#05294f", 0.45), withAlpha("#05294f", 0)]);
+  ctx.fillRect(v.left, v.top, v.width, SHADE_END - v.top);
 }
 
 // A closed coast: points round an oval, each a little in or out.
@@ -219,7 +224,8 @@ function castle(ctx, x, y, B) {
   ctx.lineWidth = 3;
   ctx.stroke();
 }
-export const CASTLE = Object.freeze({ x: 250, y: 200, top: 200 - 82 - 26 });
+const GATE = Object.freeze({ x: 250, y: 200 }); // as painted
+export const CASTLE = Object.freeze({ x: GATE.x, y: GATE.y + LOW, top: GATE.y + LOW - 82 - 26 });
 
 const farFrom = (x, y, points, d) => points.every((p) => Math.hypot(p.x - x, (p.y - y) * 1.25) > d);
 
@@ -260,8 +266,8 @@ function paintIsland(ctx, chapter) {
   peak(ctx, 398, 178, 118, 66, B.peak);
   peak(ctx, 462, 194, 88, 44, B.peak);
   peak(ctx, 128, 200, 96, 48, B.peak);
-  const keep = [...STOPS, { x: 250, y: 180 }, { x: 206, y: 190 }, { x: 294, y: 190 }];
-  for (let i = 0; i < STOPS.length - 1; i += 1) keep.push({ x: (STOPS[i].x + STOPS[i + 1].x) / 2, y: (STOPS[i].y + STOPS[i + 1].y) / 2 });
+  const keep = [...WAY, { x: 250, y: 180 }, { x: 206, y: 190 }, { x: 294, y: 190 }];
+  for (let i = 0; i < WAY.length - 1; i += 1) keep.push({ x: (WAY[i].x + WAY[i + 1].x) / 2, y: (WAY[i].y + WAY[i + 1].y) / 2 });
   for (let i = 0; i < 260 && things.length < 24; i += 1) {
     const a = rnd() * Math.PI * 2;
     const k = Math.sqrt(rnd()) * 0.9;
@@ -274,12 +280,12 @@ function paintIsland(ctx, chapter) {
   // The way: a wide road with an edge
   const way = () => {
     ctx.beginPath();
-    STOPS.forEach((p, i) => {
+    WAY.forEach((p, i) => {
       if (i === 0) {
         ctx.moveTo(p.x, p.y);
         return;
       }
-      const [q, r, s] = [STOPS[i - 2] ?? STOPS[i - 1], STOPS[i - 1], STOPS[i + 1] ?? p];
+      const [q, r, s] = [WAY[i - 2] ?? WAY[i - 1], WAY[i - 1], WAY[i + 1] ?? p];
       ctx.bezierCurveTo(r.x + (p.x - q.x) / 6, r.y + (p.y - q.y) / 6, p.x - (s.x - r.x) / 6, p.y - (s.y - r.y) / 6, p.x, p.y);
     });
   };
@@ -298,7 +304,7 @@ function paintIsland(ctx, chapter) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  castle(ctx, CASTLE.x, CASTLE.y, B);
+  castle(ctx, GATE.x, GATE.y, B);
   things.sort((a, b) => a.y - b.y).forEach((t) => {
     oval(ctx, t.x + 3, t.y, 12 * t.s, 4.5 * t.s, withAlpha("#1a2a3a", 0.22));
     ctx.save();
@@ -320,7 +326,7 @@ export function islandPicture(chapter, px) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.scale(px, px);
-  ctx.translate(-ISLAND.x, -ISLAND.y);
+  ctx.translate(-ISLAND.x, LOW - ISLAND.y);
   paintIsland(ctx, chapter);
   return canvas;
 }

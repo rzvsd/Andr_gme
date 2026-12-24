@@ -2,13 +2,17 @@ import { BOT_RANKS, equip, isUnlocked, itemKey, loadProgress, roadStep, saveProg
 import { seeLeaves } from "../config/marks.js";
 import { playPayload } from "../config/levels.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
-import { BACK_RECT, ScreenBase, glass, rect } from "../ui/uiKit.js";
+import { BACK_RECT, ScreenBase, glass, panel, rect, registerRehearsal } from "../ui/uiKit.js";
+import { paintSea } from "../ui/islandWorld.js";
 import { mapPicture } from "../ui/menuWorld.js";
 import { itemName } from "../ui/itemNames.js";
-import { COLORS, GRID, HIT, RADII, TYPE, span, colX } from "../theme/tokens.js";
+import { rankLine } from "../ui/robotRanks.js";
+import { EGG_TOTAL, secretCount } from "../tower/eggs.js";
+import { CARD_COLORS, COLORS, GRID, RADII, TYPE, span, colX } from "../theme/tokens.js";
 
-// The free duel: three maps as three large pictures. A tap picks one, PLAY starts a match on it against a robot of the
-// player's own rank. The second tab of MAP, beside the islands.
+// The free duel: three maps as three large pictures, each with the secrets found on it. A tap picks one, PLAY starts a
+// match on it against a robot of the player's own rank: the panel shows the six ranks, the one now and the best one. The second tab of MAP, beside the islands, over the same sea: only the page under the bar changes.
+registerRehearsal("duel", 4.6); // its three pictures are painted while the lobby rests
 
 const LINES = Object.freeze({
   tower: "ROOFS UNDER THE MOON",
@@ -16,15 +20,18 @@ const LINES = Object.freeze({
   spire: "A CLOCK TOWER, VERY HIGH",
 });
 
+const PANEL_H = 110; // the panel of the robot and the PLAY key beside it
+const RIVAL = Object.freeze({ inset: 16, headY: 21, headsY: 56, head: 13 });
+
 export function buildDuelLayout() {
   const gap = 14;
-  const lineY = GRID.bottom - HIT.primary;
+  const lineY = GRID.bottom - PANEL_H;
   const width = (GRID.right - GRID.left - gap * (MAP_IDS.length - 1)) / MAP_IDS.length;
   return {
-    back: BACK_RECT,
+    back: BACK_RECT, // of the bar, for the touch test in tests/hall.test.js
     maps: MAP_IDS.map((id, i) => ({ id, rect: rect(GRID.left + i * (width + gap), 88, width, lineY - 12 - 88) })),
-    rival: { x: GRID.left, y: lineY + HIT.primary / 2 },
-    play: rect(colX(8), lineY, span(4), HIT.primary),
+    rival: rect(GRID.left, lineY, colX(8) - GRID.gutter - GRID.left, PANEL_H),
+    play: rect(colX(8), lineY, span(4), PANEL_H),
   };
 }
 
@@ -46,15 +53,18 @@ export class DuelScene extends ScreenBase {
 
   onEnter(game, transition) {
     this.enterBase(game, transition);
+    this.setUp();
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
+  }
+
+  setUp() {
     this.progress = loadProgress();
     this.controls = [
-      { id: "back", touch: this.box.back, onPress: (g) => this.goBack(g) },
-      ...this.sectionTabs(),
+      ...this.frameControls(),
       ...this.box.maps.map((m) => ({ id: `map:${m.id}`, touch: m.rect, mapId: m.id, locked: !isUnlocked(this.progress, "map", m.id), onPress: () => this.pickMap(m.id) })),
       { id: "play", kind: "primary", touch: this.box.play, onPress: (g) => this.play(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
-    globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
   // The maps on this page have been seen, when it stood long enough (lookAt): an open one loses its dot, a locked one keeps its mark for later.
@@ -85,15 +95,17 @@ export class DuelScene extends ScreenBase {
     const { box, progress: p } = this;
     const c = (id) => this.byId.get(id);
     const px = this.transform.scale * (Number(game?.dpr) || 1);
-    this.beginScreen(ctx, {});
-    this.backButton(ctx, c("back"));
+    this.beginPlace(ctx, "sea", paintSea);
+    this.drawFrame(ctx);
     this.lookAt("duel");
-    for (const t of this.controls.filter((k) => k.word)) this.chip(ctx, t, t.word, { selected: t.selected });
     for (const m of box.maps) this.drawMap(ctx, c(`map:${m.id}`), m.id, px);
-    const { x, y } = box.rival;
-    this.kitLabel(ctx, `VS ${BOT_RANKS[p.botRank] ?? BOT_RANKS[0]}`, x, y - 11, { size: TYPE.d2, role: "display" });
-    this.kitLabel(ctx, "FIRST TO 3 · WIN AND THE ROBOT GETS STRONGER", x, y + 14, { color: COLORS.muted });
-    this.primary(ctx, c("play"), "PLAY", { sub: itemName("map", p.equipped.map) });
+    const r = box.rival;
+    const top = p.botRank === BOT_RANKS.length - 1;
+    panel(ctx, r, { fill: COLORS.scrim, stroke: COLORS.lineStrong, radius: RADII.control }); // darker than glass: small words on a bright sea
+    this.kitLine(ctx, [{ text: "VS", size: TYPE.t1, role: "display", color: COLORS.muted }, { text: BOT_RANKS[p.botRank], size: TYPE.d2, role: "display" }], r.x + RIVAL.inset, r.y + RIVAL.headY, { owner: r });
+    this.kitLabel(ctx, top ? "NO ROBOT IS STRONGER" : "WIN AND IT GETS STRONGER", r.x + r.width - RIVAL.inset, r.y + RIVAL.headY, { color: CARD_COLORS.frame, align: "right", owner: r });
+    rankLine(this, ctx, r, { cache: this.cache, px, now: p.botRank, best: p.bestRank, y: r.y + RIVAL.headsY, size: RIVAL.head, names: true });
+    this.primary(ctx, c("play"), "PLAY", { hero: true, sub: `${itemName("map", p.equipped.map)} · FIRST TO 3` });
     this.endBox(ctx);
     this.renderHeroes(game, 100, []);
   }
@@ -107,6 +119,10 @@ export class DuelScene extends ScreenBase {
       ctx.beginPath();
       ctx.roundRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2, RADII.control - 1);
       ctx.clip();
+      if (ctl.locked) { // dark, not see-through: the sea does not show in it
+        ctx.fillStyle = COLORS.dialog;
+        ctx.fillRect(r.x, r.y, r.width, r.height);
+      }
       ctx.globalAlpha *= ctl.locked ? 0.35 : 1;
       if (image) ctx.drawImage(image, r.x, r.y, r.width, r.height);
       ctx.globalAlpha = 1;
@@ -123,6 +139,8 @@ export class DuelScene extends ScreenBase {
       this.highlight(ctx, r, st.pressed);
       const o = { kind: "chip", owner: r };
       this.kitLabel(ctx, itemName("map", id), r.x + 14, r.y + r.height - 32, { ...o, size: TYPE.t1, role: "display", color: ctl.locked ? COLORS.muted : COLORS.text });
+      const found = secretCount(this.progress.eggs, id);
+      this.kitLabel(ctx, `SECRETS ${found} / ${EGG_TOTAL}`, r.x + r.width - 14, r.y + r.height - 32, { ...o, color: found ? CARD_COLORS.edge : COLORS.muted, align: "right" });
       if (ctl.locked) this.kitLine(ctx, [{ glyph: "lock" }, { text: `REACH ${roadStep({ kind: "map", id })?.stars ?? "?"}` }, { glyph: "star", r: 5 }], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.text });
       else this.kitLabel(ctx, LINES[id], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.muted });
     });

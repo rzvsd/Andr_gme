@@ -1,4 +1,3 @@
-import { marks } from "../config/marks.js";
 import { COINS, isUnlocked, levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, rivalCreatures } from "../config/levels.js";
 import { ROSTER } from "../hero/roster.js";
@@ -6,7 +5,7 @@ import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
 import { lookOf } from "./versus/versusHeroLayer.js";
-import { BACK_RECT, ScreenBase, glass, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
+import { ScreenBase, glass, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { itemName } from "../ui/itemNames.js";
@@ -14,13 +13,13 @@ import { drawItem } from "../ui/itemPicture.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
-import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE, colX, span } from "../theme/tokens.js";
+import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
 
 // The level map (harness/design/hero-hall.md, rules of the levels: harness/design/level-ladder.md). One island in the sea
 // per chapter of ten levels, with a way from the beach to the castle of the champion. A swipe or the arrows sail to the
 // next island. The hero in use stands on the next level. A tap on a stop picks a level; the ticket on the right shows its
-// map, its rivals, what is new and what it gives, and PLAY starts it. Levels after the next one can be looked at, not
+// map, its rivals, what is new and what it gives, and PLAY starts it. The first tab of MAP, beside the free duel. Levels after the next one can be looked at, not
 // played. Only the islands in view are painted, so level 10000 costs no more than level 1.
 
 const STEP = 640; // design px between two islands
@@ -33,7 +32,7 @@ const GLIDE = 7; // per second
 const RIG = 47; // of the hero on the map and of the rivals on the ticket
 const KEPT = 3; // painted islands
 const PX_MAX = 2;
-const CLOUDS = [[70, 110, 0.8], [540, 126, 0.62], [470, 392, 0.7], [36, 372, 0.6]];
+const CLOUDS = [[352, 106, 0.5], [552, 118, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
 // A hero that a level opens stands next to its stop.
 const GIFTS = new Map(ROSTER.filter((c) => c.earn.kind === "level").map((c) => [c.earn.value, c.id]));
 
@@ -42,14 +41,13 @@ const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Da
 const chapterOf = (n) => Math.floor((n - 1) / CHAPTER);
 
 export function buildLevelsLayout() {
-  const ticket = rect(614, 84, GRID.right - 614, GRID.bottom - 84);
+  const ticket = rect(614, 88, GRID.right - 614, GRID.bottom - 88);
   const x = ticket.x + 12;
   const width = ticket.width - 24;
   return {
-    back: BACK_RECT,
-    y: (GRID.bandTop + GRID.bandBottom) / 2, // of the texts in the band. The tabs of MAP stand left (ScreenBase.sectionTabs)
-    pager: { prev: rect(432, GRID.bandTop, HIT.touch, HIT.touch), next: rect(594, GRID.bandTop, HIT.touch, HIT.touch) },
-    now: rect(colX(9), GRID.bandTop, span(3), HIT.touch), // back to the next level; else the coins stand here
+    name: { x: GRID.left, y: 103, line: 125 }, // of the island, over the sea
+    pager: { prev: rect(GRID.left, 166, HIT.touch, HIT.touch), next: rect(540, 166, HIT.touch, HIT.touch) }, // at both sides of the island
+    now: rect(476, GRID.bottom - HIT.touch, 128, HIT.touch), // back to the next level, while another island is in view
     sea: rect(0, 82, 604, DESIGN_BOX.height - 82), // where a drag sails
     ticket,
     plan: rect(x, 146, 122, 78),
@@ -105,7 +103,6 @@ export class LevelsScene extends ScreenBase {
   setUp(payload) {
     this.progress = loadProgress();
     const before = this.next;
-    this.marks = marks(this.progress).tabs.map;
     this.next = nextLevel(this.progress);
     this.last = Math.min(LEVEL_MAX, this.next + AHEAD);
     this.drag = null;
@@ -155,15 +152,14 @@ export class LevelsScene extends ScreenBase {
   layout() {
     const { box, goal } = this;
     this.controls = [
-      { id: "back", touch: box.back, onPress: (g) => this.goBack(g) },
-      ...this.sectionTabs(),
-      { id: "prev", touch: box.pager.prev, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
-      { id: "next", touch: box.pager.next, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
+      ...this.frameControls(),
+      { id: "prev", touch: box.pager.prev, radius: HIT.touch / 2, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
+      { id: "next", touch: box.pager.next, radius: HIT.touch / 2, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
       { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => this.pick(this.next) },
       { id: "play", kind: "primary", touch: box.play, disabled: !this.open, onPress: (g) => this.play(g) },
       ...STOPS.map((_, i) => goal * CHAPTER + i + 1).filter((n) => n <= this.last).map((n) => {
         const { x, y } = nodeAt(n, goal);
-        return { id: `level:${n}`, rect: rect(x - HIT.min / 2, y - HIT.min / 2, HIT.min, HIT.min), onPress: () => this.pick(n) };
+        return { id: `level:${n}`, touch: rect(x - HIT.touch / 2, y - HIT.touch / 2, HIT.touch, HIT.touch), radius: HIT.touch / 2, onPress: () => this.pick(n) };
       }),
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
@@ -223,24 +219,17 @@ export class LevelsScene extends ScreenBase {
     this.beginPlace(ctx, "sea", paintSea);
 
     const near = [Math.floor(this.at), Math.ceil(this.at)].filter((ch, i, all) => ch >= 0 && ch <= chapterOf(this.last) && all.indexOf(ch) === i);
-    drawBoat(ctx, 566 - ((ms / 90) % 40), 368, ms);
+    if (c("now").disabled) drawBoat(ctx, 566 - ((ms / 90) % 40), 368, ms);
     for (const ch of near) this.drawIsland(ctx, ch, ms);
     for (const [i, [x, y, s]] of CLOUDS.entries()) drawCloud(ctx, x + Math.sin(ms / 6000 + i * 2) * 14, y, s, 0.9);
     this.paintAhead(now);
 
-    this.backButton(ctx, c("back"));
-    for (const t of this.controls.filter((k) => k.word)) this.chip(ctx, t, t.word, { selected: t.selected, dot: this.marks[t.id.slice(4)] });
-    for (const [id, dir] of [["prev", -1], ["next", 1]]) {
-      if (!c(id).disabled) this.tile(ctx, c(id), (r) => chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir));
-    }
-    const { prev, next } = box.pager;
-    const mid = (prev.x + next.x + next.width) / 2;
+    this.drawFrame(ctx);
     const start = this.goal * CHAPTER + 1;
-    this.kitLabel(ctx, biomeOf(this.goal).name, mid, box.y - 8, { align: "center" });
-    this.kitLabel(ctx, `${start}\u2013${start + CHAPTER - 1}`, mid, box.y + 10, { align: "center" });
+    this.kitLabel(ctx, biomeOf(this.goal).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, `LEVELS ${start}\u2013${start + CHAPTER - 1}`, box.name.x, box.name.line);
+    for (const [id, dir] of [["prev", -1], ["next", 1]]) if (!c(id).disabled) this.drawArrow(ctx, c(id), dir);
     if (!c("now").disabled) this.secondary(ctx, c("now"), `TO LEVEL ${this.next}`);
-    else this.kitLine(ctx, [{ glyph: "coin", r: 9 }, { text: String(p.coins), size: TYPE.t1, role: "display" }], GRID.right, box.y, { align: "right" });
-
     this.drawTicket(ctx, level);
     this.endBox(ctx);
 
@@ -253,6 +242,15 @@ export class LevelsScene extends ScreenBase {
     const me = this.walkSpot(now);
     if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });
     this.renderHeroes(game, RIG, actors);
+  }
+
+  // The way to the island before or after this one: a round key of glass on the sea.
+  drawArrow(ctx, c, dir) {
+    this.kitPress(ctx, c, (r, st) => {
+      glass(ctx, r, { radius: c.radius });
+      this.highlight(ctx, r, st.pressed, c.radius);
+      chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir);
+    });
   }
 
   // Where the hero stands, or walks: a hop from the stop before to the next level. Design px.
@@ -314,7 +312,7 @@ export class LevelsScene extends ScreenBase {
     const now = n === this.next;
     const won = n < this.next;
     const champion = n % CHAPTER === 0;
-    this.withPress(ctx, { id: `level:${n}`, rect: rect(x - r, y - r, r * 2, r * 2) }, () => {
+    this.kitPress(ctx, { id: `level:${n}`, touch: rect(x - r, y - r, r * 2, r * 2), radius: r }, () => {
       drawStop(ctx, x, y, r, { state: won ? "won" : now ? "now" : "shut", picked: n === this.picked, ms });
       if (champion) kindGlyph(ctx, "champion", x, y - 9, 6, STOP_INK);
       this.kitLabel(ctx, String(n), x, y + (champion ? 5 : now ? 5 : 0), { size: n < 1000 && !champion ? TYPE.t1 : TYPE.t2, role: "display", color: STOP_INK, align: "center", kind: "node" });
@@ -358,11 +356,11 @@ export class LevelsScene extends ScreenBase {
     const right = x + width;
     const o = { owner: box.ticket };
     glass(ctx, box.ticket, { stroke: COLORS.lineStrong, radius: RADII.panel });
-    this.kitLabel(ctx, `LEVEL ${level.n}`, x, 107, { ...o, size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, `LEVEL ${level.n}`, x, 109, { ...o, size: TYPE.d2, role: "display" });
     const won = levelResult(p, level.n);
-    if (won) flames(ctx, right - 20, 105, won, CARD_COLORS.edge, COLORS.dim, 6);
-    kindGlyph(ctx, level.kind, x + 8, 129, 6.5, CARD_COLORS.edge);
-    this.kitLabel(ctx, KINDS[level.kind], x + 22, 130, { ...o, color: CARD_COLORS.edge });
+    if (won) flames(ctx, right - 20, 107, won, CARD_COLORS.edge, COLORS.dim, 6);
+    kindGlyph(ctx, level.kind, x + 8, 130, 6.5, CARD_COLORS.edge);
+    this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge });
     this.drawPlan(ctx, box.plan, level);
 
     // What is new, in one or two lines, and then the rest of the setup

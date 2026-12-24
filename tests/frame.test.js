@@ -1,7 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SCENES, SECTIONS, TRAVEL_KINDS, tabsOf } from "../src/core/nav.js";
-import { GRID, HIT } from "../src/theme/tokens.js";
+import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
+import { saveSettings } from "../src/config/settings.js";
+import { MenuScene } from "../src/scenes/MenuScene.js";
+import { BAR } from "../src/ui/lobbyParts.js";
 import { FRAME, buildFrame, tabRects } from "../src/ui/frame.js";
+import * as topBar from "../src/ui/topBar.js";
+import { ScreenBase } from "../src/ui/uiKit.js";
+import { createProgress, loadProgress } from "../src/config/progress.js";
+import { openScreen, withMatrix } from "./helpers/menuScreens.js";
 
 // The frame of harness/design/lobby.md 2: the same band on every menu page.
 const R = (x, y, width, height) => ({ x, y, width, height });
@@ -265,5 +272,224 @@ describe("buildFrame", () => {
     expect(f.tabs.map((t) => t.rect.width)).toEqual([106, 106, 106]);
     expect(f.stars).not.toBeNull();
     expect(f.tabs[2]).toMatchObject({ active: true, target: { scene: "book", payload: { tab: "records" } } });
+  });
+});
+
+// ---------- the bar as a part of the kit (ScreenBase.frameControls and drawFrame) ----------
+// A page that is nothing but its bar.
+class BarPage extends ScreenBase {
+  constructor(name, spec = {}) {
+    super();
+    this.sceneName = name;
+    this.spec = spec;
+    this.shown = [];
+  }
+
+  onEnter(game, transition) {
+    this.enterBase(game, transition);
+    this.progress = loadProgress();
+    this.list(this.spec.active);
+  }
+
+  list(active) {
+    const change = this.spec.tabs ? (id) => { this.shown.push(id); this.list(id); } : undefined;
+    this.controls = this.frameControls({ change, ...this.spec, active });
+  }
+
+  render(ctx) {
+    this.startFrame(ctx);
+    ctx.save();
+    ctx.translate(this.transform.offsetX, this.transform.offsetY);
+    ctx.scale(this.transform.scale, this.transform.scale);
+    this.drawFrame(ctx, this.draw);
+    ctx.restore();
+  }
+}
+const open = (name, spec, opts) => openScreen(new BarPage(name, spec), opts);
+const ids = (s) => s.controls.map((c) => c.id);
+// Every image and every text of one frame with its place on the screen, in the order drawn.
+function marksOnScreen(s) {
+  const out = [];
+  const own = withMatrix({ globalAlpha: 1, createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), measureText: (t) => ({ width: t.length * 6 }) });
+  own.drawImage = (_i, ...a) => out.push(["image", ...a.slice(-4)]);
+  own.fillText = (text, x, y) => out.push([text, x, y, own.font, own.globalAlpha]);
+  s.render(new Proxy(own, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } }), 1, null);
+  return out;
+}
+
+describe("the bar of a page", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("gives the controls of the frame with their sounds, and leads where the frame says", () => {
+    const { s, tap, travels, clicks, texts } = open("levels", {}, { state: { stars: 27, coins: 240 } });
+    expect(texts()).toEqual(["HOME", "ISLANDS", "FREE DUEL", "27", "240"]);
+    expect(ids(s)).toEqual(["back", "tab:duel", "stars", "coins"]);
+    checkBand(s.controls.map((c) => [c.id, c.touch]));
+    for (const id of ids(s)) tap(id);
+    expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([
+      ["menu", undefined, "close"], ["duel", undefined, "slide"], ["road", { tab: "road" }, "open"], ["workshop", { tab: "upgrades" }, "open"],
+    ]);
+    expect(clicks).toEqual([{ source: "back", sound: "back" }, { source: "tab:duel" }, { source: "stars", sound: "pod_open" }, { source: "coins", sound: "pod_open" }]);
+  });
+
+  it("draws a part whose scene is not registered and makes no control of it", () => {
+    const { s, game, texts } = open("levels", {}, { state: { stars: 27 } });
+    game.scenes = new Map([["menu", {}], ["levels", s], ["duel", {}]]); // no road, no hero page
+    s.list();
+    expect(ids(s)).toEqual(["back", "tab:duel"]);
+    expect(texts()).toEqual(["HOME", "ISLANDS", "FREE DUEL", "27", "0"]);
+    const at = (r) => ({ id: 1, x: r.x + r.width / 2, y: r.y + r.height / 2 });
+    s.handlePointerDown(at(FRAME.stars), game);
+    expect([s.kitPressed.size, s.pressAt.size]).toEqual([0, 0]); // no press either
+  });
+
+  it("changes its own tabs in place: the page under the bar slides to the right side, the caller stays", () => {
+    const back = { scene: "game_over", payload: { won: true } };
+    const three = [["creatures", "HEROES"], ["moments", "MOMENTS"], ["records", "RECORDS"]];
+    const { s, tap, pages, travels, texts } = open("book", { tabs: three }, { payload: { card: "moment.firstWin", back } });
+    expect(texts()).toEqual(["RESULT", "HEROES", "MOMENTS", "RECORDS", "0", "0"]);
+    tap("tab:records");
+    expect(s.shown).toEqual(["records"]);
+    expect(ids(s)).toEqual(["back", "tab:creatures", "tab:moments", "stars", "coins"]);
+    expect(s.payload).toEqual({ back, tab: "records" });
+    tap("tab:moments");
+    expect(pages.map((p) => [p.payload.tab, p.dir, p.region.x, p.region.width])).toEqual([["records", 1, 0, 891], ["moments", -1, 0, 891]]);
+    expect(pages[0].region.y).toBeGreaterThan(GRID.bandBottom);
+    expect(pages[0].region.y + pages[0].region.height).toBeCloseTo(411, 6);
+    tap("back");
+    expect(travels.map((t) => [t.name, t.payload])).toEqual([["game_over", { won: true }]]);
+  });
+
+  it("holds the four tabs of the hero page: no stars, HOME at the end, and the coins slide to UPGRADES", () => {
+    const { s, tap, pages, travels, texts } = open("workshop", { tabs: HERO_PAGE, active: "design", region: R(330, 86, 520, 300), spare: R(587, 315, 248, 64) }, { state: { coins: 35 } });
+    expect(texts()).toEqual(["HALL", "UPGRADES", "TOYS", "COLOURS", "DESIGNS", "35"]);
+    expect(ids(s)).toEqual(["back", "tab:upgrades", "tab:thing", "tab:palette", "coins", "home"]);
+    tap("coins");
+    expect(pages[0]).toMatchObject({ payload: { tab: "upgrades" }, dir: -1, region: R(330, 86, 520, 300), spare: R(587, 315, 248, 64) });
+    expect(ids(s)).toEqual(["back", "tab:thing", "tab:palette", "tab:design", "home"]); // UPGRADES is here
+    tap("home");
+    expect(travels.map((t) => [t.name, t.kind])).toEqual([["menu", "carry"]]);
+  });
+
+  it("shows the title of a page without tabs, and its one tool", () => {
+    const press = vi.fn();
+    const draw = vi.fn();
+    const { s, tap, texts, clicks } = open("hall", { title: "HEROES", tool: { id: "book", draw, onPress: press, sound: "pod_open" } });
+    expect(texts()).toEqual(["HOME", "HEROES", "0", "0"]);
+    expect(draw.mock.calls[0].slice(1, 3)).toEqual([FRAME.tool.x + 28, 48]);
+    expect(s.controls.at(-1)).toMatchObject({ id: "book", touch: FRAME.tool });
+    tap("book");
+    expect(press).toHaveBeenCalledTimes(1);
+    expect(clicks).toEqual([{ source: "book", sound: "pod_open" }]);
+  });
+
+  it("takes no touch while a card of the page owns it", () => {
+    const { s, tap, travels } = open("levels", { disabled: true });
+    for (const id of ids(s)) tap(id);
+    expect(travels).toEqual([]);
+  });
+
+  it("puts a dot at each tab with something new under it, and only there", () => {
+    const dots = vi.spyOn(topBar, "paintDot").mockImplementation(() => {});
+    const at = (name, spec, state) => {
+      dots.mockClear();
+      const { s, texts } = open(name, spec, { state });
+      texts();
+      const got = dots.mock.calls.map(([, , , r]) => s.bar.frame.tabs.find((t) => t.rect === r).id);
+      vi.unstubAllGlobals();
+      return got;
+    };
+    expect(at("levels", {}, {})).toEqual([]);
+    expect(at("levels", {}, { unlocked: ["map:warehouse"] })).toEqual(["duel"]);
+    expect(at("levels", {}, { unlocked: ["map:warehouse"], seen: [...createProgress().seen, "map:warehouse"] })).toEqual([]);
+    expect(at("workshop", { tabs: HERO_PAGE }, { unlocked: ["thing:moon", "map:warehouse"] })).toEqual(["thing"]);
+  });
+
+  it("keeps the counts of Home on their pixels, in every state of the road and at every size", () => {
+    for (const [width, height] of [[844, 390], [800, 360], [891, 411]]) {
+      for (const state of [{ stars: 0 }, { stars: 27, coins: 240 }, { stars: 250, coins: 1940 }]) {
+        const full = { tutorialDone: true, levels: "22", ...state };
+        const home = openScreen(new MenuScene(), { state: full, width, height }).s;
+        home.brand = null;
+        const onHome = marksOnScreen(home);
+        vi.unstubAllGlobals();
+        const { s } = open("levels", {}, { state: full, width, height });
+        const page = marksOnScreen(s);
+        const text = (list, word) => list.filter(([t]) => t === String(word)).map((m) => m.slice(1, 4));
+        for (const word of [state.stars, state.coins ?? 0]) {
+          const [got] = text(page, word);
+          expect(text(onHome, word), `${word} at ${width}`).toContainEqual(got);
+        }
+        // the star and the coin: the two pictures of the bar of a page
+        const glyphs = page.filter(([t, x]) => t === "image" && x > s.transform.offsetX + (FRAME.stars.x - 10) * s.transform.scale); // no dot of a tab
+        expect(glyphs).toHaveLength(2);
+        for (const g of glyphs) expect(onHome).toContainEqual(g);
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+
+  it("shows a count on its way, and its bump", () => {
+    const { s, texts } = open("levels", {}, { state: { stars: 27, coins: 240 } });
+    s.draw = { show: { stars: 25, coins: 200, starBump: 1.1, coinBump: 1 } };
+    expect(texts()).toEqual(expect.arrayContaining(["25", "200"]));
+  });
+});
+
+describe("the mint line of the tabs", () => {
+  let ms = 5000;
+  const later = (by) => { ms += by; };
+  beforeEach(() => { vi.spyOn(performance, "now").mockImplementation(() => ms); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  const slide = { travel: { kind: "slide" } };
+  const lineOf = (s) => {
+    const seen = vi.spyOn(topBar, "paintLine");
+    marksOnScreen(s);
+    const at = seen.mock.calls.at(-1).at(-1);
+    seen.mockRestore();
+    return at.x + at.w / 2;
+  };
+  const middle = (r) => r.x + r.width / 2;
+  const [first, second] = tabRects(["ISLANDS", "FREE DUEL"]);
+
+  it("glides from scene to scene with a slide, in MOTION.slideMs, and starts where it was", () => {
+    const { s, game } = open("levels");
+    expect(lineOf(s)).toBeCloseTo(middle(first), 3);
+    const duel = new BarPage("duel");
+    duel.onEnter(game, slide);
+    expect(lineOf(duel)).toBeCloseTo(middle(first), 3); // the first frame
+    later(MOTION.slideMs / 2);
+    const half = lineOf(duel);
+    expect(half).toBeGreaterThan(middle(first) + 40);
+    expect(half).toBeLessThan(middle(second));
+    // back in the middle of the way: no jump
+    const levels = new BarPage("levels");
+    levels.onEnter(game, slide);
+    expect(lineOf(levels)).toBeCloseTo(half, 3);
+    later(MOTION.slideMs);
+    expect(lineOf(levels)).toBeCloseTo(middle(first), 3);
+  });
+
+  it("stands at the lit tab at once after any other arrival, and with REDUCE FLASHING", () => {
+    const { s, game } = open("levels");
+    lineOf(s);
+    const duel = new BarPage("duel");
+    duel.onEnter(game, { travel: { kind: "open" } });
+    expect(lineOf(duel)).toBeCloseTo(middle(second), 3);
+    saveSettings({ reduceFlashing: true });
+    const levels = new BarPage("levels");
+    levels.onEnter(game, slide);
+    expect(lineOf(levels)).toBeCloseTo(middle(first), 3);
+    saveSettings({ reduceFlashing: false });
+  });
+
+  it("lies where the road bar of Home lies", () => {
+    expect(FRAME.stars.y + FRAME.stars.height / 2 + BAR.roadY + BAR.roadH).toBeLessThan(GRID.bandBottom);
   });
 });

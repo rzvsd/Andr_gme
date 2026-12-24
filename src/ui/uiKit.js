@@ -23,6 +23,9 @@
 //   originOf(from, fromPayload) -> the design rect of its control that leads to `from`, and heroSpot() -> the point in
 //   CSS px a PLAY iris closes on. When a close ends in a control of the scene, that control pops (closedInto) and the
 //   hero of heroSpot() lands (heroLands). A place whose first drawing is dear can be drawn ahead (rehearse).
+//   The top bar (lobby.md 2, "The frame"): the same on every page but Home. Two calls: frameControls(spec) in the
+//   layout gives the controls of the bar for the hit list, drawFrame(ctx) in render draws it. Their comments say all
+//   a scene has to know; it needs no rect of the bar. What it shows stands below y 76.
 //   Keyboard focus: the kit draws the focused ring and has no key listener of its own. A scene calls moveFocus(+1
 //   or -1) on Tab or the arrows and pressFocused() on Enter or Space; both use the live hit list (dialog first).
 // Kit log (DEV only): window.__kitLog is rebuilt every frame, one entry per kitLabel():
@@ -35,13 +38,16 @@ import {
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
-import { backLabel, backTarget, goTo, sectionOf, tabsOf, travelKind } from "../core/nav.js";
-import { tabRects } from "./frame.js";
+import { backLabel, backTarget, goTo, sectionOf, travelKind } from "../core/nav.js";
+import { FRAME, buildFrame } from "./frame.js";
 import { originFrom } from "../core/travel.js";
 import { busy, menusEnd, placeCache, restAhead, wantAhead, warmOne } from "./placeCache.js";
 import { press as pressShape, pressOver } from "./motion.js";
 import { menuWorld } from "./menuWorld.js";
 import { coinGlyph } from "./powerGlyphs.js";
+import {
+  ARROW, backStyle, barParts, lineAt, litShare, marksOf, paintCoins, paintDot, paintLine, paintStars, resetLine, starsPlace, tabStyle, veilRect,
+} from "./topBar.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLayer } from "../scenes/versus/versusHeroLayer.js";
 
 export const rect = (x, y, width, height) => ({ x, y, width, height });
@@ -61,6 +67,8 @@ const FAR_LIGHT = Object.freeze({ x: 730, y: 60 }); // on a screen without a cre
 const PLACE_PX = 2; // painted px per CSS px of a place, at most
 const POP_PX = 8; // design px a control grows by at most when a place has closed into it
 const DOT = Object.freeze({ r: 4.5, in: 10 }); // the mint dot of something new, and how far inside its corner it sits
+const TAB_DIM = 0.72; // how bright the word of a tab is that is not lit
+const BAR_SOUND = Object.freeze({ back: "back", home: "back", stars: "pod_open", coins: "pod_open" }); // a tab clicks
 const CACHE_MAX = 64; // entries of a scene's own cache; the oldest goes first
 // What is done ahead while the lobby rests (Game.idleWork), so the first frame of a place is cheap. A scene lists
 // its part when its file loads. rank: the lower goes first.
@@ -188,6 +196,7 @@ export class ScreenBase {
     this.copied = new Map(); // control id -> ms until COPIED shows
     this.cache = new Map(); // glow sprites and gradients, cleared when the size of the screen changes
     this.cacheFor = ""; // the size the cache was filled at
+    this.bar = null; // the top bar: { frame, tool, title, byId } (frameControls)
     this.dlg = null;
     this.focusId = null; // keyboard focus ring
     this.dpr = 1;
@@ -208,6 +217,7 @@ export class ScreenBase {
         menusEnd();
       }
       viewSize = size;
+      resetLine(); // the words of the tabs have another width
       if (this.game === game) this.listWarm(game); // what is painted ahead is for this size
     }
     if (size === this.cacheFor) return;
@@ -228,6 +238,7 @@ export class ScreenBase {
     this.looking = null;
     this.looked.clear();
     this.arrival = transition?.travel ?? null;
+    if (this.arrival?.kind !== "slide") resetLine(); // the mint line of the tabs glides on only between tabs
     this.pressed.clear();
     this.pressT.clear();
     this.resetKitState();
@@ -375,21 +386,119 @@ export class ScreenBase {
     return { x: offsetX + x * scale, y: offsetY + (feetY - (centre[1] * size * rig) / HERO_RIG_HEIGHT_UNITS) * scale };
   }
 
-  // The tabs of the section this place belongs to (core/nav.js, ui/frame.js), as controls: ISLANDS and FREE DUEL of MAP.
-  // The lit tab does nothing. The page under the band slides, the band stands.
-  sectionTabs() {
-    const tabs = tabsOf(sectionOf(this.sceneName));
-    const rects = tabRects(tabs);
-    const here = tabs.findIndex((t) => t.scene === this.sceneName);
-    return tabs.map((t, i) => ({
-      id: `tab:${t.id}`, touch: rects[i], word: t.word, selected: i === here,
-      onPress: (g) => {
-        if (i === here) return;
-        const { scale, offsetY } = this.transform;
-        const y = offsetY + (GRID.bandBottom + SPACE.s1) * scale;
-        this.go(g, t.scene, t.payload, { dir: i > here ? 1 : -1, region: { x: 0, y, width: this.width, height: this.height - y } });
-      },
+  // ---------- the top bar of a page ----------
+  // Call it where the controls of the scene are listed, each time they are listed, and put what it returns first:
+  //   this.controls = [...this.frameControls(spec), ...the controls of the page];
+  // BACK, the tabs, the stars, the coins and HOME (on the hero page) with their targets, sounds and travels: the scene
+  // writes none of them. spec, all optional:
+  //   tabs: [[id, word], ...], when the page has its own (the hero page, a third tab of the book). Left out: the tabs of
+  //     its section in core/nav.js, or none. Three at most beside the stars; with four the stars leave the bar.
+  //   active: the id of the lit tab. Left out: the one the payload names, else the first of this scene.
+  //   change: (id) => {}: shows tab `id` of this same scene. It has to list the controls again, with the new `active`.
+  //     The kit slides the page and keeps the payload in step (goPage). A tab of another scene needs nothing.
+  //   region, spare: design rects as goPage has them, when less than all under the bar slides.
+  //   payload: (id) => the payload of tab `id`, when it has to keep more than ui/frame.js does (caller and tab).
+  //   title: the word of a page without tabs.
+  //   tool: { id, draw(ctx, cx, cy, color), onPress, sound }: the one tool at the right end, where no HOME stands.
+  //   disabled: true while a card or a sheet of the page owns the touch.
+  // A part whose scene is not registered yet, or that leads to what is shown, is drawn and is no control.
+  frameControls({ tabs, active, change = null, region = null, spare = null, payload = null, title = "", tool = null, disabled = false } = {}) {
+    const frame = buildFrame({ scene: this.sceneName, payload: this.payload, tabs, active });
+    const scenes = this.game?.scenes;
+    const there = (name) => !(scenes instanceof Map) || scenes.has(name);
+    const controls = frame.controls.filter((c) => there(c.target.scene)).map((c) => ({
+      id: c.id, touch: c.touch, radius: RADII.panel, disabled, sound: BAR_SOUND[c.id],
+      onPress: (g) => this.followBar(g, c, { change, region, spare, payload }),
     }));
+    if (tool && !frame.tool) controls.push({ id: tool.id, touch: FRAME.tool, radius: RADII.panel, disabled, sound: tool.sound, onPress: tool.onPress });
+    this.bar = { frame, tool: frame.tool ? null : tool, title, byId: new Map(controls.map((c) => [c.id, c])) };
+    return controls;
+  }
+
+  // A tap on a part of the bar. Between tabs only the page under the bar slides, to the side the lit tab leaves.
+  followBar(game, { id, target, travel }, { change, region, spare, payload }) {
+    if (id === "back") return this.goBack(game);
+    if (travel !== "slide") return this.go(game, target.scene, target.payload);
+    const { tabs } = this.bar.frame;
+    const at = (test) => tabs.findIndex(test);
+    const here = target.scene === this.sceneName;
+    const to = at((t) => `tab:${t.id}` === id || (here && t.id === target.payload?.tab));
+    const dir = to < at((t) => t.active) ? -1 : 1;
+    const { scale, offsetX, offsetY } = this.transform;
+    const top = GRID.bandBottom + SPACE.s1;
+    if (here && change) {
+      const page = region ?? rect(-offsetX / scale, top, this.width / scale, (this.height - offsetY) / scale - top);
+      const tab = tabs[to].id;
+      return this.goPage(game, payload?.(tab) ?? target.payload, () => change(tab), { region: page, spare, dir });
+    }
+    const y = offsetY + top * scale;
+    return this.go(game, target.scene, target.payload, { dir, region: { x: 0, y, width: this.width, height: this.height - y } });
+  }
+
+  // Call it once in render, inside the design box (after beginPlace or beginScreen), before or after the page.
+  // progress: the save the counts and the dots come from. show: counts on their way and their bumps ({ stars, coins,
+  // starBump, coinBump }, as rewardShow of ui/lobbyParts.js gives them), or null.
+  // backOnly: only the way back, over the dark behind an open card.
+  drawFrame(ctx, { progress = this.progress, show = null, backOnly = false } = {}) {
+    const { frame, tool, title, byId } = this.bar;
+    const { stars, coins } = progress;
+    const px = this.transform.scale * this.dpr;
+    const o = { parts: barParts(px), px, show };
+    // A control answers with the press of the kit, a part that is none is only drawn. visual: where the veil lies.
+    const part = (id, r, visual, paint) => {
+      const c = byId.get(id);
+      if (!c) return paint();
+      c.visual = visual;
+      return this.kitPress(ctx, c, (v, st) => {
+        this.highlight(ctx, v, st.pressed, RADII.panel);
+        paint();
+      });
+    };
+    const { back } = frame;
+    if (back) {
+      const r = back.rect;
+      const y = r.y + r.height / 2;
+      const style = backStyle(this, ctx, back);
+      part("back", r, veilRect(r, r.x, ARROW.wordX + this.measureLabel(ctx, back.word, style)), () => {
+        backArrowGlyph(ctx, r.x + ARROW.half, y);
+        this.kitLabel(ctx, back.word, r.x + ARROW.wordX, y, { ...style, kind: "back", owner: r });
+      });
+    }
+    if (backOnly) return;
+    if (frame.title) this.kitLabel(ctx, title, frame.title.x, frame.title.y, { size: TYPE.d2, role: "display", kind: "title" });
+    if (frame.tabs.length) this.drawTabs(ctx, frame, o, part, progress);
+    if (frame.stars) {
+      const r = frame.stars.rect;
+      const place = starsPlace(this, ctx, r, { stars, show });
+      part("stars", r, veilRect(r, place.x, place.width), () => paintStars(this, ctx, r, place, { ...o, stars }));
+    }
+    part("coins", frame.coins.rect, frame.coins.rect, () => paintCoins(this, ctx, frame.coins.rect, { ...o, coins }));
+    if (frame.tool || tool) {
+      const r = FRAME.tool;
+      part(tool?.id ?? "home", r, r, () => (tool?.draw ?? homeGlyph)(ctx, r.x + r.width / 2, r.y + r.height / 2, COLORS.text));
+    }
+  }
+
+  // The words of the tabs; the lit one is bright, over the mint line that glides from tab to tab.
+  drawTabs(ctx, frame, { parts, px }, part, progress) {
+    const style = tabStyle(this, ctx, frame.tabs);
+    const words = frame.tabs.map((t) => {
+      const w = this.measureLabel(ctx, t.word, style);
+      return { t, w, x: t.rect.x + (t.rect.width - w) / 2 };
+    });
+    const lit = words.find(({ t }) => t.active) ?? words[0];
+    const line = this.game?.rehearsal ? { x: lit.x, w: lit.w } : lineAt(nowMs(), lit.x, lit.w, calm());
+    const fresh = marksOf(progress).tabs[sectionOf(this.sceneName)] ?? {};
+    for (const { t, w, x } of words) {
+      part(`tab:${t.id}`, t.rect, t.rect, () => {
+        ctx.save();
+        ctx.globalAlpha *= TAB_DIM + (1 - TAB_DIM) * litShare(t.rect, line);
+        this.kitLabel(ctx, t.word, x, t.rect.y + t.rect.height / 2, { ...style, kind: "tab", owner: t.rect });
+        ctx.restore();
+        if (fresh[t.id]) paintDot(ctx, parts, px, t.rect, x, w);
+      });
+    }
+    paintLine(ctx, lit.t.rect, line);
   }
 
   // Say in every frame what the player looks at: a tab, or the one page of a place. It has been seen when it stood
@@ -1462,6 +1571,29 @@ export function gearGlyph(ctx, cx, cy, color = COLORS.text) {
     ctx.lineTo(cx + Math.cos(a) * 9, cy + Math.sin(a) * 9);
   }
   ctx.stroke();
+}
+
+// The way to the lobby from a page two levels under it.
+export function homeGlyph(ctx, cx, cy, color = COLORS.text) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy - 0.5);
+  ctx.lineTo(cx, cy - 11);
+  ctx.lineTo(cx + 12, cy - 0.5);
+  ctx.moveTo(cx - 8.5, cy - 3);
+  ctx.lineTo(cx - 8.5, cy + 10);
+  ctx.lineTo(cx + 8.5, cy + 10);
+  ctx.lineTo(cx + 8.5, cy - 3);
+  ctx.moveTo(cx - 2.5, cy + 10);
+  ctx.lineTo(cx - 2.5, cy + 3.5);
+  ctx.lineTo(cx + 2.5, cy + 3.5);
+  ctx.lineTo(cx + 2.5, cy + 10);
+  ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.lineJoin = "miter";
 }
 
 export function backArrowGlyph(ctx, cx, cy, color = COLORS.text) {

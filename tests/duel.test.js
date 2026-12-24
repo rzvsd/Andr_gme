@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DuelScene, buildDuelLayout } from "../src/scenes/DuelScene.js";
+import { LevelsScene } from "../src/scenes/LevelsScene.js";
+import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
+import { BOT_RANKS, createProgress, loadProgress } from "../src/config/progress.js";
+import { GRID, HIT } from "../src/theme/tokens.js";
+import { FRAME, tabRects } from "../src/ui/frame.js";
+import { checkTargets, gap, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
+
+// The free duel (harness/design/lobby.md 2): the second tab of MAP, under the same bar and over the same sea as the
+// islands. What the page plays: tests/hall.test.js "free duel".
+useBakedMeshes();
+const SIZES = [[844, 390], [800, 360], [891, 411]];
+
+describe("the free duel page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["a new save", {}, "ROOKIE", ["0 / 2", "0 / 2", "0 / 2"], null, "WIN AND IT GETS STRONGER"],
+    ["a save on its way", { botRank: 1, bestRank: 3, eggs: ["tower.mug", "spire.clock", "spire.cuckoo"] }, "SCOUT", ["1 / 2", "0 / 2", "2 / 2"], "STALKER", "WIN AND IT GETS STRONGER"],
+    ["the last rank", { botRank: 5, bestRank: 5 }, "LEGEND", ["0 / 2", "0 / 2", "0 / 2"], null, "NO ROBOT IS STRONGER"],
+  ])("shows the rank now and the best one, and the secrets of each map: %s", (_name, state, now, secrets, best, line) => {
+    const { s, texts } = openScreen(new DuelScene(), { state });
+    const words = texts();
+    for (const rank of BOT_RANKS) expect(words.filter((w) => w === rank), rank).toHaveLength(rank === now ? 2 : 1); // on the line, and after VS
+    expect(words).toEqual(expect.arrayContaining(["VS", "NOW", line]));
+    expect(words[words.indexOf("NOW") - 1]).toBe(now);
+    expect(words.includes("BEST")).toBe(Boolean(best));
+    if (best) expect(words[words.indexOf("BEST") - 1]).toBe(best);
+    expect(words.filter((w) => w.startsWith("SECRETS "))).toEqual(secrets.map((n) => `SECRETS ${n}`));
+    expect(words).toContain(`${getMap(s.progress.equipped.map).name} · FIRST TO 3`);
+  });
+
+  it.each(SIZES)("keeps the touch rules at %ix%i, with nothing of its own under the bar", (width, height) => {
+    const { s, texts } = openScreen(new DuelScene(), { width, height });
+    texts();
+    const all = s.controls.map((c) => [c.id, c.touch]);
+    expect(all.map(([id]) => id)).toEqual(["back", "tab:islands", "stars", "coins", ...MAP_IDS.map((id) => `map:${id}`), "play"]);
+    checkTargets(all);
+    for (const [id, r] of all) {
+      expect(Math.min(r.width, r.height), id).toBeGreaterThanOrEqual(HIT.touch);
+      expect(r.x, id).toBeGreaterThanOrEqual(GRID.left);
+      expect(r.x + r.width, id).toBeLessThanOrEqual(GRID.right + 0.01);
+      expect(r.y + r.height, id).toBeLessThanOrEqual(GRID.bottom);
+      for (const [other, q] of all) if (other !== id) expect(gap(r, q), `${id} and ${other}`).toBeGreaterThanOrEqual(HIT.touchGap);
+    }
+    const b = buildDuelLayout();
+    for (const r of [b.play, b.rival, ...b.maps.map((m) => m.rect)]) expect(r.y).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
+    expect(gap(b.rival, b.play)).toBeGreaterThanOrEqual(HIT.touchGap);
+  });
+
+  it("shows the bar of the section: HOME, the two tabs, the stars and the coins of the save", () => {
+    const { texts } = openScreen(new DuelScene(), { state: { stars: 27, coins: 240 } });
+    expect(texts()).toEqual(expect.arrayContaining(["HOME", "ISLANDS", "FREE DUEL", "27", "240"]));
+  });
+
+  it("slides to the islands and back under a bar that stands, and BACK leads Home from both", () => {
+    const duel = openScreen(new DuelScene());
+    duel.tap("tab:islands");
+    duel.tap("back");
+    expect(duel.travels.map((t) => [t.name, t.payload, t.kind, t.dir])).toEqual([["levels", undefined, "slide", -1], ["menu", undefined, "close", undefined]]);
+    expect(duel.clicks).toEqual([{ source: "tab:islands" }, { source: "back", sound: "back" }]);
+    vi.unstubAllGlobals();
+    const map = openScreen(new LevelsScene());
+    map.tap("tab:duel");
+    map.tap("back");
+    expect(map.travels.map((t) => [t.name, t.payload, t.kind, t.dir])).toEqual([["duel", undefined, "slide", 1], ["menu", undefined, "close", undefined]]);
+    // the slide moves the page, from under the band to the foot of the screen, and the bar has the same rects on both
+    const { scale, offsetY } = map.s.transform;
+    for (const { region } of [duel.travels[0], map.travels[0]]) {
+      expect(region.y).toBeGreaterThan(offsetY + GRID.bandBottom * scale);
+      expect(region.y).toBeLessThan(offsetY + buildDuelLayout().maps[0].rect.y * scale);
+      expect([region.x, region.width, region.y + region.height]).toEqual([0, 891, 411]);
+    }
+    const [islands, free] = tabRects(["ISLANDS", "FREE DUEL"]);
+    const rects = (s) => Object.fromEntries(s.controls.filter((c) => /^(back|tab:.*|stars|coins)$/.test(c.id)).map((c) => [c.id, c.touch]));
+    expect(rects(duel.s)).toEqual({ back: FRAME.back, "tab:islands": islands, stars: FRAME.stars, coins: FRAME.coins });
+    expect(rects(map.s)).toEqual({ back: FRAME.back, "tab:duel": free, stars: FRAME.stars, coins: FRAME.coins });
+  });
+
+  it("clears the dot of a new map only when the page stood long enough", () => {
+    const state = { unlocked: ["map:warehouse"] };
+    const quick = openScreen(new DuelScene(), { state });
+    quick.texts();
+    quick.s.onExit();
+    expect(loadProgress().seen).toEqual(createProgress().seen);
+    vi.unstubAllGlobals();
+    const long = openScreen(new DuelScene(), { state });
+    stand(long.texts);
+    long.s.onExit();
+    expect(loadProgress().seen).toContain("map:warehouse");
+  });
+});

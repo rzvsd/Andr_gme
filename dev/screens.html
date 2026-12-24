@@ -97,7 +97,17 @@
     // On the ladder: n - 1 levels beaten.
     const atLevel = (n) => ({ ...mid(), levels: Array.from({ length: n - 1 }, (_, i) => "3231332"[i % 7]).join("") });
 
+    // On the Star Road with so many stars.
+    const atRoad = (stars) => { const unlocked = unlockedAt(stars); return withCards({ ...allUnlocked(), stars, unlocked, seen: [...unlocked] }); };
+    const newMap = () => { const p = mid(); return { ...p, seen: p.seen.filter((k) => k !== "map:warehouse") }; }; // DEPOT is new
     const wearing = (map, hero) => { const p = allUnlocked(); return { ...p, equipped: { ...p.equipped, map, hero } }; };
+    // A long way in, with every number of RECORDS: 80 wins shared by five heroes, some days without play.
+    const rich = () => withCards({
+      ...allUnlocked(), wins: 80, matches: 118, streak: 3, bestStreak: 9, botRank: 4, bestRank: 5, flawless: 23, dailyPlays: 14, dailyWins: 9, goalsDone: 52,
+      heroWins: { dot: 34, clunk: 12, hoop: 9, zip: 19, nap: 6 }, eggs: ["tower.mug", "tower.chair", "depot.chicken"],
+      days: lastDays(40).filter((_, i) => i % 7 !== 2 && i % 11 !== 5), dayCount: 51,
+    });
+    const older = () => ({ ...rich(), heroWins: { dot: 34, zip: 8 } }); // 38 wins from before each hero had its count
     // The hero in use with every toy on it, each at its largest: the tallest look a screen has to hold.
     const allToys = (hero = "dot") => {
       const p = wearing("tower", hero);
@@ -123,6 +133,7 @@
       // that is not fresh. tap() checks that the point hits a control and that a dialog opens.
       settings: {
         rest: { fixture: mid, scene: "settings" },
+        rich: { fixture: rich, scene: "settings", payload: { back: { scene: "hall" } } },
         reset: { fixture: mid, scene: "settings", tap: { x: 48, y: 328, width: 384, height: 56 } },
         privacy: { fixture: mid, scene: "settings", tap: { x: 456, y: 328, width: 180, height: 56 } },
         about: { fixture: mid, scene: "settings", tap: { x: 660, y: 328, width: 180, height: 56 } },
@@ -130,6 +141,9 @@
       duel: {
         mid: { fixture: mid, scene: "duel" },
         all: { fixture: () => wearing("spire", "gulp"), scene: "duel" },
+        new: { fixture: newMap, scene: "duel" },
+        first: { fixture: null, scene: "duel" },
+        rich: { fixture: rich, scene: "duel" },
       },
       hall: {
         start: { fixture: () => atLevel(5), scene: "hall" },
@@ -146,18 +160,37 @@
         palette: { fixture: mid, scene: "workshop", payload: { tab: "palette" } },
         design: { fixture: () => atLevel(26), scene: "workshop", payload: { tab: "design" } },
         locked: { fixture: mid, scene: "workshop", payload: { tab: "palette", preview: "rose" } },
+        tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
       },
       levels: {
         first: { fixture: null, scene: "levels" },
         mid: { fixture: () => atLevel(13), scene: "levels" },
+        new: { fixture: () => ({ ...newMap(), levels: atLevel(13).levels, coins: 1240 }), scene: "levels" }, // a dot at FREE DUEL
         far: { fixture: () => atLevel(100), scene: "levels" },
         locked: { fixture: () => atLevel(26), scene: "levels", payload: { level: 30 } },
         thousands: { fixture: () => atLevel(10000), scene: "levels" },
+      },
+      road: {
+        first: { fixture: null, scene: "road" },
+        mid: { fixture: mid, scene: "road" },
+        far: { fixture: () => atRoad(130), scene: "road" },
+        done: { fixture: allUnlocked, scene: "road" },
+        doneHero: { fixture: () => ({ ...allUnlocked(), levels: atLevel(14).levels }), scene: "road" },
+        today: { fixture: mid, scene: "road", payload: { tab: "today" } },
+        todayFirst: { fixture: null, scene: "road", payload: { tab: "today" } },
+        todayWon: { fixture: dailyDone, scene: "road", payload: { tab: "today" } },
+        todayLost: { fixture: () => ({ ...allUnlocked(), daily: { day: today(), played: true, won: false, score: [1, 3], rounds: [false, true, false, false] } }), scene: "road", payload: { tab: "today" } },
       },
       book: {
         heroes: { fixture: mid, scene: "book" },
         detail: { fixture: mid, scene: "book", payload: { card: "creature.clunk" } },
         moments: { fixture: mid, scene: "book", payload: { card: "moment.firstWin" } },
+        rich: { fixture: rich, scene: "book" },
+        richMoments: { fixture: rich, scene: "book", payload: { tab: "moments" } },
+        records: { fixture: rich, scene: "book", payload: { tab: "records" } },
+        recordsFirst: { fixture: null, scene: "book", payload: { tab: "records" } },
+        recordsMid: { fixture: mid, scene: "book", payload: { tab: "records" } },
+        recordsOlder: { fixture: older, scene: "book", payload: { tab: "records" } },
       },
       result: {
         first: { fixture: null, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "hoop" } },

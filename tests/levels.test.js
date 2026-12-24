@@ -3,9 +3,11 @@ import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScen
 import { DuelScene } from "../src/scenes/DuelScene.js";
 import { createProgress, loadProgress, saveProgress } from "../src/config/progress.js";
 import { CHAPTER } from "../src/config/levels.js";
-import { ISLAND, STOPS } from "../src/ui/islandWorld.js";
+import { CASTLE, ISLAND, STOPS } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";
-import { checkTargets, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
+import * as topBar from "../src/ui/topBar.js";
+import { GRID, HIT } from "../src/theme/tokens.js";
+import { checkTargets, gap, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
 
@@ -39,11 +41,24 @@ describe("level ladder screen", () => {
     const { s } = openLevels(beaten);
     const b = buildLevelsLayout();
     const tabs = s.controls.filter((c) => c.id.startsWith("tab:")).map((c) => [c.id, c.touch]);
-    expect(tabs.map(([id]) => id)).toEqual(["tab:islands", "tab:duel"]);
-    const buttons = [...tabs, ["back", b.back], ["prev", b.pager.prev], ["next", b.pager.next], ["now", b.now], ["play", b.play]];
-    const nodes = s.controls.filter((c) => c.id.startsWith("level:")).map((c) => [c.id, c.rect]);
+    expect(tabs.map(([id]) => id)).toEqual(["tab:duel"]); // the lit tab leads nowhere
+    const bar = s.controls.filter((c) => ["back", "stars", "coins"].includes(c.id)).map((c) => [c.id, c.touch]);
+    expect(bar).toHaveLength(3);
+    const buttons = [...tabs, ...bar, ["prev", b.pager.prev], ["next", b.pager.next], ["now", b.now], ["play", b.play]];
+    const nodes = s.controls.filter((c) => c.id.startsWith("level:")).map((c) => [c.id, c.touch]);
     expect(nodes).toHaveLength(CHAPTER);
     checkTargets([...buttons, ...nodes]);
+    for (const [name, r] of [...buttons, ...nodes]) {
+      expect(Math.min(r.width, r.height), name).toBeGreaterThanOrEqual(HIT.touch);
+      expect(r.x, name).toBeGreaterThanOrEqual(GRID.left);
+      expect(r.x + r.width, name).toBeLessThanOrEqual(GRID.right);
+      expect(r.y + r.height, name).toBeLessThanOrEqual(GRID.bottom);
+      for (const [other, q] of [...buttons, ...nodes]) if (other !== name) expect(gap(r, q), `${name} and ${other}`).toBeGreaterThanOrEqual(HIT.touchGap);
+    }
+    // nothing of the page under the bar, the flag of the castle included
+    for (const r of [b.pager.prev, b.pager.next, b.now, b.ticket, b.play, ...nodes.map(([, n]) => n)]) expect(r.y).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
+    expect(CASTLE.top - 18 - 1).toBeGreaterThanOrEqual(GRID.bandBottom);
+    expect(b.name.y - 12).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
     expect(levelsIn(s)).toContain(beaten + 1); // it opens at the next level
     for (const [name, r] of nodes) { // on the island, left of the ticket
       expect(r.x, name).toBeGreaterThanOrEqual(ISLAND.x);
@@ -54,9 +69,11 @@ describe("level ladder screen", () => {
 
   it("goes to the free duel by its tab and back, and marks the tab while a map is new", () => {
     const { s, tap, travels, texts } = openScreen(new LevelsScene(), { state: { unlocked: ["map:warehouse"] } });
-    expect(texts()).toEqual(expect.arrayContaining(["ISLANDS", "FREE DUEL"]));
-    expect(s.marks).toEqual({ islands: false, duel: true });
-    tap("tab:islands"); // the lit one
+    const dots = vi.spyOn(topBar, "paintDot").mockImplementation(() => {});
+    expect(texts()).toEqual(expect.arrayContaining(["HOME", "ISLANDS", "FREE DUEL"]));
+    expect(dots).toHaveBeenCalledTimes(1);
+    expect(dots.mock.calls[0][3]).toBe(s.bar.frame.tabs[1].rect);
+    dots.mockRestore();
     tap("tab:duel");
     expect(travels.map((t) => [t.name, t.kind, t.dir])).toEqual([["duel", "slide", 1]]);
     expect(travels[0].region.y).toBeGreaterThan(s.transform.offsetY + 76 * s.transform.scale); // the band stands
