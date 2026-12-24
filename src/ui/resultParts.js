@@ -130,9 +130,11 @@ export function wrapMoment(ms) {
     swell: 1 + SQUASH.swell * shake,
   };
 }
-// How far part i of the smaller gifts has come in, 0 to 1 with one swing past it. ms: from the start of the first.
-export const slotAt = (ms, i) => EASE.settle((ms - i * SLOT_GAP_MS) / MOTION.popMs);
-export const slotsMs = (n) => (n ? MOTION.popMs + (n - 1) * SLOT_GAP_MS : 0);
+// The smaller gifts come one after another. slotStart: when part i starts, after the first. slotAt: how far it has come
+// `ms` after the start of the first, 0 to 1 with one swing past it. slotsMs: how long n of them take.
+export const slotStart = (i) => i * SLOT_GAP_MS;
+export const slotAt = (ms, i) => EASE.settle((ms - slotStart(i)) / MOTION.popMs);
+export const slotsMs = (n) => (n ? MOTION.popMs + slotStart(n - 1) : 0);
 
 // ---------- paint ----------
 function gradient(g, list) {
@@ -148,6 +150,7 @@ function oval(c, x, y, rx, ry, fill, turn = 0) {
   c.fill();
 }
 
+export const PANEL_INSET = 18; // of the words in the panel
 // The dark glass of the panel, as the TODAY card of the lobby: a soft shade under it, a lit upper rim, and a line over
 // each y of `lines`.
 export function panelGlass(cache, px, w, h, lines) {
@@ -178,7 +181,6 @@ export function panelGlass(cache, px, w, h, lines) {
     c.stroke();
   });
 }
-export const PANEL_INSET = 18;
 
 const PAD_DROP = 20; // from the foot of a floating ball to the middle of its pad
 export const FLOAT = 12; // a ball that lies on its pad lies this much lower than one that floats

@@ -231,6 +231,7 @@
         roadDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(12).levels }), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } }, // the next hero
         roadDoneDesign: { fixture: () => settled({ ...allUnlocked(), botRank: 5 }), scene: "game_over", match: won(1) }, // the next design
         allDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(1012).levels }), scene: "game_over", match: { ...won(1), level: { n: 1012, rank: 4 }, map: "ufo" } }, // every gift is won
+        goals: { fixture: () => ({ ...settled(mid()), goals: { day: today(), ids: ["clean", "win2", "daily"], counts: { win2: 1 }, done: [] } }), scene: "game_over", match: { ...won(0), cleanRounds: 1 } }, // the longest list
         challenge: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: { ...won(1), challenge: { map: "tower", botHero: "clunk", botRank: 2, twist: null, score: [3, 2], rounds: [true, false, true, false, true] } } },
         unsaved: { fixture: () => settled(mid()), scene: "game_over", full: true, match: won(2) }, // the phone did not keep the match
       },

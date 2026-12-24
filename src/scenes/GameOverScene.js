@@ -19,7 +19,7 @@ import { robotHead } from "../ui/robotRanks.js";
 import { POWERS } from "../config/powers.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import {
-  FLOAT, PANEL_INSET, POP_MS, REST_MS, WORDS_MS, drawSparks, giftBall, giftKey, giftRing, giftsOf, gotRows, nextPrize, panelGlass, raysOf, slotAt, slotsMs, slotsOf,
+  FLOAT, PANEL_INSET, POP_MS, REST_MS, WORDS_MS, drawSparks, giftBall, giftKey, giftRing, giftsOf, gotRows, nextPrize, panelGlass, raysOf, slotAt, slotStart, slotsMs, slotsOf,
   softLight, standOf, useGift, wayTo, wrapMoment, wrappedBall,
 } from "../ui/resultParts.js";
 import { Capacitor } from "@capacitor/core";
@@ -205,7 +205,7 @@ export class GameOverScene extends ScreenBase {
     this.cues = [
       ...(this.guest ? [[SHOW_START_MS + shown + STEP_MS / 2, "power_ready"]] : []),
       ...(this.gift ? [[SHOW_START_MS + MOTION.dropMs, "voice_puff"], [SHOW_START_MS + POP_MS, "pop"], [SHOW_START_MS + POP_MS, "power_ready"]] : []),
-      ...this.slots.map((_, i) => [this.slotsAtMs + slotsMs(i + 1) - MOTION.popMs, "voice_pop"]),
+      ...this.slots.map((_, i) => [this.slotsAtMs + slotStart(i), "voice_pop"]),
     ];
     // The pictures of the big card, made one a frame before its moment.
     this.warm = !this.card || this.quiet ? [] : [{ lit: false }, {}, { turn: 1 }];
@@ -422,7 +422,8 @@ export class GameOverScene extends ScreenBase {
   // Text that is made smaller where it is wider than `width`, down to TYPE.t2.
   fitLabel(ctx, text, x, y, width, { size, ...opts }) {
     const wide = this.measureLabel(ctx, text, { size, role: opts.role });
-    return this.kitLabel(ctx, text, x, y, { ...opts, size: Math.max(TYPE.t2, Math.min(size, (size * width) / wide)), fit: width });
+    const small = Math.max(TYPE.t2, (size * width * 0.98) / wide); // a little under it: a size is rounded to whole px
+    return this.kitLabel(ctx, text, x, y, { ...opts, size: wide > width ? small : size, fit: width });
   }
 
   headLine() {
@@ -654,9 +655,9 @@ export class GameOverScene extends ScreenBase {
         const fresh = cards ? "NEW" : gift ? `NEW ${kind}` : "";
         this.kitLabel(ctx, this.measureLabel(ctx, fresh) > width ? kind : fresh, x, top + SLOT.kindY, { color: COLORS.accent, align: "center" });
         const name = gift ? itemName(gift.kind, gift.id) : cards ? `${cards.length} ${cards.length === 1 ? "CARD" : "CARDS"}` : "MORE";
-        this.kitLabel(ctx, name, x, top + SLOT.nameY, { align: "center", fit: width });
+        this.kitLabel(ctx, name, x, top + (more ? SLOT.kindY : SLOT.nameY), { align: "center", fit: width });
       });
-      drawSparks(ctx, x, y, r, (this.at - this.slotsAtMs - slotsMs(i + 1) + MOTION.popMs) / MOTION.slowMs);
+      drawSparks(ctx, x, y, r, (this.at - this.slotsAtMs - slotStart(i)) / MOTION.slowMs);
     } else if (gift) {
       this.ballOf(gift, r); // made ahead
       const come = slotAt(this.at - SHOW_START_MS, i);
