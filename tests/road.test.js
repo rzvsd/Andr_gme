@@ -63,7 +63,7 @@ describe("the gifts of the road", () => {
     if (next) expect(all.find((s) => s.look === "next").left).toBe(left);
     const { texts } = open(SAVES[name]);
     const said = texts();
-    expect(said.filter((t) => ["TOY", "COLOUR", "MAP"].includes(t))).toHaveLength({ first: 5, mid: 6, rich: 4 }[name]); // the kind of those on the screen, and of the next one at the foot
+    expect(said.filter((t) => ["TOY", "COLOUR", "DUEL MAP"].includes(t))).toHaveLength({ first: 5, mid: 6, rich: 4 }[name]); // the kind of those on the screen, and of the next one at the foot
     if (next) expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `${left} TO GO`, `${left} STARS TO GO`, KIND_NAMES[next.split(":")[0]], itemName(...next.split(":"))]));
     else expect(said).toEqual(expect.arrayContaining(["ROAD", "DONE"]));
   });

@@ -60,7 +60,7 @@ describe("the one next thing", () => {
     const colour = nextThing(quiet({ unlocked: ["palette:mint"] }), DAY);
     expect(check(colour)).toMatchObject({ kind: "gift", lines: ["NEW COLOUR", "MINT"], target: { scene: "workshop", payload: { tab: "palette" } } });
     const map = nextThing(quiet({ unlocked: ["map:warehouse"] }), DAY);
-    expect(check(map)).toMatchObject({ id: "map:warehouse", kind: "gift", lines: ["NEW MAP", "DEPOT"], picture: { kind: "map", id: "warehouse" }, target: { scene: "duel" } });
+    expect(check(map)).toMatchObject({ id: "map:warehouse", kind: "gift", lines: ["NEW DUEL MAP", "DEPOT"], picture: { kind: "map", id: "warehouse" }, target: { scene: "duel" } });
     // a design from a champion is a gift too, after the gifts of the road
     const design = nextThing(quiet({ unlocked: ["design:1"] }), DAY);
     expect(check(design)).toMatchObject({ id: "design:1", kind: "gift", lines: ["NEW DESIGN", "STRIPES"], picture: { kind: "design", id: 1 }, target: { scene: "workshop", payload: { tab: "design" } } });
@@ -146,7 +146,7 @@ describe("the one next thing", () => {
     expect(check(nextThing(quiet({ stars: 1 }), DAY))).toEqual({ id: "road:thing:moon", kind: "road", lines: ["3 STARS TO GO", "TOY · MOON"], picture: { kind: "thing", id: "moon" }, target: { scene: "road", payload: { tab: "road" } } });
     expect(nextThing(createProgress(), DAY).lines).toEqual(["4 STARS TO GO", "TOY · MOON"]);
     const at = (stars, more = []) => quiet({ stars, unlocked: [...ROAD.filter((s) => s.stars <= stars).map((s) => `${s.kind}:${s.id}`), ...more], seen: ROAD_KEYS });
-    expect(nextThing(at(14), DAY).lines).toEqual(["1 STAR TO GO", "MAP · DEPOT"]);
+    expect(nextThing(at(14), DAY).lines).toEqual(["1 STAR TO GO", "DUEL MAP · DEPOT"]);
     expect(nextThing(at(15), DAY)).toMatchObject({ id: "road:thing:light", lines: ["7 STARS TO GO", "TOY · LIGHTHOUSE"] });
     expect(nextThing(at(60), DAY).lines).toEqual(["5 STARS TO GO", "COLOUR · ICE"]);
     expect(nextThing(at(239), DAY).lines).toEqual(["1 STAR TO GO", "TOY · UFO"]);

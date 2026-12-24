@@ -4,7 +4,7 @@ import { THINGS } from "../hero/dots/things.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { getMap } from "../tower/towerMaps.js";
 
-export const KIND_NAMES = Object.freeze({ hero: "HERO", map: "MAP", thing: "TOY", palette: "COLOUR", design: "DESIGN" });
+export const KIND_NAMES = Object.freeze({ hero: "HERO", map: "DUEL MAP", thing: "TOY", palette: "COLOUR", design: "DESIGN" });
 
 export function itemName(kind, id) {
   if (kind === "hero") return (ROSTER.find((c) => c.id === creatureId(id))?.name ?? id).toUpperCase();

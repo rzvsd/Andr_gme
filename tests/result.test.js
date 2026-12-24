@@ -483,7 +483,7 @@ describe("the gift of a match", () => {
   it("a new map becomes the map of the free duel", () => {
     const { run, tap, went, texts } = openResult({ state: noCards({ stars: 13, wins: 4, unlocked: ["thing:moon", "palette:mint"] }), summary: { cards: [] } });
     run(TO_END);
-    expect(texts()).toEqual(expect.arrayContaining(["NEW MAP", "DEPOT", "PLAY ON IT", "IN FREE DUEL"]));
+    expect(texts()).toEqual(expect.arrayContaining(["NEW DUEL MAP", "DEPOT", "PLAY ON IT", "IN FREE DUEL"]));
     tap("prize");
     expect([went, loadProgress().equipped.map]).toEqual([[["duel", undefined]], "warehouse"]);
   });

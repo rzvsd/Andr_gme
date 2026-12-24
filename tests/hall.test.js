@@ -421,11 +421,11 @@ describe("marks clear where the player sees the thing", () => {
   it("each page clears what it showed, and nothing else", () => {
     let p = afterTheMatch();
     expect(newLeaves(p)).toEqual(["map:warehouse", "card:moment.firstWin", "card:moment.rank2", "card:road.firstSteps", "card:road.depot"]);
-    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW MAP / DEPOT"]);
+    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW DUEL MAP / DEPOT"]);
     p = visit(new WorkshopScene(), p);
-    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW MAP / DEPOT"]); // the workshop shows no map
+    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW DUEL MAP / DEPOT"]); // the workshop shows no map
     p = visit(new HallScene(), p);
-    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW MAP / DEPOT"]);
+    expect([dots(p), line(p)]).toEqual([["map", "book"], "NEW DUEL MAP / DEPOT"]);
     p = visit(new DuelScene(), p);
     expect([dots(p), line(p)]).toEqual([["book"], "NEW CARD / FIRST WIN"]);
     expect(p.seen).toContain("map:warehouse");
