@@ -4,7 +4,7 @@
 // Two generations live here (harness/DESIGN-DIRECTION.md section 3):
 // - Old API, frozen until the Locker moves over (H-1): label(), panel(), bar(), button(), roundIcon(),
 //   withPress(), beginBox(). Old controls are { id, rect, onPress }: padded hit, fire on pointer-up.
-// - New parts (ScreenBase methods): primary, secondary, outline, iconPill, backButton, chip, toggle, row,
+// - New parts (ScreenBase methods): primary, secondary, outline, chip, toggle, row,
 //   progressBar, block, tile, dialog (openDialog / closeDialog / dialogBack), fighterStage, kitLabel, kitLine.
 //   New controls are { id, touch, visual?, onPress, disabled?, locked? }: hit-tested on `touch` exactly; drawn on
 //   `visual` (default `touch`). Press: pointer-down shows it, sliding off cancels, pointer-up plays ui_click and
@@ -38,7 +38,7 @@ import {
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
-import { backLabel, backTarget, goTo, sectionOf, travelKind } from "../core/nav.js";
+import { backTarget, goTo, sectionOf, travelKind } from "../core/nav.js";
 import { FRAME, buildFrame } from "./frame.js";
 import { originFrom } from "../core/travel.js";
 import { busy, menusEnd, placeCache, restAhead, wantAhead, warmOne } from "./placeCache.js";
@@ -102,7 +102,6 @@ function watchMatch(game) {
 let viewSize = ""; // the size of the screen the shared pictures were made for
 const KEY_BASE = 6; // design px of the deep base under a primary
 const SHINE = Object.freeze({ everyMs: 5200, ms: 900 });
-export const BACK_RECT = Object.freeze(rect(GRID.left, GRID.bandTop, span(2), HIT.touch));
 
 export function label(ctx, text, x, y, { size = 12, display = false, weight = 600, color = COLORS.text, align = "left", caps = true } = {}) {
   ctx.font = display ? displayFont(size, weight === 600 ? 700 : weight) : textFont(size, weight);
@@ -396,10 +395,12 @@ export class ScreenBase {
   //   payload: (id) => the payload of tab `id`, when it has to keep more than ui/frame.js does (caller and tab).
   //   title: the word of a page without tabs.
   //   tool: { id, draw(ctx, cx, cy, color), onPress, sound }: the one tool at the right end, where no HOME stands.
+  //   back: another word on BACK, while BACK stays on this page (an open card of the book).
   //   disabled: true while a card or a sheet of the page owns the touch.
   // A part whose scene is not registered yet, or that leads to what is shown, is drawn and is no control.
-  frameControls({ tabs, active, change = null, region = null, spare = null, payload = null, title = "", tool = null, disabled = false } = {}) {
+  frameControls({ tabs, active, change = null, region = null, spare = null, payload = null, title = "", tool = null, back = "", disabled = false } = {}) {
     const frame = buildFrame({ scene: this.sceneName, payload: this.payload, tabs, active });
+    if (back && frame.back) frame.back.word = back;
     const scenes = this.game?.scenes;
     const there = (name) => !(scenes instanceof Map) || scenes.has(name);
     const controls = frame.controls.filter((c) => there(c.target.scene)).map((c) => ({
@@ -545,6 +546,11 @@ export class ScreenBase {
     // New controls hit on `touch` exactly. Old small targets get padding up to the 48 px minimum.
     const c = this.hitList().find((c) => !c.disabled && (c.touch ? inRect(p, c.touch) : inRect(p, c.rect, Math.max(0, (HIT.min - Math.min(c.rect.width, c.rect.height)) / 2))));
     return c?.blocker ? undefined : c;
+  }
+
+  // A touch at this point (CSS px) is on BACK (Game.isEcho).
+  isBackAt(pointer) {
+    return this.controlAt(this.toDesign(pointer))?.id === "back";
   }
 
   findControl(id) {
@@ -851,6 +857,7 @@ export class ScreenBase {
         trim: a.trim,
         arm: a.arm,
         turn: a.turn,
+        hop: a.hop,
         poke: a.poke,
       })),
     });
@@ -880,13 +887,15 @@ export class ScreenBase {
 
   // Text in screen space at its real px size (2.2): the size comes from fontPx(), the position is mapped through
   // the current transform (box, and the squash of a press) and rounded to whole backing px, so the letters stay
-  // sharp while their control moves. Returns the width in design px.
-  kitLabel(ctx, text, x, y, { size = TYPE.t2, role = "caps", color = COLORS.text, align = "left", kind = "label", owner = null } = {}) {
+  // sharp while their control moves. fit: a text wider than this goes without its letter spacing. Returns the width in
+  // design px.
+  kitLabel(ctx, text, x, y, { size = TYPE.t2, role = "caps", color = COLORS.text, align = "left", kind = "label", owner = null, fit = Infinity } = {}) {
     // Missing data (null or undefined) draws nothing, never the words "undefined" or "null".
     const str = text == null ? "" : String(text);
     if (!str) return 0;
     const m = ctx.getTransform();
     const st = this.textStyle(ctx, size, role, m);
+    if (fit < Infinity && this.measureLabel(ctx, str, { size, role }) > fit) st.track = 0;
     const bx = m.a * x + m.c * y + m.e;
     const by = m.b * x + m.d * y + m.f;
     // Letter spacing trails the last letter: move centred and right text so the letters sit on the anchor.
@@ -1231,30 +1240,6 @@ export class ScreenBase {
       this.kitLabel(ctx, text, cx, sub ? cy - 8 : cy, { ...opts, align: "center", kind, owner: r });
       if (sub) this.kitLabel(ctx, sub, cx, cy + 12, { color: COLORS.muted, align: "center", kind: "sub", owner: r });
     });
-  }
-
-  // 4 Icon pill: touch 56 tall, visual 48 tall (HIT.min) centred in it, glyph 20 and a t2 label as one group.
-  iconPill(ctx, c, text, glyph = "gear") {
-    const t = c.touch;
-    const visual = c.visual ?? rect(t.x, t.y + (t.height - HIT.min) / 2, t.width, HIT.min);
-    this.kitPress(ctx, { ...c, visual, radius: visual.height / 2 }, (r, st) => {
-      glass(ctx, r, { radius: r.height / 2 });
-      this.highlight(ctx, r, st.pressed, r.height / 2);
-      const color = c.disabled ? COLORS.dim : COLORS.text;
-      const w = 20 + 8 + this.measureLabel(ctx, text);
-      const x0 = r.x + (r.width - w) / 2;
-      const cy = r.y + r.height / 2;
-      if (typeof glyph === "function") glyph(ctx, x0 + 10, cy, color);
-      else if (glyph === "back") backArrowGlyph(ctx, x0 + 10, cy, color);
-      else gearGlyph(ctx, x0 + 10, cy, color);
-      this.kitLabel(ctx, text, x0 + 28, cy, { color, kind: "pill", owner: r });
-    });
-  }
-
-  // 12 Back button: icon pill with the back arrow, at BACK_RECT on every screen that has one.
-  // The word is the place BACK leads to (core/nav.js backLabel): HOME, HALL, RESULT.
-  backButton(ctx, c, text = backLabel(this.sceneName, this.payload) || "BACK") {
-    this.iconPill(ctx, c, text, "back");
   }
 
   // 5 Chip: rest surface2 + line, label t2 muted; selected accentSoft + 2 px accent, label text (150 ms outQuad);

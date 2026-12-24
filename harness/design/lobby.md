@@ -42,6 +42,8 @@ Scene names: `menu` (lobby), `levels`, `duel`, `hall`, `workshop` (hero page), `
 `game_over`, `versus`. Tree in `src/core/nav.js`: `levels`, `duel`, `hall`, `road`, `book`, `settings` have the parent
 `menu`; `workshop` has the parent `hall`. BACK and Android Back go one level up this tree and BACK is labelled with
 its target ("HOME", "HALL"). Two exceptions keep their caller: the book opened from Result, and Settings.
+With a card open in the book BACK says BOOK and closes it; when the book was opened with that card, BACK keeps the name
+of the caller and goes straight there.
 
 ### The frame, the same on every menu page (band y 20..76), rects in `src/ui/frame.js`
 | Part | Rect x,y,w,h | Holds |
@@ -97,7 +99,8 @@ it; after 60 s without a touch only breath, blink and the world go on. Never two
 
 **Touch.** Down: 70 ms ramp to height 0.95 and width 1.02, with the veil; the action still waits 90 ms. PLAY: the
 face sinks 4 px into its 6 px base instead. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
-starts from the value shown. Locked: the shake, the lock sound, no action. Hero poke: `poke()`, the hero's voice,
+starts from the value shown. Locked: the shake, the lock sound, no action (also the LOCKED key of a ticket).
+A refused save is never shown as done: the page reads the save back, shows what the phone keeps, and says NOT SAVED. Hero poke: `poke()`, the hero's voice,
 its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
 
 **Change (round 2).** Up to 6 stars fly from the hero to the star count, 60 ms apart; the count rises and bumps on
@@ -109,16 +112,22 @@ MAP), so the show plays there, on the counts of the bar, and Home does not repla
 `Game.travel(name, payload, { kind, origin })`. The old frame is copied (2D canvas, and the hero canvas in the same
 task as its render), the scene switches, the new scene draws live underneath from its first frame, and the copy lies
 over it. Nothing live is ever drawn through a scale. Input belongs to the new scene from the switch; a fast BACK
-starts the next travel from the picture on screen.
+starts the next travel from the picture on screen. The second tap of a double tap is not meant for the new page: for
+350 ms a touch within one touch size (56) of the tap that opened it is dropped, but never on BACK, and never in a match.
 | Kind | When | What the player sees | ms |
 |---|---|---|---|
 | open | lobby to a section; any control that opens a page | the new place shows through a circle growing from the touched control; its heroes show only inside the circle | 300, outQuad: it moves from the first frame |
 | close | BACK to the parent | the place closes into the control it came from; that control pops; the lobby hero lands when the circle has passed | 250 |
 | slide | between tabs of one section | the old page moves 24 px and fades, the new one stands | 220 |
 | carry | lobby or hall to the hero page and back | the same hero rig hops to its new spot (one shared slot, never destroyed); the 2D picture dissolves | 300 |
-| iris | PLAY into a match | the key sinks, a dark circle closes on the hero, which stays lit; then the match's own fade | 240 |
+| iris | PLAY into a match | the key sinks, a dark circle closes on the hero, which stays lit (on the map, where the hero is small, on the key); then the match's own fade | 240 |
 | fade | match, Result, anything else | today's 150 ms fade from black | 150 |
-REDUCE FLASHING: every kind becomes a 150 ms cross-fade from the copy; no circle, no hop.
+REDUCE FLASHING: every kind becomes a 150 ms cross-fade from the copy; no circle, no hop. Another island on the map too.
+A hero's own cheer (the hop after an upgrade or a win) stays: it is no flash and no change of the page.
+
+**Scrolling** (STAR ROAD, the shelves of the book; `src/ui/softScroll.js`): the page follows the finger, gives way softly
+past its ends, runs on with the speed of the finger and slows down. A shelf rests on a whole card and never turns back
+against the finger. A touch stops it and taps nothing. With REDUCE FLASHING it rests at once.
 Place pictures live in a module cache keyed by screen size and are painted ahead while the lobby idles, so a place's
 first frame is cheap.
 

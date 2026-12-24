@@ -242,6 +242,9 @@ function wrap(ctx, r, width) {
 }
 
 const kindOf = (card) => getHeroDef(card.creature).kind; // "PLANET", "COMET"
+// A line that does not fit goes closer together, without its letter spacing.
+const fitted = (ctx, r, width) => (widthOf(ctx, r.text, r) <= width ? r : { ...r, caps: false });
+
 const isMet = (state, card, lit) => !lit && card.kind === "creature" && state.met.includes(card.creature);
 const tintOf = (card) => TINTS[card.creature];
 
@@ -258,13 +261,13 @@ function cardRows(ctx, card, state, { width, detail = false, lit = isCardLit(sta
   if (!detail) {
     const rows = wrap(ctx, title, inner);
     if (creature && met) rows.push(small("MET", tintOf(card)));
-    else if (creature) rows.push(small(kindOf(card)));
+    else if (creature) rows.push(fitted(ctx, small(kindOf(card)), inner));
     return rows;
   }
 
   // The detail side: groups of rows with a gap between them.
   const head = wrap(ctx, title, inner);
-  if (creature) head.push(small(kindOf(card)));
+  if (creature) head.push(fitted(ctx, small(kindOf(card)), inner));
   if (met) head.push(small("MET", tintOf(card)));
   const groups = [head];
   if (!lit) {

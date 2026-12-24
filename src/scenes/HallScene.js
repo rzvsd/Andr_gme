@@ -178,6 +178,14 @@ export class HallScene extends ScreenBase {
     this.notSaved = this.progress.equipped.hero !== id;
   }
 
+  // Before a match or the hero page: puts the hero in front in use and goes on. When storage refuses it the first tap only
+  // says so (the strip, and the name under PLAY); the next one goes on with the hero the phone keeps.
+  goOn(lead) {
+    const told = this.notSaved;
+    this.use();
+    return told || !this.notSaved ? lead() : false;
+  }
+
   // Pod i steps forward. quiet: the hall opens there, which does not change the hero in use yet.
   choose(i, { quiet = false } = {}) {
     const to = Math.min(this.heroes.length - 1, Math.max(0, i));
@@ -208,16 +216,16 @@ export class HallScene extends ScreenBase {
       }),
       // A pod that steps forward has its own voice (choose); a tap on the one in front is a plain click.
       ...this.heroes.map((id, i) => ({ id: `pod:${id}`, touch: box.pods[i], sound: i === this.chosen ? undefined : "none", onPress: () => this.choose(i) })),
-      ...(open ? [{ id: "upgrade", touch: box.side, sound: "pod_open", onPress: (g) => { this.use(); this.go(g, "workshop", { tab: "upgrades" }); } }] : []),
+      ...(open ? [{ id: "upgrade", touch: box.side, sound: "pod_open", onPress: (g) => this.goOn(() => this.go(g, "workshop", { tab: "upgrades" })) }] : []),
       open
-        ? { id: "play", kind: "primary", touch: box.play, onPress: (g) => { this.use(); this.go(g, "versus", playPayload(this.progress)); } }
+        ? { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.goOn(() => this.go(g, "versus", playPayload(this.progress))) }
         : { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.playNext(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
     // The coins lead to the upgrades of the hero that stands in front, as UPGRADE does.
     const coins = this.byId.get("coins");
     const lead = coins?.onPress;
-    if (lead) coins.onPress = (g) => { this.use(); return lead(g); };
+    if (lead) coins.onPress = (g) => this.goOn(() => lead(g));
   }
 
   // The control that leads to `from`: a close from there ends on it (Game.travel).

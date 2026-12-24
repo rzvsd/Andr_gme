@@ -1,10 +1,11 @@
 import { seeLeaves } from "../config/marks.js";
 import { equip, isUnlocked, loadProgress, saveProgress } from "../config/progress.js";
-import { tabsOf } from "../core/nav.js";
+import { SECTIONS, tabsOf } from "../core/nav.js";
 import { makeCards } from "../hero/lantern/cards.js";
 import { ROSTER } from "../hero/roster.js";
 import { DETAIL_CARD_W, GRID_CARD_W, cardPath, cardRect, cardRig, cardStills, drawCard, isCardLit, menuStills, stillKey } from "../ui/lanternCard.js";
 import { RECORD_HEROES, buildRecordsLayout, drawRecords, heroPicture, recordsOf } from "../ui/recordsPage.js";
+import { CATCH_PX, DRAG_PX, glideAt, pulled, runOn, speedOf, track } from "../ui/softScroll.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { ScreenBase, label, panel, rect, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, HIT, MOTION, TINTS, TYPE, withAlpha } from "../theme/tokens.js";
@@ -12,7 +13,7 @@ import { chevron } from "./WorkshopScene.js";
 
 // The Star Book (DDC 7.10, where it is the Lantern Book): every card, lit or not, on shelves. HEROES has one shelf per
 // family (kin), MOMENTS one per kind of the other cards. The rows
-// scroll up and down, each shelf sideways with a snap per card. A tap opens the card large; a tap on it turns it; USE
+// scroll up and down, each shelf sideways with a snap per card (ui/softScroll.js). A tap opens the card large; a tap on it turns it; USE
 // puts a lit creature in use. The third tab, RECORDS, shows what the player has done (ui/recordsPage.js). There is no
 // primary control here (DDC D-20). Opens from the lobby, the hero hall and the small cards of the Result screen.
 
@@ -27,8 +28,8 @@ const CARD_H = (GRID_CARD_W * 4) / 3;
 const PITCH_X = GRID_CARD_W + 12;
 const PITCH_Y = 130; // a card and the shelf edge under it
 const SHOWN = 7; // whole cards on a shelf at a snap point
-const DRAG_PX = 8; // a finger that moves this far scrolls and taps nothing
-const SNAP_RATE = 3000 / MOTION.fadeMs; // per second: a shelf is about 95% of the way to its snap point in one fade
+const PAGE = "page"; // the shelves together, which scroll up and down; a number is one shelf, which scrolls sideways
+const LEAP = 6; // cards: a tap on the arrow of a shelf
 const OFF_STAGE_X = -400; // the live creature is made here while its card turns
 // A picture is a still from the hero layer. At most this many different ones on the screen at once (the still cache
 // keeps 24), and at most one new one a frame, so a new page does not stop the game loop.
@@ -38,8 +39,12 @@ const NEW_STILLS = 1;
 const FAMILIES = Object.freeze([["rocky", TINTS.dot], ["shiny", TINTS.nova]]);
 const SHELF_KINDS = Object.freeze([["moment", "MOMENTS"], ["road", "ROAD"], ["daily", "DAILY"], ["secret", "SECRETS"]]);
 const RECORDS = "records"; // the tab without cards
+const BOOK = SECTIONS.find((s) => s.id === "book").word;
 const DOT_AT = GRID_CARD_W * 0.86; // the mint dot of a new card, on the shoulder of its arch: from its left edge
 const DOT_DOWN = GRID_CARD_W * 0.14;
+const ARROW_IN = 3; // the strip of the right arrow starts this far inside the shelf, in the gap after the last card
+const NEWS_X = COLUMN_X + LABEL_W - 26; // the arrow to a new card on a shelf over or under the screen, beside the names of the shelves
+const NEWS_IN = 14; // from the edge
 const HINT_UP = 20; // the dot over a scroll mark, when a new card lies on that side
 const SCRIM = 0.88; // the dark behind an open card
 const CLOSE_AREA = rect(-DESIGN_BOX.width, -DESIGN_BOX.height, DESIGN_BOX.width * 3, DESIGN_BOX.height * 3); // a tap beside the open card
@@ -151,6 +156,7 @@ export class LanternBookScene extends ScreenBase {
     this.notSaved = false;
     this.t = 0;
     this.drag = null;
+    this.glides = new Map(); // what runs on after a finger: PAGE or a shelf -> { from, to, tau, atMs }
     this.records = recordsOf(this.progress);
     this.recordWaits = new Map(); // the pictures of RECORDS that are missing or coming up (fadeInStill)
     this.made = new Set(); // the pictures drawn so far, the last used at the end, as the still cache keeps them
@@ -171,7 +177,7 @@ export class LanternBookScene extends ScreenBase {
   // A new card has been seen when it stood on the screen long enough: the open one, else those on the shelves that show
   // enough of themselves to be tapped. The others keep their dot: a card under the edge, on another tab, in a scroll.
   seeCards(now) {
-    const moves = this.game?.travelling || this.drag?.axis === "x" || this.drag?.axis === "y" || this.scrollX.some((x, i) => x !== this.snapX[i]);
+    const moves = this.game?.travelling || this.drag?.axis === "x" || this.drag?.axis === "y" || this.glides.size > 0;
     const cards = this.opened ? [this.opened.card] : this.box.shelves.flatMap((s, i) => s.cards.filter((c) => c.hit).map((c) => this.shelves[i].cards[c.index]));
     const seen = this.marks.look(cards.map(cardKey), now, moves);
     if (!seen.length) return;
@@ -187,16 +193,22 @@ export class LanternBookScene extends ScreenBase {
     this.tab = tab;
     this.scrollY = 0;
     this.scrollX = this.shelves.map(() => 0);
-    this.snapX = this.shelves.map(() => 0);
+    this.drag = null;
+    this.glides.clear();
     this.recordsAt = null; // the ms of the first frame of RECORDS: its parts come up from then on
+    // A new card on a shelf under the edge: the page opens there, so the dot of the tab leads to it.
+    this.now = nowMs();
+    const news = this.shelves.findIndex((s) => s.cards.some((card) => this.marks.alpha(cardKey(card), this.now) > 0));
+    if (news > 1) this.scrollY = Math.min(news * PITCH_Y, this.maxOf(PAGE));
     this.setOpened(null);
   }
 
-  // The open card, or null. While one is open the bar takes no touch, but for BACK, which closes the card.
+  // The open card, or null. While one is open the bar takes no touch, but for BACK. It closes the card and says so with
+  // the name of the book; a card the book was opened with came from the caller, and BACK leads there.
   setOpened(opened) {
     this.opened = opened;
     this.leaving = null;
-    this.barControls = this.frameControls({ active: this.tab, change: (id) => this.setTab(id), disabled: Boolean(opened) });
+    this.barControls = this.frameControls({ active: this.tab, change: (id) => this.setTab(id), back: opened && !opened.there ? BOOK : "", disabled: Boolean(opened) });
     const back = this.barControls.find((c) => c.id === "back");
     if (back) back.disabled = false;
     this.layout();
@@ -222,9 +234,8 @@ export class LanternBookScene extends ScreenBase {
     });
   }
 
-  // BACK closes an open card first, then goes where the book came from.
   goBack(game) {
-    if (!this.opened) return super.goBack(game);
+    if (!this.opened || this.opened.there) return super.goBack(game);
     this.closeCard();
     return true;
   }
@@ -234,7 +245,7 @@ export class LanternBookScene extends ScreenBase {
     const i = this.shelves.findIndex((s) => s.cards.includes(card));
     const j = this.shelves[i].cards.indexOf(card);
     this.scrollY = Math.min(i * PITCH_Y, maxScrollY(this.shelves.length));
-    this.scrollX[i] = this.snapX[i] = Math.min(Math.max(0, j - Math.floor((SHOWN - 1) / 2)) * PITCH_X, maxScrollX(this.shelves[i].cards.length));
+    this.scrollX[i] = Math.min(Math.max(0, j - Math.floor((SHOWN - 1) / 2)) * PITCH_X, maxScrollX(this.shelves[i].cards.length));
     this.layout();
   }
 
@@ -244,7 +255,7 @@ export class LanternBookScene extends ScreenBase {
     const i = this.shelves.findIndex((s) => s.cards.includes(card));
     const from = this.box.shelves[i]?.cards.find((c) => this.shelves[i].cards[c.index] === card)?.rect ?? null;
     this.notSaved = false;
-    this.setOpened({ card, turn: 0, to: 1, from, shown: there || !from ? 1 : 0 });
+    this.setOpened({ card, there, turn: 0, to: 1, from, shown: there || !from ? 1 : 0 });
   }
 
   turnCard() {
@@ -265,11 +276,56 @@ export class LanternBookScene extends ScreenBase {
 
   use() {
     const id = this.opened.card.creature;
-    this.progress = saveProgress(equip(this.progress, "hero", id));
-    this.notSaved = loadProgress().equipped.hero !== id;
+    saveProgress(equip(this.progress, "hero", id));
+    this.progress = loadProgress(); // what the phone keeps: ON only shows for a hero that is stored
+    this.notSaved = this.progress.equipped.hero !== id;
+    const { back } = this.payload ?? {};
+    if (!this.notSaved && back?.scene === "hall") this.payload = { ...this.payload, back: { ...back, payload: { ...back.payload, hero: id } } }; // the hall shows it in front
   }
 
   // Scrolling --------------------------------------------------------------
+  // `what` scrolls: PAGE or the number of a shelf.
+  placeOf(what) {
+    return what === PAGE ? this.scrollY : this.scrollX[what];
+  }
+
+  maxOf(what) {
+    return what === PAGE ? maxScrollY(this.shelves.length) : maxScrollX(this.shelves[what].cards.length);
+  }
+
+  put(what, at) {
+    if (what === PAGE) this.scrollY = at;
+    else this.scrollX[what] = at;
+  }
+
+  // It runs on with `speed` (px per ms) and comes to rest, a shelf on a whole card. With REDUCE FLASHING at once.
+  letGo(what, speed = 0) {
+    this.glideTo(what, runOn(this.placeOf(what), speed, this.maxOf(what), what === PAGE ? 0 : PITCH_X));
+  }
+
+  glideTo(what, glide) {
+    if (glide.to === this.placeOf(what)) return;
+    if (!this.reduceFlashing) return void this.glides.set(what, { ...glide, atMs: this.t * 1000 });
+    this.put(what, glide.to);
+    this.layout();
+  }
+
+  // The arrow of a shelf: some cards further.
+  leap(shelf, dir) {
+    const from = this.placeOf(shelf);
+    const to = clamp((this.glides.get(shelf)?.to ?? from) + dir * LEAP * PITCH_X, 0, this.maxOf(shelf));
+    this.glideTo(shelf, { from, to, tau: MOTION.pressMs });
+  }
+
+  // The arrow that stands beside a shelf at this point, as { shelf, dir }: the strip left or right of the cards, up to
+  // the edge of the screen. It is no control of the hit list, because it lies in the strip of the back gesture.
+  arrowAt(p, shelf) {
+    const s = this.box.shelves[shelf];
+    if (!s || p.y > s.y + CARD_H) return null;
+    if (p.x < VIEW.x) return s.left ? { shelf, dir: -1 } : null;
+    return p.x > VIEW.x + VIEW.width - ARROW_IN && s.right ? { shelf, dir: 1 } : null;
+  }
+
   handlePointerDown(pointer) {
     if (this.recordsAt !== null) this.recordsAt = Number.NEGATIVE_INFINITY; // a tap ends the entrance
     const p = this.toDesign(pointer);
@@ -277,8 +333,13 @@ export class LanternBookScene extends ScreenBase {
     const shelf = i >= 0 && i < this.shelves.length ? i : null;
     // A drag that starts on the top bar or the gesture bar scrolls nothing: it only cancels the press.
     const outside = p.y < TOP || p.y > BOTTOM;
-    this.drag = { id: pointer.id, x: p.x, y: p.y, axis: null, outside, shelf, sx: shelf === null ? 0 : this.scrollX[shelf], sy: this.scrollY };
-    return super.handlePointerDown(pointer);
+    if (this.drag) return super.handlePointerDown(pointer); // a second finger takes nothing from the first
+    // A touch stops what runs under it. Far from its rest it is caught, and the touch taps nothing.
+    const held = outside || this.opened ? [] : [PAGE, shelf].filter((what) => this.glides.has(what));
+    const caught = held.some((what) => Math.abs(this.glides.get(what).to - this.placeOf(what)) > CATCH_PX);
+    if (caught) for (const what of held) this.glides.delete(what);
+    this.drag = { id: pointer.id, x: p.x, y: p.y, ms: nowMs(), axis: null, outside, shelf, caught, trail: null };
+    return caught ? true : super.handlePointerDown(pointer);
   }
 
   handlePointerMove(pointer) {
@@ -288,26 +349,68 @@ export class LanternBookScene extends ScreenBase {
     const dx = p.x - d.x;
     const dy = p.y - d.y;
     if (!d.axis && Math.hypot(dx, dy) >= DRAG_PX) {
-      d.axis = d.outside ? "none" : Math.abs(dx) > Math.abs(dy) && d.shelf !== null ? "x" : "y";
+      d.axis = d.outside || !this.shelves.length ? "none" : Math.abs(dx) > Math.abs(dy) && d.shelf !== null ? "x" : "y";
       super.handlePointerCancel(pointer);
+      if (d.axis === "x" && d.caught) this.letGo(PAGE);
+      if (d.axis === "y" && d.caught && d.shelf !== null) this.letGo(d.shelf);
+      if (d.axis !== "none") {
+        const what = d.axis === "x" ? d.shelf : PAGE;
+        this.glides.delete(what);
+        const trail = track([], d[d.axis], d.ms);
+        Object.assign(d, { what, trail, at: this.placeOf(what), x: p.x, y: p.y }); // it starts under the finger, without a jump
+      }
     }
-    if (d.axis === "x") this.scrollX[d.shelf] = clamp(d.sx - dx, 0, maxScrollX(this.shelves[d.shelf].cards.length));
-    if (d.axis === "y") this.scrollY = clamp(d.sy - dy, 0, maxScrollY(this.shelves.length));
-    if (d.axis === "x" || d.axis === "y") this.layout();
+    if (!d.trail) return true;
+    track(d.trail, p[d.axis], nowMs());
+    this.put(d.what, pulled(d.at + d[d.axis] - p[d.axis], this.maxOf(d.what)));
+    this.layout();
     return true;
   }
 
   handlePointerUp(pointer, game) {
     const d = this.drag?.id === pointer.id ? this.drag : null;
-    if (d) this.drag = null;
-    if (d?.axis === "x") this.snapX[d.shelf] = clamp(Math.round(this.scrollX[d.shelf] / PITCH_X) * PITCH_X, 0, maxScrollX(this.shelves[d.shelf].cards.length));
-    if (d?.axis) return true;
+    if (!d) return super.handlePointerUp(pointer, game);
+    this.drag = null;
+    if (d.trail) this.letGo(d.what, speedOf(d.trail, nowMs()));
+    else if (d.caught) this.letCaught(d);
+    if (d.axis || d.caught) return true;
+    const p = this.toDesign(pointer);
+    const arrow = this.opened || d.shelf === null ? null : this.arrowAt(p, d.shelf);
+    const edge = !arrow && !this.opened && !d.outside && p.x < VIEW.x && this.newsEdges().find((e) => Math.abs(p.y - e.y) < HIT.touch / 2);
+    if (arrow || edge) {
+      if (arrow) this.leap(arrow.shelf, arrow.dir);
+      else this.glideTo(PAGE, { from: this.scrollY, to: clamp(edge.shelf * PITCH_Y, 0, this.maxOf(PAGE)), tau: MOTION.pressMs });
+      game?.eventBus?.emit("ui_click", { source: "shelf-arrow", sound: "click" });
+      return true;
+    }
     return super.handlePointerUp(pointer, game);
   }
 
   handlePointerCancel(pointer) {
-    if (this.drag?.id === pointer.id) this.drag = null;
+    const d = this.drag?.id === pointer.id ? this.drag : null;
+    if (d) {
+      this.drag = null;
+      if (d.trail) this.letGo(d.what);
+      else if (d.caught) this.letCaught(d);
+    }
     return super.handlePointerCancel(pointer);
+  }
+
+  // Where a new card lies on a shelf over or under the screen: { shelf, dir, y }, at most one each way.
+  newsEdges() {
+    const news = this.shelves.map((s, i) => i).filter((i) => this.shelves[i].cards.some((card) => this.marks.alpha(cardKey(card), this.now) > 0));
+    const over = news.filter((i) => this.box.shelves[i].y + CARD_H - TOP < HIT.min).at(-1);
+    const under = news.find((i) => BOTTOM - this.box.shelves[i].y < HIT.min);
+    return [
+      ...(over === undefined ? [] : [{ shelf: over, dir: -1, y: TOP + NEWS_IN }]),
+      ...(under === undefined ? [] : [{ shelf: under, dir: 1, y: BOTTOM - NEWS_IN }]),
+    ];
+  }
+
+  // A finger that only stopped what ran: it comes to rest where it is.
+  letCaught({ shelf }) {
+    this.letGo(PAGE);
+    if (shelf !== null) this.letGo(shelf);
   }
 
   update(dt) {
@@ -322,14 +425,13 @@ export class LanternBookScene extends ScreenBase {
       this.leaving.shown -= (s * 1000) / MOTION.sheetOutMs;
       if (this.leaving.shown <= 0) this.leaving = null;
     }
-    let moved = false;
-    this.scrollX.forEach((x, i) => {
-      if (x === this.snapX[i] || this.drag?.shelf === i) return;
-      const k = Math.min(1, s * SNAP_RATE);
-      this.scrollX[i] = Math.abs(this.snapX[i] - x) < 0.5 ? this.snapX[i] : x + (this.snapX[i] - x) * k;
-      moved = true;
-    });
-    if (moved) this.layout();
+    if (!this.glides.size) return;
+    for (const [what, g] of this.glides) {
+      const at = glideAt(g, this.t * 1000 - g.atMs);
+      this.put(what, at);
+      if (at === g.to) this.glides.delete(what);
+    }
+    this.layout();
   }
 
   // Pictures ---------------------------------------------------------------
@@ -395,7 +497,12 @@ export class LanternBookScene extends ScreenBase {
           panel(ctx, box.use, { fill: COLORS.bg, stroke: null }); // the shelves do not show through the button
           this.secondary(ctx, use, "USE");
         }
-        if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", box.use.x, box.use.y - 16);
+        if (this.notSaved) {
+          const words = "NOT SAVED ON THIS PHONE";
+          const ground = rect(box.use.x - 8, box.use.y - 30, this.measureLabel(ctx, words) + 16, 24); // the shelves do not show through the words
+          panel(ctx, ground, { fill: COLORS.bg, stroke: null });
+          this.kitLabel(ctx, words, box.use.x, box.use.y - 18, { owner: ground });
+        }
         ctx.restore();
       }
     }
@@ -503,6 +610,15 @@ export class LanternBookScene extends ScreenBase {
       }
       ctx.restore();
     });
+    for (const { shelf, dir, y } of this.newsEdges()) {
+      const card = this.shelves[shelf].cards.find((c) => this.marks.alpha(cardKey(c), this.now) > 0);
+      ctx.save();
+      ctx.translate(NEWS_X, y);
+      ctx.rotate(Math.PI / 2);
+      chevron(ctx, 0, 0, dir);
+      ctx.restore();
+      this.marks.draw(ctx, this.px, cardKey(card), NEWS_X + 16, y - 6, this.now, this.reduceFlashing);
+    }
     ctx.restore();
   }
 }

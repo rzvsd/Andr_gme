@@ -52,6 +52,12 @@ function stubCanvas(copies = []) {
   return copies;
 }
 
+// The graphics context of the stub renderer. sync: { signal: the chip is through, made, deleted: the marks, lost, known }.
+const chip = (sync) => ({
+  isContextLost: () => Boolean(sync.lost), flush() {}, SIGNALED: 1, isSync: () => sync.known !== false,
+  fenceSync: () => { sync.made += 1; return {}; }, deleteSync: () => { sync.deleted += 1; }, getSyncParameter: () => (sync.signal ? 1 : 0),
+});
+
 // The menu layer with a stub renderer (T-208, DDC 8.2). `seen` gets one record per draw.
 function stubLayer() {
   const layer = new HeroLayer();
@@ -270,12 +276,11 @@ describe("hero layer", () => {
     stubCanvas();
     const { layer, seen, frame } = stubLayer();
     const sync = { signal: false, made: 0, deleted: 0 };
+    let ms = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => ms);
     let compiled;
     layer.renderer.compileAsync = () => new Promise((resolve) => { compiled = resolve; });
-    layer.renderer.getContext = () => ({
-      isContextLost: () => false, flush() {}, SIGNALED: 1,
-      fenceSync: () => { sync.made += 1; return {}; }, deleteSync: () => { sync.deleted += 1; }, getSyncParameter: () => (sync.signal ? 1 : 0),
-    });
+    layer.renderer.getContext = () => chip(sync);
     const shown = () => { seen.length = 0; frame([at("a", "zip")]); return { hero: layer.actors.get("a").place.visible, draws: seen.map((d) => [d.rigs.map((r) => r.name).join(), d.viewport.at(-1)]) }; };
     try {
       expect(shown()).toEqual({ hero: false, draws: [["", 400]] }); // the shader is being built
@@ -298,20 +303,91 @@ describe("hero layer", () => {
       await layer.kept.get("nap").done;
       seen.length = 0;
       expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      expect([seen.length, layer.snapshot(getHeroDef("zip"), "idle", 100, 120)]).toEqual([0, { width: 100, height: 120 }]); // a moment for the heroes that are ready
+      ms += 200;
+      seen.length = 0;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
       expect(seen.map((d) => d.rigs.map((r) => r.name).join())).toEqual(["nap", "zip"]);
       expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
       expect(layer.snapshot(getHeroDef("zip"), "idle", 100, 120)).toBeNull(); // also not of a hero that is ready: it would wait for the chip
       sync.signal = true;
       expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toEqual({ width: 100, height: 120 });
+
+      // A toy asks the same way, with Dot under it, and gives the live picture back too.
+      ms += 200;
+      sync.signal = false;
+      expect(layer.toy("tree", 100, 120)).toBeNull();
+      compiled();
+      await layer.kept.get("dot").done;
+      seen.length = 0;
+      expect(layer.toy("tree", 100, 120)).toBeNull();
+      expect(seen.map((d) => d.rigs.map((r) => r.name).join())).toEqual(["dot", "zip"]);
+      sync.signal = true;
+      expect(layer.toy("tree", 100, 120)).toEqual({ width: 100, height: 120 });
     } finally {
+      vi.restoreAllMocks();
       vi.unstubAllGlobals();
     }
+  });
+
+  it("gives a hero its first draw again when the graphics context was lost in it, or gave no mark", async () => {
+    for (const hurt of [(sync) => { sync.lost = true; }, (sync) => { sync.known = false; }, (sync, layer) => { layer.warming.fence = null; }]) {
+      const { layer, frame } = stubLayer();
+      const sync = { signal: false, made: 0, deleted: 0, lost: false, known: true };
+      layer.renderer.compileAsync = async () => {};
+      layer.renderer.getContext = () => chip(sync);
+      const shown = () => { frame([at("a", "zip")]); return layer.actors.get("a").place.visible; };
+      shown();
+      await layer.kept.get("zip").done;
+      expect([shown(), sync.made]).toEqual([false, 1]);
+      hurt(sync, layer);
+      expect(shown()).toBe(false);
+      expect(sync.made).toBe(sync.lost ? 1 : 2); // no draw while it is lost
+      Object.assign(sync, { lost: false, known: true });
+      shown();
+      sync.signal = true;
+      expect([shown(), sync.made]).toEqual([true, 2]);
+    }
+  });
+
+  it("does not wait for ever for shapes that never load", async () => {
+    vi.useFakeTimers();
+    try {
+      const { layer } = stubLayer();
+      layer.renderer.compileAsync = async () => {};
+      layer.renderer.getContext = () => chip({ signal: true });
+      const { root } = buildDot(getMember("zip"), { size: "small" });
+      const ready = () => layer.isBuilt("x", () => ({ root, loaded: new Promise(() => {}) }));
+      expect(ready()).toBe(false);
+      await vi.advanceTimersByTimeAsync(2900);
+      expect(ready()).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(ready()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("jumps as high after a win as the page asks, a whole jump without a wish", () => {
+    const top = (hop) => {
+      const { layer, frame } = stubLayer();
+      let high = 0;
+      frame([at("a", "dot", { hop })]);
+      for (let i = 0; i < 40; i += 1) {
+        frame([at("a", "dot", { hop, win: true })]);
+        high = Math.max(high, layer.actors.get("a").motion.state.bob);
+      }
+      return high;
+    };
+    const whole = top(undefined);
+    expect(whole).toBeGreaterThan(0.4);
+    expect(top(0.3)).toBeLessThan(whole * 0.5);
   });
 
   it("does not wait for ever for a chip that never answers", async () => {
     const { layer, frame } = stubLayer();
     layer.renderer.compileAsync = async () => {};
-    layer.renderer.getContext = () => ({ isContextLost: () => false, flush() {}, SIGNALED: 1, fenceSync: () => ({}), deleteSync() {}, getSyncParameter: () => 0 });
+    layer.renderer.getContext = () => chip({ signal: false });
     frame([at("a", "zip")]);
     await layer.kept.get("zip").done;
     frame([at("a", "zip")]);

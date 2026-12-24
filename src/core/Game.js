@@ -6,9 +6,9 @@ import {
   FIXED_UPS,
 } from "../config/constants.js";
 import { getSettings } from "../config/settings.js";
-import { COLORS, EASE, MOTION, designBoxTransform } from "../theme/tokens.js";
+import { COLORS, EASE, HIT, MOTION, designBoxTransform } from "../theme/tokens.js";
 import { travelKind } from "./nav.js";
-import { COLD_FRAMES, COLD_MS, Curtain, FRAME_MS, LATE_MS, TRAVEL, calmAt, circleAt, irisAt, originFrom, passMs, resolveKind, sameOrigin, slideAt } from "./travel.js";
+import { COLD_FRAMES, COLD_MS, Curtain, ECHO_MS, FRAME_MS, LATE_MS, TRAVEL, calmAt, circleAt, irisAt, originFrom, passMs, resolveKind, sameOrigin, slideAt } from "./travel.js";
 
 // The fighter canvas (versusHeroLayer.js HERO_CANVAS_ID; not imported here, it pulls in Three.js).
 const HERO_CANVAS_ID = "hero-canvas";
@@ -16,6 +16,7 @@ const clockMs = () => (typeof performance !== "undefined" ? performance.now() : 
 // fadeStartMs after a switch, before the new scene's first frame: the fade clock starts on that frame, so a slow
 // first frame (a match loading) does not use up the fade.
 const FADE_PENDING = -1;
+const TAP_MS = 1000; // a switch that comes later than this after a touch was not caused by it
 
 export class Game {
   constructor(canvas) {
@@ -58,6 +59,8 @@ export class Game {
     this.run = null; // the travel on screen: { kind, origin, ms, seenMs, startMs, from }
     this.iris = null; // PLAY into a match: { name, payload, origin, lit, over, startMs }
     this.curtain = undefined; // made at the first travel; null when it cannot be made
+    this.lastDown = null; // the last touch that went to a scene: { x, y, atMs }
+    this.echo = null; // the tap that caused the last switch: { x, y, untilMs } (isEcho)
     this.origins = new Map(); // place -> { from, origin }: the control it was opened from
     this.heroDrawn = false; // a scene drew heroes in this frame (ScreenBase.renderHeroes sets it)
     this.heroMul = 1; // the hero canvas under an iris
@@ -131,6 +134,9 @@ export class Game {
     this.currentSceneName = name;
     this.currentScene = nextScene;
     this.currentPayload = payload;
+    const now = clockMs();
+    const tapped = this.lastDown && now - this.lastDown.atMs < TAP_MS && name !== "versus" && previousSceneName !== "versus"; // a match takes every touch
+    this.echo = tapped ? { x: this.lastDown.x, y: this.lastDown.y, untilMs: now + ECHO_MS } : null;
     // The switch itself stays synchronous; only the first frames of the new scene fade in (renderSceneFade). A
     // travel has no black: the copy on the curtain covers the first frame.
     this.fadeStartMs = travel ? null : FADE_PENDING;
@@ -267,7 +273,7 @@ export class Game {
     stats.kind = info.kind;
     // cold: a place that was never drawn before waits under the copy for frames that come on time. A slide does not:
     // its copy leaves the band free, and the lit tab would be ahead of its page.
-    const cold = info.kind !== "slide" && this.currentScene?.drawn === false;
+    const cold = !q.region && info.kind !== "slide" && this.currentScene?.drawn === false;
     this.run = { kind: info.kind, origin: info.origin, ms: info.ms, dir: q.dir ?? 1, from: turned ? oldR : null, seenMs: null, startMs: null, lastMs: frameMs, heldMs: frameMs, landMs: this.landingMs(info, turned ? oldR : null), cold: cold ? COLD_FRAMES : 0, touched: false, stats };
     this.travelStats = stats;
   }
@@ -771,6 +777,15 @@ export class Game {
     this.routePointerEvent("handlePointerCancel", event);
   }
 
+  // The second tap of a double tap that opened a place is not meant for what lies there under the finger: for ECHO_MS
+  // after the switch a touch near the tap that caused it is dropped, unless it is on BACK (a fast way home stays fast).
+  isEcho(x, y) {
+    const { echo } = this;
+    if (!echo || clockMs() >= echo.untilMs) return false;
+    const reach = HIT.touch * designBoxTransform(this.viewWidth, this.viewHeight).scale;
+    return Math.hypot(x - echo.x, y - echo.y) < reach && !this.currentScene?.isBackAt?.({ x, y });
+  }
+
   routePointerEvent(handlerName, event) {
     if (!this.currentScene || typeof this.currentScene !== "object") {
       return;
@@ -779,11 +794,16 @@ export class Game {
     if (this.queued || this.iris) {
       return;
     }
-    if (this.run && handlerName === "handlePointerDown") this.run.touched = true;
+    const down = handlerName === "handlePointerDown";
+    if (this.run && down) this.run.touched = true;
 
     const rect = this.canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
+    if (down) {
+      if (this.isEcho(x, y)) return;
+      this.lastDown = { x, y, atMs: clockMs() };
+    }
     const pointer = {
       id: event.pointerId ?? 0,
       x,

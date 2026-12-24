@@ -106,6 +106,68 @@ describe("level ladder screen", () => {
     expect(went.at(-1)).toEqual(["versus", { level: 12 }]);
   });
 
+  it("answers a tap on LOCKED as every locked thing does, and goes nowhere", () => {
+    const { s, tap, went, clicks } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: true } });
+    tap("level:7");
+    clicks.length = 0;
+    tap("play");
+    expect([went, clicks]).toEqual([[], [{ source: "play", sound: "pod_locked" }]]);
+    tap("level:5");
+    tap("play");
+    expect(went.map(([name]) => name)).toEqual(["versus"]);
+    expect(s.open).toBe(true);
+  });
+
+  it("picks the level of a round window and of the castle, and no stop of an island that still sails", () => {
+    const { s, at, settle } = openLevels(4);
+    const touch = (x, y) => {
+      s.handlePointerDown(at(x, y), s.game);
+      s.handlePointerUp(at(x, y), s.game);
+      if (s.pending) s.firePending(s.game);
+    };
+    const six = nodeAt(6, 0);
+    touch(six.x, six.y - 43); // HOOP in its window
+    expect(s.picked).toBe(6);
+    s.pick(5);
+    const ten = nodeAt(10, 0);
+    touch(ten.x + 66, ten.y - 78); // NAP over the castle
+    expect(s.picked).toBe(10);
+    s.pick(5);
+    touch(CASTLE.x, CASTLE.top + 60);
+    expect(s.picked).toBe(10);
+    s.pick(5);
+    s.pick(15); // it sails now
+    const stop = s.controls.find((c) => c.id === "level:12").touch;
+    touch(stop.x + stop.width / 2, stop.y + stop.height / 2);
+    expect(s.picked).toBe(15);
+    settle();
+    touch(stop.x + stop.width / 2, stop.y + stop.height / 2);
+    expect(s.picked).toBe(12);
+  });
+
+  it("with REDUCE FLASHING fades to another island and never shows one on its way", () => {
+    const { s, pages, texts, tap } = openScreen(new LevelsScene(), { state: { levels: "2332" } });
+    texts();
+    s.reduceFlashing = true;
+    tap("level:7"); // the same island: nothing to fade
+    expect([s.picked, pages.length]).toEqual([7, 0]);
+    tap("next");
+    expect([pages.length, s.at, s.picked]).toEqual([1, 1, 11]);
+    expect(pages[0].region.y).toBeGreaterThan(s.transform.offsetY + GRID.bandBottom * s.transform.scale - 1); // the bar stands
+  });
+
+  it("leaves the arrows clear of a hero on the first stop, and the last island whole", () => {
+    const b = buildLevelsLayout();
+    const { x, y } = nodeAt(1, 0);
+    const hero = { x: x - 24, y: y - 9 - 47, width: 48, height: 47 };
+    expect(gap(hero, b.pager.prev)).toBeGreaterThanOrEqual(0);
+    const { s, settle } = openLevels(4);
+    s.pick(1e9);
+    settle();
+    expect(levelsIn(s)).toHaveLength(CHAPTER);
+    expect(s.picked % CHAPTER).toBe(0);
+  });
+
   it("sails to the next island with a swipe or an arrow, taps nothing then, and stops at both ends", () => {
     const { s, at, press, settle } = openLevels(30);
     const drag = (from, to) => {
@@ -127,7 +189,8 @@ describe("level ladder screen", () => {
     expect([s.at, levelsIn(s)[0]]).toEqual([0, 1]);
     s.pick(1e9);
     settle();
-    expect([s.picked, s.at]).toEqual([131, 13]); // a hundred levels ahead can be seen
+    expect([s.picked, s.at]).toEqual([140, 13]); // a hundred levels ahead can be seen, up to the end of that island
+    expect(levelsIn(s)).toHaveLength(CHAPTER);
     drag(560, 60);
     expect(s.at).toBe(13);
   });

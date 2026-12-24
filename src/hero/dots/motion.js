@@ -267,7 +267,7 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
       if (B.armL) add("armL", ...swing(B.armL.dir, [aimTo[0], 1.2 + wave, aimTo[2]], k));
       if (act === "win") {
         const hop = hump(s.at, 0.1, 0.62) + hump(s.at, 0.95, 1.5);
-        bob = 0.62 * hop;
+        bob = 0.62 * hop * motion.hop;
         if (hop > 0 && s.at < 0.12) s.sqV += 2;
         for (const at of [0.62, 1.5]) if (s.at >= at && s.at - dt < at) { s.sqV -= 6 * feel.bounce; s.ripple = 0.9; s.ripT = 0; out.dust = 3; out.dustKind = "side"; }
         if (feel.twirl) s.spin = ease((s.at - 0.95) / 0.55) * Math.PI * 2;
@@ -353,6 +353,7 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
   const motion = {
     step, apply, reset, setWorld, reduce, yaw,
     turn: 0, // radians the whole body is turned round, for the builder in the menu
+    hop: 1, // how high it jumps after a win, of a whole jump
     get trimming() { return s.act === "trim"; },
     get act() { return s.act; },
     trim(on) { start("trim"); s.trimTo = on; },

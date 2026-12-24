@@ -92,6 +92,25 @@ describe("hero hall", () => {
     vi.restoreAllMocks();
   });
 
+  it("goes nowhere with a hero that was not stored: the first tap says so, the next one goes on with the stored hero", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const [id, place] of [["play", "versus"], ["upgrade", "workshop"], ["coins", "workshop"]]) {
+      const { s, texts, tap, went, full } = openScreen(new HallScene(), { state: { levels: "333", tutorialDone: true } });
+      expect([s.hero, texts().includes("AS ZIP")]).toEqual(["zip", true]); // it is new, so the hall opened there
+      full.on = true;
+      tap(id);
+      expect([id, went]).toEqual([id, []]);
+      expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED ON THIS PHONE", "AS DOT"]));
+      tap(id);
+      expect([id, went.map(([name]) => name), loadProgress().equipped.hero]).toEqual([id, [place], "dot"]);
+      vi.unstubAllGlobals();
+    }
+    const { tap, went } = openScreen(new HallScene(), { state: { levels: "333", tutorialDone: true } });
+    tap("play"); // stored: one tap
+    expect([went.map(([name]) => name), loadProgress().equipped.hero]).toEqual([["versus"], "zip"]);
+    vi.restoreAllMocks();
+  });
+
   it("opens at a hero that is new, and marks it as seen when it stood there long enough", () => {
     const { s, texts } = openScreen(new HallScene(), { state: { levels: "333" } });
     expect(s.hero).toBe("zip");

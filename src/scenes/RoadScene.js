@@ -16,6 +16,7 @@ import { drawItem } from "../ui/itemPicture.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { tween } from "../ui/motion.js";
 import { NEXT_GAP_MS, whenMenusEnd } from "../ui/placeCache.js";
+import { CATCH_PX, DRAG_PX, glideAt, pulled, runOn, speedOf, track } from "../ui/softScroll.js";
 import {
   BUBBLE, CAMERA_MAX, END, GOAL, STOPS, STREAK, TAG, TICKET, bubbleAt, bubbleBack, bubbleFront, cameraFor, dailyWindow, drawRing, drawRoad, endStar, goalsCard,
   heroShadow, lampLight, lampSpots, nextHalo, paintEvening, roadY, roundLight, roundPicture, standX, stopRect, streak, tagGlass, tagStar, ticketPaper, tilesAhead,
@@ -29,9 +30,6 @@ import { Capacitor } from "@capacitor/core";
 // whose one key leads to where the gift is used. TODAY: the Daily Duel and the three goals of the day.
 // Every number and word comes from the save. The world and its paint: ui/roadWorld.js.
 
-const DRAG_PX = 8; // a finger that moves this far walks the road and taps nothing
-const PULL_PX = 64; // how far the road gives way past its ends
-const CATCH_PX = 24; // a road that still has this far to run is caught by a touch, and the touch taps nothing
 const SLOW_PX = 10; // the last bit of a glide is so slow that a still may be made in it
 const HERO = Object.freeze({ top: 92, body: 62 }); // the hero on the road, design px: with its toys, and the body alone
 const RIVAL = 172; // the rig of the rival of the Daily
@@ -400,9 +398,9 @@ export class RoadScene extends ScreenBase {
   walk(now) {
     const g = this.glide;
     if (!g) return;
-    const left = (g.from - g.to) * Math.exp(-Math.max(0, now - g.atMs) / g.tau);
-    if (Math.abs(left) < 0.5) return this.settle();
-    this.at = g.to + left;
+    const at = glideAt(g, now - g.atMs);
+    if (at === g.to) return this.settle();
+    this.at = at;
     this.placeStops();
   }
 
@@ -413,7 +411,7 @@ export class RoadScene extends ScreenBase {
     this.walk(nowMs());
     const caught = Boolean(this.glide && Math.abs(this.glide.to - this.at) > CATCH_PX);
     this.glide = null;
-    this.drag = { id: pointer.id, x: p.x, at: this.at, moved: false, caught, trail: [{ x: p.x, ms: nowMs() }] };
+    this.drag = { id: pointer.id, x: p.x, at: this.at, moved: false, caught, trail: track([], p.x, nowMs()) };
     return caught ? true : super.handlePointerDown(pointer, game);
   }
 
@@ -434,9 +432,8 @@ export class RoadScene extends ScreenBase {
       super.handlePointerCancel(pointer);
     }
     if (!d.moved) return true;
-    d.trail.push({ x, ms: nowMs() });
-    while (d.trail.length > 2 && d.trail.at(-1).ms - d.trail[0].ms > MOTION.sampleMs) d.trail.shift();
-    this.at = pulled(d.at + d.x - x);
+    track(d.trail, x, nowMs());
+    this.at = pulled(d.at + d.x - x, CAMERA_MAX);
     this.placeStops();
     return true;
   }
@@ -454,13 +451,7 @@ export class RoadScene extends ScreenBase {
       return super.handlePointerUp(pointer, game);
     }
     // It runs on with the speed of the finger and comes to rest softly, also at an end of the road.
-    const now = nowMs();
-    const first = d.trail.find((t) => now - t.ms <= MOTION.sampleMs);
-    const ms = first ? now - first.ms : 0;
-    const speed = ms > 0 ? (first.x - d.trail.at(-1).x) / ms : 0; // design px per ms
-    const to = clamp(this.at + speed * MOTION.glideMs, 0, CAMERA_MAX);
-    const inside = this.at >= 0 && this.at <= CAMERA_MAX;
-    const tau = inside && speed ? clamp((to - this.at) / speed, MOTION.pressMs, MOTION.glideMs) : MOTION.pressMs;
+    const { to, tau } = runOn(this.at, speedOf(d.trail, nowMs()), CAMERA_MAX);
     this.runTo(to, tau);
     return true;
   }
@@ -884,12 +875,4 @@ export class RoadScene extends ScreenBase {
     fadeInStill(ctx, this.waits, "rival", now, () => drawShade(ctx, def, 0, 0, height), still);
     ctx.restore();
   }
-}
-
-// The road past an end gives way less and less.
-function pulled(at) {
-  const over = at < 0 ? at : at > CAMERA_MAX ? at - CAMERA_MAX : 0;
-  if (!over) return at;
-  const give = PULL_PX * (1 - 1 / (Math.abs(over) / PULL_PX / 2 + 1));
-  return clamp(at, 0, CAMERA_MAX) + Math.sign(over) * give;
 }

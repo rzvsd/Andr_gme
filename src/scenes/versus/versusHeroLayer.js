@@ -119,6 +119,7 @@ function trimFromRig({ rig, motion }, on) {
 
 const REBUILD_MS = 2000;
 const WARM_PX = 4; // the size of the first draw of a shader
+const WARM_PAUSE_MS = 200; // between two first draws that stills ask for: the heroes that are ready get their pictures then
 const WARM_MAX_MS = 3000; // a driver or a network that never answers holds the hero back no longer
 
 export class HeroLayer {
@@ -138,6 +139,7 @@ export class HeroLayer {
     this.actors = new Map();
     this.kept = new Map(); // key -> { ready, warm, root, done }: the shaders built so far
     this.warming = null; // { kept, atMs, fence }: the shader in its first draw
+    this.warmedMs = -WARM_PAUSE_MS; // when the last first draw was through
     this.smudged = false; // the canvas holds something else than the live picture
     this.leaving = []; // rigs to free after the next draw: until then the new rig can take over their shaders
     this.built = 0;
@@ -247,12 +249,12 @@ export class HeroLayer {
   // A shader that is built still costs its first draw: the driver finishes it there, for 0.1 to 1 s, and the picture
   // stands still. So the first draw is a few pixels that nobody sees, and the hero shows when the graphics chip says
   // that it is through. True then. One shader at a time. In the call that draws the pixels the live picture is gone:
-  // `smudged`.
-  #isWarm(kept) {
-    const wait = this.#isWarming();
-    if (!kept.warm && !wait) {
-      const { renderer } = this;
-      const gl = renderer.getContext();
+  // `smudged`. still: a still asks, not a hero of the stage; it can wait a little.
+  #isWarm(kept, still) {
+    const wait = this.#isWarming() || (still && performance.now() - this.warmedMs < WARM_PAUSE_MS);
+    const { renderer } = this;
+    const gl = renderer?.getContext?.();
+    if (!kept.warm && !wait && !gl.isContextLost()) {
       const { camera } = stillCamera(STILL_BOX, WARM_PX, WARM_PX);
       this.#aside(kept.root, () => {
         renderer.setViewport(0, 0, WARM_PX, WARM_PX);
@@ -267,14 +269,20 @@ export class HeroLayer {
   }
 
   // The graphics chip still works on the first draw of a shader. A still would wait for it, so none is made meanwhile.
+  // When the context was lost meanwhile, the draw and its mark are gone with it: the hero gets its first draw later.
   #isWarming() {
     if (!this.warming) return false;
     const { kept, atMs, fence } = this.warming;
     const gl = this.renderer.getContext();
+    if (!fence || gl.isContextLost() || !gl.isSync(fence)) {
+      this.warming = null;
+      return false;
+    }
     if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - atMs < WARM_MAX_MS) return true;
     gl.deleteSync(fence);
     kept.warm = true;
     this.warming = null;
+    this.warmedMs = performance.now();
     return false;
   }
 
@@ -290,8 +298,8 @@ export class HeroLayer {
     }
   }
 
-  #canDraw(def) {
-    return this.isBuilt(def.id, () => sampleOf(def)) && this.#isWarm(this.kept.get(def.id));
+  #canDraw(def, still = false) {
+    return this.isBuilt(def.id, () => sampleOf(def)) && this.#isWarm(this.kept.get(def.id), still);
   }
 
   // The live picture again, after something else was drawn on its canvas.
@@ -329,7 +337,7 @@ export class HeroLayer {
   //          glowUp (true: the night lights, false: the plain look; left out keeps the rig's look),
   //          trim (true or false: the trim moment toward that look, once, in the frame it is given; DDC 7.9),
   //          arm (the weapon in its hand, an id of hero/dots/arms.js; null: none; left out: the blaster),
-  //          turn (radians the hero is turned round, for the builder), poke (true: a finger touched it in this frame) }
+  //          hop (how high it jumps in a win, default 1), turn (radians the hero is turned round, for the builder), poke (true: a finger touched it in this frame) }
   render(frame) {
     if (!this.isAvailable()) {
       return false;
@@ -407,6 +415,7 @@ export class HeroLayer {
     const arm = entry.arm === undefined ? "base" : entry.arm;
     if (rig.state.arm !== arm) rig.setArm(arm);
     motion.turn = toNumber(entry.turn);
+    motion.hop = toNumber(entry.hop, 1);
     if (entry.poke) motion.poke();
     if (entry.glowUp !== undefined) wearGlowUp(actor, Boolean(entry.glowUp)); // skipped while a trim swaps the look
     applyPose(rig, motion, this.clock / TICK, entry.rimColor, THREE.MathUtils.clamp(toNumber(entry.dim, 1), 0, 1));
@@ -420,7 +429,7 @@ export class HeroLayer {
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
   snapshot(def, pose, w, h, { glowUp = false, rim = null } = {}) {
     if (!this.isAvailable() || this.renderer.getContext().isContextLost()) return null; // a lost context draws nothing
-    if (![meshesReady(def), this.#canDraw(def), !this.#isWarming()].every(Boolean)) { // asks for all at once
+    if (![meshesReady(def), this.#canDraw(def, true), !this.#isWarming()].every(Boolean)) { // asks for all at once
       if (this.smudged) this.#restore();
       return null;
     }
@@ -445,7 +454,7 @@ export class HeroLayer {
   toy(id, w, h) {
     const def = getHeroDef("dot");
     if (!this.isAvailable() || this.renderer.getContext().isContextLost()) return null;
-    if (![readyMesh("things", "big"), this.#canDraw(def), !this.#isWarming()].every(Boolean)) {
+    if (![readyMesh("things", "big"), this.#canDraw(def, true), !this.#isWarming()].every(Boolean)) {
       loadMesh("things", "big");
       if (this.smudged) this.#restore();
       return null;

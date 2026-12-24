@@ -1,6 +1,7 @@
+import { FRAME } from "../ui/frame.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
-import { getSettings, saveSettings } from "../config/settings.js";
+import { getSettings, saveSettings, settingsStored } from "../config/settings.js";
 import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
 import * as haptics from "../platform/haptics.js";
 
@@ -36,14 +37,16 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Dialog specs for the kit (uiKit openDialog). Panel heights and body tops from direction 5.2 and 5.3.
 export function resetDialogSpec(progress, onReset) {
-  const stars = plural(progress.stars, "star", "stars");
-  const unlocks = plural(progress.unlocked.length, "unlock", "unlocks");
-  const days = plural(progress.dayCount, "day", "days");
+  const lost = [
+    ...(progress.levels.length ? [plural(progress.levels.length, "level", "levels")] : []),
+    plural(progress.stars, "star", "stars"),
+    ...(progress.coins ? [plural(progress.coins, "coin", "coins")] : []),
+  ];
   return {
     title: "START OVER?",
     height: 264,
     bodyTop: 100,
-    lines: [{ text: `You lose ${stars}, ${unlocks} and ${days}.` }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
+    lines: [{ text: `You lose ${lost.join(", ")} and all you unlocked.` }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
     buttons: [
       { id: "reset:confirm", text: "RESET", kind: "outline", onPress: onReset },
       { id: "reset:keep", text: "KEEP PROGRESS", kind: "primary" },
@@ -108,6 +111,7 @@ export class SettingsScene extends ScreenBase {
     this.enterBase(game, transition);
     // Every scene reloads progress on enter (direction 5.3).
     this.progress = loadProgress();
+    this.notSaved = false; // a switch works, but the phone did not keep it
     const L = buildSettingsLayout();
     this.rows = [
       ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
@@ -135,6 +139,7 @@ export class SettingsScene extends ScreenBase {
   flip(key, game) {
     const on = !getSettings()[key];
     saveSettings({ [key]: on });
+    this.notSaved = !settingsStored();
     if (key === "soundEnabled") game?.audioManager?.setEnabled(on);
     else if (key === "musicEnabled") game?.musicManager?.setEnabled(on);
     else if (key === "vibration" && on) haptics.impactLight();
@@ -176,6 +181,7 @@ export class SettingsScene extends ScreenBase {
     this.beginScreen(ctx);
     const settings = getSettings();
     this.drawFrame(ctx);
+    if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", FRAME.stars.x - GRID.gutter, FRAME.titleY, { align: "right" }); // in the bar, beside the title
     for (const c of this.rows) {
       if (c.id === "reset") this.outline(ctx, c, "RESET PROGRESS");
       else if (c.id === "privacy") this.secondary(ctx, c, "PRIVACY");

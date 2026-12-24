@@ -184,11 +184,20 @@ export class MenuScene extends ScreenBase {
     });
   }
 
+  // Any hero can be the next rival, so their shaders are built while the lobby stands, those of a friend's challenge
+  // first.
+  makeReady() {
+    if (this.prepared) return;
+    this.prepared = true;
+    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...ROSTER.map((c) => c.id)])]);
+  }
+
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
   offerChallenge(game) {
     const c = game.challenge;
     game.challenge = null; // offered once; the link opens it again
     this.wake(); // the sheet does not wait for the brand moment
+    this.rivals = c.botHeroes ?? [c.botHero];
     const [p, b] = c.score;
     const bot = `${sentence(BOT_RANKS[c.botRank])} ${sentence(itemName("hero", c.botHero))}`;
     const rivals = c.botHeroes?.map((id) => sentence(itemName("hero", id))).join(" and ");
@@ -534,6 +543,7 @@ export class MenuScene extends ScreenBase {
       this.won = false;
       this.heroFade = 1;
       this.renderHeroes(game, look.rig, []);
+      this.makeReady();
       return;
     }
     if (this.heroGone) {
@@ -554,10 +564,7 @@ export class MenuScene extends ScreenBase {
       arm: null, turn: TURN + MOTION.glanceTurn * EASE.inOutCubic(this.glance), win: this.won, poke: landing.down,
     }]);
     if (brand && brand.done(now) && this.landed) this.brand = null;
-    if (!this.brand && !this.prepared) { // any of them can be the next rival; the opening has the graphics chip for its own hero
-      this.prepared = true;
-      heroLayer.prepare(ROSTER.map((c) => c.id));
-    }
+    if (!this.brand) this.makeReady(); // the opening has the graphics chip for its own hero
     if (!arriving && !dialog) this.meetFriends(now);
     if (!busy && !turn) (game ?? this.game)?.idleWork?.(now); // at rest: a little work ahead, so the next place opens without a stop
   }

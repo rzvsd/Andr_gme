@@ -749,11 +749,17 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
       game.challenge = challenge;
       s.onEnter(game, {});
       expect(game.challenge).toBeNull();
+      const prepare = vi.spyOn(heroLayer, "prepare").mockResolvedValue();
+      prepare.mockClear();
+      frame(s);
+      expect(prepare.mock.calls.map(([ids]) => [ids[0], new Set(ids).size, ids.length])).toEqual([["clunk", 8, 8]]); // the rival first
       expect(frame(s).texts).toEqual(expect.arrayContaining(["A FRIEND'S CHALLENGE", "PLAY", "LATER"]));
       const r = s.hitList().find((c) => c.id === id).touch;
       s.handlePointerDown(point(r.x + r.width / 2, r.y + r.height / 2), game);
       s.handlePointerUp(point(r.x + r.width / 2, r.y + r.height / 2), game);
       if (s.pending) s.firePending(game);
+      frame(s);
+      expect(prepare).toHaveBeenCalledTimes(1);
       expect(went.length ? [went[0][0], travels[0].kind] : []).toEqual(want);
     }
   });

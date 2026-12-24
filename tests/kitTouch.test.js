@@ -758,15 +758,18 @@ describe("going to another place", () => {
   });
 
   it("writes on BACK where it leads, as the menu tree says", () => {
-    const word = (sceneName, payload) => {
-      const { s, ctx, frame } = openPlace({ sceneName, payload, controls: [{ id: "back", touch: rect(48, 20, 110, 48) }] });
-      frame(0, () => s.backButton(ctx, s.controls[0]));
+    const word = (sceneName, payload, said) => {
+      const { s, ctx, frame } = openPlace({ sceneName, payload });
+      s.progress = { stars: 0, coins: 0 };
+      s.controls = s.frameControls({ back: said });
+      frame(0, () => s.drawFrame(ctx, { backOnly: true }));
       return ctx.drawn.filter((d) => d.op === "text").map((d) => d.text).join(" ");
     };
     expect(word("hall")).toBe("HOME");
     expect(word("workshop")).toBe("HALL");
     expect(word("book", { back: { scene: "hall", payload: { hero: "zip" } } })).toBe("HALL");
-    expect(word("nowhere")).toBe("BACK");
+    expect(word("book", {}, "BOOK")).toBe("BOOK"); // an open card: it stays in the book
+    expect(word("menu")).not.toContain("HOME"); // no way back
   });
 });
 
@@ -824,8 +827,10 @@ describe("what a scene keeps", () => {
     vi.spyOn(heroLayer, "isAvailable").mockReturnValue(true);
     s.renderHeroes(game, 100, []);
     expect(game.heroDrawn).toBe(false);
-    s.renderHeroes(game, 100, [{ slot: "hall", heroId: "dot", x: 100, feetY: 300, facing: 1 }]);
+    const wishes = { win: true, hop: 0.3, turn: 0.5, poke: true, arm: null, dim: 0.5, glowUp: true, trim: false };
+    s.renderHeroes(game, 100, [{ slot: "hall", heroId: "dot", x: 100, feetY: 300, facing: 1, ...wishes }]);
     expect(game.heroDrawn).toBe(true);
+    expect(heroLayer.safeRender.mock.lastCall[0].actors[0]).toMatchObject(wishes); // each wish of the page arrives
   });
 });
 

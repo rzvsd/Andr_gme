@@ -267,13 +267,32 @@ describe("settings screen", () => {
     expect(L.reset.y + L.reset.height).toBe(GRID.bottom);
   });
 
+  it("says NOT SAVED ON THIS PHONE after a switch the phone did not keep, and the switch still works", async () => {
+    const { scene, game, control } = await enterSettings();
+    const { getSettings } = await import("../src/config/settings.js");
+    const said = [];
+    scene.kitLabel = (_ctx, text) => { said.push(text); return 0; };
+    scene.beginScreen = scene.endBox = scene.drawFrame = scene.row = scene.outline = scene.secondary = scene.dialog = () => {};
+    const words = () => { said.length = 0; scene.render({}); return said; };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { setItem } = localStorage;
+    expect(words()).toEqual([]);
+    localStorage.setItem = () => { throw new Error("full"); };
+    control("sound").onPress(game);
+    expect([getSettings().soundEnabled, words()]).toEqual([false, ["NOT SAVED ON THIS PHONE"]]);
+    localStorage.setItem = setItem;
+    control("sound").onPress(game);
+    expect([getSettings().soundEnabled, words()]).toEqual([true, []]);
+    warn.mockRestore();
+  });
+
   it("places the reset, privacy and about dialogs as direction 5.2 and 5.3", async () => {
     const { dialogLayout } = await import("../src/ui/uiKit.js");
     const { resetDialogSpec, privacyDialogSpec, aboutDialogSpec } = await import("../src/scenes/SettingsScene.js");
-    const spec = resetDialogSpec({ stars: 34, unlocked: ["a", "b", "c", "d", "e"], dayCount: 12 });
+    const spec = resetDialogSpec({ stars: 253, coins: 955, levels: "3".repeat(37) });
     const reset = dialogLayout(spec);
     expect(spec.title).toBe("START OVER?");
-    expect(spec.lines.map((l) => l.text)).toEqual(["You lose 34 stars, 5 unlocks and 12 days.", "Settings stay. This cannot be undone."]);
+    expect(spec.lines.map((l) => l.text)).toEqual(["You lose 37 levels, 253 stars, 955 coins and all you unlocked.", "Settings stay. This cannot be undone."]);
     expect(sameRect(reset.panel, R(184, 96, 520, 264))).toBe(true);
     expect(reset.title).toEqual({ x: 216, y: 144 });
     expect(reset.body).toEqual([{ x: 216, y: 196 }, { x: 216, y: 222 }]);
@@ -281,7 +300,8 @@ describe("settings screen", () => {
     expect([resetBtn.text, resetBtn.kind, keepBtn.text, keepBtn.kind]).toEqual(["RESET", "outline", "KEEP PROGRESS", "primary"]);
     expect(sameRect(resetBtn.touch, R(216, 264, 128, 64)) && sameRect(keepBtn.touch, R(356, 264, 316, 64))).toBe(true);
     expect(spec.safeId).toBe(keepBtn.id);
-    expect(resetDialogSpec({ stars: 1, unlocked: ["a"], dayCount: 1 }).lines[0].text).toBe("You lose 1 star, 1 unlock and 1 day.");
+    expect(resetDialogSpec({ stars: 1, coins: 0, levels: "" }).lines[0].text).toBe("You lose 1 star and all you unlocked.");
+    expect(resetDialogSpec({ stars: 1, coins: 1, levels: "1" }).lines[0].text).toBe("You lose 1 level, 1 star, 1 coin and all you unlocked.");
 
     for (const [s, title] of [[privacyDialogSpec(), "PRIVACY"], [aboutDialogSpec("1.0.0"), "ABOUT"]]) {
       const d = dialogLayout(s);

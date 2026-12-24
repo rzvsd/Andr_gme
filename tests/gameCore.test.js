@@ -734,13 +734,42 @@ describe("travel", () => {
     game.travel("hall", undefined, { kind: "open", origin: RAIL });
     game.handlePointerDown(event); // queued: dropped
     frame(game);
-    game.handlePointerDown(event); // the hall owns it, while the circle still opens
+    game.handlePointerDown({ ...event, clientX: 300 }); // the hall owns it, while the circle still opens
     expect([downs.length, game.travelling]).toEqual([2, true]);
     game.travel("versus", undefined, { kind: "iris", origin: RAIL });
     game.handlePointerDown(event);
     frame(game);
     game.handlePointerDown(event);
     expect(downs.length).toBe(2);
+  });
+
+  it("drops the second tap of a double tap that opened a place, near the first one and not on BACK, and only for a moment", () => {
+    const downs = [];
+    const place = (name, back = false) => ({ handlePointerDown: ({ x }) => { downs.push(`${name} ${x}`); return true; }, isBackAt: () => back });
+    const open = (to, { back, travel = { kind: "open", origin: RAIL } } = {}) => {
+      downs.length = 0;
+      const game = startGame([], { menu: place("menu"), hall: place("hall", back), versus: place("versus") });
+      const tap = (x) => game.handlePointerDown({ clientX: x, clientY: 300, pointerId: 1, preventDefault() {} });
+      game.switchScene("menu");
+      tap(600);
+      if (travel) game.travel(to, undefined, travel);
+      else game.switchScene(to);
+      frame(game);
+      return { game, tap };
+    };
+    let o = open("hall");
+    o.tap(604); // the same finger again: dropped
+    o.tap(600 - 200); // another place of the screen: the player means it
+    expect(downs).toEqual(["menu 600", "hall 400"]);
+    for (let i = 0; i < 30; i += 1) frame(o.game);
+    o.tap(604);
+    expect(downs.at(-1)).toBe("hall 604"); // half a second later it is a tap of its own
+    o = open("hall", { back: true });
+    o.tap(604);
+    expect(downs.at(-1)).toBe("hall 604"); // a fast way home stays fast
+    o = open("versus", { travel: null });
+    o.tap(604);
+    expect(downs.at(-1)).toBe("versus 604"); // a match takes every touch
   });
 
   it("keeps the first of two travels asked for in one frame", () => {

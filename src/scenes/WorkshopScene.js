@@ -43,6 +43,7 @@ const ITEMS_X = 338;
 const TILE = Object.freeze({ look: { bottom: 64, height: 84 }, thing: { bottom: 62, height: 62 }, name: 76, state: 92, dot: 10 }); // dot: the mint dot of a new thing, from the top right corner
 const SLIDES = rect(ITEMS_X - HIT.touchGap, GRID.bandBottom + HIT.touchGap, GRID.right - ITEMS_X + HIT.touchGap * 2, GRID.bottom - HIT.primary - HIT.touchGap / 2 - GRID.bandBottom - HIT.touchGap); // the tiles, down to the line of PLAY
 const LINES = Object.freeze({ name: 346, rule: 366, count: 382 }); // under the stage
+const HOP = 0.16; // the jump after an upgrade, of a whole one: the hero fills the stage, and the bar stands over its head
 const LOCKED_ALPHA = 0.45; // the picture of a locked item
 const POINT_MS = Object.freeze({ stay: 900, fade: 320 }); // how long the tile of a gift stays lit after its ticket led here
 
@@ -228,8 +229,9 @@ export class WorkshopScene extends ScreenBase {
   nextHero(step) {
     const open = hallHeroes(this.roster).filter((id) => isUnlocked(this.progress, "hero", id));
     const id = open[(open.indexOf(this.hero) + step + open.length) % open.length];
-    this.progress = saveProgress(equip(this.progress, "hero", id));
-    this.notSaved = loadProgress().equipped.hero !== id;
+    saveProgress(equip(this.progress, "hero", id));
+    this.progress = loadProgress(); // a match starts with the hero the phone keeps, so that one stands here
+    this.notSaved = this.hero !== id;
     this.rig = null;
     this.setTab(this.tab);
   }
@@ -454,7 +456,7 @@ export class WorkshopScene extends ScreenBase {
     this.poked = this.pokeNow = false;
     this.renderHeroes(game, this.rig ?? rigFor(getHeroDef(this.look())), [{
       slot: "workshop", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, rim: COLORS.text, dim: this.preview !== null || this.peek ? 0.55 : 1,
-      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, win: Boolean(this.bought) && now - this.bought.atMs < MOTION.cheerMs,
+      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, hop: HOP, win: Boolean(this.bought) && now - this.bought.atMs < MOTION.cheerMs,
     }]);
     this.stillsAhead(now);
   }
@@ -502,7 +504,7 @@ export class WorkshopScene extends ScreenBase {
     if (this.bought) this.drawCheer(ctx, now - this.bought.atMs);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) this.tile(ctx, this.byId.get(id), (r) => chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir));
     this.startLines();
-    const line = (text, y, opts) => this.stageLine(ctx, y, text, now, () => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", ...opts }));
+    const line = (text, y, opts) => this.stageLine(ctx, y, text, now, () => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", fit: this.lineRoom, ...opts }));
     const peekCard = this.peek ? glowUpCard(hero) : null;
     const toy = this.tab === "thing" ? this.placed : null;
     const open = this.preview === null;
@@ -511,7 +513,11 @@ export class WorkshopScene extends ScreenBase {
       const [rule, count] = this.ruleOf(this.tab, this.preview);
       line(rule, LINES.rule);
       line(count, LINES.count);
-    } else if (peekCard) line(peekCard.rule, LINES.rule);
+    } else if (peekCard) {
+      const [first, rest] = this.twoLines(ctx, peekCard.rule);
+      line(first, LINES.rule);
+      line(rest, LINES.count);
+    }
     else if (this.notSaved) { // two lines: the arrows stand left and right of them
       line("NOT SAVED", LINES.rule);
       line("ON THIS PHONE", LINES.count);
@@ -524,6 +530,21 @@ export class WorkshopScene extends ScreenBase {
       this.stageLine(ctx, LINES.count, level, now, () => this.kitLine(ctx, [{ glyph: flash, r: 5, color: COLORS.coin }, { text: level }], FIGHTER.x, LINES.count, { align: "center" }));
     } else line(winsWith(p, hero), LINES.rule);
     this.endLines(ctx, now);
+  }
+
+  // Between the arrows, for the lines under the stage.
+  get lineRoom() {
+    const { prev, next } = this.box;
+    return next.x - prev.x - prev.width - 8;
+  }
+
+  // A rule in one line, or in two about as long when it would run over the arrows beside it.
+  twoLines(ctx, text) {
+    if (this.measureLabel(ctx, text) <= this.lineRoom) return [text, ""];
+    const words = text.split(" ");
+    const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+    const longest = (cut) => Math.max(cut[0].length, cut[1].length);
+    return cuts.reduce((best, cut) => (longest(cut) < longest(best) ? cut : best));
   }
 
   // The lines under the stage, each frame: startLines(), stageLine() for each, endLines(). Under a tap on a tab a line
@@ -610,16 +631,17 @@ export class WorkshopScene extends ScreenBase {
         const on = i < steps[id];
         panel(ctx, rect(r.x + 14 + i * 33, r.y + r.height - 27, 28, 10), { fill: on ? color : COLORS.surface3, stroke: on ? COLORS.text : COLORS.line, radius: RADII.bar });
       }
-      const b = rect(r.x + r.width - 104, r.y + r.height - 43, 94, 34);
+      const text = this.poor === id ? `${price - p.coins} MORE` : String(price);
+      const size = this.poor === id ? TYPE.t2 : TYPE.t1;
+      const tw = this.measureLabel(ctx, text, { size }) + 24;
+      const bw = Math.max(94, tw + 20);
+      const b = rect(r.x + r.width - 10 - bw, r.y + r.height - 43, bw, 34);
       const cy = b.y + b.height / 2;
       if (price === null) {
         this.kitLine(ctx, [{ glyph: "check", r: 7, color: COLORS.accent }, { text: "FULL", color: COLORS.accent }], b.x + b.width, cy, { ...o, align: "right" });
         return;
       }
       panel(ctx, b, { fill: can ? COLORS.accent : COLORS.surface2, stroke: can ? null : COLORS.lineStrong, radius: b.height / 2 });
-      const text = this.poor === id ? `${price - p.coins} MORE` : String(price);
-      const size = this.poor === id ? TYPE.t2 : TYPE.t1;
-      const tw = this.measureLabel(ctx, text, { size }) + 24;
       coinGlyph(ctx, b.x + (b.width - tw) / 2 + 8, cy, 8.5);
       this.kitLabel(ctx, text, b.x + (b.width - tw) / 2 + 24, cy, { ...o, size, color: can ? COLORS.accentInk : COLORS.muted });
     });
@@ -677,7 +699,7 @@ export class WorkshopScene extends ScreenBase {
       }
       const cx = r.x + r.width / 2;
       this.drawPicture(ctx, r, id, unlocked);
-      this.kitLabel(ctx, itemName(kind, id), cx, r.y + TILE.name, { color: unlocked ? COLORS.text : COLORS.muted, align: "center", kind: "chip", owner: r });
+      this.kitLabel(ctx, itemName(kind, id), cx, r.y + TILE.name, { color: unlocked ? COLORS.text : COLORS.muted, align: "center", kind: "chip", owner: r, fit: r.width - 8 });
       const state = (segs, color) => this.kitLine(ctx, segs, cx, r.y + TILE.state, { align: "center", color, kind: "chip", owner: r });
       if (!unlocked) state([{ glyph: "lock" }, ...this.price(kind, id)], COLORS.muted);
       else if (on) state([{ text: "ON" }], COLORS.accent);
@@ -732,9 +754,10 @@ export class WorkshopScene extends ScreenBase {
     paint(this.tab, this.byId, k);
   }
 
-  // Smaller, bigger and off for the toy with the accent line.
+  // Smaller, bigger and off for the toy with the accent line. None while the stage shows a locked toy: they would change
+  // another one.
   drawToyButtons(ctx, controls) {
-    const t = this.placed;
+    const t = this.preview === null ? this.placed : null;
     for (const [id, on] of [["small", t?.size > 1], ["big", t && t.size < SIZES.length], ["off", t]]) {
       const ctl = controls.get(id);
       ctl.disabled = !t;

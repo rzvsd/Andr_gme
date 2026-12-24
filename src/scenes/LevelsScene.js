@@ -5,7 +5,7 @@ import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
 import { lookOf } from "./versus/versusHeroLayer.js";
-import { ScreenBase, glass, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
+import { ScreenBase, glass, inRect, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { itemName } from "../ui/itemNames.js";
@@ -30,12 +30,14 @@ const NODE_R = 21;
 const AHEAD = 100; // levels after the next one that can be looked at
 const DRAG_PX = 8; // a finger that moves this far sails and taps nothing
 const FLICK = 0.12; // chapters: a swipe this long goes to the next island
+const NEAR = 0.03; // chapters: an island this near its place takes a tap on its stops
 const GLIDE = 7; // per second
 
 const RIG = 47; // of the hero on the map and of the rivals on the ticket
 const KEPT = 3; // painted islands
 const PX_MAX = 2;
-const CLOUDS = [[352, 106, 0.5], [552, 118, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
+const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
+const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a hero, from its stop
 // A hero that a level opens stands next to its stop.
 const GIFTS = new Map(ROSTER.filter((c) => c.earn.kind === "level").map((c) => [c.earn.value, c.id]));
 
@@ -48,13 +50,13 @@ export function buildLevelsLayout() {
   const x = ticket.x + 12;
   const width = ticket.width - 24;
   return {
-    name: { x: GRID.left, y: 103, line: 125 }, // of the island, over the sea
-    pager: { prev: rect(GRID.left, 166, HIT.touch, HIT.touch), next: rect(540, 166, HIT.touch, HIT.touch) }, // at both sides of the island
+    name: { x: GRID.left, y: 98, line: 118 }, // of the island, over the sea
+    pager: { prev: rect(GRID.left, 130, HIT.touch, HIT.touch), next: rect(540, 130, HIT.touch, HIT.touch) }, // at both sides of the island, over the head of a hero on the first stop
     now: rect(476, GRID.bottom - HIT.touch, 128, HIT.touch), // back to the next level, while another island is in view
     sea: rect(0, 82, 604, DESIGN_BOX.height - 82), // where a drag sails
     ticket,
-    plan: rect(x, 146, 122, 78),
-    rivals: { x: x + 168, feetY: 222, gap: 38 },
+    plan: rect(x, 146, 112, 78),
+    rivals: { x: x + 168, pair: x + 170, feetY: 222, gap: 34 },
     text: { x, width },
     play: rect(x, GRID.bottom - 12 - HIT.primary, width, HIT.primary),
   };
@@ -65,6 +67,14 @@ export function nodeAt(n, at) {
   const stop = STOPS[(n - 1) % CHAPTER];
   return { x: stop.x + (chapterOf(n) - at) * STEP, y: stop.y, r: NODE_R };
 }
+
+// The middle of the round window of the hero that level n opens.
+function windowAt(n, at) {
+  const { x, y } = nodeAt(n, at);
+  return n % CHAPTER ? { x, y: y - WINDOW.up } : { x: x + WINDOW.champion.x, y: y - WINDOW.champion.up };
+}
+const CASTLE_BOX = Object.freeze(rect(CASTLE.x - 62, CASTLE.top + 22, 124, CASTLE.y - CASTLE.top - 34));
+const PAGE = Object.freeze(rect(0, GRID.bandBottom, DESIGN_BOX.width, DESIGN_BOX.height - GRID.bandBottom)); // under the bar
 
 // The picture of an island lives in the place cache, so the lobby can paint the next one ahead.
 const islandPx = (dpr, scale) => Math.min(PX_MAX, dpr) * scale;
@@ -116,7 +126,7 @@ export class LevelsScene extends ScreenBase {
     this.progress = loadProgress();
     const before = this.next;
     this.next = nextLevel(this.progress);
-    this.last = Math.min(LEVEL_MAX, this.next + AHEAD);
+    this.last = Math.min(LEVEL_MAX, (chapterOf(this.next + AHEAD) + 1) * CHAPTER); // whole islands
     this.drag = null;
     // After a level was beaten the hero walks on to the next stop.
     this.walks = Boolean(before && this.next === before + 1 && chapterOf(before) === chapterOf(this.next) && !this.reduceFlashing);
@@ -134,12 +144,18 @@ export class LevelsScene extends ScreenBase {
     this.exitBase();
   }
 
-  // Shows level n on the ticket and sails to its island.
+  // Shows level n on the ticket and sails to its island. With REDUCE FLASHING the other island fades in.
   pick(n) {
-    this.picked = clamp(Math.round(n), 1, this.last);
-    this.level = levelForPlayer(this.progress, this.picked);
-    this.goal = chapterOf(this.picked);
-    this.layout();
+    const level = clamp(Math.round(n), 1, this.last);
+    const show = () => {
+      this.picked = level;
+      this.level = levelForPlayer(this.progress, level);
+      this.goal = chapterOf(level);
+      if (this.reduceFlashing && this.at !== null) this.at = this.goal;
+      this.layout();
+    };
+    if (this.reduceFlashing && this.at !== null && chapterOf(level) !== this.goal) this.goPage(this.game, this.payload, show, { region: PAGE });
+    else show();
   }
 
   // Sails to an island: its next level, or its first one.
@@ -169,13 +185,38 @@ export class LevelsScene extends ScreenBase {
       { id: "prev", touch: box.pager.prev, radius: HIT.touch / 2, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
       { id: "next", touch: box.pager.next, radius: HIT.touch / 2, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
       { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => this.pick(this.next) },
-      { id: "play", kind: "primary", touch: box.play, disabled: !this.open, onPress: (g) => this.play(g) },
+      { id: "play", kind: this.open ? "primary" : undefined, touch: box.play, locked: !this.open, onPress: (g) => this.play(g) },
       ...STOPS.map((_, i) => goal * CHAPTER + i + 1).filter((n) => n <= this.last).map((n) => {
         const { x, y } = nodeAt(n, goal);
         return { id: `level:${n}`, touch: rect(x - HIT.touch / 2, y - HIT.touch / 2, HIT.touch, HIT.touch), radius: HIT.touch / 2, onPress: () => this.pick(n) };
       }),
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
+  }
+
+  // The round window over a stop and the castle belong to their stop: a tap on them picks it. While the island still
+  // sails its stops take no touch: they are not where they are drawn.
+  controlAt(p) {
+    const c = super.controlAt(p);
+    const near = Math.abs(this.at - this.goal) < NEAR;
+    if (c) return near || !c.id.startsWith("level:") ? c : undefined;
+    if (!near || this.activeDialog()) return undefined;
+    const n = this.sights().find((s) => inRect(p, s.rect))?.n;
+    return n ? this.byId.get(`level:${n}`) : undefined;
+  }
+
+  sights() {
+    const first = this.goal * CHAPTER + 1;
+    const windows = STOPS.map((_, i) => first + i).filter((n) => this.isGift(n)).map((n) => {
+      const { x, y } = windowAt(n, this.goal);
+      return { n, rect: rect(x - HIT.min / 2, y - HIT.min / 2, HIT.min, HIT.min) };
+    });
+    return [...windows, { n: first + CHAPTER - 1, rect: CASTLE_BOX }].filter((s) => s.n <= this.last);
+  }
+
+  // Level n opens a hero that is not open yet.
+  isGift(n) {
+    return GIFTS.has(n) && !isUnlocked(this.progress, "hero", GIFTS.get(n));
   }
 
   // ---------- sailing ----------
@@ -220,7 +261,7 @@ export class LevelsScene extends ScreenBase {
     this.tickPress(s);
     if (this.drag?.moved) return;
     const off = this.goal - this.at;
-    this.at = this.reduceFlashing || Math.abs(off) < 0.001 ? this.goal : this.at + off * Math.min(1, s * GLIDE);
+    this.at = Math.abs(off) < 0.001 ? this.goal : this.at + off * Math.min(1, s * GLIDE);
   }
 
   // ---------- drawing ----------
@@ -252,7 +293,8 @@ export class LevelsScene extends ScreenBase {
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
     const heroes = rivalCreatures(level, p.equipped.hero);
-    const { x, feetY, gap } = box.rivals;
+    const { feetY, gap } = box.rivals;
+    const x = heroes.length > 1 ? box.rivals.pair : box.rivals.x;
     const actors = heroes.map((heroId, i) => ({
       slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.3,
     }));
@@ -326,7 +368,7 @@ export class LevelsScene extends ScreenBase {
   }
 
   drawIsland(ctx, chapter, ms) {
-    const { next, progress: p } = this;
+    const { next } = this;
     const dx = (chapter - this.at) * STEP;
     const picture = this.islandOf(chapter);
     if (picture) ctx.drawImage(picture, ISLAND.x + dx, ISLAND.y, ISLAND.width, ISLAND.height);
@@ -335,7 +377,7 @@ export class LevelsScene extends ScreenBase {
     // The way is lit as far as the player came
     const levels = STOPS.map((_, i) => first + i).filter((n) => n <= this.last);
     for (const n of levels) this.drawNode(ctx, n, ms);
-    for (const n of levels) if (GIFTS.has(n) && !isUnlocked(p, "hero", GIFTS.get(n))) this.drawGift(ctx, n, ms);
+    for (const n of levels) if (this.isGift(n)) this.drawGift(ctx, n, ms);
     if (first > next) { // nobody has been here yet: clouds hang over it
       for (const [x, y, s] of [[120, 210, 1.1], [500, 190, 1.2], [330, 280, 0.9]]) drawCloud(ctx, x + dx + Math.sin(ms / 5000 + x) * 10, y, s, 0.55);
     }
@@ -360,9 +402,9 @@ export class LevelsScene extends ScreenBase {
   // The hero that a level opens, in a round window over its stop.
   drawGift(ctx, n, ms) {
     const id = GIFTS.get(n);
-    const node = nodeAt(n, this.at);
-    const champion = n % CHAPTER === 0;
-    const [x, y, r] = [node.x + (champion ? 66 : 0), node.y - (champion ? 78 : 43) + Math.sin(ms / 500 + n) * 2, 17];
+    const { r } = WINDOW;
+    const { x, y: rest } = windowAt(n, this.at);
+    const y = rest + Math.sin(ms / 500 + n) * 2;
     ctx.beginPath();
     ctx.moveTo(x - 6, y + r - 3);
     ctx.lineTo(x, y + r + 7);
@@ -410,15 +452,16 @@ export class LevelsScene extends ScreenBase {
       this.kitLine(ctx, [{ text: "OPENS" }, { text: itemName("hero", gift), color: COLORS.accent }], x, y, o);
       this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, y, { ...o, align: "right" });
     } else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
-    else this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: won ? `+${COINS.flame} FOR EACH NEW FLAME` : `UP TO +${best}` }], x, y, o);
+    else this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: won ? `+${COINS.flame} PER NEW FLAME` : `UP TO +${best}` }], x, y, o);
 
     if (this.open) this.primary(ctx, this.byId.get("play"), "PLAY");
     else {
-      const r = box.play;
-      panel(ctx, r, { fill: COLORS.surface2, stroke: COLORS.line, radius: RADII.control });
-      const cx = r.x + r.width / 2;
-      this.kitLine(ctx, [{ glyph: "lock" }, { text: "LOCKED", size: TYPE.t1 }], cx, r.y + 23, { align: "center", color: COLORS.text, owner: r });
-      this.kitLabel(ctx, `BEAT LEVEL ${this.next} FIRST`, cx, r.y + 45, { align: "center", color: COLORS.muted, owner: r });
+      this.kitPress(ctx, this.byId.get("play"), (r, st) => { // it shakes as every locked thing does
+        panel(ctx, r, { fill: COLORS.surface2, stroke: st.lockFlash ? COLORS.text : COLORS.line, radius: RADII.control });
+        const cx = r.x + r.width / 2;
+        this.kitLine(ctx, [{ glyph: "lock" }, { text: "LOCKED", size: TYPE.t1 }], cx, r.y + 23, { align: "center", color: COLORS.text, owner: r });
+        this.kitLabel(ctx, `BEAT LEVEL ${this.next} FIRST`, cx, r.y + 45, { align: "center", color: COLORS.muted, owner: r });
+      });
     }
   }
 

@@ -93,7 +93,8 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
   if (!vi.isMockFunction(performance.now)) performance.now = testNow; // a test may have a clock of its own (vi.spyOn)
   const store = new Map();
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
-  vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) });
+  const full = { on: false }; // true: the phone has no room, and every save is refused
+  vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (full.on) throw new Error("full"); store.set(k, v); } });
   saveProgress({ ...createProgress(), ...state });
   const went = [];
   const travels = [];
@@ -133,7 +134,7 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
     s.handlePointerUp(pointer, game);
     if (s.pending) s.firePending(game);
   };
-  return { s, words, texts, tap, went, travels, pages, sounds, clicks, game, point };
+  return { s, words, texts, tap, went, travels, pages, sounds, clicks, game, point, full };
 }
 
 // The clock the scenes read, from the first openScreen() or later() of a test file on. Only the test moves it, with

@@ -3,6 +3,7 @@ import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { marks } from "../src/config/marks.js";
 import { BOT_RANKS, createProgress, dayKey, foundEgg, loadProgress, normalizeProgress, recordMatch } from "../src/config/progress.js";
 import { DESIGN_BOX, GRID, HIT, SPACE } from "../src/theme/tokens.js";
+import * as robotRanks from "../src/ui/robotRanks.js";
 import { DAYS, buildRecordsLayout, lastDays, recordsOf } from "../src/ui/recordsPage.js";
 import { checkTargets, gap, later, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
@@ -48,6 +49,13 @@ describe("records", () => {
     expect(said[at("BEST") + 1]).toBe(BOT_RANKS[p.bestRank]);
     expect(said).toEqual(expect.arrayContaining([String(p.stars), String(p.coins)]));
     expect(said.join(" ")).not.toMatch(/undefined|NaN|null|\*/);
+  });
+
+  it("hands the rank now and the best one to the line of the robots", () => {
+    const line = vi.spyOn(robotRanks, "rankLine");
+    open(SAVES.rich).words();
+    expect(line.mock.lastCall[3]).toMatchObject({ now: 4, best: 5 });
+    line.mockRestore();
   });
 
   it("counts a match, a secret and a day the way the save does", () => {

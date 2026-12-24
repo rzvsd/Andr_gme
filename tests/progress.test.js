@@ -1229,6 +1229,36 @@ describe("night lights (DDC 7.9)", () => {
     warn.mockRestore();
   });
 
+  it("keeps the hero the phone has when the next one is not stored: PLAY names the one the match starts with", () => {
+    const { s, texts, tap } = workshop({ heroWins: { dot: 10 } });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    localStorage.setItem = () => { throw new Error("full"); };
+    tap("next");
+    expect(s.hero).toBe("dot");
+    expect(texts()).toEqual(expect.arrayContaining(["NOT SAVED", "AS DOT"]));
+    localStorage.setItem = (k, v) => store.set(String(k), String(v));
+    tap("next");
+    expect(s.hero).toBe("clunk");
+    expect(texts()).toContain("AS CLUNK");
+    expect(texts()).not.toContain("NOT SAVED");
+    warn.mockRestore();
+  });
+
+  it("offers no buttons of another toy while a locked one stands on the stage", () => {
+    const { s, texts, tap } = workshop({});
+    tap("tab:thing");
+    tap("item:shroom");
+    expect(texts()).toContain("TAKE OFF");
+    const locked = s.box.items.find((it) => !isUnlocked(s.progress, "thing", it.id)).id;
+    tap(`item:${locked}`);
+    expect(texts()).not.toContain("TAKE OFF");
+    const before = JSON.stringify(loadProgress().worlds);
+    for (const id of ["small", "big", "off"]) tap(id);
+    expect(JSON.stringify(loadProgress().worlds)).toBe(before);
+    tap("item:shroom");
+    expect(texts()).toContain("TAKE OFF");
+  });
+
   it("changes no gameplay number: the same match result with them on", () => {
     const base = { ...createProgress(), heroWins: { dot: 12 } };
     const plain = recordMatch(base, win(), DAY);

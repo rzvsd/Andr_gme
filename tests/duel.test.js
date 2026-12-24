@@ -5,6 +5,7 @@ import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
 import { BOT_RANKS, createProgress, loadProgress } from "../src/config/progress.js";
 import { GRID, HIT } from "../src/theme/tokens.js";
 import { FRAME, tabRects } from "../src/ui/frame.js";
+import { rankLine } from "../src/ui/robotRanks.js";
 import { checkTargets, gap, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
 // The free duel (harness/design/lobby.md 2): the second tab of MAP, under the same bar and over the same sea as the
@@ -15,12 +16,29 @@ const SIZES = [[844, 390], [800, 360], [891, 411]];
 describe("the free duel page", () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it("lights the robots up to the best rank, rings the one now and puts the star on the best one", () => {
+    const log = [];
+    let at = null;
+    const ctx = new Proxy({}, {
+      get: (_o, k) => (k === "translate" ? (x) => { at = x; } : k === "drawImage" ? (image) => log.push(["head", at, image.lit]) : k === "stroke" ? () => log.push(["ring", at]) : k === "fill" ? () => log.push(["fill", at]) : () => {}),
+      set: () => true,
+    });
+    const cache = { get: (key) => ({ canvas: { lit: key.includes(":true") }, pad: 0, w: 1, h: 1, px: 1 }), has: () => true, set() {} };
+    rankLine({ kitLabel() {} }, ctx, { x: 0, y: 0, width: 60, height: 20 }, { cache, px: 1, now: 1, best: 3, y: 0, size: 10 });
+    const heads = log.filter(([what]) => what === "head");
+    expect(heads.map(([, x]) => x)).toEqual([5, 15, 25, 35, 45, 55]);
+    expect(heads.map(([, , lit]) => lit)).toEqual([true, true, true, true, false, false]);
+    expect(log.filter(([what]) => what === "ring")).toEqual([["ring", 15]]);
+    expect(log.filter(([what, x]) => what === "fill" && x === 35)).toHaveLength(2); // the star, over its dark edge
+  });
+
   it.each([
     ["a new save", {}, "ROOKIE", ["0 / 2", "0 / 2", "0 / 2"], null, "WIN AND IT GETS STRONGER"],
     ["a save on its way", { botRank: 1, bestRank: 3, eggs: ["tower.mug", "spire.clock", "spire.cuckoo"] }, "SCOUT", ["1 / 2", "0 / 2", "2 / 2"], "STALKER", "WIN AND IT GETS STRONGER"],
     ["the last rank", { botRank: 5, bestRank: 5 }, "LEGEND", ["0 / 2", "0 / 2", "0 / 2"], null, "NO ROBOT IS STRONGER"],
+    ["REPLAY TUTORIAL", { botRank: 2, bestRank: 3, matches: 9, tutorialDone: false }, "ROOKIE", ["0 / 2", "0 / 2", "0 / 2"], "STALKER", "THE TUTORIAL AGAIN"],
   ])("shows the rank now and the best one, and the secrets of each map: %s", (_name, state, now, secrets, best, line) => {
-    const { s, texts } = openScreen(new DuelScene(), { state });
+    const { s, texts } = openScreen(new DuelScene(), { state: { tutorialDone: true, ...state } });
     const words = texts();
     for (const rank of BOT_RANKS) expect(words.filter((w) => w === rank), rank).toHaveLength(rank === now ? 2 : 1); // on the line, and after VS
     expect(words).toEqual(expect.arrayContaining(["VS", "NOW", line]));
@@ -29,6 +47,22 @@ describe("the free duel page", () => {
     if (best) expect(words[words.indexOf("BEST") - 1]).toBe(best);
     expect(words.filter((w) => w.startsWith("SECRETS "))).toEqual(secrets.map((n) => `SECRETS ${n}`));
     expect(words).toContain(`${getMap(s.progress.equipped.map).name} · FIRST TO 3`);
+  });
+
+  it("keeps the map the phone has when the pick is not stored, says so, and PLAY starts on it", () => {
+    const { s, tap, texts, full } = openScreen(new DuelScene(), { state: { unlocked: ["map:spire"] } });
+    tap("map:spire");
+    expect(texts()).toContain("SPIRE · FIRST TO 3");
+    tap("map:tower");
+    full.on = true;
+    tap("map:spire");
+    expect(s.progress.equipped.map).toBe("tower");
+    expect(texts()).toEqual(expect.arrayContaining(["TOWER · FIRST TO 3", "NOT SAVED ON THIS PHONE"]));
+    expect(texts()).not.toContain("SPIRE · FIRST TO 3");
+    full.on = false;
+    tap("map:spire");
+    expect(texts()).not.toContain("NOT SAVED ON THIS PHONE");
+    expect(texts()).toContain("SPIRE · FIRST TO 3");
   });
 
   it.each(SIZES)("keeps the touch rules at %ix%i, with nothing of its own under the bar", (width, height) => {
@@ -76,6 +110,16 @@ describe("the free duel page", () => {
     const rects = (s) => Object.fromEntries(s.controls.filter((c) => /^(back|tab:.*|stars|coins)$/.test(c.id)).map((c) => [c.id, c.touch]));
     expect(rects(duel.s)).toEqual({ back: FRAME.back, "tab:islands": islands, stars: FRAME.stars, coins: FRAME.coins });
     expect(rects(map.s)).toEqual({ back: FRAME.back, "tab:duel": free, stars: FRAME.stars, coins: FRAME.coins });
+  });
+
+  it("counts no map as seen while the page still travels", () => {
+    const { s, texts } = openScreen(new DuelScene(), { state: { unlocked: ["map:warehouse"] } });
+    s.game.travelling = true;
+    stand(texts, 1000);
+    expect(loadProgress().seen).toEqual(createProgress().seen);
+    s.game.travelling = false;
+    stand(texts);
+    expect(loadProgress().seen).toContain("map:warehouse");
   });
 
   it("clears the dot of a new map only when the page stood long enough", () => {

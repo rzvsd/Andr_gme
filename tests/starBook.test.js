@@ -54,10 +54,17 @@ function openBook({ state = {}, payload, width = 891, height = 411, refuse = fal
     s.render(new Proxy(own, { get: (o, k) => o[k] ?? (() => {}) }), 1, game);
     return { texts, words: texts.map((t) => t.text), images };
   };
+  // The clock of the finger: `drag` takes `ms` for its way and then holds still for `hold`, so a slow drag does not run on.
+  let clock = performance.now();
+  vi.spyOn(performance, "now").mockImplementation(() => clock);
   const view = (p) => ({ id: 1, x: s.transform.offsetX + p.x * s.transform.scale, y: s.transform.offsetY + p.y * s.transform.scale });
-  const drag = (from, to, steps = 4) => {
+  const drag = (from, to, steps = 4, { ms = 200, hold = 200 } = {}) => {
     s.handlePointerDown(view(from));
-    for (let i = 1; i <= steps; i += 1) s.handlePointerMove(view({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }));
+    for (let i = 1; i <= steps; i += 1) {
+      clock += ms / steps;
+      s.handlePointerMove(view({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }));
+    }
+    if (steps) clock += hold;
     s.handlePointerUp(view(to), game);
     if (s.pending) s.firePending(game);
   };
@@ -65,7 +72,10 @@ function openBook({ state = {}, payload, width = 891, height = 411, refuse = fal
     const { touch, rect: r = touch } = s.controls.find((c) => c.id === id);
     drag({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, { x: r.x + r.width / 2, y: r.y + r.height / 2 }, 0);
   };
-  const run = (ms) => { for (let i = 0; i < Math.round((ms * 60) / 1000); i += 1) s.update(1 / 60); };
+  const run = (ms) => {
+    clock += ms;
+    for (let i = 0; i < Math.round((ms * 60) / 1000); i += 1) s.update(1 / 60);
+  };
   const outside = () => drag({ x: 80, y: 300 }, { x: 80, y: 300 }, 0); // a tap beside the open card
   return { s, went, actors, frame, drag, tap, run, outside, full };
 }
@@ -105,7 +115,8 @@ describe("star book", () => {
     expect(s.controls.filter((c) => !c.disabled).map((c) => c.id)).toEqual(["back", "use", "open", "close"]);
     for (let i = 0; i < 30; i += 1) s.update(1 / 60);
     const words = frame().words;
-    expect(words).toContain("HOME");
+    expect(words).toContain("BOOK"); // BACK leads to the shelves
+    expect(words).not.toContain("HOME");
     expect(words.filter((w) => ["HEROES", "MOMENTS", "RECORDS", "300"].includes(w))).toEqual([]); // not drawn under it
     tap("back");
     expect(s.controls.some((c) => c.disabled)).toBe(false);
@@ -167,23 +178,128 @@ describe("star book", () => {
     const { s, drag, run, tap } = openBook({ state: MID });
     tap("tab:moments");
     const y = s.box.shelves[0].y + 50;
-    drag({ x: 600, y }, { x: 420, y });
-    expect([s.scrollX[0], s.opened]).toEqual([180, null]);
-    run(500);
+    drag({ x: 600, y }, { x: 420, y }, 18);
+    expect([s.scrollX[0], s.opened]).toEqual([170, null]); // it starts under the finger
+    run(1000);
     expect(s.scrollX[0]).toBe(200);
     expect(s.box.shelves[0].cards.filter((c) => c.hit && c.hit.width === GRID_CARD_W).map((c) => c.index)).toEqual([2, 3, 4, 5, 6, 7, 8]);
     drag({ x: 700, y }, { x: 100, y: y + 6 }, 10);
+    run(1000);
     drag({ x: 700, y }, { x: 100, y }, 10);
-    run(500);
+    run(1000);
     const last = s.shelves[0].cards.length - 1;
     expect(s.box.shelves[0].cards.at(-1)).toMatchObject({ index: last, rect: { x: 160 + 6 * 100 } }); // the last card at the right end
     drag({ x: 500, y: 320 }, { x: 510, y: 100 });
     expect(s.scrollY).toBeGreaterThan(0);
-    drag({ x: 500, y: 100 }, { x: 500, y: 0 });
     drag({ x: 500, y: 300 }, { x: 500, y: 0 });
+    run(1000);
+    drag({ x: 500, y: 300 }, { x: 500, y: 0 });
+    run(1000);
     const shelves = s.box.shelves;
     expect(shelves.at(-1).y + GRID_CARD_W * (4 / 3)).toBeCloseTo(389, 6); // the last shelf ends at the bottom inset
     expect(s.opened).toBe(null);
+  });
+
+  it("runs on after a flick, never back against it, gives way softly at its ends, and a touch catches it", () => {
+    const { s, drag, run, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const y = s.box.shelves[0].y + 50;
+    drag({ x: 600, y }, { x: 480, y }, 6, { ms: 80, hold: 0 });
+    const left = s.scrollX[0];
+    expect([left > 90, left < 120]).toEqual([true, true]);
+    let last = left;
+    for (let i = 0; i < 90; i += 1) {
+      run(1000 / 60);
+      expect(s.scrollX[0]).toBeGreaterThanOrEqual(last); // on, and on
+      last = s.scrollX[0];
+    }
+    expect([last > 300, last % 100, s.glides.size]).toEqual([true, 0, 0]); // it rests on a whole card
+    // a short quick one still goes one card on
+    drag({ x: 500, y }, { x: 530, y }, 6, { ms: 60, hold: 0 });
+    run(1500);
+    expect(s.scrollX[0]).toBeLessThan(last);
+    // the first end
+    drag({ x: 200, y }, { x: 800, y }, 20);
+    expect(s.scrollX[0]).toBeLessThan(-10);
+    expect(s.scrollX[0]).toBeGreaterThan(-64);
+    run(1500);
+    expect(s.scrollX[0]).toBe(0);
+    // the page the same, and a finger that comes down in the run stops it and opens nothing
+    drag({ x: 500, y: 330 }, { x: 500, y: 210 }, 6, { ms: 80, hold: 0 });
+    const low = s.scrollY;
+    run(34);
+    expect(s.scrollY).toBeGreaterThan(low);
+    drag({ x: 500, y: 200 }, { x: 500, y: 200 }, 0);
+    const held = s.scrollY;
+    run(500);
+    expect([s.scrollY, s.opened, s.glides.size]).toEqual([held, null, 0]);
+    s.reduceFlashing = true;
+    drag({ x: 600, y: 200 }, { x: 500, y: 200 }, 6, { ms: 80, hold: 0 });
+    expect(s.glides.size).toBe(0); // at rest at once
+  });
+
+  it("moves a shelf by the arrow beside it, both ways, and a second finger takes no shelf from the first", () => {
+    const { s, drag, run, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const clicks = [];
+    s.game.eventBus = { emit: (name, p) => clicks.push(p?.source) };
+    const y = s.box.shelves[0].y + 60;
+    const press = (x) => { drag({ x, y }, { x, y }, 0); run(1500); };
+    press(150); // no arrow there yet
+    expect([s.scrollX[0], clicks]).toEqual([0, []]);
+    press(870);
+    expect([s.scrollX[0], clicks]).toEqual([s.maxOf(0), ["shelf-arrow"]]); // six cards, or up to the end
+    press(870);
+    expect([s.scrollX[0], clicks.length]).toEqual([s.maxOf(0), 1]); // no arrow at the end
+    press(150);
+    expect([s.scrollX[0], s.opened]).toEqual([0, null]);
+    const at = (id, x) => ({ id, x: s.transform.offsetX + x * s.transform.scale, y: s.transform.offsetY + y * s.transform.scale });
+    s.handlePointerDown(at(1, 700));
+    s.handlePointerMove(at(1, 650));
+    s.handlePointerDown(at(2, 300));
+    s.handlePointerMove(at(1, 500));
+    expect(s.scrollX[0]).toBe(150);
+    s.handlePointerUp(at(2, 300), s.game);
+    expect([s.scrollX[0], s.drag.id]).toEqual([150, 1]);
+  });
+
+  it("opens at the shelf of a new card, and points to one that lies under or over the screen", () => {
+    const news = (id) => ({ ...MID, cards: [...MID.cards, id], seen: MID.cards.map((c) => `card:${c}`) });
+    const { s, tap, frame, drag, run } = openBook({ state: news("secret.spire.all") });
+    tap("tab:moments");
+    const shelf = s.shelves.findIndex((sh) => sh.cards.some((c) => c.id === "secret.spire.all"));
+    expect([shelf, s.scrollY, s.newsEdges()]).toEqual([3, s.maxOf("page"), []]);
+    drag({ x: 500, y: 120 }, { x: 500, y: 380 }, 20);
+    run(1500);
+    frame();
+    expect([s.scrollY, s.newsEdges()]).toEqual([0, [expect.objectContaining({ shelf: 3, dir: 1 })]]);
+    const { y } = s.newsEdges()[0];
+    drag({ x: 130, y }, { x: 130, y }, 0);
+    run(1500);
+    frame();
+    expect([s.scrollY, s.newsEdges()]).toEqual([s.maxOf("page"), []]);
+  });
+
+  it("gives the hero it stored back to the hall, and keeps USE when the phone stored nothing", () => {
+    const back = { scene: "hall", payload: { hero: "dot" } };
+    const { s, went, tap } = openBook({ state: MID, payload: { back } });
+    tap("card:creature.clunk");
+    tap("use");
+    tap("back");
+    tap("back");
+    expect([went, loadProgress().equipped.hero]).toEqual([[["hall", { hero: "clunk" }]], "clunk"]);
+    expect(s.payload.back.payload.hero).toBe("clunk");
+    vi.unstubAllGlobals();
+    const refused = openBook({ state: MID, payload: { back }, refuse: true });
+    refused.tap("card:creature.clunk");
+    refused.tap("use");
+    refused.run(400);
+    const { words } = refused.frame();
+    expect(words).toEqual(expect.arrayContaining(["USE", "NOT SAVED ON THIS PHONE"]));
+    expect(words).not.toContain("ON");
+    refused.tap("back");
+    refused.tap("back");
+    expect(refused.went).toEqual([["hall", { hero: "dot" }]]);
   });
 
   it("opens a card with a tap, turns it in 300 ms and draws one live hero on its detail side only", () => {
@@ -256,7 +372,7 @@ describe("star book", () => {
     expect([s.scrollY, s.scrollX.every((x) => x === 0), s.tab, went]).toEqual([0, true, "creatures", []]);
   });
 
-  it("opens at the card it is given, and BACK closes the card, then goes back where the book came from", () => {
+  it("opens at the card it is given, and BACK goes straight to where the book came from; any other card it closes", () => {
     const back = { scene: "game_over", payload: { seen: true } };
     const { s, went, tap } = openBook({ state: MID, payload: { card: "secret.spire.all", back } });
     expect([s.tab, s.opened.card.id]).toEqual(["moments", "secret.spire.all"]);
@@ -264,9 +380,18 @@ describe("star book", () => {
     const shown = s.box.shelves[i].cards.find((c) => s.shelves[i].cards[c.index].id === "secret.spire.all");
     expect([shown.hit.width, shown.hit.height]).toEqual([shown.rect.width, expect.closeTo(shown.rect.height, 6)]); // all of it shows
     tap("back");
-    expect([s.opened, went]).toEqual([null, []]);
-    tap("back");
     expect(went).toEqual([["game_over", { seen: true }]]);
+    const looked = openBook({ state: MID, payload: { card: "secret.spire.all", back } });
+    looked.outside(); // the player looks on: the shelves, then a card of them
+    expect([looked.s.opened, looked.frame().words.includes("RESULT")]).toEqual([null, true]);
+    looked.tap("card:secret.spire.all");
+    looked.run(400);
+    expect(looked.frame().words).toContain("BOOK");
+    expect(looked.frame().words).not.toContain("RESULT");
+    looked.tap("back");
+    expect([looked.s.opened, looked.went]).toEqual([null, []]);
+    looked.tap("back");
+    expect(looked.went).toEqual([["game_over", { seen: true }]]);
     const plain = openBook({ payload: { card: "creature.hoop" } });
     expect([plain.s.tab, plain.s.opened.card.id]).toEqual(["creatures", "creature.hoop"]);
     const none = openBook();
@@ -354,7 +479,7 @@ describe("star book", () => {
           for (const side of ["detail", "front"]) {
             for (const t of frame().texts) expect(t.px, `${id}, ${side}: ${t.text}`).toBeGreaterThanOrEqual(TYPE.min);
             tap("open");
-            run(MOTION.revealMs + 34);
+            run(1000); // turned, and the spring of the press is out
           }
           outside();
         }
@@ -397,10 +522,8 @@ describe("the book in the menu tree", () => {
     const result = openBook({ payload: { card: "moment.firstWin", back: { scene: "game_over", payload: { won: true, seen: true } } }, state: FULL });
     const c = withTravel(result);
     result.run(400);
-    result.s.goBack(result.s.game); // the open card closes first
-    expect(c).toEqual([]);
-    result.run(400);
-    result.s.goBack(result.s.game);
+    expect(result.frame().words).toContain("RESULT");
+    result.s.goBack(result.s.game); // the card came from there: no page in between
     expect(c).toEqual([["game_over", { won: true, seen: true }, "fade"]]);
     expect(result.s.sceneName).toBe("book");
   });

@@ -62,6 +62,7 @@ export class DuelScene extends ScreenBase {
 
   setUp() {
     this.progress = loadProgress();
+    this.notSaved = false;
     this.marks.open(this.progress);
     this.controls = [
       ...this.frameControls(),
@@ -84,8 +85,20 @@ export class DuelScene extends ScreenBase {
 
   pickMap(id) {
     if (!isUnlocked(this.progress, "map", id)) return;
-    this.progress = saveProgress(equip(loadProgress(), "map", id));
-    this.map = id;
+    saveProgress(equip(loadProgress(), "map", id));
+    this.progress = loadProgress(); // PLAY starts on the map the phone keeps, so that one is lit
+    this.notSaved = this.progress.equipped.map !== id;
+  }
+
+  // The robot of the next match, and the words beside it. After REPLAY TUTORIAL it is the first one, and a win moves no
+  // rank (recordMatch).
+  rival() {
+    const { botRank, tutorialDone, matches } = this.progress;
+    const again = !tutorialDone && matches > 0;
+    const words = this.notSaved ? "NOT SAVED ON THIS PHONE"
+      : again ? "THE TUTORIAL AGAIN"
+        : botRank === BOT_RANKS.length - 1 ? "NO ROBOT IS STRONGER" : "WIN AND IT GETS STRONGER";
+    return { rank: tutorialDone ? botRank : 0, words };
   }
 
   play(game) {
@@ -108,11 +121,11 @@ export class DuelScene extends ScreenBase {
     this.seeMaps(this.now);
     for (const m of box.maps) this.drawMap(ctx, c(`map:${m.id}`), m.id, px);
     const r = box.rival;
-    const top = p.botRank === BOT_RANKS.length - 1;
+    const rival = this.rival();
     panel(ctx, r, { fill: COLORS.scrim, stroke: COLORS.lineStrong, radius: RADII.control }); // darker than glass: small words on a bright sea
-    this.kitLine(ctx, [{ text: "VS", size: TYPE.t1, role: "display", color: COLORS.muted }, { text: BOT_RANKS[p.botRank], size: TYPE.d2, role: "display" }], r.x + RIVAL.inset, r.y + RIVAL.headY, { owner: r });
-    this.kitLabel(ctx, top ? "NO ROBOT IS STRONGER" : "WIN AND IT GETS STRONGER", r.x + r.width - RIVAL.inset, r.y + RIVAL.headY, { color: CARD_COLORS.frame, align: "right", owner: r });
-    rankLine(this, ctx, r, { cache: this.cache, px, now: p.botRank, best: p.bestRank, y: r.y + RIVAL.headsY, size: RIVAL.head, names: true });
+    this.kitLine(ctx, [{ text: "VS", size: TYPE.t1, role: "display", color: COLORS.muted }, { text: BOT_RANKS[rival.rank], size: TYPE.d2, role: "display" }], r.x + RIVAL.inset, r.y + RIVAL.headY, { owner: r });
+    this.kitLabel(ctx, rival.words, r.x + r.width - RIVAL.inset, r.y + RIVAL.headY, { color: CARD_COLORS.frame, align: "right", owner: r });
+    rankLine(this, ctx, r, { cache: this.cache, px, now: rival.rank, best: p.bestRank, y: r.y + RIVAL.headsY, size: RIVAL.head, names: true });
     this.primary(ctx, c("play"), "PLAY", { hero: true, sub: `${itemName("map", p.equipped.map)} · FIRST TO 3` });
     this.endBox(ctx);
     this.renderHeroes(game, 100, []);

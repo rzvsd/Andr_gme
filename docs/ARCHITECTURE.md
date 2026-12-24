@@ -45,14 +45,17 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   +-- scenes/LevelsScene.js      the level map: one island per ten levels, the ticket of a level (ui/islandWorld.js)
   +-- scenes/DuelScene.js        the free duel: three maps
   +-- scenes/GameOverScene.js    Result: stars, road, the card moment
-  +-- scenes/LanternBookScene.js every card, on shelves
+  +-- scenes/RoadScene.js        STAR ROAD and TODAY (ui/roadWorld.js)
+  +-- scenes/LanternBookScene.js every card, on shelves, and RECORDS (ui/recordsPage.js)
   |
   +-- hero/dots/*         the Dot family: one file per hero (family/), rig (buildDot.js), motion, paint (one shader per hero),
   |                       the world a player builds (world.js, things.js), weapon models (arms.js), baked meshes (scripts/bake-dots.mjs)
   +-- hero/lantern/*      what all heroes share: cards, night lights (glowups.js), voices, the state of a rig (rigState.js), rules
   +-- hero/roster.js, hero/cosmetics.js   the cast with the old ids, and the old caps and paints for old saves
   +-- scenes/versus/versusHeroLayer.js    Three.js heroes on #hero-canvas for the 2D screens
-  +-- ui/uiKit.js, ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
+  +-- core/nav.js (the menu tree), core/travel.js (how one place opens into another: Game.travel, the curtain)
+  +-- ui/uiKit.js, ui/frame.js + ui/topBar.js (the bar of every page), ui/softScroll.js (the road, the shelves of the book),
+  |   ui/placeCache.js (pictures and work ahead), ui/tileMarks.js (the mint dots), ui/lanternCard.js, ui/itemNames.js, ui/VersusPauseOverlay.js
   +-- config/levels.js (level n from rules: map, arms, rivals, words), config/challenge.js (links)
   +-- config/powers.js (powers, upgrades, prices), config/progress.js (save v2, coins), config/settings.js, theme/tokens.js, theme/fonts.js
   +-- audio/*, platform/back.js (Android back), platform/share.js

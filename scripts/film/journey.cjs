@@ -2,7 +2,7 @@
 // Needs a dev server: npx vite --port 5190 --strictPort. Settings by environment: GAME_URL, PLAYWRIGHT_DIR (folder of the playwright package), CHROME_PATH.
 // node scripts/film/journey.cjs <outdir> <WxH> <seed> <step> [<step> ...]
 //   seed: first | mid | rich
-//   steps, in order:  tap=<control id>   down=<control id>   up   scene=<name>   film=<frames>x<ms>[@label]   wait=<ms>   shot=<name>   cold=<frames>x<ms>
+//   steps, in order:  tap=<control id>   down=<control id>   up   scene=<name>   film=<frames>x<ms>[@label]   flick=<x,y,x,y,ms>   again   wait=<ms>   shot=<name>   cold=<frames>x<ms>
 //   cold: loads the page again and films the start in real time. Use it as the FIRST step only (before any tap or film).
 //   tap/down/film stop the page clock and step it, so frame times are exact. Control ids: window.__game.currentScene.hitList().
 // Writes <outdir>/<label>-<nnn>-<ms>.png at device scale 1.
@@ -55,6 +55,16 @@ const SEEDS = {
       if (!p) { console.log("NO CONTROL", arg, await page.evaluate("window.__game.currentSceneName")); continue; }
       await touch("touchStart", p); last = p; clockMs = 0;
       if (op === "tap") { await page.clock.runFor(34); clockMs += 34; await touch("touchEnd"); }
+    } else if (op === "flick") { // from x,y to x,y in design px, in ms: the finger leaves with its speed
+      await pause();
+      const [x1, y1, x2, y2, ms] = arg.split(",").map(Number);
+      const t = await page.evaluate(() => { const { scale, offsetX, offsetY } = window.__game.currentScene.transform; return [scale, offsetX, offsetY]; });
+      const css = (k) => [t[1] + (x1 + (x2 - x1) * k) * t[0], t[2] + (y1 + (y2 - y1) * k) * t[0]];
+      await touch("touchStart", css(0));
+      for (let i = 1; i <= 6; i += 1) { await page.clock.runFor(ms / 6); await touch("touchMove", css(i / 6)); }
+      await touch("touchEnd"); clockMs = 0;
+    } else if (op === "again") { // a second tap on the place of the last one, whatever stands there now
+      await touch("touchStart", last); await page.clock.runFor(34); clockMs += 34; await touch("touchEnd");
     } else if (op === "up") { await touch("touchEnd"); }
     else if (op === "film") {
       await pause();

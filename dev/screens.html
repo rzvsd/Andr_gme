@@ -144,6 +144,7 @@
         new: { fixture: newMap, scene: "duel" },
         first: { fixture: null, scene: "duel" },
         rich: { fixture: rich, scene: "duel" },
+        again: { fixture: () => ({ ...mid(), botRank: 2, bestRank: 3, tutorialDone: false }), scene: "duel" }, // after REPLAY TUTORIAL
       },
       hall: {
         start: { fixture: () => atLevel(5), scene: "hall" },
@@ -161,6 +162,8 @@
         design: { fixture: () => atLevel(26), scene: "workshop", payload: { tab: "design" } },
         locked: { fixture: mid, scene: "workshop", payload: { tab: "palette", item: "coral" } }, // from the ticket of a gift that is still far
         gift: { fixture: mid, scene: "workshop", payload: { tab: "thing", item: "moon" } }, // and of one that is there: its tile is lit for a moment
+        poor: { fixture: () => ({ ...atLevel(5), coins: 5 }), scene: "workshop", tap: { x: 338, y: 210, width: 200, height: 60 } }, // a tap on an upgrade that is too dear
+        night: { fixture: () => ({ ...wearing("tower", "clunk"), heroWins: { clunk: 3 } }), scene: "workshop", payload: { tab: "palette" }, tap: { x: 338, y: 328, width: 200, height: 56 } }, // the rule of the night lights
         tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
       },
       levels: {
@@ -169,6 +172,10 @@
         new: { fixture: () => ({ ...newMap(), levels: atLevel(13).levels, coins: 1240 }), scene: "levels" }, // a dot at FREE DUEL
         far: { fixture: () => atLevel(100), scene: "levels" },
         locked: { fixture: () => atLevel(26), scene: "levels", payload: { level: 30 } },
+        flames: { fixture: () => ({ ...atLevel(5), levels: "1332" }), scene: "levels", payload: { level: 1 } }, // won with one flame
+        two: { fixture: () => atLevel(5), scene: "levels", payload: { level: 6 } }, // two robots, and a hero to win
+        stop11: { fixture: () => atLevel(11), scene: "levels" }, // the hero on the first stop of an island
+        candy: { fixture: () => atLevel(41), scene: "levels" }, // the island with the widest name
         thousands: { fixture: () => atLevel(10000), scene: "levels" },
       },
       road: {
@@ -267,7 +274,7 @@
         showIndex();
         return;
       }
-      window.__screens = { ready: false, screen, state, error: null, freeze };
+      window.__screens = { ready: false, screen, state, error: null, freeze, list: Object.fromEntries(Object.entries(SCREENS).map(([id, states]) => [id, Object.keys(states)])) };
       const spec = SCREENS[screen]?.[state];
       if (!spec) throw new Error(`unknown screen/state ${screen}/${state}`);
       if (!navigator.webdriver && !confirm("This replaces the saved game on this origin (dev only). Continue?")) {
@@ -296,7 +303,7 @@
       if (spec.tap) {
         await tap(spec.tap);
         await wait(300);
-        if (!window.__game.currentScene?.dlg) throw new Error(`tap on ${state} opened no dialog`);
+        if (spec.scene === "settings" && !window.__game.currentScene?.dlg) throw new Error(`tap on ${state} opened no dialog`);
       }
       // Let entrances (MOTION.baseMs) and after-match steps (MOTION.slowMs) finish.
       await wait(700);
