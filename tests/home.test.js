@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MenuScene } from "../src/scenes/MenuScene.js";
 import { HallScene } from "../src/scenes/HallScene.js";
 import { LevelsScene } from "../src/scenes/LevelsScene.js";
-import { BUBBLE, EDGE_TOP, HERO_TOP, RIG_MAX, buildLobbyLayout, dotSpot, idleTurn, lobbyRig, newDot, rewardPlan, rewardShow } from "../src/ui/lobbyParts.js";
+import { BUBBLE, EDGE_TOP, HERO_TOP, RIG_MAX, VisitClock, beforeMatch, buildLobbyLayout, dotSpot, goalLight, idleTurn, lobbyRig, newDot, planReward, rewardPlan, rewardShow } from "../src/ui/lobbyParts.js";
 import { PERCHES, ROOF, WINDOWS, menuWorld } from "../src/ui/menuWorld.js";
 import { leaves, marks } from "../src/config/marks.js";
 import { LINE_MAX, nextThing } from "../src/config/nextThing.js";
@@ -45,7 +45,7 @@ afterEach(() => {
 // screen itself (a painted part is built once, on a canvas of its own).
 function frame(s) {
   const gradient = { addColorStop() {} };
-  const out = { texts: [], images: [], gradients: 0, paths: 0 };
+  const out = { texts: [], images: [], gradients: 0, paths: 0, ellipses: 0 };
   const own = withMatrix({
     createRadialGradient: () => { out.gradients += 1; return gradient; },
     createLinearGradient: () => { out.gradients += 1; return gradient; },
@@ -53,7 +53,7 @@ function frame(s) {
     fillText: (text) => out.texts.push(text),
     drawImage: (image, x, y) => out.images.push({ image, x, y }),
   });
-  s.render(new Proxy(own, { get: (o, k) => o[k] ?? (PATHS.includes(k) ? () => { out.paths += 1; } : () => {}), set: () => true }), 1, null);
+  s.render(new Proxy(own, { get: (o, k) => o[k] ?? (PATHS.includes(k) ? () => { out.paths += 1; if (k === "ellipse") out.ellipses += 1; } : () => {}), set: () => true }), 1, null);
   return out;
 }
 
@@ -377,7 +377,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     s.onEnter(game, { from: "game_over" });
     expect(s.won).toBe(true);
     expect(frame(s).texts).toContain("10");
-    t += MOTION.showMs;
+    run(s, MOTION.showMs + 20);
     const { texts } = frame(s);
     expect(texts).toContain("14");
     expect(texts).not.toContain("10");
@@ -412,7 +412,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     t += 900;
     expect(frame(s).texts).toContain("10");
     expect(s.enterAtMs).toBe(t);
-    expect(s.step.atMs).toBe(t);
+    expect([s.step !== null, s.visit.ms]).toEqual([true, 0]);
   });
 
   it("shows the end state at once after a match with REDUCE FLASHING", () => {
@@ -537,6 +537,85 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     }
   });
 
+  it("waits for a picture that stops: no star is lost, the counts go on from there, and the hop and the goal lights with them", () => {
+    const shown = fakeLayer();
+    const open = after({ stars: 27, coins: 25 }, (p) => ({ ...p, stars: 31, coins: 40, wins: p.wins + 1, streak: 1, goals: { ...p.goals, done: [p.goals.ids[0]] } }));
+    const { s } = open;
+    expect([s.won, s.step.goals.length]).toEqual([true, 1]);
+    const goalMs = s.step.plan.goalMs[0];
+    const lights = []; // [ms of the show, is the light of the goal on]
+    const drawToday = s.drawToday.bind(s);
+    s.drawToday = (ctx, p, ms, k) => {
+      const on = goalLight(s.parts, s.px, true).canvas;
+      let lit = false;
+      drawToday(new Proxy(ctx, { get: (o, key) => (key === "drawImage" ? (image) => { lit ||= image === on; } : o[key]), set: () => true }), p, ms, k);
+      lights.push([s.visit.ms, lit]);
+    };
+    frame(s);
+    t += 900; // right after the first frame
+    expect(counts(frame(s).texts)).toEqual([27, 25]);
+    expect(s.visit.ms).toBe(MOTION.pressMs);
+    const seen = show(open, MOTION.showMs);
+    expect([...new Set(seen.map(([, texts]) => counts(texts)[0]))]).toEqual([27, 28, 29, 30, 31]);
+    expect(counts(seen.at(-1)[1])).toEqual([31, 40]);
+    expect(s.step).toBeNull();
+    for (const [ms, lit] of lights) expect(lit, `goal light at ${ms} ms`).toBe(ms > goalMs);
+    // Both jumps of the win are there: a hop that had lost the stop would leave the second one out.
+    const up = shown.map((x) => x.act === "win" && x.bob > 0.02);
+    expect(up.filter((on, i) => on && !up[i - 1])).toHaveLength(2);
+  });
+
+  it("does not paint the still of the hero for a moment when a sheet closes", () => {
+    fakeLayer();
+    for (const start of [cold, () => {}]) {
+      start();
+      const { s } = openScreen(new MenuScene(), { state: DONE });
+      let at = null; // how strong the still or the shape of the hero is, in the last frame
+      const pen = new Proxy({ globalAlpha: 1 }, { get: (o, k) => o[k] ?? (() => {}), set: (o, k, v) => { if (k === "globalAlpha") at = v; return true; } });
+      const waiting = s.drawWaiting.bind(s);
+      s.drawWaiting = (ctx, now, brand) => {
+        at = null;
+        waiting(pen, now, brand);
+      };
+      s.openDialog({ title: "A SHEET", lines: [], buttons: [{ id: "x", text: "CLOSE", kind: "primary" }], safeId: "x" });
+      s.wake();
+      run(s, 1500);
+      s.closeDialog();
+      const seen = [];
+      run(s, 600, 60, () => { if (!s.activeDialog()) seen.push(at); });
+      expect(seen.length).toBeGreaterThan(10);
+      expect(seen.every((a) => a === null), String(seen)).toBe(true);
+      expect(s.heroFade).toBe(1);
+    }
+  });
+
+  it("draws no eyes of the dark while a friend's challenge stands over a cold start, nor when it closes", () => {
+    fakeLayer();
+    vi.spyOn(menuWorld, "draw").mockImplementation(() => {});
+    const { s, game } = openScreen(new MenuScene(), { state: DONE });
+    s.onExit();
+    cold();
+    heroLayer.actors.clear();
+    s.onEnter(game, {});
+    t += 400;
+    frame(s);
+    t += 200;
+    expect(frame(s).ellipses).toBe(2); // without a sheet: the two eyes
+    s.onExit();
+    cold();
+    heroLayer.actors.clear();
+    game.challenge = { score: [3, 1], botRank: 1, botHero: "clunk", map: "tower", twist: null, level: 0 };
+    s.onEnter(game, {});
+    const eyes = [];
+    const look = (ms) => { for (const end = t + ms; t < end; t += 16) eyes.push(frame(s).ellipses); };
+    look(800);
+    expect(s.activeDialog()).toBeTruthy();
+    s.closeDialog();
+    look(800);
+    expect([s.activeDialog() ?? null, s.heroFade]).toEqual([null, 1]);
+    expect(new Set(eyes)).toEqual(new Set([0]));
+  });
+
   it("measures the win from the save before the match, however late the lobby reads it, and pays it once", () => {
     const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, stars: 10, coins: 25 } });
     let hear;
@@ -559,6 +638,37 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     s.onExit();
     s.onEnter(game, { from: "game_over" }); // nothing more was won
     expect(s.step).toBeNull();
+  });
+
+  // What the level map needs to pay a level: the same memory, plan, clock and flights as Home.
+  it("gives a win to the page that takes it first, with a show that ends at the save, and Home does not pay it again", () => {
+    const { s, game } = openScreen(new MenuScene(), { state: { ...DONE, matches: 3, stars: 27, coins: 240 } });
+    let hear;
+    game.eventBus = { ...game.eventBus, on: (name, fn) => { if (name === "scene:switch") hear = fn; } };
+    s.onEnter(game, { from: "hall" });
+    s.onExit();
+    hear({ from: "menu", to: "versus" });
+    saveProgress({ ...loadProgress(), stars: 31, coins: 255 });
+    const run = planReward(beforeMatch.take(), loadProgress(), dayKey()); // the map, entered from the Result
+    const clock = new VisitClock();
+    const cues = [];
+    const seen = [];
+    const pen = new Proxy({}, { get: () => () => {}, set: () => true });
+    for (let now = 5000, over = false; !over; now += 16) {
+      const ms = clock.tick(now);
+      const bar = run.show(ms);
+      run.draw(pen, ms, { parts: new Map(), px: 1, from: { x: 300, y: 200 }, starAt: { x: 530, y: 48 }, coinAt: { x: 720, y: 48 }, cue: (name) => cues.push(name) });
+      seen.push([bar.stars, bar.coins]);
+      over = bar.over;
+    }
+    expect([seen[0], seen.at(-1)]).toEqual([[27, 240], [31, 255]]);
+    expect(seen.length * 16).toBeLessThanOrEqual(MOTION.showMs + 16);
+    expect(cues.filter((c) => c === "coin")).toHaveLength(1);
+    expect(cues.filter((c) => c === "power_ready")).toHaveLength(1);
+    expect(cues.filter((c) => c === "click").length).toBeGreaterThanOrEqual(3);
+    s.onEnter(game, { from: "levels" });
+    expect([s.step, counts(frame(s).texts)]).toEqual([null, [31, 255]]);
+    expect(planReward(beforeMatch.take(), loadProgress(), dayKey())).toBeNull();
   });
 
   it("never shows the hero with the eyes of the dark still open, and drops it on the wordmark", () => {

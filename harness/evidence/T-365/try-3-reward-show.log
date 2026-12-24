@@ -1,0 +1,207 @@
+win4 LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":5769,"ms":3280,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+win4 IN versus {"daily":false,"map":"tower","botRank":0}
+win4 RESULT PAGE game_over {"after":{"stars":31,"coins":255,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+win4 32 ms (clock 44) show=true plan end 1600 stars 27 coins 240 bubble NEW HERO / ZIP menu
+win4 784 ms (clock 792) show=true plan end 1600 stars 27,28 coins 240 bubble NEW HERO / ZIP menu
+win4 816 ms (clock 826) show=true plan end 1600 stars 28 coins 240 bubble NEW HERO / ZIP menu
+win4 848 ms (clock 860) show=true plan end 1600 stars 28,29 coins 240 bubble NEW HERO / ZIP menu
+win4 880 ms (clock 894) show=true plan end 1600 stars 29 coins 240 bubble NEW HERO / ZIP menu
+win4 928 ms (clock 928) show=true plan end 1600 stars 29,30 coins 240 bubble NEW HERO / ZIP menu
+win4 960 ms (clock 962) show=true plan end 1600 stars 30,31 coins 240 bubble NEW HERO / ZIP menu
+win4 992 ms (clock 996) show=true plan end 1600 stars 31 coins 240 bubble NEW HERO / ZIP menu
+win4 1088 ms (clock 1098) show=true plan end 1600 stars 31 coins 240,241 bubble NEW HERO / ZIP menu
+win4 1120 ms (clock 1132) show=true plan end 1600 stars 31 coins 243,245 bubble NEW HERO / ZIP menu
+win4 1152 ms (clock 1166) show=true plan end 1600 stars 31 coins 247,248 bubble NEW HERO / ZIP menu
+win4 1200 ms (clock 1200) show=true plan end 1600 stars 31 coins 249,251,252 bubble NEW HERO / ZIP menu
+win4 1232 ms (clock 1234) show=true plan end 1600 stars 31 coins 253 bubble NEW HERO / ZIP menu
+win4 1264 ms (clock 1268) show=true plan end 1600 stars 31 coins 254,255 bubble NEW HERO / ZIP menu
+win4 1296 ms (clock 1302) show=true plan end 1600 stars 31 coins 255 bubble NEW HERO / ZIP menu
+win4 1600 ms (clock 1608) show=false  stars 31 coins 255 bubble NEW HERO / ZIP menu
+win4 SUM {"save":{"stars":31,"coins":255,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["255"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1568,"lastFrameOfShowClockMs":1574,"frames":56}
+loss1 LOBBY BEFORE {"before":{"stars":10,"coins":40,"goals":3,"wins":5},"start":{"scene":"menu","real":6782,"ms":4251,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+loss1 IN versus {"daily":false,"map":"tower","botRank":0}
+loss1 RESULT PAGE game_over {"after":{"stars":11,"coins":45,"goals":3,"wins":5},"controls":["rematch","challenge","menu","card","play","face:0","face:1"]}
+loss1 48 ms (clock 50) show=true plan end 1420 stars 10 coins 40 bubble NEW HERO / ZIP menu
+loss1 784 ms (clock 798) show=true plan end 1420 stars 10,11 coins 40 bubble NEW HERO / ZIP menu
+loss1 832 ms (clock 832) show=true plan end 1420 stars 11 coins 40 bubble NEW HERO / ZIP menu
+loss1 928 ms (clock 934) show=true plan end 1420 stars 11 coins 41 bubble NEW HERO / ZIP menu
+loss1 960 ms (clock 968) show=true plan end 1420 stars 11 coins 42,43 bubble NEW HERO / ZIP menu
+loss1 992 ms (clock 1002) show=true plan end 1420 stars 11 coins 43,44 bubble NEW HERO / ZIP menu
+loss1 1024 ms (clock 1036) show=true plan end 1420 stars 11 coins 44,45 bubble NEW HERO / ZIP menu
+loss1 1056 ms (clock 1070) show=true plan end 1420 stars 11 coins 45 bubble NEW HERO / ZIP menu
+loss1 1440 ms (clock 1444) show=false  stars 11 coins 45 bubble NEW HERO / ZIP menu
+loss1 SUM {"save":{"stars":11,"coins":45,"goals":3,"wins":5},"end":{"scene":"menu","stars":["11"],"coins":["45"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1408,"lastFrameOfShowClockMs":1410,"frames":56}
+tapsky LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":5607,"ms":4154,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+tapsky IN versus {"daily":false,"map":"tower","botRank":0}
+tapsky RESULT PAGE game_over {"after":{"stars":31,"coins":255,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+tapsky 32 ms (clock 44) show=true plan end 1600 stars 27 coins 240 bubble NEW HERO / ZIP menu
+tapsky TAP sky at 720
+tapsky FIRST FRAME AFTER THE TAP {"scene":"menu","real":741,"ms":736,"step":false,"end":null,"stars":["31"],"coins":["255"],"bubble":"NEW HERO / ZIP"}
+tapsky 768 ms (clock 775) show=false  stars 31 coins 255 bubble NEW HERO / ZIP menu
+tapsky SUM {"save":{"stars":31,"coins":255,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["255"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":720,"lastFrameOfShowClockMs":724,"frames":56}
+    at ClockController._innerFastForwardTo (<anonymous>:207:13)
+    at ClockController.pauseAt (<anonymous>:133:16)
+    at async <anonymous>:388:23
+level LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8279,"ms":7011,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+level IN versus {"level":5}
+level RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+level MENU KEY LEADS TO levels {"scene":"levels","real":-1,"ms":-1,"step":false,"end":null,"stars":["31"],"coins":["300"],"bubble":"LEVEL 6 / TWO RIVALS"}
+level 16 ms (clock 21) show=false  stars 31 coins 300 bubble NEW HERO / ZIP menu
+level SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":null,"lastFrameOfShowClockMs":null,"frames":13}
+calm LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8984,"ms":4243,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+calm IN versus {"daily":false,"map":"tower","botRank":0}
+calm RESULT PAGE game_over {"after":{"stars":31,"coins":255,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+calm 32 ms (clock 44) show=false  stars 31 coins 255 bubble NEW HERO / ZIP menu
+calm SUM {"save":{"stars":31,"coins":255,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["255"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":null,"lastFrameOfShowClockMs":null,"frames":56}
+sheet closes 17 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 34 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 51 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 68 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 85 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 102 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 119 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 136 ms {"sheet":true,"heroFade":1,"heroGone":true}
+sheet closes 153 ms {"sheet":false,"still":null,"heroFade":0,"heroGone":false}
+sheet closes 170 ms {"sheet":false,"still":null,"heroFade":0.20195555555555555,"heroGone":false}
+sheet closes 187 ms {"sheet":false,"still":null,"heroFade":0.3811555555555556,"heroGone":false}
+sheet closes 204 ms {"sheet":false,"still":null,"heroFade":0.5376000000000001,"heroGone":false}
+sheet closes 221 ms {"sheet":false,"still":null,"heroFade":0.671288888888889,"heroGone":false}
+sheet closes 238 ms {"sheet":false,"still":null,"heroFade":0.7822222222222222,"heroGone":false}
+sheet closes 255 ms {"sheet":false,"still":null,"heroFade":0.8704000000000001,"heroGone":false}
+sheet closes 272 ms {"sheet":false,"still":null,"heroFade":0.9358222222222222,"heroGone":false}
+sheet closes 289 ms {"sheet":false,"still":null,"heroFade":0.9784888888888889,"heroGone":false}
+sheet closes 306 ms {"sheet":false,"still":null,"heroFade":0.9984,"heroGone":false}
+sheet closes 323 ms {"sheet":false,"still":null,"heroFade":1,"heroGone":false}
+sheet closes 340 ms {"sheet":false,"still":null,"heroFade":1,"heroGone":false}
+sheet closes 357 ms {"sheet":false,"still":null,"heroFade":1,"heroGone":false}
+sheet closes 374 ms {"sheet":false,"still":null,"heroFade":1,"heroGone":false}
+sheet closes 391 ms {"sheet":false,"still":null,"heroFade":1,"heroGone":false}
+sheet closes 408 ms {"sheet":false,"still":null,"heroFade":1,"heroGone":false}
+challenge link 34 ms {"sheet":true,"eyes":0,"heroGone":true,"heroFade":1,"brand":true}
+challenge link 68 ms {"sheet":true,"eyes":0,"heroGone":true,"heroFade":1,"brand":true}
+challenge link 102 ms {"sheet":true,"eyes":0,"heroGone":true,"heroFade":1,"brand":true}
+challenge link 136 ms {"sheet":true,"eyes":0,"heroGone":true,"heroFade":1,"brand":true}
+challenge link 170 ms {"sheet":true,"eyes":0,"heroGone":true,"heroFade":1,"brand":true}
+challenge link 204 ms {"sheet":true,"eyes":0,"heroGone":true,"heroFade":1,"brand":true}
+challenge link 238 ms {"sheet":true,"eyes":0,"heroGone":true,"heroFade":1,"brand":true}
+challenge link 272 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":0,"brand":true}
+challenge link 306 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":0.38,"brand":false}
+challenge link 340 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":0.78,"brand":false}
+challenge link 374 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":0.94,"brand":false}
+challenge link 408 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 442 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 476 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 510 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 544 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 578 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 612 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 646 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 680 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 714 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 748 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 782 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+challenge link 816 ms {"sheet":false,"eyes":0,"heroGone":false,"heroFade":1,"brand":false}
+daily LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":0,"wins":5},"start":{"scene":"menu","real":24244,"ms":2637,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+daily IN versus {"daily":true}
+daily RESULT PAGE game_over {"after":{"stars":38,"coins":280,"goals":1,"wins":6},"controls":["share","menu","card","play","face:0","face:1","face:2","more"]}
+daily 32 ms (clock 41) show=true plan end 1600 stars 27 coins 240 bubble NEW HERO / ZIP menu
+daily 784 ms (clock 789) show=true plan end 1600 stars 27,28 coins 240 bubble NEW HERO / ZIP menu
+daily 816 ms (clock 823) show=true plan end 1600 stars 28,29 coins 240 bubble NEW HERO / ZIP menu
+daily 848 ms (clock 857) show=true plan end 1600 stars 29,30 coins 240 bubble NEW HERO / ZIP menu
+daily 880 ms (clock 891) show=true plan end 1600 stars 30,31 coins 240 bubble NEW HERO / ZIP menu
+daily 912 ms (clock 925) show=true plan end 1600 stars 31,32 coins 240 bubble NEW HERO / ZIP menu
+daily 944 ms (clock 959) show=true plan end 1600 stars 32,33 coins 240 bubble NEW HERO / ZIP menu
+daily 992 ms (clock 993) show=true plan end 1600 stars 34,35 coins 240 bubble NEW HERO / ZIP menu
+daily 1024 ms (clock 1027) show=true plan end 1600 stars 35,36 coins 240 bubble NEW HERO / ZIP menu
+daily 1056 ms (clock 1061) show=true plan end 1600 stars 36,37 coins 240 bubble NEW HERO / ZIP menu
+daily 1088 ms (clock 1095) show=true plan end 1600 stars 37,38 coins 240 bubble NEW HERO / ZIP menu
+daily 1120 ms (clock 1129) show=true plan end 1600 stars 38 coins 240 bubble NEW HERO / ZIP menu
+daily 1216 ms (clock 1231) show=true plan end 1600 stars 38 coins 240,244 bubble NEW HERO / ZIP menu
+daily 1264 ms (clock 1265) show=true plan end 1600 stars 38 coins 248,251,255 bubble NEW HERO / ZIP menu
+daily 1296 ms (clock 1299) show=true plan end 1600 stars 38 coins 258,261 bubble NEW HERO / ZIP menu
+daily 1328 ms (clock 1333) show=true plan end 1600 stars 38 coins 263,266 bubble NEW HERO / ZIP menu
+daily 1360 ms (clock 1367) show=true plan end 1600 stars 38 coins 268,270 bubble NEW HERO / ZIP menu
+daily 1392 ms (clock 1401) show=true plan end 1600 stars 38 coins 272,274 bubble NEW HERO / ZIP menu
+daily 1424 ms (clock 1435) show=true plan end 1600 stars 38 coins 275,277 bubble NEW HERO / ZIP menu
+daily 1456 ms (clock 1469) show=true plan end 1600 stars 38 coins 278,279 bubble NEW HERO / ZIP menu
+daily 1488 ms (clock 1503) show=true plan end 1600 stars 38 coins 279,280 bubble NEW HERO / ZIP menu
+daily 1536 ms (clock 1537) show=true plan end 1600 stars 38 coins 280 bubble NEW HERO / ZIP menu
+daily 1600 ms (clock 1605) show=false  stars 38 coins 280 bubble NEW HERO / ZIP menu
+daily SUM {"save":{"stars":38,"coins":280,"goals":1,"wins":6},"end":{"scene":"menu","stars":["38"],"coins":["280"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1568,"lastFrameOfShowClockMs":1571,"frames":56}
+rematch LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8465,"ms":4840,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+rematch IN versus {"daily":false,"map":"tower","botRank":0}
+rematch RESULT PAGE game_over {"after":{"stars":31,"coins":260,"goals":3,"wins":6},"controls":["rematch","challenge","menu"]}
+rematch 32 ms (clock 43) show=true plan end 1600 stars 27 coins 240 bubble NEW HERO / ZIP menu
+rematch 784 ms (clock 791) show=true plan end 1600 stars 27,28 coins 240 bubble NEW HERO / ZIP menu
+rematch 816 ms (clock 825) show=true plan end 1600 stars 28 coins 240 bubble NEW HERO / ZIP menu
+rematch 848 ms (clock 859) show=true plan end 1600 stars 28,29 coins 240 bubble NEW HERO / ZIP menu
+rematch 880 ms (clock 893) show=true plan end 1600 stars 29 coins 240 bubble NEW HERO / ZIP menu
+rematch 912 ms (clock 927) show=true plan end 1600 stars 29,30 coins 240 bubble NEW HERO / ZIP menu
+rematch 960 ms (clock 961) show=true plan end 1600 stars 30,31 coins 240 bubble NEW HERO / ZIP menu
+rematch 992 ms (clock 995) show=true plan end 1600 stars 31 coins 240 bubble NEW HERO / ZIP menu
+rematch 1088 ms (clock 1097) show=true plan end 1600 stars 31 coins 240,241 bubble NEW HERO / ZIP menu
+rematch 1120 ms (clock 1131) show=true plan end 1600 stars 31 coins 244,246 bubble NEW HERO / ZIP menu
+rematch 1152 ms (clock 1165) show=true plan end 1600 stars 31 coins 249,251 bubble NEW HERO / ZIP menu
+rematch 1184 ms (clock 1199) show=true plan end 1600 stars 31 coins 253,254 bubble NEW HERO / ZIP menu
+rematch 1232 ms (clock 1233) show=true plan end 1600 stars 31 coins 256,257,258 bubble NEW HERO / ZIP menu
+rematch 1264 ms (clock 1267) show=true plan end 1600 stars 31 coins 259 bubble NEW HERO / ZIP menu
+rematch 1296 ms (clock 1301) show=true plan end 1600 stars 31 coins 260 bubble NEW HERO / ZIP menu
+rematch 1600 ms (clock 1607) show=false  stars 31 coins 260 bubble NEW HERO / ZIP menu
+rematch SUM {"save":{"stars":31,"coins":260,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["260"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1568,"lastFrameOfShowClockMs":1573,"frames":56}
+lastgift LOBBY BEFORE {"before":{"stars":238,"coins":9990,"goals":3,"wins":5},"start":{"scene":"menu","real":8061,"ms":4042,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lastgift IN versus {"daily":false,"map":"tower","botRank":0}
+lastgift RESULT PAGE game_over {"after":{"stars":242,"coins":10005,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lastgift 48 ms (clock 50) show=true plan end 1600 stars 238 coins 9990 bubble NEW HERO / ZIP menu
+lastgift 784 ms (clock 798) show=true plan end 1600 stars 238,239 coins 9990 bubble NEW HERO / ZIP menu
+lastgift 832 ms (clock 832) show=true plan end 1600 stars 239 coins 9990 bubble NEW HERO / ZIP menu
+lastgift 864 ms (clock 866) show=true plan end 1600 stars 240 coins 9990 bubble NEW HERO / ZIP menu
+lastgift 928 ms (clock 934) show=true plan end 1600 stars 241 coins 9990 bubble NEW HERO / ZIP menu
+lastgift 960 ms (clock 968) show=true plan end 1600 stars 241,242 coins 9990 bubble NEW HERO / ZIP menu
+lastgift 992 ms (clock 1002) show=true plan end 1600 stars 242 coins 9990 bubble NEW HERO / ZIP menu
+lastgift 1104 ms (clock 1104) show=true plan end 1600 stars 242 coins 9990,9991,9993 bubble NEW HERO / ZIP menu
+lastgift 1136 ms (clock 1138) show=true plan end 1600 stars 242 coins 9995,9997 bubble NEW HERO / ZIP menu
+lastgift 1168 ms (clock 1172) show=true plan end 1600 stars 242 coins 9998,9999 bubble NEW HERO / ZIP menu
+lastgift 1200 ms (clock 1206) show=true plan end 1600 stars 242 coins 10001,10002 bubble NEW HERO / ZIP menu
+lastgift 1232 ms (clock 1240) show=true plan end 1600 stars 242 coins 10003 bubble NEW HERO / ZIP menu
+lastgift 1264 ms (clock 1274) show=true plan end 1600 stars 242 coins 10004,10005 bubble NEW HERO / ZIP menu
+lastgift 1296 ms (clock 1308) show=true plan end 1600 stars 242 coins 10005 bubble NEW HERO / ZIP menu
+lastgift 1600 ms (clock 1614) show=false  stars 242 coins 10005 bubble NEW HERO / ZIP menu
+lastgift SUM {"save":{"stars":242,"coins":10005,"goals":3,"wins":6},"end":{"scene":"menu","stars":["242"],"coins":["10005"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1568,"lastFrameOfShowClockMs":1580,"frames":56}
+gapfirst LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8295,"ms":4315,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+gapfirst IN versus {"daily":false,"map":"tower","botRank":0}
+gapfirst RESULT PAGE game_over {"after":{"stars":31,"coins":255,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+gapfirst 32 ms (clock 38) show=true plan end 1600 stars 27 coins 240 bubble NEW HERO / ZIP menu
+gapfirst STOP of 1700 ms after the frame at 32
+gapfirst 800 ms (clock 2418) show=true plan end 1600 stars 28 coins 240 bubble NEW HERO / ZIP menu
+gapfirst 864 ms (clock 2486) show=true plan end 1600 stars 29 coins 240 bubble NEW HERO / ZIP menu
+gapfirst 928 ms (clock 2554) show=true plan end 1600 stars 30 coins 240 bubble NEW HERO / ZIP menu
+gapfirst 960 ms (clock 2588) show=true plan end 1600 stars 30,31 coins 240 bubble NEW HERO / ZIP menu
+gapfirst 992 ms (clock 2622) show=true plan end 1600 stars 31 coins 240 bubble NEW HERO / ZIP menu
+gapfirst 1104 ms (clock 2724) show=true plan end 1600 stars 31 coins 241,243 bubble NEW HERO / ZIP menu
+gapfirst 1136 ms (clock 2758) show=true plan end 1600 stars 31 coins 245,247 bubble NEW HERO / ZIP menu
+gapfirst 1168 ms (clock 2792) show=true plan end 1600 stars 31 coins 248,249 bubble NEW HERO / ZIP menu
+gapfirst 1200 ms (clock 2826) show=true plan end 1600 stars 31 coins 251,252 bubble NEW HERO / ZIP menu
+gapfirst 1232 ms (clock 2860) show=true plan end 1600 stars 31 coins 253 bubble NEW HERO / ZIP menu
+gapfirst 1264 ms (clock 2894) show=true plan end 1600 stars 31 coins 254,255 bubble NEW HERO / ZIP menu
+gapfirst 1312 ms (clock 2928) show=true plan end 1600 stars 31 coins 255 bubble NEW HERO / ZIP menu
+gapfirst 1616 ms (clock 3234) show=false  stars 31 coins 255 bubble NEW HERO / ZIP menu
+gapfirst SUM {"save":{"stars":31,"coins":255,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["255"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1584,"lastFrameOfShowClockMs":3200,"frames":54}
+taprail LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8137,"ms":3172,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+taprail IN versus {"daily":false,"map":"tower","botRank":0}
+taprail RESULT PAGE game_over {"after":{"stars":31,"coins":255,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+taprail 32 ms (clock 38) show=true plan end 1600 stars 27 coins 240 bubble NEW HERO / ZIP menu
+taprail TAP rail:road at 704
+taprail FIRST FRAME AFTER THE TAP {"scene":"menu","real":735,"ms":720,"step":false,"end":null,"stars":["31"],"coins":["255"],"bubble":"NEW HERO / ZIP"}
+taprail 768 ms (clock 769) show=false  stars 31 coins 255 bubble NEW HERO / ZIP menu
+taprail -1 ms (clock -1) show=false  stars 31 coins 255 bubble NEW HERO / ZIP road
+taprail -1 ms (clock -1) show=false  stars 31 coins 255 bubble  road
+taprail SUM {"save":{"stars":31,"coins":255,"goals":3,"wins":6},"end":{"scene":"road","stars":["31"],"coins":["255"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":704,"lastFrameOfShowClockMs":718,"frames":62}
+tapplay LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8301,"ms":4345,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+tapplay IN versus {"daily":false,"map":"tower","botRank":0}
+tapplay RESULT PAGE game_over {"after":{"stars":31,"coins":255,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+tapplay 32 ms (clock 40) show=true plan end 1600 stars 27 coins 240 bubble NEW HERO / ZIP menu
+tapplay TAP play at 512
+tapplay FIRST FRAME AFTER THE TAP {"scene":"menu","real":533,"ms":528,"step":false,"end":null,"stars":["31"],"coins":["255"],"bubble":"NEW HERO / ZIP"}
+tapplay 560 ms (clock 567) show=false  stars 31 coins 255 bubble NEW HERO / ZIP menu
+tapplay -1 ms (clock -1) show=false  stars  coins  bubble  versus
+tapplay SUM {"save":{"stars":31,"coins":255,"goals":3,"wins":6},"end":{"scene":"versus","stars":[],"coins":[]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":512,"lastFrameOfShowClockMs":516,"frames":62}

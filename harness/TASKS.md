@@ -1055,7 +1055,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 ## T-365 Rewards that fly, last rough edges of Home
 - status: doing (built 2026-12-24, in review)
 - depends: T-361 (Home's counters are drawn by its bar)
-- owns: `src/scenes/MenuScene.js`, `src/ui/lobbyParts.js`, `src/ui/menuWorld.js`, `src/theme/tokens.js`, `tests/home.test.js`, `tests/tokens.test.js`
+- owns: `src/scenes/MenuScene.js`, `src/ui/lobbyParts.js`, `src/ui/menuWorld.js`, `src/theme/tokens.js`, `tests/home.test.js`, `tests/tokens.test.js`, `src/scenes/LevelsScene.js` and `tests/levels.test.js` (the show on the map only)
 - risk: normal
 - proves: A-364
 - check: `tests/home.test.js`; strips of a win with 4 stars, a loss with 1, a tap in the middle, calm mode

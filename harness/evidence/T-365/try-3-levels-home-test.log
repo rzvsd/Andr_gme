@@ -1,0 +1,246 @@
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90m[project][39m
+
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mdefines every colour as hex or rgba
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mkeeps the type scale descending and never below the 11 px floor
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mbuilds canvas font strings from the two families
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mmeets the touch rules: 48 px targets, 8 px gaps, 40 px edge strips
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mscales type with the viewport height inside a legible band
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mconverts hex to rgba and leaves other strings alone
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mkeeps the values that the match and pinned tests read (Phase 8 tokens are additive)
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22madds the Phase 8 colour, hit and motion tokens
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mlays out 12 columns from 48 to 840
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mrenders every type token at its own value in real px at the three check sizes
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22meases from 0 to 1 and clamps outside that range
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22madds the lobby motion tokens and keeps the old press values
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mhas room for the whole reward show: the reveal, the stars, the coins, the ring and the next gift
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mback(c) follows 1 + (c + 1)(t - 1)^3 + c(t - 1)^2: one peak past 1, then down to 1 without ringing[33m 711[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js[2m > [22mdesign tokens[2m > [22mmakes decel and accel from the cubic-bezier solver
+ [32m✓[39m tests/tokens.test.js[2m > [22mhero tints[2m > [22mhas one hex per hero, in the order of the roster
+ [32m✓[39m tests/tokens.test.js[2m > [22mhero tints[2m > [22mkeeps delta E 10 or more between any two heroes
+ [32m✓[39m tests/tokens.test.js[2m > [22mhero tints[2m > [22mkeeps every tint 20 or more from the accent and both team colours, and 7 : 1 on the arena black
+ [32m✓[39m tests/tokens.test.js[2m > [22mhero tints[2m > [22mmeasures delta E symmetrically and 0 for one colour
+ [32m✓[39m tests/tokens.test.js[2m > [22mlobby tokens[2m > [22morders the cold start: eyes, wordmark, blink, lights, hero, the parts, PLAY, and the name where the wordmark was
+ [32m✓[39m tests/tokens.test.js[2m > [22mlobby tokens[2m > [22mgives an actor at rest a turn that ends before the next one, and a poke run of two seconds
+ [32m✓[39m tests/tokens.test.js[2m > [22mlobby tokens[2m > [22msquashes a small disc more than a button, and lets the reward show end inside showMs
+ [32m✓[39m tests/tokens.test.js[2m > [22mlobby tokens[2m > [22mkeeps the radii, the shades and the paint of the lobby as tokens
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mkeeps the touch rules after 0 levels, and shows the ten levels of one island[33m 517[2mms[22m[39m
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mkeeps the touch rules after 5 levels, and shows the ten levels of one island
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mkeeps the touch rules after 99 levels, and shows the ten levels of one island
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mkeeps the touch rules after 9999 levels, and shows the ten levels of one island[33m 357[2mms[22m[39m
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mgoes to the free duel by its tab and back, and marks the tab while a map is new[33m 758[2mms[22m[39m
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mplays the next level and the ones before it, not the ones after it
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22msails to the next island with a swipe or an arrow, taps nothing then, and stops at both ends
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mwalks the hero on to the next stop after a win, and stands still when nothing changed
+ [32m✓[39m tests/levels.test.js[2m > [22mlevel ladder screen[2m > [22mputs the hero that a level opens next to its stop, until it is open
+ [32m✓[39m tests/levels.test.js[2m > [22mthe level map after a level[2m > [22mcounts the stars and the coins up inside 1.6 s, once[33m 605[2mms[22m[39m
+ [32m✓[39m tests/levels.test.js[2m > [22mthe level map after a level[2m > [22mends at the true counts on a touch and on a key, and does not play with REDUCE FLASHING
+ [32m✓[39m tests/levels.test.js[2m > [22mthe level map travels[2m > [22mcloses the iris on PLAY with the picked level, and closes to the lobby with BACK
+ [32m✓[39m tests/levels.test.js[2m > [22mthe level map travels[2m > [22mkeeps the pictures of three islands at most in the place cache, and the sea with them
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mhas a rail of the four sections, a hero, a bubble, a card, PLAY and a bar
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mkeeps the touch rules: 56 x 56, 10 apart, inside x 48..840 and y 20..384 (principle 6)
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mmakes PLAY at least 1.3 times as large as any other control with a face
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mlets the bubble grow to the right for a long line, clear of the card and of the bar
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mshows what the save says, in few words
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mleads from each control to its place, with its payload
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mopens a sheet with the same facts where the ROAD page is not built yet
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mstarts the next level with one tap on PLAY, also after a free duel, and the iris closes on the hero
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mstarts the tutorial of a new save with one tap, from the first frame of the cold start
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2msays the one next thing in the bubble, and a tap on it leads there
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mshows a dot on a disc while marks() says so, and none on an old save
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2manswers a poke with the voice of the hero and never leaves, and plays the quirk on the third poke
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mplays the brand moment once per start: the eyes and the wordmark, then the lobby
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mends the brand moment on any tap, and the tap counts
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mreplays nothing when it is reached from a place
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mkeeps its painted pictures for the way back from a place, and gives those of things back for a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mcounts the stars up after a match, and the hero hops once after a win
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mshows the final counts and lit goals at once on a tap during the count, and the tap counts
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mstarts the count with the first drawn frame, however late it comes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mshows the end state at once after a match with REDUCE FLASHING
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mdoes not hop after a win that was followed by a lost rematch
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mpays coins alone: they fly at once, no star does, and the count runs up
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mshows only numbers between the old save and the new one, and ends at the true ones after 1.6 s
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mturns the bubble to the new gift when the road reaches it, and never names it before
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mends on a tap at any moment of the show: all is at its end value, and no star flies on
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mwaits for a picture that stops: no star is lost, the counts go on from there, and the hop and the goal lights with them
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mdoes not paint the still of the hero for a moment when a sheet closes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mdraws no eyes of the dark while a friend's challenge stands over a cold start, nor when it closes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mmeasures the win from the save before the match, however late the lobby reads it, and pays it once
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mgives a win to the page that takes it first, with a show that ends at the save, and Home does not pay it again
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mnever shows the hero with the eyes of the dark still open, and drops it on the wordmark
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mopens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mholds the director back while a finger is down, and counts again from the touch
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mbuilds no gradient and no path of its parts in a frame at rest
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mcounts the rest from the release of a long hold, not from the touch
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mshows the family on the roofs: eyes for a locked hero, and one window for each beaten level
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mgives each friend its own place: whole on the screen, apart, and clear of every control and of the hero's name
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mgives way within two frames of a touch, stays pressed under the finger, and follows it with its eyes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mplays the quirk of the third poke and of the director at 60, 90 and 120 Hz
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mlooks clearly at the bubble and at PLAY, with a small turn of its body, and turns back
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mkeeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mleaves while a sheet is up and comes back after it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2moffers the Daily Duel as the one key of the TODAY sheet, and starts it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mshows the result of a played Daily Duel with SHARE, and CLOSE is the key of a sheet with nothing to play
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mchanges the day over midnight: a new Daily, new goals, no old sheet
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mstarts the match with Enter, and with Tab the focused control
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mleads to every page of the menu in two taps
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mcloses a place into the control that leads to it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ [32m✓[39m tests/home.test.js[2m > [22mlobby layout (harness/design/lobby.md 3)[2m > [22mhas a rail of the four sections, a hero, a bubble, a card, PLAY and a bar
+ [32m✓[39m tests/home.test.js[2m > [22mlobby layout (harness/design/lobby.md 3)[2m > [22mkeeps the touch rules: 56 x 56, 10 apart, inside x 48..840 and y 20..384 (principle 6)[33m 495[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby layout (harness/design/lobby.md 3)[2m > [22mmakes PLAY at least 1.3 times as large as any other control with a face
+ [32m✓[39m tests/home.test.js[2m > [22mlobby layout (harness/design/lobby.md 3)[2m > [22mlets the bubble grow to the right for a long line, clear of the card and of the bar[33m 1031[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby layout (harness/design/lobby.md 3)[2m > [22mkeeps every hero between y 24 and its feet, bare and with every toy at its largest[33m 1838[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22mshows what the save says, in few words
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22mleads from each control to its place, with its payload
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22mopens a sheet with the same facts where the ROAD page is not built yet
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22mstarts the next level with one tap on PLAY, also after a free duel, and the iris closes on the hero
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22mstarts the tutorial of a new save with one tap, from the first frame of the cold start
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22msays the one next thing in the bubble, and a tap on it leads there
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22mshows a dot on a disc while marks() says so, and none on an old save
+ [32m✓[39m tests/home.test.js[2m > [22mlobby[2m > [22manswers a poke with the voice of the hero and never leaves, and plays the quirk on the third poke
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mplays the brand moment once per start: the eyes and the wordmark, then the lobby
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mends the brand moment on any tap, and the tap counts
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mshows the end state in the first frame with REDUCE FLASHING, and runs no director
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mreplays nothing when it is reached from a place
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mkeeps its painted pictures for the way back from a place, and gives those of things back for a match
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mcounts the stars up after a match, and the hero hops once after a win
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mshows the final counts and lit goals at once on a tap during the count, and the tap counts
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mstarts the count with the first drawn frame, however late it comes
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mshows the end state at once after a match with REDUCE FLASHING
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mdoes not hop after a win that was followed by a lost rematch
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 1 stars: each flies to the count, which goes up with it, inside the show[33m 608[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 4 stars: each flies to the count, which goes up with it, inside the show[33m 495[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 12 stars: each flies to the count, which goes up with it, inside the show[33m 477[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 40 stars: each flies to the count, which goes up with it, inside the show[33m 361[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mpays coins alone: they fly at once, no star does, and the count runs up
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mfills the bar at a gift, pops its ring, then gives the place to the next one
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mshows only numbers between the old save and the new one, and ends at the true ones after 1.6 s[33m 487[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mturns the bubble to the new gift when the road reaches it, and never names it before
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mends on a tap at any moment of the show: all is at its end value, and no star flies on
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mwaits for a picture that stops: no star is lost, the counts go on from there, and the hop and the goal lights with them
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mdoes not paint the still of the hero for a moment when a sheet closes
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mdraws no eyes of the dark while a friend's challenge stands over a cold start, nor when it closes
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mmeasures the win from the save before the match, however late the lobby reads it, and pays it once
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mgives a win to the page that takes it first, with a show that ends at the save, and Home does not pay it again
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mnever shows the hero with the eyes of the dark still open, and drops it on the wordmark
+ [32m✓[39m tests/home.test.js[2m > [22mlobby arrivals (harness/design/lobby.md 4)[2m > [22mopens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it
+ [32m✓[39m tests/home.test.js[2m > [22mlobby at rest[2m > [22mgives one actor a turn at a time, PLAY shines every few turns, and all is quiet after a minute
+ [32m✓[39m tests/home.test.js[2m > [22mlobby at rest[2m > [22mholds the director back while a finger is down, and counts again from the touch
+ [32m✓[39m tests/home.test.js[2m > [22mlobby at rest[2m > [22mbuilds no gradient and no path of its parts in a frame at rest
+ [32m✓[39m tests/home.test.js[2m > [22mlobby at rest[2m > [22mcounts the rest from the release of a long hold, not from the touch
+ [32m✓[39m tests/home.test.js[2m > [22mlobby at rest[2m > [22mshows the family on the roofs: eyes for a locked hero, and one window for each beaten level
+ [32m✓[39m tests/home.test.js[2m > [22mlobby at rest[2m > [22mgives each friend its own place: whole on the screen, apart, and clear of every control and of the hero's name
+ [32m✓[39m tests/home.test.js[2m > [22mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22mgives way within two frames of a touch, stays pressed under the finger, and follows it with its eyes
+ [32m✓[39m tests/home.test.js[2m > [22mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22mplays the quirk of the third poke and of the director at 60, 90 and 120 Hz[33m 6502[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22mlooks clearly at the bubble and at PLAY, with a small turn of its body, and turns back[33m 1995[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22mkeeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy[33m 5365[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22mleaves while a sheet is up and comes back after it
+ [32m✓[39m tests/home.test.js[2m > [22mlobby sheets, keys and the day[2m > [22moffers the Daily Duel as the one key of the TODAY sheet, and starts it
+ [32m✓[39m tests/home.test.js[2m > [22mlobby sheets, keys and the day[2m > [22mshows the result of a played Daily Duel with SHARE, and CLOSE is the key of a sheet with nothing to play
+ [32m✓[39m tests/home.test.js[2m > [22mlobby sheets, keys and the day[2m > [22mchanges the day over midnight: a new Daily, new goals, no old sheet
+ [32m✓[39m tests/home.test.js[2m > [22mlobby sheets, keys and the day[2m > [22mstarts the match with Enter, and with Tab the focused control
+ [32m✓[39m tests/home.test.js[2m > [22mlobby sheets, keys and the day[2m > [22mleads to every page of the menu in two taps[33m 335[2mms[22m[39m
+ [32m✓[39m tests/home.test.js[2m > [22mlobby sheets, keys and the day[2m > [22mcloses a place into the control that leads to it
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m92 passed[39m[22m[90m (92)[39m
+[2m   Start at [22m 12:53:26
+[2m   Duration [22m 33.77s[2m (transform 5.14s, setup 0ms, collect 12.73s, tests 27.29s, environment 2ms, prepare 2.30s)[22m
+
+exit 0

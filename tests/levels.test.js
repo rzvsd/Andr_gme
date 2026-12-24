@@ -6,7 +6,9 @@ import { CHAPTER } from "../src/config/levels.js";
 import { CASTLE, ISLAND, STOPS } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";
 import * as topBar from "../src/ui/topBar.js";
-import { GRID, HIT } from "../src/theme/tokens.js";
+import { GRID, HIT, MOTION } from "../src/theme/tokens.js";
+import { beforeMatch } from "../src/ui/lobbyParts.js";
+import { saveSettings } from "../src/config/settings.js";
 import { checkTargets, gap, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
 useBakedMeshes();
@@ -162,6 +164,48 @@ describe("level ladder screen", () => {
 });
 
 // Travel (harness/design/lobby.md 5): PLAY closes the iris on its key, BACK closes to the lobby.
+describe("the level map after a level", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+  // The map as the Result opens it: the save of before the match, and what the match paid.
+  function afterLevel({ calm = false, from = "game_over" } = {}) {
+    let t = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => t);
+    const o = openScreen(new LevelsScene(), { state: { tutorialDone: true, matches: 9, levels: "2332", stars: 27, coins: 240 } });
+    o.s.onExit();
+    beforeMatch.save = loadProgress();
+    saveProgress({ ...loadProgress(), levels: "23323", stars: 31, coins: 300 });
+    saveSettings({ reduceFlashing: calm });
+    o.s.onEnter(o.game, { from });
+    saveSettings({ reduceFlashing: false });
+    const counts = () => o.texts().filter((w) => /^\d+$/.test(w)).map(Number).filter((n) => n > 20); // the stops are 1 to 10
+    return { ...o, counts, pass: (ms) => { t += ms; } };
+  }
+
+  it("counts the stars and the coins up inside 1.6 s, once", () => {
+    const o = afterLevel();
+    const seen = [];
+    for (let ms = 0; ms <= MOTION.showMs; ms += 16) { seen.push(o.counts()); o.pass(16); }
+    expect([seen[0], seen.at(-1)]).toEqual([[27, 240], [31, 300]]);
+    expect([...new Set(seen.map(([n]) => n))]).toEqual([27, 28, 29, 30, 31]);
+    expect([o.s.reward, beforeMatch.save]).toEqual([null, null]);
+  });
+
+  it("ends at the true counts on a touch and on a key, and does not play with REDUCE FLASHING", () => {
+    const a = afterLevel();
+    expect(a.counts()).toEqual([27, 240]);
+    a.s.handlePointerDown(a.point(300, 200), a.game);
+    expect(a.counts()).toEqual([31, 300]);
+    const b = afterLevel();
+    b.counts();
+    b.s.onKeyDown({ code: "Tab", preventDefault() {} });
+    expect(b.counts()).toEqual([31, 300]);
+    expect(afterLevel({ calm: true }).counts()).toEqual([31, 300]);
+  });
+});
+
 describe("the level map travels", () => {
   it("closes the iris on PLAY with the picked level, and closes to the lobby with BACK", () => {
     for (const [width, height] of [[891, 411], [800, 360]]) {

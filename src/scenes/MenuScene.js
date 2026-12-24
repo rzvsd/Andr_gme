@@ -10,7 +10,6 @@ import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWi
 import { ROSTER } from "../hero/roster.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
-import { Flights } from "../ui/motion.js";
 import * as haptics from "../platform/haptics.js";
 import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/menuWorld.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
@@ -24,9 +23,9 @@ import { CHAPTER, levelFor, playPayload, playsLevel } from "../config/levels.js"
 import { Capacitor } from "@capacitor/core";
 import { COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
-  BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, drawFlyer, emptyRing, eyeSpots,
-  flyPicture, gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, RAIL, railGlass, railPicture, rewardPlan,
-  rewardShow, ringBurst, roadBar, shineBand, sprite, stillOfLook, todayCard, winInTime,
+  BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
+  gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, keyBase, keyFace, lobbyRig, lock, nameShade, newDot, powerSign, put, RAIL, railGlass, railPicture, planReward,
+  ringBurst, roadBar, shineBand, sprite, stillOfLook, todayCard, winInTime,
 } from "../ui/lobbyParts.js";
 import { bumped, paintCoins, paintStars, starsPlace } from "../ui/topBar.js";
 
@@ -44,7 +43,6 @@ const AURA_R = 180;
 const FRIEND = Object.freeze({ w: 38, h: 46, foot: 1.6 }); // the still of a hero on a far roof: the body is about 28 high
 const BIG_LINE = Object.freeze({ size: TYPE.t1, role: "display" }); // the second line of the bubble: the thing itself
 const BRAND_WORD_Y = ROOF.y + 34; // the large wordmark stands on the dark front of the roof: the hero lands on it
-const TRAIL = Object.freeze([[2, 56], [1, 28], [0, 0]]); // a flying star and what follows it: how pale, and ms behind it
 const STIFF = 230; // the spring of a body (the usual k of hero/dots/motion.js)
 const LIMIT = 20; // per second: how fast a stretch may still grow close to the top of the screen
 
@@ -69,11 +67,9 @@ export class MenuScene extends ScreenBase {
     this.brand = null; // the clock of the cold start, else null
     this.fresh = false; // no frame was drawn since onEnter: the clocks of an arrival start with the first one
     this.enterAtMs = null; // the scene fade of an arrival from a match, else null
-    this.before = null; // the save as it was when the first match since the last lobby began
-    this.heard = null; // the event bus it listens to for that
     this.step = null; // after a match with something won: the reward show (planRewards)
-    this.lastMs = 0; // the time of the last frame
-    this.firstMs = 0; // the time of the first frame of this visit
+    this.visit = new VisitClock(); // since the first frame of this visit: the reward show and the hop after a win
+    this.firstMs = 0; // the time of that frame
     this.glance = 0; // 0..1: how far the body has turned with its eyes
     this.won = false; // the hero hops once after a won match
     this.landAtMs = null; // cold start: when the hero began to drop on its roof
@@ -115,9 +111,8 @@ export class MenuScene extends ScreenBase {
 
   onEnter(game, transition) {
     this.enterBase(game, transition);
-    this.watchMatches(game);
-    const before = this.before ?? this.progress;
-    this.before = null;
+    beforeMatch.watch(game?.eventBus, loadProgress);
+    const before = beforeMatch.take() ?? this.progress;
     const now = nowMs();
     this.today = dayKey();
     this.progress = saveProgress(openDay(loadProgress(), this.today));
@@ -146,33 +141,21 @@ export class MenuScene extends ScreenBase {
     this.heroGone = false;
     this.heroBackAtMs = null;
     this.buildControls();
-    if (afterMatch && !calm()) this.step = this.planRewards(before, now);
+    if (afterMatch && !calm()) this.step = this.planRewards(before);
     window.addEventListener("keydown", this.onKeyDown);
     document.addEventListener("visibilitychange", this.onVisible);
     if (game?.challenge) this.offerChallenge(game);
     heroLayer.prepare(ROSTER.map((c) => c.id)); // any of them can be the next rival
   }
 
-  // The old numbers of a reward show are those of the moment the match began: coins spent in a place before it, and stars
-  // the level map has shown, are not counted twice. A rematch goes on from the first match.
-  watchMatches(game) {
-    const bus = game?.eventBus;
-    if (typeof bus?.on !== "function" || this.heard === bus) return;
-    this.heard = bus;
-    bus.on("scene:switch", (e) => {
-      if (e?.to === "versus" && e.from !== "game_over" && e.from !== "versus") this.before = loadProgress();
-    });
-  }
-
-  // What was won since `before`, as a show (ui/lobbyParts.js rewardPlan). Null when nothing was. thing: what the bubble
+  // What was won since `before`, as a show (ui/lobbyParts.js planReward). Null when nothing was. thing: what the bubble
   // says until it turns; marks: the dots of before.
-  planRewards(before, now) {
+  planRewards(before) {
     const p = this.progress;
-    const was = before.goals.day === this.today ? before.goals.done : [];
-    const goals = p.goals.ids.filter((id) => p.goals.done.includes(id) && !was.includes(id));
-    if (!goals.length && p.stars <= before.stars && p.coins <= before.coins) return null;
+    const run = planReward(before, p, this.today);
+    if (!run) return null;
     const old = { ...before, seen: p.seen, equipped: p.equipped, upgrades: p.upgrades };
-    return { plan: rewardPlan(before, p, goals.length), goals, atMs: now, old, marks: marks(old).sections, thing: null, thingFor: null, flights: null, tickMs: 0, rang: false, levels: nextLevel(old) - 1 };
+    return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing: null, thingFor: null, levels: nextLevel(old) - 1 };
   }
 
   // The next thing while the stars still come in: that of the save before, with the stars counted so far. The gift they
@@ -188,38 +171,15 @@ export class MenuScene extends ScreenBase {
   }
 
   // The stars and the coins on their way, from the chest of the hero to the glyph of their count.
-  drawFlights(ctx, now) {
-    const { step } = this;
-    if (!step?.plan || !this.starAt) return;
-    const { plan, atMs } = step;
-    if (!step.flights) {
-      const { fly } = LOBBY;
-      step.flights = new Flights();
-      const add = (kind, to) => (f, i) => {
-        const side = i % 2 ? 1 : -1;
-        step.flights.add({ from: this.look.chest, to, atMs: atMs + f.atMs, lift: kind === "star" ? fly.lift + (side * fly.fan * (1 + (i % 3))) / 2 : fly.coinLift, ease: EASE.toss, data: { kind, side } });
-      };
-      plan.stars.forEach(add("star", this.starAt));
-      plan.coins.forEach(add("coin", this.coinAt));
-    }
-    for (const [back, ms] of TRAIL) {
-      for (const f of step.flights.read(now - ms)) drawFlyer(ctx, flyPicture(this.parts, this.px, f.data.kind), f, back);
-    }
-    // A soft tick for each star that is down, two notes for the coins; a gift rings.
-    for (const { data } of step.flights.landed(now)) {
-      if (data.kind === "coin") {
-        if (!step.paid) this.sound("coin");
-        step.paid = true;
-      } else if (now - step.tickMs >= MOTION.tickGapMs) {
-        step.tickMs = now;
-        this.sound("click");
-      }
-    }
-    if (plan.giftMs != null && !step.rang && now - atMs >= plan.giftMs) {
-      step.rang = true;
-      this.sound("power_ready");
-      haptics.win();
-    }
+  drawFlights(ctx) {
+    if (!this.step || !this.starAt) return;
+    this.step.run.draw(ctx, this.visit.ms, {
+      parts: this.parts, px: this.px, from: this.look.chest, starAt: this.starAt, coinAt: this.coinAt,
+      cue: (name) => {
+        this.sound(name);
+        if (name === "power_ready") haptics.win();
+      },
+    });
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
@@ -497,17 +457,18 @@ export class MenuScene extends ScreenBase {
     if (this.fresh) { // an arrival begins with its first drawn frame
       this.fresh = false;
       if (this.enterAtMs != null) this.enterAtMs = now;
-      if (this.step) this.step.atMs = now;
-      this.firstMs = this.lastMs = now;
+      this.visit.restart();
+      this.firstMs = now;
       this.restAtMs = now;
     }
+    const ms = this.visit.tick(now);
     if (quiet) this.brand = null;
     const brand = this.brand;
     const at = (cue) => (brand ? brand.at(cue, now) : 1);
     const c = (id) => this.byId.get(id);
     if (quiet) this.step = null;
-    const show = this.step ? rewardShow(this.step.plan, now - this.step.atMs) : null;
-    const levels = show && now - this.step.atMs < this.step.plan.starEnd ? Math.min(this.beaten, this.step.levels) : this.beaten; // the window of the level just beaten
+    const show = this.step ? this.step.run.show(ms) : null;
+    const levels = show && ms < this.step.plan.starEnd ? Math.min(this.beaten, this.step.levels) : this.beaten; // the window of the level just beaten
 
     this.startFrame(ctx);
     this.px = this.transform.scale * this.dpr;
@@ -551,8 +512,8 @@ export class MenuScene extends ScreenBase {
     this.drawBar(ctx, p, show, at);
     this.drawRail(ctx, at, show);
     this.drawName(ctx, at("name"));
-    this.drawToday(ctx, p, now, at("card"));
-    if (show) this.drawFlights(ctx, now); // behind the bubble: no word is crossed
+    this.drawToday(ctx, p, ms, at("card"));
+    if (show) this.drawFlights(ctx); // behind the bubble: no word is crossed
     if (this.thing) this.drawNext(ctx, now, at("bubble"), turn?.actor === "breath" ? turn.ms / MOTION.breathMs : 0, show);
     this.drawPlay(ctx, at("play"), shineT);
     if (brand) this.drawBrand(ctx, now, brand);
@@ -581,8 +542,7 @@ export class MenuScene extends ScreenBase {
     const back = this.heroBackAtMs == null ? 1 : EASE.outQuad(clamp01((now - this.heroBackAtMs) / MOTION.fadeMs));
     this.heroFade = Math.min(reveal, back, landing.fade);
     this.direct(now, turn, quiet);
-    const dt = Math.min(MOTION.pressMs, now - this.lastMs);
-    this.lastMs = now;
+    const dt = this.visit.stepMs;
     const lift = this.hold(dt / 1000, quiet);
     const looks = turn?.actor.startsWith("look:") && turn.ms < MOTION.glanceMs - MOTION.baseMs;
     this.glance = clamp01(this.glance + ((looks ? 1 : -1) * dt) / MOTION.baseMs);
@@ -602,7 +562,7 @@ export class MenuScene extends ScreenBase {
     const motion = heroLayer.actors?.get(SLOT)?.motion;
     const s = motion?.state;
     if (!s) return 0; // the poke waits for the rig
-    if (this.won) winInTime(s, (this.lastMs - this.firstMs) / 1000);
+    if (this.won) winInTime(s, this.visit.ms / 1000);
     if (this.pokeNow) {
       this.pokeNow = false;
       motion.poke();
@@ -709,10 +669,13 @@ export class MenuScene extends ScreenBase {
   }
 
   // While the rig is not built (a slow start): the best picture of the hero there is, a still another place has made or
-  // its dark shape. It comes up when the hero should have landed and leaves when it drops in.
+  // its dark shape. It comes up when the hero should have landed and leaves when it drops in. The rig that left for a
+  // sheet is back in the next frame: only when it takes longer the still comes up.
   drawWaiting(ctx, now, brand) {
+    if (this.heroGone) return;
     if (heroLayer.actors?.get(SLOT)?.place?.visible === true && this.landAtMs === null && !brand) return;
-    const late = brand ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - this.firstMs - MOTION.pressMs) / MOTION.dropMs);
+    const back = this.heroBackAtMs;
+    const late = brand && back === null ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - (back ?? this.firstMs) - MOTION.pressMs) / MOTION.dropMs);
     const gone = this.landAtMs === null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
     if (!(late > gone)) return;
     const { lookId, def, rig } = this.look;
@@ -885,7 +848,7 @@ export class MenuScene extends ScreenBase {
   }
 
   // TODAY: the Daily Duel with its map in a round window, and one light for each goal of the day.
-  drawToday(ctx, p, now, k) {
+  drawToday(ctx, p, ms, k) {
     const a = clamp01(k);
     if (a <= 0) return;
     const d = this.daily;
@@ -916,7 +879,7 @@ export class MenuScene extends ScreenBase {
         const lx = r.x + r.width - L.right - (ids.length - 1 - i) * L.pitch - L.r;
         const ly = r.y + L.y - L.r;
         const turn = this.step ? this.step.goals.indexOf(id) : -1;
-        const on = turn < 0 ? 1 : clamp01((now - this.step.atMs - this.step.plan.goalMs[turn]) / MOTION.popMs);
+        const on = turn < 0 ? 1 : clamp01((ms - this.step.plan.goalMs[turn]) / MOTION.popMs);
         if (!done || on < 1) put(ctx, goalLight(this.parts, this.px, false), lx, ly);
         if (!done || on <= 0) return;
         const size = on < 1 ? 1 + (MOTION.giftPop - 1) * Math.sin(Math.PI * on) : 1;
@@ -1052,6 +1015,8 @@ export class MenuScene extends ScreenBase {
       this.kitLabel(ctx, "BLIND DUEL", (e[0].x + e[1].x) / 2, BRAND_WORD_Y, { size: TYPE.d0, role: "display", align: "center", kind: "brand" });
       ctx.restore();
     }
+    // A sheet took the place of the hero (a friend's challenge): it comes back whole, never as two eyes.
+    if (this.activeDialog() || this.heroGone || this.heroBackAtMs != null) return;
     // The eyes stay until the rig comes: they are shut before it shows, and the hero drops in with its own.
     const here = this.landAtMs == null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
     const blink = brand.began("blink", now) ? brand.at("blink", now) : 1;

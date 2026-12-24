@@ -10,7 +10,7 @@ import { HERO_RIG_HEIGHT_UNITS } from "../scenes/versus/versusHeroLayer.js";
 import { BRAND, COLORS, EASE, LOBBY, MOTION } from "../theme/tokens.js";
 import { buildFrame } from "./frame.js";
 import { ROOF } from "./menuWorld.js";
-import { Timeline, stagger } from "./motion.js";
+import { Flights, Timeline, stagger } from "./motion.js";
 import { coinGlyph, powerGlyph } from "./powerGlyphs.js";
 import { checkGlyph, gearGlyph, lockGlyph, rect, star } from "./uiKit.js";
 
@@ -639,6 +639,108 @@ export function rewardShow(plan, ms) {
     turn: ms - plan.turnMs,
     over: ms >= plan.endMs,
   };
+}
+
+// The clock of a visit: ms since its first drawn frame. A frame that comes late moves it by MOTION.pressMs at most, so a
+// stop of the picture makes a show wait and never eats it (as Game.renderTravel does for a travel).
+export class VisitClock {
+  constructor() {
+    this.restart();
+  }
+
+  restart() {
+    this.ms = 0;
+    this.stepMs = 0; // of the last frame
+    this.lastMs = null;
+  }
+
+  tick(now) {
+    this.stepMs = this.lastMs === null ? 0 : Math.min(MOTION.pressMs, Math.max(0, now - this.lastMs));
+    this.lastMs = now;
+    this.ms += this.stepMs;
+    return this.ms;
+  }
+}
+
+// The save as it was when the first match since the last show began: coins spent in a place before it are not counted,
+// and a rematch goes on from the first match. The page that pays the match takes it, so it is paid once.
+export const beforeMatch = {
+  save: null,
+  bus: null,
+  // bus: game.eventBus. load: reads the save.
+  watch(bus, load) {
+    if (typeof bus?.on !== "function" || this.bus === bus) return;
+    this.bus = bus;
+    this.save = null;
+    bus.on("scene:switch", (e) => {
+      if (this.bus === bus && e?.to === "versus" && e.from !== "game_over" && e.from !== "versus") this.save = load();
+    });
+  },
+  take() {
+    const { save } = this;
+    this.save = null;
+    return save;
+  },
+};
+
+// The reward show of a page with the stars and the coins in its bar. Null when nothing was won since `before`.
+// before, to: saves. today: the day of the goals.
+export function planReward(before, to, today) {
+  if (!before) return null;
+  const was = before.goals.day === today ? before.goals.done : [];
+  const goals = to.goals.ids.filter((id) => to.goals.done.includes(id) && !was.includes(id));
+  if (!goals.length && to.stars <= before.stars && to.coins <= before.coins) return null;
+  return new RewardRun(rewardPlan(before, to, goals.length), goals);
+}
+
+const TRAIL = Object.freeze([[2, 56], [1, 28], [0, 0]]); // a flying star and what follows it: how pale, and ms behind it
+class RewardRun {
+  constructor(plan, goals) {
+    this.plan = plan;
+    this.goals = goals; // the ids of the goals that were finished
+    this.flights = null;
+    this.tickMs = -Infinity;
+    this.paid = false;
+    this.rang = false;
+  }
+
+  // What the bar counts `ms` after the first frame (VisitClock).
+  show(ms) {
+    return rewardShow(this.plan, ms);
+  }
+
+  // The stars and the coins on their way: from a point to the glyphs of their counts, starAt and coinAt. cue(name): a
+  // soft tick for each star that is down, two notes for the coins; a gift rings.
+  draw(ctx, ms, { parts, px, from, starAt, coinAt, cue }) {
+    const { plan } = this;
+    if (!this.flights) {
+      const { fly } = LOBBY;
+      this.flights = new Flights();
+      const add = (kind, to) => (f, i) => {
+        const side = i % 2 ? 1 : -1;
+        const lift = kind === "star" ? fly.lift + (side * fly.fan * (1 + (i % 3))) / 2 : fly.coinLift;
+        this.flights.add({ from, to, atMs: f.atMs, lift, ease: EASE.toss, data: { kind, side } });
+      };
+      plan.stars.forEach(add("star", starAt));
+      plan.coins.forEach(add("coin", coinAt));
+    }
+    for (const [back, behind] of TRAIL) {
+      for (const f of this.flights.read(ms - behind)) drawFlyer(ctx, flyPicture(parts, px, f.data.kind), f, back);
+    }
+    for (const { data } of this.flights.landed(ms)) {
+      if (data.kind === "coin") {
+        if (!this.paid) cue("coin");
+        this.paid = true;
+      } else if (ms - this.tickMs >= MOTION.tickGapMs) {
+        this.tickMs = ms;
+        cue("click");
+      }
+    }
+    if (plan.giftMs != null && !this.rang && ms >= plan.giftMs) {
+      this.rang = true;
+      cue("power_ready");
+    }
+  }
 }
 
 // One star or coin on its way: painted at its largest, drawn smaller as it nears its count.

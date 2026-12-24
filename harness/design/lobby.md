@@ -102,7 +102,8 @@ its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
 
 **Change (round 2).** Up to 6 stars fly from the hero to the star count, 60 ms apart; the count rises and bumps on
 each landing; the bar fills; a reached gift pulses its ring; coins count up with one bump; goal lights draw in. 1.6 s
-in all. A new dot pops once and then stands still.
+in all. A new dot pops once and then stands still. After a level the way back leads over the map (Result,
+MAP), so the show plays there, on the counts of the bar, and Home does not replay it.
 
 ## 5. Travel: no black between menu places
 `Game.travel(name, payload, { kind, origin })`. The old frame is copied (2D canvas, and the hero canvas in the same

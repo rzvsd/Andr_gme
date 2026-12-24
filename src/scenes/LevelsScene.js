@@ -1,4 +1,4 @@
-import { COINS, isUnlocked, levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
+import { COINS, dayKey, isUnlocked, levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, rivalCreatures } from "../config/levels.js";
 import { ROSTER } from "../hero/roster.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
@@ -12,6 +12,9 @@ import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
+import { BAR, VisitClock, beforeMatch, planReward } from "../ui/lobbyParts.js";
+import { barParts, starsPlace } from "../ui/topBar.js";
+import * as haptics from "../platform/haptics.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
@@ -81,9 +84,12 @@ export class LevelsScene extends ScreenBase {
     super();
     this.box = buildLevelsLayout();
     this.stills = menuStills; // kept across visits
+    this.visit = new VisitClock();
+    this.reward = null; // after a match: the stars and the coins that were won fly to the bar (ui/lobbyParts.js)
     this.islands = new Set(); // the keys of its islands in the place cache, the last used at the end
     this.onKeyDown = (event) => {
       if (event.repeat && !event.code.startsWith("Arrow")) return;
+      this.reward = null;
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.pick(this.picked + (event.code === "ArrowLeft" ? -1 : 1));
       else if (event.code === "Tab") this.moveFocus(event.shiftKey ? -1 : 1);
       else if (event.code === "Enter" || event.code === "Space") {
@@ -97,6 +103,12 @@ export class LevelsScene extends ScreenBase {
   onEnter(game, transition) {
     this.enterBase(game, transition);
     this.setUp(transition?.payload);
+    this.visit.restart();
+    this.reward = null;
+    if (transition?.from === "game_over") { // the page that comes after a match pays it, so Home does not pay it again
+      const before = beforeMatch.take();
+      if (!this.reduceFlashing) this.reward = planReward(before, this.progress, dayKey());
+    }
     globalThis.window?.addEventListener("keydown", this.onKeyDown);
   }
 
@@ -118,6 +130,7 @@ export class LevelsScene extends ScreenBase {
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.stills.again();
+    this.reward = null;
     this.exitBase();
   }
 
@@ -167,6 +180,7 @@ export class LevelsScene extends ScreenBase {
 
   // ---------- sailing ----------
   handlePointerDown(pointer) {
+    this.reward = null; // any touch ends the show at the true counts, and still counts
     const p = this.toDesign(pointer);
     const { sea } = this.box;
     if (!this.drag && p.x >= sea.x && p.x <= sea.x + sea.width && p.y >= sea.y) this.drag = { id: pointer.id, x: p.x, at: this.at, moved: false };
@@ -224,13 +238,16 @@ export class LevelsScene extends ScreenBase {
     for (const [i, [x, y, s]] of CLOUDS.entries()) drawCloud(ctx, x + Math.sin(ms / 6000 + i * 2) * 14, y, s, 0.9);
     this.paintAhead(now);
 
-    this.drawFrame(ctx);
+    const visitMs = this.visit.tick(now);
+    const show = this.reward?.show(visitMs) ?? null;
+    this.drawFrame(ctx, { show });
     const start = this.goal * CHAPTER + 1;
     this.kitLabel(ctx, biomeOf(this.goal).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" });
     this.kitLabel(ctx, `LEVELS ${start}\u2013${start + CHAPTER - 1}`, box.name.x, box.name.line);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) if (!c(id).disabled) this.drawArrow(ctx, c(id), dir);
     if (!c("now").disabled) this.secondary(ctx, c("now"), `TO LEVEL ${this.next}`);
     this.drawTicket(ctx, level);
+    if (show) this.drawReward(ctx, now, visitMs, show);
     this.endBox(ctx);
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
@@ -242,6 +259,24 @@ export class LevelsScene extends ScreenBase {
     const me = this.walkSpot(now);
     if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });
     this.renderHeroes(game, RIG, actors);
+  }
+
+  // What was won flies from the hero on its stop to the counts of the bar.
+  drawReward(ctx, now, ms, show) {
+    const { stars, coins } = this.bar.frame;
+    const p = this.progress;
+    const place = starsPlace(this, ctx, stars.rect, { stars: p.stars, show });
+    const me = this.walkSpot(now);
+    const r = coins.rect;
+    this.reward.draw(ctx, ms, {
+      parts: barParts(this.px), px: this.px, from: { x: me.x, y: me.y - RIG / 2 }, starAt: { x: place.x + BAR.star, y: place.y },
+      coinAt: { x: r.x + r.width - 4 - this.measureLabel(ctx, String(p.coins), { size: TYPE.t1, role: "display" }) - 6 - BAR.coin, y: r.y + r.height / 2 },
+      cue: (name) => {
+        this.sound(name);
+        if (name === "power_ready") haptics.win();
+      },
+    });
+    if (show.over) this.reward = null;
   }
 
   // The way to the island before or after this one: a round key of glass on the sea.
