@@ -145,7 +145,7 @@ new generation of kids playing"). From this date Claude makes the product decisi
 | ID | Check | Proof | Status |
 |---|---|---|---|
 | A-38 | A tower match runs in the app from the menu to the result screen | browser run + `harness/evidence/T-40/report.md` | pass (T-40) |
-| A-39 | The menu and the result screen show only things that work | screenshots + tests | open (T-41) |
+| A-39 | The menu and the result screen show only things that work | screenshots + tests | pass (T-41: `harness/evidence/T-41/report.md`) |
 | A-40 | No unused source module; the docs describe the tower match | usage map | open (T-42) |
 | A-41 | Phone: 55 fps or more on average, every touch control works, 10 minutes with no crash | phone run | open (T-43) |
 | A-42 | Bot: three levels, never stalls over 10 s | scripted run | open (T-44) |

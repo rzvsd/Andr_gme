@@ -1,24 +1,16 @@
-﻿// Main menu, direction A "Blackout Arena": one screen with mode, fighter select and PLAY.
+﻿// Main menu, direction A "Blackout Arena": one screen with fighter select and PLAY (VS BOT only).
 // Geometry lives in the 891 x 411 design box (tokens.js DESIGN_BOX) and is scaled uniformly to
 // the viewport; the approved mockup is harness/evidence/T-13/mockups/a-menu.html (+ .jpg states).
 import { loadSettings, saveSettings } from "../config/settings.js";
-import {
-  cycleVersusMatchModeKey,
-  getVersusMatchMode,
-  isVersusBotMatchMode,
-  loadSelectedVersusMatchModeKey,
-  saveSelectedVersusMatchModeKey,
-} from "../config/versusMatchMode.js";
+import { DEFAULT_VERSUS_MATCH_MODE_KEY } from "../config/versusMatchMode.js";
 import { HERO_RIG_HEIGHT_UNITS, heroLayer } from "./versus/versusHeroLayer.js";
 import {
   cyclePlayerCharacterKey,
   getPlayerCharacterByIndex,
   getPlayerCharacterByKey,
   getPlayerCharacterIndexByKey,
-  loadSelectedPlayer2CharacterKey,
   loadSelectedPlayerCharacterKey,
   PLAYER_CHARACTER_ROSTER,
-  saveSelectedPlayer2CharacterKey,
   saveSelectedPlayerCharacterKey,
 } from "../theme/playerRoster.js";
 import {
@@ -28,7 +20,6 @@ import {
   MOTION,
   RADII,
   SPACE,
-  TEAM_COLORS,
   TYPE,
   designBoxTransform,
   displayFont,
@@ -48,17 +39,11 @@ const TAP = Object.freeze({
   y0: SPACE.insetTop + SPACE.s4,
   y1: DESIGN_BOX.height - SPACE.insetBottom - SPACE.s4,
 });
-const CENTER_X = (TAP.x0 + TAP.x1) / 2;
-// Segmented control cells, left to right: VS BOT, VS FRIEND (mockup order).
-const MODE_ORDER = Object.freeze(["human-vs-bot", "human-vs-human"]);
 const CHIP_W = 102;
 const CHIP_H = 118;
 const CHIP_DISC = 46;
-const MINI_CHIP = 56;
-const MINI_DISC = 30;
 const COLUMN_W = PLAYER_CHARACTER_ROSTER.length * CHIP_W + (PLAYER_CHARACTER_ROSTER.length - 1) * SPACE.s3; // 444
 const SOLO_STAGE_W = 360;
-const FRIEND_STAGE_W = 248;
 const DOT_R = 3;
 const SWIPE_PX = 40;
 const RING_W = 180;
@@ -90,78 +75,35 @@ function createSprite(width, height) {
   return ctx ? { canvas, ctx, width: canvas.width, height: canvas.height } : null;
 }
 
-// Design-box geometry for one view: "solo" (VS BOT, one stage) or "friend" (VS FRIEND, two stages).
+// Design-box geometry: one stage on the left, chips and PLAY on the right.
 // Pure, so the touch rules can be checked in a unit test.
-export function buildMenuLayout(view) {
-  const friend = view === "friend";
+export function buildMenuLayout() {
   const sound = rect(TAP.x1 - HIT.min, TAP.y0, HIT.min, HIT.min); // 799..847 x 30..78
   const wordmark = { x: TAP.x0, y: TAP.y0 + HIT.min / 2 }; // centred on the sound button row
-  const playY = TAP.y1 - HIT.primary; // 309..373
-  const cells = (seg) => MODE_ORDER.map((key, index) => ({
-    key,
-    rect: rect(seg.x + (index * seg.width) / MODE_ORDER.length, seg.y, seg.width / MODE_ORDER.length, seg.height),
-  }));
-  const chipRow = (x, y, width, height, gap, mini) => PLAYER_CHARACTER_ROSTER.map((character, index) => ({
-    key: character.key,
-    rect: rect(x + index * (width + gap), y, width, height),
-    mini,
-  }));
-
-  if (!friend) {
-    const play = rect(TAP.x1 - COLUMN_W, playY, COLUMN_W, HIT.primary); // 403..847
-    const chipsY = play.y - SPACE.s5 - CHIP_H; // 167..285
-    const seg = rect(play.x, chipsY - SPACE.s5 - HIT.secondary, COLUMN_W, HIT.secondary); // 95..143
-    const feetY = 322;
-    const nameY = feetY + 26; // name row 324..372, chevrons centred on it
-    const stage = {
-      slot: "p1",
-      team: null,
-      facing: 1,
-      centerX: SOLO_STAGE_W / 2,
-      feetY,
-      rigHeight: 202,
-      cone: { width: 300, top: -40, bottom: 400, open: 0.38 },
-      glow: { width: 230, height: 44 },
-      tagY: null,
-      nameY,
-      chevrons: {
-        prev: rect(TAP.x0, nameY - HIT.min / 2, HIT.min, HIT.min), // 44..92
-        next: rect(SOLO_STAGE_W - SPACE.s2 - HIT.min, nameY - HIT.min / 2, HIT.min, HIT.min), // 304..352
-      },
-      dotsY: nameY + 27,
-      chips: chipRow(play.x, chipsY, CHIP_W, CHIP_H, SPACE.s3, false),
-      swipe: rect(0, 0, SOLO_STAGE_W, DESIGN_BOX.height),
-    };
-    return { view, sound, wordmark, play, seg: { rect: seg, stacked: false, cells: cells(seg) }, stages: [stage], rigHeight: stage.rigHeight };
-  }
-
-  const play = rect(Math.round(CENTER_X - 120), playY, 240, HIT.primary); // 326..566
-  const seg = rect(Math.round(CENTER_X - 150), TAP.y0, 300, HIT.secondary); // 296..596 x 30..78
-  const feetY = 246;
-  const rigHeight = 158;
-  const chipsY = play.y + (HIT.primary - MINI_CHIP) / 2; // 313..369, centred on PLAY
-  const stages = [
-    { slot: "p1", team: 0, facing: 1, x: TAP.x0 }, // column 44..292, centre 168
-    { slot: "p2", team: 1, facing: -1, x: TAP.x1 - FRIEND_STAGE_W }, // column 599..847, centre 723
-  ].map((side) => ({
-    ...side,
-    centerX: side.x + FRIEND_STAGE_W / 2,
+  const play = rect(TAP.x1 - COLUMN_W, TAP.y1 - HIT.primary, COLUMN_W, HIT.primary); // 403..847 x 309..373
+  const chipsY = play.y - SPACE.s5 - CHIP_H; // 167..285
+  const feetY = 322;
+  const nameY = feetY + 26; // name row 324..372, chevrons centred on it
+  const stage = {
+    slot: "p1",
+    centerX: SOLO_STAGE_W / 2,
     feetY,
-    rigHeight,
-    cone: { width: 220, top: -40, bottom: 260, open: 0.4 },
-    glow: { width: 200, height: 40 },
-    tagY: feetY + 13,
-    nameY: feetY + 39,
-    chevrons: null,
-    dotsY: null,
-    chips: chipRow(side.x, chipsY, MINI_CHIP, MINI_CHIP, SPACE.s2, true),
-    swipe: side.slot === "p1"
-      ? rect(0, 0, side.x + FRIEND_STAGE_W + SPACE.s2, DESIGN_BOX.height)
-      : rect(side.x - SPACE.s2, 0, DESIGN_BOX.width - side.x + SPACE.s2, DESIGN_BOX.height),
-  }));
-  // No wordmark in VS FRIEND: the P1 rig stands right under it and the headband ribbons of Ninja
-  // and Vector reach up through the text (the WebGL canvas draws over the 2D canvas).
-  return { view, sound, wordmark: null, play, seg: { rect: seg, stacked: true, cells: cells(seg) }, stages, rigHeight };
+    rigHeight: 202,
+    cone: { width: 300, top: -40, bottom: 400, open: 0.38 },
+    glow: { width: 230, height: 44 },
+    nameY,
+    chevrons: {
+      prev: rect(TAP.x0, nameY - HIT.min / 2, HIT.min, HIT.min), // 44..92
+      next: rect(SOLO_STAGE_W - SPACE.s2 - HIT.min, nameY - HIT.min / 2, HIT.min, HIT.min), // 304..352
+    },
+    dotsY: nameY + 27,
+    chips: PLAYER_CHARACTER_ROSTER.map((character, index) => ({
+      key: character.key,
+      rect: rect(play.x + index * (CHIP_W + SPACE.s3), chipsY, CHIP_W, CHIP_H),
+    })),
+    swipe: rect(0, 0, SOLO_STAGE_W, DESIGN_BOX.height),
+  };
+  return { sound, wordmark, play, stages: [stage], rigHeight: stage.rigHeight };
 }
 
 // One frame of the MOTION.revealMs switch flicker: hero dips to 0.45, name to 0.6, an accent
@@ -258,25 +200,19 @@ export class MenuScene {
     this.layoutBox = null;
     this.controls = [];
     this.pressAnim = new Map();
-    // Per pointer id, so two fingers (P1 and P2 picking at once) never drop each other's tap.
+    // Per pointer id, so a second finger never drops the first one's tap.
     this.presses = new Map(); // id -> control being held
     this.swipes = new Map(); // id -> { slot, startX, fired }
     this.glows = new Map(); // content key -> glow sprite (see drawGlow)
     this.settings = loadSettings();
     this.selectedCharacterKey = loadSelectedPlayerCharacterKey();
-    this.selectedPlayer2CharacterKey = loadSelectedPlayer2CharacterKey(this.selectedCharacterKey);
-    this.selectedMatchModeKey = loadSelectedVersusMatchModeKey();
-    // Elapsed ms of each stage's switch flicker; MOTION.revealMs means idle.
-    this.revealMs = { p1: MOTION.revealMs, p2: MOTION.revealMs };
+    // Elapsed ms of the stage's switch flicker; MOTION.revealMs means idle.
+    this.revealMs = { p1: MOTION.revealMs };
     this.keyBound = false;
     this.activeGame = null;
     this.onKeyDown = (event) => {
       const code = event?.code;
-      if (code === "KeyQ") {
-        this.shiftMatchMode(-1);
-      } else if (code === "KeyE") {
-        this.shiftMatchMode(1);
-      } else if (code === "ArrowLeft" || code === "KeyA") {
+      if (code === "ArrowLeft" || code === "KeyA") {
         this.shiftSelection(-1);
       } else if (code === "ArrowRight" || code === "KeyD") {
         this.shiftSelection(1);
@@ -302,17 +238,7 @@ export class MenuScene {
     this.selectedCharacterKey = getPlayerCharacterByKey(
       payload?.playerCharacterKey ?? game?.sceneData?.playerCharacterKey ?? loadSelectedPlayerCharacterKey()
     ).key;
-    // The match writes player2CharacterKey to sceneData for bot matches too (it falls back to
-    // P1's key there), so only a human-vs-human hand-back is trusted over the saved P2 pick.
-    const incomingMode = payload?.matchMode ?? game?.sceneData?.matchMode;
-    const sceneP2Key = incomingMode && !isVersusBotMatchMode(incomingMode) ? game?.sceneData?.player2CharacterKey : undefined;
-    this.selectedPlayer2CharacterKey = getPlayerCharacterByKey(
-      payload?.player2CharacterKey ?? sceneP2Key ?? loadSelectedPlayer2CharacterKey(this.selectedCharacterKey)
-    ).key;
-    this.selectedMatchModeKey = getVersusMatchMode(
-      payload?.matchMode ?? game?.sceneData?.matchMode ?? loadSelectedVersusMatchModeKey()
-    ).key;
-    this.revealMs = { p1: MOTION.revealMs, p2: MOTION.revealMs };
+    this.revealMs = { p1: MOTION.revealMs };
     this.pressAnim.clear();
     this.presses.clear();
     this.swipes.clear();
@@ -347,16 +273,11 @@ export class MenuScene {
     this.transform = designBoxTransform(this.width, this.height);
   }
 
-  // Rebuilds the design-box geometry and the tap targets for the current mode.
+  // Builds the design-box geometry and the tap targets.
   layout() {
-    const box = buildMenuLayout(isVersusBotMatchMode(this.selectedMatchModeKey) ? "solo" : "friend");
+    const box = buildMenuLayout();
     const controls = [
       { id: "sound", rect: box.sound, onPress: () => this.toggleSound() },
-      ...box.seg.cells.map((cell) => ({
-        id: `mode:${cell.key}`,
-        rect: cell.rect,
-        onPress: () => this.setSelectedMatchMode(cell.key),
-      })),
       { id: "play", rect: box.play, onPress: () => this.startSelectedCharacter(this.activeGame) },
     ];
     for (const stage of box.stages) {
@@ -364,15 +285,13 @@ export class MenuScene {
         controls.push({
           id: `chip:${stage.slot}:${chip.key}`,
           rect: chip.rect,
-          onPress: () => this.setSelectedFighter(stage.slot, chip.key),
+          onPress: () => this.setSelectedCharacter(chip.key),
         });
       }
-      if (stage.chevrons) {
-        controls.push(
-          { id: "prev", rect: stage.chevrons.prev, onPress: () => this.shiftSelection(-1, stage.slot) },
-          { id: "next", rect: stage.chevrons.next, onPress: () => this.shiftSelection(1, stage.slot) },
-        );
-      }
+      controls.push(
+        { id: "prev", rect: stage.chevrons.prev, onPress: () => this.shiftSelection(-1) },
+        { id: "next", rect: stage.chevrons.next, onPress: () => this.shiftSelection(1) },
+      );
     }
     this.layoutBox = box;
     this.controls = controls;
@@ -409,11 +328,8 @@ export class MenuScene {
     for (const stage of box.stages) {
       this.drawStage(ctx, stage, heroesLive);
     }
-    if (box.wordmark) {
-      this.drawWordmark(ctx, box.wordmark);
-    }
+    this.drawWordmark(ctx, box.wordmark);
     this.drawRoundButton(ctx, "sound", box.sound, (cx, cy) => this.drawSpeaker(ctx, cx, cy));
-    this.drawSegmented(ctx, box.seg);
     this.drawPlay(ctx, box.play);
     this.drawVignette(ctx);
     ctx.restore();
@@ -432,22 +348,21 @@ export class MenuScene {
 
   heroActor(stage) {
     const { scale, offsetX, offsetY } = this.transform;
-    const team = stage.team === null ? null : TEAM_COLORS[stage.team];
     return {
       slot: `menu-${stage.slot}`,
-      heroId: this.fighterFor(stage.slot),
+      heroId: this.selectedCharacterKey,
       x: offsetX + stage.centerX * scale,
       y: offsetY + stage.feetY * scale,
-      facing: stage.facing,
+      facing: 1,
       vx: 0,
       vy: 0,
       onGround: true,
       visible: true,
       lastShotAtMs: Number.NEGATIVE_INFINITY,
       hitFlash: 0,
-      // Friend: team rim light. Solo: a faint accent rim stands in for the mockup's mint side fill.
-      rimColor: team ? team.main : COLORS.accent,
-      rimIntensity: team ? 6 : 2.5,
+      // A faint accent rim stands in for the mockup's mint side fill.
+      rimColor: COLORS.accent,
+      rimIntensity: 2.5,
       spot: true,
       // The layer has no alpha; dimming the rig on black reads as the mockup's 0.45 opacity dip.
       dim: revealFrame(this.revealMs[stage.slot]).heroAlpha,
@@ -479,10 +394,9 @@ export class MenuScene {
       ctx.fillRect(x0, cone.top, cone.width, cone.bottom - cone.top);
       ctx.restore();
 
-      const team = stage.team === null ? null : TEAM_COLORS[stage.team];
       fillEllipseGradient(ctx, stage.centerX, stage.feetY, glow.width / 2, glow.height / 2, [
-        [0, team ? team.glow : COLORS.accentGlow],
-        [0.7, withAlpha(team ? team.main : COLORS.accent, 0)],
+        [0, COLORS.accentGlow],
+        [0.7, withAlpha(COLORS.accent, 0)],
       ]);
     }
     for (const [fx, fy, radius, alpha] of DUST) {
@@ -503,9 +417,8 @@ export class MenuScene {
   }
 
   drawStage(ctx, stage, heroesLive) {
-    const key = this.fighterFor(stage.slot);
+    const key = this.selectedCharacterKey;
     const character = getPlayerCharacterByKey(key);
-    const team = stage.team === null ? null : TEAM_COLORS[stage.team];
     const frame = revealFrame(this.revealMs[stage.slot]);
 
     if (!heroesLive) {
@@ -532,16 +445,11 @@ export class MenuScene {
 
     ctx.save();
     ctx.textAlign = "center";
-    if (team) {
-      ctx.font = textFont(TYPE.t2, 700);
-      ctx.fillStyle = team.main;
-      fillCaps(ctx, getVersusMatchMode(this.selectedMatchModeKey)[stage.slot === "p1" ? "p1Label" : "p2Label"], stage.centerX, stage.tagY, trackingPx(TYPE.t2));
-    }
     ctx.globalAlpha = frame.nameAlpha;
     const name = character.name.toUpperCase();
     const nameFont = displayFont(TYPE.d1);
     const nameTrack = trackingPx(TYPE.d1);
-    const nameGlow = team ? team.glow : COLORS.accentGlow;
+    const nameGlow = COLORS.accentGlow;
     const nameW = measureCaps(ctx, nameFont, name, nameTrack);
     const nameH = TYPE.d1 * 1.5;
     this.drawGlow(ctx, `name:${name}:${nameGlow}`, stage.centerX - nameW / 2, stage.nameY - nameH / 2, nameW, nameH, GLOW.name, nameGlow, (s) => {
@@ -555,29 +463,25 @@ export class MenuScene {
     fillCaps(ctx, name, stage.centerX, stage.nameY, nameTrack);
     ctx.restore();
 
-    if (stage.chevrons) {
-      this.drawRoundButton(ctx, "prev", stage.chevrons.prev, (cx, cy) => this.drawChevron(ctx, cx, cy, -1));
-      this.drawRoundButton(ctx, "next", stage.chevrons.next, (cx, cy) => this.drawChevron(ctx, cx, cy, 1));
-    }
-    if (stage.dotsY !== null) {
-      const selectedIndex = getPlayerCharacterIndexByKey(key);
-      const step = DOT_R * 2 + SPACE.s2;
-      const x0 = stage.centerX - ((PLAYER_CHARACTER_ROSTER.length - 1) * step) / 2;
-      for (let index = 0; index < PLAYER_CHARACTER_ROSTER.length; index += 1) {
-        const selected = index === selectedIndex;
-        const x = x0 + index * step;
-        if (selected) {
-          this.drawGlow(ctx, "dot", x - DOT_R, stage.dotsY - DOT_R, DOT_R * 2, DOT_R * 2, GLOW.dot, COLORS.accent, (s) => {
-            s.beginPath();
-            s.arc(DOT_R, DOT_R, DOT_R, 0, TAU);
-            s.fill();
-          });
-        }
-        ctx.beginPath();
-        ctx.arc(x, stage.dotsY, DOT_R, 0, TAU);
-        ctx.fillStyle = selected ? COLORS.accent : COLORS.lineStrong;
-        ctx.fill();
+    this.drawRoundButton(ctx, "prev", stage.chevrons.prev, (cx, cy) => this.drawChevron(ctx, cx, cy, -1));
+    this.drawRoundButton(ctx, "next", stage.chevrons.next, (cx, cy) => this.drawChevron(ctx, cx, cy, 1));
+    const selectedIndex = getPlayerCharacterIndexByKey(key);
+    const step = DOT_R * 2 + SPACE.s2;
+    const x0 = stage.centerX - ((PLAYER_CHARACTER_ROSTER.length - 1) * step) / 2;
+    for (let index = 0; index < PLAYER_CHARACTER_ROSTER.length; index += 1) {
+      const selected = index === selectedIndex;
+      const x = x0 + index * step;
+      if (selected) {
+        this.drawGlow(ctx, "dot", x - DOT_R, stage.dotsY - DOT_R, DOT_R * 2, DOT_R * 2, GLOW.dot, COLORS.accent, (s) => {
+          s.beginPath();
+          s.arc(DOT_R, DOT_R, DOT_R, 0, TAU);
+          s.fill();
+        });
       }
+      ctx.beginPath();
+      ctx.arc(x, stage.dotsY, DOT_R, 0, TAU);
+      ctx.fillStyle = selected ? COLORS.accent : COLORS.lineStrong;
+      ctx.fill();
     }
     for (const chip of stage.chips) {
       this.drawChip(ctx, stage, chip, chip.key === key);
@@ -588,7 +492,7 @@ export class MenuScene {
     const r = chip.rect;
     const character = getPlayerCharacterByKey(chip.key);
     const { x: cx } = centerOf(r);
-    const radius = chip.mini ? RADII.control : RADII.panel;
+    const radius = RADII.panel;
     ctx.save();
     const pressed = this.applyPress(ctx, `chip:${stage.slot}:${chip.key}`, r) > 0;
     if (selected) {
@@ -609,74 +513,12 @@ export class MenuScene {
     ctx.strokeStyle = selected ? COLORS.accent : pressed ? COLORS.lineStrong : COLORS.line;
     ctx.stroke();
 
-    if (chip.mini) {
-      drawDisc(ctx, cx, r.y + r.height / 2, MINI_DISC / 2, character.bodyTop, 5);
-    } else {
-      // Disc + 12 gap + 12 px name = 70 of 118, so the group starts 24 down.
-      drawDisc(ctx, cx, r.y + SPACE.s5 + CHIP_DISC / 2, CHIP_DISC / 2, character.bodyTop, 8);
-      ctx.font = textFont(TYPE.t2, selected ? 700 : 600);
-      ctx.fillStyle = selected ? COLORS.text : COLORS.muted;
-      ctx.textAlign = "center";
-      fillCaps(ctx, character.name.toUpperCase(), cx, r.y + SPACE.s5 + CHIP_DISC + SPACE.s3 + TYPE.t2 / 2, trackingPx(TYPE.t2));
-    }
-    ctx.restore();
-  }
-
-  drawSegmented(ctx, seg) {
-    const r = seg.rect;
-    ctx.save();
-    roundedRectPath(ctx, r.x, r.y, r.width, r.height, RADII.control);
-    ctx.fillStyle = COLORS.surface;
-    ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = COLORS.line;
-    ctx.stroke();
-    ctx.clip();
-
-    const labelTrack = trackingPx(TYPE.t1);
-    const subTrack = trackingPx(TYPE.t2);
-    for (const cell of seg.cells) {
-      const mode = getVersusMatchMode(cell.key);
-      const on = cell.key === this.selectedMatchModeKey;
-      const c = cell.rect;
-      const { x: cx, y: cy } = centerOf(c);
-      const label = mode.name.toUpperCase();
-      const sub = mode.subLabel.toUpperCase();
-      const labelFont = textFont(TYPE.t1, on ? 700 : 600);
-      const subFont = textFont(TYPE.t2, 700);
-
-      ctx.save();
-      this.applyPress(ctx, `mode:${cell.key}`, c);
-      if (on) {
-        ctx.fillStyle = withAlpha(COLORS.accent, 0.12);
-        ctx.fillRect(c.x, c.y, c.width, c.height);
-        ctx.fillStyle = COLORS.accent;
-        ctx.fillRect(c.x, c.y + c.height - 2, c.width, 2);
-      }
-      if (seg.stacked) {
-        // 16 + 4 + 12 = 32 of 48: label centred 16 down, sub-label 34 down.
-        ctx.textAlign = "center";
-        ctx.font = labelFont;
-        ctx.fillStyle = on ? COLORS.text : COLORS.muted;
-        fillCaps(ctx, label, cx, c.y + SPACE.s2 + TYPE.t1 / 2, labelTrack);
-        ctx.font = subFont;
-        ctx.fillStyle = COLORS.muted;
-        fillCaps(ctx, sub, cx, c.y + SPACE.s2 + TYPE.t1 + SPACE.s1 + TYPE.t2 / 2, subTrack);
-      } else {
-        const labelWidth = measureCaps(ctx, labelFont, label, labelTrack) - labelTrack;
-        const subWidth = measureCaps(ctx, subFont, sub, subTrack) - subTrack;
-        let x = cx - (labelWidth + SPACE.s2 + subWidth) / 2;
-        ctx.textAlign = "left";
-        ctx.font = labelFont;
-        ctx.fillStyle = on ? COLORS.text : COLORS.muted;
-        fillCaps(ctx, label, x, cy, labelTrack);
-        x += labelWidth + SPACE.s2;
-        ctx.font = subFont;
-        ctx.fillStyle = COLORS.muted;
-        fillCaps(ctx, sub, x, cy, subTrack);
-      }
-      ctx.restore();
-    }
+    // Disc + 12 gap + 12 px name = 70 of 118, so the group starts 24 down.
+    drawDisc(ctx, cx, r.y + SPACE.s5 + CHIP_DISC / 2, CHIP_DISC / 2, character.bodyTop, 8);
+    ctx.font = textFont(TYPE.t2, selected ? 700 : 600);
+    ctx.fillStyle = selected ? COLORS.text : COLORS.muted;
+    ctx.textAlign = "center";
+    fillCaps(ctx, character.name.toUpperCase(), cx, r.y + SPACE.s5 + CHIP_DISC + SPACE.s3 + TYPE.t2 / 2, trackingPx(TYPE.t2));
     ctx.restore();
   }
 
@@ -858,7 +700,7 @@ export class MenuScene {
     }
     const stage = this.layoutBox.stages.find((candidate) => rectContains(candidate.swipe, p));
     if (stage) {
-      this.swipes.set(p.id, { slot: stage.slot, startX: p.x, fired: false });
+      this.swipes.set(p.id, { startX: p.x, fired: false });
       return true;
     }
     return false;
@@ -875,7 +717,7 @@ export class MenuScene {
       const dx = p.x - swipe.startX;
       if (!swipe.fired && Math.abs(dx) > SWIPE_PX) {
         swipe.fired = true;
-        this.shiftSelection(dx < 0 ? 1 : -1, swipe.slot);
+        this.shiftSelection(dx < 0 ? 1 : -1);
       }
       return true;
     }
@@ -936,10 +778,6 @@ export class MenuScene {
     this.activeGame?.musicManager?.setEnabled?.(on);
   }
 
-  fighterFor(slot) {
-    return slot === "p2" ? this.selectedPlayer2CharacterKey : this.selectedCharacterKey;
-  }
-
   startSelectedCharacter(game) {
     const targetGame = game ?? this.activeGame;
     if (!targetGame) {
@@ -947,55 +785,30 @@ export class MenuScene {
     }
 
     const selectedKey = saveSelectedPlayerCharacterKey(this.selectedCharacterKey);
-    const selectedMatchModeKey = saveSelectedVersusMatchModeKey(this.selectedMatchModeKey);
     const picks = {
       playerCharacterKey: selectedKey,
-      matchMode: selectedMatchModeKey,
+      matchMode: DEFAULT_VERSUS_MATCH_MODE_KEY,
     };
-    if (!isVersusBotMatchMode(selectedMatchModeKey)) {
-      picks.player2CharacterKey = saveSelectedPlayer2CharacterKey(this.selectedPlayer2CharacterKey);
-    }
     targetGame.sceneData = { ...targetGame.sceneData, ...picks };
     targetGame.eventBus?.emit?.("ui_click", {
       source: "start_game",
       key: selectedKey,
-      matchMode: selectedMatchModeKey,
+      matchMode: DEFAULT_VERSUS_MATCH_MODE_KEY,
     });
     targetGame.switchScene("versus", { restart: true, ...picks });
   }
 
-  shiftMatchMode(direction) {
-    this.setSelectedMatchMode(cycleVersusMatchModeKey(this.selectedMatchModeKey, direction));
+  shiftSelection(direction) {
+    this.setSelectedCharacter(cyclePlayerCharacterKey(this.selectedCharacterKey, direction));
   }
 
-  shiftSelection(direction, slot = "p1") {
-    this.setSelectedFighter(slot, cyclePlayerCharacterKey(this.fighterFor(slot), direction));
-  }
-
+  // A changed pick starts the stage's reveal flicker.
   setSelectedCharacter(key) {
-    this.setSelectedFighter("p1", key);
-  }
-
-  // A changed pick starts that stage's reveal flicker.
-  setSelectedFighter(slot, key) {
     const next = getPlayerCharacterByKey(key).key;
-    if (next === this.fighterFor(slot)) {
+    if (next === this.selectedCharacterKey) {
       return;
     }
-    if (slot === "p2") {
-      this.selectedPlayer2CharacterKey = next;
-    } else {
-      this.selectedCharacterKey = next;
-    }
-    this.revealMs[slot] = 0;
-  }
-
-  setSelectedMatchMode(key) {
-    const next = getVersusMatchMode(key).key;
-    if (next === this.selectedMatchModeKey) {
-      return;
-    }
-    this.selectedMatchModeKey = next;
-    this.layout();
+    this.selectedCharacterKey = next;
+    this.revealMs.p1 = 0;
   }
 }

@@ -260,15 +260,15 @@ describe("versus pause state", () => {
     scene.onEnter(game, {});
     scene.update(1 / 60, game);
 
-    // P1 touch zone, held long enough to count as a shoot hold.
-    expect(scene.handlePointerDown({ x: 100, y: 300, id: 1 }, game)).toBe(true);
+    // VS BOT (the only mode): the SHOOT zone on the right, held.
+    expect(scene.handlePointerDown({ x: 800, y: 300, id: 1 }, game)).toBe(true);
     nowSpy.mockReturnValue(5300);
     expect(scene.versusInput.getPlayerInput(0).isPressed("shoot")).toBe(true);
     expect(scene.versusInput.pointerSessions.size).toBe(1);
 
     scene.onKeyDown({ code: "Escape" });
     // The lift goes to the pause screen, not to the fighter.
-    expect(scene.handlePointerUp({ x: 100, y: 300, id: 1 }, game)).toBe(true);
+    expect(scene.handlePointerUp({ x: 800, y: 300, id: 1 }, game)).toBe(true);
     expect(scene.versusInput.pointerSessions.size).toBe(1);
 
     scene.onKeyDown({ code: "Escape" });

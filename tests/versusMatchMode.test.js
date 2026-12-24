@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  cycleVersusMatchModeKey,
   getVersusMatchMode,
   loadSelectedVersusMatchModeKey,
   saveSelectedVersusMatchModeKey,
@@ -27,23 +26,16 @@ describe("versus match mode", () => {
     globalThis.localStorage = createStorageMock();
   });
 
-  it("exposes the supported local versus modes", () => {
-    expect(VERSUS_MATCH_MODE_ROSTER.map((mode) => mode.key)).toEqual([
-      "human-vs-human",
-      "human-vs-bot",
-    ]);
+  it("offers VS BOT only, until online play exists", () => {
+    expect(VERSUS_MATCH_MODE_ROSTER.map((mode) => mode.key)).toEqual(["human-vs-bot"]);
     expect(getVersusMatchMode("human-vs-bot").p2Label).toBe("BOT");
+    // A VS FRIEND key saved by an older build falls back to VS BOT.
+    expect(getVersusMatchMode("human-vs-human").key).toBe("human-vs-bot");
   });
 
   it("persists and restores the selected mode", () => {
-    expect(loadSelectedVersusMatchModeKey()).toBe("human-vs-human");
-    expect(saveSelectedVersusMatchModeKey("human-vs-bot")).toBe("human-vs-bot");
     expect(loadSelectedVersusMatchModeKey()).toBe("human-vs-bot");
-  });
-
-  it("cycles cleanly through the roster", () => {
-    expect(cycleVersusMatchModeKey("human-vs-human", 1)).toBe("human-vs-bot");
-    expect(cycleVersusMatchModeKey("human-vs-bot", 1)).toBe("human-vs-human");
-    expect(cycleVersusMatchModeKey("human-vs-human", -1)).toBe("human-vs-bot");
+    expect(saveSelectedVersusMatchModeKey("human-vs-human")).toBe("human-vs-bot");
+    expect(loadSelectedVersusMatchModeKey()).toBe("human-vs-bot");
   });
 });

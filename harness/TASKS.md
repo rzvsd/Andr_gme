@@ -301,7 +301,7 @@ What Phase 5 still wanted lives here: bot (T-44), replay (T-45), phone run (T-43
 - check: `npm test`, `npm run build`, browser run at 891x411 from the menu to the result screen. Evidence: `harness/evidence/T-40/report.md`.
 
 ## T-41 Menu and result screen show only what works
-- status: todo
+- status: done
 - depends: T-40
 - owns: `src/scenes/MenuScene.js`, `src/config/versusMatchMode.js`, `src/scenes/GameOverScene.js`, their tests
 - proves: A-39

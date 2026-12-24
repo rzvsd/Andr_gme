@@ -1,5 +1,5 @@
 // Result screen, direction A "Blackout Arena": halves in team colours, winner spotlit, loser
-// dimmed, three stat tiles, REMATCH primary. Geometry lives in the 891 x 411 design box
+// dimmed, two stat tiles, REMATCH primary. Geometry lives in the 891 x 411 design box
 // (tokens.js DESIGN_BOX) and is scaled uniformly to the viewport; the approved mockup is
 // harness/evidence/T-13/mockups/a-result.html (+ .jpg states).
 import { getVersusMatchMode } from "../config/versusMatchMode.js";
@@ -106,7 +106,6 @@ function copyObject(target, value) {
 function normalizeStats(raw) {
   const score = asNumber(raw.score, asNumber(raw.finalScore, asNumber(raw.points, 0)));
   const kills = asNumber(raw.kills, asNumber(raw.enemiesKilled, 0));
-  const dodges = asNumber(raw.dodges, asNumber(raw.bulletsDodged, 0));
   const wave = asNumber(
     raw.wave,
     asNumber(
@@ -121,7 +120,6 @@ function normalizeStats(raw) {
   return {
     score: Math.max(0, Math.round(score)),
     kills: Math.max(0, Math.round(kills)),
-    dodges: Math.max(0, Math.round(dodges)),
     wave: Math.max(0, Math.round(wave)),
     deaths: Math.max(0, Math.round(deaths)),
     highScore: Math.max(0, Math.round(highScore)),
@@ -210,8 +208,6 @@ function collectResultMeta(game, transition) {
     p2Kills: Math.max(0, Math.round(asNumber(versus?.p2Kills, asNumber(merged.p2Kills, 0)))),
     p1Deaths: Math.max(0, Math.round(asNumber(versus?.p1Deaths, asNumber(merged.p1Deaths, 0)))),
     p2Deaths: Math.max(0, Math.round(asNumber(versus?.p2Deaths, asNumber(merged.p2Deaths, 0)))),
-    p1Dodges: Math.max(0, Math.round(asNumber(versus?.p1Dodges, asNumber(merged.p1Dodges, 0)))),
-    p2Dodges: Math.max(0, Math.round(asNumber(versus?.p2Dodges, asNumber(merged.p2Dodges, 0)))),
   };
 }
 
@@ -231,7 +227,7 @@ function collectHeroKeys(game, transition, meta) {
 export function buildResultLayout(winnerIndex) {
   const winner = winnerIndex === 0 || winnerIndex === 1 ? winnerIndex : -1;
   const duel = winner >= 0;
-  const tilesX = CENTER_X - (3 * TILE_W + 2 * SPACE.s3) / 2; // 238
+  const tilesX = CENTER_X - (2 * TILE_W + SPACE.s3) / 2; // 309
   const rematch = rect(CENTER_X - REMATCH_W / 2, TAP.y1 - HIT.primary, REMATCH_W, HIT.primary); // 285..605 x 309..373
   const menu = rect(
     rematch.x + rematch.width + HIT.gap,
@@ -245,7 +241,7 @@ export function buildResultLayout(winnerIndex) {
     banner: winner === 1
       ? { x: TAP.x1, align: "right", titleY: TITLE_Y }
       : { x: TAP.x0, align: "left", titleY: TITLE_Y },
-    tiles: [0, 1, 2].map((index) => rect(tilesX + index * (TILE_W + SPACE.s3), TILES_Y, TILE_W, TILE_H)),
+    tiles: [0, 1].map((index) => rect(tilesX + index * (TILE_W + SPACE.s3), TILES_Y, TILE_W, TILE_H)),
     rematch,
     menu,
     seam: { cx: DESIGN_BOX.width / 2, cy: DESIGN_BOX.height / 2, width: 25, height: 471, angleDeg: 6, fade: 0.22 },
@@ -503,13 +499,11 @@ export class GameOverScene {
     if (meta.isVersus) {
       return [
         ["KILLS", `${meta.p1Kills} : ${meta.p2Kills}`],
-        ["DODGED", `${meta.p1Dodges} : ${meta.p2Dodges}`],
         ["TIME", time],
       ];
     }
     return [
       ["KILLS", String(this.stats.kills)],
-      ["DODGED", String(this.stats.dodges)],
       ["TIME", time],
     ];
   }
@@ -704,7 +698,7 @@ export class GameOverScene {
     ctx.restore();
   }
 
-  // Three panels: caps label 12 px, 4 px gap, 24 px display value, the block centred in 64.
+  // Stat panels: caps label 12 px, 4 px gap, 24 px display value, the block centred in 64.
   drawTiles(ctx, tiles) {
     const rows = this.tileRows();
     ctx.save();

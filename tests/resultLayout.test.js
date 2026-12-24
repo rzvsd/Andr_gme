@@ -24,7 +24,7 @@ function separation(a, b) {
 const centre = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 
 // The payload versusMatch.finishMatch sends to game_over, plus what the match wrote to sceneData.
-function versusResult({ winnerIndex, p1Kills, p2Kills, matchMode = "human-vs-human", timeSeconds = 161 }) {
+function versusResult({ winnerIndex, p1Kills, p2Kills, matchMode = "human-vs-bot", timeSeconds = 161 }) {
   const versus = {
     winnerIndex,
     loserIndex: winnerIndex === 0 ? 1 : 0,
@@ -33,8 +33,6 @@ function versusResult({ winnerIndex, p1Kills, p2Kills, matchMode = "human-vs-hum
     p2Kills,
     p1Deaths: p2Kills,
     p2Deaths: p1Kills,
-    p1Dodges: 7,
-    p2Dodges: 4,
     timeSeconds,
   };
   const stats = { ...versus, mode: "versus", sourceScene: "versus", matchMode, timeSeconds };
@@ -105,7 +103,7 @@ describe("result layout (891 x 411 design box)", () => {
     expect(p1.duel).toBe(true);
     expect(p1.rematch).toEqual({ x: 285, y: 309, width: 320, height: 64 });
     expect(p1.menu).toEqual({ x: 613, y: 317, width: 140, height: 48 });
-    expect(p1.tiles.map((tile) => tile.x)).toEqual([238, 380, 522]);
+    expect(p1.tiles.map((tile) => tile.x)).toEqual([309, 451]);
     expect(p1.tiles.every((tile) => tile.y === 128 && tile.width === 130 && tile.height === 64)).toBe(true);
     // Slabs centred under the fighters (156 / 735, 113.5 each side); neither runs behind REMATCH
     // (285..605) or MENU (613..753, which starts lower at y 317).
@@ -130,11 +128,11 @@ describe("result layout (891 x 411 design box)", () => {
     expect(p2.banner).toEqual({ x: 847, align: "right", titleY: 24 });
     expect(p2.heroes.map((hero) => hero.winner)).toEqual([false, true]);
     expect(p2.cone.centerX).toBe(735);
-    // Bodies stay clear of the tile row (238..652): Chonk's body half-width is 74, Ninja's head 53
+    // Bodies stay clear of the tile row (309..581): Chonk's body half-width is 74, Ninja's head 53
     // (mockup notes); the buttons start under the feet.
     expect(p2.rematch.y).toBeGreaterThan(p2.heroes[0].feetY);
     expect(p2.heroes[0].centerX + 74).toBeLessThan(p2.tiles[0].x);
-    expect(p2.heroes[1].centerX - 53).toBeGreaterThan(p2.tiles[2].x + p2.tiles[2].width);
+    expect(p2.heroes[1].centerX - 53).toBeGreaterThan(p2.tiles[1].x + p2.tiles[1].width);
   });
 
   it("has no duel dressing for the old wave game", () => {
@@ -210,8 +208,9 @@ describe("result scene", () => {
     scene.update(1, game);
     scene.render(ctx, 0, game);
     expect(ctx.texts).toEqual(expect.arrayContaining([
-      "CHONK WINS", "5 - 3", "KILLS", "5 : 3", "DODGED", "7 : 4", "TIME", "2:41", "REMATCH", "MENU",
+      "CHONK WINS", "5 - 3", "KILLS", "5 : 3", "TIME", "2:41", "REMATCH", "MENU",
     ]));
+    expect(ctx.texts).not.toContain("DODGED"); // the tower match has no dodge count
     expect(ctx.texts.some((text) => /first to|wins \(|final|score|wave|deaths|target/i.test(text))).toBe(false);
     scene.onExit(game);
   });
@@ -267,14 +266,14 @@ describe("result scene", () => {
     expect(game.switchScene).toHaveBeenCalledWith("versus", {
       restart: true,
       playerCharacterKey: "chonk",
-      matchMode: "human-vs-human",
+      matchMode: "human-vs-bot",
     });
     expect(game.eventBus.emit).toHaveBeenCalledWith("ui_click", { source: "rematch" });
 
     tap(scene, game, menu);
     expect(game.switchScene).toHaveBeenLastCalledWith("menu", {
       playerCharacterKey: "chonk",
-      matchMode: "human-vs-human",
+      matchMode: "human-vs-bot",
     });
   });
 
@@ -308,10 +307,10 @@ describe("result scene", () => {
   it("falls back to GAME OVER with single values for the old wave game", () => {
     const scene = new GameOverScene();
     const game = { viewWidth: 891, viewHeight: 411, sceneData: {}, eventBus: { emit: vi.fn() }, switchScene: vi.fn() };
-    scene.onEnter(game, { from: "game", to: "game_over", payload: { stats: { score: 1200, kills: 9, dodges: 31, timeSeconds: 75 } } });
+    scene.onEnter(game, { from: "game", to: "game_over", payload: { stats: { score: 1200, kills: 9, timeSeconds: 75 } } });
     expect(scene.titleText).toBe("GAME OVER");
     expect(scene.layoutBox.duel).toBe(false);
-    expect(scene.tileRows()).toEqual([["KILLS", "9"], ["DODGED", "31"], ["TIME", "1:15"]]);
+    expect(scene.tileRows()).toEqual([["KILLS", "9"], ["TIME", "1:15"]]);
     scene.update(1, game);
     tap(scene, game, centre(scene.layoutBox.rematch));
     expect(game.switchScene).toHaveBeenCalledWith("game", { restart: true });
