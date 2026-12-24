@@ -231,7 +231,7 @@ describe("settings screen", () => {
     for (const r of L.rows) got[r.id] = r.touch;
     expect(Object.keys(got).sort()).toEqual(Object.keys(want).sort());
     for (const [id, r] of Object.entries(want)) expect(sameRect(got[id], r), `${id} ${JSON.stringify(got[id])}`).toBe(true);
-    expect(L.rows.map((r) => r.text)).toEqual(["SOUND EFFECTS", "MUSIC", "VIBRATION", "REDUCE FLASHING", "REPLAY TUTORIAL", "LEFT-HANDED"]);
+    expect(L.rows.map((r) => r.text)).toEqual(["SOUND EFFECTS", "MUSIC", "VIBRATION", "LESS FLASHING", "REPLAY TUTORIAL", "LEFT-HANDED"]);
   });
 
   it("keeps the touch, gap and grid rules (principles 6 and 7)", async () => {
@@ -319,10 +319,10 @@ describe("settings screen", () => {
       for (const l of s.lines) expect(l.text.length).toBeLessThanOrEqual(44);
     }
     expect(privacyDialogSpec().lines.map((l) => l.text)).toEqual([
-      "No ads, and nothing to buy.",
-      "No account. The game collects nothing.",
-      "Your progress is saved on this phone only.",
-      "Share sends only the result text you see.",
+      "No ads, nothing to buy, no account.",
+      "No data collected: all stays on this phone.",
+      "Share and Challenge send the match, your",
+      "score and a link to the game. No name.",
     ]);
     expect(aboutDialogSpec("1.0.0").lines[0].text).toBe("Blind Duel 1.0.0.");
   });

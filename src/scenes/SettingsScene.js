@@ -21,7 +21,7 @@ export function buildSettingsLayout() {
     { id: "sound", text: "SOUND EFFECTS", key: "soundEnabled", touch: rect(colX(0), rowY(0), w, HIT.row) },
     { id: "music", text: "MUSIC", key: "musicEnabled", touch: rect(colX(0), rowY(1), w, HIT.row) },
     { id: "vibration", text: "VIBRATION", key: "vibration", touch: rect(colX(0), rowY(2), w, HIT.row) },
-    { id: "reduce", text: "REDUCE FLASHING", key: "reduceFlashing", touch: rect(colX(6), rowY(0), w, HIT.row) },
+    { id: "reduce", text: "LESS FLASHING", key: "reduceFlashing", touch: rect(colX(6), rowY(0), w, HIT.row) },
     { id: "tutorial", text: "REPLAY TUTORIAL", arrow: true, touch: rect(colX(6), rowY(1), w, HIT.row) },
     { id: "left", text: "LEFT-HANDED", key: "leftHanded", hands: true, touch: rect(colX(6), rowY(2), w, HIT.row) },
   ];
@@ -62,10 +62,10 @@ export function privacyDialogSpec() {
     height: 308,
     bodyTop: 96,
     lines: [
-      { text: "No ads, and nothing to buy." },
-      { text: "No account. The game collects nothing." },
-      { text: "Your progress is saved on this phone only." },
-      { text: "Share sends only the result text you see." },
+      { text: "No ads, nothing to buy, no account." },
+      { text: "No data collected: all stays on this phone." },
+      { text: "Share and Challenge send the match, your" }, // what shareText() and challengeText() hold
+      { text: "score and a link to the game. No name." },
     ],
     buttons: [{ id: "privacy:close", text: "CLOSE", kind: "primary" }],
     safeId: "privacy:close",
