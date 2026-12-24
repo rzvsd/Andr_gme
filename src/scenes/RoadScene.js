@@ -35,6 +35,7 @@ const RIVAL = 172; // the rig of the rival of the Daily
 const HOP_PX = 12;
 const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn nowhere
 const AGAIN = "THE TUTORIAL AGAIN";
+const MINUTE_MS = 60000; // how often the page looks at the date, as Home does
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -163,6 +164,7 @@ export class RoadScene extends ScreenBase {
     this.tab = VIEW.road;
     this.at = 0; // the x of the road at the left edge of the design box
     this.ledTo = null; // the place a ticket led to: who comes straight back by the stars of its bar finds the road as it was
+    this.visit = {}; // of this page: a share that resolves after the player left it must not mark the next one
     this.bus = null; // the event bus of the game: it says when the player goes on from there to another place
     this.onKeyDown = (event) => {
       if (event.repeat && !event.code.startsWith("Arrow")) return;
@@ -211,13 +213,13 @@ export class RoadScene extends ScreenBase {
     this.lightsOn = back || this.reduceFlashing;
     this.litFrom = 0;
     if (!back) this.at = cameraFor(this.heroX);
-    this.tab = payload?.tab === VIEW.today ? VIEW.today : VIEW.road;
-    this.layout();
+    this.showTab(payload?.tab === VIEW.today ? VIEW.today : VIEW.road);
   }
 
   // The save as it is now, with the day opened.
   read() {
     this.today = dayKey();
+    this.dayAtMs = nowMs();
     this.progress = openDay(loadProgress(), this.today);
     const p = this.progress;
     this.daily = dailyFor(this.today);
@@ -233,6 +235,14 @@ export class RoadScene extends ScreenBase {
       const count = done ? target : Math.min(target, p.goals.counts[g] ?? 0);
       return { id: g, label, target, count, done, fraction: count / target };
     });
+  }
+
+  // Midnight may pass while the page is open: then the new Daily and the new goals stand there. Not under an open ticket
+  // or a finger.
+  lookAtDay(now) {
+    if (now - this.dayAtMs < MINUTE_MS || this.activeDialog() || this.moving || this.kitPressed.size || this.pending || this.game?.travelling) return;
+    this.dayAtMs = now;
+    if (dayKey() !== this.today) this.refreshDay();
   }
 
   refreshDay() {
@@ -255,9 +265,14 @@ export class RoadScene extends ScreenBase {
   }
 
   setTab(tab) {
-    this.tab = tab;
     this.dropFingers();
     this.glide = null;
+    this.showTab(tab);
+  }
+
+  showTab(tab) {
+    this.tab = tab;
+    this.visit = {};
     this.layout();
   }
 
@@ -322,9 +337,10 @@ export class RoadScene extends ScreenBase {
   }
 
   async share() {
+    const { visit } = this;
     const page = challengePage({ native: Capacitor.isNativePlatform() });
-    const result = await shareCard(withDailyLink(shareText(this.progress, this.daily), this.daily, this.progress.daily, page));
-    this.markShared("share", result);
+    const result = await shareCard(withDailyLink(shareText(this.progress, this.daily), this.daily, this.progress.daily, page), visit);
+    if (visit === this.visit) this.markShared("share", result);
   }
 
   // The line at the foot: back to where the player stands, and from there on into the ticket of the next gift.
@@ -506,6 +522,7 @@ export class RoadScene extends ScreenBase {
   // ---------- drawing ----------
   render(ctx, _alpha, game) {
     const now = nowMs();
+    this.lookAtDay(now);
     const d = this.activeDialog();
     this.ms = this.reduceFlashing ? 0 : now; // the clock of what lives at rest
     this.px = this.transform.scale * (Number(game?.dpr) || 1);
@@ -752,6 +769,7 @@ export class RoadScene extends ScreenBase {
     const gift = next ?? (ahead.kind === "level" ? null : ahead);
     const left = next ? next.stars - this.progress.stars : 0;
     const way = next ? `${left} ${left === 1 ? "STAR" : "STARS"} TO GO` : `BEAT LEVEL ${ahead.level}`;
+    const where = next ? "NEXT ON THE ROAD" : "NEXT FROM THE LEVELS"; // not NEXT GIFT: on Result and in the bubble that is the nearest one of all
     this.kitPress(ctx, this.byId.get("goal"), (r, st) => {
       this.highlight(ctx, r, st.pressed, RADII.panel);
       const o = { owner: r, kind: "goal" };
@@ -760,10 +778,10 @@ export class RoadScene extends ScreenBase {
       const quiet = { color: COLORS.mutedOn };
       const big = { size: TYPE.d2, role: "display" };
       if (gift) {
-        this.kitLine(ctx, [{ text: "NEXT GIFT", ...quiet }, { text: "·", ...quiet }, { text: way, color: COLORS.accent }], x, y - 13, o);
+        this.kitLine(ctx, [{ text: where, ...quiet }, { text: "·", ...quiet }, { text: way, color: COLORS.accent }], x, y - 13, o);
         this.kitLine(ctx, [{ text: KIND_NAMES[gift.kind], ...big, ...quiet }, { text: "·", ...big, ...quiet }, { text: itemName(gift.kind, gift.id), ...big }], x, y + 11, o);
       } else {
-        this.kitLabel(ctx, "EVERY GIFT IS YOURS", x, y - 13, { ...o, color: ROAD_LOOK.rimLit });
+        this.kitLabel(ctx, "THE ROAD IS DONE", x, y - 13, { ...o, color: ROAD_LOOK.rimLit });
         this.kitLabel(ctx, `NEXT: LEVEL ${ahead.level}`, x, y + 11, { ...o, ...big });
       }
     });

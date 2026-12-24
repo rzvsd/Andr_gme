@@ -66,7 +66,7 @@ describe("the gifts of the road", () => {
     const { texts } = open(SAVES[name]);
     const said = texts();
     expect(said.filter((t) => ["TOY", "COLOUR", "DUEL MAP"].includes(t))).toHaveLength({ first: 5, mid: 6, rich: 4 }[name]); // the kind of those on the screen, and of the next one at the foot
-    if (next) expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `${left} TO GO`, `${left} STARS TO GO`, KIND_NAMES[next.split(":")[0]], itemName(...next.split(":"))]));
+    if (next) expect(said).toEqual(expect.arrayContaining(["NEXT ON THE ROAD", `${left} TO GO`, `${left} STARS TO GO`, KIND_NAMES[next.split(":")[0]], itemName(...next.split(":"))]));
     else expect(said).toEqual(expect.arrayContaining(["ROAD", "DONE"]));
   });
 
@@ -121,8 +121,8 @@ describe("the gifts of the road", () => {
     const o = open(p);
     const said = o.texts();
     expect(said.join()).not.toMatch(/A WIN GIVES|undefined/); // stars open nothing any more
-    if (ahead.kind === "level") expect(said).toEqual(expect.arrayContaining(["EVERY GIFT IS YOURS", "NEXT: LEVEL 101"]));
-    else expect(said).toEqual(expect.arrayContaining(["NEXT GIFT", `BEAT LEVEL ${ahead.level}`, KIND_NAMES[ahead.kind], itemName(ahead.kind, ahead.id), `AT LEVEL ${ahead.level}`, `LEVEL ${beaten + 1}`]));
+    if (ahead.kind === "level") expect(said).toEqual(expect.arrayContaining(["THE ROAD IS DONE", "NEXT: LEVEL 101"]));
+    else expect(said).toEqual(expect.arrayContaining(["NEXT FROM THE LEVELS", `BEAT LEVEL ${ahead.level}`, KIND_NAMES[ahead.kind], itemName(ahead.kind, ahead.id), `AT LEVEL ${ahead.level}`, `LEVEL ${beaten + 1}`]));
     o.tap("goal"); // to the ticket of the level that gives it
     expect(o.went).toEqual([["levels", { level: ahead.level }]]);
   });
@@ -706,6 +706,45 @@ describe("TODAY", () => {
     for (const t of [...said, ...done]) expect(t).not.toMatch(/^\+|EACH/);
     const words = ("GOALS".length * TYPE.t1 + "9999 DONE SO FAR".length * TYPE.t2) * WIDE[TYPE.t2];
     expect(words).toBeLessThan(300 - 32 - 16);
+  });
+
+  it("looks at the date about once a minute, not under a finger or an open ticket: after midnight the new day stands there", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 20, 23, 58, 30));
+      const before = dayKey();
+      const o = open({ ...SAVES.mid, daily: daily(before) }, { tab: "today" });
+      expect(o.texts()).toContain("NEW TOMORROW");
+      vi.setSystemTime(new Date(2026, 11, 21, 0, 0, 5));
+      later(30000);
+      expect(o.texts()).toContain("NEW TOMORROW"); // not a look in every frame
+      o.s.handlePointerDown(o.point(200, 200, 5), o.game); // on no key: it holds nothing
+      later(31000);
+      const key = o.s.byId.get("share").touch;
+      o.s.handlePointerDown(o.point(key.x + 9, key.y + 9), o.game);
+      expect(o.texts()).toContain("SHARE"); // it does not go away under the finger
+      o.s.handlePointerCancel(o.point(key.x + 9, key.y + 9), o.game);
+      const said = o.texts();
+      const now = dailyFor(dayKey());
+      expect(dayKey()).not.toBe(before);
+      expect(said).toEqual(expect.arrayContaining(["PLAY DAILY", `DAILY DUEL #${now.number}`, ...goalsFor(dayKey()).map((id) => GOALS[id].label)]));
+      expect(said).not.toContain("NEW TOMORROW");
+      expect(loadProgress().goals.day).toBe(dayKey());
+      // On the road the look waits for an open ticket.
+      vi.setSystemTime(new Date(2026, 11, 22, 0, 0, 5));
+      o.tap("tab:road");
+      o.s.today = "2026-12-21";
+      ticketOf(o, "thing:moon");
+      later(61000);
+      o.texts();
+      expect([Boolean(o.s.activeDialog()), o.s.today]).toEqual([true, "2026-12-21"]);
+      o.s.onBack();
+      later(MOTION.fadeMs + 61000);
+      o.texts();
+      expect(o.s.today).toBe(dayKey());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("over midnight the key shows the new day first", () => {
