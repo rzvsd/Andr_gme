@@ -333,11 +333,12 @@ export class HeroLayer {
   // entry: { slot, heroId, x, y (feet, screen px), facing, visible (default true),
   //          rimColor ("#rrggbb", default the player's red),
   //          dim (0..1 brightness multiplier, default 1; the result screen dims the loser),
-  //          win (true plays the full win once, from the frame it becomes true),
+  //          win (true plays the full win once, from the frame it becomes true; a number again when it changes),
   //          glowUp (true: the night lights, false: the plain look; left out keeps the rig's look),
   //          trim (true or false: the trim moment toward that look, once, in the frame it is given; DDC 7.9),
   //          arm (the weapon in its hand, an id of hero/dots/arms.js; null: none; left out: the blaster),
-  //          hop (how high it jumps in a win, default 1), turn (radians the hero is turned round, for the builder), poke (true: a finger touched it in this frame) }
+  //          hop (how high it jumps in a win and in its habits, default 1), tall (the most its body may stretch, 1 is its size at rest; no limit by default),
+  //          turn (radians the hero is turned round, for the builder), poke (true: a finger touched it in this frame) }
   render(frame) {
     if (!this.isAvailable()) {
       return false;
@@ -407,8 +408,8 @@ export class HeroLayer {
     state.facing = toNumber(entry.facing, 1) < 0 ? -1 : 1;
     if (typeof entry.trim === "boolean") trimFromRig(actor, entry.trim);
     for (let i = actor.stepped ? 0 : Math.min(0, ticks - 1); i < ticks; i += 1) {
-      state.ev = entry.win && !actor.won ? EV.win : 0;
-      actor.won = Boolean(entry.win);
+      state.ev = entry.win && entry.win !== actor.won ? EV.win : 0;
+      actor.won = entry.win || false;
       actor.stepped = true;
       motion.step(state, TICK);
     }
@@ -416,6 +417,7 @@ export class HeroLayer {
     if (rig.state.arm !== arm) rig.setArm(arm);
     motion.turn = toNumber(entry.turn);
     motion.hop = toNumber(entry.hop, 1);
+    motion.tall = entry.tall ?? Infinity;
     if (entry.poke) motion.poke();
     if (entry.glowUp !== undefined) wearGlowUp(actor, Boolean(entry.glowUp)); // skipped while a trim swaps the look
     applyPose(rig, motion, this.clock / TICK, entry.rimColor, THREE.MathUtils.clamp(toNumber(entry.dim, 1), 0, 1));

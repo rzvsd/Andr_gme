@@ -436,15 +436,16 @@ about the game. Nothing on Settings explains a control.
 | Element | x | y | w | h |
 |---|---|---|---|---|
 | Scrim | full screen | | | |
-| Panel | 184 | 84 | 520 | 288 |
-| Title START OVER? (d2) | 216 | 132 (centre) | - | - |
-| Body lines 1 and 2 (t1 Inter 500, text) | 216 | 180, 206 (centre) | - | - |
-| Body line 3 (t1 Inter 500, muted) | 216 | 232 (centre) | - | - |
-| RESET (outline, t1) | 216 | 276 | 128 | 64 |
-| KEEP PROGRESS (primary, d2) | 356 | 276 | 316 | 64 |
+| Panel | 184 | 76 | 520 | 264 |
+| Title START OVER? (d2) | 216 | 124 (centre) | - | - |
+| Body lines 1 and 2 (t1 Inter 500, text) | 216 | 164, 190 (centre) | - | - |
+| Body line 3 (t1 Inter 500, muted) | 216 | 216 (centre) | - | - |
+| RESET (outline, t1) | 216 | 244 | 128 | 64 |
+| KEEP PROGRESS (primary, d2) | 356 | 244 | 316 | 64 |
 
 Body: "You lose {n} levels, {n} stars, {n} coins" / "and all you unlocked." / "Settings stay. This cannot be undone." (numbers
-from the save). Two actions in two places: the RESET PROGRESS button (bottom left) then RESET in the dialog (left);
+from the save). Two actions in two places: the RESET PROGRESS button (bottom left) then RESET in the dialog, 20 px over
+it and never on it, so two taps on one spot erase nothing;
 the safe primary is on the right. Back, Escape and a scrim tap choose KEEP PROGRESS.
 **Reset rules (WP-3b, `src/config/progress.js`).**
 - `isFreshProgress(p)` = `p.stars === 0 && p.matches === 0 && p.unlocked.length === 0 && !p.tutorialDone`.

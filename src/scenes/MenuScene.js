@@ -427,7 +427,7 @@ export class MenuScene extends ScreenBase {
 
   handlePointerDown(pointer, game) {
     const now = nowMs();
-    this.wake(now);
+    if (!pointer.echo) this.wake(now);
     const out = super.handlePointerDown(pointer, game);
     if (this.kitPressed.get(pointer.id) === "hero") {
       this.finger = this.toDesign(pointer);

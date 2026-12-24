@@ -8,12 +8,12 @@ import {
 import { getSettings } from "../config/settings.js";
 import { COLORS, EASE, HIT, MOTION, designBoxTransform } from "../theme/tokens.js";
 import { travelKind } from "./nav.js";
-import { COLD_FRAMES, COLD_MS, Curtain, ECHO_MS, FRAME_MS, LATE_MS, TRAVEL, calmAt, circleAt, irisAt, originFrom, passMs, resolveKind, sameOrigin, slideAt } from "./travel.js";
+import { COLD_FRAMES, COLD_MS, Curtain, ECHO_MS, ECHO_RIM, FRAME_MS, LATE_MS, TRAVEL, calmAt, circleAt, irisAt, originFrom, passMs, resolveKind, sameOrigin, slideAt } from "./travel.js";
 
 // The fighter canvas (versusHeroLayer.js HERO_CANVAS_ID; not imported here, it pulls in Three.js).
 const HERO_CANVAS_ID = "hero-canvas";
 const clockMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
-const inside = (r, x, y) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height;
+const inside = (r, x, y, rim = 0) => x >= r.x - rim && x <= r.x + r.width + rim && y >= r.y - rim && y <= r.y + r.height + rim;
 // fadeStartMs after a switch, before the new scene's first frame: the fade clock starts on that frame, so a slow
 // first frame (a match loading) does not use up the fade.
 const FADE_PENDING = -1;
@@ -787,18 +787,21 @@ export class Game {
   }
 
   // Taps come in twos and threes, and only the first is meant for the control that opened a place or a card (or closed
-  // it), not for what lies under the finger then. Until ECHO_MS went by without one, a touch near it, inside the area
-  // that control had, is dropped, unless it is on BACK (a fast way home stays fast).
+  // it), not for what lies under the finger then. Until ECHO_MS went by without one, a touch near it, on the area that
+  // control had, is an echo, unless it is on BACK (a fast way home stays fast): the scene may drag with it
+  // (`pointer.echo`), but it presses nothing. atMs: when the finger came down. A tap that waited while a slow first
+  // frame was drawn is read late.
   guardTap(tap = this.tapNow()) {
     this.echo = tap && { ...tap, untilMs: clockMs() + ECHO_MS };
   }
 
-  isEcho(x, y) {
+  isEcho(x, y, atMs) {
     const { echo } = this;
-    if (!echo || clockMs() >= echo.untilMs) return false;
-    const reach = HIT.touch * designBoxTransform(this.viewWidth, this.viewHeight).scale;
-    if (Math.hypot(x - echo.x, y - echo.y) >= reach || !inside(echo.rect, x, y) || this.currentScene?.isBackAt?.({ x, y })) return false;
-    echo.untilMs = clockMs() + ECHO_MS;
+    if (!echo || atMs >= echo.untilMs) return false;
+    const { scale } = designBoxTransform(this.viewWidth, this.viewHeight);
+    const near = Math.hypot(x - echo.x, y - echo.y) < HIT.touch * scale && inside(echo.rect, x, y, ECHO_RIM * scale);
+    if (!near || this.currentScene?.isBackAt?.({ x, y })) return false;
+    echo.untilMs = atMs + ECHO_MS;
     return true;
   }
 
@@ -816,12 +819,12 @@ export class Game {
     const rect = this.canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
     const y = event.clientY - rect.top;
-    if (down) {
-      if (this.isEcho(x, y)) return;
-      this.lastDown = { x, y };
-    }
+    const now = clockMs();
+    const echo = down && this.isEcho(x, y, event.timeStamp > 0 && event.timeStamp < now ? event.timeStamp : now);
+    if (down && !echo) this.lastDown = { x, y };
     const pointer = {
       id: event.pointerId ?? 0,
+      echo,
       x,
       y,
       button: event.button ?? 0,

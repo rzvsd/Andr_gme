@@ -356,6 +356,27 @@ describe("walking the road", () => {
     expect([Boolean(o.s.pending), Boolean(o.s.dlg)]).toEqual([false, false]);
   });
 
+  it("follows the first finger also when another one lands beside it", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    const from = o.s.at;
+    o.s.handlePointerDown(o.point(700, 200), o.game);
+    o.s.handlePointerDown({ ...o.point(300, 200), id: 7 }, o.game);
+    later(30);
+    o.s.handlePointerMove(o.point(680, 200), o.game);
+    o.s.handlePointerMove(o.point(500, 200), o.game);
+    expect(o.s.at).toBe(from + 180);
+  });
+
+  it("the second tap of a double tap opens no gift", () => {
+    const o = open(SAVES.mid);
+    o.texts();
+    const c = o.s.controls.find((k) => k.id === "stop:thing:mill").touch;
+    o.s.handlePointerDown({ ...o.point(c.x + 40, c.y + 40), echo: true }, o.game);
+    o.s.handlePointerUp(o.point(c.x + 40, c.y + 40), o.game);
+    expect([Boolean(o.s.pending), Boolean(o.s.dlg)]).toEqual([false, false]);
+  });
+
   it("a finger that hardly moves is a tap on the gift", () => {
     const o = open(SAVES.mid);
     o.texts();

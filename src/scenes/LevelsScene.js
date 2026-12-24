@@ -126,7 +126,6 @@ export class LevelsScene extends ScreenBase {
     const before = this.next;
     this.next = nextLevel(this.progress);
     this.last = Math.min(LEVEL_MAX, (chapterOf(this.next + AHEAD) + 1) * CHAPTER); // whole islands
-    this.drag = null;
     // After a level was beaten the hero walks on to the next stop.
     this.walks = Boolean(before && this.next === before + 1 && chapterOf(before) === chapterOf(this.next) && !this.reduceFlashing);
     this.at = null;
@@ -198,7 +197,7 @@ export class LevelsScene extends ScreenBase {
   controlAt(p) {
     const c = super.controlAt(p);
     if (this.activeDialog() || (c && !c.id.startsWith("level:")) || !this.onSea(p)) return c;
-    const at = this.drag ? this.drag.at : this.at;
+    const at = this.met ? this.met.at : this.at;
     const q = { x: p.x + (at - this.goal) * STEP, y: p.y };
     const stop = this.controls.find((k) => k.id.startsWith("level:") && inRect(q, k.touch));
     const n = stop ? null : this.sights().find((s) => inRect(q, s.rect))?.n;
@@ -226,18 +225,20 @@ export class LevelsScene extends ScreenBase {
 
   // ---------- sailing ----------
   handlePointerDown(pointer) {
-    this.reward = null; // any touch ends the show at the true counts, and still counts
+    if (!pointer.echo) this.reward = null; // any touch ends the show at the true counts, and still counts
     const p = this.toDesign(pointer);
-    if (!this.drag?.moved && this.onSea(p)) this.drag = { id: pointer.id, x: p.x, at: this.at, moved: false };
+    if (this.onSea(p)) this.fingerDown(pointer, { x: p.x, at: this.at });
     return super.handlePointerDown(pointer);
   }
 
   handlePointerMove(pointer) {
-    const d = this.drag;
-    if (!d || d.id !== pointer.id) return super.handlePointerMove(pointer);
+    const d = this.fingerMoves(pointer);
+    if (!d) return super.handlePointerMove(pointer);
     const dx = this.toDesign(pointer).x - d.x;
     if (!d.moved && Math.abs(dx) >= DRAG_PX) {
       d.moved = true;
+      d.at = this.at; // where the map is by now
+      this.reward = null;
       this.cancelPresses();
     }
     if (d.moved) this.at = clamp(d.at - dx / STEP, -0.12, chapterOf(this.last) + 0.12);
@@ -245,11 +246,15 @@ export class LevelsScene extends ScreenBase {
   }
 
   handlePointerUp(pointer, game) {
-    const d = this.drag?.id === pointer.id ? this.drag : null;
-    if (!d) return super.handlePointerUp(pointer, game);
-    if (!d.moved) super.handlePointerUp(pointer, game); // a tap
-    this.drag = null;
-    if (!d.moved) return true;
+    const d = this.fingers.get(pointer.id);
+    if (!d?.moved) {
+      this.met = d ?? null; // a tap: on the stop the finger met
+      super.handlePointerUp(pointer, game);
+      this.met = null;
+      this.fingerUp(pointer);
+      return true;
+    }
+    this.fingerUp(pointer);
     const way = this.at - this.goal;
     const to = this.goal + (Math.abs(way) < FLICK ? 0 : Math.sign(way) * Math.max(1, Math.round(Math.abs(way))));
     if (clamp(to, 0, chapterOf(this.last)) !== this.goal) this.sail(to);
@@ -257,7 +262,7 @@ export class LevelsScene extends ScreenBase {
   }
 
   handlePointerCancel(pointer) {
-    if (this.drag?.id === pointer.id) this.drag = null;
+    this.fingerUp(pointer);
     return super.handlePointerCancel(pointer);
   }
 

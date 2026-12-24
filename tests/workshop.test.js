@@ -48,6 +48,22 @@ describe("workshop", () => {
     expect(texts().join()).not.toMatch(/undefined|NaN/);
   });
 
+  it("cheers for every upgrade, also for one bought while it still cheers for the last", () => {
+    const { s, texts, tap } = openWorkshop({ state: { coins: 9000 } });
+    const wins = [];
+    s.renderHeroes = (_g, _rig, [a]) => { wins.push(a.win); };
+    texts();
+    tap("item:power");
+    texts();
+    later(900);
+    tap("item:charge");
+    texts();
+    later(MOTION.cheerMs + 10);
+    texts();
+    expect([wins[0], wins.at(-1)]).toEqual([false, false]);
+    expect(new Set(wins.filter(Boolean)).size).toBe(2); // a new number each time: the hero layer starts a new cheer
+  });
+
   it("sells nothing without the coins, and says how many are missing", () => {
     const { texts, tap, sounds } = openWorkshop({ state: { coins: 1 } });
     tap("item:speed");

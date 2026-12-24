@@ -137,7 +137,6 @@ export class HallScene extends ScreenBase {
   setUp(payload) {
     this.progress = loadProgress();
     this.notSaved = false;
-    this.drag = null;
     this.waits.clear();
     this.marks.open(this.progress);
     const asked = payload?.hero;
@@ -250,16 +249,17 @@ export class HallScene extends ScreenBase {
   // ---------- a finger along the pods ----------
   handlePointerDown(pointer) {
     const p = this.toDesign(pointer);
-    if (!this.drag?.moved && inRect(p, this.box.swipe)) this.drag = { id: pointer.id, x: p.x, from: this.chosen, moved: false };
+    if (inRect(p, this.box.swipe)) this.fingerDown(pointer, { x: p.x, from: this.chosen });
     return super.handlePointerDown(pointer);
   }
 
   handlePointerMove(pointer) {
-    const d = this.drag;
-    if (d?.id !== pointer.id) return super.handlePointerMove(pointer);
+    const d = this.fingerMoves(pointer);
+    if (!d) return super.handlePointerMove(pointer);
     const dx = this.toDesign(pointer).x - d.x;
     if (!d.moved && Math.abs(dx) > TAP_PX) {
       d.moved = true;
+      d.from = this.chosen; // another finger may have swiped since
       this.cancelPresses(); // a swipe taps nothing
     }
     if (!d.moved) return true;
@@ -269,13 +269,11 @@ export class HallScene extends ScreenBase {
   }
 
   handlePointerUp(pointer, game) {
-    const moved = this.drag?.id === pointer.id && this.drag.moved;
-    if (this.drag?.id === pointer.id) this.drag = null;
-    return moved ? true : super.handlePointerUp(pointer, game);
+    return this.fingerUp(pointer)?.moved ? true : super.handlePointerUp(pointer, game);
   }
 
   handlePointerCancel(pointer) {
-    if (this.drag?.id === pointer.id) this.drag = null;
+    this.fingerUp(pointer);
     return super.handlePointerCancel(pointer);
   }
 

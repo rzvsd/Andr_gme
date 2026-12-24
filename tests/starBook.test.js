@@ -297,6 +297,58 @@ describe("star book", () => {
     expect(s.scrollX[0]).toBeGreaterThanOrEqual(200);
   });
 
+  it("gives the page to the finger that moves first, also to the first of two and beside one that slipped on the bar", () => {
+    const { s, run, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const y = s.box.shelves[0].y + 60;
+    s.handlePointerDown(at(s, 1, 700, y));
+    s.handlePointerDown(at(s, 2, 300, y)); // it lands a moment later and rests
+    s.handlePointerMove(at(s, 1, 680, y));
+    s.handlePointerMove(at(s, 1, 580, y));
+    expect(s.scrollX[0]).toBe(100);
+    s.handlePointerUp(at(s, 1, 580, y), s.game);
+    s.handlePointerUp(at(s, 2, 300, y), s.game);
+    run(1000);
+    expect([s.opened, s.fingers.size]).toEqual([null, 0]);
+    const from = s.scrollX[0];
+    s.handlePointerDown(at(s, 3, 300, 40)); // on the top bar
+    s.handlePointerMove(at(s, 3, 312, 44));
+    s.handlePointerDown(at(s, 1, 500, y));
+    s.handlePointerMove(at(s, 1, 520, y));
+    s.handlePointerMove(at(s, 1, 560, y));
+    expect(s.scrollX[0]).toBe(from - 40);
+  });
+
+  it("does not follow the first finger back to where it started when it moves after another one swiped", () => {
+    const { s, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const y = s.box.shelves[0].y + 60;
+    s.handlePointerDown(at(s, 1, 300, y));
+    s.handlePointerDown(at(s, 2, 700, y));
+    s.handlePointerMove(at(s, 2, 690, y));
+    s.handlePointerMove(at(s, 2, 590, y));
+    s.handlePointerUp(at(s, 2, 590, y), s.game);
+    s.handlePointerMove(at(s, 1, 290, y));
+    s.handlePointerMove(at(s, 1, 280, y));
+    expect(s.scrollX[0]).toBe(110);
+  });
+
+  it("takes the second tap of a double tap for a swipe, never for a tap on a card or an arrow", () => {
+    const { s, tap } = openBook({ state: MID });
+    tap("tab:moments");
+    const y = s.box.shelves[0].y + 60;
+    const card = s.controls.find((c) => c.id.startsWith("card:")).touch;
+    for (const x of [card.x + 20, 870]) {
+      s.handlePointerDown({ ...at(s, 1, x, y), echo: true });
+      s.handlePointerUp({ ...at(s, 1, x, y) }, s.game);
+      expect([s.opened, s.pending, s.glides.size]).toEqual([null, null, 0]);
+    }
+    s.handlePointerDown({ ...at(s, 1, 700, y), echo: true });
+    s.handlePointerMove(at(s, 1, 680, y));
+    s.handlePointerMove(at(s, 1, 580, y));
+    expect(s.scrollX[0]).toBe(100);
+  });
+
   it("stops what runs when the tab changes, and brings a shelf back to a whole card when its touch is cancelled", () => {
     const { s, drag, run, tap } = openBook({ state: MID });
     tap("tab:moments");
@@ -669,7 +721,7 @@ describe("the book in the menu tree", () => {
     s.game.travelling = true;
     stand(frame);
     s.game.travelling = false;
-    s.drag = { id: 1, axis: "y", shelf: null };
+    s.drag = { id: 1, moved: true };
     stand(frame);
     s.drag = null;
     s.glides.set(0, { from: 0, to: 100, tau: 100, atMs: 0 });

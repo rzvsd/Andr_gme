@@ -199,6 +199,21 @@ describe("hero hall", () => {
     expect(s.hero).toBe("dot");
     expect(loadProgress().equipped.hero).toBe("dot");
   });
+
+  it("walks under the finger that moves first, beside one that rests, and the resting one taps nothing then", () => {
+    for (const [rests, moves] of [[1, 2], [2, 1]]) {
+      const { s, point } = openScreen(new HallScene());
+      const at = (id, x) => ({ ...point(x, 200), id });
+      const pod = s.controls.find((c) => c.id === "pod:nap").touch;
+      const rest = pod.x + pod.width / 2;
+      for (const id of [1, 2]) s.handlePointerDown(at(id, id === rests ? rest : 600));
+      s.handlePointerMove(at(moves, 440));
+      expect(s.hero).toBe("zip");
+      s.handlePointerUp(at(rests, rest), s.game);
+      s.handlePointerUp(at(moves, 440), s.game);
+      expect([s.hero, s.pending]).toEqual(["zip", null]);
+    }
+  });
 });
 
 describe("free duel", () => {

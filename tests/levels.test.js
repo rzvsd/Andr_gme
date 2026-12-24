@@ -173,6 +173,19 @@ describe("level ladder screen", () => {
     expect(s.goal).toBe(1);
   });
 
+  it("sails under the first finger also when another one lands beside it, and under the second tap of a double tap", () => {
+    for (const echo of [false, true]) {
+      const { s, at } = openLevels(14);
+      s.pick(5);
+      s.at = s.goal;
+      s.handlePointerDown({ ...at(500, 200), echo }, s.game);
+      s.handlePointerDown({ ...at(80, 300), id: 2 }, s.game);
+      s.handlePointerMove(at(300, 200));
+      s.handlePointerUp(at(300, 200), s.game);
+      expect(s.goal).toBe(1);
+    }
+  });
+
   it("shakes the LOCKED key for Enter too, and keeps the lines of the ticket short enough for a small screen", () => {
     const { s, texts, went, clicks } = openScreen(new LevelsScene(), { state: { levels: "1332", tutorialDone: true }, payload: { level: 7 } });
     s.onKeyDown({ code: "Enter" });

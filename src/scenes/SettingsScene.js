@@ -44,8 +44,9 @@ export function resetDialogSpec(progress, onReset) {
   ];
   return {
     title: "START OVER?",
-    height: 288,
-    bodyTop: 96,
+    height: 264,
+    bodyTop: 88,
+    top: GRID.bandBottom, // so RESET lies clear of RESET PROGRESS under it: two taps on one spot must never erase a game
     lines: [{ text: `You lose ${lost.join(", ")}` }, { text: "and all you unlocked." }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
     buttons: [
       { id: "reset:confirm", text: "RESET", kind: "outline", onPress: onReset },

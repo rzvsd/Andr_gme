@@ -53,9 +53,11 @@ export const BONE_FLOATS = 7;
 const BONE = BONE_FLOATS; // turn (3), move (3), scale
 const THING_BONES = THINGS.length * 2 + 1;
 
+const TALL_RATE = 20; // per second: how fast a stretch may still grow close to its limit (motion.tall)
 const RUN_SPEED = 7; // movement.js RUN; the legs go as fast as the ground
 const YAW = [0.62, 0.85]; // the turn towards the player: in the menus, in a match
 const ACTS = { shoot: 0.45, hit: 0.5, win: 1.6, trim: 0.7, bounce: 0.9, spin: 1.1, yawn: 2.2, shades: 1.1, stomp: 1, gulp: 1.2 };
+export const WIN_MS = ACTS.win * 1000;
 const QUIRKS = new Set(["bounce", "spin", "yawn", "shades", "stomp", "gulp"]);
 
 // The place on a body a thing stands on: walk in from outside until the shape begins.
@@ -204,6 +206,7 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
     else sqTo += Math.sin(s.t * 2.6) * 0.014 * (1 - s.run) + s.run * 0.045 * Math.sin(s.phase * 2);
     if (act === "trim") sqTo -= 0.3 * hump(u, 0, 0.55);
     s.sqV += ((sqTo - s.sq) * feel.k - s.sqV * feel.c) * dt;
+    s.sqV = Math.min(s.sqV, (motion.tall - s.sq) * TALL_RATE);
     s.sq = clamp(s.sq + s.sqV * dt, 0.6, 1.35);
     // the top of the body trails behind the feet
     s.lagV += ((-s.run * 0.05 - s.lag) * feel.lagK - s.lagV * feel.lagC - clamp(ax, -60, 60) * 0.3) * dt;
@@ -268,16 +271,16 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
       if (act === "win") {
         const hop = hump(s.at, 0.1, 0.62) + hump(s.at, 0.95, 1.5);
         bob = 0.62 * hop * motion.hop;
-        if (hop > 0 && s.at < 0.12) s.sqV += 2 * motion.hop;
-        for (const at of [0.62, 1.5]) if (s.at >= at && s.at - dt < at) { s.sqV -= 6 * feel.bounce * motion.hop; s.ripple = 0.9; s.ripT = 0; out.dust = 3; out.dustKind = "side"; }
+        if (hop > 0 && s.at < 0.12) s.sqV += 2;
+        for (const at of [0.62, 1.5]) if (s.at >= at && s.at - dt < at) { s.sqV -= 6 * feel.bounce; s.ripple = 0.9; s.ripT = 0; out.dust = 3; out.dustKind = "side"; }
         if (feel.twirl) s.spin = ease((s.at - 0.95) / 0.55) * Math.PI * 2;
       }
       roll = Math.sin(s.t * 6) * 0.07;
     }
     // menus only: a small habit of its own now and then
     if (menu && act === "idle" && !s.won && (s.quirkAt -= dt) < 0) { s.quirkAt = 5 + ((s.t * 3.3) % 1) * 4; start(def.quirk); }
-    if (act === "bounce") { bob = 0.24 * (hump(u, 0.08, 0.45) + 0.7 * hump(u, 0.52, 0.85)); eye = 1; open = 0.6; for (const at of [0.45, 0.85]) if (u >= at && u - dt / ACTS.bounce < at) s.sqV -= 4.5; }
-    if (act === "spin") { s.spin = ease(u) * Math.PI * 2; bob = 0.18 * hump(u, 0, 0.8); eye = 1; open = 0.8; }
+    if (act === "bounce") { bob = 0.24 * (hump(u, 0.08, 0.45) + 0.7 * hump(u, 0.52, 0.85)) * motion.hop; eye = 1; open = 0.6; for (const at of [0.45, 0.85]) if (u >= at && u - dt / ACTS.bounce < at) s.sqV -= 4.5; }
+    if (act === "spin") { s.spin = ease(u) * Math.PI * 2; bob = 0.18 * hump(u, 0, 0.8) * motion.hop; eye = 1; open = 0.8; }
     if (act === "yawn") { eye = u > 0.15 && u < 0.8 ? 3 : 0; open = 1.5 * hump(u, 0.1, 0.8); smile = 0; pitch = -0.2 * hump(u, 0.1, 0.8); add("armR", 0, 0, -1.6 * hump(u, 0.1, 0.85)); }
     if (act === "stomp") { roll = 0.22 * (hump(u, 0, 0.4) - hump(u, 0.45, 0.85)); if (B.legL) B.legL.toMove[1] = 0.2 * hump(u, 0, 0.4); if (B.legR) B.legR.toMove[1] = 0.2 * hump(u, 0.45, 0.85); for (const at of [0.4, 0.85]) if (u >= at && u - dt < at) { s.sqV -= 4; s.ripple = 0.7; s.ripT = 0; } }
     if (act === "gulp") { open = 1.7 * hump(u, 0, 0.6); eye = u > 0.6 ? 3 : 0; if (u >= 0.6 && u - dt / ACTS.gulp < 0.6) { s.sqV -= 5; s.ripple = 1.3; s.ripT = 0; } }
@@ -353,7 +356,8 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
   const motion = {
     step, apply, reset, setWorld, reduce, yaw,
     turn: 0, // radians the whole body is turned round, for the builder in the menu
-    hop: 1, // how high it jumps after a win, of a whole jump
+    hop: 1, // how high it jumps after a win and in its habits, of a whole jump
+    tall: Infinity, // no stretch of the body goes further (1: as tall as at rest), where something stands over its head
     get trimming() { return s.act === "trim"; },
     get act() { return s.act; },
     trim(on) { start("trim"); s.trimTo = on; },

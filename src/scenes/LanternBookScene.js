@@ -40,6 +40,7 @@ const FAMILIES = Object.freeze([["rocky", TINTS.dot], ["shiny", TINTS.nova]]);
 const SHELF_KINDS = Object.freeze([["moment", "MOMENTS"], ["road", "ROAD"], ["daily", "DAILY"], ["secret", "SECRETS"]]);
 const RECORDS = "records"; // the tab without cards
 const BOOK = SECTIONS.find((s) => s.id === "book").word;
+const RING = 4; // the ring of the keyboard round a card (kitPress)
 const DOT_AT = GRID_CARD_W * 0.86; // the mint dot of a new card, on the shoulder of its arch: from its left edge
 const DOT_DOWN = GRID_CARD_W * 0.14;
 const ARROW_IN = 3; // the strip of the right arrow starts this far inside the shelf, in the gap after the last card
@@ -164,7 +165,6 @@ export class LanternBookScene extends ScreenBase {
     this.marks.open(this.progress);
     this.notSaved = false;
     this.t = 0;
-    this.drag = null;
     this.glides = new Map(); // what runs on after a finger: PAGE or a shelf -> { from, to, tau, atMs }
     this.records = recordsOf(this.progress);
     this.recordWaits = new Map(); // the pictures of RECORDS that are missing or coming up (fadeInStill)
@@ -187,7 +187,7 @@ export class LanternBookScene extends ScreenBase {
   // A new card has been seen when it stood on the screen long enough: the open one, else those on the shelves that show
   // enough of themselves to be tapped. The others keep their dot: a card under the edge, on another tab, in a scroll.
   seeCards(now) {
-    const moves = this.game?.travelling || this.drag?.axis === "x" || this.drag?.axis === "y" || this.glides.size > 0;
+    const moves = this.game?.travelling || this.drag?.moved || this.glides.size > 0;
     const cards = this.opened ? [this.opened.card] : this.box.shelves.flatMap((s, i) => s.cards.filter((c) => c.hit).map((c) => this.shelves[i].cards[c.index]));
     const seen = this.marks.look(cards.map(cardKey), now, moves);
     if (!seen.length) return;
@@ -203,7 +203,7 @@ export class LanternBookScene extends ScreenBase {
     this.tab = tab;
     this.scrollY = 0;
     this.scrollX = this.shelves.map(() => 0);
-    this.drag = null;
+    this.dropFingers();
     this.glides.clear();
     this.recordsAt = null; // the ms of the first frame of RECORDS: its parts come up from then on
     // A new card on a shelf under the edge: the page opens there, so the dot of the tab leads to it.
@@ -361,42 +361,48 @@ export class LanternBookScene extends ScreenBase {
   }
 
   handlePointerDown(pointer) {
-    if (this.recordsAt !== null) this.recordsAt = Number.NEGATIVE_INFINITY; // a tap ends the entrance
+    if (this.recordsAt !== null && !pointer.echo) this.recordsAt = Number.NEGATIVE_INFINITY; // a tap ends the entrance
     const p = this.toDesign(pointer);
     const i = this.opened || p.y < TOP || p.y > BOTTOM ? -1 : Math.floor((p.y - TOP + this.scrollY) / PITCH_Y);
     const shelf = i >= 0 && i < this.shelves.length ? i : null;
     // A drag that starts on the top bar or the gesture bar scrolls nothing: it only cancels the press.
     const outside = p.y < TOP || p.y > BOTTOM;
-    if (this.drag?.axis) return super.handlePointerDown(pointer); // a second finger takes nothing from one that drags
-    if (this.drag?.caught) this.letCaught(this.drag);
+    if (this.drag?.moved) { // a second finger takes nothing from one that drags
+      this.fingerDown(pointer, { x: p.x, y: p.y, ms: nowMs(), axis: null, outside, shelf });
+      return super.handlePointerDown(pointer);
+    }
+    for (const d of this.fingers.values()) this.letCaught(d);
     // A touch stops what runs under it. Far from its rest it is caught, and the touch taps nothing. A tap on an arrow
     // stops nothing: it adds to the way that is left.
     const held = outside || this.opened || this.arrowAt(p, shelf) ? [] : [PAGE, shelf].filter((what) => this.glides.has(what));
     const caught = held.some((what) => Math.abs(this.glides.get(what).to - this.placeOf(what)) > CATCH_PX);
     if (caught) for (const what of held) this.glides.delete(what);
-    this.drag = { id: pointer.id, x: p.x, y: p.y, ms: nowMs(), axis: null, outside, shelf, caught, trail: null };
+    const d = this.fingerDown(pointer, { x: p.x, y: p.y, ms: nowMs(), axis: null, outside, shelf, caught });
+    d.quiet ||= caught;
     return caught ? true : super.handlePointerDown(pointer);
   }
 
   handlePointerMove(pointer) {
-    const d = this.drag;
-    if (!d || d.id !== pointer.id || this.opened) return true;
+    const d = this.fingerMoves(pointer);
+    if (!d || this.opened) return true;
     const p = this.toDesign(pointer);
     const dx = p.x - d.x;
     const dy = p.y - d.y;
     if (!d.axis && Math.hypot(dx, dy) >= DRAG_PX) {
       d.axis = d.outside || !this.shelves.length ? "none" : Math.abs(dx) > Math.abs(dy) && d.shelf !== null ? "x" : "y";
-      this.cancelPresses();
-      if (d.axis === "x" && d.caught) this.letGo(PAGE);
-      if (d.axis === "y" && d.caught && d.shelf !== null) this.letGo(d.shelf);
-      if (d.axis !== "none") {
+      if (d.axis === "none") { // it scrolls nothing and taps nothing, and it is in nobody's way
+        d.quiet = true;
+        super.handlePointerCancel(pointer);
+      } else {
+        this.cancelPresses();
+        for (const f of this.fingers.values()) this.letCaught(f);
         const what = d.axis === "x" ? d.shelf : PAGE;
         this.glides.delete(what);
         const trail = track([], d[d.axis], d.ms);
-        Object.assign(d, { what, trail, at: this.placeOf(what), x: p.x, y: p.y }); // it starts under the finger, without a jump
+        Object.assign(d, { moved: true, what, trail, at: this.placeOf(what), x: p.x, y: p.y }); // it starts under the finger, without a jump
       }
     }
-    if (!d.trail) return true;
+    if (!d.moved) return true;
     track(d.trail, p[d.axis], nowMs());
     this.put(d.what, pulled(d.at + d[d.axis] - p[d.axis], this.maxOf(d.what)));
     this.layout();
@@ -404,12 +410,11 @@ export class LanternBookScene extends ScreenBase {
   }
 
   handlePointerUp(pointer, game) {
-    const d = this.drag?.id === pointer.id ? this.drag : null;
+    const d = this.fingerUp(pointer);
     if (!d) return super.handlePointerUp(pointer, game);
-    this.drag = null;
-    if (d.trail) this.letGo(d.what, speedOf(d.trail, nowMs()));
-    else if (d.caught) this.letCaught(d);
-    if (d.axis || d.caught) return true;
+    if (d.moved) this.letGo(d.what, speedOf(d.trail, nowMs()));
+    else this.letCaught(d);
+    if (d.quiet) return true;
     const p = this.toDesign(pointer);
     const arrow = this.opened || d.outside ? null : this.arrowAt(p, d.shelf);
     if (arrow) {
@@ -421,12 +426,9 @@ export class LanternBookScene extends ScreenBase {
   }
 
   handlePointerCancel(pointer) {
-    const d = this.drag?.id === pointer.id ? this.drag : null;
-    if (d) {
-      this.drag = null;
-      if (d.trail) this.letGo(d.what);
-      else if (d.caught) this.letCaught(d);
-    }
+    const d = this.fingerUp(pointer);
+    if (d?.moved) this.letGo(d.what);
+    else if (d) this.letCaught(d);
     return super.handlePointerCancel(pointer);
   }
 
@@ -442,9 +444,11 @@ export class LanternBookScene extends ScreenBase {
   }
 
   // A finger that only stopped what ran: it comes to rest where it is.
-  letCaught({ shelf }) {
+  letCaught(d) {
+    if (!d.caught) return;
+    d.caught = false;
     this.letGo(PAGE);
-    if (shelf !== null) this.letGo(shelf);
+    if (d.shelf !== null) this.letGo(d.shelf);
   }
 
   update(dt) {
@@ -619,7 +623,7 @@ export class LanternBookScene extends ScreenBase {
 
       ctx.save();
       ctx.beginPath();
-      ctx.rect(VIEW.x, DRAW_TOP, VIEW.width, DESIGN_BOX.height - DRAW_TOP);
+      ctx.rect(VIEW.x - RING, DRAW_TOP, VIEW.width + RING, DESIGN_BOX.height - DRAW_TOP); // with the ring of the keyboard whole
       ctx.clip();
       for (const it of s.cards) {
         const card = shelf.cards[it.index];

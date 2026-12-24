@@ -179,6 +179,8 @@ export class ScreenBase {
     this.game = null;
     // New parts.
     this.kitPressed = new Map(); // pointer id -> control id (touch controls)
+    this.fingers = new Map(); // pointer id -> a finger on a page that scrolls (fingerDown)
+    this.drag = null; // the one of them the page follows
     this.pressAt = new Map(); // control id -> { downMs, upMs, from } (upMs null while held; from: the shape at downMs)
     this.keyIds = new Set(); // controls drawn as the primary key (primary())
     this.squash = 1; // text scale of the press being painted (kitPress), taken out again in textStyle
@@ -306,6 +308,7 @@ export class ScreenBase {
     this.copied.clear();
     this.dlg = null;
     this.focusId = null;
+    this.dropFingers();
   }
 
   tickPress(dt) {
@@ -645,6 +648,7 @@ export class ScreenBase {
   }
 
   handlePointerDown(pointer, game) {
+    if (pointer.echo) return true; // the second tap of a double tap (Game.isEcho)
     const c = this.controlAt(this.toDesign(pointer));
     if (c?.touch) {
       this.kitPressed.set(pointer.id, c.id);
@@ -694,8 +698,38 @@ export class ScreenBase {
     return true;
   }
 
+  // The fingers on a page that scrolls. `rest` is what the page needs to know of one that came down. `this.drag` is the
+  // one the page follows: the first that moves far enough (the scene sets d.moved), so a thumb that rests on the screen
+  // stops nobody. d.quiet: this finger taps nothing any more.
+  fingerDown(pointer, rest) {
+    const d = { id: pointer.id, moved: false, quiet: Boolean(pointer.echo), ...rest };
+    this.fingers.set(d.id, d);
+    if (!this.drag?.moved) this.drag = d;
+    return d;
+  }
+
+  // The finger that moves now, when the page may follow it. Null: another one drags, or it came down elsewhere.
+  fingerMoves(pointer) {
+    const d = this.fingers.get(pointer.id);
+    if (d && !this.drag?.moved) this.drag = d;
+    return d && this.drag === d ? d : null;
+  }
+
+  fingerUp(pointer) {
+    const d = this.fingers.get(pointer.id) ?? null;
+    this.fingers.delete(pointer.id);
+    if (this.drag === d) this.drag = null;
+    return d;
+  }
+
+  dropFingers() {
+    this.fingers.clear();
+    this.drag = null;
+  }
+
   // A finger begins to drag: from now on no finger that is down taps.
   cancelPresses() {
+    for (const d of this.fingers.values()) d.quiet = true;
     for (const id of [...this.pressed.keys(), ...this.kitPressed.keys()]) ScreenBase.prototype.handlePointerCancel.call(this, { id });
   }
 
@@ -867,6 +901,7 @@ export class ScreenBase {
         arm: a.arm,
         turn: a.turn,
         hop: a.hop,
+        tall: a.tall,
         poke: a.poke,
       })),
     });
@@ -1409,7 +1444,7 @@ export class ScreenBase {
   }
 
   // 11 Dialog. spec: { title, lines: [{ text, color }], buttons: [{ id, text, kind: "primary" | "outline" |
-  // "secondary", width, onPress, keepOpen, sound }], safeId, height, bodyTop, instant }. A button closes the dialog
+  // "secondary", width, onPress, keepOpen, sound }], safeId, height, bodyTop, top, instant }. A button closes the dialog
   // unless keepOpen; back (dialogBack) and a scrim tap choose the safe button. The dialog owns input from open
   // until its close fade ends (hitList); its actions run only while it is open and is still this.dlg.
   openDialog(spec) {
@@ -1515,10 +1550,11 @@ export class ScreenBase {
 // Dialog geometry (section 3 #11, 5.2, 5.3): panel 8 col (184..704), centred in 76..384 on the 4 px grid, padding
 // 32; title at y+48; body from y+bodyTop with TYPE.bodyLine pitch; buttons 64 tall on the bottom padding, gap 12.
 // One button: right-aligned, 3 col unless width. Two: the left one `width` (default 128), the safe primary the rest.
-export function dialogLayout({ height = 264, bodyTop = 100, lines = [], buttons = [] } = {}) {
+// top: where the panel starts, in place of the middle.
+export function dialogLayout({ height = 264, bodyTop = 100, top = null, lines = [], buttons = [] } = {}) {
   const x = colX(2);
   const w = span(8);
-  const y = Math.floor(((GRID.bandBottom + GRID.bottom) / 2 - height / 2) / 4) * 4;
+  const y = top ?? Math.floor(((GRID.bandBottom + GRID.bottom) / 2 - height / 2) / 4) * 4;
   const ix = x + 32;
   const iw = w - 64;
   const by = y + height - 32 - HIT.primary;

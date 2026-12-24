@@ -369,24 +369,50 @@ describe("hero layer", () => {
   });
 
   it("jumps as high after a win as the page asks, a whole jump without a wish", () => {
-    const top = (hop) => {
+    const top = (more) => {
       const { layer, frame } = stubLayer();
-      let high = 0;
-      let long = 0;
-      frame([at("a", "dot", { hop })]);
+      const out = { high: 0, long: 0, flat: 1 };
+      frame([at("a", "dot", more)]);
       for (let i = 0; i < 100; i += 1) {
-        frame([at("a", "dot", { hop, win: true })]);
+        frame([at("a", "dot", { ...more, win: true })]);
         const { bob, sq } = layer.actors.get("a").motion.state;
-        high = Math.max(high, bob);
-        long = Math.max(long, sq);
+        out.high = Math.max(out.high, bob);
+        out.long = Math.max(out.long, sq);
+        out.flat = Math.min(out.flat, sq);
       }
-      return { high, long };
+      return out;
     };
-    const whole = top(undefined);
-    const low = top(0.16);
+    const whole = top({});
+    const low = top({ hop: 0.16, tall: 1.02 });
     expect(whole.high).toBeGreaterThan(0.4);
     expect(low.high).toBeLessThan(whole.high * 0.3);
-    expect(low.long - 1).toBeLessThan((whole.long - 1) * 0.5); // a low jump stretches the body less
+    expect(whole.long).toBeGreaterThan(1.1);
+    expect(low.long).toBeLessThan(1.03); // it stretches no further than the page allows
+    expect(low.flat).toBeCloseTo(whole.flat, 1); // and squashes as softly as ever
+  });
+
+  it("cheers again for a second win while the first still plays, when the number of the win is a new one", () => {
+    const { layer, frame } = stubLayer();
+    const act = () => layer.actors.get("a").motion.state;
+    frame([at("a", "dot")]);
+    for (let i = 0; i < 40; i += 1) frame([at("a", "dot", { win: 500 })]);
+    const { at: into } = act();
+    expect([act().act, into > 0.4]).toEqual(["win", true]);
+    frame([at("a", "dot", { win: 1500 })]);
+    expect([act().act, act().at < 0.1]).toEqual(["win", true]);
+  });
+
+  it("keeps its own habits low too, where something stands over its head", () => {
+    const high = (hop) => {
+      const { layer, frame } = stubLayer();
+      frame([at("a", "dot", { hop })]);
+      const { state } = layer.actors.get("a").motion;
+      Object.assign(state, { act: "bounce", at: 0 });
+      let top = 0;
+      for (let i = 0; i < 60; i += 1) { frame([at("a", "dot", { hop })]); top = Math.max(top, state.bob); }
+      return top;
+    };
+    expect(high(0.16)).toBeLessThan(high(1) * 0.4);
   });
 
   it("does not wait for ever for a chip that never answers", async () => {

@@ -295,12 +295,16 @@ describe("settings screen", () => {
     expect(spec.lines.map((l) => l.text)).toEqual(["You lose 37 levels, 253 stars, 955 coins", "and all you unlocked.", "Settings stay. This cannot be undone."]);
     const most = resetDialogSpec({ stars: 99999, coins: 99999, levels: "3".repeat(10000) });
     for (const { text } of most.lines) expect(text.length).toBeLessThanOrEqual(50); // 53 letters fit the panel at 800 x 360
-    expect(sameRect(reset.panel, R(184, 84, 520, 288))).toBe(true);
-    expect(reset.title).toEqual({ x: 216, y: 132 });
-    expect(reset.body).toEqual([{ x: 216, y: 180 }, { x: 216, y: 206 }, { x: 216, y: 232 }]);
+    expect(sameRect(reset.panel, R(184, 76, 520, 264))).toBe(true);
+    expect(reset.title).toEqual({ x: 216, y: 124 });
+    expect(reset.body).toEqual([{ x: 216, y: 164 }, { x: 216, y: 190 }, { x: 216, y: 216 }]);
     const [resetBtn, keepBtn] = reset.buttons;
     expect([resetBtn.text, resetBtn.kind, keepBtn.text, keepBtn.kind]).toEqual(["RESET", "outline", "KEEP PROGRESS", "primary"]);
-    expect(sameRect(resetBtn.touch, R(216, 276, 128, 64)) && sameRect(keepBtn.touch, R(356, 276, 316, 64))).toBe(true);
+    expect(sameRect(resetBtn.touch, R(216, 244, 128, 64)) && sameRect(keepBtn.touch, R(356, 244, 316, 64))).toBe(true);
+    // Two taps on one spot of RESET PROGRESS, also with a thumb that slips: the second one never lands on RESET.
+    const { buildSettingsLayout } = await import("../src/scenes/SettingsScene.js");
+    const { gap } = await import("./helpers/menuScreens.js");
+    expect(gap(resetBtn.touch, buildSettingsLayout().reset)).toBeGreaterThan(16);
     expect(spec.safeId).toBe(keepBtn.id);
     expect(resetDialogSpec({ stars: 1, coins: 0, levels: "" }).lines[0].text).toBe("You lose 1 star");
     expect(resetDialogSpec({ stars: 1, coins: 1, levels: "1" }).lines[0].text).toBe("You lose 1 level, 1 star, 1 coin");

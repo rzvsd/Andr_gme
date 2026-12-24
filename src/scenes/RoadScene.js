@@ -194,7 +194,6 @@ export class RoadScene extends ScreenBase {
     if (look !== this.look.id) for (const key of [...this.parts.keys()]) if (/^gift:(palette|hero)/.test(key)) this.parts.delete(key);
     this.waits.clear();
     this.came.clear();
-    this.drag = null;
     this.glide = null;
     this.stillMs = 0;
     this.stillsMade = this.stills.made;
@@ -249,7 +248,7 @@ export class RoadScene extends ScreenBase {
 
   setTab(tab) {
     this.tab = tab;
-    this.drag = null;
+    this.dropFingers();
     this.glide = null;
     this.layout();
   }
@@ -406,12 +405,12 @@ export class RoadScene extends ScreenBase {
 
   handlePointerDown(pointer, game) {
     const p = this.toDesign(pointer);
-    this.endLights();
-    if (this.tab !== VIEW.road || this.drag?.moved || this.activeDialog() || !inRect(p, this.swipeArea())) return super.handlePointerDown(pointer, game);
+    if (!pointer.echo) this.endLights();
+    if (this.tab !== VIEW.road || this.activeDialog() || !inRect(p, this.swipeArea())) return super.handlePointerDown(pointer, game);
     this.walk(nowMs());
     const caught = Boolean(this.glide && Math.abs(this.glide.to - this.at) > CATCH_PX);
     this.glide = null;
-    this.drag = { id: pointer.id, x: p.x, at: this.at, moved: false, caught, trail: track([], p.x, nowMs()) };
+    this.fingerDown(pointer, { x: p.x, at: this.at, caught, trail: track([], p.x, nowMs()) });
     return caught ? true : super.handlePointerDown(pointer, game);
   }
 
@@ -423,12 +422,14 @@ export class RoadScene extends ScreenBase {
   }
 
   handlePointerMove(pointer, game) {
-    const d = this.drag;
-    if (!d || d.id !== pointer.id) return super.handlePointerMove(pointer, game);
+    const d = this.fingerMoves(pointer);
+    if (!d) return super.handlePointerMove(pointer, game);
     const { x } = this.toDesign(pointer);
     if (!d.moved && Math.abs(x - d.x) >= DRAG_PX) {
       d.moved = true;
-      d.x = x; // it starts under the finger, without a jump
+      Object.assign(d, { x, at: this.at }); // it starts under the finger, without a jump
+      this.glide = null;
+      this.endLights();
       this.cancelPresses();
     }
     if (!d.moved) return true;
@@ -439,12 +440,11 @@ export class RoadScene extends ScreenBase {
   }
 
   handlePointerUp(pointer, game) {
-    const d = this.drag?.id === pointer.id ? this.drag : null;
+    const d = this.fingerUp(pointer);
     if (!d) return super.handlePointerUp(pointer, game);
-    this.drag = null;
     if (!d.moved) {
-      if (d.caught || this.at < 0 || this.at > CAMERA_MAX) this.runTo(this.at);
-      if (d.caught) return true;
+      if (!this.drag?.moved && (d.caught || this.at < 0 || this.at > CAMERA_MAX)) this.runTo(this.at);
+      if (d.caught || d.quiet) return true;
       const p = this.toDesign(pointer);
       const cut = this.stopControls.find((c) => !this.byId.has(c.id) && inRect(p, c.touch)); // it stands half off the screen
       if (cut) this.runTo(cameraFor(cut.stop.x));
@@ -457,10 +457,7 @@ export class RoadScene extends ScreenBase {
   }
 
   handlePointerCancel(pointer) {
-    if (this.drag?.id === pointer.id) {
-      this.drag = null;
-      this.runTo(this.at);
-    }
+    if (this.fingerUp(pointer) && !this.drag?.moved) this.runTo(this.at);
     return super.handlePointerCancel(pointer);
   }
 

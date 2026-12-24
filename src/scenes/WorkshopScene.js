@@ -3,6 +3,7 @@ import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progr
 import { playPayload } from "../config/levels.js";
 import { HERO_LEVEL_MAX, POWERS, UPGRADES, gainText, heroLevel, priceOf, stepsMax, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
+import { WIN_MS } from "../hero/dots/motion.js";
 import { SIZES, THINGS } from "../hero/dots/things.js";
 import { CHAMPION_EVERY, COLOURS, DESIGNS, GROWS_MAX, addThing, championsBeaten, growsOf, growsUsed, removeThing, sizeThing } from "../hero/dots/world.js";
 import { cardProgress } from "../hero/lantern/cards.js";
@@ -43,7 +44,8 @@ const ITEMS_X = 338;
 const TILE = Object.freeze({ look: { bottom: 64, height: 84 }, thing: { bottom: 62, height: 62 }, name: 76, state: 92, dot: 10 }); // dot: the mint dot of a new thing, from the top right corner
 const SLIDES = rect(ITEMS_X - HIT.touchGap, GRID.bandBottom + HIT.touchGap, GRID.right - ITEMS_X + HIT.touchGap * 2, GRID.bottom - HIT.primary - HIT.touchGap / 2 - GRID.bandBottom - HIT.touchGap); // the tiles, down to the line of PLAY
 const LINES = Object.freeze({ name: 346, rule: 366, count: 382 }); // under the stage
-const HOP = 0.16; // the jump after an upgrade, of a whole one: the hero fills the stage, and the bar stands over its head
+const HOP = 0.16; // every jump here, of a whole one: the hero fills the stage, and the bar stands over its head
+const TALL = 1.02; // and the most it stretches. It squashes as softly as everywhere
 const CHEER_RIG = 0.95; // and it stands a little smaller while it cheers, so what is on its head stays under the words of the bar
 const LOCKED_ALPHA = 0.45; // the picture of a locked item
 const POINT_MS = Object.freeze({ stay: 900, fade: 320 }); // how long the tile of a gift stays lit after its ticket led here
@@ -258,8 +260,8 @@ export class WorkshopScene extends ScreenBase {
   }
 
   // The hero is glad about an upgrade.
-  cheers(now) {
-    return Boolean(this.bought) && now - this.bought.atMs < MOTION.cheerMs;
+  cheers(now, ms = MOTION.cheerMs) {
+    return Boolean(this.bought) && now - this.bought.atMs < ms;
   }
 
   changeTab(tab) {
@@ -374,7 +376,7 @@ export class WorkshopScene extends ScreenBase {
     const on = p.x >= STAGE.x && p.x <= STAGE.x + STAGE.width && p.y >= STAGE.y && p.y <= STAGE.y + STAGE.height;
     if (!on || this.drag || !this.rig) return super.handlePointerDown(pointer);
     this.clearLines();
-    this.drag = { id: pointer.id, x: p.x, y: p.y, turn: this.turn, toy: null, moved: false };
+    this.drag = { id: pointer.id, x: p.x, y: p.y, turn: this.turn, toy: null, moved: false, quiet: Boolean(pointer.echo) };
     if (this.tab === "thing") {
       const { member } = getHeroDef(this.hero);
       const [x, y] = this.toRig(p);
@@ -405,7 +407,7 @@ export class WorkshopScene extends ScreenBase {
     const d = this.drag;
     if (d?.id !== pointer.id) return super.handlePointerUp(pointer, game);
     this.dropDrag();
-    if (!d.moved) this.poked = true; // it wobbles under the finger
+    if (!d.moved && !d.quiet) this.poked = true; // it wobbles under the finger
     return true;
   }
 
@@ -432,7 +434,7 @@ export class WorkshopScene extends ScreenBase {
       if (Math.abs(this.turn) < 0.01) this.turn = 0;
     }
     // A taller world makes the hero step back.
-    const to = rigFor(getHeroDef(this.look())) * (this.cheers(nowMs()) ? CHEER_RIG : 1);
+    const to = rigFor(getHeroDef(this.look())) * (this.cheers(nowMs(), WIN_MS) ? CHEER_RIG : 1);
     this.rig = this.rig === null ? to : this.rig + (to - this.rig) * (1 - Math.exp(-dt * 9));
   }
 
@@ -473,7 +475,7 @@ export class WorkshopScene extends ScreenBase {
     this.poked = this.pokeNow = false;
     this.renderHeroes(game, this.rig ?? rigFor(getHeroDef(this.look())), [{
       slot: "workshop", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, rim: COLORS.text, dim: this.preview !== null || this.peek ? 0.55 : 1,
-      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, hop: HOP, win: this.cheers(now),
+      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, hop: HOP, tall: TALL, win: this.cheers(now) ? this.bought.atMs : false,
     }]);
     this.stillsAhead(now);
   }

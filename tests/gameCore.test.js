@@ -750,9 +750,9 @@ describe("travel", () => {
     // A tap at 600, 300 on a control that opens `to` from `from`; act(game) in place of it. Then `tap` is a touch of its own.
     const open = (to, { from = "menu", back = false, plain = false, key = false, act } = {}) => {
       downs = [];
-      const place = (name) => ({ handlePointerDown: ({ x }) => { downs.push(`${name} ${x}`); return true; }, isBackAt: () => back });
+      const place = (name) => ({ handlePointerDown: ({ x, echo }) => { downs.push(`${name} ${x}${echo ? " echo" : ""}`); return true; }, isBackAt: () => back });
       const game = startGame([], Object.fromEntries(["menu", "hall", "workshop", "versus"].map((name) => [name, place(name)])));
-      const tap = (x, y = 300) => game.handlePointerDown({ clientX: x, clientY: y, pointerId: 1, preventDefault() {} });
+      const tap = (x, y = 300, timeStamp) => game.handlePointerDown({ clientX: x, clientY: y, pointerId: 1, timeStamp, preventDefault() {} });
       const wait = (ms) => { for (let t = 0; t < ms; t += 1000 / 60) frame(game); };
       game.switchScene(from);
       tap(600);
@@ -767,31 +767,48 @@ describe("travel", () => {
       return { game, tap, wait };
     };
 
-    it("drops the second one near the first, inside the control that opened the place", () => {
+    it("marks the second one near the first, on the control that opened the place or a thumb's slip beside it", () => {
       const o = open("hall");
       o.tap(604);
-      expect(downs).toEqual([]);
-      o.tap(604, 324); // near, but on what lies under that control
+      o.tap(604, 328); // 8 design px
+      expect(downs).toEqual(["hall 604 echo", "hall 604 echo"]);
+      o.tap(604, 336); // near, but on what lies under that control
       o.tap(400);
-      expect(downs).toEqual(["hall 604", "hall 400"]);
+      expect(downs.slice(2)).toEqual(["hall 604", "hall 400"]);
       o.wait(500);
       o.tap(604);
       expect(downs.at(-1)).toBe("hall 604"); // half a second later it is a tap of its own
     });
 
-    it("drops the third and the fourth too, until a moment went by without one", () => {
+    it("marks the third and the fourth too, until a moment went by without one", () => {
       const o = open("hall");
       for (let i = 0; i < 4; i += 1) {
         o.wait(250);
         o.tap(602);
       }
-      expect(downs).toEqual([]);
+      expect(downs).toEqual(Array(4).fill("hall 602 echo"));
       o.wait(400);
       o.tap(602);
-      expect(downs).toEqual(["hall 602"]);
+      expect(downs.at(-1)).toBe("hall 602");
     });
 
-    it("never drops one on BACK, one in a match, or one after a key or Android Back", () => {
+    it("goes by the time a finger came down, not by when a slow frame let it be read", () => {
+      let o = open("hall");
+      const at = performance.now();
+      o.wait(900); // one long frame: the tap of 200 ms after the first waits all the while
+      o.tap(604, 300, at + 200);
+      expect(downs).toEqual(["hall 604 echo"]);
+      o.tap(604, 300, at + 600); // 400 ms after that one
+      expect(downs.at(-1)).toBe("hall 604");
+      for (const stamp of [0, undefined, at + 1e9]) { // a clock of another kind counts for nothing
+        o = open("hall");
+        o.wait(900);
+        o.tap(604, 300, stamp);
+        expect(downs).toEqual(["hall 604"]);
+      }
+    });
+
+    it("never marks one on BACK, one in a match, or one after a key or Android Back", () => {
       let o = open("hall", { back: true });
       o.tap(604);
       expect(downs).toEqual(["hall 604"]);
@@ -810,13 +827,12 @@ describe("travel", () => {
     it("guards the way out of a match, and a card that opens on the same page", () => {
       let o = open("menu", { from: "versus", plain: true });
       o.tap(604);
-      expect(downs).toEqual([]); // PLAY may lie under QUIT TO MENU
+      expect(downs).toEqual(["menu 604 echo"]); // PLAY may lie under QUIT TO MENU
       o = open(null, { act: (game) => game.guardTap() });
       o.tap(604);
-      expect(downs).toEqual([]);
       o.wait(400);
       o.tap(604);
-      expect(downs).toEqual(["menu 604"]);
+      expect(downs).toEqual(["menu 604 echo", "menu 604"]);
     });
   });
 
