@@ -13,6 +13,7 @@ import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { heroLevel, priceOf, stepsOf } from "./powers.js";
+import { MEDAL_IDS, grantMedals } from "./awards.js";
 
 export { hashString, seededRandom };
 
@@ -174,6 +175,7 @@ export function createProgress() {
     glowUps: [], // heroes with their night lights on
     coins: 0, // what is left to spend
     upgrades: {}, // hero id -> its steps { power, charge, hearts, speed } (powers.js); no entry: none
+    medals: [], // the medals won, by id (config/awards.js); each paid its coins once
   };
 }
 
@@ -275,6 +277,7 @@ export function normalizeProgress(raw) {
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
     levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
     upgrades: upgradesOf(raw.upgrades),
+    medals: idList(raw.medals).filter((id) => MEDAL_IDS.includes(id)),
   };
   state.coins = count(raw.coins);
   if (raw.coins === undefined) { // from before there were coins: it gets what its beaten levels give today
@@ -282,6 +285,9 @@ export function normalizeProgress(raw) {
     const kept = Object.keys(OLD_HERO_RULES).filter((id) => OLD_HERO_RULES[id](state)).map((id) => itemKey("hero", id));
     state.unlocked = [...new Set([...state.unlocked, ...kept])];
   }
+  // A save from before the medals gets the ones its deeds have earned, and their coins, once, without a word: the Result
+  // names only the medals of its own match.
+  if (!Array.isArray(raw.medals)) grantMedals(state);
   // What a save has earned by the rules of today is given without a word: the Result names only what its own match gave.
   // Such things are a road step of a later build, all of a version 1 save, and the heroes of a save from before they came
   // from levels. The marks still show them as new: those read `seen`.
@@ -520,6 +526,8 @@ export function recordMatch(prev, result, key = dayKey()) {
   const state = normalizeProgress(JSON.parse(JSON.stringify(prev)));
   openDay(state, key);
   markDayPlayed(state, key);
+  // Medals earned between matches (a secret found, steps bought) are won by now: given before this match, without a row.
+  const before = grantMedals(state);
   const won = Boolean(result.won);
   const growsFrom = growsOf(state);
   const breakdown = [];
@@ -603,6 +611,8 @@ export function recordMatch(prev, result, key = dayKey()) {
   const coinsFrom = state.coins;
   state.coins += sumOf(coinLines);
 
+  const medals = grantMedals(state); // after the counts of this match; their coins come on top of the match's
+
   const earned = breakdown.reduce((sum, b) => sum + b.stars, 0);
   const starsFrom = state.stars;
   state.stars += earned;
@@ -616,7 +626,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines } },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines }, medals },
   };
 }
 

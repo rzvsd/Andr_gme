@@ -16,6 +16,7 @@ import { WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/Works
 import { FRAME } from "../src/ui/frame.js";
 import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
+import { MEDALS, MEDAL_IDS, medalOf, medalProgress, medalsDue } from "../src/config/awards.js";
 import { NO_STEPS, POWERS, STEPS_LIMIT, UPGRADES, addPowers, chargeSeconds, firstSteps, gainText, heroLevel, isFull, kitOf, powerOf, powerValue, priceAt, priceOf, speedOf, stepsMax, stepsOf } from "../src/config/powers.js";
 import { DESIGN_BOX, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
@@ -485,7 +486,8 @@ describe("save version 2", () => {
 
   it("gives an old save the coins of its beaten levels, once", () => {
     const s = normalizeProgress({ version: 2, newCards: [], levels: "1231111111" });
-    expect(s.coins).toBe(10 * COINS.level + (1 + 2 + 3 + 7) * COINS.flame + COINS.champion);
+    expect(s.coins).toBe(10 * COINS.level + (1 + 2 + 3 + 7) * COINS.flame + COINS.champion + medalOf("firstWin").coins + medalOf("champion").coins);
+    expect(s.medals).toEqual(["firstWin", "champion"]); // and the medals its deeds earned, with their coins, once
     expect(normalizeProgress({ ...copy(s), coins: 12 }).coins).toBe(12);
     expect(normalizeProgress({ ...copy(s), coins: -5 }).coins).toBe(0);
   });
@@ -759,11 +761,13 @@ describe("hero counters", () => {
 
 describe("coins and upgrades", () => {
   const level = (n) => ({ level: { n, rank: 0 }, map: "tower" });
-  const got = (r) => r.summary.coins.to - r.summary.coins.from;
+  // What the match itself paid: a new medal pays its own coins on top (awards.js).
+  const got = (r) => r.summary.coins.to - r.summary.coins.from - r.summary.medals.reduce((sum, m) => sum + m.coins, 0);
 
   it("pays the first win of a level, its flames and the champion; an old level only its new flames", () => {
     const first = recordMatch(createProgress(), win(level(1)), DAY);
-    expect(first.summary.coins).toEqual({ from: 0, to: 50, lines: [{ label: "LEVEL 1", coins: 30 }, { label: "2 FLAMES", coins: 20 }] });
+    expect(first.summary.coins).toEqual({ from: 0, to: 50 + medalOf("firstWin").coins, lines: [{ label: "LEVEL 1", coins: 30 }, { label: "2 FLAMES", coins: 20 }] });
+    expect(first.summary.medals).toEqual([{ id: "firstWin", name: "FIRST WIN", coins: medalOf("firstWin").coins }]);
     expect(got(recordMatch(first.state, win(level(1)), DAY))).toBe(2 * COINS.loss);
     expect(got(recordMatch(first.state, win({ ...level(1), botScore: 0 }), DAY))).toBe(2 * COINS.loss + COINS.flame);
     const champion = recordMatch({ ...createProgress(), levels: "111111111" }, win({ ...level(10), botScore: 0 }), DAY);

@@ -34,16 +34,23 @@ export function starRows(breakdown, max = ROWS_MAX - 1) {
   return [...rows.filter((b) => !b.goal), { label, stars, goal: true }];
 }
 
-// Every row of the panel YOU GOT: { label, stars } | { label, coins } | { label, grows } | { label, rank }. The stars and the
+// Every row of the panel YOU GOT: { label, stars } | { label, coins } | { label, coins, medal } (config/awards.js) | { label, grows } | { label, rank }. The stars and the
 // coins always stand there, and the goals make room for a toy that may grow: its row is the last one and a key to the toys.
 // The rank of the robot comes while there is room. max: how many rows the panel holds. ranked: a free duel,
 // the only match whose next robot follows the rank. kept: the phone saved the match; else nothing but the rows of the
 // stars is shown, and the page says that they are not saved.
 export function gotRows(s, { kept = true, ranked = false, max = ROWS_MAX } = {}) {
-  const rows = starRows(s.breakdown, max - (s.grows > 0 ? 2 : 1)).map(({ label, stars }) => ({ label, stars }));
+  const medals = kept ? s.medals ?? [] : [];
+  const base = max - (s.grows > 0 ? 2 : 1); // rows for the stars, beside the coins and the toys
+  // A new medal has a row of its own with its coins (several share one) while the stars leave room; else its coins go
+  // into the coins row.
+  const roomy = medals.length > 0 && starRows(s.breakdown, base - 1).length <= base - 1;
+  const rows = starRows(s.breakdown, roomy ? base - 1 : base).map(({ label, stars }) => ({ label, stars }));
   if (!kept) return rows;
-  const coins = s.coins ? s.coins.to - s.coins.from : 0;
+  const medalCoins = medals.reduce((sum, m) => sum + m.coins, 0);
+  const coins = s.coins ? s.coins.to - s.coins.from - (roomy ? medalCoins : 0) : 0;
   if (coins > 0) rows.push({ label: coinLabel(s), coins });
+  if (roomy) rows.push({ label: medals.length === 1 ? `MEDAL · ${medals[0].name}` : `${medals.length} MEDALS`, coins: medalCoins, medal: true });
   const toys = s.grows > 0 ? [{ label: "MAKE A TOY BIGGER", grows: s.grows }] : [];
   if (ranked && s.rankTo !== s.rankFrom && rows.length + toys.length < max) rows.push({ label: s.rankTo > s.rankFrom ? "ROBOT RANK UP" : "ROBOT RANK DOWN", rank: s.rankTo });
   rows.push(...toys);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MEDAL_IDS } from "../src/config/awards.js";
 import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
 import { cameSince, seeLeaves } from "../src/config/marks.js";
 import { LINE_MAX, NEXT_KINDS, nearestPrize, nextThing } from "../src/config/nextThing.js";
@@ -170,7 +171,7 @@ describe("the one next thing", () => {
   });
 
   it("never leaves out what the last match gave, also after a third match", () => {
-    const before = quiet({ levels: "22", unlocked: ["thing:moon"], matches: 8 }); // the moon is older and was not looked at
+    const before = quiet({ levels: "22", unlocked: ["thing:moon"], matches: 8, medals: [...MEDAL_IDS] }); // the moon is older and was not looked at
     before.goals.ids = [];
     const after = recordMatch(before, win({ level: { n: 3, rank: 0 } }), DAY).state; // the ninth match opens Zip
     expect(after.matches).toBe(9);
