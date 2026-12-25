@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  BASIC_GOALS, BOT_RANKS, COINS, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
+  BASIC_GOALS, BOT_RANKS, COINS, flameCoins, islandCoins, islandOf, islandPay, lossCoins, DAILY_HEROES, FREE, GOALS, PROGRESS_BACKUP_KEY, PROGRESS_STORAGE_KEY, ROAD, STARS, createProgress, dailyFor,
   dailyNumber, dayKey, equip, foundEgg, goalsFor, isFreshProgress, isUnlocked, loadProgress, normalizeProgress, openDay, progressSaved, recordMatch,
   buyUpgrade, replayTutorial, resetProgress, roadProgress, roadStep, saveProgress, seenTip, shareText, switchGlowUp, dressWorld, worldOf,
   FREE_CARDS, SEEN_VERSION, addSeen, mostCoins,
@@ -764,8 +764,8 @@ describe("coins and upgrades", () => {
   it("pays the first win of a level, its flames and the champion; an old level only its new flames", () => {
     const first = recordMatch(createProgress(), win(level(1)), DAY);
     expect(first.summary.coins).toEqual({ from: 0, to: 50, lines: [{ label: "LEVEL 1", coins: 30 }, { label: "2 FLAMES", coins: 20 }] });
-    expect(got(recordMatch(first.state, win(level(1)), DAY))).toBe(COINS.loss);
-    expect(got(recordMatch(first.state, win({ ...level(1), botScore: 0 }), DAY))).toBe(COINS.loss + COINS.flame);
+    expect(got(recordMatch(first.state, win(level(1)), DAY))).toBe(2 * COINS.loss);
+    expect(got(recordMatch(first.state, win({ ...level(1), botScore: 0 }), DAY))).toBe(2 * COINS.loss + COINS.flame);
     const champion = recordMatch({ ...createProgress(), levels: "111111111" }, win({ ...level(10), botScore: 0 }), DAY);
     expect(got(champion)).toBe(COINS.level + 3 * COINS.flame + COINS.champion);
     expect(champion.summary.coins.lines.map((l) => l.label)).toEqual(["LEVEL 10", "3 FLAMES", "CHAMPION"]);
@@ -783,9 +783,42 @@ describe("coins and upgrades", () => {
   it("pays duels and the counted Daily, and a lost match too", () => {
     const s = openDay(createProgress(), DAY);
     expect([win(), loss(), win({ daily: true }), loss({ daily: true }), loss(level(1))].map((r) => got(recordMatch(s, r, DAY))))
-      .toEqual([COINS.win, COINS.loss, COINS.dailyWin, COINS.dailyLoss, COINS.loss]);
+      .toEqual([COINS.duelWin, COINS.duelLoss, COINS.dailyWin, COINS.dailyLoss, COINS.loss]);
     const second = recordMatch(recordMatch(s, win({ daily: true }), DAY).state, win({ daily: true }), DAY);
-    expect(got(second)).toBe(COINS.win); // only one Daily a day counts
+    expect(got(second)).toBe(COINS.duelWin); // only one Daily a day counts
+  });
+
+  // A-380: every match pays, and a win at least twice what a loss of the same match pays.
+  it("pays every kind of match, and a win always at least twice the loss of the same match", () => {
+    const s = openDay(createProgress(), DAY);
+    const pair = (extra, state = s) => [win(extra), loss(extra)].map((r) => got(recordMatch(state, r, DAY)));
+    const kinds = {
+      duel: pair({}),
+      challenge: pair({ challenge: true, map: "tower" }),
+      daily: pair({ daily: true }),
+    };
+    for (const n of [1, 9, 10, 11, 20, 55, 100, 999, 10000]) {
+      const before = { ...s, levels: "1".repeat(n - 1) };
+      kinds[`level ${n}`] = pair(level(n), before);
+      kinds[`level ${n} again, no new flame`] = pair(level(n), { ...s, levels: "3".repeat(n) });
+    }
+    for (const [kind, [w, l]] of Object.entries(kinds)) {
+      expect(l, kind).toBeGreaterThan(0);
+      expect(w, kind).toBeGreaterThanOrEqual(2 * l);
+      expect(Number.isInteger(w) && Number.isInteger(l), kind).toBe(true);
+    }
+  });
+
+  it("pays more on every island, a champion's loss more than a level's, and knows what an island pays", () => {
+    expect([1, 10, 11, 21, 101].map(islandOf)).toEqual([0, 0, 1, 2, 10]);
+    expect([1, 11, 21, 101].map(islandPay)).toEqual([1, 1.25, 1.5, 3.5]);
+    expect(lossCoins(10)).toBeGreaterThan(lossCoins(9));
+    expect(lossCoins(101)).toBeGreaterThan(lossCoins(1));
+    expect(mostCoins(105)).toBeGreaterThan(mostCoins(5));
+    expect(flameCoins(1)).toBe(COINS.flame);
+    const islands = [0, 1, 4, 9, 49, 999].map((i) => islandCoins(i));
+    islands.forEach((coins, i) => i && expect(coins).toBeGreaterThan(islands[i - 1]));
+    expect(islandCoins(0, { flames: 2, losses: 0 })).toBe(9 * (COINS.level + 2 * COINS.flame));
   });
 
   it("buys steps in order for the coins, for a hero the player has, up to the last one", () => {

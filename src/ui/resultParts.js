@@ -43,11 +43,23 @@ export function gotRows(s, { kept = true, ranked = false, max = ROWS_MAX } = {})
   const rows = starRows(s.breakdown, max - (s.grows > 0 ? 2 : 1)).map(({ label, stars }) => ({ label, stars }));
   if (!kept) return rows;
   const coins = s.coins ? s.coins.to - s.coins.from : 0;
-  if (coins > 0) rows.push({ label: "COINS", coins });
+  if (coins > 0) rows.push({ label: coinLabel(s), coins });
   const toys = s.grows > 0 ? [{ label: "MAKE A TOY BIGGER", grows: s.grows }] : [];
   if (ranked && s.rankTo !== s.rankFrom && rows.length + toys.length < max) rows.push({ label: s.rankTo > s.rankFrom ? "ROBOT RANK UP" : "ROBOT RANK DOWN", rank: s.rankTo });
   rows.push(...toys);
   return rows.slice(0, max);
+}
+
+// The words of the coins row: what the coins of this match were for. A lost match pays too, and says why.
+export function coinLabel(s) {
+  const labels = (s.coins?.lines ?? []).map((line) => line.label);
+  if (!labels.length) return "COINS";
+  if (s.won === false) return "COINS FOR TRYING";
+  if (labels.includes("CHAMPION")) return "CHAMPION COINS";
+  const level = labels.find((l) => l.startsWith("LEVEL "));
+  if (level) return `${level} COINS`;
+  if (labels.includes("DAILY DUEL")) return "DAILY COINS";
+  return "WIN COINS";
 }
 
 // The gifts of a match, the one for the large place first. guest: the new hero that steps out of its card. The night lights
