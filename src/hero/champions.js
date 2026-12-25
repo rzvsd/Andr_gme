@@ -1,8 +1,8 @@
 // The champions (harness/PRD.md "Ladder, coins and champions", stream B): the boss at the end of every island, and a hero
 // the player gets once it is beaten. Pure: no storage, no DOM.
-// Island i (from 0) is guarded by the champion i % 8 in the order below; every eight islands they come back one tier
-// stronger, with a new look (dots/champions/tiers.js). On an island with two champions the second is the next one in the
-// order. The ladder (config/levels.js) says how many an island has; `countOf` below is the plan's default.
+// The champions are dealt out in the order below, one place for each champion of each island, so every island brings
+// new ones; after all eight they come back one tier stronger, with a new look (dots/champions/tiers.js). The ladder
+// (config/levels.js) says how many an island has; `countOf` below is the plan's default and the same rule.
 import { CHAMPION_LOOKS } from "./dots/champions/index.js";
 
 export const CHAMPION_IDS = Object.freeze(CHAMPION_LOOKS.map((d) => d.id));
@@ -44,7 +44,10 @@ function slotOf(island, count) {
 const islandOf = (island) => Math.max(0, Math.floor(Number(island)) || 0);
 
 // The (first) champion of an island: { id, name, tier, look, island }.
-export const championOf = (island, count = countOf) => championsOf(island, count(islandOf(island)), count)[0];
+export function championOf(island, count = countOf) {
+  const fn = typeof count === "function" ? count : countOf;
+  return championsOf(island, fn(islandOf(island)), fn)[0];
+}
 
 // All champions of an island, 1 or 2. count: how many this island has (the ladder says); countFn: the rule for the
 // islands before it, which decides where in the order this island starts.

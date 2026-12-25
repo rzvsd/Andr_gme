@@ -198,8 +198,9 @@ export const MOVES = {
     props: starProps(8),
     start(m) {
       const { f, ctx } = m;
-      m.stars = Array.from({ length: Math.min(m.value, m.starsMax) }, (_, i) => { // never more stars than drawn ones, however far the upgrade goes
-        const a = (f.facing > 0 ? 0 : Math.PI) + (i * Math.PI * 2) / m.value;
+      const n = Math.min(m.value, m.starsMax); // never more stars than drawn ones, however far the upgrade goes
+      m.stars = Array.from({ length: n }, (_, i) => {
+        const a = (f.facing > 0 ? 0 : Math.PI) + (i * Math.PI * 2) / n;
         return { x: f.x, y: middle(f), vx: Math.cos(a) * m.k.speed, vy: Math.sin(a) * m.k.speed, way: 0 };
       });
       m.met = new Set();

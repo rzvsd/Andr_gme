@@ -32,7 +32,7 @@ describe("champions", () => {
     }
   });
 
-  it("brings them back one tier stronger every eight islands", () => {
+  it("brings them back one tier stronger once all eight have come", () => {
     expect(championOf(0)).toMatchObject({ id: "krag", tier: 1, name: "KRAG", look: "krag" });
     expect(championsOf(5).map((c) => c.name)).toEqual(["ZORG", "MEGA KRAG"]);
     expect(championOf(6)).toMatchObject({ id: "bolt", tier: 2, name: "MEGA BOLT", look: "bolt-2" });
