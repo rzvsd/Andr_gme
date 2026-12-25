@@ -418,7 +418,7 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 |---|---|---|---|
 | A-370 | Every island is one map, levels 1 to 10 on it, level 10 a champion (1 on odd, 2 on even islands from island 2), for islands 1 to 1000 | tests | pass (`tests/islands.test.js`, verifier try 1 `harness/evidence/T-371/report.md`) |
 | A-371 | Levels 1 to 9: first-try win rate of a hero without upgrades about 10 points over today | automatic matches, before and after | pass (66% → 78%, verifier re-run 65% → 77%, 540 matches; `harness/evidence/T-371/levels-1-9.txt`) |
-| A-372 | Champions: at most 15 of 100 won without the island's upgrades, at least 50 of 100 with them, on islands 1, 2, 5, 10, 50 | automatic matches | open: holds on island 1 with today's upgrades; needs the joint tuning of T-399 (Q-L3) |
+| A-372 | Champions: at most 15 of 100 won without the island's upgrades, at least 50 of 100 with them, on islands 1, 2, 5, 10, 50 | automatic matches | pass (T-399: without 0-3 / 100, with 65-99 / 100 on all five; `harness/evidence/T-399/tuning.md`) |
 | A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | pass (T-384) |
 | A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | pass (T-384; a power that counts, STAR BURST, ends at its 8 stars: the match draws 8) |
 | A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | pass (medals, Result row; the hall wall is a T-399 handoff) |

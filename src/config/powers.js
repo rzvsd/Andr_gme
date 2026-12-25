@@ -33,7 +33,7 @@ export const UPGRADES = Object.freeze([
 ].map(Object.freeze));
 const track = (id) => UPGRADES.find((u) => u.id === id);
 
-// The most steps a save or a link may hold for one upgrade: far past what play reaches (step 100 costs about 210000 coins).
+// The most steps a save or a link may hold for one upgrade: far past what play reaches (step 100 costs 6120 coins).
 // HEARTS has its own: a match with more hit points than this has no end in sight.
 export const STEPS_LIMIT = 9999;
 // After the first steps every further step gives FADE of what the step before it gave: the gains shrink and add up to a
@@ -61,16 +61,18 @@ export function stepsOf(progress, hero) {
 }
 
 // What step s + 1 of an upgrade costs (s: the steps it has). The first steps cost their prices; after them the price
-// rises by more each step, in tens: 480, 700, 960, 1260 ...; a heart after the first costs HEART_PRICE x s: 800, 1600,
-// 2400 ..., so a player who plays the levels gains about one heart every 4 islands, as the champions do (economy table:
-// harness/evidence/T-384/economy.md). Null past the last step.
+// rises by STEP_RISE a step: 300, 360, 420 ...; a heart after the first costs HEART_PRICE x s: 800, 1600, 2400 ...
+// Both rise in a straight line, as the pay of an island does (ISLAND_PAY_STEP), so the coins of one island always buy
+// a few steps, however far the player is (T-399: a dearer rise bought nothing on island 30; harness/evidence/T-399).
+// Null past the last step.
 export const HEART_PRICE = 800;
+export const STEP_RISE = 60;
 export function priceAt(id, s) {
   const u = track(id);
   if (s < u.prices.length) return u.prices[s];
   if (!u.endless || s >= stepsMax(id)) return null;
   if (id === "hearts") return HEART_PRICE * s;
-  return Math.round((60 + 80 * s + 20 * s * s) / 10) * 10;
+  return 120 + STEP_RISE * s;
 }
 // A power that counts (STAR BURST's stars) ends at its first steps: the match draws that many and no more
 // (src/tower/powerMoves.js makes its stars before the match). Its other upgrades go on.

@@ -12,6 +12,7 @@ import { championsOf } from "../hero/champions.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { NO_STEPS, kitOf, powerOf, stepsOf } from "../config/powers.js";
+import { gatedChampion } from "../config/championGate.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 
@@ -114,7 +115,8 @@ export class TowerScene {
     this.daily = payload.daily ? dailyFor(today) : null;
     const setup = this.daily ?? this.challenge;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
-    this.level = !n ? null : this.challenge ? easedLevel(n, this.challenge.ease) : levelForPlayer(progress, n);
+    // A challenge meets the champion as the upgrades of its link do (config/championGate.js), so both play the same match.
+    this.level = !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.upgrades ?? NO_STEPS) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;

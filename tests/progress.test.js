@@ -1798,7 +1798,8 @@ describe("the level ladder", () => {
       const weapons = Object.entries(markedWeapons(l.marks)).filter(([id]) => l.arms.includes(id));
       return JSON.stringify([{ ...l, rivals }, weapons, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([3, 3867053473]);
+    // T-399 changed the champions of rules 3 before any build with rules 3 was public (harness/evidence/T-399/tuning.md).
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([3, 3053084219]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {

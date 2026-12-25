@@ -283,7 +283,7 @@ describe("level ladder screen", () => {
       const short = next < n && giftsOfLevel(s.progress, n).length > 0;
       // Two robots and a hero: a ticket with a gift has no room for the map, so it shows only while the level is open.
       if (n === 176 && width < 891) expect(said.some((e) => e.text === "MIDNIGHT WINDMILL"), "the map of level 176").toBe(!short);
-      const words = `${levelNews(levelFor(n))} ${short ? "" : levelSetup(levelFor(n))}`.split(" ").filter((word) => word && word !== "\u00b7"); // a line may break there
+      const words = `${levelNews(s.level)} ${short ? "" : levelSetup(s.level)}`.split(" ").filter((word) => word && word !== "\u00b7"); // a line may break there
       for (const word of words) expect(all, `level ${n}`).toContain(word);
     }
   });
@@ -296,10 +296,11 @@ describe("level ladder screen", () => {
       expect([level.kind, levelNews(level)]).toEqual(["champion", hearts.length > 1 ? `2 CHAMPIONS · ${hearts.join(" + ")} HEARTS` : `${hearts[0]} HEARTS`]);
       expect(levelSetup(level)).not.toBe("");
     }
+    // A save without upgrades meets them with more hearts (config/championGate.js), and the ticket says why.
     s.pick(10);
-    expect(texts()).toContain("6 HEARTS");
+    expect(texts()).toEqual(expect.arrayContaining(["9 HEARTS", "UPGRADE"]));
     s.pick(20);
-    expect(texts()).toContain("2 CHAMPIONS · 4 + 3 HEARTS");
+    expect(texts()).toEqual(expect.arrayContaining(["2 CHAMPIONS · 5 + 5 HEARTS", "UPGRADE"]));
     expect(texts().filter((t) => BOT_RANKS.some((rank) => t.includes(rank)))).toEqual([]);
   });
 

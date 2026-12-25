@@ -15,6 +15,8 @@ import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
+import { kitOf, stepsOf } from "./powers.js";
+import { gatedChampion, modelSteps } from "./championGate.js";
 
 export const LEVEL_RULES = 3;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
@@ -80,19 +82,24 @@ const curve = (n) => (POWER_MAX * n) / (n + 100);
 const clampPower = (p) => Math.min(POWER_MAX, Math.max(POWER_MIN, p));
 const powerOf = (n, kind) => clampPower(curve(n) - EASIER + (KIND_POWER[kind] ?? 0));
 
-// Champions: the strongest of their island. Power over the curve, and more hearts than the player; two champions have
-// fewer hearts each than one. The numbers come from automatic matches (harness/evidence/T-371/).
-// Hearts count most: on island 1 a champion with 6 hearts was won 1 time in 20 without upgrades and 19 times in 20 with
-// the one extra heart its coins buy; two champions with 3 hearts each were won 19 times in 20 without upgrades, with 4
-// each 1 time in 20 with them, so the two have 4 and 3. Hearts grow without end, one more every 4 islands (for two
-// champions, the two take turns), in step with the upgrades of config/powers.js.
+// Champions: the strongest of their island. Power over the curve, and hearts that follow the hit points of the player
+// the economy expects there (config/championGate.js modelSteps: levels 1-9 played, their coins spent): one champion has
+// those, and one more every 5 islands (the first of all one more); two have 3 fewer each. Hearts decide a champion match almost
+// alone, within a heart or two, so they follow the player's kit and not the island number (T-399: on island 50 two
+// champions with 6 hearts each were won 40 times in 40, with 8 once; harness/evidence/T-399/tuning.md). A hero that has
+// not spent its island's coins meets more hearts still (championGate.js gatedChampion).
+// The first champion of all fights at the robots' own power: with 0.5 more it was won 43 times in 100 with the island's
+// upgrades, at the curve 69 times.
 const CHAMPION_POWER = 0.5;
+const championPower = (chapter) => (chapter === 0 ? 0 : CHAMPION_POWER);
 function championHearts(chapter, count) {
-  if (count === 1) return [FIGHTER.hp + 1 + Math.floor(chapter / 4)];
-  return [4 + Math.floor(chapter / 8), 3 + Math.floor((chapter + 4) / 8)];
+  const island = chapter + 1;
+  const hp = FIGHTER.hp + kitOf(null, "dot", { steps: modelSteps(island, true) }).hearts;
+  if (count === 1) return [hp + (island === 1 ? 1 : Math.floor(island / 5))];
+  return [hp - 3, hp - 3];
 }
 const championRivals = (n, chapter) =>
-  championHearts(chapter, championCount(chapter)).map((hp) => ({ power: clampPower(curve(n) + CHAMPION_POWER), hp }));
+  championHearts(chapter, championCount(chapter)).map((hp) => ({ power: clampPower(curve(n) + championPower(chapter)), hp }));
 
 // Hearts of the other rivals: two rivals have fewer than one.
 const isTwo = (kind) => kind === "duo";
@@ -198,6 +205,8 @@ export function levelNews(level) {
 // The rest of the setup, in the same way: the map and who waits there, when the line above does not name them.
 export function levelSetup(level) {
   const { kind, rivals } = level;
+  // A champion that waits for the island's upgrades (config/championGate.js) says so in place of its map; upgrades take its `extra` hearts away.
+  if (level.extra) return "UPGRADE";
   return [
     kind === "map" ? "" : getMap(level.map).name,
     ["rival", "duo", "champion"].includes(kind) ? "" : `VS ${rivals.length > 1 ? `${rivals.length} X ` : ""}${powerName(rivals[0].power)}`,
@@ -218,5 +227,5 @@ export function playStarts(p) {
   const level = playsLevel(onLevels(p)) ? nextLevel(p) : null;
   return { level, word: level ? `LEVEL ${level}` : "THE TUTORIAL AGAIN" };
 }
-// The level as this player gets it now.
-export const levelForPlayer = (p, n) => easedLevel(n, levelEase(p, n));
+// The level as this player gets it now, with the hero in use: a champion waits for the upgrades of its island.
+export const levelForPlayer = (p, n) => gatedChampion(easedLevel(n, levelEase(p, n)), stepsOf(p, p.equipped?.hero));
