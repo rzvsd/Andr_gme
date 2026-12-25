@@ -28,7 +28,8 @@ describe("the difficulty climb", () => {
       const base = chapter * CHAPTER;
       const ones = levelsOf(chapter).filter((l) => l.rivals.length === 1 && l.kind !== "champion");
       expect(Math.min(...ones.map((l) => l.rivals[0].power))).toBe(levelFor(base + 1).rivals[0].power);
-      expect(top(base + 10)).toBeGreaterThanOrEqual(Math.max(...ones.map((l) => l.rivals[0].power)));
+      const like = levelsOf(chapter).filter((l) => l.rivals.length === levelFor(base + 10).rivals.length);
+      expect(top(base + 10)).toBeGreaterThanOrEqual(Math.max(...like.map((l) => l.rivals[0].power)));
       // a new island never starts harder than the hardest level 1-9 of the island before
       if (chapter) expect(top(base + 1)).toBeLessThanOrEqual(Math.max(...levelsOf(chapter - 1).map((l) => l.rivals[0].power)));
     }
@@ -41,16 +42,6 @@ describe("the difficulty climb", () => {
     for (const n of [100, 500, 9990]) expect(top(n)).toBeLessThanOrEqual(CHAMPION_CAP);
     // past the cap they grow in hearts
     expect(levelFor(1001).rivals[0].hp).toBeGreaterThan(levelFor(201).rivals[0].hp);
-  });
-
-  it("gives the player its newest blaster from level 2, at its mark; robots keep the BLASTER", () => {
-    expect(levelFor(1).hand).toBe(null);
-    for (const n of [2, 3, 11, 25, 99, 1000]) {
-      const l = levelFor(n);
-      expect(WEAPONS[l.hand], `level ${n}`).toBeTruthy();
-      expect(["flare", "trap", "plumb", "base"]).not.toContain(l.hand);
-    }
-    expect(levelFor(300).marks[levelFor(300).hand]).toBeGreaterThan(1);
   });
 });
 

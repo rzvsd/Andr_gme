@@ -18,7 +18,8 @@ import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
 import { MEDALS, MEDAL_IDS, medalOf, medalProgress, medalsDue } from "../src/config/awards.js";
 import { HEARTS_LIMIT, NO_STEPS, POWERS, STEPS_LIMIT, UPGRADES, addPowers, chargeSeconds, firstSteps, gainText, heroLevel, isFull, kitOf, powerOf, powerValue, priceAt, priceOf, speedOf, stepsMax, stepsOf } from "../src/config/powers.js";
-import { modelSteps } from "../src/config/championGate.js";
+import { armDamage } from "../src/config/armPower.js";
+import { modelArm, modelSteps } from "../src/config/championGate.js";
 import { DESIGN_BOX, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
@@ -1757,7 +1758,7 @@ describe("the level ladder", () => {
         expect(r.power, why).toBeGreaterThanOrEqual(POWER_MIN);
         expect(r.power, why).toBeLessThanOrEqual(POWER_MAX);
         // A robot never has more hearts than the hero the economy expects there (T-420: they grow slower).
-        if (!l.champion) expect(r.hp, why).toBeLessThanOrEqual(FIGHTER.hp + kitOf(null, "dot", { steps: modelSteps(l.chapter + 1, false) }).hearts);
+        if (!l.champion) expect(r.hp, why).toBeLessThanOrEqual((FIGHTER.hp + kitOf(null, "dot", { steps: modelSteps(l.chapter + 1, false) }).hearts) * armDamage(modelArm(l.chapter + 1, false))); // in hits of its weapon (T-421)
       }
       // A champion has more hearts than the player: one alone, or the two together.
       if (l.champion) expect(l.rivals.reduce((sum, r) => sum + r.hp, 0), why).toBeGreaterThan(FIGHTER.hp);
@@ -1801,7 +1802,7 @@ describe("the level ladder", () => {
       return JSON.stringify([{ ...l, rivals }, weapons, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
     // T-399 changed the champions of rules 3 before any build with rules 3 was public (harness/evidence/T-399/tuning.md).
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([4, 474381229]);
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([4, 1638062339]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {

@@ -207,7 +207,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     return f;
   }
-  function equip(f, id) {
+  // own: the weapon the player keeps (options.arm, config/armoury.js), not a find of the map.
+  function equip(f, id, own = false) {
+    f.own = own;
     f.view.setWeapon(id);
     f.weapon = id;
     f.uses = WEAPONS[id].uses;
@@ -309,11 +311,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   let decidedBy = null; // the fighter whose knockout ended the round: after it, nobody is hurt
+  // A hit of a robot takes one heart, a hit of the player as many as its weapon says; the SNARE takes one from everybody.
+  const damage = options.arm?.damage ?? 1;
   function hit(g, dir, weapon = "base") {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
-    g.hp -= 1;
+    g.hp -= g === p1 || weapon === "trap" ? 1 : damage;
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
     g.hitDir = dir;
@@ -344,9 +348,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       ev: 0, evNext: EV.respawn, hitDir: 0, safe: 0, asleep: 0, blind: 0,
     });
     f.view.respawn(f);
-    // A NEW BLASTERS level hands everybody its new weapon; on the other levels the player starts with its own (levels.js hand).
-    equip(f, level?.start ?? (f.index === 0 ? level?.hand : null) ?? "base");
+    // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
+    if (level?.start) equip(f, level.start);
+    else takeOwn(f);
   }
+  const takeOwn = (f) => (f.index === 0 && options.arm ? equip(f, options.arm.id, true) : equip(f, "base"));
   function leaveLocker(f) {
     f.locker.occupant = null;
     f.locker.shake = 0.25;
@@ -638,7 +644,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.reveal -= dt;
     if (f.shots < f.maxShots) {
       f.refill -= dt;
-      if (f.refill <= 0) f.shots = f.maxShots;
+      if (f.refill <= 0) {
+        f.shots = f.maxShots;
+        if (f.index === 0 && options.arm && (f.own || f.weapon === "base")) takeOwn(f); // its own weapon fills up too
+      }
     }
     if (f.ko > 0) {
       f.ko -= dt;
@@ -854,7 +863,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         p.group.visible = p.wait <= 0;
         continue;
       }
-      const taker = fighters.find((f) => f.weapon === "base" && f.ko <= 0 && !f.locker && Math.abs(f.x - p.x) < 0.8 && Math.abs(f.y - p.y) < 0.4);
+      const taker = fighters.find((f) => (f.weapon === "base" || f.own) && f.ko <= 0 && !f.locker && Math.abs(f.x - p.x) < 0.8 && Math.abs(f.y - p.y) < 0.4);
       if (taker) {
         equip(taker, p.weapon);
         p.wait = 8;

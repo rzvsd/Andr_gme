@@ -16,7 +16,8 @@ import { ROSTER, creatureId } from "../hero/roster.js";
 import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
 import { kitOf } from "./powers.js";
-import { championShort, gatedChampion, modelSteps } from "./championGate.js";
+import { armDamage } from "./armPower.js";
+import { championShort, gatedChampion, modelArm, modelSteps } from "./championGate.js";
 
 export const LEVEL_RULES = 4;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
@@ -102,6 +103,11 @@ const powerOf = (chapter, at, kind) => clampPower(islandBase(chapter) + CLIMB * 
 // upgrades, at the curve 69 times.
 // T-420: a champion fights one step over the level 9 of its island (CHAMPION_POWER over the island's start).
 const CHAMPION_POWER = 1.2;
+const PAIR_POWER = 0.6; // each of two, over any other pair of the island but not over its single robots: level 20 was the wall of the ladder (T-421)
+// T-421: a hit of the player takes more hearts as its weapon grows, so the robots have more, ARM_SHARE of what the model
+// player's weapon gains: whoever upgrades still needs fewer hits.
+const ARM_SHARE = 0.6;
+const tougher = (hp, chapter, after) => Math.floor(hp * (1 + ARM_SHARE * (armDamage(modelArm(chapter + 1, after)) - 1)));
 function championHearts(chapter, count) {
   const island = chapter + 1;
   const hp = FIGHTER.hp + kitOf(null, "dot", { steps: modelSteps(island, true) }).hearts;
@@ -109,7 +115,7 @@ function championHearts(chapter, count) {
   return [hp - 3, hp - 3];
 }
 const championRivals = (chapter) =>
-  championHearts(chapter, championCount(chapter)).map((hp) => ({ power: clampPower(islandBase(chapter) + CHAMPION_POWER, CHAMPION_CAP), hp }));
+  championHearts(chapter, championCount(chapter)).map((hp) => ({ power: clampPower(islandBase(chapter) + (championCount(chapter) > 1 ? PAIR_POWER : CHAMPION_POWER), CHAMPION_CAP), hp: tougher(hp, chapter, true) }));
 
 // Hearts of the other rivals (T-420). Island 1 starts with 3, then 4; island 2 has 4; from island 3 the hearts of a hero
 // with no upgrades (5) and three of every four hearts the expected player has bought by the island (modelSteps). Two
@@ -145,22 +151,28 @@ function makeLevel(n) {
   const spots = Math.min(plenty ? 8 : 7, Math.min(6, 2 + chapter) + (plenty ? 2 : 0) + Math.min(1, moreBefore) + (kind === "arms" ? 1 : 0));
   const others = d.shuffle(ARMS_ORDER.slice(0, known(better)).filter((id) => !news.includes(id)));
   const arms = only ? [only] : [...news, ...others].slice(0, spots);
-  // The player's own blaster (T-420): the newest one the levels before have given, at its mark. The player starts each
-  // round with it, the robots with the plain BLASTER. Level 1 is the tutorial: none there.
-  const hand = n > 1 ? ARMS_ORDER.slice(0, known(before)).filter((id) => !NOT_IN_HAND.includes(id)).at(-1) ?? null : null;
-  const marks = Object.fromEntries([...arms, ...(hand ? [hand] : [])].map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
+  // Also the marks of the weapons the player may bring (config/armoury.js), at their best on this level.
+  const marks = Object.fromEntries([...new Set([...arms, ...ARMS_ORDER.slice(0, known(better))])].map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
 
-  const rival = { power: powerOf(chapter, at, kind), hp: heartsOf(kind, chapter, at) };
+  const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
   const rivals = kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, rival] : [rival];
   return Object.freeze({
     n, ease: 0, chapter, kind, map: islandMap(chapter), arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.
     start: (kind === "arms" && [...news, only].find((id) => id && !NOT_IN_HAND.includes(id))) || null,
-    hand,
     rivals,
     champion: kind === "champion" ? { island: chapter, count: rivals.length } : null,
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
   });
+}
+
+// The weapons the levels before level n have given, that shoot ahead: the player keeps them (config/armoury.js). None on
+// level 1, the tutorial.
+export function armsKnown(n) {
+  if (n <= 1) return [];
+  const chapter = Math.floor((n - 1) / CHAPTER);
+  const better = chapter + (chapterKinds(chapter).indexOf("arms") < (n - 1) % CHAPTER ? 1 : 0);
+  return ARMS_ORDER.slice(0, known(better)).filter((id) => !NOT_IN_HAND.includes(id));
 }
 
 const cache = new Map();

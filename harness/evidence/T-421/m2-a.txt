@@ -1,0 +1,11 @@
+1	map	-3.00/3	hearts 5 base L1	won 20/20	rounds 60:1
+3	rival	-2.48/3	hearts 5 twin L1	won 20/20	rounds 60:3
+6	rival	-2.15/4	hearts 5 twin L1	won 20/20	rounds 60:6
+9	rival	-1.82/4	hearts 5 twin L1	won 20/20	rounds 60:9
+10	champion	-1.80/6	hearts 5 twin L1	won 14/20	rounds 50:31
+13	more	-2.30/4	hearts 5 twin L1	won 20/20	rounds 60:1
+19	duo	-2.24/2 -2.24/2	hearts 6 popper L2	won 20/20	rounds 60:8
+20	champion	-1.32/3 -1.32/3	hearts 6 popper L2	won 5/20	rounds 37:48
+25	duo	-2.24/2 -2.24/2	hearts 7 punch L2	won 20/20	rounds 60:0
+29	rival	-0.90/5	hearts 7 punch L2	won 20/20	rounds 60:2
+30	champion	-0.88/6	hearts 7 punch L2	won 18/20	rounds 56:14

@@ -1,6 +1,8 @@
 import { nextMatch } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
+import { armInUse, armLevel, armOpensAt, buyArm, chooseArm, ownedArms } from "../config/armoury.js";
+import { KEPT_ARMS, armDamage, armName, armPrice } from "../config/armPower.js";
 import { bonusHearts } from "../config/heroStrength.js";
 import { UPGRADES, firstSteps, gainSays, gainText, heroLevel, isFull, nextToUpgrade, powerOf, priceOf, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
@@ -23,11 +25,12 @@ import { playLine } from "./HallScene.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { NEXT_GAP_MS, WARM_GAP_MS } from "../ui/placeCache.js";
 import { itemName } from "../ui/itemNames.js";
-import { drawItem } from "../ui/itemPicture.js";
+import { drawArm, drawItem } from "../ui/itemPicture.js";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, SPACE, TYPE } from "../theme/tokens.js";
 
 // The hero page (harness/design/hero-hall.md): a hero on a turntable, the one in use or the one its opener names. What is
-// done with it, and PLAY, puts it in use; a look alone does not. UPGRADES makes it stronger, paid with the
+// done with it, and PLAY, puts it in use; a look alone does not. The weapon beside PLAY on UPGRADES opens the weapons the
+// player keeps (config/armoury.js): a second view of that tab, "arms", the same for every hero. UPGRADES makes it stronger, paid with the
 // coins of played matches (config/powers.js). TOYS, COLOURS and DESIGNS build its world (hero/dots/world.js) and never
 // change play. A locked toy or colour shows the stars it needs on the Star Road, a locked design the champion that gives
 // it. Nothing here is sold for money. A drag turns the hero round, and on TOYS a toy on it can be dragged to another
@@ -42,6 +45,7 @@ const RIG_MAX = 220;
 export const rigFor = (def, feetY = FIGHTER.feetY) => Math.min(RIG_MAX, ((feetY - GRID.bandBottom) * HERO_RIG_HEIGHT_UNITS) / def.top);
 const STAGE = rect(20, 84, 306, 236); // a finger here turns the hero or moves a toy
 const TABS = Object.freeze([["upgrades", "UPGRADES"], ["thing", "TOYS"], ["palette", "COLOURS"], ["design", "DESIGNS"]]);
+const ARMS = "arms"; // the view of the weapons: not a tab of the bar, UPGRADES stays lit
 const ITEMS_X = 338;
 // Inside a tile, from its top: the bottom of the picture, the name and the state line. height: of the whole picture.
 const TILE = Object.freeze({ look: { bottom: 64, height: 84 }, thing: { bottom: 62, height: 62 }, name: 76, state: 92, dot: 10 }); // dot: the mint dot of a new thing, from the top right corner
@@ -51,6 +55,7 @@ const LINES = Object.freeze({ name: 346, rule: 366, count: 382 }); // under the 
 const HOP = 0.16; // every jump here, of a whole one: the hero fills the stage, and the bar stands over its head
 const TALL = 1.02; // and the most it stretches. It squashes as softly as everywhere
 const CHEER_RIG = 0.95; // and it stands a little smaller while it cheers, so what is on its head stays under the words of the bar
+const ARMED_RIG = 0.84; // with a weapon in its hand, which stays off the tiles
 const LOCKED_ALPHA = 0.45; // the picture of a locked item
 const POINT_MS = Object.freeze({ stay: 900, fade: 320 }); // how long the tile of a gift stays lit after its ticket led here
 
@@ -66,6 +71,7 @@ const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Da
 
 export function itemsOf(kind) {
   if (kind === "upgrades") return UPGRADES.map((u) => u.id);
+  if (kind === ARMS) return [...KEPT_ARMS].sort((a, b) => (a === "base" ? 0 : armOpensAt(a)) - (b === "base" ? 0 : armOpensAt(b)));
   if (kind === "thing") return THINGS.map((t) => t.id);
   if (kind === "palette") return Object.keys(COLOURS);
   return DESIGNS.map((_, id) => id);
@@ -86,6 +92,11 @@ export function buildWorkshopLayout(kind, items = itemsOf(kind)) {
     more: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary), // where more coins come from, or the way on from a full hero
     tabs: tabRects(TABS).map((r, i) => ({ id: TABS[i][0], rect: r })), // of the bar
     items: items.map((id, i) => ({ id, rect: rect(ITEMS_X + (i % cols) * (w + gap), GRID.top + Math.floor(i / cols) * (h + gap), w, h) })),
+    arms: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary), // the weapon in use, on UPGRADES
+    armsSmall: rect(ITEMS_X, lineY, HIT.primary, HIT.primary), // the same beside the way on
+    moreSmall: rect(ITEMS_X + HIT.primary + gap, lineY, 592 - ITEMS_X - gap * 2 - HIT.primary, HIT.primary),
+    // After the nine weapons: the way back to the upgrades.
+    back: rect(ITEMS_X + (cols - 1) * (w + gap), GRID.top + h + gap, w, h),
     glow: rect(ITEMS_X, lineY, 592 - ITEMS_X - gap, HIT.primary),
     small: rect(ITEMS_X, lineY, size, HIT.primary),
     big: rect(ITEMS_X + size + gap, lineY, size, HIT.primary),
@@ -165,7 +176,7 @@ export class WorkshopScene extends ScreenBase {
     this.lines = { tab: null, now: new Map(), was: new Map(), going: [] };
     this.left = null; // { tab, controls, atMs }: the tab before this one, for the first moment of a slide
     this.pointed = null; // { id, atMs }: the item a ticket led to; atMs: null until the page stands
-    this.setTab(TABS.some(([id]) => id === tab) ? tab : "upgrades");
+    this.setTab(tab === ARMS || TABS.some(([id]) => id === tab) ? tab : "upgrades");
     if (this.tab === tab) this.pointAt(item);
     globalThis.window?.addEventListener("keydown", this.onKeyDown); // no window in the node tests
   }
@@ -180,7 +191,7 @@ export class WorkshopScene extends ScreenBase {
   // Points at an item of the open tab. A locked one shows on the stage with what it needs, as after a tap. The tile of
   // one that is the player's stays lit for a moment, and a toy that stands on the hero is the one the buttons are for.
   pointAt(id) {
-    if (this.tab === "upgrades" || !itemsOf(this.tab).includes(id)) return;
+    if (this.tab === "upgrades" || this.tab === ARMS || !itemsOf(this.tab).includes(id)) return;
     if (!isUnlocked(this.progress, this.tab, id)) this.preview = id;
     else this.pointed = { id, atMs: null };
     if (this.tab === "thing" && this.wears("thing", id)) this.toy = id;
@@ -198,7 +209,7 @@ export class WorkshopScene extends ScreenBase {
   // that was not shown keeps its dots, and a locked tile its mark. The hall marks the heroes, the free duel the maps, the
   // book its cards.
   seeTiles(now) {
-    const keys = this.tab === "upgrades" ? [] : this.box.items.map((it) => itemKey(this.tab, it.id));
+    const keys = this.tab === "upgrades" || this.tab === ARMS ? [] : this.box.items.map((it) => itemKey(this.tab, it.id));
     if (this.byId.has("glow")) keys.push(itemKey("night", this.hero));
     const seen = this.marks.look(keys, now, this.game?.travelling);
     if (!seen.length) return;
@@ -215,15 +226,24 @@ export class WorkshopScene extends ScreenBase {
       { id: "prev", touch: box.prev, onPress: () => this.nextHero(-1) },
       { id: "next", touch: box.next, onPress: () => this.nextHero(1) },
       // An upgrade has a voice of its own (buy), so its tap makes no click.
-      ...box.items.map((it) => ({ id: `item:${it.id}`, touch: it.rect, itemId: it.id, sound: this.tab === "upgrades" ? "none" : undefined, onPress: () => this.pick(it.id) })),
+      ...box.items.map((it) => ({ id: `item:${it.id}`, touch: it.rect, itemId: it.id, sound: this.tab === "upgrades" || this.tab === ARMS ? "none" : undefined, onPress: () => this.pick(it.id) })),
       ...(this.tab === "thing" ? [
         { id: "small", touch: box.small, onPress: () => this.grow(-1) },
         { id: "big", touch: box.big, onPress: () => this.grow(1) },
         { id: "off", touch: box.off, onPress: () => this.takeOff() },
-      ] : this.tab === "upgrades" ? this.wayOn(box.more) : [{ id: "glow", touch: box.glow, onPress: () => this.pressGlow() }]),
+      ] : this.tab === ARMS ? [
+        { id: "armsBack", touch: box.back, onPress: () => this.changeTab("upgrades") },
+        { id: "armBuy", touch: box.arms, sound: "none", onPress: () => this.buyWeapon() },
+      ] : this.tab === "upgrades" ? this.weaponAndWayOn(box) : [{ id: "glow", touch: box.glow, onPress: () => this.pressGlow() }]),
       { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.startMatch(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
+  }
+
+  // The weapon in use leads to all the weapons; it makes room for the way on from a full hero.
+  weaponAndWayOn(box) {
+    const more = this.wayOn(box.moreSmall);
+    return [{ id: ARMS, touch: more.length ? box.armsSmall : box.arms, onPress: () => this.changeTab(ARMS) }, ...more];
   }
 
   // From a hero with every upgrade: to the next one that has some left, or to its toys when all are full.
@@ -305,6 +325,23 @@ export class WorkshopScene extends ScreenBase {
     this.sound("upgrade");
   }
 
+  // The next level of the weapon in use, bought as an upgrade is.
+  buyWeapon() {
+    const { hero } = this;
+    const now = this.progress = equip(loadProgress(), "hero", hero);
+    const id = armInUse(now);
+    if (buyArm(now, id) === now) {
+      this.poor = armPrice(armLevel(now, id)) === null ? null : id;
+      this.sound(this.poor ? "pod_locked" : "click");
+      return;
+    }
+    this.clearLines();
+    if (!this.store((p) => buyArm(p, id))) return this.sound("pod_locked");
+    this.bought = { id, atMs: nowMs() };
+    this.guardTap();
+    this.sound("upgrade");
+  }
+
   // The hero is glad about an upgrade.
   cheers(now, ms = MOTION.cheerMs) {
     return Boolean(this.bought) && now - this.bought.atMs < ms;
@@ -330,7 +367,7 @@ export class WorkshopScene extends ScreenBase {
 
   setTab(tab) {
     this.wantTab = tab; // a family hero after a champion comes back on this tab
-    this.tab = championEntry(this.hero) ? "upgrades" : tab;
+    this.tab = championEntry(this.hero) && tab !== ARMS ? "upgrades" : tab;
     this.pointed = null;
     this.aheadSoon();
     this.bought = null;
@@ -353,6 +390,12 @@ export class WorkshopScene extends ScreenBase {
     this.pointed = null;
     if (kind === "upgrades") {
       this.buy(id);
+      return;
+    }
+    if (kind === ARMS) {
+      const open = ownedArms(this.progress).includes(id);
+      this.sound(open ? "click" : "pod_locked");
+      if (open) this.store((p) => chooseArm(p, id));
       return;
     }
     if (!isUnlocked(this.progress, kind, id)) {
@@ -489,7 +532,7 @@ export class WorkshopScene extends ScreenBase {
       if (Math.abs(this.turn) < 0.01) this.turn = 0;
     }
     // A taller world makes the hero step back.
-    const to = rigFor(getHeroDef(this.look())) * (this.cheers(nowMs(), WIN_MS) ? CHEER_RIG : 1);
+    const to = rigFor(getHeroDef(this.look())) * (this.cheers(nowMs(), WIN_MS) ? CHEER_RIG : 1) * (this.tab === ARMS ? ARMED_RIG : 1);
     this.rig = this.rig === null ? to : this.rig + (to - this.rig) * (1 - Math.exp(-dt * 9));
   }
 
@@ -516,9 +559,15 @@ export class WorkshopScene extends ScreenBase {
     this.drawFrame(ctx, { show: this.coinsShow(now) });
     this.drawStage(ctx, now);
     for (const it of box.items) {
-      if (this.tab === "upgrades") this.drawUpgrade(ctx, c(`item:${it.id}`), it.id, now);
+      if (this.tab === ARMS) this.drawWeapon(ctx, c(`item:${it.id}`), it.id);
+      else if (this.tab === "upgrades") this.drawUpgrade(ctx, c(`item:${it.id}`), it.id, now);
       else this.drawItem(ctx, c(`item:${it.id}`), it.id, now);
     }
+    if (this.tab === ARMS) this.tile(ctx, c("armsBack"), (r) => {
+      const cx = r.x + r.width / 2;
+      chevron(ctx, cx, r.y + 38, -1);
+      this.kitLabel(ctx, "UPGRADES", cx, r.y + TILE.name, { align: "center", kind: "chip", owner: r, fit: r.width - 8 });
+    });
     this.drawLine(ctx, now);
     this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, this.hero) });
     this.endBox(ctx);
@@ -530,7 +579,7 @@ export class WorkshopScene extends ScreenBase {
     this.poked = this.pokeNow = false;
     this.renderHeroes(game, this.rig ?? rigFor(getHeroDef(this.look())), [{
       slot: "workshop", heroId: this.look(), x: FIGHTER.x, feetY: FIGHTER.feetY, facing: 1, rim: COLORS.text, dim: this.preview !== null || this.peek ? 0.55 : 1,
-      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: null, hop: HOP, tall: TALL, win: this.cheers(now) ? this.bought.atMs : false,
+      glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: this.tab === ARMS ? armInUse(p) : null, hop: HOP, tall: TALL, win: this.cheers(now) ? this.bought.atMs : false,
     }]);
     this.stillsAhead(now);
   }
@@ -598,6 +647,9 @@ export class WorkshopScene extends ScreenBase {
     } else if (this.tab === "thing") {
       if (toy) line(`BIGGER ${growsUsed(this.world)} / ${growsOf(p)}`, LINES.rule); // without a toy nothing grows (drawToyButtons)
       if (this.asked && growsOf(p) < GROWS_MAX) line(`LEVEL ${(championsBeaten(p) + 1) * CHAMPION_EVERY}: 1 MORE`, LINES.count);
+    } else if (this.tab === ARMS) {
+      line(armName(armInUse(p)), LINES.rule);
+      line(`LEVEL ${armLevel(p, armInUse(p))}`, LINES.count);
     } else if (this.tab === "upgrades") {
       line(powerOf(hero).name, LINES.rule);
       const level = `LEVEL ${heroLevel(stepsOf(p, hero))}`; // the upgrades never end, so neither does the level
@@ -731,9 +783,69 @@ export class WorkshopScene extends ScreenBase {
     });
   }
 
-  // Where more coins come from. How many there are stands in the bar.
-  drawHint(ctx, r) {
-    this.kitLine(ctx, [{ glyph: (k, x, y, size) => coinGlyph(k, x, y, size), r: 9 }, { text: "LEVELS GIVE MORE COINS" }], r.x + r.width / 2, r.y + r.height / 2, { align: "center", owner: r });
+  // The weapon in use, on UPGRADES: its picture, name and level. small: the picture and the level only.
+  drawWeaponWay(ctx, ctl, small) {
+    const p = this.progress;
+    const id = armInUse(p);
+    const level = `LEVEL ${armLevel(p, id)}`;
+    this.tile(ctx, ctl, (r) => {
+      const o = { kind: "chip", owner: r };
+      const cy = r.y + r.height / 2;
+      if (small) {
+        drawArm(ctx, { stills: this.stills, id, x: r.x + r.width / 2, y: cy - 8, height: 32, px: this.px });
+        this.kitLabel(ctx, level, r.x + r.width / 2, r.y + r.height - 13, { ...o, align: "center", color: COLORS.mutedOn, fit: r.width - 8 });
+        return;
+      }
+      drawArm(ctx, { stills: this.stills, id, x: r.x + 44, y: cy, height: 46, px: this.px });
+      this.kitLabel(ctx, `WEAPON \u00b7 ${level}`, r.x + 88, cy - 11, { ...o, color: COLORS.mutedOn, fit: r.width - 120 });
+      this.kitLabel(ctx, armName(id), r.x + 88, cy + 11, { ...o, size: TYPE.t1, role: "display", fit: r.width - 120 });
+      chevron(ctx, r.x + r.width - 18, cy, 1);
+    });
+  }
+
+  // One weapon: its picture, its name, and its level, or the level of the ladder that brings it.
+  drawWeapon(ctx, ctl, id) {
+    const p = this.progress;
+    const open = ownedArms(p).includes(id);
+    const on = open && armInUse(p) === id;
+    this.kitPress(ctx, ctl, (r, st) => {
+      glass(ctx, r);
+      panel(ctx, r, { fill: on ? COLORS.accentSoft : "transparent", stroke: on ? COLORS.accent : COLORS.line, radius: RADII.control, width: on ? 2 : 1 });
+      this.highlight(ctx, r, st.pressed);
+      const cx = r.x + r.width / 2;
+      const o = { align: "center", kind: "chip", owner: r, fit: r.width - 8 };
+      ctx.save();
+      if (!open) ctx.globalAlpha *= LOCKED_ALPHA;
+      drawArm(ctx, { stills: this.stills, id, x: cx, y: r.y + 36, height: 54, px: this.px, ready: () => this.turnOf === id });
+      ctx.restore();
+      this.kitLabel(ctx, armName(id), cx, r.y + TILE.name, { ...o, color: open ? COLORS.text : COLORS.muted });
+      if (open) this.kitLabel(ctx, `LEVEL ${armLevel(p, id)}`, cx, r.y + TILE.state, { ...o, color: on ? COLORS.accent : COLORS.mutedOn });
+      else this.kitLine(ctx, [{ glyph: "lock" }, { text: `LEVEL ${armOpensAt(id)}` }], cx, r.y + TILE.state, { align: "center", color: COLORS.muted, kind: "chip", owner: r });
+    });
+  }
+
+  // The next level of the weapon in use: the hearts a hit takes, now and then, and the price.
+  drawWeaponBuy(ctx, ctl) {
+    const p = this.progress;
+    const id = armInUse(p);
+    const level = armLevel(p, id);
+    const price = armPrice(level);
+    const can = price !== null && price <= p.coins;
+    this.tile(ctx, ctl, (r) => {
+      if (can) panel(ctx, r, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
+      const o = { kind: "chip", owner: r };
+      const [x, y, end] = [r.x + CARD_PAD, r.y + 40, r.x + r.width - CARD_PAD];
+      this.kitLabel(ctx, "HEARTS A HIT TAKES", x, r.y + 18, { ...o, color: COLORS.mutedOn, fit: r.width - CARD_PAD * 2 });
+      const now = String(armDamage(level));
+      const at = x + this.kitLabel(ctx, now, x, y, { ...o, size: TYPE.t1 });
+      if (price === null) return;
+      rightArrowGlyph(ctx, at + 14, y, COLORS.mutedOn);
+      this.kitLabel(ctx, String(armDamage(level + 1)), at + 26, y, { ...o, size: TYPE.t1, color: COLORS.accent });
+      const text = this.poor === id ? `${price - p.coins} MORE` : String(price);
+      const w = this.measureLabel(ctx, text, { size: TYPE.t1 });
+      coinGlyph(ctx, end - w - 15, y, 8.5);
+      this.kitLabel(ctx, text, end - w, y, { ...o, size: TYPE.t1, color: can ? COLORS.text : COLORS.mutedOn });
+    });
   }
 
   // The way on from a full hero (wayOn), with a picture of what it leads to.
@@ -742,8 +854,8 @@ export class WorkshopScene extends ScreenBase {
       const { next } = ctl;
       const [kind, id] = next ? ["hero", next] : ["thing", THINGS[0].id];
       drawItem(ctx, { stills: this.stills, progress: this.progress, px: this.px, kind, id, x: r.x + MORE.x, bottom: r.y + MORE.bottom[kind], height: MORE.height[kind], glowUp: Boolean(next) && wearsGlowUp(this.progress, next) });
-      this.kitLine(ctx, [{ text: `${itemName("hero", this.hero)} IS STRONG` }, { glyph: "check", r: 6, color: COLORS.accent }], r.x + MORE.textX, r.y + MORE.full, { color: COLORS.mutedOn, kind: "chip", owner: r });
-      this.kitLabel(ctx, next ? `UPGRADE ${itemName("hero", next)}` : "DRESS UP", r.x + MORE.textX, r.y + MORE.goes, { size: TYPE.t1, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
+      this.kitLabel(ctx, next ? "UPGRADE" : "ALL STRONG", r.x + MORE.textX, r.y + MORE.full, { color: COLORS.mutedOn, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
+      this.kitLabel(ctx, next ? itemName("hero", next) : "DRESS UP", r.x + MORE.textX, r.y + MORE.goes, { size: TYPE.t1, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
     });
   }
 
@@ -833,14 +945,15 @@ export class WorkshopScene extends ScreenBase {
   // What stands beside PLAY: the hint or the way on, the three buttons of a toy, or the switch. After a tap on a tab the
   // old one fades out and the new one in; between COLOURS and DESIGNS it is the same switch and stands still.
   drawLine(ctx, now) {
-    const kind = (tab) => (tab === "upgrades" || tab === "thing" ? tab : "glow");
+    const kind = (tab) => (["upgrades", "thing", ARMS].includes(tab) ? tab : "glow");
     const paint = (tab, controls, toy, alpha) => {
       if (alpha <= 0) return;
       ctx.save();
       ctx.globalAlpha *= alpha;
       const more = controls.get("more");
       if (more) this.drawMore(ctx, more);
-      else if (kind(tab) === "upgrades") this.drawHint(ctx, this.box.more);
+      if (kind(tab) === "upgrades") this.drawWeaponWay(ctx, controls.get(ARMS), Boolean(more));
+      else if (kind(tab) === ARMS) this.drawWeaponBuy(ctx, controls.get("armBuy"));
       else if (kind(tab) === "thing") this.drawToyButtons(ctx, controls, toy);
       else this.drawGlowSwitch(ctx, controls.get("glow"), now);
       ctx.restore();

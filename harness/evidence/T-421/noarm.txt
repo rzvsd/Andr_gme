@@ -1,0 +1,6 @@
+10	champion	-1.80/6	hearts 5 twin L1	won 14/20	rounds 50:31
+20	champion	-1.32/3 -1.32/3	hearts 6 popper L1	won 5/20	rounds 37:48
+30	champion	-0.88/6	hearts 7 punch L1	won 16/20	rounds 55:24
+40	champion	-0.47/3 -0.47/3	hearts 7 lance L1	won 19/20	rounds 57:17
+50	champion	-0.09/9	hearts 7 firefly L1	won 2/20	rounds 22:57
+100	champion	1.47/4 1.47/4	hearts 8 firefly L1	won 0/20	rounds 1:60

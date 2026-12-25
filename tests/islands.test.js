@@ -34,7 +34,8 @@ describe("islands", () => {
       expect([top.kind, top.champion, top.rivals.length], `island ${island}`).toEqual(["champion", { island: chapter, count }, count]);
       for (const l of levels.slice(0, -1)) expect(l.champion, `level ${l.n}`).toBeNull();
       // The strongest of its island: more power than every robot before it, and more hearts in all than the player.
-      const most = Math.max(...levels.slice(0, -1).map((l) => l.rivals[0].power));
+      // Two champions are measured with the other pairs (T-421): each may be under a single robot of the island.
+      const most = Math.max(...levels.slice(0, -1).filter((l) => count === 1 || l.rivals.length === 2).map((l) => l.rivals[0].power));
       for (const r of top.rivals) expect(r.power, `island ${island}`).toBeGreaterThan(Math.min(POWER_MAX - 1e-9, most));
       expect(top.rivals.reduce((sum, r) => sum + r.hp, 0)).toBeGreaterThan(FIGHTER.hp);
       if (count === 1) expect(top.rivals[0].hp).toBeGreaterThan(FIGHTER.hp);
@@ -43,11 +44,11 @@ describe("islands", () => {
 
   it("grows the champions without end, and never past the robot's top power", () => {
     const hearts = (chapter) => levelFor((chapter + 1) * CHAPTER).rivals.reduce((sum, r) => sum + r.hp, 0);
-    expect([0, 2, 4, 8, 48].map(hearts)).toEqual([6, 6, 7, 7, 14]); // one champion: islands 1, 3, 5, 9, 49
-    expect([1, 3, 5, 9, 49].map(hearts)).toEqual([6, 6, 6, 6, 12]); // two champions: islands 2, 4, 6, 10, 50
+    expect([0, 2, 4, 8, 48].map(hearts)).toEqual([6, 6, 9, 10, 43]); // one champion: islands 1, 3, 5, 9, 49
+    expect([1, 3, 5, 9, 49].map(hearts)).toEqual([6, 6, 6, 8, 36]); // two champions: islands 2, 4, 6, 10, 50
     expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([3, 3]);
     // Their hearts follow the player the economy expects (T-399, config/championGate.js), and that player never stops.
-    expect([100, 300, 1000].map((island) => hearts(island - 1))).toEqual([20, 48, 150]);
+    expect([100, 300, 1000].map((island) => hearts(island - 1))).toEqual([104, 618, 6126]);
     for (const n of [10, 1000, 99990, 999990]) for (const r of levelFor(n).rivals) expect(r.power).toBeLessThanOrEqual(POWER_MAX);
   });
 

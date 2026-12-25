@@ -444,3 +444,15 @@ Decisions taken without the owner (each easy to change in one constant): FAIR_SH
 champions 2 + 1 per 3 islands, 1 heart per 2 designs (`heroStrength.js`), LEVEL_CAP RANGER and CHAMPION_CAP LEGEND, robots
 grow in hearts at 3 / 4 of the expected player's (`levels.js`). LEVEL_RULES 3 → 4: level challenge links shared before this
 change open as an old link.
+
+Owner, 2026-12-26: "The two things u mentioned = yes. Also afterwards merge" (hits that take more than one heart, and weapons
+the player keeps and upgrades). The merge of PR 20 is approved with it.
+
+| id | check | how |
+|---|---|---|
+| A-424 | A weapon the ladder has shown is the player's for good; the chosen one (else the newest) fills up with every clip; a hit of the player takes 1 + 0.25 hearts a level, a hit of a robot always 1 | `tests/armoury.test.js`, `harness/evidence/T-421/stills/` |
+| A-425 | Weapons are chosen and upgraded for coins on a view of UPGRADES, for every hero and champion; a challenge link carries the weapon | `tests/workshop.test.js`, `tests/armoury.test.js` |
+| A-426 | With the model player's weapon a fixed player of power -2 wins levels 1-9 of islands 1-5 and most champions there | `harness/evidence/T-421/*.txt` |
+
+Defaults: prices 200 x level, robots' hearts grow by 0.6 of what the model player's weapon gains (`ARM_SHARE`), each of two
+champions at 0.6 over the island's start (`PAIR_POWER`; level 20 was a wall). The Daily has no kept weapon: the same match for all.

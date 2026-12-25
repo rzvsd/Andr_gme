@@ -1232,3 +1232,10 @@ Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on
 - owns: `src/config/levels.js`, `src/tower/botRanks.js`, `src/config/powers.js`, `src/config/heroStrength.js`, `src/tower/towerWorld.js` (round start weapon), `src/scenes/TowerScene.js` (match steps), `src/scenes/WorkshopScene.js` (hearts number), `src/config/progress.js` (saved steps), their tests, `harness/evidence/T-420/`
 - proves: A-420, A-421, A-422
 - check: `npm test`, `npm run build`, `harness/evidence/T-420/report.md`
+
+### T-421 Shot damage and kept weapons
+- status: done
+- depends: T-420
+- owns: `src/config/armPower.js`, `src/config/armoury.js`, `src/config/challenge.js`, the files of T-420, `src/scenes/versus/versusHeroLayer.js` (weapon stills), `src/ui/itemPicture.js`, their tests, `harness/evidence/T-421/`
+- proves: A-424, A-425, A-426
+- check: `npm test`, `npm run build`, `harness/evidence/T-421/report.md`

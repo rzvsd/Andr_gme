@@ -12,6 +12,7 @@ import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
+import { KEPT_ARMS, cleanArms } from "./armPower.js";
 import { heroLevel, ownSteps, priceOf, stepsOf } from "./powers.js";
 import { MEDAL_IDS, grantMedals } from "./awards.js";
 
@@ -175,6 +176,8 @@ export function createProgress() {
     glowUps: [], // heroes with their night lights on
     coins: 0, // what is left to spend
     upgrades: {}, // hero id -> its steps { power, charge, hearts, speed } (powers.js); no entry: none
+    arms: {}, // the bought levels of the weapons the player keeps, by id (config/armoury.js); no entry: level 1
+    arm: null, // the weapon in use; null: the newest
     medals: [], // the medals won, by id (config/awards.js); each paid its coins once
   };
 }
@@ -277,6 +280,8 @@ export function normalizeProgress(raw) {
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
     levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
     upgrades: upgradesOf(raw.upgrades),
+    arms: cleanArms(raw.arms),
+    arm: KEPT_ARMS.includes(raw.arm) ? raw.arm : null,
     medals: idList(raw.medals).filter((id) => MEDAL_IDS.includes(id)),
   };
   state.coins = count(raw.coins);

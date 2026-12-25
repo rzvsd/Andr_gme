@@ -1,0 +1,2 @@
+80	champion	0.31/3 0.31/3	hearts 8 firefly L3	won 30/30	rounds 90:19
+100	champion	0.87/4 0.87/4	hearts 8 firefly L4	won 9/30	rounds 45:76
