@@ -12,6 +12,17 @@ const STEEL = Object.freeze({
 export const POD_COLORS = Object.freeze({
   dot: "#2f6bff", clunk: "#7fae12", zip: "#12a8d6", hoop: "#e0479b", nap: "#8a6bd1", nova: "#f0a800", ray: "#ff6a1f", gulp: "#6a2fe0",
 });
+// The light in the pod of each champion (T-396): deeper, hotter lights than the family's, so their wing looks stronger.
+// Apart from POD_COLORS, which holds the eight heroes only (tests/result.test.js).
+export const CHAMPION_POD_COLORS = Object.freeze({
+  krag: "#e0441a", bolt: "#d8a800", eclipse: "#c2361f", crater: "#2a86b8", frost: "#4aa8e0", viper: "#5ea80c", maw: "#c0249e", zorg: "#36a83a",
+});
+export const podColor = (id) => POD_COLORS[id] ?? CHAMPION_POD_COLORS[String(id ?? "").split("-")[0]] ?? POD_COLORS.dot;
+// The champions' wing of the hall (T-396): the same steel hall, lit by ember and danger red in place of cold blue.
+const EMBER = Object.freeze({
+  ...STEEL, sky: ["#12080a", "#2a1014", "#4a1c1c"], panel: "#3a1a1c", edge: "#cc8a72", dark: "#0e0607", lamp: "#ffeede", glow: "#ff5a2a",
+  floor: ["#4a2420", "#241012", "#0c0607"], rib: ["#4a2224", "#3a1a1e"],
+});
 const FLOOR_Y = 262;
 const FAR = Object.freeze({ x: 445, y: 176 }); // where all lines of the hall meet
 
@@ -32,12 +43,15 @@ function poly(ctx, points, fill) {
 // A point on the way from (x, y) to the far end: 0 is here, 1 is the far end.
 const deep = (x, y, t) => [x + (FAR.x - x) * t, y + (FAR.y - y) * t];
 
-export function paintHall(ctx, v) {
-  ctx.fillStyle = vertical(ctx, v.top, FLOOR_Y, STEEL.sky);
+export const paintHall = (ctx, v) => paintSteel(ctx, v, STEEL);
+export const paintVault = (ctx, v) => paintSteel(ctx, v, EMBER);
+
+function paintSteel(ctx, v, pal) {
+  ctx.fillStyle = vertical(ctx, v.top, FLOOR_Y, pal.sky);
   ctx.fillRect(v.left, v.top, v.width, FLOOR_Y - v.top);
   const [L, R, T] = [Math.min(-60, v.left), Math.max(951, v.right), Math.min(-70, v.top)];
   // The far gate and its light
-  ctx.fillStyle = radial(ctx, FAR.x, FAR.y, 330, [withAlpha(STEEL.glow, 0.62), withAlpha(STEEL.glow, 0.16), withAlpha(STEEL.glow, 0)]);
+  ctx.fillStyle = radial(ctx, FAR.x, FAR.y, 330, [withAlpha(pal.glow, 0.62), withAlpha(pal.glow, 0.16), withAlpha(pal.glow, 0)]);
   ctx.fillRect(v.left, v.top, v.width, FLOOR_Y - v.top);
   // Ribs of the hall, the near ones last
   const DEPTH = [0.86, 0.76, 0.63, 0.46, 0.24];
@@ -49,23 +63,23 @@ export function paintHall(ctx, v) {
     const cut = (x1 - x0) * 0.1;
     const frame = (inset) => [[x0 + inset, y1], [x0 + inset, y0 + cut + inset * 0.4], [x0 + cut + inset * 0.4, y0 + inset], [x1 - cut - inset * 0.4, y0 + inset], [x1 - inset, y0 + cut + inset * 0.4], [x1 - inset, y1]];
     const [outer, inner] = [frame(0), frame(w)];
-    poly(ctx, [...outer, ...inner.reverse()], withAlpha(i % 2 ? "#33506f" : "#294360", 0.95));
+    poly(ctx, [...outer, ...inner.reverse()], withAlpha(pal.rib?.[i % 2] ?? (i % 2 ? "#33506f" : "#294360"), 0.95));
     ctx.beginPath();
     frame(w).forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.strokeStyle = withAlpha(STEEL.lamp, 0.34 + i * 0.1);
+    ctx.strokeStyle = withAlpha(pal.lamp, 0.34 + i * 0.1);
     ctx.lineWidth = 1 + i * 0.45;
     ctx.stroke();
   });
   // Soft light from lamps under the roof
   for (const x of [FAR.x - 250, FAR.x + 250]) {
-    ctx.fillStyle = radial(ctx, x, 8, 230, [withAlpha(STEEL.lamp, 0.4), withAlpha(STEEL.glow, 0.12), withAlpha(STEEL.glow, 0)]);
+    ctx.fillStyle = radial(ctx, x, 8, 230, [withAlpha(pal.lamp, 0.4), withAlpha(pal.glow, 0.12), withAlpha(pal.glow, 0)]);
     ctx.fillRect(x - 230, v.top, 460, 240);
   }
   // Dark under the top bar: the ribs stay quiet behind its words
-  ctx.fillStyle = vertical(ctx, v.top, GRID.top, [0.88, 0.86, 0.84, 0.74, 0].map((a) => withAlpha(STEEL.dark, a)));
+  ctx.fillStyle = vertical(ctx, v.top, GRID.top, [0.88, 0.86, 0.84, 0.74, 0].map((a) => withAlpha(pal.dark, a)));
   ctx.fillRect(v.left, v.top, v.width, GRID.top - v.top);
   // The floor shines: long lines to the far end and the light of the gate in it
-  ctx.fillStyle = vertical(ctx, FLOOR_Y, v.bottom, STEEL.floor);
+  ctx.fillStyle = vertical(ctx, FLOOR_Y, v.bottom, pal.floor);
   ctx.fillRect(v.left, FLOOR_Y, v.width, v.bottom - FLOOR_Y);
   ctx.save();
   ctx.beginPath();
@@ -75,20 +89,20 @@ export function paintHall(ctx, v) {
     ctx.beginPath();
     ctx.moveTo(FAR.x + i * 46, FLOOR_Y);
     ctx.lineTo(FAR.x + i * 46 * ((v.bottom - FAR.y) / (FLOOR_Y - FAR.y)), v.bottom);
-    ctx.strokeStyle = withAlpha(STEEL.edge, 0.16);
+    ctx.strokeStyle = withAlpha(pal.edge, 0.16);
     ctx.lineWidth = 1.2;
     ctx.stroke();
   }
   for (const y of [272, 290, 318, 360, 420]) {
-    ctx.fillStyle = withAlpha(STEEL.edge, 0.12);
+    ctx.fillStyle = withAlpha(pal.edge, 0.12);
     ctx.fillRect(v.left, y, v.width, 1.2);
   }
   ctx.translate(FAR.x, FLOOR_Y);
   ctx.scale(1, 0.3);
-  ctx.fillStyle = radial(ctx, 0, 0, 420, [withAlpha(STEEL.lamp, 0.42), withAlpha(STEEL.glow, 0.14), withAlpha(STEEL.glow, 0)]);
+  ctx.fillStyle = radial(ctx, 0, 0, 420, [withAlpha(pal.lamp, 0.42), withAlpha(pal.glow, 0.14), withAlpha(pal.glow, 0)]);
   ctx.fillRect(-450, 0, 900, 520);
   ctx.restore();
-  ctx.fillStyle = withAlpha(STEEL.lamp, 0.5);
+  ctx.fillStyle = withAlpha(pal.lamp, 0.5);
   ctx.fillRect(v.left, FLOOR_Y - 1, v.width, 1.5);
 }
 

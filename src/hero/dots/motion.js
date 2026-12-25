@@ -56,8 +56,11 @@ const THING_BONES = THINGS.length * 2 + 1;
 export const TALL_RATE = 20; // per second: how fast a stretch may still grow close to its limit (motion.tall)
 const RUN_SPEED = 7; // movement.js RUN; the legs go as fast as the ground
 const YAW = [0.62, 0.85]; // the turn towards the player: in the menus, in a match
-const ACTS = { shoot: 0.45, hit: 0.5, win: 1.6, trim: 0.7, bounce: 0.9, spin: 1.1, yawn: 2.2, shades: 1.1, stomp: 1, gulp: 1.2 };
+const ACTS = { shoot: 0.45, hit: 0.5, win: 1.6, trim: 0.7, bounce: 0.9, spin: 1.1, yawn: 2.2, shades: 1.1, stomp: 1, gulp: 1.2, entrance: 1.5 };
 export const WIN_MS = ACTS.win * 1000;
+// A champion's entrance (motion.enter, T-395), in seconds from its start: it falls from `drop` above its place, lands
+// heavy at `land`, crouches, roars from `roar` to `calm` and settles. Only the look moves: the fighter stays put.
+export const ENTRANCE = Object.freeze({ seconds: ACTS.entrance, drop: 3.4, land: 0.34, roar: 0.6, calm: 1.28 });
 const QUIRKS = new Set(["bounce", "spin", "yawn", "shades", "stomp", "gulp"]);
 
 // The place on a body a thing stands on: walk in from outside until the shape begins.
@@ -91,6 +94,9 @@ export function topOf(def, world) {
   return Math.max(def.top, ...tops) * def.size;
 }
 export const yawOf = (def, menu) => (def.yaw ?? YAW)[menu ? 0 : 1];
+
+// How far the roar of an entrance is at `at` seconds: 0 before and after, 1 in its middle.
+const roarOf = (at) => ease((at - ENTRANCE.roar) / 0.12) * (1 - ease((at - ENTRANCE.calm) / 0.18));
 
 export function createDotMotion(def, { menu = false, seed = 0, reduce = false } = {}) {
   const feel = { k: 230, c: 8.5, lagK: 150, lagC: 7, stride: 11, bounce: 1, lean: 0.16, waddle: 0.08, twirl: true, ...def.feel };
@@ -205,6 +211,7 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
     if (air) sqTo += clamp(Math.abs(state.vy) * 0.012, 0, 0.15);
     else sqTo += Math.sin(s.t * 2.6) * 0.014 * (1 - s.run) + s.run * 0.045 * Math.sin(s.phase * 2);
     if (act === "trim") sqTo -= 0.3 * hump(u, 0, 0.55);
+    if (act === "entrance") sqTo += s.at < ENTRANCE.land ? 0.2 : 0.1 * roarOf(s.at);
     s.sqV += ((sqTo - s.sq) * feel.k - s.sqV * feel.c) * dt;
     s.sqV = Math.min(s.sqV, (motion.tall - s.sq) * TALL_RATE);
     s.sq = clamp(s.sq + s.sqV * dt, 0.6, 1.35);
@@ -237,7 +244,7 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
       add("legR", -0.4 * Math.sin(s.phase * 1.3) * s.climb, 0, 0);
     }
     add("armR", sw * 0.6 * s.run, 0, Math.sin(s.t * 2.6 + 1) * 0.05);
-    if (B.armL && act !== "win") {
+    if (B.armL && act !== "win" && act !== "entrance") {
       const lift = swing(B.armL.dir, aimTo, act === "out" ? 0 : 0.95);
       add("armL", lift[0], lift[1], lift[2] + s.kick * 0.5 + Math.sin(s.t * 2.6) * 0.03);
     }
@@ -286,6 +293,31 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
     if (act === "gulp") { open = 1.7 * hump(u, 0, 0.6); eye = u > 0.6 ? 3 : 0; if (u >= 0.6 && u - dt / ACTS.gulp < 0.6) { s.sqV -= 5; s.ripple = 1.3; s.ripT = 0; } }
     if (act === "shades") { eye = 0; lid = 0; smile = 1.2; }
     if (act === "trim") { eye = 3; s.spin = ease(u) * Math.PI * 2; }
+    if (act === "entrance") { // drop, slam, roar (ENTRANCE)
+      const E = ENTRANCE;
+      const k = roarOf(s.at);
+      if (s.at < E.land) { // falling: legs tucked, arms out, eyes wide
+        const f = s.at / E.land;
+        bob = E.drop * (1 - f * f);
+        open = 0.45; wide = 0.25; pitch = -0.1;
+        add("legL", -0.6, 0, 0); add("legR", 0.55, 0, 0); add("armR", 0, 0, -1.3);
+      } else if (s.at - dt < E.land) { // the slam: the heaviest squash of all, a ring of dust, the body wobbles
+        s.sqV -= 20; s.ripple = 1.6; s.ripT = 0; out.dust = 7; out.dustKind = "slam";
+      }
+      const crouch = hump(s.at, E.land, E.roar + 0.08);
+      if (crouch > 0) { pitch += 0.2 * crouch; eye = s.at < E.land + 0.12 ? 4 : 0; add("legL", 0.25 * crouch, 0, 0); add("legR", -0.25 * crouch, 0, 0); }
+      if (s.at >= E.roar && s.at - dt < E.roar) { s.sqV += 4; s.ripple = 1.1; s.ripT = 0; out.dust = 4; out.dustKind = "up"; }
+      // the roar: mouth wide, stern brows, chest out, arms up, a shake (smaller with reduced effects)
+      const shake = Math.sin(s.t * 34) * k * still;
+      open = Math.max(open, 1.75 * k); smile = mix(smile, 0.25, k); lid = Math.max(lid, 0.3 * k); wide = Math.max(wide, 0.15 * k);
+      pitch -= 0.2 * k; roll += 0.1 * shake; bob += 0.03 * shake;
+      add("armR", 0, 0, -1.95 * k + 0.12 * shake);
+      if (B.armL) {
+        const aim = swing(B.armL.dir, aimTo, 0.95 * (1 - k));
+        const up = swing(B.armL.dir, [aimTo[0] * 0.4, 1.4, aimTo[2]], k);
+        add("armL", aim[0] + up[0], aim[1] + up[1], aim[2] + up[2] - 0.12 * shake);
+      }
+    }
 
     def.pose?.({ s, B, act: act === "shades" ? "hit" : act, at: s.at, u, run: s.run, t: s.t, dt, yaw });
 
@@ -360,6 +392,9 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
     tall: Infinity, // no stretch of the body goes further (1: as tall as at rest), where something stands over its head
     get trimming() { return s.act === "trim"; },
     get act() { return s.act; },
+    get entering() { return s.act === "entrance"; },
+    // A champion's entrance (ENTRANCE); it can start again at any time. A hit, a shot or a respawn ends it.
+    enter() { start("entrance"); s.won = false; s.sq = 1; s.sqV = 0; fresh = true; },
     trim(on) { start("trim"); s.trimTo = on; },
     poke() { if (s.act === "idle" || QUIRKS.has(s.act)) { s.sqV -= 5.5; s.ripple = 1; s.ripT = 0; s.awake = 1; } },
     state: s,

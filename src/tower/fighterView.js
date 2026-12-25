@@ -34,6 +34,7 @@ export function limitLight(material, cap = { value: RULES.bodyLift }) {
 
 const DUST_MAX = 7;
 const DUST_SECONDS = 0.35;
+const SLAM_SECONDS = 0.6; // the big ring of a champion's landing (T-395) hangs in the air longer
 
 // The puffs of one hero (DDC 4.1): one draw call, made once. Lit, so the dark hides them like the floor.
 function createDust(scene) {
@@ -45,23 +46,25 @@ function createDust(scene) {
   scene.add(mesh);
   let t = DUST_SECONDS;
   let kind = "";
+  let life = DUST_SECONDS;
   return {
     mesh,
     puff(x, y, count, how) {
       mesh.position.set(x, y, 0.8); // in front of the body
       mesh.count = count;
       kind = how;
+      life = how === "slam" ? SLAM_SECONDS : DUST_SECONDS;
       t = 0;
     },
     clear() {
-      t = DUST_SECONDS;
+      t = life;
       mesh.visible = false;
     },
     step(dt, visible) {
       t += dt;
-      mesh.visible = visible && t < DUST_SECONDS;
+      mesh.visible = visible && t < life;
       if (!mesh.visible) return;
-      const u = t / DUST_SECONDS;
+      const u = t / life;
       const out = 1 - (1 - u) ** 2; // fast, then slow
       for (let i = 0; i < mesh.count; i += 1) {
         const side = mesh.count > 1 ? (2 * i) / (mesh.count - 1) - 1 : 0; // -1 to 1 over the puffs
@@ -74,6 +77,10 @@ function createDust(scene) {
         } else if (kind === "ring") {
           x = side * (0.6 + 0.5 * out);
           y = 0.08 + 0.16 * out * (1 - side * side);
+        } else if (kind === "slam") { // wide and low, big puffs that roll out
+          x = side * (0.7 + 1.1 * out);
+          y = 0.1 + 0.3 * out * (1 - 0.6 * side * side);
+          size = 0.3 * (1 - u) * (1 - 0.35 * side * side);
         } else if (kind === "pop") {
           y = 0.12 + 0.25 * out;
           size = u < 0.6 ? 0.08 + 0.12 * u : 0; // grows, then it is gone
@@ -105,8 +112,11 @@ export function createFighterView(scene, def, { reduceFlashing = false, glowUp =
   const dust = createDust(scene);
   scene.add(rig.root);
 
+  let enterNext = false; // an entrance waits for the next tick, after the respawn bit of a new round has reset the motion
+
   function move(dt, visible) {
     const out = motion.step(state, dt);
+    if (enterNext) { enterNext = false; motion.enter(); }
     rig.anchors.weapon.visible = !state.ko; // a hero that is out lets go of its weapon
     if (out.dust) dust.puff(state.x, state.y, out.dust, out.dustKind);
     dust.step(dt, visible);
@@ -121,6 +131,16 @@ export function createFighterView(scene, def, { reduceFlashing = false, glowUp =
     },
 
     setWeapon: (id) => rig.setArm(id),
+
+    // A champion's entrance (T-395, motion.js ENTRANCE): it drops in, lands with a slam and roars, about 1.5 s. Call it
+    // after the round's respawn; it starts on the next endStep. Only the look moves: never the fighter or its hit box.
+    entrance() {
+      enterNext = true;
+    },
+    // True from entrance() until the act ends (or a hit, shot or respawn ends it): the scene can hold the round start.
+    get entering() {
+      return enterNext || motion.entering;
+    },
 
     // One tick, after the world has moved, hit and shown or hidden the fighter. dark: the own hero without a light on it
     // is dark but for its eyes (DDC 4.3).
@@ -140,6 +160,7 @@ export function createFighterView(scene, def, { reduceFlashing = false, glowUp =
     // The bits of the row play the moments again. Tilt 0: the motion tips the rig itself.
     replayRow: (f, row) => writeRow(row, f, 0),
     startReplay() {
+      enterNext = false;
       motion.reset();
       dust.clear();
       rig.setDark(false);

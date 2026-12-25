@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the champions</title>
+<meta name="claude:search" content="Eight live 3D cartoon boss characters for a kids' arena shooter: a horned lava meteor, a thundercloud with a lightning crown, a dark sun, a moon knight in armour, an ice giant, a snake comet, a black hole king and a flying saucer boss. Each stands beside the small planet hero for size; buttons make them run, jump, shoot, get hit and cheer. Mockup gallery to pick the champions.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 90% at 50% 0%,#3a2a5e 0%,#191230 55%,#0b0818 100%);color:#fff;font:700 15px/1.35 system-ui,sans-serif}
+body.dark{background:#000}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:12px 18px 4px}
+h1{margin:0;font:900 clamp(22px,3vw,34px)/1 system-ui,sans-serif;letter-spacing:.5px}
+header p{margin:0;color:#c9bfe8;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px 14px}
+.card{position:relative;display:grid;grid-template-rows:auto minmax(0,1fr) auto;aspect-ratio:1/1.05;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);overflow:hidden;cursor:pointer}
+.dark .card{background:#000;border-color:#222}
+.card .t{padding:8px 12px 0;pointer-events:none}.stage{min-height:0}
+.card .n{display:block;font:900 clamp(18px,2.2vw,28px)/1 system-ui,sans-serif}
+.card small{color:#d8ccff;font-weight:700;letter-spacing:.6px}
+.card b{position:absolute;right:12px;top:6px;font:900 34px/1 system-ui;opacity:.28;z-index:2}
+.card .bio{padding:0 12px 8px;font-size:12px;color:#e6dcff;opacity:.85;pointer-events:none}
+.card.on{outline:3px solid #ffd04f}
+nav{position:sticky;bottom:0;z-index:3;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:rgba(11,8,24,.92)}
+nav button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#37305f;color:#fff;font:800 15px system-ui;cursor:pointer}
+nav button[aria-pressed=true]{background:#ffd04f;color:#1b1733}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1}
+@media(max-width:760px),(max-height:500px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:500px){.card{aspect-ratio:1.6/1}header p{font-size:13px}}
+</style>
+</head>
+<body>
+<header><h1>Pick the champions</h1><p>The boss at the end of every island. Beat one and it joins your heroes. Dot stands beside each for size.</p></header>
+<main id="grid"></main>
+<nav id="acts"></nav>
+<canvas id="gl"></canvas>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>

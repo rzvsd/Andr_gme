@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Champion entrance (T-395)</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 0%,#3a2a5e 0%,#191230 55%,#0b0818 100%);color:#fff;font:700 15px/1.35 system-ui,sans-serif}
+header{position:fixed;left:14px;top:10px;z-index:2}
+h1{margin:0;font:900 22px/1 system-ui,sans-serif}
+header p{margin:4px 0 0;color:#c9bfe8;font-weight:600;font-size:13px}
+nav{position:fixed;right:10px;top:10px;z-index:2;display:flex;gap:8px}
+nav button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#37305f;color:#fff;font:800 15px system-ui;cursor:pointer}
+nav button.go{background:#ffd04f;color:#1b1733}
+canvas#gl{position:fixed;inset:0;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<header><h1 id="name">Champion</h1><p>Match renderer: createFighterView + view.entrance()</p></header>
+<nav><button class="go" id="enter">Entrance</button><button id="next">Next champion</button></nav>
+<canvas id="gl"></canvas>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>

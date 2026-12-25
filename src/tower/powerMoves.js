@@ -12,6 +12,7 @@ import { BODY_H, MAX_FALL, RUN, floorUnder, stepMove } from "./movement.js";
 import { PRIORITY } from "./lightPool.js";
 import { turnToward } from "./levelArms.js";
 import { EV } from "../hero/lantern/rigState.js";
+import { championPower } from "../hero/championPowers.js";
 
 const HIT_CHARGE = 0.1; // a hit on a rival fills the ring by this much
 const ROUND_CHARGE = 0.35; // a round starts with at least this much
@@ -42,14 +43,17 @@ function starShape(points = 5, inner = 0.45) {
   }
   return new THREE.ShapeGeometry(shape);
 }
+const starProps = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`star${i}`, [starShape, 1]]));
 const ball = () => new THREE.SphereGeometry(1, 24, 16);
 const ring = (tube) => new THREE.TorusGeometry(1, tube, 8, 40);
 
 export const MOVES = {
   dot: {
+    lasts: true,
+    k: { r: SHIELD_R, glow: 18 },
     props: { bubble: [ball, 0.16], rim: [() => ring(0.035), 0.95] },
     start(m) {
-      m.light = m.glow(18, 7);
+      m.light = m.glow(m.k.glow, 7);
     },
     tick(m) {
       const left = m.value - m.t;
@@ -57,18 +61,19 @@ export const MOVES = {
       m.f.safe = 0.05;
       m.f.reveal = Math.max(m.f.reveal, 0.1);
       const grow = Math.min(1, m.t * 8) * (left < 0.6 ? 0.92 + 0.08 * Math.sin(m.t * 40) : 1 + 0.02 * Math.sin(m.t * 9));
-      for (const name of ["bubble", "rim"]) m.prop(name).at(0, BODY_H / 2, SHIELD_R * grow);
+      for (const name of ["bubble", "rim"]) m.prop(name).at(0, BODY_H / 2, m.k.r * grow);
       return true;
     },
-    stops: (m, b, x0, y0) => wayTo(x0, y0, b.x, b.y, m.f.x, middle(m.f)) < SHIELD_R,
+    stops: (m, b, x0, y0) => wayTo(x0, y0, b.x, b.y, m.f.x, middle(m.f)) < m.k.r,
   },
 
   clunk: {
+    k: { jump: SLAM_JUMP, level: SLAM_LEVEL, flash: 90, kick: 0.5, size: 1 },
     props: { wave: [() => ring(0.07), 0.9], tail: [ball, 0.45] },
     start(m) {
       const { f } = m;
       f.climbing = null;
-      f.vy = SLAM_JUMP;
+      f.vy = m.k.jump;
       f.onGround = false;
       f.coyote = 0;
       m.boom = null;
@@ -81,12 +86,12 @@ export const MOVES = {
       if ((f.onGround && m.t > SLAM_UP) || m.t > 1.4) {
         m.boom = { x: f.x, y: f.y, t: 0 };
         f.ev |= EV.land;
-        ctx.flash(f.x, f.y + 0.6, 90);
+        ctx.flash(f.x, f.y + 0.6, m.k.flash);
         ctx.sound(f.x, f.y, "pop", f, true);
-        ctx.kick(0.5);
+        ctx.kick(m.k.kick);
         for (const s of [-1, 1]) for (let i = 1; i <= 4; i += 1) ctx.spark(f.x + (s * i * m.value) / 4, f.y + 0.3, m.tint, 0.18 - i * 0.03);
         for (const g of ctx.rivalsOf(f)) {
-          if (Math.abs(g.x - f.x) > m.value || Math.abs(g.y - f.y) > SLAM_LEVEL) continue;
+          if (Math.abs(g.x - f.x) > m.value || Math.abs(g.y - f.y) > m.k.level) continue;
           g.climbing = null;
           g.vy = 7;
           g.onGround = false;
@@ -98,19 +103,20 @@ export const MOVES = {
     tick(m, dt) {
       if (!m.boom) {
         m.f.safe = 0.05;
-        m.prop("tail").at(0, BODY_H * (m.t > SLAM_UP ? 1.2 : 0.4), 0.7, m.t > SLAM_UP ? 1.7 : 0.8);
+        m.prop("tail").at(0, BODY_H * (m.t > SLAM_UP ? 1.2 : 0.4), 0.7 * m.k.size, (m.t > SLAM_UP ? 1.7 : 0.8) * m.k.size);
         return true;
       }
       m.boom.t += dt;
       const u = m.boom.t / 0.35;
       if (u >= 1) return false;
       m.prop("tail").hide();
-      m.prop("wave").put(m.boom.x, m.boom.y + 0.15, m.value * (1 - (1 - u) ** 2), 0.5 * (1 - u) + 0.05);
+      m.prop("wave").put(m.boom.x, m.boom.y + 0.15, m.value * (1 - (1 - u) ** 2), (0.5 * (1 - u) + 0.05) * m.k.size);
       return true;
     },
   },
 
   zip: {
+    k: { speed: DASH_SPEED, glow: 30, size: 1 },
     props: Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`tail${i}`, [ball, 0.6 - i * 0.08]])),
     start(m) {
       const { f } = m;
@@ -119,18 +125,18 @@ export const MOVES = {
       m.way = 0;
       m.met = new Set();
       m.trail = Array.from({ length: 6 }, () => ({ x: f.x, y: middle(f) }));
-      m.light = m.glow(30, 7);
+      m.light = m.glow(m.k.glow, 7);
     },
     steer(m, _input, dt) {
       if (m.way >= m.value) return false;
       const { f, ctx } = m;
       const x0 = f.x;
       const most = ctx.surfaces.half - 0.6;
-      f.x = Math.min(most, Math.max(-most, f.x + m.dir * DASH_SPEED * dt));
+      f.x = Math.min(most, Math.max(-most, f.x + m.dir * m.k.speed * dt));
       f.vx = m.dir * RUN;
       f.vy = 0;
       f.facing = m.dir;
-      m.way = Math.abs(f.x) >= most ? m.value : m.way + DASH_SPEED * dt;
+      m.way = Math.abs(f.x) >= most ? m.value : m.way + m.k.speed * dt;
       for (const g of ctx.rivalsOf(f)) {
         if (m.met.has(g) || Math.abs(g.y - f.y) > 1.6 || g.x < Math.min(x0, f.x) - 0.8 || g.x > Math.max(x0, f.x) + 0.8) continue;
         m.met.add(g);
@@ -146,12 +152,13 @@ export const MOVES = {
       m.trail.unshift({ x: m.f.x, y: middle(m.f) });
       m.after = dashing ? 0 : (m.after ?? 0) + 1;
       if (m.after > 6) return false;
-      m.trail.forEach((p, i) => (i < m.after ? m.prop(`tail${i}`).hide() : m.prop(`tail${i}`).put(p.x, p.y, 0.95 - i * 0.12)));
+      m.trail.forEach((p, i) => (i < m.after ? m.prop(`tail${i}`).hide() : m.prop(`tail${i}`).put(p.x, p.y, (0.95 - i * 0.12) * m.k.size)));
       return true;
     },
   },
 
   hoop: {
+    k: { out: RING_OUT, back: RING_BACK, r: RING_R },
     props: { ring: [() => ring(0.2), 1] },
     start(m) {
       const { f, ctx } = m;
@@ -161,9 +168,9 @@ export const MOVES = {
     tick(m, dt) {
       const { f, ctx } = m;
       if (!m.back) {
-        m.x += m.dir * RING_OUT * dt;
-        m.way += RING_OUT * dt;
-        if (m.way >= m.value || Math.abs(m.x) > ctx.map.half - RING_R) {
+        m.x += m.dir * m.k.out * dt;
+        m.way += m.k.out * dt;
+        if (m.way >= m.value || Math.abs(m.x) > ctx.map.half - m.k.r) {
           m.back = true;
         }
       } else {
@@ -173,26 +180,28 @@ export const MOVES = {
           if (far < 0.9) ctx.spark(f.x, middle(f), m.tint, 0.15);
           return false;
         }
-        m.x += (dx / far) * RING_BACK * dt;
-        m.y += (dy / far) * RING_BACK * dt;
+        m.x += (dx / far) * m.k.back * dt;
+        m.y += (dy / far) * m.k.back * dt;
       }
       for (const g of ctx.rivalsOf(f)) {
-        if (m.met.has(g) || !meets(g, m.x, m.y, RING_R)) continue;
+        if (m.met.has(g) || !meets(g, m.x, m.y, m.k.r)) continue;
         m.met.add(g);
         ctx.hit(g, m.back ? -m.dir : m.dir, "power");
       }
-      m.prop("ring").put(m.x, m.y, RING_R, RING_R * 0.45, m.t * 14);
+      m.prop("ring").put(m.x, m.y, m.k.r, m.k.r * 0.45, m.t * 14);
       return true;
     },
   },
 
   nova: {
-    props: Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`star${i}`, [starShape, 1]])),
+    k: { speed: STAR_SPEED, range: STAR_RANGE, turn: STAR_TURN, size: 0.42 },
+    props: starProps(8),
     start(m) {
       const { f, ctx } = m;
-      m.stars = Array.from({ length: m.value }, (_, i) => {
-        const a = (f.facing > 0 ? 0 : Math.PI) + (i * Math.PI * 2) / m.value;
-        return { x: f.x, y: middle(f), vx: Math.cos(a) * STAR_SPEED, vy: Math.sin(a) * STAR_SPEED, way: 0 };
+      const n = Math.min(m.value, m.starsMax); // never more stars than drawn ones, however far the upgrade goes
+      m.stars = Array.from({ length: n }, (_, i) => {
+        const a = (f.facing > 0 ? 0 : Math.PI) + (i * Math.PI * 2) / n;
+        return { x: f.x, y: middle(f), vx: Math.cos(a) * m.k.speed, vy: Math.sin(a) * m.k.speed, way: 0 };
       });
       m.met = new Set();
       ctx.flash(f.x, middle(f), 80);
@@ -205,12 +214,12 @@ export const MOVES = {
         const prop = m.prop(`star${i}`);
         if (s.over) return prop.hide();
         const near = ctx.rivalsOf(f).filter((g) => !g.locker).sort((g, h) => Math.hypot(g.x - s.x, g.y - s.y) - Math.hypot(h.x - s.x, h.y - s.y))[0];
-        if (near) [s.vx, s.vy] = turnToward(s.vx, s.vy, near.x - s.x, middle(near) - s.y, STAR_TURN * dt);
+        if (near) [s.vx, s.vy] = turnToward(s.vx, s.vy, near.x - s.x, middle(near) - s.y, m.k.turn * dt);
         s.x += s.vx * dt;
         s.y += s.vy * dt;
-        s.way += STAR_SPEED * dt;
+        s.way += m.k.speed * dt;
         const g = ctx.rivalsOf(f).find((r) => meets(r, s.x, s.y, 0.25));
-        s.over = Boolean(g) || s.way > STAR_RANGE || Math.abs(s.x) > ctx.map.half;
+        s.over = Boolean(g) || s.way > m.k.range || Math.abs(s.x) > ctx.map.half;
         if (g) {
           if (m.met.has(g)) ctx.spark(s.x, s.y, m.tint); // one burst is one hit on a rival, also with more stars
           else ctx.hit(g, Math.sign(s.vx), "power");
@@ -218,29 +227,30 @@ export const MOVES = {
         }
         if (s.over) return prop.hide();
         flying += 1;
-        return prop.put(s.x, s.y, 0.42, 0.42, m.t * 9 + i);
+        return prop.put(s.x, s.y, m.k.size, m.k.size, m.t * 9 + i);
       });
       return flying > 0;
     },
   },
 
   nap: {
+    k: { r: SLEEP_R },
     props: { wave: [() => ring(0.03), 0.9], mist: [ball, 0.12] },
     start(m) {
       const { f, ctx } = m;
       m.from = { x: f.x, y: middle(f) };
       for (const g of ctx.rivalsOf(f)) {
-        if (Math.hypot(g.x - f.x, g.y - f.y) > SLEEP_R) continue;
+        if (Math.hypot(g.x - f.x, g.y - f.y) > m.k.r) continue;
         g.asleep = m.value;
         g.reveal = Math.max(g.reveal, m.value);
       }
       ctx.sound(f.x, f.y + 1, "bellSoft", f, true);
-      m.light = m.glow(30, SLEEP_R + 2, 0.8);
+      m.light = m.glow(30, m.k.r + 2, 0.8);
     },
     tick(m) {
       const u = m.t / 0.45;
       if (u >= 1) return false;
-      const r = SLEEP_R * (1 - (1 - u) ** 2);
+      const r = m.k.r * (1 - (1 - u) ** 2);
       m.prop("wave").put(m.from.x, m.from.y, r);
       m.prop("mist").put(m.from.x, m.from.y, r);
       return true;
@@ -248,23 +258,27 @@ export const MOVES = {
   },
 
   ray: {
+    lasts: true,
+    k: { size: 1, glow: 40 },
     props: { sun: [ball, 1], beams: [() => starShape(12, 0.72), 0.55] },
     start(m) {
       m.ctx.sun(m.value);
       for (const g of m.ctx.rivalsOf(m.f)) g.blind = m.value;
-      m.light = m.glow(40, 12);
+      m.light = m.glow(m.k.glow, 12);
     },
     tick(m) {
       const left = m.value - m.t;
       if (left <= 0) return false;
       const grow = Math.min(1, m.t * 5, left * 4);
-      m.prop("sun").at(0, 1.6 + 1.6 * grow, 0.42 * grow + 0.01);
-      m.prop("beams").at(0, 1.6 + 1.6 * grow, 0.85 * grow + 0.01, null, m.t * 1.2);
+      m.prop("sun").at(0, 1.6 + 1.6 * grow, 0.42 * m.k.size * grow + 0.01);
+      m.prop("beams").at(0, 1.6 + 1.6 * grow, 0.85 * m.k.size * grow + 0.01, null, m.t * 1.2);
       return true;
     },
   },
 
   gulp: {
+    lasts: true,
+    k: { pull: HOLE_PULL, speed: HOLE_SPEED, eats: HOLE_EATS, size: 1 },
     props: { hole: [ball, 1, COLORS.bg], ring: [() => ring(0.1), 0.9], pull: [() => ring(0.03), 0.6] },
     start(m) {
       const { f, ctx } = m;
@@ -280,13 +294,13 @@ export const MOVES = {
       const { f, ctx } = m;
       for (const g of ctx.rivalsOf(f)) {
         const dx = m.x - g.x;
-        if (Math.abs(dx) > HOLE_PULL || Math.abs(g.y - m.floor) > SLAM_LEVEL) continue;
+        if (Math.abs(dx) > m.k.pull || Math.abs(g.y - m.floor) > SLAM_LEVEL) continue;
         if (g.locker) ctx.leaveLocker(g);
         g.climbing = null;
-        g.x += Math.sign(dx) * Math.min(Math.abs(dx), HOLE_SPEED * dt);
+        g.x += Math.sign(dx) * Math.min(Math.abs(dx), m.k.speed * dt);
         g.reveal = Math.max(g.reveal, 0.1);
       }
-      const grow = Math.min(1, m.t * 6, left * 5);
+      const grow = Math.min(1, m.t * 6, left * 5) * m.k.size;
       m.prop("hole").put(m.x, m.y, 0.75 * grow + 0.01);
       m.prop("ring").put(m.x, m.y, 1.15 * grow + 0.01, 0.4 * grow + 0.01, 0.35 + 0.1 * Math.sin(m.t * 5));
       const draw = 1 - ((m.t * 1.6) % 1);
@@ -294,12 +308,29 @@ export const MOVES = {
       return true;
     },
     stops(m, b, x0, y0) {
-      if (wayTo(x0, y0, b.x, b.y, m.x, m.y) > HOLE_EATS) return false;
+      if (wayTo(x0, y0, b.x, b.y, m.x, m.y) > m.k.eats) return false;
       m.f.shots = Math.min(m.f.maxShots, m.f.shots + 1); // the shot is yours now
       return true;
     },
   },
 };
+
+// The champions' powers (src/hero/championPowers.js): each one plays the proven move of the Dot family it is built on,
+// with a few numbers made bigger or faster, and its own tint. More props where the champion has more parts (stars).
+const champion = (base, k, props = MOVES[base].props) => Object.freeze({ ...MOVES[base], base, k: { ...MOVES[base].k, ...k }, props });
+export const CHAMPION_MOVES = Object.freeze({
+  krag: champion("clunk", { jump: 13, level: 3.4, flash: 120, kick: 0.7, size: 1.4 }), // a wider, harder lava slam
+  bolt: champion("nova", { speed: 16, range: 15, turn: 3, size: 0.5 }, starProps(10)), // more, faster, keener bolts
+  eclipse: champion("ray", { size: 1.5, glow: 50 }), // a bigger dark sun
+  crater: champion("zip", { speed: 40, glow: 40, size: 1.3 }), // a faster, heavier charge
+  frost: champion("nap", { r: 9 }), // the freeze reaches further
+  viper: champion("hoop", { out: 20, back: 25, r: 0.85 }), // a wider, faster tail
+  maw: champion("gulp", { pull: 11, speed: 6.5, eats: 3, size: 1.3 }), // a bigger mouth that pulls harder
+  zorg: champion("dot", { r: 2.2, glow: 24 }), // a wider force field
+});
+// The move of a hero id, a champion's look id ("krag-2") too.
+export const moveOf = (id) => MOVES[id] ?? CHAMPION_MOVES[String(id ?? "").split("-")[0]] ?? null;
+const tintOf = (id) => TINTS[id] ?? championPower(id)?.tint ?? COLORS.text;
 
 // A drawn part of a power. at(): beside the hero, it follows the drawn hero between two ticks. put(): a place of its own.
 function createProp(scene, mesh, f) {
@@ -341,8 +372,8 @@ function createProp(scene, mesh, f) {
 
 // The power of fighter f. kit: from kitOf (src/config/powers.js).
 export function createPower(ctx, f, kit) {
-  const move = MOVES[kit.hero];
-  const tint = TINTS[kit.hero];
+  const move = moveOf(kit.hero);
+  const tint = tintOf(kit.hero);
   const materials = [];
   const props = new Map(Object.entries(move.props).map(([name, [geometry, opacity, color = tint]]) => {
     const material = new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide });
@@ -363,18 +394,18 @@ export function createPower(ctx, f, kit) {
     get charge() { return charge; },
     get running() { return Boolean(m); },
     // 1 -> 0 over the time of a power that lasts, for the ring of the button.
-    get left() { return m ? Math.max(0, 1 - m.t / (["dot", "ray", "gulp"].includes(kit.hero) ? kit.value : 0.6)) : 0; },
+    get left() { return m ? Math.max(0, 1 - m.t / (move.lasts ? kit.value : 0.6)) : 0; },
     press() {
       if (m || charge < 1 || f.ko > 0) return false;
       if (f.locker) ctx.leaveLocker(f);
       charge = 0;
       m = {
-        f, ctx, tint, value: kit.value, t: 0, prop: (name) => props.get(name),
+        f, ctx, tint, k: move.k ?? {}, value: kit.value, t: 0, prop: (name) => props.get(name), starsMax: [...props.keys()].filter((n) => n.startsWith("star")).length,
         glow: (intensity, range, life) => ctx.lights.claim({ color: tint, intensity, range, decay: 1.4, priority: PRIORITY.surprise, follow: f.rig.root, z: 1.6, life, fade: life }),
       };
       f.reveal = Math.max(f.reveal, 0.6);
       move.start(m);
-      ctx.onEvent("power", { team: f.team, hero: kit.hero, name: `power_${kit.hero}` });
+      ctx.onEvent("power", { team: f.team, hero: kit.hero, name: `power_${move.base ?? kit.hero}` }); // a champion plays the sound of its base move
       return true;
     },
     // True while the power moves the hero: the world leaves out its own movement.
