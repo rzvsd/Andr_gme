@@ -61,3 +61,9 @@ number gets a fit. Browser check of every card line at 800x360, 844x390, 891x411
 `card-width.mjs`, `card-width.log` (PASS; the old code fails 9 of 15). Unit test of the same (its stub font is narrow, so
 the browser run is the proof). Minors: the far-steps match test now checks the power started; A-381 in the PRD names the
 STAR BURST end. m-5 (saves of this unreleased branch with Nova POWER over 3) left as is. Tests 1814 pass, build passes.
+
+## Try 4
+Round 4 (`round-4-verifier.md`): clean, zero blockers and majors. 192 browser renders (8 heroes, steps 0 to 9999, three
+screens) keep every card line inside. Deferred minors: m-6 the word before the numbers drops on the smallest screen (CHARGE
+reads "10 S > 9.8 S"); m-7 the `+N` beside the pips meets a 6-digit price from about step 70 (island 250 or later); m-8 the
+checks measure 10 px in, not the 12 px chip padding. T-384 done.

@@ -1094,14 +1094,14 @@ own heading, inside its own id range, and only its own thread edits that heading
 
 ## Stream C: coins from every match, upgrades without end, awards (thread "Coins")
 ## T-380 Coins stream: plan, build and prove (split into T-381..T-389 by the stream's orchestrator)
-- status: doing
+- status: done
 - depends: none
 - owns: `src/config/powers.js`, `src/config/progress.js`, `src/config/challenge.js`, `src/config/nextThing.js`, `src/config/marks.js`, new `src/config/awards.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/scenes/GameOverScene.js`, `src/ui/resultParts.js`, `src/ui/powerGlyphs.js`, the tests of these files, `harness/evidence/T-380..T-389/`
 - risk: high (save format, challenge links)
 - proves: A-380, A-381, A-382
 - check: `npm test`, `npm run build`; old saves from `tests/` load unchanged; stills of Workshop and Result at 844x390
 
-Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-380 is `doing` while T-381..T-384 run; branch `claude/project-thread-pmmmkd`.
+Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on branch `claude/project-thread-pmmmkd`; deferred minors m-6..m-8 in `harness/evidence/T-384/report.md`.
 
 ## T-381 Coins from every match, a win at least twice a loss
 - status: done
@@ -1128,7 +1128,7 @@ Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-380 is `doing` whi
 - check: tests: at least 8 medals, each paid once, a save from before gets the medals it earned (once), Result names a new medal; still of the medal shelf and of a Result with a medal at 844x390. The hall wall is a handoff to T-399 (HallScene belongs to stream B)
 
 ## T-384 Stream C proof and handoffs
-- status: doing
+- status: done
 - depends: T-381, T-382, T-383
 - owns: `harness/evidence/T-380..T-389/`, the stream C lines of PRD, TASKS and PROGRESS
 - risk: normal
