@@ -11,7 +11,7 @@ import {
 import { createProgress, saveProgress } from "../src/config/progress.js";
 import { cardDef } from "../src/hero/lantern/cards.js";
 import { MenuScene } from "../src/scenes/MenuScene.js";
-import { GameOverScene, SKIP_GUARD_SECONDS, cardTimes } from "../src/scenes/GameOverScene.js";
+import { GameOverScene, SHOW_START_MS, SKIP_GUARD_SECONDS } from "../src/scenes/GameOverScene.js";
 import { cardRect, cardStills, drawCard } from "../src/ui/lanternCard.js";
 import { PLAYER_CHARACTER_ROSTER } from "../src/theme/playerRoster.js";
 import { ROSTER, creatureId } from "../src/hero/roster.js";
@@ -51,6 +51,12 @@ function stubCanvas(copies = []) {
   });
   return copies;
 }
+
+// The graphics context of the stub renderer. sync: { signal: the chip is through, made, deleted: the marks, lost, known }.
+const chip = (sync) => ({
+  isContextLost: () => Boolean(sync.lost), flush() {}, SIGNALED: 1, isSync: () => sync.known !== false,
+  fenceSync: () => { sync.made += 1; return {}; }, deleteSync: () => { sync.deleted += 1; }, getSyncParameter: () => (sync.signal ? 1 : 0),
+});
 
 // The menu layer with a stub renderer (T-208, DDC 8.2). `seen` gets one record per draw.
 function stubLayer() {
@@ -238,14 +244,12 @@ describe("hero layer", () => {
       const { layer, canvas, seen, frame } = stubLayer();
       frame([at("a", "clunk")]);
       const live = layer.actors.get("a").rig.root;
-      for (const [pose, w, h] of [["idle", 264, 352], ["win", 264, 352], ["unlit", 264, 352], ["win", 600, 900]]) {
+      for (const [pose, w, h] of [["idle", 264, 352], ["win", 264, 352], ["win", 600, 900]]) {
         seen.length = 0;
         expect(layer.snapshot(getHeroDef(heroLookId("hoop", fullWorld)), pose, w, h)).toEqual({ width: w, height: h });
         expect(seen).toHaveLength(2);
         expect(seen[0].rigs.map((r) => r.name)).toEqual(["hoop"]);
         expect(seen[0].preset).toBe("menu");
-        const shape = seen[0].rigs[0].getObjectByName("hoop-paint").material.uniforms.uFlash.value.y;
-        expect(shape).toBe(pose === "unlit" ? 1 : 0); // a hero that is not earned is a dark shape
         expect([seen[1].rigs, seen[1].camera, seen[1].preset]).toEqual([[live], layer.camera, "match"]);
         expect(seen[1].viewport).toEqual([0, 0, 800, 400]);
         expect([canvas.width, canvas.height]).toEqual([1600, 800]);
@@ -254,7 +258,7 @@ describe("hero layer", () => {
       expect(layer.snapshot(getHeroDef("hoop"), "win", 264, 352)).toBeNull();
       layer.renderer.lost = false;
       expect(copies[0]).toEqual([0, 800 - 704, 528, 704, 0, 0, 264, 352]); // drawn at twice its size, for smooth edges
-      expect(copies[3]).toEqual([0, 0, 600, 900, 0, 0, 600, 900]); // the canvas grew for this one
+      expect(copies[2]).toEqual([0, 0, 600, 900, 0, 0, 600, 900]); // the canvas grew for this one
       const last = layer.leaving.at(-1);
       expect(last.state.disposed).toBe(false); // the last still keeps the shaders until the next draw
       frame([at("a", "clunk")]);
@@ -263,6 +267,220 @@ describe("hero layer", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  // The first draw of a new shader stops the picture, so it is a few pixels nobody sees and the hero waits until it is over.
+  it("shows a hero only after its shader was built and drawn once, unseen, and the graphics chip is through with it", async () => {
+    stubCanvas();
+    const { layer, seen, frame } = stubLayer();
+    const sync = { signal: false, made: 0, deleted: 0 };
+    let ms = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => ms);
+    let compiled;
+    layer.renderer.compileAsync = () => new Promise((resolve) => { compiled = resolve; });
+    layer.renderer.getContext = () => chip(sync);
+    const shown = () => { seen.length = 0; frame([at("a", "zip")]); return { hero: layer.actors.get("a").place.visible, draws: seen.map((d) => [d.rigs.map((r) => r.name).join(), d.viewport.at(-1)]) }; };
+    try {
+      expect(shown()).toEqual({ hero: false, draws: [["", 400]] }); // the shader is being built
+      compiled();
+      await layer.kept.get("zip").done;
+      expect(shown()).toEqual({ hero: false, draws: [["zip", 4], ["", 400]] }); // its first draw: 4 px, then the live picture again
+      const sample = layer.kept.get("zip").root;
+      const drawn = [];
+      sample.traverse((o) => { if (o.isMesh && o.visible) drawn.push(o.name); });
+      expect(drawn).toEqual(expect.arrayContaining(["zip-paint", "zip-hull", "things-paint", "arms-paint"])); // all that a hero can wear
+      expect(shown()).toEqual({ hero: false, draws: [["", 400]] }); // the chip still works on it
+      sync.signal = true;
+      expect(shown()).toEqual({ hero: true, draws: [["zip", 400]] });
+      expect(sync).toMatchObject({ made: 1, deleted: 1 });
+
+      // A still asks for a hero that was never drawn: it waits, and the live picture is there again.
+      sync.signal = false;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      compiled();
+      await layer.kept.get("nap").done;
+      seen.length = 0;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      expect([seen.length, layer.snapshot(getHeroDef("zip"), "idle", 100, 120)]).toEqual([0, { width: 100, height: 120 }]); // a moment for the heroes that are ready
+      ms += 200;
+      seen.length = 0;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      expect(seen.map((d) => d.rigs.map((r) => r.name).join())).toEqual(["nap", "zip"]);
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toBeNull();
+      expect(layer.snapshot(getHeroDef("zip"), "idle", 100, 120)).toBeNull(); // also not of a hero that is ready: it would wait for the chip
+      sync.signal = true;
+      expect(layer.snapshot(getHeroDef("nap"), "idle", 100, 120)).toEqual({ width: 100, height: 120 });
+
+      // A toy asks the same way, with Dot under it, and gives the live picture back too.
+      ms += 200;
+      sync.signal = false;
+      expect(layer.toy("tree", 100, 120)).toBeNull();
+      compiled();
+      await layer.kept.get("dot").done;
+      seen.length = 0;
+      expect(layer.toy("tree", 100, 120)).toBeNull();
+      expect(seen.map((d) => d.rigs.map((r) => r.name).join())).toEqual(["dot", "zip"]);
+      sync.signal = true;
+      expect(layer.toy("tree", 100, 120)).toEqual({ width: 100, height: 120 });
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("gives a hero its first draw again when the graphics context was lost in it, or gave no mark", async () => {
+    for (const hurt of [(sync) => { sync.lost = true; }, (sync) => { sync.known = false; }, (sync, layer) => { layer.warming.fence = null; }]) {
+      const { layer, frame } = stubLayer();
+      const sync = { signal: false, made: 0, deleted: 0, lost: false, known: true };
+      layer.renderer.compileAsync = async () => {};
+      layer.renderer.getContext = () => chip(sync);
+      const shown = () => { frame([at("a", "zip")]); return layer.actors.get("a").place.visible; };
+      shown();
+      await layer.kept.get("zip").done;
+      expect([shown(), sync.made]).toEqual([false, 1]);
+      hurt(sync, layer);
+      expect(shown()).toBe(false);
+      expect(sync.made).toBe(sync.lost ? 1 : 2); // no draw while it is lost
+      Object.assign(sync, { lost: false, known: true });
+      shown();
+      sync.signal = true;
+      expect([shown(), sync.made]).toEqual([true, 2]);
+    }
+  });
+
+  it("does not wait for ever for shapes that never load", async () => {
+    vi.useFakeTimers();
+    try {
+      const { layer } = stubLayer();
+      layer.renderer.compileAsync = async () => {};
+      layer.renderer.getContext = () => chip({ signal: true });
+      const { root } = buildDot(getMember("zip"), { size: "small" });
+      const ready = () => layer.isBuilt("x", () => ({ root, loaded: new Promise(() => {}) }));
+      expect(ready()).toBe(false);
+      await vi.advanceTimersByTimeAsync(2900);
+      expect(ready()).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(ready()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("jumps as high after a win as the page asks, a whole jump without a wish", () => {
+    const top = (more) => {
+      const { layer, frame } = stubLayer();
+      const out = { high: 0, long: 0, flat: 1 };
+      frame([at("a", "dot", more)]);
+      for (let i = 0; i < 100; i += 1) {
+        frame([at("a", "dot", { ...more, win: true })]);
+        const { bob, sq } = layer.actors.get("a").motion.state;
+        out.high = Math.max(out.high, bob);
+        out.long = Math.max(out.long, sq);
+        out.flat = Math.min(out.flat, sq);
+      }
+      return out;
+    };
+    const whole = top({});
+    const low = top({ hop: 0.16, tall: 1.02 });
+    expect(whole.high).toBeGreaterThan(0.4);
+    expect(low.high).toBeLessThan(whole.high * 0.3);
+    expect(whole.long).toBeGreaterThan(1.1);
+    expect(low.long).toBeLessThan(1.03); // it stretches no further than the page allows
+    expect(low.flat).toBeCloseTo(whole.flat, 1); // and squashes as softly as ever
+  });
+
+  it("cheers again for a second win while the first still plays, when the number of the win is a new one", () => {
+    const { layer, frame } = stubLayer();
+    const act = () => layer.actors.get("a").motion.state;
+    frame([at("a", "dot")]);
+    for (let i = 0; i < 25; i += 1) frame([at("a", "dot", { win: 500 })]);
+    const { at: into } = act();
+    expect([act().act, into > 0.3]).toEqual(["win", true]);
+    expect(act().bob).toBeGreaterThan(0);
+    frame([at("a", "dot", { win: 1500 })]);
+    expect(act().at).toBeGreaterThan(into); // in the air: it lands first
+    let starts = 0;
+    for (let i = 0, last = act().at; i < 60; i += 1) {
+      const { bob } = act();
+      frame([at("a", "dot", { win: 1500 })]);
+      if (act().at < last) { starts += 1; expect(bob).toBe(0); }
+      last = act().at;
+    }
+    expect([act().act, starts]).toEqual(["win", 1]);
+  });
+
+  it("keeps its own habits low too, where something stands over its head", () => {
+    const high = (hop) => {
+      const { layer, frame } = stubLayer();
+      frame([at("a", "dot", { hop })]);
+      const { state } = layer.actors.get("a").motion;
+      Object.assign(state, { act: "bounce", at: 0 });
+      let top = 0;
+      for (let i = 0; i < 60; i += 1) { frame([at("a", "dot", { hop })]); top = Math.max(top, state.bob); }
+      return top;
+    };
+    expect(high(0.16)).toBeLessThan(high(1) * 0.4);
+  });
+
+  it("has no habits of its own where the page wants it quiet, and has them again after", () => {
+    const { layer, frame } = stubLayer();
+    const acts = (hop, seconds) => {
+      const seen = new Set();
+      for (let i = 0; i < seconds * 60; i += 1) { frame([at("a", "dot", { hop })]); seen.add(layer.actors.get("a").motion.state.act); }
+      return [...seen];
+    };
+    expect(acts(0, 40)).toEqual(["idle"]);
+    expect(acts(1, 40).length).toBeGreaterThan(1);
+  });
+
+  // A new hero on Result: its picture in the card comes alive.
+  it("waits in the pose of its win still, goes on from there, and cheers anew when it is told to win", () => {
+    stubCanvas();
+    try {
+      for (const id of ["zip", "nova", "gulp"]) {
+        const { layer, seen, frame } = stubLayer();
+        // Every part of a rig, where it is.
+        const pose = (rig) => { const out = []; rig.traverse((o) => { o.updateMatrix(); out.push(...o.matrix.elements); }); return out; };
+        for (let i = 0; i < 7; i += 1) frame([at("other", "dot")]); // not the first hero of this layer
+        layer.snapshot(getHeroDef(id), "win", 264, 352);
+        const still = pose(seen.at(-2).rigs[0]);
+        for (let i = 0; i < 90; i += 1) frame([at("a", id, { win: "still" })]);
+        const { rig, motion } = layer.actors.get("a");
+        const held = pose(rig.root);
+        expect(held).toHaveLength(still.length);
+        held.forEach((v, i) => expect(Math.abs(v - still[i])).toBeLessThan(0.06)); // it is drawn between two ticks, so less than one tick away
+        expect(motion.act).toBe("win");
+        const { at: into } = motion.state;
+        frame([at("a", id)]);
+        expect(motion.state.at - into).toBeCloseTo(1 / 60, 5); // one tick on, in the same jump
+        const step = Math.max(...pose(rig.root).map((v, i) => Math.abs(v - held[i])));
+        expect(step).toBeLessThan(0.2);
+        let last = motion.state.at;
+        let anew = 0;
+        for (let i = 0; i < 60; i += 1) {
+          frame([at("a", id, { win: true })]);
+          if (motion.state.at < last) anew += 1;
+          last = motion.state.at;
+        }
+        expect([motion.act, anew]).toEqual(["win", 1]);
+        layer.clear();
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not wait for ever for a chip that never answers", async () => {
+    const { layer, frame } = stubLayer();
+    layer.renderer.compileAsync = async () => {};
+    layer.renderer.getContext = () => chip({ signal: false });
+    frame([at("a", "zip")]);
+    await layer.kept.get("zip").done;
+    frame([at("a", "zip")]);
+    expect(layer.actors.get("a").place.visible).toBe(false);
+    layer.warming.atMs -= 3001;
+    frame([at("a", "zip")]);
+    expect(layer.actors.get("a").place.visible).toBe(true);
   });
 });
 
@@ -817,48 +1035,57 @@ describe("glow-up everywhere and the Result card fixes (T-217)", () => {
       expect(frame().texts).toContain(line);
     });
 
-    it("skips the moment with a tap on the big card, then opens the Star Book at that card", () => {
+    // A tap on the big card, through the real pointer path.
+    const tapCard = (s, game) => {
+      const { x, y, width, height } = s.box.prize;
+      const { scale, offsetX, offsetY } = s.transform;
+      const pointer = { id: 1, x: offsetX + (x + width / 2) * scale, y: offsetY + (y + height / 2) * scale };
+      s.handlePointerDown(pointer, game);
+      s.handlePointerUp(pointer, game);
+      if (s.pending) s.firePending(game);
+    };
+
+    it("ends the show with a tap on the big card, then opens the Star Book at that card", () => {
       const { s, game, went } = result({ book: true });
-      const card = s.controls.find((c) => c.id === "card");
-      s.cardMs = 0;
-      card.onPress(game);
-      expect([s.cardMs, went]).toEqual([cardTimes(null, false).end, []]);
-      expect(card.disabled).toBe(false);
+      s.update(SHOW_START_MS / 1000);
+      tapCard(s, game);
+      expect([s.running, went]).toEqual([false, []]);
       s.update(SKIP_GUARD_SECONDS);
-      card.onPress(game);
+      tapCard(s, game);
       expect(went).toEqual([["book", { card: "moment.firstWin", back: { scene: "game_over", payload: expect.objectContaining({ seen: true }) } }]]);
     });
 
-    it("a fast double tap on the big card only skips: the book opens on a tap 0.3 s or more after the skip", () => {
+    it("a fast double tap on the big card only ends the show: the book opens on a tap 0.3 s or more after it", () => {
       const { s, game, went } = result({ book: true });
-      const card = s.controls.find((c) => c.id === "card");
-      s.cardMs = 0;
-      card.onPress(game);
+      s.update(SHOW_START_MS / 1000);
+      tapCard(s, game);
       s.update(SKIP_GUARD_SECONDS - 0.05);
-      card.onPress(game); // the second tap of a double tap
+      tapCard(s, game); // the second tap of a double tap
       expect(went).toEqual([]);
       s.update(0.05);
-      card.onPress(game);
+      tapCard(s, game);
       expect(went.map(([name]) => name)).toEqual(["book"]);
     });
 
-    it("leaves the big card without a press after the moment when there is no book", () => {
+    it("leaves the big card without a press after the show when there is no book", () => {
       const { s, game, went } = result();
-      const card = s.controls.find((c) => c.id === "card");
-      expect(card.disabled).toBe(false); // the moment can still be skipped
-      s.skipMoment();
-      expect(card.disabled).toBe(true);
-      card.onPress(game);
+      s.update(SHOW_START_MS / 1000);
+      tapCard(s, game); // the show can still be ended
+      expect(s.running).toBe(false);
+      s.update(1);
+      expect(s.byId.get("prize").disabled).toBe(true);
+      tapCard(s, game);
       expect(went).toEqual([]);
     });
 
-    it("makes one still a frame when it opens again from the book, and shows every card in the end", () => {
+    it("makes one still a frame when it opens again from the book, and shows every picture in the end", () => {
       const cards = ["moment.firstWin", "moment.flawless", "moment.rank2", "secret.tower.mug"];
       const { s, frame } = result({ cards, seen: true });
-      const counts = Array.from({ length: 8 }, () => frame().made);
+      const frames = Array.from({ length: 8 }, frame);
+      const counts = frames.map((f) => f.made);
       expect(Math.max(...counts)).toBe(1);
-      expect(counts.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(3);
-      expect(s.facesShown).toBe(s.box.faces.length);
+      expect(counts.at(-1)).toBe(0);
+      expect([s.card.id, frames.at(-1).texts.includes("3 CARDS")]).toEqual(["moment.firstWin", true]);
     });
   });
 });

@@ -18,7 +18,7 @@ export const VERSUS_MATCH_MODE_ROSTER = Object.freeze([
     name: "VS Bot",
     subLabel: "Solo",
     p1Label: "YOU",
-    p2Label: "BOT",
+    p2Label: "ROBOT",
     botEnabled: true,
   }),
 ]);

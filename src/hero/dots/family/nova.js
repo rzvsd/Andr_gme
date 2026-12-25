@@ -30,8 +30,8 @@ export default {
   eyes: { at: [0.17, 0.94, 0.3], size: [0.13, 0.165, 0.07], turn: [-4, 8, 0], lidPal: 0, lids: 0.12, slant: 0.1 },
   mouth: { on: ["body"], at: [0.02, 0.72], width: 0.17, smile: 0.1, open: 0.22, rest: 0.5, teeth: 2, minZ: 0.1 },
   quirk: "spin", ko: "roll",
-  bio: ["LIKES: applause", "HIDES FROM: clouds", "HABIT: bows when nobody looks"],
+  bio: ["LIKES: loud clapping", "HIDES FROM: clouds", "ALWAYS: dances alone"],
   sounds: { shot: "chime", hit: "ring", land: "clink", ko: "ring" },
   tellMark: "gem",
-  earn: { kind: "road", value: 80 },
+  earn: { kind: "level", value: 15 },
 };

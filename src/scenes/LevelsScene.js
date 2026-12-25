@@ -1,298 +1,529 @@
-import { levelResult, loadProgress, nextLevel, saveProgress } from "../config/progress.js";
-import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, rivalCreatures } from "../config/levels.js";
-import { WEAPONS, weaponName } from "../tower/towerData.js";
+import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
+import { giftsOfLevel } from "../config/gifts.js";
+import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
+import { toGo } from "../config/nextThing.js";
+import { wearsGlowUp } from "../hero/lantern/glowups.js";
+import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
-import { BACK_RECT, ScreenBase, glass, panel, rect } from "../ui/uiKit.js";
+import { lookOf } from "./versus/versusHeroLayer.js";
+import { ScreenBase, glass, inRect, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
+import { POD_COLORS } from "../ui/hallWorld.js";
+import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
+import { KIND_NAMES, itemName } from "../ui/itemNames.js";
+import { drawItem } from "../ui/itemPicture.js";
+import { menuStills } from "../ui/lanternCard.js";
+import { placeCache } from "../ui/placeCache.js";
+import { BAR, VisitClock, beforeMatch, planReward } from "../ui/lobbyParts.js";
+import { DRAG_PX } from "../ui/softScroll.js";
+import { barParts, coinsPlace, starsPlace } from "../ui/topBar.js";
+import * as haptics from "../platform/haptics.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
-import { CARD_COLORS, COLORS, DESIGN_BOX, GRID, HIT, MOTION, RADII, TYPE, colX, span } from "../theme/tokens.js";
-import { chevron } from "./LockerScene.js";
+import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
+import { chevron } from "./WorkshopScene.js";
 
-// The level ladder (harness/design/level-ladder.md): one path of lanterns that goes on without end. A level beaten is
-// a lit lantern with 1 to 3 flames. The path scrolls sideways; the screen opens at the next level. A tap picks a level;
-// the panel under the path shows its map, what is new in it, its weapons and its rivals, and PLAY starts it. Levels
-// after the next one can be looked at, not played. Only the lanterns in view are made, so level 10000 costs no more
-// than level 1.
+// The level map (harness/design/hero-hall.md, rules of the levels: harness/design/level-ladder.md). One island in the sea
+// per chapter of ten levels, with a way from the beach to the castle of the champion. A swipe or the arrows sail to the
+// next island. The hero in use stands on the next level. A tap on a stop picks a level; the ticket on the right shows its
+// map, its rivals, what is new and what it gives, and PLAY starts it. The first tab of MAP, beside the free duel. Levels after the next one can be looked at, not
+// played: their ticket says how many levels its gift or its champion is away, or which level opens it, and its PLAY starts the next one. Only the islands in view are painted, so level 10000 costs no more than level 1.
 
-const STRIP = rect(0, 82, DESIGN_BOX.width, 152); // where a drag scrolls the path
-const PITCH = 88;
-const MID_Y = 148;
-const WAVE = 18;
-const NODE_R = 28;
-const CHAMPION_R = 34;
-const CENTRE = DESIGN_BOX.width / 2;
+const STEP = 640; // design px between two islands
+const NODE_R = 21;
 const AHEAD = 100; // levels after the next one that can be looked at
-const DRAG_PX = 8; // a finger that moves this far scrolls and taps nothing
-const FRICTION = 3.2; // per second: how fast a flick dies out
-const GLIDE = 3000 / MOTION.baseMs; // per second: the path is at 95% of its way after baseMs
-const RIVALS = { x: [584, 577], rig: [84, 60], gap: 50, feetY: 368 }; // for one and for two
-const ARM_LINE = 16; // pitch of the weapon lines
-const ARM_DOT = 11; // the coloured dot before a weapon and its gap
+const FLICK = 0.12; // chapters: a swipe this long goes to the next island
+const GLIDE = 7; // per second
+
+const RIG = 47; // of the hero on the map and of the rivals on the ticket
+const KEPT = 3; // painted islands
+const PX_MAX = 2;
+const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
+const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
+const GIFT = Object.freeze({ r: 17, pair: 15, gap: 6, next: 94 }); // the gifts on the ticket: their pictures (of two), and from the first to the second
+const LINE = Object.freeze({ y: 227, pitch: 16 }); // the lines under the plan
+const LOCK = Object.freeze({ up: 16, line: 25, y: 13 }); // on the ticket of a locked level: how much less high its plan is, the room of its own line over the key, and how far over it the line stands
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+const chapterOf = (n) => Math.floor((n - 1) / CHAPTER);
 
 export function buildLevelsLayout() {
-  const pagerX = 436;
+  const ticket = rect(614, 88, GRID.right - 614, GRID.bottom - 88);
+  const x = ticket.x + 12;
+  const width = ticket.width - 24;
   return {
-    back: BACK_RECT,
-    title: { x: 184, y: (GRID.bandTop + GRID.bandBottom) / 2 }, // as on Settings
-    pager: { prev: rect(pagerX, GRID.bandTop, HIT.touch, HIT.touch), next: rect(pagerX + 152, GRID.bandTop, HIT.touch, HIT.touch) },
-    now: rect(colX(9), GRID.bandTop, span(3), HIT.touch), // back to the next level
-    strip: STRIP,
-    panel: rect(GRID.left, 244, span(9), 140),
-    plan: rect(GRID.left + 12, 256, 164, 116),
-    text: { x: 240, width: 282, y: 265 },
-    play: rect(colX(9), GRID.bottom - HIT.hero, span(3), HIT.hero),
+    name: { x: GRID.left, y: 98, line: 118 }, // of the island, over the sea
+    pager: { prev: rect(GRID.left, 130, HIT.touch, HIT.touch), next: rect(540, 130, HIT.touch, HIT.touch) }, // at both sides of the island, over the head of a hero on the first stop
+    now: rect(476, GRID.bottom - HIT.touch, 128, HIT.touch), // back to the next level, while another island is in view
+    sea: rect(0, 82, 604, DESIGN_BOX.height - 82), // where a drag sails
+    ticket,
+    plan: rect(x, 146, 112, 68),
+    rivals: { x: x + 168, pair: x + 170, feetY: 212, gap: 34 },
+    text: { x, width },
+    play: rect(x, GRID.bottom - 12 - HIT.primary, width, HIT.primary),
   };
 }
 
-// The place of level n on the path at a scroll position. scroll is the path length at the middle of the screen.
-export function nodeAt(n, scroll) {
-  const r = n % CHAPTER === 0 ? CHAMPION_R : NODE_R;
-  return { x: CENTRE + (n - 1) * PITCH - scroll, y: MID_Y + WAVE * Math.sin(n * 1.15), r };
+// The stop of level n while the map is at chapter position `at` (1.5: between the second and the third island).
+export function nodeAt(n, at) {
+  const stop = STOPS[(n - 1) % CHAPTER];
+  return { x: stop.x + (chapterOf(n) - at) * STEP, y: stop.y, r: NODE_R };
 }
 
+// The middle of the round window of gift i of level n. A champion can give two: they stand on both sides of its castle.
+function windowAt(n, at, i = 0) {
+  const { x, y } = nodeAt(n, at);
+  return n % CHAPTER ? { x, y: y - WINDOW.up } : { x: x + (i ? -1 : 1) * WINDOW.champion.x, y: y - WINDOW.champion.up };
+}
+const CASTLE_BOX = Object.freeze(rect(CASTLE.x - 62, CASTLE.top + 22, 124, CASTLE.y - CASTLE.top - 34));
+const PAGE = Object.freeze(rect(0, GRID.bandBottom, DESIGN_BOX.width, DESIGN_BOX.height - GRID.bandBottom)); // under the bar
+
+// The picture of an island lives in the place cache, so the lobby can paint the next one ahead.
+const islandPx = (dpr, scale) => Math.min(PX_MAX, dpr) * scale;
+const islandKey = (chapter, px) => `island:${chapter}@${px}`;
+registerPlace("sea", paintSea, 3);
+registerRehearsal("levels", 4.5);
+registerWarm((view) => {
+  const chapter = chapterOf(nextLevel(loadProgress()));
+  const px = islandPx(view.dpr, view.scale);
+  return [{ key: islandKey(chapter, px), rank: 4, build: () => islandPicture(chapter, px) }];
+});
+
 export class LevelsScene extends ScreenBase {
+  sceneName = "levels";
+
   constructor() {
     super();
     this.box = buildLevelsLayout();
+    this.stills = menuStills; // kept across visits
+    this.visit = new VisitClock();
+    this.reward = null; // after a match: the stars and the coins that were won fly to the bar (ui/lobbyParts.js)
+    this.islands = new Set(); // the keys of its islands in the place cache, the last used at the end
     this.onKeyDown = (event) => {
       if (event.repeat && !event.code.startsWith("Arrow")) return;
+      this.reward = null;
       if (event.code === "ArrowLeft" || event.code === "ArrowRight") this.pick(this.picked + (event.code === "ArrowLeft" ? -1 : 1));
       else if (event.code === "Tab") this.moveFocus(event.shiftKey ? -1 : 1);
       else if (event.code === "Enter" || event.code === "Space") {
-        if (!this.pressFocused(this.game) && !this.focusId) this.play(this.game); // a focused button can be turned off
+        if (!this.pressFocused(this.game) && !this.focusId) this.pressKey(this.byId.get("play"), this.game); // a focused button can be turned off
       } else return;
       event.preventDefault?.();
     };
   }
 
-  // payload: { level: n } opens the path at that level, else it opens at the next one.
+  // payload: { level: n } opens the map at that level, else it opens at the next one.
   onEnter(game, transition) {
-    this.enterBase(game);
+    this.enterBase(game, transition);
+    this.setUp(transition?.payload);
+    this.visit.restart();
+    this.reward = null;
+    if (transition?.from === "game_over") { // the page that comes after a match pays it, so Home does not pay it again
+      const before = beforeMatch.take();
+      if (!this.reduceFlashing) this.reward = planReward(before, this.progress, dayKey());
+    }
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
+  }
+
+  setUp(payload) {
     this.progress = loadProgress();
+    const before = this.next;
     this.next = nextLevel(this.progress);
-    this.last = Math.min(LEVEL_MAX, this.next + AHEAD);
-    this.drag = null;
-    this.speed = 0; // design px per second, after a flick
-    this.goal = null; // where the path glides to
-    this.pick(Number(transition?.payload?.level) || this.next);
-    this.scroll = this.goal;
-    this.goal = null;
+    this.last = Math.min(LEVEL_MAX, (chapterOf(this.next + AHEAD) + 1) * CHAPTER); // whole islands
+    // After a level was beaten the hero walks on to the next stop.
+    this.walks = Boolean(before && this.next === before + 1 && chapterOf(before) === chapterOf(this.next) && !this.reduceFlashing);
+    this.at = null;
+    this.pick(Number(payload?.level) || this.next);
+    this.at = this.goal;
+    this.enteredMs = nowMs();
     this.layout();
-    window.addEventListener("keydown", this.onKeyDown);
   }
 
   onExit() {
-    window.removeEventListener("keydown", this.onKeyDown);
+    globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    this.stills.again();
+    this.reward = null;
     this.exitBase();
   }
 
-  // Shows level n in the panel and glides the path to it.
+  // Shows level n on the ticket and sails to its island. With REDUCE FLASHING the other island fades in.
   pick(n) {
-    this.picked = clamp(Math.round(n), 1, this.last);
-    this.level = levelForPlayer(this.progress, this.picked);
-    this.speed = 0;
-    this.goal = (this.picked - 1) * PITCH;
-    this.layout();
+    const level = clamp(Math.round(n), 1, this.last);
+    const show = () => {
+      this.picked = level;
+      this.level = levelForPlayer(this.progress, level);
+      this.goal = chapterOf(level);
+      if (this.reduceFlashing && this.at !== null) this.at = this.goal;
+      this.layout();
+    };
+    if (this.reduceFlashing && this.at !== null && chapterOf(level) !== this.goal) this.goPage(this.game, this.payload, show, { region: PAGE });
+    else show();
+  }
+
+  // Sails to an island: its next level, or its first one.
+  sail(chapter) {
+    const to = clamp(chapter, 0, chapterOf(this.last));
+    this.pick(to === chapterOf(this.next) ? this.next : to * CHAPTER + 1);
   }
 
   get open() {
     return this.picked <= this.next;
   }
 
+  get lockUp() {
+    return this.open ? 0 : LOCK.up;
+  }
+
+  get settled() {
+    return Math.abs((this.at ?? this.goal) - this.goal) < 0.002 && !this.drag?.moved;
+  }
+
+  // The picked level. From one that is still locked the way leads over the next one: its PLAY starts what PLAY on Home
+  // starts, also the tutorial after REPLAY TUTORIAL.
   play(game) {
-    if (!this.open) return;
-    if (this.progress.playMode !== "levels") saveProgress({ ...loadProgress(), playMode: "levels" });
-    game?.switchScene?.("versus", { level: this.picked });
-  }
-
-  // The first level of the chapter in the middle of the screen, or of the one the path glides to.
-  chapterStart() {
-    return Math.floor(clamp(Math.round((this.goal ?? this.scroll ?? 0) / PITCH), 0, this.last - 1) / CHAPTER) * CHAPTER + 1;
-  }
-
-  // The lanterns in view, left to right.
-  visible() {
-    const from = Math.max(1, Math.floor((this.scroll - CENTRE - CHAMPION_R) / PITCH) + 1);
-    const nodes = [];
-    for (let n = from; n <= this.last; n += 1) {
-      const node = nodeAt(n, this.scroll);
-      if (node.x - node.r > DESIGN_BOX.width) break;
-      nodes.push({ n, ...node });
-    }
-    return nodes;
+    const next = nextMatch();
+    this.go(game, "versus", this.open ? { level: this.picked } : next);
   }
 
   layout() {
-    const { box } = this;
-    this.nodes = this.scroll == null ? [] : this.visible();
-    const start = this.chapterStart();
+    const { box, goal } = this;
     this.controls = [
-      { id: "back", touch: box.back, onPress: (g) => g?.switchScene?.("menu") },
-      { id: "prev", touch: box.pager.prev, disabled: start === 1, onPress: () => this.pick(start - CHAPTER) },
-      { id: "next", touch: box.pager.next, disabled: start + CHAPTER > this.last, onPress: () => this.pick(start + CHAPTER) },
-      { id: "now", touch: box.now, disabled: this.picked === this.next && this.nodes.some((node) => node.n === this.next), onPress: () => this.pick(this.next) },
-      { id: "play", kind: "primary", touch: box.play, disabled: !this.open, onPress: (g) => this.play(g) },
-      ...this.nodes
-        .filter((node) => node.x > HIT.min / 2 && node.x < DESIGN_BOX.width - HIT.min / 2)
-        .map(({ n, x, y, r }) => ({ id: `level:${n}`, rect: rect(x - r, y - r, r * 2, r * 2), onPress: () => this.pick(n) })),
+      ...this.frameControls(),
+      { id: "prev", touch: box.pager.prev, radius: HIT.touch / 2, disabled: goal === 0, onPress: () => this.sail(goal - 1) },
+      { id: "next", touch: box.pager.next, radius: HIT.touch / 2, disabled: goal >= chapterOf(this.last), onPress: () => this.sail(goal + 1) },
+      { id: "now", touch: box.now, disabled: goal === chapterOf(this.next), onPress: () => { this.guardTap(); this.pick(this.next); } }, // it goes away under the finger
+      { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.play(g) },
+      ...STOPS.map((_, i) => goal * CHAPTER + i + 1).filter((n) => n <= this.last).map((n) => {
+        const { x, y } = nodeAt(n, goal);
+        return { id: `level:${n}`, touch: rect(x - HIT.touch / 2, y - HIT.touch / 2, HIT.touch, HIT.touch), radius: HIT.touch / 2, onPress: () => this.pick(n) };
+      }),
     ];
+    this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
 
-  // ---------- scrolling ----------
+  // The round window over a stop and the castle belong to their stop: a tap on them picks it. While the island sails its
+  // stops are hit where they are drawn, and a finger that is down holds them where it met them.
+  controlAt(p) {
+    const c = super.controlAt(p);
+    if (this.activeDialog() || (c && !c.id.startsWith("level:")) || !this.onSea(p)) return c;
+    const at = this.met ? this.met.at : this.at;
+    const q = { x: p.x + (at - this.goal) * STEP, y: p.y };
+    const stop = this.controls.find((k) => k.id.startsWith("level:") && inRect(q, k.touch));
+    const n = stop ? null : this.sights().find((s) => inRect(q, s.rect))?.n;
+    return stop ?? (n ? this.byId.get(`level:${n}`) : undefined);
+  }
+
+  onSea(p) {
+    const { sea } = this.box;
+    return p.x >= sea.x && p.x <= sea.x + sea.width && p.y >= sea.y;
+  }
+
+  sights() {
+    const first = this.goal * CHAPTER + 1;
+    const windows = STOPS.map((_, i) => first + i).flatMap((n) => giftsOfLevel(this.progress, n).map((_g, i) => {
+      const { x, y } = windowAt(n, this.goal, i);
+      return { n, rect: rect(x - HIT.min / 2, y - HIT.min / 2, HIT.min, HIT.min) };
+    }));
+    return [...windows, { n: first + CHAPTER - 1, rect: CASTLE_BOX }].filter((s) => s.n <= this.last);
+  }
+
+  // ---------- sailing ----------
   handlePointerDown(pointer) {
+    if (!pointer.echo) this.reward = null; // any touch ends the show at the true counts, and still counts
     const p = this.toDesign(pointer);
-    this.drag = p.y >= STRIP.y && p.y <= STRIP.y + STRIP.height
-      ? { id: pointer.id, x: p.x, scroll: this.scroll, moved: false, lastX: p.x, lastMs: nowMs(), speed: 0 }
-      : null;
-    if (this.drag && this.speed) { // a finger on a moving path stops it
-      this.speed = 0;
-      this.drag.moved = true;
-      return true;
-    }
+    if (this.onSea(p)) this.fingerDown(pointer, { x: p.x, at: this.at });
     return super.handlePointerDown(pointer);
   }
 
   handlePointerMove(pointer) {
-    const d = this.drag;
-    if (!d || d.id !== pointer.id) return super.handlePointerMove(pointer);
-    const p = this.toDesign(pointer);
-    if (!d.moved && Math.abs(p.x - d.x) >= DRAG_PX) {
+    const d = this.fingerMoves(pointer);
+    if (!d) return super.handlePointerMove(pointer);
+    const dx = this.toDesign(pointer).x - d.x;
+    if (!d.moved && Math.abs(dx) >= DRAG_PX) {
       d.moved = true;
-      if (this.goal != null) d.scroll = this.scroll + p.x - d.x; // the path was gliding: go on from where it is now
-      super.handlePointerCancel(pointer);
+      d.at = this.at; // where the map is by now
+      this.reward = null;
+      this.cancelPresses();
     }
-    if (!d.moved) return true;
-    this.goal = null;
-    const now = nowMs();
-    const dt = Math.max(1, now - d.lastMs) / 1000;
-    d.speed = d.speed * 0.6 + ((d.lastX - p.x) / dt) * 0.4;
-    d.lastX = p.x;
-    d.lastMs = now;
-    this.scroll = clamp(d.scroll + d.x - p.x, 0, (this.last - 1) * PITCH);
-    this.layout();
+    if (d.moved) this.at = clamp(d.at - dx / STEP, -0.12, chapterOf(this.last) + 0.12);
     return true;
   }
 
   handlePointerUp(pointer, game) {
-    const d = this.drag?.id === pointer.id ? this.drag : null;
-    if (!d) return super.handlePointerUp(pointer, game);
-    this.drag = null;
-    if (!d.moved) return super.handlePointerUp(pointer, game);
-    this.speed = nowMs() - d.lastMs < 80 && !this.reduceFlashing ? clamp(d.speed, -5000, 5000) : 0;
+    const d = this.fingers.get(pointer.id);
+    if (!d?.moved) {
+      this.met = d ?? null; // a tap: on the stop the finger met
+      super.handlePointerUp(pointer, game);
+      this.met = null;
+      this.fingerUp(pointer);
+      return true;
+    }
+    this.fingerUp(pointer);
+    const way = this.at - this.goal;
+    const to = this.goal + (Math.abs(way) < FLICK ? 0 : Math.sign(way) * Math.max(1, Math.round(Math.abs(way))));
+    if (clamp(to, 0, chapterOf(this.last)) !== this.goal) this.sail(to);
     return true;
   }
 
   handlePointerCancel(pointer) {
-    if (this.drag?.id === pointer.id) this.drag = null;
+    this.fingerUp(pointer);
     return super.handlePointerCancel(pointer);
   }
 
   update(dt) {
     const s = Math.max(0, Number(dt) || 0);
     this.tickPress(s);
-    const before = this.scroll;
-    if (this.goal != null) {
-      const off = this.goal - this.scroll;
-      this.scroll = this.reduceFlashing || Math.abs(off) < 0.5 ? this.goal : this.scroll + off * Math.min(1, s * GLIDE);
-      if (this.scroll === this.goal) this.goal = null;
-    } else if (this.speed) {
-      this.scroll = clamp(this.scroll + this.speed * s, 0, (this.last - 1) * PITCH);
-      this.speed *= Math.exp(-FRICTION * s);
-      if (Math.abs(this.speed) < 12 || this.scroll === before) this.speed = 0;
-    }
-    if (this.scroll !== before) this.layout();
+    if (this.drag?.moved) return;
+    const off = this.goal - this.at;
+    this.at = Math.abs(off) < 0.001 ? this.goal : this.at + off * Math.min(1, s * GLIDE);
   }
 
   // ---------- drawing ----------
   render(ctx, _alpha, game) {
-    const { box, level } = this;
-    const c = (id) => this.controls.find((x) => x.id === id);
-    this.beginScreen(ctx, { map: level.map });
+    const { box, level, progress: p } = this;
+    const c = (id) => this.byId.get(id);
+    const now = nowMs();
+    const ms = this.reduceFlashing ? 0 : now;
+    this.px = this.transform.scale * (Number(game?.dpr) || 1);
+    this.beginPlace(ctx, "sea", paintSea);
 
-    this.backButton(ctx, c("back"));
-    const w = this.kitLabel(ctx, "LEVELS", box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
-    this.kitLabel(ctx, `${this.next - 1} WON`, box.title.x + w + 16, box.title.y, { size: TYPE.t1, color: COLORS.muted });
-    const start = this.chapterStart();
-    for (const [id, dir] of [["prev", -1], ["next", 1]]) {
-      if (!c(id).disabled) this.tile(ctx, c(id), (r) => chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir));
-    }
-    const { prev, next } = box.pager;
-    this.kitLabel(ctx, `${start}\u2013${start + CHAPTER - 1}`, (prev.x + next.x + next.width) / 2, box.title.y, { align: "center" });
+    const near = [Math.floor(this.at), Math.ceil(this.at)].filter((ch, i, all) => ch >= 0 && ch <= chapterOf(this.last) && all.indexOf(ch) === i);
+    if (c("now").disabled) drawBoat(ctx, 566 - ((ms / 90) % 40), 368, ms);
+    for (const ch of near) this.drawIsland(ctx, ch, ms);
+    for (const [i, [x, y, s]] of CLOUDS.entries()) drawCloud(ctx, x + Math.sin(ms / 6000 + i * 2) * 14, y, s, 0.9);
+    this.paintAhead(now);
+
+    const visitMs = this.visit.tick(now);
+    const show = this.reward?.show(visitMs) ?? null;
+    this.drawFrame(ctx, { show });
+    const start = this.goal * CHAPTER + 1;
+    this.kitLabel(ctx, biomeOf(this.goal).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, `LEVELS ${start}\u2013${start + CHAPTER - 1}`, box.name.x, box.name.line);
+    for (const [id, dir] of [["prev", -1], ["next", 1]]) if (!c(id).disabled) this.drawArrow(ctx, c(id), dir);
     if (!c("now").disabled) this.secondary(ctx, c("now"), `TO LEVEL ${this.next}`);
-
-    this.drawPath(ctx);
-    glass(ctx, box.panel, { stroke: COLORS.line, radius: RADII.panel });
-    this.drawPlan(ctx, box.plan, level);
-    this.drawText(ctx, level);
-    if (this.open) this.primary(ctx, c("play"), "PLAY", { sub: `LEVEL ${level.n}`, hero: true });
-    else {
-      glass(ctx, box.play, { stroke: COLORS.line });
-      const cx = box.play.x + box.play.width / 2;
-      this.kitLine(ctx, [{ glyph: "lock" }, { text: "LOCKED", size: TYPE.t1 }], cx, box.play.y + 34, { align: "center", color: COLORS.muted, owner: box.play });
-      this.kitLabel(ctx, `WIN LEVEL ${this.next} FIRST`, cx, box.play.y + 58, { align: "center", color: COLORS.muted, owner: box.play });
-    }
+    if (show) this.drawReward(ctx, visitMs, show); // behind the ticket: no word is crossed
+    this.drawTicket(ctx, level);
     this.endBox(ctx);
 
-    // The rivals stand in the panel; behind a lock they stay in the dark.
-    const heroes = rivalCreatures(level, this.progress.equipped.hero);
-    const two = heroes.length - 1;
-    this.renderHeroes(game, RIVALS.rig[two], heroes.map((heroId, i) => ({
-      slot: `levels-${i}`, heroId, x: RIVALS.x[two] + (i - two / 2) * RIVALS.gap, feetY: RIVALS.feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.25,
-    })));
+    // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
+    const heroes = rivalCreatures(level, p.equipped.hero);
+    const { gap } = box.rivals;
+    const feetY = box.rivals.feetY - this.lockUp;
+    const x = heroes.length > 1 ? box.rivals.pair : box.rivals.x;
+    const actors = heroes.map((heroId, i) => ({
+      slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.3,
+    }));
+    const me = this.walkSpot(visitMs);
+    if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });
+    this.renderHeroes(game, RIG, actors);
   }
 
-  drawPath(ctx) {
-    const { nodes, next } = this;
-    ctx.save();
-    ctx.lineWidth = 4;
-    ctx.lineCap = "round";
-    for (let i = 0; i < nodes.length; i += 1) {
-      const a = nodes[i];
-      if (a.n === this.last) break;
-      const b = nodeAt(a.n + 1, this.scroll); // also when it is out of view
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.bezierCurveTo(a.x + PITCH / 2, a.y, b.x - PITCH / 2, b.y, b.x, b.y);
-      ctx.strokeStyle = a.n < next ? CARD_COLORS.frame : COLORS.lineStrong;
-      ctx.setLineDash(a.n < next ? [] : [2, 9]);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    ctx.restore();
-    for (const node of nodes) this.drawNode(ctx, node);
-  }
-
-  drawNode(ctx, { n, x, y, r }) {
-    const { progress, next } = this;
-    const lit = n < next;
-    const now = n === next;
-    const kind = levelForPlayer(progress, n).kind;
-    this.withPress(ctx, { id: `level:${n}`, rect: rect(x - r, y - r, r * 2, r * 2) }, () => {
-      const disc = (radius, fill, stroke, width) => {
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        if (fill) {
-          ctx.fillStyle = fill;
-          ctx.fill();
-        }
-        if (stroke) {
-          ctx.strokeStyle = stroke;
-          ctx.lineWidth = width;
-          ctx.stroke();
-        }
-      };
-      disc(r, COLORS.dialog); // the path does not show through
-      if (lit) disc(r, CARD_COLORS.soft, CARD_COLORS.edge, 2);
-      else if (now) disc(r, COLORS.surface3, COLORS.text, 2.5);
-      else disc(r, COLORS.surface, COLORS.lineStrong, 1.5);
-      if (n === this.picked) disc(r + 5, null, COLORS.accent, 2.5);
-      const color = lit ? CARD_COLORS.edge : now ? COLORS.text : COLORS.muted;
-      kindGlyph(ctx, kind, x, y - 10, 8, color);
-      this.kitLabel(ctx, String(n), x, y + 11, { size: n < 1000 ? TYPE.t1 : TYPE.t2, role: "display", color: lit || now ? COLORS.text : COLORS.muted, align: "center", kind: "node" });
+  // What was won flies from the hero on its stop to the counts of the bar.
+  drawReward(ctx, ms, show) {
+    const { stars, coins } = this.bar.frame;
+    const p = this.progress;
+    const place = starsPlace(this, ctx, stars.rect, { progress: p, show });
+    const me = this.walkSpot(ms);
+    this.reward.draw(ctx, ms, {
+      parts: barParts(this.px), px: this.px, from: { x: me.x, y: me.y - RIG / 2 }, starAt: { x: place.x + BAR.star, y: place.y },
+      coinAt: coinsPlace(this, ctx, coins.rect, p.coins),
+      cue: (name) => {
+        this.sound(name);
+        if (name === "power_ready") haptics.win();
+      },
     });
-    if (lit) flames(ctx, x, y + r + 14, levelResult(progress, n), CARD_COLORS.edge, COLORS.dim);
+    if (show.over) this.reward = null;
+  }
+
+  // The way to the island before or after this one: a round key of glass on the sea.
+  drawArrow(ctx, c, dir) {
+    this.kitPress(ctx, c, (r, st) => {
+      glass(ctx, r, { radius: c.radius });
+      this.highlight(ctx, r, st.pressed, c.radius);
+      chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir);
+    });
+  }
+
+  // Where the hero stands, or walks: a hop from the stop before to the next level. Design px. ms: of this visit, the
+  // clock of the reward show, so what flies from the hero starts where it is, also after a stop of the picture.
+  walkSpot(ms) {
+    const to = nodeAt(this.next, this.at);
+    const t = this.walks ? clamp((ms - MOTION.baseMs) / MOTION.walkMs, 0, 1) : 1;
+    if (t >= 1) return { x: to.x, y: to.y - 9 };
+    const from = nodeAt(this.next - 1, this.at);
+    const k = EASE.inOutCubic(t);
+    return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k - 9 - Math.abs(Math.sin(t * Math.PI * 2)) * 20 };
+  }
+
+  islandOf(chapter) {
+    const px = islandPx(this.dpr, this.transform.scale);
+    const key = islandKey(chapter, px);
+    const picture = placeCache.take(key, () => islandPicture(chapter, px));
+    this.islands.delete(key);
+    this.islands.add(key);
+    if (this.islands.size > KEPT) {
+      const old = this.islands.values().next().value;
+      this.islands.delete(old);
+      placeCache.drop(old);
+    }
+    return picture;
+  }
+
+  hasIsland(chapter) {
+    return placeCache.has(islandKey(chapter, islandPx(this.dpr, this.transform.scale)));
+  }
+
+  // While the map rests, the islands on both sides are painted, so a swipe does not wait.
+  paintAhead(now) {
+    if (!this.settled || this.reward || now - this.enteredMs < 700) return; // nothing is painted while the reward flies
+    const ch = [this.goal + 1, this.goal - 1].find((k) => k >= 0 && k <= chapterOf(this.last) && !this.hasIsland(k));
+    if (ch === undefined) return;
+    this.islandOf(ch);
+    this.enteredMs = now; // one at a time
+  }
+
+  drawIsland(ctx, chapter, ms) {
+    const { next } = this;
+    const dx = (chapter - this.at) * STEP;
+    const picture = this.islandOf(chapter);
+    if (picture) ctx.drawImage(picture, ISLAND.x + dx, ISLAND.y, ISLAND.width, ISLAND.height);
+    const first = chapter * CHAPTER + 1;
+    drawFlag(ctx, CASTLE.x + dx, next > first + CHAPTER - 1, ms);
+    // The way is lit as far as the player came
+    const levels = STOPS.map((_, i) => first + i).filter((n) => n <= this.last);
+    for (const n of levels) this.drawNode(ctx, n, ms);
+    for (const n of levels) giftsOfLevel(this.progress, n).forEach((gift, i) => this.drawGift(ctx, n, gift, i, ms));
+    if (first > next) { // nobody has been here yet: clouds hang over it
+      for (const [x, y, s] of [[120, 210, 1.1], [500, 190, 1.2], [330, 280, 0.9]]) drawCloud(ctx, x + dx + Math.sin(ms / 5000 + x) * 10, y, s, 0.55);
+    }
+  }
+
+  // A stop: a stone with the number of its level. Gold: beaten, with its flames; bright: the next one; grey: not yet.
+  drawNode(ctx, n, ms) {
+    const { x, y, r } = nodeAt(n, this.at);
+    const now = n === this.next;
+    const won = n < this.next;
+    const champion = n % CHAPTER === 0;
+    this.kitPress(ctx, { id: `level:${n}`, touch: rect(x - r, y - r, r * 2, r * 2), radius: r }, () => {
+      drawStop(ctx, x, y, r, { state: won ? "won" : now ? "now" : "shut", picked: n === this.picked, ms });
+      if (champion) kindGlyph(ctx, "champion", x, y - 9, 6, STOP_INK);
+      this.kitLabel(ctx, String(n), x, y + (champion ? 5 : now ? 5 : 0), { size: n < 1000 && !champion ? TYPE.t1 : TYPE.t2, role: "display", color: STOP_INK, align: "center", kind: "node" });
+    });
+    if (!won) return;
+    panel(ctx, rect(x - 19, y + r - 1, 38, 14), { fill: COLORS.glass, stroke: null, radius: RADII.tag });
+    flames(ctx, x, y + r + 7, levelResult(this.progress, n), CARD_COLORS.edge, COLORS.dim, 4);
+  }
+
+  // A gift of a level, in a round window over its stop.
+  drawGift(ctx, n, gift, i, ms) {
+    const { r } = WINDOW;
+    const { x, y: rest } = windowAt(n, this.at, i);
+    const y = rest + Math.sin(ms / 500 + n) * 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y + r - 3);
+    ctx.lineTo(x, y + r + 7);
+    ctx.lineTo(x + 6, y + r - 3);
+    ctx.fillStyle = COLORS.impact;
+    ctx.fill();
+    this.drawRound(ctx, gift, x, y, r);
+  }
+
+  // The picture of a gift in a round window: a hero, or the hero in use with that design. One still serves every size.
+  drawRound(ctx, { kind, id }, x, y, r) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = kind === "hero" ? POD_COLORS[id] : COLORS.glass;
+    ctx.fill();
+    ctx.clip();
+    ctx.translate(x, y);
+    ctx.scale(r / WINDOW.r, r / WINDOW.r);
+    const [bottom, height] = kind === "hero" ? [0.95, 2.7] : [1.5, 4.2]; // a design is seen on the planet, not on what stands on it
+    drawItem(ctx, { stills: this.stills, progress: this.progress, kind, id, x: 0, bottom: WINDOW.r * bottom, height: WINDOW.r * height, px: this.px });
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = COLORS.impact;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+  }
+
+  // The ticket of the picked level.
+  drawTicket(ctx, level) {
+    const { box, progress: p } = this;
+    const { x, width } = box.text;
+    const right = x + width;
+    const o = { owner: box.ticket };
+    glass(ctx, box.ticket, { stroke: COLORS.lineStrong, radius: RADII.panel });
+    const won = levelResult(p, level.n);
+    if (won) flames(ctx, right - 20, 128, won, CARD_COLORS.edge, COLORS.dim, 6); // under the number, which may have five digits
+    // With a gift the coins stand in the corner: the gifts take their place over the key.
+    const gifts = giftsOfLevel(p, level.n);
+    const best = mostCoins(level.n);
+    const room = [width, width]; // of the two lines beside them
+    if (gifts.length) {
+      room[0] -= this.kitLabel(ctx, "UP TO", right, 111, { ...o, align: "right", color: COLORS.mutedOn }) + HIT.gap;
+      room[1] -= this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, 131, { ...o, align: "right" }) + HIT.gap;
+    }
+    this.kitLabel(ctx, `LEVEL ${level.n}`, x, 109, { ...o, size: TYPE.d2, role: "display", fit: room[0] });
+    kindGlyph(ctx, level.kind, x + 8, 130, 6.5, CARD_COLORS.edge);
+    this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge, fit: room[1] - 22 });
+    const top = LINE.y - this.lockUp;
+    this.drawPlan(ctx, { ...box.plan, height: box.plan.height - this.lockUp }, level);
+
+    // What is new, in one or two lines, and then the rest of the setup: on a line of its own, or
+    // behind the last one where the ticket is full.
+    const news = this.wrap(ctx, levelNews(level), width);
+    const setup = this.wrap(ctx, levelSetup(level), width);
+    const lines = news.map((text) => [{ text, color: COLORS.text, fit: width }]);
+    const rest = setup.map((text) => ({ text, color: CARD_COLORS.frame, fit: width }));
+    const full = news.length > 1 || gifts.length > 1;
+    const joined = full && setup.length === 1 && this.measureLabel(ctx, `${news.at(-1)} \u00b7 ${setup[0]}`) <= width;
+    if (joined) lines.at(-1).push({ text: "\u00b7", color: CARD_COLORS.frame }, ...rest);
+    else lines.push(...rest.map((segment) => [segment]));
+    lines.length = Math.min(lines.length, gifts.length && !this.open ? 2 : 3); // the line of the lock takes one
+    lines.forEach((line, i) => this.kitLine(ctx, line, x, top + i * LINE.pitch, o));
+
+    // What a win gives: the coins, and the gifts with their pictures; on a beaten level how its flames are lit.
+    const under = top + (lines.length - 0.5) * LINE.pitch;
+    const foot = box.play.y - (this.open ? 0 : LOCK.line);
+    const y = (under + foot) / 2;
+    if (gifts.length) this.drawGifts(ctx, gifts, x, y, o);
+    else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
+    else if (won) {
+      this.kitLabel(ctx, "WIN 3\u20130: ALL 3 FLAMES", x, y - 8, { ...o, color: CARD_COLORS.edge });
+      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${COINS.flame} PER NEW FLAME` }], x, y + 9, o);
+    } else this.kitLine(ctx, [{ glyph: "coin", r: 10 }, { text: `UP TO +${best}`, size: TYPE.t1, role: "display" }], x, y, o);
+
+    const key = this.byId.get("play");
+    if (this.open) return this.primary(ctx, key, "PLAY");
+    // The way to a gift or a champion counts as the bubble and Result do. Any other level says what its lock waits for.
+    const waits = gifts.length || level.kind === "champion" ? toGo(level.n - this.next + 1, "LEVEL") : `OPENS AFTER LEVEL ${level.n - 1}`;
+    this.kitLine(ctx, [{ glyph: "lock" }, { text: waits, fit: width - 16 }], x + width / 2, box.play.y - LOCK.y, { ...o, align: "center" });
+    return this.primary(ctx, key, "PLAY", { sub: playStarts(this.progress).word });
+  }
+
+  // The gifts of a level: the picture, its kind and its name. Two stand side by side under their own line, for which a
+  // locked ticket has no room.
+  drawGifts(ctx, gifts, x, middle, o) {
+    const two = gifts.length > 1;
+    const r = two ? GIFT.pair : GIFT.r;
+    const head = two && this.open;
+    const y = head ? middle + 9 : middle;
+    const quiet = { ...o, color: COLORS.mutedOn };
+    if (head) this.kitLabel(ctx, "A WIN GIVES", x, y - 27, quiet);
+    gifts.forEach((gift, i) => {
+      const cx = x + r + i * GIFT.next;
+      this.drawRound(ctx, gift, cx, y, r);
+      const at = cx + r + GIFT.gap;
+      this.kitLabel(ctx, `${two ? "" : "GIVES A "}${KIND_NAMES[gift.kind]}`, at, y - 8, quiet);
+      this.kitLabel(ctx, itemName(gift.kind, gift.id), at, y + 8, { ...o, color: COLORS.accent });
+    });
+  }
+
+  // Words that are too long for the ticket break at a dot between two of them.
+  wrap(ctx, text, width) {
+    if (!text) return [];
+    if (this.measureLabel(ctx, text) <= width || !text.includes(" · ")) return [text];
+    return text.split(" · ");
   }
 
   // The plan of the map: floors, ladders, crates, and each weapon place in the colour of its weapon.
@@ -330,27 +561,4 @@ export class LevelsScene extends ScreenBase {
     }
   }
 
-  drawText(ctx, level) {
-    const { x, y, width } = this.box.text;
-    const owner = this.box.panel;
-    const w = this.kitLabel(ctx, `LEVEL ${level.n}`, x, y, { size: TYPE.d2, role: "display", owner });
-    kindGlyph(ctx, level.kind, x + w + 22, y, 8, CARD_COLORS.edge);
-    this.kitLabel(ctx, KINDS[level.kind], x + w + 40, y + 1, { size: TYPE.t1, color: CARD_COLORS.edge, owner });
-    this.kitLabel(ctx, levelNews(level), x, y + 26, { size: TYPE.t1, owner });
-    this.kitLabel(ctx, levelSetup(level), x, y + 45, { color: COLORS.muted, owner });
-    // The weapons, the new ones first and bright, each with the colour of its places on the plan.
-    let [at, line] = [x, 0];
-    for (const id of level.arms) {
-      const name = weaponName(id, level.marks[id]);
-      const need = this.measureLabel(ctx, name) + ARM_DOT;
-      if (at > x && at + need > x + width) [at, line] = [x, line + 1];
-      const rowY = y + 65 + line * ARM_LINE;
-      ctx.beginPath();
-      ctx.arc(at + 3, rowY, 3, 0, Math.PI * 2);
-      ctx.fillStyle = WEAPONS[id].color;
-      ctx.fill();
-      this.kitLabel(ctx, name, at + ARM_DOT, rowY, { color: level.news.includes(id) || level.only === id ? COLORS.text : COLORS.muted, owner });
-      at += need + ARM_DOT;
-    }
-  }
 }

@@ -143,14 +143,13 @@ function hullGeometry(geo) {
 const gradient = new THREE.DataTexture(new Uint8Array([150, 205, 255]), 3, 1, THREE.RedFormat);
 gradient.needsUpdate = true;
 
-// The prop in the light or in the dark, as a still shows a hero (versusHeroLayer.js). The outline is neutral: the red one
-// belongs to the player's hero. rimUnits: the width of the outline in units.
-export function buildProp(id, lit, rimUnits) {
+// The prop as a still shows a hero (versusHeroLayer.js). The outline is neutral: the red one belongs to the player's
+// hero. rimUnits: the width of the outline in units.
+export function buildProp(id, rimUnits) {
   const pieces = PROPS[id].map(partGeometry);
   const geometry = mergeGeometries(pieces);
   const paint = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: gradient });
-  if (!lit) paint.color.set(COLORS.dim).multiplyScalar(0.25);
-  const hull = new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: lit ? COLORS.muted : COLORS.dim });
+  const hull = new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: COLORS.text });
   hull.onBeforeCompile = (shader) => {
     shader.uniforms.uHull = { value: rimUnits };
     shader.vertexShader = `uniform float uHull;\n${shader.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + normal * uHull;")}`;

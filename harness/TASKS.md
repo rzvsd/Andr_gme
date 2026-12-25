@@ -1002,3 +1002,79 @@ existing test files only.
 - risk: normal
 - proves: A-340..A-344
 - check: brief `harness/design/dot-family.md`; `npm test`, both builds, lint 0; browser runs at 844x390 of every screen and of a match in the dark and in the light; the web page at 1280x800 and 390x844; an old save.
+
+## T-350 Hero hall, superpowers, workshop with upgrades, level map as islands
+- status: done (2026-12-23, `harness/evidence/T-350/report.md`); the merge into `main_2` and the owner's play verdict open
+- depends: T-330, T-340
+- owns: `src/config/powers.js`, `src/config/progress.js`, `src/tower/powerMoves.js`, `src/tower/towerWorld.js`, `src/tower/movement.js`, `src/tower/towerReplay.js`, `src/scenes/TowerScene.js`, `src/scenes/HallScene.js`, `src/scenes/WorkshopScene.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js`, `src/scenes/MenuScene.js`, `src/scenes/GameOverScene.js`, `src/ui/hallWorld.js`, `src/ui/workshopWorld.js`, `src/ui/islandWorld.js`, `src/ui/doors.js`, `src/ui/powerShow.js`, `src/ui/powerGlyphs.js`, `src/ui/cardGlyph.js`, `src/ui/uiKit.js`, `src/audio/synthAudio.js`, `src/theme/tokens.js`, `dev/screens.html`, `scripts/design-lint.mjs`, the tests of these files
+- risk: normal
+- check: brief `harness/design/hero-hall.md`; `npm test`, build, lint 0; 25 or more simulated rounds per power; browser runs of every screen at 844x390 and 800x360; a match with each power; an old save; the phone.
+
+## T-360 Home as a lobby, a real menu structure, motion that answers
+- status: doing (2026-12-23)
+- depends: T-350
+- owns: `src/theme/tokens.js`, `src/ui/motion.js`, `src/ui/uiKit.js`, `src/ui/frame.js`, `src/ui/lobbyParts.js`, `src/ui/placeCache.js`, `src/ui/menuWorld.js`, `src/ui/roadWorld.js`, `src/core/Game.js`, `src/core/nav.js`, `src/platform/back.js`, `src/platform/haptics.js`, `src/audio/AudioManager.js`, `src/audio/synthAudio.js`, `src/config/marks.js`, `src/config/nextThing.js`, `src/config/progress.js`, `src/scenes/MenuScene.js`, `src/scenes/RoadScene.js`, the other menu scenes, their tests
+- risk: normal
+- check: brief `harness/design/lobby.md`; `npm test`, build, lint 0; films of the real game at 844x390 (cold start, press, every travel kind, calm mode); stills at 800x360 and 891x411; an independent review by film and by code; a phone run.
+
+# Menu run, phase M-3: screens (swarm, 2026-12-24)
+Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 655c2f1, a79dcde). Brief for all: `harness/design/lobby.md`.
+
+## T-361 One top bar on every page, MAP tabs
+- status: done (2026-12-24, review round 2 passed, 4.6)
+- depends: T-360 (reads the kit and travel of a79dcde)
+- owns: `src/ui/frame.js`, `src/ui/topBar.js`, `src/ui/uiKit.js`, `src/scenes/LevelsScene.js`, `src/scenes/DuelScene.js` (bar), `src/ui/islandWorld.js`, `tests/frame.test.js`, `tests/kitTouch.test.js`, `tests/levels.test.js`, `tests/duel.test.js`, `dev/screens.html`, `scripts/design-lint.mjs`
+- risk: normal
+- proves: A-361
+- check: `npm test`, lint 0; stills of both MAP pages at three sizes; strip of the tab slide with a still bar
+
+## T-362 ROAD: the road of stars and TODAY
+- status: done (2026-12-24, review round 2 passed)
+- depends: T-361 (uses its bar)
+- owns: `src/scenes/RoadScene.js`, `src/ui/roadWorld.js`, `src/main.js`, `src/ui/placeCache.js`, `tests/road.test.js`, `tests/placeCache.test.js`; shared, own lines only: `src/theme/tokens.js`, `dev/screens.html`
+- risk: normal
+- proves: A-362
+- check: `tests/road.test.js`; stills for three saves; strips of open, swipe, ticket, tab, close, PLAY DAILY
+
+## T-363 Hero hall and hero page under the bar, marks per tile
+- status: done (2026-12-24, review round 4 passed, 4.6)
+- depends: T-361 (uses its bar)
+- owns: `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/ui/tileMarks.js`, `tests/hall.test.js`, `tests/workshop.test.js`; shared, own lines only: `dev/screens.html`
+- risk: normal
+- proves: A-363
+- check: own tests; stills of the hall and four tabs; strips of the walk there and back
+
+## T-364 Book with RECORDS, Settings and free duel under the bar
+- status: done (2026-12-24, review round 4 passed, 4.7)
+- depends: T-361 (uses its bar)
+- owns: `src/scenes/LanternBookScene.js`, `src/ui/lanternCard.js`, `src/scenes/SettingsScene.js`, `src/scenes/DuelScene.js` (content), `src/scenes/GameOverScene.js`, `src/ui/recordsPage.js`, `src/ui/robotRanks.js`, `src/core/nav.js` (the RECORDS tab), `tests/nav.test.js`, `tests/records.test.js`, `src/config/progress.js`, `tests/progress.test.js`, `tests/starBook.test.js`, `tests/starCard.test.js`, `tests/settings.test.js`, `tests/duel.test.js`, `tests/result.test.js`
+- risk: normal
+- proves: A-362
+- check: own tests, also with an old save; stills of the three tabs, Settings and free duel
+
+## T-365 Rewards that fly, last rough edges of Home
+- status: done (2026-12-24, review round 3 passed)
+- depends: T-361 (Home's counters are drawn by its bar)
+- owns: `src/scenes/MenuScene.js`, `src/ui/lobbyParts.js`, `src/ui/menuWorld.js`, `src/theme/tokens.js`, `tests/home.test.js`, `tests/tokens.test.js`, `src/scenes/LevelsScene.js` and `tests/levels.test.js` (the show on the map only)
+- risk: normal
+- proves: A-364
+- check: `tests/home.test.js`; strips of a win with 4 stars, a loss with 1, a tap in the middle, calm mode
+
+## T-366 WP-INT: wiring, films of the whole menu, docs
+- status: done (2026-12-24, panel round 5 passed in all four parts; round 1 failed in four, round 2 in two, rounds 3 and 4 in one: `fixes-round-P1.md` to `-P5.md`, `report.md`)
+- depends: T-361..T-365 (reviews the joined result)
+- owns: handoffs from T-361..T-365, `docs/ARCHITECTURE.md`, `docs/AGENT_STATE.md`, `DESIGN.md`, `harness/evidence/T-366/`
+- risk: normal
+- proves: A-360
+- check: `npm test`, `npm run build`, lint 0; films of every travel kind between the menu places with their frame log. The panel result itself is A-365 and is recorded by the orchestrator.
+
+## T-367 The menu on the owner's phone
+- status: todo
+- depends: T-366 (installs its build)
+- owns: `harness/evidence/T-367/`
+- risk: normal
+- proves: A-366
+- check: 20 journeys on the phone with the frame log; never while the owner uses another app
+- needs the owner's PC: the app on the phone is signed with the debug key of that PC, so an APK built elsewhere cannot be
+  installed over it without removing the app and its saves. Build and install there: `npm ci && npm run build && npx cap sync
+  android && cd android && ./gradlew assembleDebug`. A cloud machine has no graphics card; its frame times say nothing.

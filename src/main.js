@@ -3,9 +3,12 @@ import { loadSettings } from "./config/settings.js";
 import { MenuScene } from "./scenes/MenuScene.js";
 import { TowerScene } from "./scenes/TowerScene.js";
 import { GameOverScene } from "./scenes/GameOverScene.js";
-import { LockerScene } from "./scenes/LockerScene.js";
+import { DuelScene } from "./scenes/DuelScene.js";
+import { HallScene } from "./scenes/HallScene.js";
+import { WorkshopScene } from "./scenes/WorkshopScene.js";
 import { LanternBookScene } from "./scenes/LanternBookScene.js";
 import { LevelsScene } from "./scenes/LevelsScene.js";
+import { RoadScene } from "./scenes/RoadScene.js";
 import { SettingsScene } from "./scenes/SettingsScene.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
@@ -58,9 +61,12 @@ function boot() {
   game.registerScene("menu", new MenuScene());
   game.registerScene("versus", new TowerScene());
   game.registerScene("game_over", new GameOverScene());
-  game.registerScene("locker", new LockerScene());
+  game.registerScene("duel", new DuelScene());
+  game.registerScene("hall", new HallScene());
+  game.registerScene("workshop", new WorkshopScene());
   game.registerScene("book", new LanternBookScene());
   game.registerScene("levels", new LevelsScene());
+  game.registerScene("road", new RoadScene());
   game.registerScene("settings", new SettingsScene());
   bindAndroidBack(game);
   // Bounded wait for the bundled fonts so the first frame is not drawn in a fallback face.

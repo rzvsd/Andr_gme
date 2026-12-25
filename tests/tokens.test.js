@@ -2,16 +2,19 @@ import { describe, expect, it } from "vitest";
 import { ROSTER } from "../src/hero/roster.js";
 import { RULES, UI_COLORS, contrastOnBg, deltaE2000, relLumHex } from "../src/hero/lantern/rules.js";
 import {
+  BRAND,
   COLORS,
   EASE,
   GRID,
   HIT,
+  LOBBY,
   MOTION,
   RADII,
   SPACE,
   TEAM_COLORS,
   TINTS,
   TYPE,
+  bezier,
   colX,
   designBoxTransform,
   displayFont,
@@ -86,7 +89,7 @@ describe("design tokens", () => {
     });
     expect(TYPE).toMatchObject({ d0: 56, d1: 32, d2: 24, t1: 16, t2: 12, min: 11, trackCaps: 0.1 });
     expect(HIT).toMatchObject({ min: 48, gap: 8, primary: 64, secondary: 48, compact: 40 });
-    expect(RADII).toEqual({ panel: 14, control: 12 });
+    expect(RADII).toEqual({ panel: 14, control: 12, tag: 10, bar: 5 });
     expect(MOTION).toMatchObject({ pressMs: 90, releaseMs: 180, revealMs: 300, fadeMs: 150, pressScale: 0.96 });
   });
 
@@ -127,16 +130,102 @@ describe("design tokens", () => {
   });
 
   it("eases from 0 to 1 and clamps outside that range", () => {
-    for (const ease of Object.values(EASE)) {
-      expect(ease(0)).toBe(0);
-      expect(ease(1)).toBe(1);
-      expect(ease(-1)).toBe(0);
-      expect(ease(2)).toBe(1);
+    // `back` makes a curve; every other entry is one.
+    const curves = Object.entries(EASE).filter(([name]) => name !== "back");
+    expect(curves.map(([name]) => name)).toEqual(["outQuad", "outQuart", "inOutCubic", "outQuint", "inCubic", "decel", "accel", "settle", "spring", "toss"]);
+    for (const [name, ease] of [...curves, ["back(2)", EASE.back(2)]]) {
+      expect(ease(0), name).toBe(0);
+      expect(ease(1), name).toBe(1);
+      expect(ease(-1), name).toBe(0);
+      expect(ease(2), name).toBe(1);
+      expect(ease("x"), name).toBe(0);
     }
     expect(EASE.outQuad(0.5)).toBe(0.75);
     expect(EASE.outQuart(0.5)).toBe(0.9375);
     expect(EASE.inOutCubic(0.5)).toBe(0.5);
     expect(EASE.inOutCubic(0.25)).toBe(0.0625);
+    expect(EASE.outQuint(0.5)).toBe(0.96875);
+    expect(EASE.inCubic(0.5)).toBe(0.125);
+  });
+
+  // harness/design/lobby.md 6. The match HUD and the pause overlay read the old names, which keep their values.
+  it("adds the lobby motion tokens and keeps the old press values", () => {
+    expect(MOTION).toMatchObject({
+      tapInMs: 70, tapScale: 0.95, tapWide: 1.02, tapOutMs: 260, keySinkPx: 4,
+      travelMs: 300, travelBackMs: 250, slideMs: 220, slidePx: 24, hopPx: 14, irisMs: 240, heroInMs: 140,
+      sheetInMs: 220, sheetOutMs: 120, staggerMs: 40, popMs: 220, dropMs: 240, dropPx: 40, brandMs: 1000, lightsMs: 300,
+      flyMs: 480, flyGapMs: 60, bumpMs: 180, bumpScale: 1.18, showMs: 1600, shineEveryMs: 6500, idleTurnMs: 4000,
+      idleQuietMs: 60000, seenMs: 400,
+    });
+    expect(MOTION).toMatchObject({ pressMs: 90, releaseMs: 180, pressScale: 0.96, revealMs: 300, fadeMs: 150, baseMs: 250, slowMs: 400, holdMs: 2000, risePx: 8, flashMs: 600, walkMs: 1000, cheerMs: 1300 });
+    expect(Object.isFrozen(MOTION)).toBe(true);
+    // A press shows before its action may fire, and a release is slower than a press.
+    expect(MOTION.tapInMs).toBeLessThan(MOTION.pressMs);
+    expect(MOTION.tapOutMs).toBeGreaterThan(MOTION.tapInMs);
+    // The whole reward show holds six stars: the last one lands inside it.
+    expect(5 * MOTION.flyGapMs + MOTION.flyMs).toBeLessThan(MOTION.showMs);
+  });
+
+  it("has room for the whole reward show: the reveal, the stars, the coins, the ring and the next gift", () => {
+    expect(MOTION).toMatchObject({ flyRoomMs: 300, coinGapMs: 45, tickGapMs: 45, giftPop: 1.45 });
+    expect(LOBBY.fly).toMatchObject({ stars: 12, coins: 5 });
+    const lastStar = MOTION.revealMs + MOTION.flyRoomMs;
+    const lastCoin = lastStar + MOTION.flyGapMs * 2 + (LOBBY.fly.coins - 1) * MOTION.coinGapMs;
+    expect(lastCoin + MOTION.flyMs + MOTION.bumpMs).toBeLessThanOrEqual(MOTION.showMs);
+    expect(lastStar + MOTION.flyMs + MOTION.pressMs + MOTION.sheetOutMs + MOTION.popMs).toBeLessThanOrEqual(MOTION.showMs);
+    // A toss is fast at both ends and slower at the top of its way.
+    const speed = (t) => EASE.toss(t + 0.02) - EASE.toss(t - 0.02);
+    expect(speed(0.1)).toBeGreaterThan(speed(0.5) * 1.5);
+    expect(speed(0.9)).toBeGreaterThan(speed(0.5) * 1.5);
+    expect(speed(0.5)).toBeGreaterThan(0);
+  });
+
+  it("back(c) follows 1 + (c + 1)(t - 1)^3 + c(t - 1)^2: one peak past 1, then down to 1 without ringing", () => {
+    const peakOf = (ease) => {
+      let peak = { t: 0, v: 0 };
+      for (let i = 0; i <= 1000; i += 1) if (ease(i / 1000) > peak.v) peak = { t: i / 1000, v: ease(i / 1000) };
+      return peak;
+    };
+    for (const c of [1, 1.70158, 4.3]) {
+      const ease = EASE.back(c);
+      for (const t of [0.1, 0.25, 0.5, 0.8]) expect(ease(t), `back(${c})(${t})`).toBeCloseTo(1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2, 12);
+      // Up to the peak it only rises, after it it only falls, and it never goes under 1 again.
+      const peak = peakOf(ease);
+      expect(peak.t, `back(${c}) peak`).toBeCloseTo(1 - (2 * c) / (3 * (c + 1)), 2);
+      for (let i = 1; i <= 1000; i += 1) {
+        const [a, b] = [ease((i - 1) / 1000), ease(i / 1000)];
+        if (i / 1000 <= peak.t) expect(b, `back(${c}) rises at ${i}`).toBeGreaterThanOrEqual(a);
+        else {
+          expect(b, `back(${c}) falls at ${i}`).toBeLessThanOrEqual(a);
+          expect(b, `back(${c}) stays over 1 at ${i}`).toBeGreaterThanOrEqual(1);
+        }
+      }
+    }
+    // settle goes 10 % past (arrivals); spring 42 %, so a press at 0.95 peaks near 1.02 and rests at 1.
+    expect(peakOf(EASE.settle).v).toBeCloseTo(1.1, 3);
+    const spring = peakOf(EASE.spring);
+    expect(spring.v).toBeCloseTo(1.419, 3);
+    const height = (t) => MOTION.tapScale + (1 - MOTION.tapScale) * EASE.spring(t);
+    expect(height(0)).toBe(MOTION.tapScale);
+    expect(height(spring.t)).toBeCloseTo(1.021, 3);
+    expect(height(1)).toBe(1);
+    expect(spring.t * MOTION.tapOutMs).toBeGreaterThan(100); // the peak is seen: about 120 ms after the release
+    expect(spring.t * MOTION.tapOutMs).toBeLessThan(140);
+  });
+
+  it("makes decel and accel from the cubic-bezier solver", () => {
+    // The point of a cubic bezier at s = 0.5 is known: 0.375 (p1 + p2) + 0.125 on both axes.
+    expect(EASE.decel(0.375 * (0.05 + 0.1) + 0.125)).toBeCloseTo(0.375 * (0.7 + 1) + 0.125, 6);
+    expect(EASE.accel(0.375 * (0.3 + 0.8) + 0.125)).toBeCloseTo(0.375 * (0 + 0.15) + 0.125, 6);
+    expect(bezier(0.05, 0.7, 0.1, 1)(0.3)).toBe(EASE.decel(0.3));
+    expect(bezier(0.3, 0, 0.8, 0.15)(0.3)).toBe(EASE.accel(0.3));
+    // decel is nearly there after a fifth of its time; accel has hardly left after half of it.
+    expect(EASE.decel(0.2)).toBeGreaterThan(0.75);
+    expect(EASE.accel(0.5)).toBeLessThan(0.2);
+    for (let i = 1; i <= 200; i += 1) {
+      expect(EASE.decel(i / 200), `decel ${i}`).toBeGreaterThanOrEqual(EASE.decel((i - 1) / 200));
+      expect(EASE.accel(i / 200), `accel ${i}`).toBeGreaterThanOrEqual(EASE.accel((i - 1) / 200));
+    }
   });
 });
 
@@ -163,5 +252,55 @@ describe("hero tints", () => {
   it("measures delta E symmetrically and 0 for one colour", () => {
     expect(deltaE2000(COLORS.accent, COLORS.accent)).toBe(0);
     expect(deltaE2000(COLORS.p1, COLORS.p2)).toBeCloseTo(deltaE2000(COLORS.p2, COLORS.p1), 6);
+  });
+});
+
+// The lobby (harness/design/lobby.md 3, 4): the order of the cold start, the times of the life at rest, the paint.
+describe("lobby tokens", () => {
+  it("orders the cold start: eyes, wordmark, blink, lights, hero, the parts, PLAY, and the name where the wordmark was", () => {
+    const order = ["eyesAtMs", "wordAtMs", "blinkAtMs", "lightsAtMs", "heroAtMs", "slotAtMs", "railAtMs", "cardAtMs", "bubbleAtMs", "playAtMs", "nameAtMs"];
+    expect(Object.keys(BRAND)).toEqual([...order, "waitMs"]);
+    for (let i = 1; i < order.length; i += 1) expect(BRAND[order[i]], order[i]).toBeGreaterThan(BRAND[order[i - 1]]);
+    expect(BRAND.playAtMs + MOTION.popMs).toBe(MOTION.brandMs);
+    // The name comes when the large wordmark is gone; the hero has landed on it by then.
+    expect(BRAND.slotAtMs + MOTION.baseMs).toBeLessThanOrEqual(BRAND.nameAtMs);
+    expect(BRAND.heroAtMs + MOTION.dropMs).toBeLessThan(BRAND.nameAtMs);
+    expect(BRAND.heroAtMs - MOTION.tapInMs).toBeGreaterThanOrEqual(BRAND.blinkAtMs + MOTION.blinkMs); // blink, then shut
+    expect(BRAND.blinkAtMs + MOTION.blinkMs).toBeLessThanOrEqual(BRAND.lightsAtMs); // the blink is over when the lights come
+  });
+
+  it("gives an actor at rest a turn that ends before the next one, and a poke run of two seconds", () => {
+    for (const ms of [MOTION.shineMs, MOTION.glanceMs, MOTION.breathMs]) {
+      expect(ms).toBeGreaterThan(0);
+      expect(ms).toBeLessThan(MOTION.idleTurnMs);
+    }
+    expect(MOTION.breathScale).toBeGreaterThan(1);
+    expect(MOTION.breathScale).toBeLessThanOrEqual(1.06); // a breath, not a pulse
+    expect(MOTION.pokeRunMs).toBe(2000);
+    expect(MOTION.idleQuietMs).toBeGreaterThanOrEqual(60000);
+  });
+
+  it("squashes a small disc more than a button, and lets the reward show end inside showMs", () => {
+    expect(MOTION.railTall).toBeLessThan(MOTION.tapScale);
+    expect(MOTION.railWide).toBeGreaterThan(MOTION.tapWide);
+    expect(MOTION.revealMs + MOTION.slowMs + MOTION.giftHoldMs + MOTION.baseMs).toBeLessThanOrEqual(MOTION.showMs);
+    expect(MOTION.bumpMs * 2).toBeLessThan(MOTION.giftHoldMs);
+    expect(MOTION.glanceTurn).toBeLessThan(0.2);
+    expect(MOTION.holdSquash).toBeLessThan(0.15);
+  });
+
+  it("keeps the radii, the shades and the paint of the lobby as tokens", () => {
+    expect(LOBBY.radius.key).toBeGreaterThanOrEqual(RADII.control);
+    expect(LOBBY.keyBase).toBeGreaterThan(0);
+    for (const [name, hex] of Object.entries({ keyFoot: LOBBY.keyFoot, ...LOBBY.paint })) expect(HEX.test(hex), name).toBe(true);
+    for (const name of ["edge", "rim", "rimOff", "sheen", "sheenOff", "shade", "shadeOff", "gloss", "glossOff", "keyShade", "keyShadeOff", "track", "disc", "discEdge"]) {
+      expect(LOBBY[name], name).toMatch(/^rgba\(\d+, \d+, \d+, [\d.]+\)$/);
+    }
+    for (const name of ["dim", "shine", "aura"]) {
+      expect(LOBBY[name], name).toBeGreaterThan(0);
+      expect(LOBBY[name], name).toBeLessThan(1);
+    }
+    // the key is one colour: its deep base is the accent, darker
+    expect(relLumHex(LOBBY.keyFoot)).toBeLessThan(relLumHex(COLORS.accentDeep));
   });
 });

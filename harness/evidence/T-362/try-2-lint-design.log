@@ -1,0 +1,5 @@
+
+> andr_gme@1.0.0 lint:design
+> node scripts/design-lint.mjs
+
+DESIGN-LINT 0 finding(s): src/scenes/MenuScene.js 0, src/scenes/SettingsScene.js 0, src/scenes/GameOverScene.js 0, src/scenes/WorkshopScene.js 0, src/scenes/HallScene.js 0, src/scenes/LevelsScene.js 0, src/scenes/DuelScene.js 0, src/ui/lobbyParts.js 0, src/ui/topBar.js 0, src/ui/tileMarks.js 0, src/scenes/RoadScene.js 0, src/ui/roadWorld.js 0, src/ui/recordsPage.js 0, src/ui/robotRanks.js 0

@@ -31,8 +31,8 @@ export default {
     if (act === "out") B.halo.toScale = 0.75;
   },
   quirk: "gulp", ko: "roll",
-  bio: ["LIKES: leftovers", "HIDES FROM: bright ideas", "HABIT: eats its own echo"],
+  bio: ["LIKES: a big dinner", "HIDES FROM: sunlight", "ALWAYS: still hungry"],
   sounds: { shot: "pop", hit: "pfft", land: "bloop", ko: "wheeze" },
   tellMark: "dot",
-  earn: { kind: "daily", value: 3 },
+  earn: { kind: "level", value: 30 },
 };

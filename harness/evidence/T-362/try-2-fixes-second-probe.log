@@ -1,0 +1,7 @@
+OLD [[4,"thing:moon","won",0],[9,"palette:mint","won",0],[15,"map:warehouse","won",0],[22,"thing:light","won",0],[30,"thing:mill","won",0],[52,"map:spire","won",0],[65,"palette:sky","won",0],[96,"palette:coral","won",26],[114,"thing:rocket","next",44],[134,"palette:lemon","far",64],[156,"thing:volcano","far",86],[180,"palette:lavender","far",110],[210,"palette:bone","far",140],[240,"thing:ufo","far",170]]
+OLD goal opens rocket
+CUT gifts at the opening [["stop:palette:mint",-26.5,92,18.47138047138047,210.62962962962965,65.5],["stop:palette:sky",843.5,92,842.5791245791246,170.84511784511787,935.5]] ["road",null,417]
+after tap at 18 ["road",null,0] {"control":true,"open":false}
+next tap opens mint
+SPRITES {"sprites":36,"scene":"road"}
+SPRITES in the match {"sprites":0,"scene":"versus"}

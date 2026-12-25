@@ -22,9 +22,12 @@ const DEFAULT_EVENT_SOUND_MAP = Object.freeze({
 });
 
 // Menu sound family (A-17): which ui_click sources confirm, which go back, the rest tick.
+// "back" and "home" are the way back of every menu page (the frame, harness/design/lobby.md 2 and 7).
 const UI_CONFIRM_SOURCES = new Set(["play", "start_game", "resume", "pause_resume", "rematch"]);
-const UI_BACK_SOURCES = new Set(["quit", "pause_quit", "versus_exit", "menu"]);
+const UI_BACK_SOURCES = new Set(["quit", "pause_quit", "versus_exit", "menu", "back", "home"]);
 const UI_CLICK_DEDUPE_MS = 40;
+// A control whose scene plays a voice of its own (tower:sfx) wishes this, and its click stays silent.
+export const UI_SILENT = "none";
 
 export function uiClickSound(source) {
   if (UI_CONFIRM_SOURCES.has(source)) {
@@ -53,6 +56,20 @@ const SOUND_ALIASES = Object.freeze({
   sfx_click: "click",
   ui_click: "click",
 });
+
+// The sound of one ui_click: the one its control wishes (payload.sound, the `sound` of a kit control: "pod_open",
+// "back", "confirm", "click", "pod_locked" or any other name of SFX), else the rule of its source, else `tick`.
+// Null: silent (UI_SILENT). A wish that names no sound falls back to the rule.
+export function uiSound(payload, tick = DEFAULT_EVENT_SOUND_MAP.ui_click) {
+  const wished = payload?.sound;
+  if (wished === UI_SILENT) {
+    return null;
+  }
+  if (typeof wished === "string" && Object.hasOwn(SFX, SOUND_ALIASES[wished] ?? wished)) {
+    return wished;
+  }
+  return uiClickSound(payload?.source) ?? tick;
+}
 
 export class AudioManager {
   constructor(eventBus, options = {}) {
@@ -109,12 +126,18 @@ export class AudioManager {
           this.play(creatureSfx(payload?.voice, "ko"), 0.3);
         },
       ],
-      // Map sounds of the tower match (Phase 8): the payload names the SFX.
-      ["tower:sfx", (payload) => this.play(payload?.name)],
+      // A named sound, started in the call that asks for it: the map sounds of the tower match (Phase 8), and the
+      // one way a menu scene plays a voice in the frame of a picture event (the kit's sound()). The payload names
+      // the SFX; `wait` (s) starts it later.
+      ["tower:sfx", (payload) => this.play(payload?.name, Number(payload?.wait) || 0)],
       [
         "ui_click",
         (payload) => {
           this.unlock();
+          const sound = uiSound(payload, this.eventSoundMap.ui_click);
+          if (!sound) {
+            return;
+          }
           // A control press and the action it starts can both emit ui_click in the same frame
           // (PLAY then start_game); only the first one sounds.
           const now = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -122,7 +145,7 @@ export class AudioManager {
             return;
           }
           this.lastUiClickMs = now;
-          this.play(uiClickSound(payload?.source) ?? this.eventSoundMap.ui_click);
+          this.play(sound);
         },
       ],
       ["scene:switch", () => this.unlock()],

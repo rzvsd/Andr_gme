@@ -7,7 +7,7 @@ Touch-friendly UI components for mobile gameplay. All UI renders on top of the g
 | File | Purpose |
 |---|---|
 | `VersusHUD.js` | Match HUD — two score pills (kills, deaths, dodged), shot pips, FIRST TO 5 label, mute button, SHOOT button (VS BOT) |
-| `VersusPauseOverlay.js` | Pause screen — RESUME, QUIT TO MENU, SFX and MUSIC toggles over the recoloured frame |
+| `VersusPauseOverlay.js` | Pause screen — RESUME, QUIT TO HOME, SOUND and MUSIC toggles over the recoloured frame |
 | `uiUtils.js` | Shared helpers — number parsing, clamp, pointer input, rounded rects, number format |
 
 ## Touch Design Principles

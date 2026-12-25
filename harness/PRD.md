@@ -76,7 +76,7 @@ Direction proposal and research summary: `docs/VISUAL_DIRECTION.md`. Owner picke
 | ID | Check | Evidence | Status |
 |---|---|---|---|
 | A-12 | Menu follows the chosen direction: one primary PLAY button (56 to 64 px) that is the brightest element, no overlapping text at 891x411 and 844x390, no help line, hero preview idles with a reveal animation on switch, defaults preselected (one tap to play) | screenshots at both viewports + tap count | pass (menu T-15, result T-17, pause T-18: one primary each, no overlaps at 891x411 and 844x390) |
-| A-13 | Every tap target is at least 48 x 48 px with 8 px gaps and sits 16 px inside the safe insets; nothing tappable within 40 px of the left or right edge | DOM/canvas hit-rect dump + screenshot overlay | pass (tests/menuLayout.test.js, tests/resultLayout.test.js check 48 px targets, gaps, insets, 40 px edge strips) |
+| A-13 | Every tap target is at least 48 x 48 px with 8 px gaps and sits 16 px inside the safe insets; nothing tappable within 40 px of the left or right edge | DOM/canvas hit-rect dump + screenshot overlay | pass (tests/home.test.js, tests/result.test.js and the other per-screen files (split 2026-12-23, T-360) check 48 px targets, gaps, insets, 40 px edge strips) |
 | A-14 | Shared tokens (colours, 4-size type scale, 8 px spacing, motion durations) in one module; no hard-coded colours or font strings left in scenes | grep + unit test on the token module | pass (src/theme/tokens.js, tests/tokens.test.js; grep clean in scenes and ui) |
 | A-15 | Match: HUD strip under 8 percent of the height, team-sided; arena has stage light, lit platform edges and vignette; reveal has rim light and floor spill; kill frame and tiered shake | emulator or phone screenshots idle / reveal / kill | pass (harness/evidence/T-16/: idle, reveal, kill frame; headless sim of kills and respawns) |
 | A-16 | Result screen: split halves in team colours, winner named in its colour, one primary REMATCH | screenshot | pass (harness/evidence/T-17/result-p2wins-844x390.jpg) |
@@ -308,7 +308,7 @@ must feel made by a studio: calm, ordered, one loud thing.
 | A-55 | Research exists: audit of the current Home, Locker, Result and UI kit with file:line; a sweep of at least 10 reference sites or apps with measured values; category and Android platform notes | files in `harness/research/` | open (T-57, T-58, T-59) |
 | A-56 | `harness/DESIGN-DIRECTION.md` is final: testable rules, tokens, per-screen plan for Home and Settings with mockups at 844x390 and 891x411, critique log from three critics | the file + mockups in `harness/evidence/T-90/` | open (T-90, T-91) |
 | A-57 | The owner saw the Home and Settings mockups and said go | owner's words recorded in Decisions | open |
-| A-58 | Home is built as the direction says: every element at its planned place, touch rules hold (48 px, 8 px gaps, 40 px side margin), one tap from cold start to a match, all states render (first launch, mid progress, daily done, all unlocked) at both widths | renders + `tests/menuLayout.test.js` | open |
+| A-58 | Home is built as the direction says: every element at its planned place, touch rules hold (48 px, 8 px gaps, 40 px side margin), one tap from cold start to a match, all states render (first launch, mid progress, daily done, all unlocked) at both widths | renders + `tests/home.test.js` and the other per-screen files (split 2026-12-23, T-360) | open |
 | A-59 | Settings is one tap from Home; every option works and is saved on the phone; back (button and Android back) returns to Home; no dead control | renders + tests + browser run | open |
 | A-90 | The phase panel passes in one round: build and tests, behaviour 4.5 of 5 or more, rubric (no 0, starred items 3, average 2.3 or more), product | panel files in the WP-INT evidence folder | open |
 | A-91 | `npm test` and `npm run build` pass on the integration branch; Locker, Result and the match still work | command output + browser run | open |
@@ -333,3 +333,33 @@ must feel made by a studio: calm, ordered, one loud thing.
 - Phase C default (Q-2, we proceed): the fall gets faster (42 u/s² down, 30 up), which changes the jump players know. Default: adopt it; the owner judges it on the phone in T-216 and can return to 30.
 - Phase C default (Q-3, we proceed): old hats become small caps on a side anchor of each creature, ids kept; old palettes become pale shell paints (coral shifts to peach, sky to pale steel). Default: yes; the other choice is to retire hats.
 - Phase C default (Q-4, we proceed): Taper and Lug keep the names the owner saw on the options page, though the player critic finds them weak (P-03). Default: keep; the owner can ask for new names.
+
+## Menu run (2026-12-24): the menu and the first page, swarm
+Owner, 2026-12-23: "we need to go even more into smoothness. Into elegancy. I talk specifically about the menu and what
+first page shows, how it behaves. Is too simplistic", "First screen and also the menu orchestration, the menu hierarchy.
+Is not so simple as ours". 2026-12-24: "yea is fine continue", then `/harness:swarm` with no goal.
+**Goal:** a player opens the game into a living lobby, always knows where they are and what comes next, and moves between
+places without a cut or a stop. Brief: `harness/design/lobby.md`. **Quality bar:** the Home of commit a79dcde.
+What the owner wants, from their messages: not simple or plain, not overloaded; kids like it and understand it; the soft,
+squishy movement stays; players come back, share, change and improve their hero; the hero hall "like Iron man suite"; 3 shots
+then a 3 second pause, 5 full hits to go down; no real money, prizes, paid random items or accounts; full depth in reviews.
+
+| Decision (2026-12-24) | Why |
+|---|---|
+| The command is read as swarm mode for T-360, which was running; goal change = extend. Told to the owner in the thread | It came right after "continue" on this work, and no other goal was given |
+| The Phase C swarm state is closed, not resumed | Its 21 tasks are done and merged (PR 6), and its cast was replaced by the Dot family |
+| One branch, one work folder: WPs have disjoint files and no worktree or branch of their own; the orchestrator commits | This run may push one branch, the owner wants the work kept in this folder, and the PC has 8 GB of memory |
+| No PR per WP. One PR into `main_2` only on the owner's yes | Every merge into `main_2` publishes the game |
+| At most 2 agents at once, one browser each | Memory and processor of this PC |
+| In the cloud (from 2026-12-24 on): the four panel reviewers work at the same time. The work starts from `main_2`, never from GitHub's default `main` | Owner: "let help here to parralel subagents for this work", "start the session from the main_2 branch" |
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-360 | No black and no cut between menu places; a repeat visit has no frame over 50 ms in the desktop browser; REDUCE FLASHING gives a 150 ms cross-fade | films, frame log | open: no black, no cut and the cross-fade are proven (`harness/evidence/T-366/report.md`); the frame times need a graphics card (T-367) |
+| A-361 | Every page shares one top bar: BACK names its target, stars and coins stand still between pages; every page is within two taps of Home | tests, stills at 800x360, 844x390 and 891x411 | pass (`harness/evidence/T-361/round-2.md`, tests) |
+| A-362 | ROAD, TODAY and RECORDS are real pages and each number on them equals the save | tests, stills for a new, a middle and a rich save | pass (`harness/evidence/T-362/`, `T-364/round-4.md`, tests) |
+| A-363 | A "new" dot clears only when its own tile was on screen for 400 ms | tests with real scenes | pass (`harness/evidence/T-363/round-4.md`, tests) |
+| A-364 | After a match the stars fly once and count true, on Home or (after a level) on the map, in 1.6 s at most; any tap ends it at the true values | tests, film | pass (`harness/evidence/T-365/`, tests) |
+| A-365 | The whole-menu panel passes in one round (build and tests, behaviour 4.5 of 5 or more, rubric, product) | `harness/evidence/T-366/` | pass (round 5: `round-P5-*.md`, `report.md`) |
+| A-366 | On the owner's phone the menu keeps 55 frames a second or more in 20 journeys | phone log | open (T-367) |
+| A-367 | The owner played it and said yes to the merge | owner's words | open |

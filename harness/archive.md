@@ -1,0 +1,14 @@
+# Archive
+
+Old entries moved out of `PROGRESS.md`, kept as written.
+
+## Phase C (characters) run fields, closed 2026-12-22, moved here 2026-12-24
+The run ended on 2026-12-22 (21 of 21 tasks, PR 6 merged); its state line still said running.
+- **Mode:** swarm (Phase C characters, 2026-12-11; the launch work of T-22, T-43 and T-56 runs in other threads in normal mode)
+- **Phase:** C-1 build (T-66 done 2026-12-17: `harness/DESIGN-DIRECTION-CHARACTERS.md` v2 after 69 critic points; A-62 pass). Owner added a big creature collection and earned cards on 2026-12-16.
+- **Swarm state:** running
+- **Integration branch:** `claude/project-thread-axop0g` (worked from worktree `.claude/worktrees/festive-wiles-c20464` since 2026-12-16; push with `git push origin HEAD:claude/project-thread-axop0g`)
+- **Base commit:** b1386fd
+- **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
+- **Greenfield:** no
+- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○

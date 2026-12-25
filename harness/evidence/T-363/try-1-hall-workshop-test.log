@@ -1,0 +1,13 @@
+
+ RUN  v2.1.8 <repo>
+
+ ✓ tests/hall.test.js (28 tests) 1284ms
+ ✓ tests/workshop.test.js (28 tests) 1975ms
+   ✓ workshop > sells the next step of an upgrade for coins, for the hero on the turntable only 316ms
+
+ Test Files  2 passed (2)
+      Tests  56 passed (56)
+   Start at  (time removed)
+   Duration  5.66s (transform 1.66s, setup 0ms, collect 4.36s, tests 3.26s, environment 1ms, prepare 703ms)
+
+exit 0

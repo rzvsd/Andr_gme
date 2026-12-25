@@ -1,0 +1,71 @@
+(date removed)
+d7ec5d5
+
+ RUN  v2.1.8 [path]
+
+ ✓ tests/placeCache.test.js > the place cache > builds a picture once and hands the same one out afterwards
+ ✓ tests/placeCache.test.js > the place cache > keeps nothing when the build gives nothing, and asks again the next time
+ ✓ tests/placeCache.test.js > the place cache > stays under its budget: the picture used longest ago goes first, never the one taken now
+ ✓ tests/placeCache.test.js > the place cache > the budget of the shared cache is 32 MB: five full screens at 2x fit, the sixth pushes the oldest out
+ ✓ tests/placeCache.test.js > the place cache > drops one picture, or all of them, and counts the bytes back
+ ✓ tests/placeCache.test.js > work ahead > does one listed piece a slot, in the order of the list, with a short pause between two
+ ✓ tests/placeCache.test.js > work ahead > waits the gap after a scene painted a place itself, and after a scene was entered
+ ✓ tests/placeCache.test.js > work ahead > does not list or paint what the cache already has
+ ✓ tests/placeCache.test.js > work ahead > a new list replaces the old one: it is for another size of the screen
+ ✓ tests/placeCache.test.js > work ahead > other work says what it did: done uses the slot, wait stays listed and lets the next one go, none is skipped
+ ✓ tests/placeCache.test.js > work ahead > work that only waits uses no slot, so the lobby may ask again on the next frame
+ ✓ tests/placeCache.test.js > work ahead > a build that gives nothing still uses its slot and is not tried again
+ ✓ tests/placeCache.test.js > what the menus share > tells everyone who asked when the menus end, and a travel is over by then
+ ✓ tests/road.test.js > the gifts of the road > are the fourteen of ROAD, in their order, each further along the road
+ ✓ tests/road.test.js > the gifts of the road > say for the save 'first' what is won, what is next and what is far
+ ✓ tests/road.test.js > the gifts of the road > say for the save 'mid' what is won, what is next and what is far
+ ✓ tests/road.test.js > the gifts of the road > say for the save 'rich' what is won, what is next and what is far
+ ✓ tests/road.test.js > the gifts of the road > the numbers of the next gift are those of roadProgress for every count of stars
+ ✓ tests/road.test.js > the gifts of the road > an older save that holds a gift past its stars: it is won, and the road leads to the next one that is not
+ ✓ tests/road.test.js > the gifts of the road > the hero stands between the last gift that was reached and the next one, further on with every star
+ ✓ tests/road.test.js > the gifts of the road > a done road shows what Home says next: the next hero and its level, or the next level
+ ✓ tests/road.test.js > the ticket of a gift > thing:moon: YOURS, SEE IN WORKSHOP
+ ✓ tests/road.test.js > the ticket of a gift > thing:mill: AT 30, SEE IN WORKSHOP
+ ✓ tests/road.test.js > the ticket of a gift > palette:mint: YOURS, SEE IN WORKSHOP
+ ✓ tests/road.test.js > the ticket of a gift > palette:bone: AT 210, SEE IN WORKSHOP
+ ✓ tests/road.test.js > the ticket of a gift > map:spire: AT 52, SEE THE MAPS
+ ✓ tests/road.test.js > the ticket of a gift > a map that is won is played on at once, as a free duel on it
+ ✓ tests/road.test.js > the ticket of a gift > a device that refuses to save still starts the free duel on that map
+ ✓ tests/road.test.js > the ticket of a gift > every gift of ROAD leads somewhere the menu knows
+ ✓ tests/road.test.js > the ticket of a gift > closes with its cross and with Back of the phone, and the road is still there
+ ✓ tests/road.test.js > the ticket of a gift > keeps the touch rules
+ ✓ tests/road.test.js > the bar, the tabs and the keys > opens on the tab it is asked for; the tabs slide between the two, and BACK leads Home
+ ✓ tests/road.test.js > the bar, the tabs and the keys > PLAY starts the next level, as on Home, in an iris round the hero
+ ✓ tests/road.test.js > the bar, the tabs and the keys > PLAY names the level only when a hero waits at a later one
+ ✓ tests/road.test.js > the bar, the tabs and the keys > keeps the touch rules at 844x390 on both tabs, wherever the road stands 755ms
+ ✓ tests/road.test.js > the bar, the tabs and the keys > keeps the touch rules at 800x360 on both tabs, wherever the road stands 609ms
+ ✓ tests/road.test.js > the bar, the tabs and the keys > keeps the touch rules at 891x411 on both tabs, wherever the road stands 817ms
+ ✓ tests/road.test.js > the bar, the tabs and the keys > a gift sits on the screen whole: over the words at the foot and under the bar
+ ✓ tests/road.test.js > walking the road > follows the finger, runs on after it and comes to rest
+ ✓ tests/road.test.js > walking the road > gives way a little past its ends and comes back to them
+ ✓ tests/road.test.js > walking the road > a finger that hardly moves is a tap on the gift
+ ✓ tests/road.test.js > walking the road > a tap on a gift cut by the edge of the screen brings it to the middle, and the next tap opens it
+ ✓ tests/road.test.js > walking the road > the line at the foot leads back to the hero and then into the ticket of the next gift
+ ✓ tests/road.test.js > the lights of the road > come on once per visit, in no more than 600 ms, and a touch ends them
+ ✓ tests/road.test.js > the lights of the road > wait until the place stands
+ ✓ tests/road.test.js > the lights of the road > nothing is replayed for who comes by the stars of the page a ticket led to, and the road stands as it was left
+ ✓ tests/road.test.js > the lights of the road > REDUCE FLASHING shows the end states at once: the lights, the glide, nothing that breathes
+ ✓ tests/road.test.js > TODAY > before the first duel: the Daily is shut and says so, and the key plays a level
+ ✓ tests/road.test.js > TODAY > to play: its map, its rival, and PLAY DAILY starts it as Home did
+ ✓ tests/road.test.js > TODAY > no word of the Daily reaches its rival, for every twist, rival and rank
+ ✓ tests/road.test.js > TODAY > played: WON 3–1, SHARE, new tomorrow
+ ✓ tests/road.test.js > TODAY > played: LOST 1–3, SHARE, new tomorrow
+ ✓ tests/road.test.js > TODAY > the goals are the three of the day with the counts of the save
+ ✓ tests/road.test.js > TODAY > all goals done: it says so
+ ✓ tests/road.test.js > TODAY > over midnight the key shows the new day first
+ ✓ tests/road.test.js > what the road keeps > gives its sprites back when a match starts, and keeps one card of the goals
+ ✓ tests/road.test.js > what the road keeps > the lit road ends in a fade: its strips lie side by side and get weaker
+ ✓ tests/road.test.js > the road made ahead > makes the tiles round the hero first, no lit tile past it and no dark one that never shows
+ ✓ tests/road.test.js > the road made ahead > a tile further on never pushes another place out of the cache
+
+ Test Files  2 passed (2)
+      Tests  59 passed (59)
+   Start at (time removed)
+   Duration  10.85s (transform 3.24s, setup 0ms, collect 5.03s, tests 3.02s, environment 1ms, prepare 2.77s)
+
+exit 0

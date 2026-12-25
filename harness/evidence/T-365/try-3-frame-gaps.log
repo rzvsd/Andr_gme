@@ -1,0 +1,10 @@
+cold start 1 (ms after the first lobby frame) frames 128 gaps over 50 ms: 183@341 83@440 183@780 67@845 120@1057 83@1145 117@1470 167@2037 117@2294 167@2536 85@2610 100@2718 
+cold start 2 (ms after the first lobby frame) frames 113 gaps over 50 ms: 117@64 67@176 150@354 83@461 67@926 152@1082 84@1165 100@1569 105@1700 122@1945 97@2060 150@2214 83@2308 100@2413 84@2518 66@2583 167@2742 100@2851 134@3001 83@3119 102@3248 84@3422 116@3573 185@3762 73@3867 82@3917 117@4071 83@4163 83@4267 67@4407 100@4518 118@4659 130@4842 
+cold start 3 (ms after the first lobby frame) frames 167 gaps over 50 ms: 184@288 86@423 149@1074 83@2109 91@2308 
+cold start 4 (ms after the first lobby frame) frames 168 gaps over 50 ms: 167@271 83@369 68@917 133@1062 83@2117 117@2360 59@2434 60@2751 
+Home after match 1 (page ms; first lobby frame 28675, key pressed 28674) frames 220 gaps over 50 ms: none 
+Home after match 2 (page ms; first lobby frame 41005, key pressed 40999) frames 209 gaps over 50 ms: none 
+Home after match 3 (page ms; first lobby frame 67435, key pressed 67434) frames 189 gaps over 50 ms: 116@68524 183@70083 67@70221 
+Home after match 4 (page ms; first lobby frame 79526, key pressed 79525) frames 217 gaps over 50 ms: none 
+Home after match 5 (page ms; first lobby frame 106327, key pressed 106325) frames 236 gaps over 50 ms: none 
+Home after match 6 (page ms; first lobby frame 118607, key pressed 118587) frames 183 gaps over 50 ms: 63@118684 52@118822 65@118885 83@118967 106@119083 101@119219 55@119315 

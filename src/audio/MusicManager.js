@@ -6,9 +6,12 @@ import {
   unlockAudioProbe,
 } from "./audioUtils.js";
 import { createLoopA, createLoopC } from "./synthAudio.js";
+import { SCENES } from "../core/nav.js";
 
+// Every place of the menu tree has the menu music, so it goes on from page to page and a new place cannot be forgotten.
+// The match and its Result have their own.
 const DEFAULT_SCENE_TRACK_MAP = Object.freeze({
-  menu: "bgm_menu",
+  ...Object.fromEntries(SCENES.map((name) => [name, "bgm_menu"])),
   game: "bgm_battle",
   versus: "bgm_battle",
   pause: "bgm_pause",

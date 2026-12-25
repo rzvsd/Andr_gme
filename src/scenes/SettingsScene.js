@@ -1,12 +1,14 @@
-import { BACK_RECT, ScreenBase, rect } from "../ui/uiKit.js";
-import { COLORS, GRID, HIT, TYPE, colX, span } from "../theme/tokens.js";
-import { getSettings, saveSettings } from "../config/settings.js";
+import { FRAME } from "../ui/frame.js";
+import { ScreenBase, rect } from "../ui/uiKit.js";
+import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
+import { getSettings, saveSettings, settingsStored } from "../config/settings.js";
 import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
 import * as haptics from "../platform/haptics.js";
 
 // Settings (harness/DESIGN-DIRECTION.md 5.2, 5.3): one page, two 6-column columns of rows, the rare and
 // destructive items on the bottom line. Every tap applies and saves at once; there is no Save button.
 // Dialogs (reset, privacy, about) come from the kit; Back closes an open dialog with its safe answer.
+// The top bar is the one of every page: BACK to the place that opened Settings, the title, the stars and the coins.
 
 const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "";
 
@@ -19,13 +21,11 @@ export function buildSettingsLayout() {
     { id: "sound", text: "SOUND EFFECTS", key: "soundEnabled", touch: rect(colX(0), rowY(0), w, HIT.row) },
     { id: "music", text: "MUSIC", key: "musicEnabled", touch: rect(colX(0), rowY(1), w, HIT.row) },
     { id: "vibration", text: "VIBRATION", key: "vibration", touch: rect(colX(0), rowY(2), w, HIT.row) },
-    { id: "reduce", text: "REDUCE FLASHING", key: "reduceFlashing", touch: rect(colX(6), rowY(0), w, HIT.row) },
+    { id: "reduce", text: "LESS FLASHING", key: "reduceFlashing", touch: rect(colX(6), rowY(0), w, HIT.row) },
     { id: "tutorial", text: "REPLAY TUTORIAL", arrow: true, touch: rect(colX(6), rowY(1), w, HIT.row) },
     { id: "left", text: "LEFT-HANDED", key: "leftHanded", hands: true, touch: rect(colX(6), rowY(2), w, HIT.row) },
   ];
   return {
-    back: BACK_RECT,
-    title: { x: colX(2), y: (GRID.bandTop + GRID.bandBottom) / 2 },
     rows,
     reset: rect(colX(0), lineY, w, HIT.row),
     privacy: rect(colX(6), lineY, span(3), HIT.row),
@@ -37,14 +37,17 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Dialog specs for the kit (uiKit openDialog). Panel heights and body tops from direction 5.2 and 5.3.
 export function resetDialogSpec(progress, onReset) {
-  const stars = plural(progress.stars, "star", "stars");
-  const unlocks = plural(progress.unlocked.length, "unlock", "unlocks");
-  const days = plural(progress.dayCount, "day", "days");
+  const lost = [
+    ...(progress.levels.length ? [plural(progress.levels.length, "level", "levels")] : []),
+    plural(progress.stars, "star", "stars"),
+    ...(progress.coins ? [plural(progress.coins, "coin", "coins")] : []),
+  ];
   return {
     title: "START OVER?",
     height: 264,
-    bodyTop: 100,
-    lines: [{ text: `You lose ${stars}, ${unlocks} and ${days}.` }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
+    bodyTop: 88,
+    top: GRID.bandBottom, // so RESET lies clear of RESET PROGRESS under it: two taps on one spot must never erase a game
+    lines: [{ text: `You lose ${lost.join(", ")}` }, { text: "and all you unlocked." }, { text: "Settings stay. This cannot be undone.", color: COLORS.muted }],
     buttons: [
       { id: "reset:confirm", text: "RESET", kind: "outline", onPress: onReset },
       { id: "reset:keep", text: "KEEP PROGRESS", kind: "primary" },
@@ -59,10 +62,10 @@ export function privacyDialogSpec() {
     height: 308,
     bodyTop: 96,
     lines: [
-      { text: "No ads, and nothing to buy." },
-      { text: "No account. The game collects nothing." },
-      { text: "Your progress is saved on this phone only." },
-      { text: "Share sends only the result text you see." },
+      { text: "No ads, nothing to buy, no account." },
+      { text: "No data collected: all stays on this phone." },
+      { text: "Share and Challenge send the match, your" }, // what shareText() and challengeText() hold
+      { text: "score and a link to the game. No name." },
     ],
     buttons: [{ id: "privacy:close", text: "CLOSE", kind: "primary" }],
     safeId: "privacy:close",
@@ -86,6 +89,8 @@ export function aboutDialogSpec(version = APP_VERSION) {
 }
 
 export class SettingsScene extends ScreenBase {
+  sceneName = "settings";
+
   constructor() {
     super();
     // Keyboard, as on Home: Tab and the arrows move the kit focus (a dialog's own buttons while it is up), Enter and
@@ -103,19 +108,19 @@ export class SettingsScene extends ScreenBase {
     };
   }
 
-  onEnter(game) {
-    this.enterBase(game);
+  onEnter(game, transition) {
+    this.enterBase(game, transition);
     // Every scene reloads progress on enter (direction 5.3).
     this.progress = loadProgress();
+    this.notSaved = false; // a switch works, but the phone did not keep it
     const L = buildSettingsLayout();
-    this.layout = L;
-    this.controls = [
-      { id: "back", touch: L.back, onPress: (g) => g?.switchScene?.("menu") },
+    this.rows = [
       ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
       { id: "reset", touch: L.reset, disabled: isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
       { id: "privacy", touch: L.privacy, onPress: () => this.openDialog(privacyDialogSpec()) },
       { id: "about", touch: L.about, onPress: () => this.openDialog(aboutDialogSpec()) },
     ];
+    this.controls = [...this.frameControls({ title: "SETTINGS" }), ...this.rows];
     globalThis.window?.addEventListener("keydown", this.onKeyDown); // no window in the node tests
   }
 
@@ -135,6 +140,7 @@ export class SettingsScene extends ScreenBase {
   flip(key, game) {
     const on = !getSettings()[key];
     saveSettings({ [key]: on });
+    this.notSaved = !settingsStored();
     if (key === "soundEnabled") game?.audioManager?.setEnabled(on);
     else if (key === "musicEnabled") game?.musicManager?.setEnabled(on);
     else if (key === "vibration" && on) haptics.impactLight();
@@ -143,7 +149,7 @@ export class SettingsScene extends ScreenBase {
   // Storage refused the save: stay here and say so; else TowerScene would start a ranked match, not the tutorial.
   startTutorial(game) {
     if (replayTutorial()) {
-      game?.switchScene?.("versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
+      this.go(game, "versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
       return;
     }
     this.openDialog({
@@ -157,7 +163,7 @@ export class SettingsScene extends ScreenBase {
   // Storage refused a key: stay here and say so in one line; the player must not think the reset happened.
   startOver(game) {
     if (resetProgress()) {
-      game?.switchScene?.("menu");
+      this.go(game, "menu");
       return;
     }
     this.openDialog({
@@ -174,12 +180,10 @@ export class SettingsScene extends ScreenBase {
 
   render(ctx) {
     this.beginScreen(ctx);
-    const L = this.layout;
     const settings = getSettings();
-    const [back, ...rest] = this.controls;
-    this.backButton(ctx, back);
-    this.kitLabel(ctx, "SETTINGS", L.title.x, L.title.y, { size: TYPE.d2, role: "display" });
-    for (const c of rest) {
+    this.drawFrame(ctx);
+    if (this.notSaved) this.kitLabel(ctx, "NOT SAVED", FRAME.stars.x - GRID.gutter, FRAME.titleY, { align: "right" }); // in the bar, beside the title: no room for more
+    for (const c of this.rows) {
       if (c.id === "reset") this.outline(ctx, c, "RESET PROGRESS");
       else if (c.id === "privacy") this.secondary(ctx, c, "PRIVACY");
       else if (c.id === "about") this.secondary(ctx, c, "ABOUT");

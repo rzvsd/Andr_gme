@@ -12,7 +12,7 @@ import { POWER_MAX } from "../tower/botRanks.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { createDice, hashString } from "../utils/seeded.js";
-import { BOT_RANKS, levelEase, nextLevel } from "./progress.js";
+import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
 
 export const LEVEL_RULES = 2;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
@@ -20,12 +20,12 @@ export const CHAPTER = 10;
 
 export const KINDS = Object.freeze({
   map: "NEW MAP",
-  arms: "BETTER ARMS",
-  rival: "STRONGER RIVAL",
-  more: "MORE ARMS",
-  duo: "TWO RIVALS",
-  backArms: "MORE ARMS",
-  backDuo: "TWO RIVALS",
+  arms: "NEW BLASTERS",
+  rival: "STRONGER ROBOT",
+  more: "MORE BLASTERS",
+  duo: "TWO ROBOTS",
+  backArms: "MORE BLASTERS",
+  backDuo: "TWO ROBOTS",
   champion: "CHAMPION",
 });
 
@@ -33,7 +33,7 @@ export const KINDS = Object.freeze({
 const FIRST_CHAPTER = ["map", "arms", "rival", "map", "more", "duo", "backArms", "map", "backDuo", "champion"];
 const FIRST_MAPS = [0, 0, 0, 1, 1, 1, 0, 2, 1, 2];
 
-// Arms come in this order, two with each BETTER ARMS level; the first two are there from level 1. Later the same levels
+// Arms come in this order, two with each NEW BLASTERS level; the first two are there from level 1. Later the same levels
 // raise marks, two at a time, round and round this list up to mark V.
 const ARMS_ORDER = ["quiet", "wide", "flare", "twin", "bouncer", "popper", "punch", "trap", "lance", "plumb", "firefly"];
 const NOT_IN_HAND = ["flare", "trap", "plumb"]; // no weapon to start a round with: they do not shoot ahead
@@ -98,7 +98,7 @@ function makeLevel(n) {
   const d = diceFor("level", n);
   const index = mapIndex(chapter, at, kinds, d);
 
-  const before = chapter + (kinds.indexOf("arms") < at ? 1 : 0); // BETTER ARMS levels before this one
+  const before = chapter + (kinds.indexOf("arms") < at ? 1 : 0); // NEW BLASTERS levels before this one
   const better = before + (kind === "arms" ? 1 : 0);
   const fresh = ARMS_ORDER.slice(known(before), known(better)); // weapons never seen before
   const raised = ARMS_ORDER.filter((id) => markOf(id, better) > markOf(id, before));
@@ -172,10 +172,10 @@ export function levelNews(level) {
   const map = getMap(level.map).name;
   if (kind === "arms") return only ? `ONLY ${weaponName(only, marks[only])}` : news.map((id) => weaponName(id, marks[id])).join(" · ");
   if (kind === "rival") return powerName(rivals[0].power);
-  if (kind === "more") return `${arms.length} WEAPONS`;
+  if (kind === "more") return `${arms.length} BLASTERS`;
   if (kind.startsWith("back")) return `BACK TO ${map}`;
   if (kind === "duo") return `2 X ${powerName(rivals[0].power)} · ${rivals[0].hp} ${rivals[0].hp === 1 ? "HEART" : "HEARTS"} EACH`;
-  if (kind === "champion") return `${powerName(rivals[0].power)} · ${rivals[0].hp} HEARTS`;
+  if (kind === "champion") return `${rivals[0].hp} HEARTS`; // no rank: it can be under that of a robot before it
   return map;
 }
 
@@ -184,15 +184,24 @@ export function levelSetup(level) {
   const { kind, arms, rivals } = level;
   return [
     kind === "map" || kind.startsWith("back") ? "" : getMap(level.map).name,
-    kind === "backArms" ? `${arms.length} WEAPONS` : "",
+    kind === "backArms" ? `${arms.length} BLASTERS` : "",
     ["rival", "duo", "champion"].includes(kind) ? "" : `VS ${rivals.length > 1 ? `${rivals.length} X ` : ""}${powerName(rivals[0].power)}`,
   ].filter(Boolean).join(" · ");
 }
 
 // ---------- what PLAY starts ----------
-// The payload of the match scene for PLAY on Home and in the Locker: the next level, or a free duel. A replayed
+// The payload of the match scene: the next level, or a free duel. A replayed
 // tutorial (Settings) is a free duel, but level 1 is as good a tutorial for a player who has not beaten it.
-export const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || !p.levels);
+const playsLevel = (p) => p.playMode === "levels" && (p.tutorialDone || !p.levels);
 export const playPayload = (p) => (playsLevel(p) ? { level: nextLevel(p) } : { daily: false, map: p.equipped.map, botRank: p.botRank });
+// PLAY on the pages of the menu and on Result is always the next level, also after a free duel; after REPLAY TUTORIAL it is
+// the tutorial. nextMatch saves that and gives its payload. playStarts says which match it is: the level, or null for the
+// tutorial, and the word of the key.
+const onLevels = (p) => ({ ...p, playMode: "levels" });
+export const nextMatch = () => playPayload(saveProgress(onLevels(loadProgress())));
+export function playStarts(p) {
+  const level = playsLevel(onLevels(p)) ? nextLevel(p) : null;
+  return { level, word: level ? `LEVEL ${level}` : "THE TUTORIAL AGAIN" };
+}
 // The level as this player gets it now.
 export const levelForPlayer = (p, n) => easedLevel(n, levelEase(p, n));

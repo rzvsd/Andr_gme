@@ -1,0 +1,17 @@
+DAY 2026-12-25 844x390 {"twist":"blackout","botHero":"dot","map":"tower","rank":1} ["road",{"tab":"today"},417]
+DAY 2026-12-26 844x390 {"twist":"boomer","botHero":"dot","map":"warehouse","rank":3} ["road",{"tab":"today"},417]
+DAY 2026-12-26 [ 800, 360 ] {"twist":"boomer","botHero":"dot","map":"warehouse","rank":3} ["road",{"tab":"today"},417]
+DAY 2026-12-28 844x390 {"twist":"boomer","botHero":"zip","map":"spire","rank":2} ["road",{"tab":"today"},417]
+DAY 2026-12-28 [ 891, 411 ] {"twist":"boomer","botHero":"zip","map":"spire","rank":2} ["road",{"tab":"today"},417]
+OLD [[4,"thing:moon","won",0],[9,"palette:mint","won",0],[15,"map:warehouse","won",0],[22,"thing:light","won",0],[30,"thing:mill","won",0],[52,"map:spire","won",0],[65,"palette:sky","won",0],[96,"palette:coral","won",26],[114,"thing:rocket","next",44],[134,"palette:lemon","far",64],[156,"thing:volcano","far",86],[180,"palette:lavender","far",110],[210,"palette:bone","far",140],[240,"thing:ufo","far",170]]
+NO CONTROL goal
+OLD goal opens null
+REFUSED SAVE, PLAY ON IT -> ["versus",{"daily":false,"map":"warehouse","botRank":0},-1]
+CUT gifts at the opening [["stop:palette:mint",-26.5,92,18.47138047138047,210.62962962962965,65.5],["stop:palette:sky",843.5,92,842.5791245791246,170.84511784511787,935.5]] ["road",null,417]
+after tap at 18 ["road",null,0] {"control":true,"open":false}
+next tap opens null
+SPRITES {"sprites":36,"scene":"road"}
+SPRITES in the match {"sprites":0,"scene":"versus"}
+END level ["38","LEVEL 38","MORE ARMS","156","YOURS","180","210","240","EVERY GIFT OF THE ROAD IS YOURS","NEXT: LEVEL 38","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","250","940"]
+END hero ["NOVA","AT LEVEL 15","156","YOURS","180","210","240","EVERY GIFT OF THE ROAD IS YOURS","NOVA AT LEVEL 15","PLAY","LEVEL 14","HOME","STAR ROAD","TODAY","250"]
+END mid ["9","YOURS","15","22","30","3 TO GO","52","65","NEXT GIFT","·","3 STARS TO GO","WINDMILL","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","27","240"]

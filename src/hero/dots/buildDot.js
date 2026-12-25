@@ -75,7 +75,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
   const L = LIGHT[light];
   const uniforms = { // shared by every material of this rig
     uPal: { value: new Float32Array(12) }, uHullCol: { value: new THREE.Color() }, uLit: { value: 1 }, uDim: { value: 1 }, uNight: { value: 0 }, uDesign: { value: 0 },
-    uFace: { value: new THREE.Vector4(0, 0, 0, 1) }, uMood: { value: new THREE.Vector4() }, uFlash: { value: new THREE.Vector2() },
+    uFace: { value: new THREE.Vector4(0, 0, 0, 1) }, uMood: { value: new THREE.Vector4() }, uFlash: { value: 0 },
     uKeyCol: { value: L.key }, uSky: { value: L.sky }, uGround: { value: L.ground }, uRim: { value: L.rim },
     uRoot: { value: new Float32Array(9) }, uBody: { value: new THREE.Vector4(1, def.height, 0, 0) }, uLift: { value: new THREE.Vector2() },
   };
@@ -90,7 +90,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     };
     bones.forEach((b, i) => own.uPiv.value.set(b.pivot, i * 3));
     const shader = { ...shaderOf(partDef, n), glslVersion: THREE.GLSL3 };
-    const use = { ...uniforms, ...(n && own), ...(noFlash && { uFlash: { value: new THREE.Vector2() } }) };
+    const use = { ...uniforms, ...(n && own), ...(noFlash && { uFlash: { value: 0 } }) };
     const paint = new THREE.RawShaderMaterial({ ...shader, uniforms: { ...use, uHull: { value: 0 } } });
     const hull = new THREE.RawShaderMaterial({ ...shader, uniforms: { ...use, uHull: hullWidth }, side: THREE.BackSide, depthWrite: false });
     owned.push(paint, hull);
@@ -175,10 +175,6 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     setDim(k) {
       uniforms.uDim.value = k;
     },
-    // A dark shape: a character that is not earned yet.
-    setShape(on) {
-      state.shape = Boolean(on);
-    },
     // Outline width in px at the renderer's px per unit; call it before each render.
     setRimPx(px, unitPx) {
       if (Number.isFinite(px) && Number.isFinite(unitPx)) hullWidth.value = px / Math.max(1e-6, unitPx);
@@ -193,7 +189,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
       uniforms.uLift.value.set(p[POSE.lag], p[POSE.bob]);
       uniforms.uFace.value.set(p[POSE.eye], p[POSE.lid], p[POSE.open], p[POSE.smile]);
       uniforms.uMood.value.set(p[POSE.lookX], p[POSE.lookY], p[POSE.wide], p[POSE.light] * 0.8);
-      uniforms.uFlash.value.set(p[POSE.flash] * 0.75, state.shape ? 1 : 0);
+      uniforms.uFlash.value = p[POSE.flash] * 0.75;
       let o = POSE.HEAD;
       for (const { own, n } of [body, things]) {
         for (let i = 0; i < n; i += 1, o += BONE) {

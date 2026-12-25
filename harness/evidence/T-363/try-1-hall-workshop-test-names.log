@@ -1,0 +1,65 @@
+
+ RUN  v2.1.8 <repo>
+
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 0 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 1 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 2 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 3 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 4 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 5 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 6 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > keeps the touch rules with pod 7 in front, and every pod on the screen
+ ✓ tests/hall.test.js > hero hall > shows all eight heroes in the order in which levels open them, each with its superpower and its level
+ ✓ tests/hall.test.js > hero hall > keeps a locked hero out of the match: it says which level opens it, and PLAY starts the next level
+ ✓ tests/hall.test.js > hero hall > puts an open hero in use when its pod comes forward, and goes on to its upgrades
+ ✓ tests/hall.test.js > hero hall > opens at a hero that is new, and marks it as seen when it stood there long enough
+ ✓ tests/hall.test.js > hero hall > clears the mark of a hero while its pod stands, not on the way out, and leaves a locked one its mark
+ ✓ tests/hall.test.js > hero hall > opens at the hero that stood on the hero page, also while another one is new
+ ✓ tests/hall.test.js > hero hall > stands under the bar at 844x390, by the touch rules, with nothing under the band
+ ✓ tests/hall.test.js > hero hall > stands under the bar at 800x360, by the touch rules, with nothing under the band
+ ✓ tests/hall.test.js > hero hall > stands under the bar at 891x411, by the touch rules, with nothing under the band
+ ✓ tests/hall.test.js > hero hall > leads from the bar to the road and to the upgrades, and Android Back leads Home
+ ✓ tests/hall.test.js > hero hall > walks along the pods with a swipe, taps nothing then, and stops at both ends
+ ✓ tests/hall.test.js > free duel > keeps the touch rules and plays on the map that was picked, not on a locked one
+ ✓ tests/hall.test.js > the hall travels > opens the book and the hero page from their keys, closes to the lobby, and closes the iris on PLAY
+ ✓ tests/hall.test.js > the hall travels > closes the iris on the key while the pod in front holds a picture
+ ✓ tests/hall.test.js > the hall travels > can be drawn once ahead, without a trace: nothing saved, no key listener, no rig, no still
+ ✓ tests/hall.test.js > the hall travels > says where its keys to the book and to the hero page are, for a way back with no opener on record
+ ✓ tests/hall.test.js > the hall travels > one tap makes one sound: a key its own, a pod the voice of its hero and no click
+ ✓ tests/hall.test.js > the hall travels > keeps its stills for the next visit, and draws the pods at rest from pictures painted once
+ ✓ tests/hall.test.js > marks clear where the player sees the thing > each page clears what it showed, and nothing else
+ ✓ tests/hall.test.js > marks clear where the player sees the thing > the hero page marks the tabs that stood, and leaves the other tabs, a hero and a map new
+ ✓ tests/workshop.test.js > workshop layout > keeps the upgrades tab to the touch rules
+ ✓ tests/workshop.test.js > workshop layout > keeps the thing tab to the touch rules
+ ✓ tests/workshop.test.js > workshop layout > keeps the palette tab to the touch rules
+ ✓ tests/workshop.test.js > workshop layout > keeps the design tab to the touch rules
+ ✓ tests/workshop.test.js > workshop > sells the next step of an upgrade for coins, for the hero on the turntable only
+ ✓ tests/workshop.test.js > workshop > sells nothing without the coins, and says how many are missing
+ ✓ tests/workshop.test.js > workshop > turns through the open heroes only, round and round
+ ✓ tests/workshop.test.js > workshop > shows the rule of a locked toy, colour and design
+ ✓ tests/workshop.test.js > workshop > keeps the name of a locked item readable on a normal and on a tapped tile
+ ✓ tests/workshop.test.js > workshop > starts a match with PLAY as the hero in use, and goes to the hall: BACK is one level up, and says so
+ ✓ tests/workshop.test.js > workshop > drops the preview when the tab changes, opens at the tab it is given, and marks what it showed as seen
+ ✓ tests/workshop.test.js > workshop > puts a toy, a colour and a design on any hero, each hero its own
+ ✓ tests/workshop.test.js > workshop > grows a toy, makes it smaller and takes it off, and says what gives more growth when it is used up
+ ✓ tests/workshop.test.js > workshop > turns the hero with a finger, and moves a toy to another place when the finger starts on it
+ ✓ tests/workshop.test.js > the bar of the hero page > holds its parts by the touch rules at 844x390 on every tab, with nothing under the band 390ms
+ ✓ tests/workshop.test.js > the bar of the hero page > holds its parts by the touch rules at 800x360 on every tab, with nothing under the band
+ ✓ tests/workshop.test.js > the bar of the hero page > holds its parts by the touch rules at 891x411 on every tab, with nothing under the band
+ ✓ tests/workshop.test.js > the bar of the hero page > the coins slide to UPGRADES from another tab, and lead nowhere on it
+ ✓ tests/workshop.test.js > the bar of the hero page > fades what stands beside PLAY while the tiles slide: the old out, the new in, and only the new one is touched
+ ✓ tests/workshop.test.js > the bar of the hero page > keeps the hero, its place and its size while the tabs change
+ ✓ tests/workshop.test.js > the bar of the hero page > Android Back walks from the hero page to the hall and Home
+ ✓ tests/workshop.test.js > the bar of the hero page > says NEW with a dot on a tile, clears it when that tile stood, and leaves the tabs that were not shown new
+ ✓ tests/workshop.test.js > the bar of the hero page > does not store a toy that a finger is still moving when a tile is seen
+ ✓ tests/workshop.test.js > planet colours > keeps the ground of the colours apart from each other, and the land apart from its ground
+ ✓ tests/workshop.test.js > the workshop travels > carries the hero back to the hall from BACK and to the lobby from HOME, and closes the iris on PLAY
+ ✓ tests/workshop.test.js > the workshop travels > slides the tiles to another tab, to the side of the tab, and keeps the way back; the hero and PLAY stand still
+ ✓ tests/workshop.test.js > the workshop travels > one tap on an upgrade makes one sound: the upgrade, or the locked voice when the coins are short
+ ✓ tests/workshop.test.js > the workshop travels > keeps the stills of its tiles for the next visit
+
+ Test Files  2 passed (2)
+      Tests  56 passed (56)
+   Start at  (time removed)
+   Duration  5.02s (transform 1.74s, setup 0ms, collect 4.39s, tests 2.65s, environment 1ms, prepare 1.07s)
+

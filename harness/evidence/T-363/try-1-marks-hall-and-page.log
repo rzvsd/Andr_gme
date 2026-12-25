@@ -1,0 +1,37 @@
+== A: marks in the running game, a save with 60 stars and 10 levels, nothing seen. Page clock stepped 17 ms; times from the touch.
+STATE start {"scene":"menu","tab":null,"seen":[],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}
+MARKS hall
+  102 ms: travel runs
+  459 ms: travel over, hall stands
+  884 ms: saved as seen, 425 ms after the travel: hero:zip hero:hoop hero:nap
+  dots gone at: hero:zip 1054, hero:hoop 1054, hero:nap 1054
+  dots still shown: thing:moon, thing:light, thing:mill, palette:mint, design:1, map:warehouse, map:spire
+STATE after-hall {"scene":"hall","tab":null,"seen":["hero:zip","hero:hoop","hero:nap"],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}
+MARKS page-upgrades
+  102 ms: travel runs
+  476 ms: travel over, workshop/upgrades stands
+  dots gone at: none
+  dots still shown: thing:moon, thing:light, thing:mill, palette:mint, design:1, map:warehouse, map:spire
+STATE after-upgrades {"scene":"workshop","tab":"upgrades","seen":["hero:zip","hero:hoop","hero:nap"],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}
+MARKS toys
+  102 ms: travel runs
+  340 ms: travel over, workshop/thing stands
+  748 ms: saved as seen, 408 ms after the travel: thing:moon thing:light thing:mill
+  dots gone at: thing:moon 918, thing:light 918, thing:mill 918
+  dots still shown: palette:mint, design:1, map:warehouse, map:spire
+STATE after-toys {"scene":"workshop","tab":"thing","seen":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill"],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":false,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["palette:mint","design:1","map:warehouse","map:spire"]}
+STATE colours-passed-300ms {"scene":"workshop","tab":"palette","seen":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill"],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":false,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["palette:mint","design:1","map:warehouse","map:spire"]}
+MARKS designs
+  102 ms: travel runs
+  340 ms: travel over, workshop/design stands
+  748 ms: saved as seen, 408 ms after the travel: design:1
+  dots gone at: design:1 918
+  dots still shown: palette:mint, map:warehouse, map:spire
+STATE after-designs {"scene":"workshop","tab":"design","seen":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","design:1"],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":false,"palette":true,"design":false},"bookTabs":{"creatures":false,"moments":false},"stillNew":["palette:mint","map:warehouse","map:spire"]}
+STATE back-in-hall {"scene":"hall","tab":null,"seen":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","design:1"],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":false,"palette":true,"design":false},"bookTabs":{"creatures":false,"moments":false},"stillNew":["palette:mint","map:warehouse","map:spire"]}
+== B: left too soon: hall 534 ms after the touch, page TOYS 454 ms after the touch (the travel is inside these times)
+STATE hall-534ms {"scene":"hall","tab":null,"seen":[],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}
+STATE home-again-hall-too-short {"scene":"menu","tab":null,"seen":[],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}
+STATE upgrades-900ms {"scene":"workshop","tab":"upgrades","seen":[],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}
+STATE toys-454ms {"scene":"workshop","tab":"thing","seen":[],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}
+STATE toys-too-short {"scene":"workshop","tab":"upgrades","seen":[],"sections":{"map":true,"heroes":true,"road":false,"book":false},"heroesTabs":{"upgrades":false,"thing":true,"palette":true,"design":true},"bookTabs":{"creatures":false,"moments":false},"stillNew":["hero:zip","hero:hoop","hero:nap","thing:moon","thing:light","thing:mill","palette:mint","design:1","map:warehouse","map:spire"]}

@@ -687,7 +687,7 @@ judged, severity.
 | D-10 | Hit stop, shake, knock-back, ladders | unchanged in Phase C | planner |
 | D-11 | Muzzle | x 0.75, y 1.15 (CD r4) | CD r4 |
 | D-12 | Old fighters | mapped by save v2, idempotent, with backup; leave the build in T-216 | E-14 |
-| D-13 | Tests | no new test files: extend `tests/towerMaps.test.js`, `tests/versusHeroLayer.test.js`, `tests/progress.test.js`, `tests/playerRoster.test.js`, `tests/menuLayout.test.js`, `tests/audioMusic.test.js`, `tests/tokens.test.js` | owner rule |
+| D-13 | Tests | no new test files: extend `tests/towerMaps.test.js`, `tests/versusHeroLayer.test.js`, `tests/progress.test.js`, `tests/playerRoster.test.js`, `tests/menuLayout.test.js`, `tests/audioMusic.test.js`, `tests/tokens.test.js`. Since T-360 `tests/menuLayout.test.js` is split, one test file per screen: `harness/design/lobby.md` 9 | owner rule |
 | D-14 | Contrast | method 2.2, match lights, body emissive lift | D-09, E-13 of CD |
 | D-15 | Unfound items | unlit lanterns and unlit cards with the rule, not black-fill quiz pictures | P13 |
 | D-16 | Cards | kinds of 7.7; creature card = creature entry and unlock; finish by rule or by wins with the creature | owner, P-14..P-16 |

@@ -44,7 +44,7 @@ const LIST = [
   { id: "moon", name: "MOON", tall: 0.16, flies: true, parts: [ // not on the ground: it goes round the planet
     { color: "#ffe45c", glow: 0.55, gloss: 0.6, cell: 0.018, shape: CRESCENT },
   ] },
-  { id: "light", name: "BEACON", tall: 0.63, parts: [
+  { id: "light", name: "LIGHTHOUSE", tall: 0.63, parts: [
     { color: "#ffffff", gloss: 0.6, shape: TOWER },
     { color: RED, gloss: 0.6, cell: 0.022, shape: meet(grow(TOWER, 0.008), (x, y) => Math.min(Math.abs(y - 0.13), Math.abs(y - 0.32)) - 0.048, 0.01) },
     { color: "#3b4763", gloss: 0.4, cell: 0.02, shape: disc([0, 0.42, 0], 0.115, 0.02, 0.012) },

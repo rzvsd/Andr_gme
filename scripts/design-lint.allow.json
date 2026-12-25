@@ -5,38 +5,56 @@
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
-      "match": "INTRO_SECONDS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
-    },
-    {
-      "file": "src/scenes/GameOverScene.js",
-      "rule": "duration",
       "match": "SKIP_GUARD_SECONDS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "SLIDE_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "STEP_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "CREATURE_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/result.test.js."
     },
     {
-      "file": "src/scenes/GameOverScene.js",
-      "rule": "duration",
-      "match": "REDUCE_FADE_MS",
-      "reason": "Card moment and input guards of the Result (DDC 7.8): one-off sequence lengths, pinned by tests/menuLayout.test.js."
+      "file": "src/ui/lanternCard.js",
+      "rule": "raw-colour",
+      "match": "withAlpha(tint,",
+      "reason": "The light of a card is the colour of its hero or of its shelf (lookOfCard: POD_COLORS, TINTS, SHELF_LOOK), paler. It is another one on every card, so it cannot be a token."
+    },
+    {
+      "file": "src/ui/lanternCard.js",
+      "rule": "raw-colour",
+      "match": "withAlpha(look.",
+      "reason": "The light of a card is the colour of its hero or of its shelf (lookOfCard: POD_COLORS, TINTS, SHELF_LOOK), paler. It is another one on every card, so it cannot be a token."
+    },
+    {
+      "file": "src/ui/lanternCard.js",
+      "rule": "raw-colour",
+      "match": "withAlpha(lookOfCard(card).tint,",
+      "reason": "The light of a card is the colour of its hero or of its shelf (lookOfCard: POD_COLORS, TINTS, SHELF_LOOK), paler. It is another one on every card, so it cannot be a token."
+    },
+    {
+      "file": "src/ui/lanternCard.js",
+      "rule": "font-string",
+      "match": "ctx.font = display ? displayFont(size) : textFont(size, weight)",
+      "reason": "The words of a card turn and grow with it, so the kit draws them with label() and not with kitLabel(). This only measures them, with the fonts and the tracking label() takes from the tokens."
+    },
+    {
+      "file": "src/ui/lanternCard.js",
+      "rule": "font-string",
+      "match": "\"0px\"",
+      "reason": "The words of a card turn and grow with it, so the kit draws them with label() and not with kitLabel(). This only measures them, with the fonts and the tracking label() takes from the tokens."
     }
   ]
 }

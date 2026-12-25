@@ -1,0 +1,381 @@
+
+> andr_gme@1.0.0 test
+> vitest run
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90m[project][39m
+
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2mstart over and replay (DESIGN-DIRECTION.md 5.2, 5.3)[2m > [22m[2mreports a reset that storage refused
+[22m[39m[storage] Failed to remove key "bullet-dodge-arena:selected_character". (Error: refused)
+[storage] Failed to remove key "bullet-dodge-arena:selected_character_p2". (Error: refused)
+[storage] Failed to remove key "bullet-dodge-arena:versus_match_mode". (Error: refused)
+
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2mstart over and replay (DESIGN-DIRECTION.md 5.2, 5.3)[2m > [22m[2mreports a refused save on REPLAY TUTORIAL and on a match (progressSaved)
+[22m[39m[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: refused)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: refused)
+
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2mstart over and replay (DESIGN-DIRECTION.md 5.2, 5.3)[2m > [22m[2mkeeps the stars when storage refuses only a later key (progress goes last)
+[22m[39m[storage] Failed to remove key "bullet-dodge-arena:selected_character_p2". (Error: refused)
+
+[90mstderr[2m | tests/progress.test.js[2m > [22m[2msave version 2[2m > [22m[2mfalls back on garbage and can still record a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ [32m✓[39m tests/progress.test.js [2m([22m[2m178 tests[22m[2m)[22m[33m 4584[2mms[22m[39m
+   [33m[2m✓[22m[39m progress[2m > [22munlocks road steps in order and never twice [33m459[2mms[22m[39m
+   [33m[2m✓[22m[39m progress[2m > [22mnever names a hero that cannot be drawn yet as the next step [33m342[2mms[22m[39m
+   [33m[2m✓[22m[39m the level ladder[2m > [22mmakes a whole level from any number [33m656[2mms[22m[39m
+   [33m[2m✓[22m[39m the level ladder[2m > [22mkeeps the levels of LEVEL_RULES as they were shared [33m453[2mms[22m[39m
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mhas a rail of the four sections, a hero, a bubble, a card, PLAY and a bar
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mkeeps the touch rules: 56 x 56, 10 apart, inside x 48..840 and y 20..384 (principle 6)
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mmakes PLAY at least 1.3 times as large as any other control with a face
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby layout (harness/design/lobby.md 3)[2m > [22m[2mlets the bubble grow to the right for a long line, clear of the card and of the bar
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mshows what the save says, in few words
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mleads from each control to its place, with its payload
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mopens a sheet with the same facts where the ROAD page is not built yet
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mstarts the next level with one tap on PLAY, also after a free duel, and the iris closes on the hero
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mstarts the tutorial of a new save with one tap, from the first frame of the cold start
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2msays the one next thing in the bubble, and a tap on it leads there
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2mshows a dot on a disc while marks() says so, and none on an old save
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby[2m > [22m[2manswers a poke with the voice of the hero and never leaves, and plays the quirk on the third poke
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mplays the brand moment once per start: the eyes and the wordmark, then the lobby
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mends the brand moment on any tap, and the tap counts
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mreplays nothing when it is reached from a place
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mkeeps its painted pictures for the way back from a place, and gives those of things back for a match
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mcounts the stars up after a match, and the hero hops once after a win
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mshows the final counts and lit goals at once on a tap during the count, and the tap counts
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mstarts the count with the first drawn frame, however late it comes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mshows the end state at once after a match with REDUCE FLASHING
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mdoes not hop after a win that was followed by a lost rematch
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mpays coins alone: they fly at once, no star does, and the count runs up
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mshows only numbers between the old save and the new one, and ends at the true ones after 1.6 s
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mturns the bubble to the new gift when the road reaches it, and never names it before
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mends on a tap at any moment of the show: all is at its end value, and no star flies on
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mwaits for a picture that stops: no star is lost, the counts go on from there, and the hop and the goal lights with them
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mdoes not paint the still of the hero for a moment when a sheet closes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mdraws no eyes of the dark while a friend's challenge stands over a cold start, nor when it closes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mmeasures the win from the save before the match, however late the lobby reads it, and pays it once
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mgives a win to the page that takes it first, with a show that ends at the save, and Home does not pay it again
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mnever shows the hero with the eyes of the dark still open, and drops it on the wordmark
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby arrivals (harness/design/lobby.md 4)[2m > [22m[2mopens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mholds the director back while a finger is down, and counts again from the touch
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mbuilds no gradient and no path of its parts in a frame at rest
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mcounts the rest from the release of a long hold, not from the touch
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mshows the family on the roofs: eyes for a locked hero, and one window for each beaten level
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby at rest[2m > [22m[2mgives each friend its own place: whole on the screen, apart, and clear of every control and of the hero's name
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mgives way within two frames of a touch, stays pressed under the finger, and follows it with its eyes
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mplays the quirk of the third poke and of the director at 60, 90 and 120 Hz
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mlooks clearly at the bubble and at PLAY, with a small turn of its body, and turns back
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mkeeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mthe hero of the lobby acts (a real motion, no WebGL)[2m > [22m[2mleaves while a sheet is up and comes back after it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2moffers the Daily Duel as the one key of the TODAY sheet, and starts it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mshows the result of a played Daily Duel with SHARE, and CLOSE is the key of a sheet with nothing to play
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mchanges the day over midnight: a new Daily, new goals, no old sheet
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mstarts the match with Enter, and with Tab the focused control
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mleads to every page of the menu in two taps
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+[90mstderr[2m | tests/home.test.js[2m > [22m[2mlobby sheets, keys and the day[2m > [22m[2mcloses a place into the control that leads to it
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ [32m✓[39m tests/home.test.js [2m([22m[2m56 tests[22m[2m)[22m[33m 14749[2mms[22m[39m
+   [33m[2m✓[22m[39m lobby layout (harness/design/lobby.md 3)[2m > [22mlets the bubble grow to the right for a long line, clear of the card and of the bar [33m526[2mms[22m[39m
+   [33m[2m✓[22m[39m lobby layout (harness/design/lobby.md 3)[2m > [22mkeeps every hero between y 24 and its feet, bare and with every toy at its largest [33m2547[2mms[22m[39m
+   [33m[2m✓[22m[39m lobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 1 stars: each flies to the count, which goes up with it, inside the show [33m511[2mms[22m[39m
+   [33m[2m✓[22m[39m lobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 4 stars: each flies to the count, which goes up with it, inside the show [33m490[2mms[22m[39m
+   [33m[2m✓[22m[39m lobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 12 stars: each flies to the count, which goes up with it, inside the show [33m486[2mms[22m[39m
+   [33m[2m✓[22m[39m lobby arrivals (harness/design/lobby.md 4)[2m > [22mpays 40 stars: each flies to the count, which goes up with it, inside the show [33m358[2mms[22m[39m
+   [33m[2m✓[22m[39m the hero of the lobby acts (a real motion, no WebGL)[2m > [22mplays the quirk of the third poke and of the director at 60, 90 and 120 Hz [33m3714[2mms[22m[39m
+   [33m[2m✓[22m[39m the hero of the lobby acts (a real motion, no WebGL)[2m > [22mlooks clearly at the bubble and at PLAY, with a small turn of its body, and turns back [33m875[2mms[22m[39m
+   [33m[2m✓[22m[39m the hero of the lobby acts (a real motion, no WebGL)[2m > [22mkeeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy [33m2968[2mms[22m[39m
+ [32m✓[39m tests/kitTouch.test.js [2m([22m[2m51 tests[22m[2m)[22m[33m 760[2mms[22m[39m
+ [32m✓[39m tests/gameCore.test.js [2m([22m[2m42 tests[22m[2m)[22m[33m 1761[2mms[22m[39m
+   [33m[2m✓[22m[39m result haptics[2m > [22mwon true -> win() called 1 time(s) [33m1048[2mms[22m[39m
+[90mstderr[2m | tests/frame.test.js[2m > [22m[2mthe bar of a page[2m > [22m[2mkeeps the counts of Home on their pixels, in every state of the road and at every size
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ [32m✓[39m tests/frame.test.js [2m([22m[2m43 tests[22m[2m)[22m[33m 1039[2mms[22m[39m
+   [33m[2m✓[22m[39m the bar of a page[2m > [22mkeeps the counts of Home on their pixels, in every state of the road and at every size [33m623[2mms[22m[39m
+ [32m✓[39m tests/road.test.js [2m([22m[2m46 tests[22m[2m)[22m[33m 3748[2mms[22m[39m
+   [33m[2m✓[22m[39m the bar, the tabs and the keys[2m > [22mkeeps the touch rules at 844x390 on both tabs, wherever the road stands [33m816[2mms[22m[39m
+   [33m[2m✓[22m[39m the bar, the tabs and the keys[2m > [22mkeeps the touch rules at 800x360 on both tabs, wherever the road stands [33m894[2mms[22m[39m
+   [33m[2m✓[22m[39m the bar, the tabs and the keys[2m > [22mkeeps the touch rules at 891x411 on both tabs, wherever the road stands [33m871[2mms[22m[39m
+   [33m[2m✓[22m[39m TODAY[2m > [22mno word of the Daily reaches its rival, for every twist, rival and rank [33m374[2mms[22m[39m
+ [32m✓[39m tests/versusDarkArena.test.js [2m([22m[2m20 tests[22m[2m)[22m[90m 115[2mms[22m[39m
+ [32m✓[39m tests/versusHeroLayer.test.js [2m([22m[2m75 tests[22m[2m)[22m[33m 11931[2mms[22m[39m
+   [33m[2m✓[22m[39m hero layer[2m > [22mkeeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets [33m324[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family rig[2m > [22mtell marks keep their ink when small: lines that cross would leave less than the plain ripple [33m588[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'dot' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m1307[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'clunk' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m1023[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'zip' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m1100[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'hoop' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m1081[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'nova' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m1017[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'nap' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m873[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'ray' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m703[2mms[22m[39m
+   [33m[2m✓[22m[39m Dot family motion[2m > [22m'gulp' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet [33m804[2mms[22m[39m
+   [33m[2m✓[22m[39m glow-up everywhere and the Result card fixes (T-217)[2m > [22mdresses the player's hero on Home and Result in the glow-up when the switch is true [33m369[2mms[22m[39m
+ [32m✓[39m tests/travel.test.js [2m([22m[2m37 tests[22m[2m)[22m[33m 421[2mms[22m[39m
+ [32m✓[39m tests/result.test.js [2m([22m[2m31 tests[22m[2m)[22m[33m 5247[2mms[22m[39m
+   [33m[2m✓[22m[39m result layout[2m > [22mkeeps the touch rules and covers nothing with 9 new cards, creature: true, challenge: false [33m957[2mms[22m[39m
+   [33m[2m✓[22m[39m result layout[2m > [22mkeeps the touch rules and covers nothing with 4 new cards, creature: false, challenge: true [33m360[2mms[22m[39m
+   [33m[2m✓[22m[39m result on the level ladder[2m > [22mgoes on to the next level after a win [33m604[2mms[22m[39m
+   [33m[2m✓[22m[39m result card moment[2m > [22mplays with 0, 1 and 4 new cards at 891 x 411 and keeps every text in the design box [33m1144[2mms[22m[39m
+   [33m[2m✓[22m[39m result card moment[2m > [22mplays with 0, 1 and 4 new cards at 844 x 390 and keeps every text in the design box [33m489[2mms[22m[39m
+   [33m[2m✓[22m[39m result card moment[2m > [22mdims the pictures of the cards, not their text [33m496[2mms[22m[39m
+   [33m[2m✓[22m[39m result card moment[2m > [22mmakes one picture a frame before the moment starts, and none in it [33m530[2mms[22m[39m
+ [32m✓[39m tests/starBook.test.js [2m([22m[2m20 tests[22m[2m)[22m[33m 13699[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mkeeps the bar, every shelf and the open card to the touch rules at 891 x 411 [33m5257[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mkeeps the bar, every shelf and the open card to the touch rules at 844 x 390 [33m790[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mkeeps the bar, every shelf and the open card to the touch rules at 800 x 360 [33m697[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mputs one shelf per family in the order of the roster and the other cards on shelves by kind, each card once [33m1039[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mnames each family on its shelf and the kind of a hero on its card [33m982[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mputs a lit hero in use with USE, and says NOT SAVED when the phone refuses [33m805[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mdraws one picture per card that shows, makes one new picture a frame, and keeps 24 different ones at most [33m3135[2mms[22m[39m
+   [33m[2m✓[22m[39m star book[2m > [22mkeeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card [33m378[2mms[22m[39m
+[90mstderr[2m | tests/nav.test.js[2m > [22m[2mevery place can be reached from the lobby[2m > [22m[2mby the controls of the pages, without the bubble
+[22m[39m[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ [32m✓[39m tests/nav.test.js [2m([22m[2m83 tests[22m[2m)[22m[33m 1213[2mms[22m[39m
+   [33m[2m✓[22m[39m every place can be reached from the lobby[2m > [22mby the controls of the pages, without the bubble [33m891[2mms[22m[39m
+ [32m✓[39m tests/settings.test.js [2m([22m[2m17 tests[22m[2m)[22m[33m 2077[2mms[22m[39m
+   [33m[2m✓[22m[39m settings screen[2m > [22mlays out every rect of direction 5.2 within 0.5 px [33m530[2mms[22m[39m
+ [32m✓[39m tests/workshop.test.js [2m([22m[2m28 tests[22m[2m)[22m[33m 2141[2mms[22m[39m
+   [33m[2m✓[22m[39m planet colours[2m > [22mkeeps the ground of the colours apart from each other, and the land apart from its ground [33m1012[2mms[22m[39m
+ [32m✓[39m tests/hall.test.js [2m([22m[2m28 tests[22m[2m)[22m[33m 910[2mms[22m[39m
+ [32m✓[39m tests/versusPause.test.js [2m([22m[2m11 tests[22m[2m)[22m[90m 132[2mms[22m[39m
+ [32m✓[39m tests/audioMusic.test.js [2m([22m[2m16 tests[22m[2m)[22m[90m 129[2mms[22m[39m
+ [32m✓[39m tests/nextThing.test.js [2m([22m[2m15 tests[22m[2m)[22m[33m 841[2mms[22m[39m
+   [33m[2m✓[22m[39m the two lines of the bubble[2m > [22mfit for every hero, gift, upgrade, goal, card, road step and level [33m618[2mms[22m[39m
+ [32m✓[39m tests/starCard.test.js [2m([22m[2m34 tests[22m[2m)[22m[33m 12986[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps every text of every card at 11 px or more and inside the card, on both sides [33m1081[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of dot inside the gold edge, alone and beside every prop [33m1197[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of clunk inside the gold edge, alone and beside every prop [33m875[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of zip inside the gold edge, alone and beside every prop [33m793[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of hoop inside the gold edge, alone and beside every prop [33m701[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of nova inside the gold edge, alone and beside every prop [33m932[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of nap inside the gold edge, alone and beside every prop [33m1498[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of ray inside the gold edge, alone and beside every prop [33m2242[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mkeeps the still of gulp inside the gold edge, alone and beside every prop [33m841[2mms[22m[39m
+   [33m[2m✓[22m[39m star card[2m > [22mhas one prop per id of the card table, of the size of a hero and cheap to draw [33m1035[2mms[22m[39m
+ [32m✓[39m tests/marks.test.js [2m([22m[2m22 tests[22m[2m)[22m[33m 474[2mms[22m[39m
+ [32m✓[39m tests/tokens.test.js [2m([22m[2m23 tests[22m[2m)[22m[33m 2600[2mms[22m[39m
+   [33m[2m✓[22m[39m design tokens[2m > [22mback(c) follows 1 + (c + 1)(t - 1)^3 + c(t - 1)^2: one peak past 1, then down to 1 without ringing [33m2428[2mms[22m[39m
+ [32m✓[39m tests/motion.test.js [2m([22m[2m22 tests[22m[2m)[22m[33m 2224[2mms[22m[39m
+   [33m[2m✓[22m[39m bezier[2m > [22mpasses through the points of the curve [33m515[2mms[22m[39m
+   [33m[2m✓[22m[39m bezier[2m > [22mis exact at 0 and 1, clamped outside, and never falls [33m554[2mms[22m[39m
+ [32m✓[39m tests/versusArena.test.js [2m([22m[2m9 tests[22m[2m)[22m[90m 118[2mms[22m[39m
+ [32m✓[39m tests/levels.test.js [2m([22m[2m13 tests[22m[2m)[22m[33m 894[2mms[22m[39m
+ [32m✓[39m tests/versusBotController.test.js [2m([22m[2m12 tests[22m[2m)[22m[90m 34[2mms[22m[39m
+ [32m✓[39m tests/records.test.js [2m([22m[2m13 tests[22m[2m)[22m[33m 636[2mms[22m[39m
+ [32m✓[39m tests/placeCache.test.js [2m([22m[2m13 tests[22m[2m)[22m[90m 61[2mms[22m[39m
+ [32m✓[39m tests/playerRoster.test.js [2m([22m[2m14 tests[22m[2m)[22m[90m 33[2mms[22m[39m
+ [32m✓[39m tests/versusEffects.test.js [2m([22m[2m10 tests[22m[2m)[22m[90m 35[2mms[22m[39m
+ [32m✓[39m tests/powers.test.js [2m([22m[2m24 tests[22m[2m)[22m[33m 9240[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mgives every hero of the roster one power, and a world without a kit none [33m1263[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mdot: works only with a full ring, once, and is over by itself [33m994[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mclunk: works only with a full ring, once, and is over by itself [33m766[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mhoop: works only with a full ring, once, and is over by itself [33m319[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mnova: works only with a full ring, once, and is over by itself [33m314[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mnap: works only with a full ring, once, and is over by itself [33m841[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mray: works only with a full ring, once, and is over by itself [33m504[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mfills the ring with time and faster with hits, and says once that it is ready [33m360[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mDot's shield stops every shot, Gulp's hole eats them and gives a shot back [33m403[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mRay lights the arena for its seconds and rivals cannot shoot in them [33m545[2mms[22m[39m
+   [33m[2m✓[22m[39m superpowers[2m > [22mbrings the upgrades: one more heart, more speed, a longer power, a faster ring [33m438[2mms[22m[39m
+ [32m✓[39m tests/duel.test.js [2m([22m[2m9 tests[22m[2m)[22m[33m 395[2mms[22m[39m
+ [32m✓[39m tests/versusShots.test.js [2m([22m[2m8 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+ [32m✓[39m tests/versusInput.test.js [2m([22m[2m7 tests[22m[2m)[22m[90m 25[2mms[22m[39m
+ [32m✓[39m tests/versusCollisionSystem.test.js [2m([22m[2m4 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+ [32m✓[39m tests/audioPools.test.js [2m([22m[2m5 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+ [32m✓[39m tests/versusSceneSplit.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 151[2mms[22m[39m
+ [32m✓[39m tests/towerMaps.test.js [2m([22m[2m323 tests[22m[2m)[22m[33m 108272[2mms[22m[39m
+   [33m[2m✓[22m[39m seeded world on tower (stub renderer)[2m > [22mgives the same state log twice for the same seed and input [33m547[2mms[22m[39m
+   [33m[2m✓[22m[39m seeded world on warehouse (stub renderer)[2m > [22mgives the same state log twice for the same seed and input [33m442[2mms[22m[39m
+   [33m[2m✓[22m[39m seeded world on spire (stub renderer)[2m > [22mgives the same state log twice for the same seed and input [33m493[2mms[22m[39m
+   [33m[2m✓[22m[39m seeded world options[2m > [22mdrives the bot from options.random: another seed gives another log [33m1835[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing base shot [33m445[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing quiet shot [33m423[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on tower[2m > [22mevery crate stack stops a standing bouncer shot [33m652[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing base shot [33m784[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing quiet shot [33m783[2mms[22m[39m
+   [33m[2m✓[22m[39m crate cover on warehouse[2m > [22mevery crate stack stops a standing bouncer shot [33m842[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m574[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m504[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on tower[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m627[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m5466[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m3070[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on warehouse[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m5374[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 0) [33m1009[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 3) [33m867[2mms[22m[39m
+   [33m[2m✓[22m[39m bot on a crate top on spire[2m > [22msteps off and hits a still rival on the floor (rank 5) [33m917[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m973[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on tower[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m1772[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m1801[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on warehouse[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m583[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on spire[2m > [22mdoes not waste a WHISPER shot on a rival 0.7 away [33m379[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (base) [33m717[2mms[22m[39m
+   [33m[2m✓[22m[39m bot at point blank on spire[2m > [22mdoes not freeze against a crate beside a still rival (quiet) [33m426[2mms[22m[39m
+   [33m[2m✓[22m[39m DEPOT firework crate[2m > [22ma standing base shot starts the surprise from both sides [33m452[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of tower[2m > [22mthe bot crosses each of them, both ways [33m2121[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of warehouse[2m > [22mthe bot crosses each of them, both ways [33m1140[2mms[22m[39m
+   [33m[2m✓[22m[39m run jumps over the gaps of spire[2m > [22mthe bot crosses each of them, both ways [33m1304[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle) [33m518[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle) [33m654[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle) [33m674[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle) [33m489[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.8 from its middle [33m355[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on tower[2m > [22mhits a still rival on a single crate top, -0.5 from its middle [33m321[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle) [33m823[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle) [33m940[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle) [33m2966[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle) [33m838[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.8 from its middle [33m987[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, -0.5 from its middle [33m2191[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0 from its middle [33m5050[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.5 from its middle [33m4636[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on warehouse[2m > [22mhits a still rival on a single crate top, 0.8 from its middle [33m3667[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (base, rival 1.5 from its middle) [33m4075[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (quiet, rival 1.5 from its middle) [33m2748[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (bouncer, rival 1.5 from its middle) [33m2623[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mgoes over the crate and hits it (base, rival 1 from its middle) [33m740[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, -0.8 from its middle [33m348[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0 from its middle [33m357[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0.5 from its middle [33m352[2mms[22m[39m
+   [33m[2m✓[22m[39m bot and a still rival behind a crate on spire[2m > [22mhits a still rival on a single crate top, 0.8 from its middle [33m352[2mms[22m[39m
+   [33m[2m✓[22m[39m press latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (60 Hz, frame offset 0) [33m368[2mms[22m[39m
+   [33m[2m✓[22m[39m press latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (120 Hz, frame offset 0) [33m336[2mms[22m[39m
+   [33m[2m✓[22m[39m press latch in the match scene[2m > [22ma tap between two ticks gives one jump and one shot (120 Hz, frame offset 1) [33m373[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon tower[2m > [22mhoop and dot give the same gameplay states as dot and zip [33m409[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon tower[2m > [22mclunk and zip give the same gameplay states as dot and zip [33m323[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon tower[2m > [22mnight lights, a colour, a design and every toy at its largest give the same gameplay states [33m372[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon tower[2m > [22mhides in a locker, is knocked out and replays both [33m587[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon warehouse[2m > [22mhoop and dot give the same gameplay states as dot and zip [33m517[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon warehouse[2m > [22mclunk and zip give the same gameplay states as dot and zip [33m535[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon warehouse[2m > [22mray and gulp give the same gameplay states as dot and zip [33m424[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon warehouse[2m > [22mnight lights, a colour, a design and every toy at its largest give the same gameplay states [33m420[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon warehouse[2m > [22mhides in a locker, is knocked out and replays both [33m369[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon spire[2m > [22mhoop and dot give the same gameplay states as dot and zip [33m562[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon spire[2m > [22mclunk and zip give the same gameplay states as dot and zip [33m333[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon spire[2m > [22mray and gulp give the same gameplay states as dot and zip [33m362[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon spire[2m > [22mnight lights, a colour, a design and every toy at its largest give the same gameplay states [33m674[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mon spire[2m > [22mhides in a locker, is knocked out and replays both [33m465[2mms[22m[39m
+   [33m[2m✓[22m[39m hero rig in the match[2m > [22mdraws the tell mark of a hero with the line and the alpha of a plain ripple [33m398[2mms[22m[39m
+   [33m[2m✓[22m[39m draw between ticks[2m > [22mdrawing changes no state of the game [33m571[2mms[22m[39m
+   [33m[2m✓[22m[39m draw between ticks[2m > [22mat 60 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly [33m309[2mms[22m[39m
+   [33m[2m✓[22m[39m draw between ticks[2m > [22mat 120 Hz the camera, the fighter, its map dot and the shot move in every frame, evenly [33m304[2mms[22m[39m
+   [33m[2m✓[22m[39m draw between ticks[2m > [22mthe replay at 60 Hz: fighter, shot and camera move in every frame, each recorded frame plays once [33m371[2mms[22m[39m
+   [33m[2m✓[22m[39m draw between ticks[2m > [22mthe replay at 120 Hz: fighter, shot and camera move in every frame, each recorded frame plays once [33m382[2mms[22m[39m
+   [33m[2m✓[22m[39m draw between ticks[2m > [22mthe replay at 60 Hz and at 120 Hz shows the same recorded frames [33m827[2mms[22m[39m
+   [33m[2m✓[22m[39m night lights in the match[2m > [22mlights the towns on the player's gulp and leaves the bot plain [33m311[2mms[22m[39m
+   [33m[2m✓[22m[39m night lights in the match[2m > [22mplays the same match with the night lights on and off [33m768[2mms[22m[39m
+   [33m[2m✓[22m[39m night lights in the match[2m > [22mthe match scene reads the saved switch once and the player's hero wears it from the first frame [33m867[2mms[22m[39m
+ [32m✓[39m tests/physicsSystem.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+ [32m✓[39m tests/storage.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+ [32m✓[39m tests/versusMatchMode.test.js [2m([22m[2m3 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+ [32m✓[39m tests/camera.test.js [2m([22m[2m2 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m41 passed[39m[22m[90m (41)[39m
+[2m      Tests [22m [1m[32m1375 passed[39m[22m[90m (1375)[39m
+[2m   Start at [22m (time removed)
+[2m   Duration [22m 141.07s[2m (transform 21.47s, setup 0ms, collect 77.27s, tests 203.78s, environment 21ms, prepare 28.98s)[22m
+
+exit 0

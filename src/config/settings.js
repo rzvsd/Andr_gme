@@ -108,9 +108,13 @@ function normalizeSettings(rawSettings, fallbackSettings = DEFAULT_SETTINGS) {
   };
 }
 
+let stored = true;
 function persistSettings(settings) {
-  saveStorage(STORAGE_KEY, settings);
+  stored = saveStorage(STORAGE_KEY, settings);
 }
+
+// False when the phone refused the last change: it holds until the game closes.
+export const settingsStored = () => stored;
 
 // Reads storage and returns the effective settings. Old saves get the new keys from the defaults; nothing is
 // written on load. systemReduce overrides the prefers-reduced-motion query (tests, platform hints).

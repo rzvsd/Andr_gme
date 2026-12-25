@@ -52,7 +52,7 @@ function speedRate(f, dir, target) {
   return Math.abs(f.vx) > Math.abs(target) ? GROUND_DECEL : GROUND_ACCEL;
 }
 
-// One tick of fighter `f` { x, y, vx, vy, facing, onGround, blocked, coyote, turn }; input { moveX: -1..1, jumpEdge }.
+// One tick of fighter `f` { x, y, vx, vy, facing, onGround, blocked, coyote, turn, speed }; input { moveX: -1..1, jumpEdge }.
 // Returns { jumped, landVy }: landVy is the speed of a landing on this tick (below 0), else 0. A buffered jump gives both.
 // f.coyote is the jump timer. Above 0: ticks left to jump after the ground is gone. Below 0: a jump pressed in the air
 // waits for the landing. One field, so a respawn or a ladder, which set it to 0, also drop a waiting press.
@@ -61,7 +61,7 @@ export function stepMove(f, input, surfaces, dt) {
   const prevX = f.x;
   const prevY = f.y;
   const dir = Math.sign(input.moveX);
-  const target = dir * (Math.abs(input.moveX) < 0.6 ? WALK : RUN);
+  const target = dir * (Math.abs(input.moveX) < 0.6 ? WALK : RUN) * (f.speed ?? 1); // speed: an upgrade of the workshop
   const oldVx = f.vx;
   const change = speedRate(f, dir, target) * dt;
   f.vx += Math.max(-change, Math.min(change, target - f.vx));

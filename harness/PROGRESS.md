@@ -3,7 +3,8 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-23
+- **Updated:** 2026-12-24
+- **Hero hall, powers, workshop, islands (T-350, 2026-12-23):** owner: the menus are "still not professional enough", everything leads to one single menu. Now four places: Home with three picture doors, a hero hall with eight glass pods, a workshop with upgrades for coins from play, a level map of islands. One real superpower per hero with a POWER button; heroes open by levels beaten. Branch `claude/project-thread-68to8e`. Report: `harness/evidence/T-350/report.md`. Open: the merge into `main_2` (needs the owner's yes), the play verdict.
 - **Level ladder (T-330, 2026-12-22):** owner: a change with each level, up to 10000, "in an automated way". Levels, maps and rivals come from rules (`src/config/levels.js`, `src/tower/mapMaker.js`); new LEVELS screen, 4 new weapons, matches against two robots, level links. Branch `claude/project-thread-c0crfq`, PR into `main_2`. Report: `harness/evidence/T-330/report.md`. Open: the owner's play verdict, phone run.
 - **Robot and fight rules (T-311, 2026-12-22):** owner: "too easy". The robot now finds its way to the player on every floor and shoots from the first match; 3 shots then 3 s pause for every weapon; 5 hits. 2026-12-23: the robot also shoots at close range and every rank is stronger, because close shots hit since T-330 (LEVEL_RULES 2). Report: `harness/evidence/T-311/report.md`. Open: the owner's play verdict.
 - **Landing page online (T-301, 2026-12-22):** https://rzvsd.github.io/Andr_gme/ (GitHub Pages, `.github/workflows/pages.yml`, republished on every push to `main_2`). Owner said yes. Open: phone run, YouTube upload of `docs/store/promo.mp4`.
@@ -32,13 +33,14 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Branch:** `main_2` (owner, 2026-11-09: Phase 5 is built here). `main` stays as it was on 2026-11-09 (commit d1b73db) and is the way back if the tower is dropped. `main_2` also holds the two CI fixes of PR 3.
 - **Owner 2026-11-10:** the owner gave the project to Claude: "make it a delivery ready game for this new generation of kids". Claude decides from now on; decisions are in `harness/PRD.md` Phase 6.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
-- **Mode:** swarm (Phase C characters, 2026-12-11; the launch work of T-22, T-43 and T-56 runs in other threads in normal mode)
-- **Phase:** C-1 build (T-66 done 2026-12-17: `harness/DESIGN-DIRECTION-CHARACTERS.md` v2 after 69 critic points; A-62 pass). Owner added a big creature collection and earned cards on 2026-12-16.
-- **Swarm state:** running
-- **Integration branch:** `claude/project-thread-axop0g` (worked from worktree `.claude/worktrees/festive-wiles-c20464` since 2026-12-16; push with `git push origin HEAD:claude/project-thread-axop0g`)
-- **Base commit:** b1386fd
-- **Run id:** waves 1 and 2 done (wf_a4b429a7-6e9, wf_4abfed56-8bf); wave 3 (T-200, T-212) wf_5b733b77-d44
-- **Greenfield:** no
-- **Phase C checklist:** research ✓ (T-60..T-64) · directions draft ✓, critics ✓ · options page ✓, owner pick ✓ (Lantern Folk, 2026-12-16) · direction doc ✓ · foundation ○ · motion and feel ○ · cast, Locker and match ○ · cutover ○
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
+- **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
+- **Phase:** M-3 screens (T-361..T-366 done: the whole-menu panel passed in round 5; PR 16 review: `harness/evidence/T-366/fixes-pr-16.md`)
+- **Swarm state:** paused, waits for the owner (2026-12-24, in the cloud; the owner typed `/harness:swarm` again for parallel helpers)
+- **Integration branch:** `claude/project-thread-ocazwk` (the only branch this run pushes; it began at cedcbb8 of `claude/project-thread-68to8e`, on top of `main_2`)
+- **Base commit:** 379e75f (`main_2`, merge of PR 14)
+- **Run id:** none active (the PC runs are stopped)
+- **Greenfield:** no
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✓ (round 5: code, behaviour 4.7, looks 2.9 of 3, product 4.6 and 4.7) · phone ○ · cutover (owner's yes) ○
+- **Next action:** the owner plays the new menus and says yes or no to the merge into `main_2` (it publishes the web game); then T-367 on the owner's PC (install, 20 journeys). Report: `harness/evidence/T-366/report.md`.

@@ -1,0 +1,149 @@
+lvwin LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8288,"ms":3319,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvwin IN versus {"level":5}
+lvwin RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvwin levels 16 ms (clock 0) show=true stars 27 coins 240
+lvwin levels 800 ms (clock 782) show=true stars 28 coins 240
+lvwin levels 864 ms (clock 850) show=true stars 29 coins 240
+lvwin levels 944 ms (clock 918) show=true stars 30 coins 240
+lvwin levels 976 ms (clock 952) show=true stars 31 coins 240
+lvwin levels 1104 ms (clock 1088) show=true stars 31 coins 243,248
+lvwin levels 1136 ms (clock 1122) show=true stars 31 coins 253,257
+lvwin levels 1168 ms (clock 1156) show=true stars 31 coins 262,266
+lvwin levels 1216 ms (clock 1190) show=true stars 31 coins 270,273,277
+lvwin levels 1248 ms (clock 1224) show=true stars 31 coins 280,283
+lvwin levels 1280 ms (clock 1258) show=true stars 31 coins 286,288
+lvwin levels 1312 ms (clock 1292) show=true stars 31 coins 290,292
+lvwin levels 1344 ms (clock 1326) show=true stars 31 coins 294,296
+lvwin levels 1376 ms (clock 1360) show=true stars 31 coins 297,298
+lvwin levels 1408 ms (clock 1394) show=true stars 31 coins 299,300
+lvwin levels 1440 ms (clock 1428) show=true stars 31 coins 300
+lvwin levels 1616 ms (clock 1598) show=false stars 31 coins 300
+lvwin SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"levels","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1584,"clock":1564}
+lvwin THEN HOME {"stars":["31"],"coins":["300"],"show":false}
+lvtap LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":9638,"ms":1050,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvtap IN versus {"level":5}
+lvtap RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvtap levels 16 ms (clock 0) show=true stars 27 coins 240
+lvtap TAP sea at 736
+lvtap FIRST FRAME AFTER THE TAP {"scene":"levels","ms":752,"clock":19857,"show":false,"stars":["31"],"coins":["300"]}
+lvtap levels 784 ms (clock 765) show=false stars 31 coins 300
+lvtap SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"levels","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":736,"clock":714}
+lvtap THEN HOME {"stars":["31"],"coins":["300"],"show":false}
+lvcalm LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8727,"ms":3923,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvcalm IN versus {"level":5}
+lvcalm RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvcalm levels 32 ms (clock 0) show=false stars 31 coins 300
+lvcalm SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"levels","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":null,"clock":null}
+lvcalm THEN HOME {"stars":["31"],"coins":["300"],"show":false}
+lvloss LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8892,"ms":4522,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvloss IN versus {"level":5}
+lvloss RESULT PAGE game_over {"after":{"stars":28,"coins":245,"goals":3,"wins":5},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2"]}
+lvloss levels 16 ms (clock 0) show=true stars 27 coins 240
+lvloss levels 800 ms (clock 782) show=true stars 28 coins 240
+lvloss levels 944 ms (clock 918) show=true stars 28 coins 241,242
+lvloss levels 976 ms (clock 952) show=true stars 28 coins 243
+lvloss levels 1008 ms (clock 986) show=true stars 28 coins 244
+lvloss levels 1040 ms (clock 1020) show=true stars 28 coins 245
+lvloss levels 1440 ms (clock 1428) show=false stars 28 coins 245
+lvloss SUM {"save":{"stars":28,"coins":245,"goals":3,"wins":5},"end":{"scene":"levels","stars":["28"],"coins":["245"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1408,"clock":1394}
+lvloss THEN HOME {"stars":["28"],"coins":["245"],"show":false}
+lvplay LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8073,"ms":3588,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvplay IN versus {"level":5}
+lvplay RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvplay levels 16 ms (clock 0) show=true stars 27 coins 240
+lvplay TAP play at 720
+lvplay FIRST FRAME AFTER THE TAP {"scene":"levels","ms":752,"clock":22848,"show":false,"stars":["31"],"coins":["300"]}
+lvplay levels 784 ms (clock 765) show=false stars 31 coins 300
+lvplay versus -1 ms (clock 1071) show=false stars  coins 
+lvplay SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"versus","stars":[],"coins":[]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":720,"clock":714}
+lvback LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8161,"ms":4335,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvback IN versus {"level":5}
+lvback RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvback levels 16 ms (clock 0) show=true stars 27 coins 240
+lvback TAP back at 528
+lvback FIRST FRAME AFTER THE TAP {"scene":"levels","ms":544,"clock":21383,"show":false,"stars":["31"],"coins":["300"]}
+lvback levels 576 ms (clock 561) show=false stars 31 coins 300
+lvback menu 0 ms (clock 629) show=false stars 31 coins 300
+lvback SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":528,"clock":510}
+lvkey LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8209,"ms":4393,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvkey IN versus {"level":5}
+lvkey RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvkey levels 16 ms (clock 0) show=true stars 27 coins 240
+lvkey TAP KEY:Tab at 720
+lvkey FIRST FRAME AFTER THE TAP {"scene":"levels","ms":736,"clock":31023,"show":false,"stars":["31"],"coins":["300"]}
+lvkey levels 784 ms (clock 765) show=false stars 31 coins 300
+lvkey SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"levels","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":720,"clock":714}
+lvkey THEN HOME {"stars":["31"],"coins":["300"],"show":false}
+lvgap LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8196,"ms":4191,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvgap IN versus {"level":5}
+lvgap RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvgap levels 32 ms (clock 0) show=true stars 27 coins 240
+lvgap STOP of 900 ms after 400
+lvgap levels 784 ms (clock 1580) show=true stars 27,28 coins 240
+lvgap levels 816 ms (clock 1614) show=true stars 28 coins 240
+lvgap levels 864 ms (clock 1648) show=true stars 28,29 coins 240
+lvgap levels 896 ms (clock 1682) show=true stars 29 coins 240
+lvgap levels 928 ms (clock 1716) show=true stars 30 coins 240
+lvgap levels 960 ms (clock 1750) show=true stars 30,31 coins 240
+lvgap levels 992 ms (clock 1784) show=true stars 31 coins 240
+lvgap levels 1088 ms (clock 1886) show=true stars 31 coins 240,243
+lvgap levels 1136 ms (clock 1920) show=true stars 31 coins 248,253,257
+lvgap levels 1168 ms (clock 1954) show=true stars 31 coins 262,266
+lvgap levels 1200 ms (clock 1988) show=true stars 31 coins 270,273
+lvgap levels 1232 ms (clock 2022) show=true stars 31 coins 277,280
+lvgap levels 1264 ms (clock 2056) show=true stars 31 coins 283,286
+lvgap levels 1296 ms (clock 2090) show=true stars 31 coins 288,290
+lvgap levels 1328 ms (clock 2124) show=true stars 31 coins 292,294
+lvgap levels 1360 ms (clock 2158) show=true stars 31 coins 296,297
+lvgap levels 1408 ms (clock 2192) show=true stars 31 coins 298,299,300
+lvgap levels 1440 ms (clock 2226) show=true stars 31 coins 300
+lvgap levels 1600 ms (clock 2396) show=false stars 31 coins 300
+lvgap SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"levels","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1568,"clock":2362}
+lvgap THEN HOME {"stars":["31"],"coins":["300"],"show":false}
+lvretry LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":8188,"ms":4246,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvretry IN versus {"level":5}
+lvretry RESULT PAGE game_over {"after":{"stars":32,"coins":305,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","face:0"]}
+lvretry levels 16 ms (clock 0) show=true stars 27 coins 240
+lvretry levels 800 ms (clock 782) show=true stars 28 coins 240
+lvretry levels 864 ms (clock 850) show=true stars 29 coins 240
+lvretry levels 944 ms (clock 918) show=true stars 30 coins 240
+lvretry levels 976 ms (clock 952) show=true stars 31 coins 240
+lvretry levels 1040 ms (clock 1020) show=true stars 32 coins 240
+lvretry levels 1168 ms (clock 1156) show=true stars 32 coins 244,250
+lvretry levels 1216 ms (clock 1190) show=true stars 32 coins 255,260,265
+lvretry levels 1248 ms (clock 1224) show=true stars 32 coins 269,273
+lvretry levels 1280 ms (clock 1258) show=true stars 32 coins 277,281
+lvretry levels 1312 ms (clock 1292) show=true stars 32 coins 284,287
+lvretry levels 1344 ms (clock 1326) show=true stars 32 coins 290,293
+lvretry levels 1376 ms (clock 1360) show=true stars 32 coins 295,297
+lvretry levels 1408 ms (clock 1394) show=true stars 32 coins 299,301
+lvretry levels 1440 ms (clock 1428) show=true stars 32 coins 302,303
+lvretry levels 1488 ms (clock 1462) show=true stars 32 coins 304,305
+lvretry levels 1520 ms (clock 1496) show=true stars 32 coins 305
+lvretry levels 1616 ms (clock 1598) show=false stars 32 coins 305
+lvretry SUM {"save":{"stars":32,"coins":305,"goals":3,"wins":6},"end":{"scene":"levels","stars":["32"],"coins":["305"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1584,"clock":1564}
+lvretry THEN HOME {"stars":["32"],"coins":["305"],"show":false}
+lvesc LOBBY BEFORE {"before":{"stars":27,"coins":240,"goals":3,"wins":5},"start":{"scene":"menu","real":9237,"ms":4543,"step":false,"end":null,"stars":[],"coins":[],"bubble":""}}
+lvesc IN versus {"level":5}
+lvesc RESULT PAGE game_over {"after":{"stars":31,"coins":300,"goals":3,"wins":6},"controls":["rematch","challenge","menu","card","play","face:0","face:1","face:2","more"]}
+lvesc menu 0 ms (clock 0) show=true stars 27 coins 240
+lvesc menu 784 ms (clock 782) show=true stars 27,28 coins 240
+lvesc menu 816 ms (clock 816) show=true stars 28 coins 240
+lvesc menu 864 ms (clock 850) show=true stars 28,29 coins 240
+lvesc menu 896 ms (clock 884) show=true stars 29 coins 240
+lvesc menu 928 ms (clock 918) show=true stars 30 coins 240
+lvesc menu 960 ms (clock 952) show=true stars 30,31 coins 240
+lvesc menu 992 ms (clock 986) show=true stars 31 coins 240
+lvesc menu 1088 ms (clock 1088) show=true stars 31 coins 240,243
+lvesc menu 1136 ms (clock 1122) show=true stars 31 coins 248,253,257
+lvesc menu 1168 ms (clock 1156) show=true stars 31 coins 262,266
+lvesc menu 1200 ms (clock 1190) show=true stars 31 coins 270,273
+lvesc menu 1232 ms (clock 1224) show=true stars 31 coins 277,280
+lvesc menu 1264 ms (clock 1258) show=true stars 31 coins 283,286
+lvesc menu 1296 ms (clock 1292) show=true stars 31 coins 288,290
+lvesc menu 1328 ms (clock 1326) show=true stars 31 coins 292,294
+lvesc menu 1360 ms (clock 1360) show=true stars 31 coins 296,297
+lvesc menu 1408 ms (clock 1394) show=true stars 31 coins 298,299,300
+lvesc menu 1440 ms (clock 1428) show=true stars 31 coins 300
+lvesc menu 1600 ms (clock 1598) show=false stars 31 coins 300
+lvesc SUM {"save":{"stars":31,"coins":300,"goals":3,"wins":6},"end":{"scene":"menu","stars":["31"],"coins":["300"]},"starsNeverFall":true,"coinsNeverFall":true,"lastFrameOfShowMs":1568,"clock":1564}

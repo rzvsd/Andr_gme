@@ -1,8 +1,9 @@
 # Design — Bullet Dodge Arena
 
 Game-specific rules. They add to `~/.claude/design.md` and win where they are more specific.
-Full visual spec: `docs/GAME_DESIGN.md` §4. Home, Settings and the kit parts: `harness/DESIGN-DIRECTION.md`
-(it wins over this file for those screens).
+Full visual spec: `docs/GAME_DESIGN.md` §4. Settings and the kit parts: `harness/DESIGN-DIRECTION.md`
+(it wins over this file for Settings). Home, the menu structure and menu motion: `harness/design/lobby.md`
+(it wins over both; owner 2026-12-23).
 
 ## Platform
 - Landscape only, phone first. Design for a short screen (about 390 px tall).
@@ -34,13 +35,16 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
   none), one mint accent for the primary action and selection, P1 red always left, P2 blue always right
   (match and Result only), white for impacts. Only bullets, hits and the primary button reach full
   saturation.
-- Motion: every tappable shows its press (scale 0.96) for at least 90 ms before the action fires. A scene
-  change is a cut plus one 150 ms fade-in from black (no "out" half); the fighter canvas fades in with it.
+- Motion: every tappable shows its press for at least 90 ms before the action fires; on menu screens the press is
+  a squash with a small overshoot on release (`harness/design/lobby.md` 4). Between menu places there is no black:
+  the tapped thing opens into its place and BACK closes it again (`Game.travel`, lobby.md 5). Into and out of a
+  match a scene change is a cut plus one 150 ms fade-in from black; the fighter canvas fades in with it.
   In the match, fighter reveals flicker 300 ms. Durations come from `MOTION`, curves from `EASE`. Match
   timers run from dt; menu animations (Home, Settings, Result) from `performance.now()` in `render`.
-  REDUCE FLASHING (Settings) turns the scene fade into a cut on every scene change, and turns off movement
+  REDUCE FLASHING (Settings) turns the fade from black into a cut around a match, and every travel between menu places, Result
+  included, into a 150 ms cross-fade (lobby.md 5). It turns off movement
   and scale on the menu screens. Fades of information stay on Home and in dialogs; after a match, the Home
-  road and the Result rows, road and unlock card show the new value at once. The match reads it too (DDC 4.4).
+  road and the Result rows, gift and card show the new value at once. The match reads it too (DDC 4.4).
 - Theme: the Dot family, eight things from the sky (owner pick 2026-12-22, in place of the Lantern Folk): Dot the
   planet, Clunk the meteor, Zip the comet, Hoop the ringed planet, Nova the star, Nap the moon, Ray the sun, Gulp the
   black hole. Brief: `harness/design/dot-family.md`. The rules on light, reveals and sound of
@@ -54,7 +58,8 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
 - The light is the character: a hero shows for the rival only in a reveal (shot, hit, flare,
   lamp, lit phase), and its face light flares first (DDC P1, P4).
 - Looks never change play: toys, colours, designs and the night lights are the look only. The world
-  on a bot's head tells its strength. All heroes share one set of gameplay numbers (DDC P2).
+  on a bot's head tells its strength. What differs in play is the superpower of a hero and its upgrades
+  (`src/config/powers.js`), and both are named on screen. Shots, reload and hits to go down are the same for all.
 - The arena is dark. Each map's colours come from `src/tower/mapThemes.js`; theme meshes are black
   in the dark. Nothing is drawn that the rules say is hidden.
 - Platform edges must stay visible on a phone at full brightness and in a dim room; test both.
@@ -69,25 +74,34 @@ Reference mockups: `harness/evidence/T-13/mockups/a-*.jpg`. Rationale and resear
 - HUD panels never dim and never overlap the bridges.
 
 ## Screens
-- One main action per screen: Menu → PLAY, Result → REMATCH, Pause → RESUME.
+- One main action per screen: Home → PLAY, Result → REMATCH (NEXT LEVEL, TRY AGAIN, SHARE or PLAY), Pause → RESUME.
   That button is the biggest and brightest thing on the screen.
 - No help text, control hints, taglines or meta text on any screen. If a screen needs them, fix the
   layout.
-- Home: the fighter on its stage left (tap: the hero screen; the plate says how many heroes you have), the Star Road line, today's goals and the map chips
-  right, the Daily Duel and PLAY on the bottom line. One tap from cold start to a match with the saved
-  defaults. Settings: one page, every option one tap, applied and saved at once, no Save button.
-- Hero screen: a picture on every tile, the hero at the same place and size as on Home, PLAY at the
-  place it has on Home. A locked item shows dark with its count; a tap shows it on the stage with its rule.
+- Every place has its own light, colours and way to move, so no two feel like one menu: Home is the roof at night, the
+  hero hall is dark steel with lit glass pods (swipe along the pods), the workshop is a warm garage with a turntable
+  (tabs), the level map is islands in the sea in daylight (swipe between islands). Brief: `harness/design/hero-hall.md`.
+- Home is the lobby (`harness/design/lobby.md`): the hero big on its roof, a rail of four sections (MAP, HEROES, ROAD,
+  BOOK), the TODAY card, one bubble for the one next thing, and PLAY as the biggest thing. One tap from cold start to
+  the next level. Every menu page has the same frame: BACK named after where it goes, tabs or title, stars, coins, one
+  tool. Settings: one page, every option one tap, applied and saved at once, no Save button.
+- Hero hall: every hero and its superpower can be seen from the start; a locked one stays a picture behind closed glass
+  and says which level opens it. A power that is shown is real in the match.
+- Workshop: a picture on every tile. A locked item shows dark with its count; a tap shows it on the turntable with its
+  rule. An upgrade says what the next step gives and its price; coins come from play and are never sold.
+- Level map: the hero stands on the next level; a beaten level is gold with its flames; the ticket on the right shows
+  the map, the rivals and what the level gives.
 - Match: HUD is two pills under 8 percent of the height at the top corners; mute button bottom right.
   Reveals carry a team rim light and a floor spill; kills get a freeze frame with the bullet path.
-- Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the STARS
-  and STAR ROAD panels, REMATCH primary (SHARE after the Daily Duel). After a copy, COPIED shows in place of
+- Result: the title in the winner's team colour, your fighter lit on a win and dimmed on a loss, the
+  panel YOU GOT, the gift that opens (or the next one and how far it is), REMATCH primary (after the Daily Duel SHARE when
+  it was won, PLAY when it was lost; after a friend's challenge CHALLENGE when it is beaten, TRY AGAIN when not). After a copy, COPIED shows in place of
   SHARE; there is no toast.
-- Words: the cast are HEROES everywhere (code name of the screen: `LockerScene`), with TOYS, COLOURS and DESIGNS;
+- Words: the cast are HEROES everywhere (`HallScene`, `WorkshopScene`), with TOYS, COLOURS and DESIGNS;
   the card book is the STAR BOOK, a hero's extra look is NIGHT LIGHTS;
   LOCKER is only the map object.
 - Back: Android back and desktop Escape always do something: a dialog closes with its safe answer,
-  Settings, the hero screen and Result go Home, the match pauses, Home goes to the background. Result first waits
+  a page goes one level up the menu tree (`src/core/nav.js`: the hero page to the hall, every section and Result Home), the match pauses, Home goes to the background. Result first waits
   out its 0.8 s input guard (`RESULT_INPUT_GUARD_SECONDS`), so a held key from the match does not skip it.
 - Every shown button works. No dead buttons (regression: BUG-023).
 - Every HUD label shows its value (regression: BUG-026).

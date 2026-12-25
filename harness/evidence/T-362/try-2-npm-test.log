@@ -1,0 +1,404 @@
+(date removed)
+d7ec5d5
+
+> andr_gme@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.8 [path]
+
+stderr | tests/progress.test.js > start over and replay (DESIGN-DIRECTION.md 5.2, 5.3) > reports a reset that storage refused
+[storage] Failed to remove key "bullet-dodge-arena:selected_character". (Error: refused)
+[storage] Failed to remove key "bullet-dodge-arena:selected_character_p2". (Error: refused)
+[storage] Failed to remove key "bullet-dodge-arena:versus_match_mode". (Error: refused)
+
+stderr | tests/progress.test.js > start over and replay (DESIGN-DIRECTION.md 5.2, 5.3) > reports a refused save on REPLAY TUTORIAL and on a match (progressSaved)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: refused)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: refused)
+
+stderr | tests/progress.test.js > start over and replay (DESIGN-DIRECTION.md 5.2, 5.3) > keeps the stars when storage refuses only a later key (progress goes last)
+[storage] Failed to remove key "bullet-dodge-arena:selected_character_p2". (Error: refused)
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (178 tests) 2220ms
+   ✓ the level ladder > makes a whole level from any number 830ms
+   ✓ the level ladder > keeps the levels of LEVEL_RULES as they were shared 324ms
+ ✓ tests/kitTouch.test.js (51 tests) 705ms
+ ✓ tests/gameCore.test.js (42 tests) 989ms
+   ✓ result haptics > won true -> win() called 1 time(s) 440ms
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > has a rail of the four sections, a hero, a bubble, a card, PLAY and a bar
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > keeps the touch rules: 56 x 56, 10 apart, inside x 48..840 and y 20..384 (principle 6)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > makes PLAY at least 1.3 times as large as any other control with a face
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > lets the bubble grow to the right for a long line, clear of the card and of the bar
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > shows what the save says, in few words
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > leads from each control to its place, with its payload
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > opens a sheet with the same facts where the ROAD page is not built yet
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > starts the next level with one tap on PLAY, also after a free duel, and the iris closes on the hero
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > starts the tutorial of a new save with one tap, from the first frame of the cold start
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > says the one next thing in the bubble, and a tap on it leads there
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > shows a dot on a disc while marks() says so, and none on an old save
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > answers a poke with the voice of the hero and never leaves, and plays the quirk on the third poke
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > plays the brand moment once per start: the eyes and the wordmark, then the lobby
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > ends the brand moment on any tap, and the tap counts
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > replays nothing when it is reached from a place
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > keeps its painted pictures for the way back from a place, and gives those of things back for a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > counts the stars up after a match, and the hero hops once after a win
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows the final counts and lit goals at once on a tap during the count, and the tap counts
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > starts the count with the first drawn frame, however late it comes
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows the end state at once after a match with REDUCE FLASHING
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > does not hop after a win that was followed by a lost rematch
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > pays coins alone: they fly at once, no star does, and the count runs up
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows only numbers between the old save and the new one, and ends at the true ones after 1.6 s
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > turns the bubble to the new gift when the road reaches it, and never names it before
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > ends on a tap at any moment of the show: all is at its end value, and no star flies on
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > measures the win from the save before the match, however late the lobby reads it, and pays it once
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > never shows the hero with the eyes of the dark still open, and drops it on the wordmark
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > opens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > holds the director back while a finger is down, and counts again from the touch
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > builds no gradient and no path of its parts in a frame at rest
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > counts the rest from the release of a long hold, not from the touch
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > shows the family on the roofs: eyes for a locked hero, and one window for each beaten level
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > gives each friend its own place: whole on the screen, apart, and clear of every control and of the hero's name
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > gives way within two frames of a touch, stays pressed under the finger, and follows it with its eyes
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > plays the quirk of the third poke and of the director at 60, 90 and 120 Hz
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > looks clearly at the bubble and at PLAY, with a small turn of its body, and turns back
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > keeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > leaves while a sheet is up and comes back after it
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby sheets, keys and the day > offers the Daily Duel as the one key of the TODAY sheet, and starts it
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby sheets, keys and the day > shows the result of a played Daily Duel with SHARE, and CLOSE is the key of a sheet with nothing to play
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby sheets, keys and the day > changes the day over midnight: a new Daily, new goals, no old sheet
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby sheets, keys and the day > starts the match with Enter, and with Tab the focused control
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby sheets, keys and the day > leads to every page of the menu in two taps
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby sheets, keys and the day > closes a place into the control that leads to it
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/home.test.js (52 tests) 30282ms
+   ✓ lobby layout (harness/design/lobby.md 3) > keeps every hero between y 24 and its feet, bare and with every toy at its largest 783ms
+   ✓ lobby arrivals (harness/design/lobby.md 4) > pays 1 stars: each flies to the count, which goes up with it, inside the show 623ms
+   ✓ lobby arrivals (harness/design/lobby.md 4) > pays 4 stars: each flies to the count, which goes up with it, inside the show 499ms
+   ✓ lobby arrivals (harness/design/lobby.md 4) > pays 12 stars: each flies to the count, which goes up with it, inside the show 462ms
+   ✓ lobby arrivals (harness/design/lobby.md 4) > pays 40 stars: each flies to the count, which goes up with it, inside the show 416ms
+   ✓ the hero of the lobby acts (a real motion, no WebGL) > gives way within two frames of a touch, stays pressed under the finger, and follows it with its eyes 319ms
+   ✓ the hero of the lobby acts (a real motion, no WebGL) > plays the quirk of the third poke and of the director at 60, 90 and 120 Hz 8332ms
+   ✓ the hero of the lobby acts (a real motion, no WebGL) > looks clearly at the bubble and at PLAY, with a small turn of its body, and turns back 2197ms
+   ✓ the hero of the lobby acts (a real motion, no WebGL) > keeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy 13682ms
+   ✓ the hero of the lobby acts (a real motion, no WebGL) > leaves while a sheet is up and comes back after it 743ms
+   ✓ lobby sheets, keys and the day > leads to every page of the menu in two taps 569ms
+ ✓ tests/versusHeroLayer.test.js (75 tests) 27160ms
+   ✓ hero layer > keeps one light set: the same count with 1, 4 and 12 actors, after 20 swaps and in both presets 352ms
+   ✓ hero layer > steps the motion 60 times a second at 90 frames a second 447ms
+   ✓ hero layer > steps the motion 60 times a second at 144 frames a second 305ms
+   ✓ Dot family rig > tell marks keep their ink when small: lines that cross would leave less than the plain ripple 508ms
+   ✓ Dot family motion > 'dot' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 2039ms
+   ✓ Dot family motion > 'clunk' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 1088ms
+   ✓ Dot family motion > 'zip' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 2060ms
+   ✓ Dot family motion > 'hoop' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 2503ms
+   ✓ Dot family motion > 'nova' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 2848ms
+   ✓ Dot family motion > 'nap' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 1637ms
+   ✓ Dot family motion > 'ray' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 2582ms
+   ✓ Dot family motion > 'gulp' keeps a sound pose in every moment: numbers only, the squash inside its limits, never far from its feet 5496ms
+   ✓ Dot family motion > 'ray' comes to rest again after a hit, a jump and a win 419ms
+   ✓ glow-up everywhere and the Result card fixes (T-217) > dresses the player's hero on Home and Result in the glow-up when the switch is true 589ms
+   ✓ glow-up everywhere and the Result card fixes (T-217) > keeps the night lights of one hero off another hero on Home 766ms
+stderr | tests/frame.test.js > the bar of a page > keeps the counts of Home on their pixels, in every state of the road and at every size
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/frame.test.js (43 tests) 4228ms
+   ✓ the bar of a page > keeps the counts of Home on their pixels, in every state of the road and at every size 3000ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 183ms
+ ✓ tests/road.test.js (46 tests) 12072ms
+   ✓ the gifts of the road > say for the save 'first' what is won, what is next and what is far 315ms
+   ✓ the gifts of the road > the numbers of the next gift are those of roadProgress for every count of stars 3550ms
+   ✓ the bar, the tabs and the keys > keeps the touch rules at 844x390 on both tabs, wherever the road stands 1318ms
+   ✓ the bar, the tabs and the keys > keeps the touch rules at 800x360 on both tabs, wherever the road stands 1265ms
+   ✓ the bar, the tabs and the keys > keeps the touch rules at 891x411 on both tabs, wherever the road stands 2079ms
+   ✓ walking the road > a tap on a gift cut by the edge of the screen brings it to the middle, and the next tap opens it 330ms
+   ✓ TODAY > no word of the Daily reaches its rival, for every twist, rival and rank 989ms
+ ✓ tests/travel.test.js (37 tests) 130ms
+ ✓ tests/starBook.test.js (20 tests) 6484ms
+   ✓ star book > keeps the bar, every shelf and the open card to the touch rules at 891 x 411 1838ms
+   ✓ star book > keeps the bar, every shelf and the open card to the touch rules at 844 x 390 789ms
+   ✓ star book > keeps the bar, every shelf and the open card to the touch rules at 800 x 360 617ms
+   ✓ star book > draws one picture per card that shows, makes one new picture a frame, and keeps 24 different ones at most 1780ms
+   ✓ star book > keeps every text at 11 px or more on a fresh, a mid and a full save, on both sides of an open card 735ms
+stderr | tests/nav.test.js > every place can be reached from the lobby > by the controls of the pages, without the bubble
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/nav.test.js (83 tests) 1319ms
+   ✓ every place can be reached from the lobby > by the controls of the pages, without the bubble 1073ms
+ ✓ tests/result.test.js (31 tests) 4857ms
+   ✓ result card moment > starts the rematch at any point of the moment 801ms
+   ✓ result card moment > dims the pictures of the cards, not their text 975ms
+   ✓ result card moment > makes one picture a frame before the moment starts, and none in it 1850ms
+ ✓ tests/settings.test.js (17 tests) 4089ms
+   ✓ settings screen > lays out every rect of direction 5.2 within 0.5 px 891ms
+   ✓ settings screen > disables RESET PROGRESS on a fresh save 615ms
+   ✓ settings in the menu tree > has the bar of every page, with the title and the counts of the save, at the three sizes 1163ms
+ ✓ tests/workshop.test.js (28 tests) 18566ms
+   ✓ workshop layout > keeps the thing tab to the touch rules 1821ms
+   ✓ workshop layout > keeps the palette tab to the touch rules 734ms
+   ✓ workshop layout > keeps the design tab to the touch rules 346ms
+   ✓ workshop > sells the next step of an upgrade for coins, for the hero on the turntable only 2731ms
+   ✓ workshop > sells nothing without the coins, and says how many are missing 472ms
+   ✓ workshop > turns through the open heroes only, round and round 1090ms
+   ✓ workshop > keeps the name of a locked item readable on a normal and on a tapped tile 2833ms
+   ✓ workshop > drops the preview when the tab changes, opens at the tab it is given, and marks what it showed as seen 1447ms
+   ✓ workshop > puts a toy, a colour and a design on any hero, each hero its own 1997ms
+   ✓ workshop > grows a toy, makes it smaller and takes it off, and says what gives more growth when it is used up 1415ms
+   ✓ the bar of the hero page > holds its parts by the touch rules at 844x390 on every tab, with nothing under the band 627ms
+   ✓ the bar of the hero page > holds its parts by the touch rules at 800x360 on every tab, with nothing under the band 886ms
+   ✓ the bar of the hero page > holds its parts by the touch rules at 891x411 on every tab, with nothing under the band 733ms
+ ✓ tests/hall.test.js (28 tests) 7491ms
+   ✓ hero hall > keeps the touch rules with pod 0 in front, and every pod on the screen 352ms
+   ✓ hero hall > keeps the touch rules with pod 1 in front, and every pod on the screen 427ms
+   ✓ hero hall > keeps the touch rules with pod 2 in front, and every pod on the screen 318ms
+   ✓ hero hall > keeps the touch rules with pod 3 in front, and every pod on the screen 535ms
+   ✓ hero hall > shows all eight heroes in the order in which levels open them, each with its superpower and its level 869ms
+   ✓ the hall travels > closes the iris on the key while the pod in front holds a picture 482ms
+   ✓ the hall travels > can be drawn once ahead, without a trace: nothing saved, no key listener, no rig, no still 1769ms
+   ✓ the hall travels > says where its keys to the book and to the hero page are, for a way back with no opener on record 550ms
+   ✓ marks clear where the player sees the thing > each page clears what it showed, and nothing else 303ms
+   ✓ marks clear where the player sees the thing > the hero page marks the tabs that stood, and leaves the other tabs, a hero and a map new 327ms
+ ✓ tests/versusPause.test.js (11 tests) 258ms
+ ✓ tests/audioMusic.test.js (16 tests) 205ms
+ ✓ tests/nextThing.test.js (15 tests) 1621ms
+   ✓ the two lines of the bubble > fit for every hero, gift, upgrade, goal, card, road step and level 1121ms
+ ✓ tests/starCard.test.js (34 tests) 26989ms
+   ✓ star card > keeps every text of every card at 11 px or more and inside the card, on both sides 2815ms
+   ✓ star card > keeps the whole live win of dot inside the glass of the opened card 367ms
+   ✓ star card > keeps the whole live win of clunk inside the glass of the opened card 491ms
+   ✓ star card > keeps the whole live win of zip inside the glass of the opened card 1285ms
+   ✓ star card > keeps the whole live win of hoop inside the glass of the opened card 599ms
+   ✓ star card > keeps the whole live win of nova inside the glass of the opened card 913ms
+   ✓ star card > keeps the whole live win of nap inside the glass of the opened card 1265ms
+   ✓ star card > keeps the whole live win of ray inside the glass of the opened card 1678ms
+   ✓ star card > keeps the whole live win of gulp inside the glass of the opened card 619ms
+   ✓ star card > keeps the still of dot inside the gold edge, alone and beside every prop 5454ms
+   ✓ star card > keeps the still of clunk inside the gold edge, alone and beside every prop 1147ms
+   ✓ star card > keeps the still of zip inside the gold edge, alone and beside every prop 1457ms
+   ✓ star card > keeps the still of hoop inside the gold edge, alone and beside every prop 2288ms
+   ✓ star card > keeps the still of nova inside the gold edge, alone and beside every prop 1298ms
+   ✓ star card > keeps the still of nap inside the gold edge, alone and beside every prop 1966ms
+   ✓ star card > keeps the still of ray inside the gold edge, alone and beside every prop 1576ms
+   ✓ star card > keeps the still of gulp inside the gold edge, alone and beside every prop 1236ms
+ ✓ tests/marks.test.js (22 tests) 133ms
+ ✓ tests/motion.test.js (22 tests) 132ms
+ ✓ tests/tokens.test.js (23 tests) 382ms
+   ✓ design tokens > back(c) follows 1 + (c + 1)(t - 1)^3 + c(t - 1)^2: one peak past 1, then down to 1 without ringing 317ms
+ ✓ tests/versusBotController.test.js (12 tests) 25ms
+ ✓ tests/versusArena.test.js (9 tests) 93ms
+ ✓ tests/levels.test.js (11 tests) 426ms
+ ✓ tests/records.test.js (13 tests) 373ms
+ ✓ tests/placeCache.test.js (13 tests) 41ms
+ ✓ tests/playerRoster.test.js (14 tests) 46ms
+ ✓ tests/versusEffects.test.js (10 tests) 18ms
+ ✓ tests/duel.test.js (9 tests) 772ms
+ ✓ tests/powers.test.js (24 tests) 6490ms
+   ✓ superpowers > dot: works only with a full ring, once, and is over by itself 318ms
+   ✓ superpowers > nap: works only with a full ring, once, and is over by itself 412ms
+   ✓ superpowers > ray: works only with a full ring, once, and is over by itself 506ms
+   ✓ superpowers > gulp: works only with a full ring, once, and is over by itself 601ms
+   ✓ superpowers > zip does not reach a rival 12 m away 425ms
+   ✓ superpowers > hoop does not reach a rival 13 m away 472ms
+   ✓ superpowers > Dot's shield stops every shot, Gulp's hole eats them and gives a shot back 342ms
+   ✓ superpowers > Ray lights the arena for its seconds and rivals cannot shoot in them 315ms
+ ✓ tests/versusShots.test.js (8 tests) 19ms
+ ✓ tests/versusInput.test.js (7 tests) 58ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 16ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 62ms
+ ✓ tests/audioPools.test.js (5 tests) 13ms
+ ✓ tests/physicsSystem.test.js (2 tests) 7ms
+ ✓ tests/storage.test.js (3 tests) 9ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 10ms
+ ✓ tests/camera.test.js (2 tests) 7ms
+ ✓ tests/towerMaps.test.js (323 tests) 148759ms
+   ✓ seeded world on tower (stub renderer) > gives the same state log twice for the same seed and input 446ms
+   ✓ seeded world on warehouse (stub renderer) > gives the same state log twice for the same seed and input 320ms
+   ✓ seeded world on spire (stub renderer) > gives the same state log twice for the same seed and input 688ms
+   ✓ seeded knockout and locker on tower (stub renderer) > gives the same log and replay twice 433ms
+   ✓ seeded world options > drives the bot from options.random: another seed gives another log 1759ms
+   ✓ shared muzzle in the seeded run on tower > starts every base bullet of both fighters at feet + 1.15 and x + facing x 0.75 349ms
+   ✓ crate cover on tower > every crate stack stops a standing base shot 557ms
+   ✓ crate cover on tower > every crate stack stops a standing quiet shot 832ms
+   ✓ crate cover on tower > every crate stack stops a standing bouncer shot 1081ms
+   ✓ crate cover on warehouse > every crate stack stops a standing base shot 2050ms
+   ✓ crate cover on warehouse > every crate stack stops a standing quiet shot 2667ms
+   ✓ crate cover on warehouse > every crate stack stops a standing bouncer shot 1694ms
+   ✓ crate cover on spire > every crate stack stops a standing base shot 389ms
+   ✓ crate cover on spire > every crate stack stops a standing quiet shot 515ms
+   ✓ crate cover on spire > every crate stack stops a standing bouncer shot 1013ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 0) 2175ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 3) 4518ms
+   ✓ bot on a crate top on tower > steps off and hits a still rival on the floor (rank 5) 1786ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 6207ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 12763ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 3928ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 0) 1650ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 3) 975ms
+   ✓ bot on a crate top on spire > steps off and hits a still rival on the floor (rank 5) 436ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (base) 1220ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (quiet) 1480ms
+   ✓ bot at point blank on warehouse > hits a still rival at the arena wall from 0 away 416ms
+   ✓ bot at point blank on warehouse > hits a still rival at the arena wall from 0.4 away 343ms
+   ✓ bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.78 away 433ms
+   ✓ bot at point blank on warehouse > does not waste a WHISPER shot on a rival 0.8 away 349ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 4414ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 21622ms
+   ✓ bot at point blank on spire > does not freeze against a crate beside a still rival (base) 1381ms
+   ✓ bot at point blank on spire > does not freeze against a crate beside a still rival (quiet) 2636ms
+   ✓ DEPOT firework crate > a standing base shot starts the surprise from both sides 1247ms
+   ✓ DEPOT firework crate > a standing quiet shot starts the surprise from both sides 3224ms
+   ✓ DEPOT firework crate > a standing punch shot starts the surprise from both sides 818ms
+   ✓ DEPOT firework crate > a standing bouncer shot starts the surprise from both sides 848ms
+   ✓ DEPOT firework crate > a standing wide shot starts the surprise from both sides 450ms
+   ✓ run jumps over the gaps of tower > the bot crosses each of them, both ways 2652ms
+   ✓ run jumps over the gaps of warehouse > the bot crosses each of them, both ways 1665ms
+   ✓ run jumps over the gaps of spire > the bot crosses each of them, both ways 2586ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (base, rival 1.5 from its middle) 965ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (quiet, rival 1.5 from its middle) 790ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 688ms
+   ✓ bot and a still rival behind a crate on tower > goes over the crate and hits it (base, rival 1 from its middle) 630ms
+   ✓ bot and a still rival behind a crate on tower > hits a still rival on a single crate top, -0.8 from its middle 300ms
+   ✓ bot and a still rival behind a crate on tower > hits a still rival on a single crate top, -0.5 from its middle 319ms
+   ✓ bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0 from its middle 369ms
+   ✓ bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0.5 from its middle 412ms
+   ✓ bot and a still rival behind a crate on tower > hits a still rival on a single crate top, 0.8 from its middle 357ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1.5 from its middle) 942ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (quiet, rival 1.5 from its middle) 881ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 852ms
+   ✓ bot and a still rival behind a crate on warehouse > goes over the crate and hits it (base, rival 1 from its middle) 847ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.8 from its middle 786ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, -0.5 from its middle 944ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0 from its middle 1438ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.5 from its middle 1131ms
+   ✓ bot and a still rival behind a crate on warehouse > hits a still rival on a single crate top, 0.8 from its middle 2070ms
+   ✓ bot and a still rival behind a crate on spire > goes over the crate and hits it (base, rival 1.5 from its middle) 427ms
+   ✓ bot and a still rival behind a crate on spire > goes over the crate and hits it (quiet, rival 1.5 from its middle) 672ms
+   ✓ bot and a still rival behind a crate on spire > goes over the crate and hits it (bouncer, rival 1.5 from its middle) 470ms
+   ✓ bot and a still rival behind a crate on spire > goes over the crate and hits it (base, rival 1 from its middle) 595ms
+   ✓ bot and a still rival behind a crate on spire > hits a still rival on a single crate top, -0.8 from its middle 331ms
+   ✓ press latch in the match scene > a tap between two ticks gives one jump and one shot (60 Hz, frame offset 0) 304ms
+   ✓ hero rig in the match > on tower > hoop and dot give the same gameplay states as dot and zip 336ms
+   ✓ hero rig in the match > on tower > ray and gulp give the same gameplay states as dot and zip 317ms
+   ✓ hero rig in the match > on warehouse > hoop and dot give the same gameplay states as dot and zip 447ms
+   ✓ hero rig in the match > on warehouse > clunk and zip give the same gameplay states as dot and zip 433ms
+   ✓ hero rig in the match > on warehouse > ray and gulp give the same gameplay states as dot and zip 723ms
+   ✓ hero rig in the match > on warehouse > night lights, a colour, a design and every toy at its largest give the same gameplay states 944ms
+   ✓ hero rig in the match > on warehouse > hides in a locker, is knocked out and replays both 775ms
+   ✓ hero rig in the match > on spire > hoop and dot give the same gameplay states as dot and zip 311ms
+   ✓ hero rig in the match > on spire > clunk and zip give the same gameplay states as dot and zip 324ms
+   ✓ hero rig in the match > on spire > ray and gulp give the same gameplay states as dot and zip 1552ms
+   ✓ hero rig in the match > on spire > night lights, a colour, a design and every toy at its largest give the same gameplay states 1214ms
+   ✓ hero rig in the match > on spire > hides in a locker, is knocked out and replays both 312ms
+   ✓ draw between ticks > the replay at 60 Hz and at 120 Hz shows the same recorded frames 737ms
+   ✓ night lights in the match > lights the towns on the player's dot and leaves the bot plain 472ms
+   ✓ night lights in the match > lights the towns on the player's clunk and leaves the bot plain 651ms
+   ✓ night lights in the match > lights the towns on the player's zip and leaves the bot plain 1498ms
+   ✓ night lights in the match > lights the towns on the player's hoop and leaves the bot plain 1226ms
+   ✓ night lights in the match > lights the towns on the player's nova and leaves the bot plain 1272ms
+   ✓ night lights in the match > lights the towns on the player's nap and leaves the bot plain 548ms
+   ✓ night lights in the match > lights the towns on the player's ray and leaves the bot plain 301ms
+   ✓ night lights in the match > the match scene reads the saved switch once and the player's hero wears it from the first frame 1059ms
+
+ Test Files  41 passed (41)
+      Tests  1369 passed (1369)
+   Start at (time removed)
+   Duration  155.56s (transform 6.89s, setup 0ms, collect 35.20s, tests 307.74s, environment 25ms, prepare 24.32s)
+
+exit 0

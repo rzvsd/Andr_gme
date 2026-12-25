@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../src/core/EventBus.js";
-import { AudioManager, uiClickSound } from "../src/audio/AudioManager.js";
+import { AudioManager, UI_SILENT, uiClickSound, uiSound } from "../src/audio/AudioManager.js";
 import { SFX, VOICE_PEAK } from "../src/audio/synthAudio.js";
 import { FAMILY, getMember } from "../src/hero/dots/family/index.js";
 import { creatureSfx, voiceSfx } from "../src/hero/lantern/voices.js";
 import { MusicManager } from "../src/audio/MusicManager.js";
+import { SCENES } from "../src/core/nav.js";
 
 // Minimal WebAudio stand-in. Counts node creation so tests can see when a
 // loop or an SFX really hits the graph.
@@ -89,6 +90,27 @@ describe("MusicManager synth loops", () => {
 
     music.dispose();
     expect(music.currentTrack).toBe(null);
+  });
+
+  it("plays the menu music in every place of the menu tree, also straight after a Result", () => {
+    const bus = new EventBus();
+    const music = new MusicManager(bus, { audioContextFactory: () => createFakeAudioContext() });
+    music.subscribe();
+    const own = { versus: "bgm_battle", game_over: "bgm_gameover" };
+    const go = (to) => {
+      bus.emit("scene:switch", { to, name: to });
+      return music.currentTrack;
+    };
+    for (const name of SCENES) {
+      expect(go("game_over"), "Result").toBe(own.game_over);
+      expect(go(name), `Result, then ${name}`).toBe(own[name] ?? "bgm_menu");
+    }
+    // from page to page the same loop goes on
+    go("menu");
+    infoSpy.mockClear();
+    for (const name of SCENES) if (!own[name]) go(name);
+    expect(infoSpy).not.toHaveBeenCalled();
+    music.dispose();
   });
 
   it("stops the loop when disabled and restarts it when re-enabled", () => {
@@ -182,6 +204,97 @@ describe("menu sound family (A-17)", () => {
     expect(uiClickSound(undefined)).toBeNull();
     expect(typeof SFX.confirm).toBe("function");
     expect(typeof SFX.back).toBe("function");
+  });
+});
+
+// harness/design/lobby.md 7: a kit control may wish its sound; the way back sounds like the way back.
+describe("menu sounds by wish (T-360)", () => {
+  const WISHES = ["pod_open", "back", "confirm", "click", "pod_locked"];
+
+  it("has every voice the menu names, and BACK and HOME go back", () => {
+    for (const name of WISHES) expect(typeof SFX[name], name).toBe("function");
+    expect(uiClickSound("back")).toBe("back");
+    expect(uiClickSound("home")).toBe("back");
+    expect(uiClickSound("door:hall")).toBeNull();
+  });
+
+  it("plays the sound a control wishes, else the rule of its id, else the tick", () => {
+    for (const sound of WISHES) expect(uiSound({ source: "rail:map", sound })).toBe(sound);
+    expect(uiSound({ source: "play", sound: "pod_open" })).toBe("pod_open"); // the wish wins over the id
+    expect(uiSound({ source: "rail:map", sound: "coin" })).toBe("coin"); // any voice of the synth
+    expect(uiSound({ source: "play" })).toBe("confirm");
+    expect(uiSound({ source: "back" })).toBe("back");
+    expect(uiSound({ source: "tab:today" })).toBe("click");
+    expect(uiSound(undefined)).toBe("click");
+    expect(uiSound({ source: "tab:today" }, "jump")).toBe("jump"); // the tick of this manager
+    // A wish that is no sound falls back to the rule; "none" is silence.
+    for (const sound of ["nothing", "", 7, {}, "constructor", "toString"]) {
+      expect(uiSound({ source: "back", sound }), String(sound)).toBe("back");
+      expect(uiSound({ source: "chip", sound }), String(sound)).toBe("click");
+    }
+    expect(UI_SILENT).toBe("none");
+    expect(uiSound({ source: "play", sound: UI_SILENT })).toBeNull();
+  });
+
+  it("sounds once per click, by the wish; a silent click leaves the sound to its scene", () => {
+    const bus = new EventBus();
+    const audio = new AudioManager(bus, { unlocked: true });
+    const played = [];
+    audio.play = (name, wait = 0) => { if (name) played.push(wait ? [name, wait] : name); };
+    audio.subscribe();
+    const heard = (...events) => {
+      played.length = 0;
+      audio.lastUiClickMs = Number.NEGATIVE_INFINITY;
+      for (const [name, payload] of events) bus.emit(name, payload);
+      return [...played];
+    };
+    expect(heard(["ui_click", { source: "rail:heroes", sound: "pod_open" }])).toEqual(["pod_open"]);
+    expect(heard(["ui_click", { source: "back" }])).toEqual(["back"]);
+    expect(heard(["ui_click", { source: "daily", sound: "pod_locked" }])).toEqual(["pod_locked"]);
+    expect(heard(["ui_click", { source: "tab:today" }])).toEqual(["click"]);
+    // PLAY and the action it starts both click in one frame: one sound, the first.
+    expect(heard(["ui_click", { source: "play" }], ["ui_click", { source: "start_game" }])).toEqual(["confirm"]);
+    expect(heard(["ui_click", { source: "rail:map", sound: "pod_open" }], ["ui_click", { source: "menu" }])).toEqual(["pod_open"]);
+    // The scene plays its own voice in the same frame: the click is silent and takes nothing away from it.
+    expect(heard(["ui_click", { source: "pod:dot", sound: "none" }], ["tower:sfx", { name: "pod_open" }])).toEqual(["pod_open"]);
+    expect(heard(["ui_click", { source: "pod:gulp", sound: "none" }], ["ui_click", { source: "back" }])).toEqual(["back"]);
+    expect(heard(["tower:sfx", { name: "coin", wait: 0.06 }])).toEqual([["coin", 0.06]]);
+    audio.dispose();
+  });
+
+  it("a silent click still unlocks the sound: the first touch may be on such a control", () => {
+    const bus = new EventBus();
+    const audio = new AudioManager(bus, { unlocked: false }).subscribe();
+    expect(audio.unlocked).toBe(false);
+    bus.emit("ui_click", { source: "pod:dot", sound: "none" });
+    expect(audio.unlocked).toBe(true);
+    audio.dispose();
+  });
+
+  it("starts a named voice inside the call that asks for it, so sound and picture share a frame", () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    const starts = [];
+    const ctx = createFakeAudioContext();
+    ctx.currentTime = 12;
+    for (const make of ["createOscillator", "createBufferSource"]) {
+      const real = ctx[make];
+      ctx[make] = (...args) => Object.assign(real(...args), { start: (t) => starts.push(t) });
+    }
+    const bus = new EventBus();
+    const audio = new AudioManager(bus, { audioContextFactory: () => ctx, unlocked: true }).subscribe();
+    bus.emit("tower:sfx", { name: "pod_open" });
+    expect(starts.length).toBeGreaterThan(0); // already scheduled when emit returns
+    expect(Math.min(...starts)).toBe(12); // at the time of the audio clock now
+    starts.length = 0;
+    bus.emit("ui_click", { source: "rail:map", sound: "pod_open" });
+    expect(Math.min(...starts)).toBe(12);
+    starts.length = 0;
+    bus.emit("tower:sfx", { name: "coin", wait: 0.06 });
+    expect(Math.min(...starts)).toBeCloseTo(12.06, 9);
+    bus.emit("tower:sfx", { name: "no_such_voice" });
+    bus.emit("tower:sfx", undefined);
+    audio.dispose();
+    vi.restoreAllMocks();
   });
 });
 

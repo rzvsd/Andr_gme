@@ -495,7 +495,7 @@ export async function liveFighter(browser, helper, opts) {
       // The body box: the middle of the rig, from the feet up, in CSS px (the kit transform of the page).
       const box = await page.evaluate(() => {
         const s = window.__game.currentScene;
-        const f = s.layoutBox.fighter;
+        const f = { ...s.layoutBox.hero, rig: s.look.rig };
         const t = s.transform;
         const px = (x, y) => [t.offsetX + x * t.scale, t.offsetY + y * t.scale];
         const [x0, y0] = px(f.x - f.rig * 0.25, f.feetY - f.rig * 0.85);

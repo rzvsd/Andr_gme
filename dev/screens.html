@@ -35,8 +35,13 @@
   <canvas id="game-canvas"></canvas>
   <canvas id="hero-canvas"></canvas>
   <script type="module">
-    import { createProgress, dayKey, goalsFor, GOALS, itemKey, loadProgress, PROGRESS_STORAGE_KEY, recordMatch, ROAD, saveProgress, seededRandom } from "/src/config/progress.js";
+    import { createProgress, dayKey, GOALS, goalsFor, itemKey, loadProgress, normalizeProgress, PROGRESS_STORAGE_KEY, recordMatch, ROAD, saveProgress, seededRandom } from "/src/config/progress.js";
+    import { UPGRADES } from "/src/config/powers.js";
+    import { leaves } from "/src/config/marks.js";
     import { cardsEarned } from "/src/hero/lantern/cards.js";
+    import { SIZES, THINGS } from "/src/hero/dots/things.js";
+    import { EMPTY_WORLD, addThing, encodeWorld, sizeThing } from "/src/hero/dots/world.js";
+    import { ROSTER } from "/src/hero/roster.js";
     import { heroLayer } from "/src/scenes/versus/versusHeroLayer.js";
     import { save } from "/src/utils/storage.js";
     import { designBoxTransform } from "/src/theme/tokens.js";
@@ -59,7 +64,8 @@
       return { day: today(), ids, counts, done };
     }
 
-    const withCards = (p) => ({ ...p, cards: cardsEarned(p) }); // as after real matches, so nothing old shows as NEW
+    // As after real matches, so nothing old shows as NEW: its cards, and the night lights it has open were looked at.
+    const withCards = (p) => ({ ...p, cards: cardsEarned(p), seen: [...new Set([...p.seen, ...leaves(p).filter((k) => k.startsWith("night:"))])] });
     function mid() {
       const unlocked = unlockedAt(27); // next step: BEACON and WINDMILL at 30
       return withCards({
@@ -88,16 +94,53 @@
       return withCards({
         ...mid(),
         stars: 250, matches: 120, wins: 80, streak: 3, bestStreak: 7, botRank: 4,
-        days: lastDays(40), dayCount: 40, unlocked, seen: [...unlocked], goals: goalsState(2), heroWins: { dot: 40, clunk: 12, hoop: 9 }, dailyWins: 9, eggs: ["depot.chicken"],
+        days: lastDays(40), dayCount: 40, unlocked, seen: [...unlocked], goals: goalsState(2), heroWins: { dot: 40, clunk: 12, hoop: 9 }, dailyWins: 9, eggs: ["depot.chicken"], levels: atLevel(38).levels, coins: 940,
       });
     }
 
     // On the ladder: n - 1 levels beaten.
     const atLevel = (n) => ({ ...mid(), levels: Array.from({ length: n - 1 }, (_, i) => "3231332"[i % 7]).join("") });
 
-    const wearing = (map, hero) => { const p = allUnlocked(); return { ...p, equipped: { ...p.equipped, map, hero } }; };
+    // Nothing is new and no goal is nearly done: the bubble says what is nearest. far(n): the road is done, at level n.
+    const calmly = (more) => { const p = normalizeProgress(withCards({ ...mid(), goals: { ...goalsState(1), counts: {} }, ...more })); return { ...p, seen: leaves(p) }; };
+    const far = (n) => ({ stars: 250, unlocked: unlockedAt(Infinity), levels: atLevel(n).levels, heroWins: { dot: 12 } });
+    // Two matches, first to 3. theirs, mine: the rounds the other side won.
+    const won = (theirs) => ({ won: true, playerScore: 3, botScore: theirs, rounds: [...Array(theirs * 2).keys()].map((i) => i % 2 === 0).concat(Array(3 - theirs).fill(true)), botHero: "clunk" });
+    const lost = (mine) => ({ ...won(mine), won: false, playerScore: mine, botScore: 3, rounds: won(mine).rounds.map((r) => !r) });
+    const theirs = (score) => ({ map: "tower", botHero: "clunk", botRank: 2, twist: null, score, rounds: won(score[1]).rounds });
+    // As after real matches: the heroes, designs and cards of its levels and wins lie in the save, so one more match gives
+    // only what is new.
+    const settled = (p) => {
+      const { state } = recordMatch({ ...p, cards: createProgress().cards, bestRank: Math.max(p.bestRank, p.botRank) }, lost(0), today());
+      const unlocked = [...new Set([...p.unlocked, ...state.unlocked.filter((k) => /^(hero|design):/.test(k))])];
+      return { ...p, bestRank: state.bestRank, unlocked, seen: [...unlocked, ...leaves(p).filter((k) => k.startsWith("night:"))], cards: state.cards };
+    };
+    // One win before the night lights of DOT, with a level before it; and right after it, not looked at.
+    const almostLit = (n) => settled({ ...atLevel(n), stars: 38, unlocked: unlockedAt(38), wins: 9, heroWins: { dot: 9 } });
+    const lit = (hero = "dot") => { const p = almostLit(12); return { ...p, heroWins: { dot: 9, [hero]: 10 }, wins: 19, matches: 25 }; };
 
-    // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering) }
+    // On the Star Road with so many stars.
+    const atRoad = (stars) => { const unlocked = unlockedAt(stars); return withCards({ ...allUnlocked(), stars, unlocked, seen: [...unlocked] }); };
+    const newMap = () => { const p = mid(); return { ...p, seen: p.seen.filter((k) => k !== "map:warehouse") }; }; // DEPOT is new
+    const wearing = (map, hero) => { const p = allUnlocked(); return { ...p, equipped: { ...p.equipped, map, hero } }; };
+    // A long way in, with every number of RECORDS: 80 wins shared by five heroes, some days without play.
+    const rich = () => withCards({
+      ...allUnlocked(), wins: 80, matches: 118, streak: 3, bestStreak: 9, botRank: 4, bestRank: 5, flawless: 23, dailyPlays: 14, dailyWins: 9, goalsDone: 52,
+      heroWins: { dot: 34, clunk: 12, hoop: 9, zip: 19, nap: 6 }, eggs: ["tower.mug", "tower.chair", "depot.chicken"],
+      days: lastDays(40).filter((_, i) => i % 7 !== 2 && i % 11 !== 5), dayCount: 51,
+    });
+    const older = () => ({ ...rich(), heroWins: { dot: 34, zip: 8 } }); // 38 wins from before each hero had its count
+    // The hero in use with every toy on it, each at its largest: the tallest look a screen has to hold.
+    const allToys = (hero = "dot") => {
+      const p = wearing("tower", hero);
+      const world = THINGS.reduce((w, t) => sizeThing(addThing(w, t.id), t.id, SIZES.length), EMPTY_WORLD);
+      return { ...p, worlds: { ...p.worlds, [hero]: encodeWorld(world) } };
+    };
+
+    // These heroes have every upgrade.
+    const full = (...heroes) => ({ ...allUnlocked(), upgrades: Object.fromEntries(heroes.map((id) => [id, Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]))])) });
+
+    // screen -> state -> { fixture (null = clean save), scene, tap (design-box rect to tap after entering), full (the phone refuses to save from then on) }
     const SCREENS = {
       home: {
         first: { fixture: null, scene: "menu" },
@@ -107,43 +150,152 @@
         depot: { fixture: () => ({ ...wearing("warehouse", "hoop"), playMode: "duel" }), scene: "menu" },
         spire: { fixture: () => ({ ...wearing("spire", "gulp"), playMode: "duel" }), scene: "menu" },
         level: { fixture: () => atLevel(26), scene: "menu" },
+        toys: { fixture: allToys, scene: "menu" },
+        ray: { fixture: () => wearing("tower", "ray"), scene: "menu" },
+        nap: { fixture: () => wearing("spire", "nap"), scene: "menu" },
+        lost: { fixture: () => ({ ...mid(), daily: { day: today(), played: true, won: false, score: [1, 3], rounds: [true, false, false, false] } }), scene: "menu" },
+        again: { fixture: () => ({ ...atLevel(13), tutorialDone: false }), scene: "menu" }, // after REPLAY TUTORIAL
+        // What the bubble says when nothing is new.
+        upgrade: { fixture: () => calmly({ matches: 15, coins: 90 }), scene: "menu" },
+        other: { fixture: () => calmly({ matches: 15, coins: 90, upgrades: { dot: { power: 3, charge: 3, hearts: 1, speed: 3 } } }), scene: "menu" }, // the hero in use has every step
+        gift: { fixture: () => calmly({}), scene: "menu" },
+        hero: { fixture: () => calmly(far(23)), scene: "menu" },
+        champion: { fixture: () => calmly(far(33)), scene: "menu" },
+        design: { fixture: () => calmly(far(45)), scene: "menu" },
+        night: { fixture: () => calmly({ ...far(33), heroWins: { dot: 7 } }), scene: "menu" },
+        lights: { fixture: lit, scene: "menu" }, // the night lights are new
       },
       // Rects from DESIGN-DIRECTION.md 5.2 (until T-96 lands buildSettingsLayout()). RESET PROGRESS needs a save
       // that is not fresh. tap() checks that the point hits a control and that a dialog opens.
       settings: {
         rest: { fixture: mid, scene: "settings" },
-        reset: { fixture: mid, scene: "settings", tap: { x: 48, y: 328, width: 384, height: 56 } },
+        rich: { fixture: rich, scene: "settings", payload: { back: { scene: "hall" } } },
+        reset: { fixture: () => ({ ...rich(), levels: atLevel(1235).levels, stars: 2530, coins: 12955 }), scene: "settings", tap: { x: 48, y: 328, width: 384, height: 56 } }, // much to lose: the longest line
+        unsaved: { fixture: mid, scene: "settings", full: true, tap: { x: 48, y: 96, width: 384, height: 48 } }, // a switch the phone did not keep
         privacy: { fixture: mid, scene: "settings", tap: { x: 456, y: 328, width: 180, height: 56 } },
         about: { fixture: mid, scene: "settings", tap: { x: 660, y: 328, width: 180, height: 56 } },
       },
-      locker: {
-        hero: { fixture: mid, scene: "locker" },
-        toys: { fixture: mid, scene: "locker", payload: { tab: "thing" } },
-        palette: { fixture: mid, scene: "locker", payload: { tab: "palette" } },
-        design: { fixture: () => atLevel(26), scene: "locker", payload: { tab: "design" } },
-        first: { fixture: null, scene: "locker" },
-        all: { fixture: allUnlocked, scene: "locker" },
-        locked: { fixture: mid, scene: "locker", payload: { preview: "hoop" } },
+      duel: {
+        mid: { fixture: mid, scene: "duel" },
+        all: { fixture: () => wearing("spire", "gulp"), scene: "duel" },
+        new: { fixture: newMap, scene: "duel" },
+        picked: { fixture: newMap, scene: "duel", payload: { map: "warehouse" } }, // from the bubble of Home: DEPOT is new
+        first: { fixture: null, scene: "duel" },
+        rich: { fixture: rich, scene: "duel" },
+        again: { fixture: () => ({ ...mid(), botRank: 2, bestRank: 3, tutorialDone: false }), scene: "duel" }, // after REPLAY TUTORIAL
+      },
+      hall: {
+        start: { fixture: () => atLevel(5), scene: "hall" },
+        first: { fixture: null, scene: "hall" },
+        locked: { fixture: () => atLevel(8), scene: "hall", payload: { hero: "gulp" } },
+        nova: { fixture: () => ({ ...allUnlocked(), upgrades: { nova: { power: 2, charge: 1, speed: 3 } } }), scene: "hall", payload: { hero: "nova" } },
+        all: { fixture: allUnlocked, scene: "hall" },
+        full: { fixture: () => full("dot"), scene: "hall", payload: { hero: "dot" } }, // every upgrade bought: DRESS UP
+        again: { fixture: () => ({ ...atLevel(5), tutorialDone: false }), scene: "hall" }, // after REPLAY TUTORIAL
+        lights: { fixture: lit, scene: "hall" }, // the night lights of the hero in front are new
+        lightsRow: { fixture: () => lit("zip"), scene: "hall" }, // and those of one in the row
+      },
+      workshop: {
+        start: { fixture: () => ({ ...atLevel(5), coins: 150 }), scene: "workshop" },
+        first: { fixture: null, scene: "workshop" },
+        upgrades: { fixture: () => ({ ...allUnlocked(), equipped: { ...allUnlocked().equipped, hero: "nova" }, upgrades: { nova: { power: 2, charge: 1, speed: 3 } } }), scene: "workshop" },
+        full: { fixture: () => full("dot"), scene: "workshop" }, // every upgrade bought: on to the next hero
+        fullAll: { fixture: () => full(...ROSTER.map((c) => c.id)), scene: "workshop" }, // of every hero: on to the toys
+        other: { fixture: () => full("dot"), scene: "workshop", payload: { hero: "zip", tab: "upgrades" } }, // a hero that is not in use, from the bubble of Home
+        toys: { fixture: mid, scene: "workshop", payload: { tab: "thing" } },
+        palette: { fixture: mid, scene: "workshop", payload: { tab: "palette" } },
+        design: { fixture: () => atLevel(26), scene: "workshop", payload: { tab: "design" } },
+        locked: { fixture: mid, scene: "workshop", payload: { tab: "palette", item: "coral" } }, // from the ticket of a gift that is still far
+        gift: { fixture: mid, scene: "workshop", payload: { tab: "thing", item: "moon" } }, // and of one that is there: its tile is lit for a moment
+        poor: { fixture: () => ({ ...atLevel(5), coins: 5 }), scene: "workshop", tap: { x: 338, y: 210, width: 200, height: 60 } }, // a tap on an upgrade that is too dear
+        night: { fixture: () => ({ ...wearing("tower", "clunk"), heroWins: { clunk: 3 } }), scene: "workshop", payload: { tab: "palette" }, tap: { x: 338, y: 328, width: 200, height: 56 } }, // the rule of the night lights
+        lights: { fixture: lit, scene: "workshop" }, // the way of the dot to the night lights
+        bare: { fixture: () => ({ ...allUnlocked(), equipped: { ...allUnlocked().equipped, hero: "nap" } }), scene: "workshop", payload: { tab: "thing" } }, // a hero without a toy
+        tall: { fixture: allToys, scene: "workshop", payload: { tab: "thing" } }, // every toy at its largest under the bar
+        unsaved: { fixture: () => ({ ...atLevel(5), coins: 500 }), scene: "workshop", full: true, tap: { x: 338, y: 210, width: 200, height: 60 } }, // an upgrade the phone did not keep
       },
       levels: {
         first: { fixture: null, scene: "levels" },
         mid: { fixture: () => atLevel(13), scene: "levels" },
+        new: { fixture: () => ({ ...newMap(), levels: atLevel(13).levels, coins: 1240 }), scene: "levels" }, // a dot at FREE DUEL
         far: { fixture: () => atLevel(100), scene: "levels" },
         locked: { fixture: () => atLevel(26), scene: "levels", payload: { level: 30 } },
+        lockedNear: { fixture: () => atLevel(14), scene: "levels", payload: { level: 15 } }, // one level before it, and the most lines
+        lockedAgain: { fixture: () => ({ ...atLevel(5), tutorialDone: false }), scene: "levels", payload: { level: 8 } }, // after REPLAY TUTORIAL; no gift
+        third: { fixture: () => atLevel(3), scene: "levels" }, // the longest kind of level, with a gift
+        flames: { fixture: () => ({ ...atLevel(5), levels: "1332" }), scene: "levels", payload: { level: 1 } }, // won with one flame
+        long: { fixture: () => atLevel(174), scene: "levels" }, // the longest line on a ticket: its letters come closer
+        two: { fixture: () => atLevel(5), scene: "levels", payload: { level: 6 } }, // two robots, and a hero to win
+        gifts: { fixture: () => atLevel(10), scene: "levels" }, // a champion that gives a hero and a design
+        design: { fixture: () => atLevel(48), scene: "levels", payload: { level: 50 } }, // and one that gives a design only
+        duoFlames: { fixture: () => ({ ...atLevel(9), levels: "13323133" }), scene: "levels", payload: { level: 6 } }, // beaten with one flame: the most lines on a ticket
+        stop11: { fixture: () => atLevel(11), scene: "levels" }, // the hero on the first stop of an island
+        candy: { fixture: () => atLevel(41), scene: "levels" }, // the island with the widest name
         thousands: { fixture: () => atLevel(10000), scene: "levels" },
+        thousand: { fixture: () => ({ ...atLevel(10000), stars: 9999, coins: 99999 }), scene: "levels", payload: { level: 1000 } }, // the longest numbers, and three flames
+      },
+      road: {
+        first: { fixture: null, scene: "road" },
+        mid: { fixture: mid, scene: "road" },
+        far: { fixture: () => atRoad(130), scene: "road" },
+        done: { fixture: allUnlocked, scene: "road" },
+        doneAll: { fixture: () => ({ ...allUnlocked(), levels: atLevel(104).levels }), scene: "road" }, // every gift of the levels too
+        doneFar: { fixture: () => ({ ...allUnlocked(), levels: atLevel(1013).levels }), scene: "road" }, // a number of four digits on the last ball
+        ticket: { fixture: mid, scene: "road", tap: { x: 498, y: 150, width: 84, height: 120 } }, // the ticket of the next gift
+        ticketYours: { fixture: mid, scene: "road", tap: { x: 326, y: 150, width: 84, height: 120 } }, // and of one that is there
+        doneHero: { fixture: () => ({ ...allUnlocked(), levels: atLevel(14).levels }), scene: "road" },
+        today: { fixture: mid, scene: "road", payload: { tab: "today" } },
+        todayFirst: { fixture: null, scene: "road", payload: { tab: "today" } },
+        todayWon: { fixture: dailyDone, scene: "road", payload: { tab: "today" } },
+        todayDone: { fixture: () => ({ ...dailyDone(), goals: goalsState(3) }), scene: "road", payload: { tab: "today" } }, // all three goals too
+        todayRoadDone: { fixture: () => ({ ...allUnlocked(), goalsDone: 38, daily: mid().daily }), scene: "road", payload: { tab: "today" } }, // stars open nothing any more: the coins
+        todayLost: { fixture: () => ({ ...allUnlocked(), goalsDone: 38, daily: { day: today(), played: true, won: false, score: [1, 3], rounds: [false, true, false, false] } }), scene: "road", payload: { tab: "today" } },
       },
       book: {
         heroes: { fixture: mid, scene: "book" },
         detail: { fixture: mid, scene: "book", payload: { card: "creature.clunk" } },
+        first: { fixture: null, scene: "book" },
+        locked: { fixture: mid, scene: "book", payload: { card: "creature.nap" } }, // a hero that is not yours yet: its shape and how it comes
+        family: { fixture: mid, scene: "book", payload: { card: "moment.shelf.rocky" } }, // names the heroes that are missing
+        night: { fixture: rich, scene: "book", payload: { card: "moment.glowup.dot" } }, // night lights, and a GOLD frame
+        rank: { fixture: rich, scene: "book", payload: { card: "moment.rank5" } },
+        secret: { fixture: mid, scene: "book", payload: { card: "secret.tower.chair" } }, // the clue is on the back
         moments: { fixture: mid, scene: "book", payload: { card: "moment.firstWin" } },
+        rich: { fixture: rich, scene: "book" },
+        richMoments: { fixture: rich, scene: "book", payload: { tab: "moments" } },
+        records: { fixture: rich, scene: "book", payload: { tab: "records" } },
+        recordsFirst: { fixture: null, scene: "book", payload: { tab: "records" } },
+        recordsMid: { fixture: mid, scene: "book", payload: { tab: "records" } },
+        recordsOlder: { fixture: older, scene: "book", payload: { tab: "records" } },
       },
       result: {
-        first: { fixture: null, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "hoop" } },
-        win: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 2, rounds: [true, false, true, false, true], botHero: "clunk" } },
-        loss: { fixture: mid, scene: "game_over", match: { won: false, playerScore: 1, botScore: 3, rounds: [true, false, false, false], botHero: "clunk" } },
-        daily: { fixture: mid, scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "clunk", daily: true } },
-        level: { fixture: () => atLevel(12), scene: "game_over", match: { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: "clunk", level: { n: 12, rank: 1 }, map: "spire" } },
-        levelLost: { fixture: () => atLevel(12), scene: "game_over", match: { won: false, playerScore: 2, botScore: 3, rounds: [true, false, false, true, false], botHero: "clunk", level: { n: 12, rank: 1 }, map: "spire" } },
+        first: { fixture: null, scene: "game_over", match: { ...won(1), botHero: "hoop" } }, // the first win ever: a new card
+        win: { fixture: () => settled(mid()), scene: "game_over", match: won(2) }, // a new toy
+        nothing: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: won(1) }, // nothing new: the nearest prize, a gift of the road
+        near: { fixture: () => settled({ ...atRoad(38), levels: atLevel(9).levels }), scene: "game_over", match: { ...won(1), level: { n: 9, rank: 1 }, map: "spire" } }, // and a hero that is nearer than the road
+        night: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(12).levels, heroWins: { dot: 7 } }), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } }, // and the night lights
+        map: { fixture: () => settled({ ...atRoad(13), botRank: 1 }), scene: "game_over", match: won(1) }, // a new map
+        lights: { fixture: () => almostLit(8), scene: "game_over", match: { ...won(1), level: { n: 8, rank: 1 }, map: "spire" } }, // the night lights open
+        lightsHero: { fixture: () => almostLit(10), scene: "game_over", match: { ...won(1), level: { n: 10, rank: 2 }, map: "spire" } }, // and beside a new hero
+        loss: { fixture: () => settled(mid()), scene: "game_over", match: lost(1) },
+        daily: { fixture: () => settled(mid()), scene: "game_over", match: { ...won(1), daily: true } },
+        dailyLost: { fixture: () => settled(mid()), scene: "game_over", match: { ...lost(2), daily: true } },
+        dailyAgain: { fixture: () => settled({ ...atLevel(5), tutorialDone: false }), scene: "game_over", match: { ...lost(1), daily: true } }, // after REPLAY TUTORIAL
+        hero: { fixture: () => settled({ ...atRoad(18), levels: "33", tutorialDone: true }), scene: "game_over", match: { ...won(0), level: { n: 3, rank: 1 } } }, // ZIP steps out of its card
+        nova: { fixture: () => settled({ ...atRoad(130), levels: atLevel(15).levels }), scene: "game_over", match: { ...won(1), level: { n: 15, rank: 2 }, map: "spire" } }, // the brightest card
+        gulp: { fixture: () => settled({ ...atRoad(185), levels: atLevel(30).levels }), scene: "game_over", match: { ...won(1), level: { n: 30, rank: 3 }, map: "ufo" } }, // and the darkest
+        three: { fixture: () => settled({ ...atRoad(63), levels: atLevel(10).levels }), scene: "game_over", match: { ...won(0), level: { n: 10, rank: 2 }, map: "spire" } }, // a hero, a design and a colour
+        more: { fixture: () => settled({ ...atLevel(10), stars: 29, unlocked: unlockedAt(29), wins: 9, heroWins: { dot: 9 } }), scene: "game_over", match: { ...won(1), level: { n: 10, rank: 2 }, map: "spire" } }, // more gifts than places
+        level: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } },
+        levelLost: { fixture: () => settled(atLevel(12)), scene: "game_over", match: { ...lost(2), level: { n: 12, rank: 1 }, map: "spire" } },
+        robots: { fixture: () => settled(atLevel(5)), scene: "game_over", match: { ...lost(1), botHeroes: ["clunk", "hoop"], level: { n: 5, rank: 1 } } }, // two robots
+        roadDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(12).levels }), scene: "game_over", match: { ...won(1), level: { n: 12, rank: 1 }, map: "spire" } }, // the next hero
+        roadDoneDesign: { fixture: () => settled({ ...allUnlocked(), botRank: 5 }), scene: "game_over", match: won(1) }, // the next champion
+        allDone: { fixture: () => settled({ ...allUnlocked(), levels: atLevel(1012).levels }), scene: "game_over", match: { ...won(1), level: { n: 1012, rank: 4 }, map: "ufo" } }, // every gift is won
+        goals: { fixture: () => ({ ...settled(mid()), goals: { day: today(), ids: ["clean", "win2", "daily"], counts: { win2: 1 }, done: [] } }), scene: "game_over", match: { ...won(0), cleanRounds: 1 } }, // the longest list
+        challenge: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: { ...won(1), challenge: theirs([3, 2]) } }, // of a friend, and beaten
+        challengeLost: { fixture: () => settled({ ...atRoad(56), botRank: 5 }), scene: "game_over", match: { ...lost(2), challenge: theirs([3, 1]) } }, // and not yet
+        unsaved: { fixture: () => settled(mid()), scene: "game_over", full: true, match: won(2) }, // the phone did not keep the match
       },
     };
 
@@ -211,7 +363,7 @@
         showIndex();
         return;
       }
-      window.__screens = { ready: false, screen, state, error: null, freeze };
+      window.__screens = { ready: false, screen, state, error: null, freeze, list: Object.fromEntries(Object.entries(SCREENS).map(([id, states]) => [id, Object.keys(states)])) };
       const spec = SCREENS[screen]?.[state];
       if (!spec) throw new Error(`unknown screen/state ${screen}/${state}`);
       if (!navigator.webdriver && !confirm("This replaces the saved game on this origin (dev only). Continue?")) {
@@ -228,20 +380,21 @@
       if (spec.match) { // the Result of a real recordMatch on the fixture
         const before = loadProgress();
         const r = recordMatch(before, spec.match, today());
-        saveProgress(r.state);
+        if (!spec.full) saveProgress(r.state);
         payload = {
           progress: r.summary, map: spec.match.map ?? before.equipped.map, botRank: before.botRank, daily: Boolean(spec.match.daily),
           stats: { p1Kills: spec.match.playerScore, p2Kills: spec.match.botScore }, playerLook: before.equipped.hero,
-          botKey: spec.match.botHero, botKeys: [spec.match.botHero], rounds: spec.match.rounds, level: spec.match.level && { n: spec.match.level.n, ease: 0 },
+          botKey: spec.match.botHero, botKeys: spec.match.botHeroes ?? [spec.match.botHero], rounds: spec.match.rounds, level: spec.match.level && { n: spec.match.level.n, ease: 0 },
+          challenge: spec.match.challenge ?? null,
         };
       }
       if (spec.scene !== "menu") window.__game.switchScene(spec.scene, payload);
-      if (payload?.preview) window.__game.currentScene.pick(payload.preview);
       await wait(300);
+      if (spec.full) Storage.prototype.setItem = () => { throw new Error("full"); };
       if (spec.tap) {
         await tap(spec.tap);
         await wait(300);
-        if (!window.__game.currentScene?.dlg) throw new Error(`tap on ${state} opened no dialog`);
+        if (spec.scene === "settings" && !spec.full && !window.__game.currentScene?.dlg) throw new Error(`tap on ${state} opened no dialog`);
       }
       // Let entrances (MOTION.baseMs) and after-match steps (MOTION.slowMs) finish.
       await wait(700);

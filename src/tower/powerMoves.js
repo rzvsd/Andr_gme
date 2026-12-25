@@ -1,0 +1,412 @@
+// The superpowers in the match (harness/design/hero-hall.md): what each hero of src/config/powers.js really does. The world
+// (towerWorld.js) makes one for the player, asks it every tick, and gives it its `ctx` object. Without a power (a robot,
+// the lab, the seeded tests) nothing here runs.
+// A move has: start(m) once at a press; steer(m, input, dt) true while it moves the hero itself; tick(m, dt) every tick
+// while it runs, false when it is over; stops(m, b) true for a rival's shot that it takes away.
+// m: { f, value, t (seconds since the press), ctx, prop(name) }. A prop is a drawn part; it is made once, before the match, so no
+// power builds a shader in the middle of it.
+
+import * as THREE from "three";
+import { TINTS, COLORS } from "../theme/tokens.js";
+import { BODY_H, MAX_FALL, RUN, floorUnder, stepMove } from "./movement.js";
+import { PRIORITY } from "./lightPool.js";
+import { turnToward } from "./levelArms.js";
+import { EV } from "../hero/lantern/rigState.js";
+
+const HIT_CHARGE = 0.1; // a hit on a rival fills the ring by this much
+const ROUND_CHARGE = 0.35; // a round starts with at least this much
+const SHIELD_R = 1.55;
+const SLAM_UP = 0.24, SLAM_JUMP = 11, SLAM_LEVEL = 2.6;
+const DASH_SPEED = 32;
+const RING_OUT = 17, RING_BACK = 21, RING_R = 0.6;
+const STAR_SPEED = 13, STAR_RANGE = 12, STAR_TURN = 2.2;
+const SLEEP_R = 7;
+const HOLE_AT = 3, HOLE_PULL = 9, HOLE_SPEED = 5, HOLE_EATS = 2.4;
+
+const middle = (g) => g.y + BODY_H / 2;
+const meets = (g, x, y, r) => Math.abs(g.x - x) < 0.55 + r && y > g.y - r && y < g.y + BODY_H + r;
+
+// How near the way (x0, y0) -> (x1, y1) of one tick comes to a point.
+export function wayTo(x0, y0, x1, y1, x, y) {
+  const [dx, dy] = [x1 - x0, y1 - y0];
+  const k = Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x0 + dx * k - x, y0 + dy * k - y);
+}
+
+function starShape(points = 5, inner = 0.45) {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < points * 2; i += 1) {
+    const a = Math.PI / 2 + (i * Math.PI) / points;
+    const r = i % 2 ? inner : 1;
+    shape[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return new THREE.ShapeGeometry(shape);
+}
+const ball = () => new THREE.SphereGeometry(1, 24, 16);
+const ring = (tube) => new THREE.TorusGeometry(1, tube, 8, 40);
+
+export const MOVES = {
+  dot: {
+    props: { bubble: [ball, 0.16], rim: [() => ring(0.035), 0.95] },
+    start(m) {
+      m.light = m.glow(18, 7);
+    },
+    tick(m) {
+      const left = m.value - m.t;
+      if (left <= 0) return false;
+      m.f.safe = 0.05;
+      m.f.reveal = Math.max(m.f.reveal, 0.1);
+      const grow = Math.min(1, m.t * 8) * (left < 0.6 ? 0.92 + 0.08 * Math.sin(m.t * 40) : 1 + 0.02 * Math.sin(m.t * 9));
+      for (const name of ["bubble", "rim"]) m.prop(name).at(0, BODY_H / 2, SHIELD_R * grow);
+      return true;
+    },
+    stops: (m, b, x0, y0) => wayTo(x0, y0, b.x, b.y, m.f.x, middle(m.f)) < SHIELD_R,
+  },
+
+  clunk: {
+    props: { wave: [() => ring(0.07), 0.9], tail: [ball, 0.45] },
+    start(m) {
+      const { f } = m;
+      f.climbing = null;
+      f.vy = SLAM_JUMP;
+      f.onGround = false;
+      f.coyote = 0;
+      m.boom = null;
+    },
+    steer(m, input, dt) {
+      if (m.boom) return false;
+      const { f, ctx } = m;
+      if (m.t > SLAM_UP) f.vy = -MAX_FALL;
+      stepMove(f, { moveX: input.moveX, jumpEdge: false }, ctx.surfaces, dt);
+      if ((f.onGround && m.t > SLAM_UP) || m.t > 1.4) {
+        m.boom = { x: f.x, y: f.y, t: 0 };
+        f.ev |= EV.land;
+        ctx.flash(f.x, f.y + 0.6, 90);
+        ctx.sound(f.x, f.y, "pop", f, true);
+        ctx.kick(0.5);
+        for (const s of [-1, 1]) for (let i = 1; i <= 4; i += 1) ctx.spark(f.x + (s * i * m.value) / 4, f.y + 0.3, m.tint, 0.18 - i * 0.03);
+        for (const g of ctx.rivalsOf(f)) {
+          if (Math.abs(g.x - f.x) > m.value || Math.abs(g.y - f.y) > SLAM_LEVEL) continue;
+          g.climbing = null;
+          g.vy = 7;
+          g.onGround = false;
+          ctx.hit(g, Math.sign(g.x - f.x) || f.facing, "power");
+        }
+      }
+      return true;
+    },
+    tick(m, dt) {
+      if (!m.boom) {
+        m.f.safe = 0.05;
+        m.prop("tail").at(0, BODY_H * (m.t > SLAM_UP ? 1.2 : 0.4), 0.7, m.t > SLAM_UP ? 1.7 : 0.8);
+        return true;
+      }
+      m.boom.t += dt;
+      const u = m.boom.t / 0.35;
+      if (u >= 1) return false;
+      m.prop("tail").hide();
+      m.prop("wave").put(m.boom.x, m.boom.y + 0.15, m.value * (1 - (1 - u) ** 2), 0.5 * (1 - u) + 0.05);
+      return true;
+    },
+  },
+
+  zip: {
+    props: Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`tail${i}`, [ball, 0.6 - i * 0.08]])),
+    start(m) {
+      const { f } = m;
+      f.climbing = null;
+      m.dir = f.facing;
+      m.way = 0;
+      m.met = new Set();
+      m.trail = Array.from({ length: 6 }, () => ({ x: f.x, y: middle(f) }));
+      m.light = m.glow(30, 7);
+    },
+    steer(m, _input, dt) {
+      if (m.way >= m.value) return false;
+      const { f, ctx } = m;
+      const x0 = f.x;
+      const most = ctx.surfaces.half - 0.6;
+      f.x = Math.min(most, Math.max(-most, f.x + m.dir * DASH_SPEED * dt));
+      f.vx = m.dir * RUN;
+      f.vy = 0;
+      f.facing = m.dir;
+      m.way = Math.abs(f.x) >= most ? m.value : m.way + DASH_SPEED * dt;
+      for (const g of ctx.rivalsOf(f)) {
+        if (m.met.has(g) || Math.abs(g.y - f.y) > 1.6 || g.x < Math.min(x0, f.x) - 0.8 || g.x > Math.max(x0, f.x) + 0.8) continue;
+        m.met.add(g);
+        ctx.hit(g, m.dir, "power");
+      }
+      f.onGround = Boolean(floorUnder(ctx.surfaces, f.x, f.y));
+      return true;
+    },
+    tick(m) {
+      const dashing = m.way < m.value;
+      if (dashing) m.f.safe = 0.12; // a moment longer than the dash
+      m.trail.pop();
+      m.trail.unshift({ x: m.f.x, y: middle(m.f) });
+      m.after = dashing ? 0 : (m.after ?? 0) + 1;
+      if (m.after > 6) return false;
+      m.trail.forEach((p, i) => (i < m.after ? m.prop(`tail${i}`).hide() : m.prop(`tail${i}`).put(p.x, p.y, 0.95 - i * 0.12)));
+      return true;
+    },
+  },
+
+  hoop: {
+    props: { ring: [() => ring(0.2), 1] },
+    start(m) {
+      const { f, ctx } = m;
+      Object.assign(m, { x: f.x, y: middle(f), dir: f.facing, way: 0, back: false, met: new Set() });
+      m.light = ctx.lights.claim({ color: m.tint, intensity: 16, range: 6, decay: 1.4, priority: PRIORITY.surprise, follow: m.prop("ring").mesh, z: 0.8 });
+    },
+    tick(m, dt) {
+      const { f, ctx } = m;
+      if (!m.back) {
+        m.x += m.dir * RING_OUT * dt;
+        m.way += RING_OUT * dt;
+        if (m.way >= m.value || Math.abs(m.x) > ctx.map.half - RING_R) {
+          m.back = true;
+        }
+      } else {
+        const [dx, dy] = [f.x - m.x, middle(f) - m.y];
+        const far = Math.hypot(dx, dy);
+        if (far < 0.9 || m.t > 5) {
+          if (far < 0.9) ctx.spark(f.x, middle(f), m.tint, 0.15);
+          return false;
+        }
+        m.x += (dx / far) * RING_BACK * dt;
+        m.y += (dy / far) * RING_BACK * dt;
+      }
+      for (const g of ctx.rivalsOf(f)) {
+        if (m.met.has(g) || !meets(g, m.x, m.y, RING_R)) continue;
+        m.met.add(g);
+        ctx.hit(g, m.back ? -m.dir : m.dir, "power");
+      }
+      m.prop("ring").put(m.x, m.y, RING_R, RING_R * 0.45, m.t * 14);
+      return true;
+    },
+  },
+
+  nova: {
+    props: Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map((i) => [`star${i}`, [starShape, 1]])),
+    start(m) {
+      const { f, ctx } = m;
+      m.stars = Array.from({ length: m.value }, (_, i) => {
+        const a = (f.facing > 0 ? 0 : Math.PI) + (i * Math.PI * 2) / m.value;
+        return { x: f.x, y: middle(f), vx: Math.cos(a) * STAR_SPEED, vy: Math.sin(a) * STAR_SPEED, way: 0 };
+      });
+      m.met = new Set();
+      ctx.flash(f.x, middle(f), 80);
+      m.light = m.glow(26, 9, 0.6);
+    },
+    tick(m, dt) {
+      const { f, ctx } = m;
+      let flying = 0;
+      m.stars.forEach((s, i) => {
+        const prop = m.prop(`star${i}`);
+        if (s.over) return prop.hide();
+        const near = ctx.rivalsOf(f).filter((g) => !g.locker).sort((g, h) => Math.hypot(g.x - s.x, g.y - s.y) - Math.hypot(h.x - s.x, h.y - s.y))[0];
+        if (near) [s.vx, s.vy] = turnToward(s.vx, s.vy, near.x - s.x, middle(near) - s.y, STAR_TURN * dt);
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.way += STAR_SPEED * dt;
+        const g = ctx.rivalsOf(f).find((r) => meets(r, s.x, s.y, 0.25));
+        s.over = Boolean(g) || s.way > STAR_RANGE || Math.abs(s.x) > ctx.map.half;
+        if (g) {
+          if (m.met.has(g)) ctx.spark(s.x, s.y, m.tint); // one burst is one hit on a rival, also with more stars
+          else ctx.hit(g, Math.sign(s.vx), "power");
+          m.met.add(g);
+        }
+        if (s.over) return prop.hide();
+        flying += 1;
+        return prop.put(s.x, s.y, 0.42, 0.42, m.t * 9 + i);
+      });
+      return flying > 0;
+    },
+  },
+
+  nap: {
+    props: { wave: [() => ring(0.03), 0.9], mist: [ball, 0.12] },
+    start(m) {
+      const { f, ctx } = m;
+      m.from = { x: f.x, y: middle(f) };
+      for (const g of ctx.rivalsOf(f)) {
+        if (Math.hypot(g.x - f.x, g.y - f.y) > SLEEP_R) continue;
+        g.asleep = m.value;
+        g.reveal = Math.max(g.reveal, m.value);
+      }
+      ctx.sound(f.x, f.y + 1, "bellSoft", f, true);
+      m.light = m.glow(30, SLEEP_R + 2, 0.8);
+    },
+    tick(m) {
+      const u = m.t / 0.45;
+      if (u >= 1) return false;
+      const r = SLEEP_R * (1 - (1 - u) ** 2);
+      m.prop("wave").put(m.from.x, m.from.y, r);
+      m.prop("mist").put(m.from.x, m.from.y, r);
+      return true;
+    },
+  },
+
+  ray: {
+    props: { sun: [ball, 1], beams: [() => starShape(12, 0.72), 0.55] },
+    start(m) {
+      m.ctx.sun(m.value);
+      for (const g of m.ctx.rivalsOf(m.f)) g.blind = m.value;
+      m.light = m.glow(40, 12);
+    },
+    tick(m) {
+      const left = m.value - m.t;
+      if (left <= 0) return false;
+      const grow = Math.min(1, m.t * 5, left * 4);
+      m.prop("sun").at(0, 1.6 + 1.6 * grow, 0.42 * grow + 0.01);
+      m.prop("beams").at(0, 1.6 + 1.6 * grow, 0.85 * grow + 0.01, null, m.t * 1.2);
+      return true;
+    },
+  },
+
+  gulp: {
+    props: { hole: [ball, 1, COLORS.bg], ring: [() => ring(0.1), 0.9], pull: [() => ring(0.03), 0.6] },
+    start(m) {
+      const { f, ctx } = m;
+      const most = ctx.map.half - 1.5;
+      m.x = Math.min(most, Math.max(-most, f.x + f.facing * HOLE_AT));
+      m.y = middle(f);
+      m.floor = f.y;
+      m.light = ctx.lights.claim({ x: m.x, y: m.y, z: 1.6, color: m.tint, intensity: 34, range: 9, decay: 1.4, priority: PRIORITY.surprise, life: m.value, fade: 0.3 });
+    },
+    tick(m, dt) {
+      const left = m.value - m.t;
+      if (left <= 0) return false;
+      const { f, ctx } = m;
+      for (const g of ctx.rivalsOf(f)) {
+        const dx = m.x - g.x;
+        if (Math.abs(dx) > HOLE_PULL || Math.abs(g.y - m.floor) > SLAM_LEVEL) continue;
+        if (g.locker) ctx.leaveLocker(g);
+        g.climbing = null;
+        g.x += Math.sign(dx) * Math.min(Math.abs(dx), HOLE_SPEED * dt);
+        g.reveal = Math.max(g.reveal, 0.1);
+      }
+      const grow = Math.min(1, m.t * 6, left * 5);
+      m.prop("hole").put(m.x, m.y, 0.75 * grow + 0.01);
+      m.prop("ring").put(m.x, m.y, 1.15 * grow + 0.01, 0.4 * grow + 0.01, 0.35 + 0.1 * Math.sin(m.t * 5));
+      const draw = 1 - ((m.t * 1.6) % 1);
+      m.prop("pull").put(m.x, m.y, (0.9 + 2.2 * draw) * grow, (0.9 + 2.2 * draw) * grow);
+      return true;
+    },
+    stops(m, b, x0, y0) {
+      if (wayTo(x0, y0, b.x, b.y, m.x, m.y) > HOLE_EATS) return false;
+      m.f.shots = Math.min(m.f.maxShots, m.f.shots + 1); // the shot is yours now
+      return true;
+    },
+  },
+};
+
+// A drawn part of a power. at(): beside the hero, it follows the drawn hero between two ticks. put(): a place of its own.
+function createProp(scene, mesh, f) {
+  mesh.visible = false;
+  mesh.position.z = 0.7;
+  scene.add(mesh);
+  const now = { on: false, follow: false, x: 0, y: 0, sx: 1, sy: 1, turn: 0 };
+  let last = null;
+  const set = (follow, x, y, sx, sy, turn) => {
+    if (!now.on) last = null;
+    Object.assign(now, { on: true, follow, x, y, sx, sy: sy ?? sx, turn });
+  };
+  return {
+    mesh,
+    at: (x, y, sx, sy, turn = 0) => set(true, x, y, sx, sy, turn),
+    put: (x, y, sx, sy, turn = 0) => set(false, x, y, sx, sy, turn),
+    hide: () => { now.on = false; },
+    // Once per tick, before the move: where it was.
+    keep: () => { last = now.on ? { x: now.x, y: now.y } : null; },
+    draw(k) {
+      mesh.visible = now.on;
+      if (!now.on) return;
+      const from = last ?? now;
+      const x = from.x + (now.x - from.x) * k;
+      const y = from.y + (now.y - from.y) * k;
+      mesh.position.x = (now.follow ? f.drawX : 0) + x;
+      mesh.position.y = (now.follow ? f.drawY : 0) + y;
+      mesh.scale.set(now.sx, now.sy, Math.min(now.sx, now.sy) * 0.6);
+      mesh.rotation.z = now.turn;
+    },
+    row: () => (now.on ? [now.follow, now.x, now.y, now.sx, now.sy, now.turn] : null),
+    apply(row) {
+      last = now.on && row ? { x: now.x, y: now.y } : null;
+      now.on = Boolean(row);
+      if (row) [now.follow, now.x, now.y, now.sx, now.sy, now.turn] = row;
+    },
+  };
+}
+
+// The power of fighter f. kit: from kitOf (src/config/powers.js).
+export function createPower(ctx, f, kit) {
+  const move = MOVES[kit.hero];
+  const tint = TINTS[kit.hero];
+  const materials = [];
+  const props = new Map(Object.entries(move.props).map(([name, [geometry, opacity, color = tint]]) => {
+    const material = new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide });
+    materials.push(material);
+    return [name, createProp(ctx.scene, new THREE.Mesh(geometry(), material), f)];
+  }));
+  let charge = ROUND_CHARGE;
+  let m = null; // the running move
+
+  function end() {
+    m?.light?.release();
+    m = null;
+    for (const p of props.values()) p.hide();
+  }
+
+  return {
+    hero: kit.hero,
+    get charge() { return charge; },
+    get running() { return Boolean(m); },
+    // 1 -> 0 over the time of a power that lasts, for the ring of the button.
+    get left() { return m ? Math.max(0, 1 - m.t / (["dot", "ray", "gulp"].includes(kit.hero) ? kit.value : 0.6)) : 0; },
+    press() {
+      if (m || charge < 1 || f.ko > 0) return false;
+      if (f.locker) ctx.leaveLocker(f);
+      charge = 0;
+      m = {
+        f, ctx, tint, value: kit.value, t: 0, prop: (name) => props.get(name),
+        glow: (intensity, range, life) => ctx.lights.claim({ color: tint, intensity, range, decay: 1.4, priority: PRIORITY.surprise, follow: f.rig.root, z: 1.6, life, fade: life }),
+      };
+      f.reveal = Math.max(f.reveal, 0.6);
+      move.start(m);
+      ctx.onEvent("power", { team: f.team, hero: kit.hero, name: `power_${kit.hero}` });
+      return true;
+    },
+    // True while the power moves the hero: the world leaves out its own movement.
+    steer: (input, dt) => Boolean(m && move.steer?.(m, input, dt)),
+    tick(dt, active) {
+      for (const p of props.values()) p.keep();
+      if (m) {
+        m.t += dt;
+        if (f.ko > 0 || move.tick(m, dt) === false) end();
+      } else if (active && charge < 1) {
+        charge = Math.min(1, charge + dt / kit.chargeSeconds);
+        if (charge === 1) ctx.onEvent("power_ready", { team: f.team, hero: kit.hero });
+      }
+    },
+    landed() { // a shot of the hero hit a rival
+      if (!m) charge = Math.min(1, charge + HIT_CHARGE);
+    },
+    stops: (b, x0, y0) => Boolean(m && b.owner.team !== f.team && move.stops?.(m, b, x0, y0)),
+    reset() {
+      end();
+      charge = Math.max(charge, ROUND_CHARGE);
+    },
+    draw(k) {
+      for (const p of props.values()) p.draw(k);
+    },
+    replayState() {
+      const rows = [...props.values()].map((p) => p.row());
+      return rows.some(Boolean) ? rows : null;
+    },
+    applyReplay(rows) {
+      [...props.values()].forEach((p, i) => p.apply(rows?.[i] ?? null));
+    },
+    materials,
+  };
+}

@@ -31,8 +31,8 @@ export default {
     if (act === "out") B.hoop.toMove = [0, -0.45 * Math.min(1, s.at * 3), 0]; // it drops to the feet
   },
   quirk: "spin", ko: "roll",
-  bio: ["LIKES: hula hoops", "HIDES FROM: narrow doors", "HABIT: gets dizzy, does it again"],
+  bio: ["LIKES: hula hoops", "HIDES FROM: small doors", "ALWAYS: spins and falls"],
   sounds: { shot: "chirp", hit: "squeak", land: "tick", ko: "wilt" },
   tellMark: "drop",
-  earn: { kind: "road", value: 40 },
+  earn: { kind: "level", value: 6 },
 };

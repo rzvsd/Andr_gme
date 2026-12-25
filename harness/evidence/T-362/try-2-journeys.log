@@ -1,0 +1,50 @@
+### A: open, texts, swipe, goal line back, ticket, SEE IN WORKSHOP and BACK
+filmed open now in road
+TEXTS midRoad {"save":{"stars":27,"coins":240,"matches":9,"levels":4,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["9","YOURS","15","22","30","3 TO GO","52","65","NEXT GIFT","·","3 STARS TO GO","WINDMILL","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","27","240"]}
+swiped swipe camera 1043
+WHERE afterGoal ["road",null,"road",418,["back","tab:today","coins","stop:map:warehouse","stop:thing:light","stop:thing:mill","stop:map:spire","goal","play"]]
+filmed ticket now in road
+WHERE ticketOpen ["road",null,"road",417,["ticket:close","ticket:go","dialog:panel","dialog:scrim"]]
+TEXTS ticketNext {"save":{"stars":27,"coins":240,"matches":9,"levels":4,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["9","YOURS","15","22","30","3 TO GO","52","65","NEXT GIFT","·","3 STARS TO GO","WINDMILL","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","27","240","TOY","AT 30","SEE IN WORKSHOP"]}
+filmed ticketclose now in road
+WHERE ticketClosed ["road",null,"road",417,["back","tab:today","coins","stop:map:warehouse","stop:thing:light","stop:thing:mill","stop:map:spire","goal","play"]]
+TEXTS ticketWon {"save":{"stars":27,"coins":240,"matches":9,"levels":4,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["9","YOURS","15","22","30","3 TO GO","52","65","NEXT GIFT","·","3 STARS TO GO","WINDMILL","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","27","240","TOY","BEACON","SEE IN WORKSHOP"]}
+filmed toworkshop now in workshop
+WHERE workshop ["workshop",{"tab":"thing","item":"light"},"thing",-1,["back","tab:upgrades","tab:palette","tab:design","coins","home","prev","next","item:tree","item:house","item:rocket","item:volcano","item:moon","item:light","item:mill","item:shroom","item:ufo","small","big","off","play"]]
+filmed backfromworkshop now in hall
+WHERE afterBack ["hall",null,null,-1,["back","stars","coins","book","pod:dot","pod:clunk","pod:zip","pod:hoop","pod:nap","pod:nova","pod:ray","pod:gulp","upgrade","play"]]
+### B: tab there and back, close to Home, PLAY from the road
+filmed tab now in road
+TEXTS today {"save":{"stars":27,"coins":240,"matches":9,"levels":4,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["GOALS","+2","EACH","FIRE A FLARE","0 OF 1","PLAY THE DAILY DUEL","PLAY 3 DUELS","0 OF 3","DAILY DUEL #24","FLARE","NIGHT","SPIRE","VS HOOP · STALKER","PLAY DAILY","A WIN GIVES 8 STARS","HOME","STAR ROAD","TODAY","27","240"]}
+WHERE today ["road",{"tab":"today"},"today",417,["back","tab:road","stars","coins","daily"]]
+filmed tabback now in road
+filmed close now in menu
+WHERE home ["menu",null,null,-1,["play","today","bubble","rail:map","rail:heroes","rail:road","rail:book","name","hero","stars","coins","settings"]]
+filmed play now in versus
+WHERE play ["versus",{"level":5},null,-1,[]]
+### C: TODAY from Home, PLAY DAILY
+filmed opentoday now in road
+filmed daily now in versus
+WHERE daily ["versus",{"daily":true},null,-1,[]]
+### D: full save, both tabs
+WHERE rich ["road",null,"road",2033,["back","tab:today","coins","stop:palette:lavender","stop:palette:bone","stop:thing:ufo","stop:ahead","goal","play"]]
+TEXTS rich {"save":{"stars":250,"coins":940,"matches":80,"levels":37,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light","thing:mill","map:spire","palette:sky","palette:coral","thing:rocket","palette:lemon","thing:volcano","palette:lavender","palette:bone","thing:ufo","design:1","design:2","design:3"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["38","LEVEL 38","MORE ARMS","156","YOURS","180","210","240","EVERY GIFT OF THE ROAD IS YOURS","NEXT: LEVEL 38","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","250","940"]}
+TEXTS todayRich {"save":{"stars":250,"coins":940,"matches":80,"levels":37,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light","thing:mill","map:spire","palette:sky","palette:coral","thing:rocket","palette:lemon","thing:volcano","palette:lavender","palette:bone","thing:ufo","design:1","design:2","design:3"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["GOALS","+2","EACH","FIRE A FLARE","0 OF 1","PLAY THE DAILY DUEL","PLAY 3 DUELS","0 OF 3","DAILY DUEL #24","FLARE","NIGHT","SPIRE","VS HOOP · STALKER","PLAY DAILY","A WIN GIVES 8 STARS","HOME","STAR ROAD","TODAY","250","940"]}
+### E: first save, both tabs, PLAY
+TEXTS first {"save":{"stars":0,"coins":0,"matches":0,"levels":0,"unlocked":[],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["4","4 TO GO","9","15","22","30","NEXT GIFT","·","4 STARS TO GO","MOON","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","0"]}
+TEXTS todayFirst {"save":{"stars":0,"coins":0,"matches":0,"levels":0,"unlocked":[],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":false,"won":false,"score":null,"rounds":[]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["GOALS","+2","EACH","FIRE A FLARE","0 OF 1","PLAY THE DAILY DUEL","PLAY 3 DUELS","0 OF 3","DAILY DUEL #24","FLARE","NIGHT","SPIRE","VS HOOP · STALKER","OPENS AFTER 1 DUEL","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","0"]}
+WHERE today ["road",{"tab":"today"},"today",0,["back","tab:road","stars","coins","play"]]
+WHERE play ["versus",{"level":1},null,-1,[]]
+### F: Daily already won
+TEXTS wonRoad {"save":{"stars":33,"coins":240,"matches":12,"levels":4,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light","thing:mill"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":true,"won":true,"score":[3,2],"rounds":[true,false,true,false,true]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["15","YOURS","22","30","52","19 TO GO","65","96","NEXT GIFT","·","19 STARS TO GO","SPIRE","PLAY","A WIN GIVES 3 STARS","HOME","STAR ROAD","TODAY","33","240"]}
+TEXTS todayWon {"save":{"stars":33,"coins":240,"matches":12,"levels":4,"unlocked":["thing:moon","palette:mint","map:warehouse","thing:light","thing:mill"],"goals":{"day":"2026-12-24","ids":["flare","daily","play3"],"counts":{},"done":[]},"daily":{"day":"2026-12-24","played":true,"won":true,"score":[3,2],"rounds":[true,false,true,false,true]},"equipped":{"hero":"dot","map":"tower"},"playMode":"levels"},"drawn":["GOALS","+2","EACH","FIRE A FLARE","0 OF 1","PLAY THE DAILY DUEL","PLAY 3 DUELS","0 OF 3","DAILY DUEL #24","WON 3–2","FLARE NIGHT","SPIRE","VS HOOP · STALKER","NEW TOMORROW","SHARE","HOME","STAR ROAD","TODAY","33","240"]}
+WHERE today ["road",{"tab":"today"},"today",575,["back","tab:road","stars","coins","share"]]
+### G: map tickets: SEE THE MAPS, back by the stars of its bar, PLAY ON IT
+WHERE seeMaps ["duel",null,null,-1,["back","tab:islands","stars","coins","map:tower","map:warehouse","map:spire","play"]]
+WHERE backOnRoad ["road",{"tab":"road"},"road",417,["back","tab:today","coins","stop:map:warehouse","stop:thing:light","stop:thing:mill","stop:map:spire","goal","play"]]
+WHERE playOnIt ["versus",{"daily":false,"map":"warehouse","botRank":0},null,-1,[]]
+### H: REDUCE FLASHING: open, tab, close
+filmed calmopen now in road
+filmed calmtab now in road
+filmed calmclose now in menu
+WHERE end ["menu",null,null,-1,["play","today","bubble","rail:map","rail:heroes","rail:road","rail:book","name","hero","stars","coins","settings"]]
