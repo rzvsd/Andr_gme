@@ -728,7 +728,7 @@ export class WorkshopScene extends ScreenBase {
       const { next } = ctl;
       const [kind, id] = next ? ["hero", next] : ["thing", THINGS[0].id];
       drawItem(ctx, { stills: this.stills, progress: this.progress, px: this.px, kind, id, x: r.x + MORE.x, bottom: r.y + MORE.bottom[kind], height: MORE.height[kind], glowUp: Boolean(next) && wearsGlowUp(this.progress, next) });
-      this.kitLine(ctx, [{ text: `${itemName("hero", this.hero)} IS FULL` }, { glyph: "check", r: 6, color: COLORS.accent }], r.x + MORE.textX, r.y + MORE.full, { color: COLORS.mutedOn, kind: "chip", owner: r });
+      this.kitLine(ctx, [{ text: `${itemName("hero", this.hero)} IS STRONG` }, { glyph: "check", r: 6, color: COLORS.accent }], r.x + MORE.textX, r.y + MORE.full, { color: COLORS.mutedOn, kind: "chip", owner: r });
       this.kitLabel(ctx, next ? `UPGRADE ${itemName("hero", next)}` : "DRESS UP", r.x + MORE.textX, r.y + MORE.goes, { size: TYPE.t1, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
     });
   }

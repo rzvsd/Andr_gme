@@ -15,22 +15,25 @@ export const POWERS = Object.freeze({
 });
 
 const CHARGE_SECONDS = [16, 14, 12, 10];
-const HEARTS = [0, 1]; // more than FIGHTER.hp; automatic matches with 2 more hearts were won 98 times in 100: one is the most
+const HEARTS = [0, 1]; // more than FIGHTER.hp at the first steps; after them one more each step (heartsOf)
 const SPEED = [1, 1.04, 1.08, 1.12];
 
 // The four upgrades, in the order a challenge link holds their steps (config/challenge.js). says: the word before its
-// number (POWER has the one of the power); prices: coins for step 1, 2, 3, the first steps. An `endless` upgrade goes on
-// after them without end (A-381): each further step costs more (priceAt) and gives less (FADE), so a hero always has a
-// next step and never breaks the match. HEARTS stays one step: a second heart made the robots hopeless.
+// number (POWER has the one of the power); prices: coins for step 1, 2, 3, the first steps. Every upgrade goes on after
+// them without end (A-381): each further step costs more (priceAt). POWER, CHARGE and SPEED give less each step (FADE),
+// so they never break the match; HEARTS gives one heart a step at a steep price. Hearts decide champion matches most
+// (stream L, harness/evidence/T-371): a champion gets one more heart every 4 islands, and the heart prices keep a player
+// who plays the levels about in step.
 export const UPGRADES = Object.freeze([
   { id: "power", name: "POWER", prices: [60, 140, 280], endless: true },
   { id: "charge", name: "CHARGE", says: "READY IN", prices: [60, 140, 280], endless: true },
-  { id: "hearts", name: "HEARTS", says: "YOU HAVE", prices: [200], endless: false },
+  { id: "hearts", name: "HEARTS", says: "YOU HAVE", prices: [200], endless: true },
   { id: "speed", name: "SPEED", says: "FASTER", prices: [60, 140, 280], endless: true },
 ].map(Object.freeze));
 const track = (id) => UPGRADES.find((u) => u.id === id);
 
 // The most steps a save or a link may hold for one upgrade: far past what play reaches (step 100 costs about 210000 coins).
+// HEARTS has its own: a match with more hit points than this has no end in sight.
 export const STEPS_LIMIT = 9999;
 // After the first steps every further step gives FADE of what the step before it gave: the gains shrink and add up to a
 // ceiling, CEILING more first steps of gain (a power, a charge time and a speed stay possible in the match).
@@ -57,16 +60,21 @@ export function stepsOf(progress, hero) {
 }
 
 // What step s + 1 of an upgrade costs (s: the steps it has). The first steps cost their prices; after them the price
-// rises by more each step, in tens: 480, 700, 960, 1260 ... Null past the last step.
+// rises by more each step, in tens: 480, 700, 960, 1260 ...; a heart after the first costs HEART_PRICE x s: 800, 1600,
+// 2400 ..., so a player who plays the levels gains about one heart every 4 islands, as the champions do (economy table:
+// harness/evidence/T-384/economy.md). Null past the last step.
+export const HEART_PRICE = 800;
 export function priceAt(id, s) {
   const u = track(id);
   if (s < u.prices.length) return u.prices[s];
-  if (!u.endless || s >= STEPS_LIMIT) return null;
+  if (!u.endless || s >= stepsMax(id)) return null;
+  if (id === "hearts") return HEART_PRICE * s;
   return Math.round((60 + 80 * s + 20 * s * s) / 10) * 10;
 }
 // What the next step costs; null when the upgrade is full.
 export const priceOf = (steps, id) => priceAt(id, steps[id]);
-export const stepsMax = (id) => (track(id).endless ? STEPS_LIMIT : track(id).prices.length);
+export const HEARTS_LIMIT = 95; // 100 hit points
+export const stepsMax = (id) => (!track(id).endless ? track(id).prices.length : id === "hearts" ? HEARTS_LIMIT : STEPS_LIMIT);
 export const firstSteps = (id) => track(id).prices.length; // the steps with a price of their own, shown as pips
 export const heroLevel = (steps) => 1 + Object.values(steps).reduce((sum, n) => sum + n, 0); // LEVEL 1, 2 ... on the pods
 export const HERO_LEVEL_MAX = Infinity; // the upgrades never end
@@ -99,7 +107,7 @@ export function speedOf(s) {
   const last = SPEED.length - 1;
   return s <= last ? SPEED[s] : SPEED[last] + ((SPEED_TOP - SPEED[last]) * fade(s - last)) / CEILING;
 }
-const heartsOf = (s) => HEARTS[Math.min(s, HEARTS.length - 1)];
+const heartsOf = (s) => (s < HEARTS.length ? HEARTS[s] : HEARTS.at(-1) + s - (HEARTS.length - 1)); // one more a step
 
 // What an upgrade gives, in words. says: "LASTS", "READY IN"; gainText: its number at a step, "2.5 S", "14 S", "6", "+8%".
 // Far up the gains are small, so the number keeps as many digits as it takes to differ from the next step's.

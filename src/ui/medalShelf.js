@@ -13,6 +13,7 @@ export const MEDAL_LOOK = Object.freeze({
   gold: "#ffd23f",
   goldDark: "#c98a12",
   dim: "rgba(255, 255, 255, 0.16)",
+  disc: "#1c2335", // a medal not won yet
   cols: 6,
   gap: 12,
   name: 14, // px under the medal for its name
@@ -70,7 +71,7 @@ export function paintMedal(ctx, x, y, r, medal, { won = false, fraction = 0 } = 
       g.addColorStop(1, MEDAL_LOOK.goldDark);
     }
     ctx.fillStyle = g ?? MEDAL_LOOK.gold;
-  } else ctx.fillStyle = COLORS.surface3;
+  } else ctx.fillStyle = MEDAL_LOOK.disc; // solid, so the ribbon does not show through
   ctx.fill();
   ctx.lineWidth = Math.max(1.5, r * 0.1);
   ctx.strokeStyle = won ? MEDAL_LOOK.goldDark : COLORS.line;
@@ -94,7 +95,7 @@ export function paintMedalShelf(kit, ctx, box, progress) {
   MEDALS.forEach((medal, i) => {
     const r = slots[i];
     const at = medalProgress(progress, medal.id);
-    const words = MEDAL_LOOK.name + (at.won ? 0 : MEDAL_LOOK.count);
+    const words = MEDAL_LOOK.name + MEDAL_LOOK.count; // the same size, won or not
     const radius = Math.max(8, Math.min(r.width / 2 - 4, (r.height - words) / 2.6));
     const cx = r.x + r.width / 2;
     const cy = r.y + radius * 1.35;
