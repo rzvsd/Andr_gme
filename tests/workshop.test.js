@@ -389,6 +389,20 @@ describe("workshop", () => {
     }
   });
 
+  it("keeps the numbers of far upgrade steps inside their cards on every screen", () => {
+    for (const [width, height] of [[800, 360], [844, 390], [891, 411]]) {
+      for (const st of [3, 4, 9, 30]) {
+        const { s, texts } = openWorkshop({ state: { coins: 99, upgrades: { dot: { power: st, charge: st, hearts: st, speed: st } } }, width, height });
+        texts();
+        const cards = s.box.items.map((it) => it.rect);
+        const lines = s.kitLog.filter((e) => e.owner && cards.some((c) => c.x === e.owner.x && c.y === e.owner.y && c.width === e.owner.width));
+        expect(lines.length, `${width} ${st}`).toBeGreaterThan(8);
+        for (const e of lines) expect(e.rect.x + e.rect.width, `${width}x${height} step ${st}: ${e.text}`).toBeLessThanOrEqual(e.owner.x + e.owner.width - 10);
+        vi.unstubAllGlobals();
+      }
+    }
+  });
+
   it("turns the hero with a finger, and moves a toy to another place when the finger starts on it", () => {
     const { s, tap, point } = openWorkshop();
     s.update(1 / 60);

@@ -81,6 +81,7 @@ describe("superpowers", () => {
     for (const st of [4, 40, 9999]) {
       const { world, run, press } = duel(id, { steps: { power: st, charge: st, hearts: 95, speed: st } });
       press();
+      expect(world.power.running, `${id} ${st}`).toBe(true);
       expect(() => run(6)).not.toThrow();
       expect(world.power.running).toBe(false);
       world.dispose();

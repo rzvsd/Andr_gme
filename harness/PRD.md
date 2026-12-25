@@ -415,7 +415,7 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 | A-371 | Levels 1 to 9: first-try win rate of a hero without upgrades about 10 points over today | automatic matches, before and after | open |
 | A-372 | Champions: at most 15 of 100 won without the island's upgrades, at least 50 of 100 with them, on islands 1, 2, 5, 10, 50 | automatic matches | open |
 | A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | pass (T-384) |
-| A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | pass (T-384) |
+| A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | pass (T-384; a power that counts, STAR BURST, ends at its 8 stars: the match draws 8) |
 | A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | pass (medals, Result row; the hall wall is a T-399 handoff) |
 | A-390 | Eight champion mockups; the owner picked | owner's words | open |
 | A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open |

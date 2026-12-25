@@ -55,6 +55,7 @@ const POINT_MS = Object.freeze({ stay: 900, fade: 320 }); // how long the tile o
 
 const TURN_PER_PX = 0.013; // radians
 // The pips of the first steps of an upgrade; past them they close up, to make room for the steps after them ("+12").
+const CARD_PAD = 14; // the padding inside an upgrade card
 const PIP = Object.freeze({ first: { gap: 33, width: 28 }, past: { gap: 24, width: 19 } });
 
 const TAP_PX = 6;
@@ -684,12 +685,17 @@ export class WorkshopScene extends ScreenBase {
       this.kitLabel(ctx, UPGRADES.find((u) => u.id === id).name, x, r.y + 23, { ...o, size: TYPE.t1, role: "display" });
       // Its number now, and after the next step. SPEED has none before the first one.
       const none = id === "speed" && steps[id] === 0;
-      const says = gainSays(this.hero, id);
-      let at = x + this.kitLabel(ctx, none ? says : `${says} ${gainText(this.hero, id, steps[id])}`, x, r.y + 43, { ...o, color: price === null ? COLORS.text : COLORS.mutedOn });
+      // Far up the numbers grow digits: when the line would pass the padding, the word before them goes ("+13.2% > +13.7%").
+      const gain = gainText(this.hero, id, steps[id]);
+      const next = price === null ? "" : gainText(this.hero, id, steps[id] + 1);
+      const room = r.x + r.width - CARD_PAD - x;
+      const wide = (text) => this.measureLabel(ctx, text) + (next ? 25 + this.measureLabel(ctx, next) : 0);
+      const said = none ? gainSays(this.hero, id) : wide(`${gainSays(this.hero, id)} ${gain}`) <= room ? `${gainSays(this.hero, id)} ${gain}` : gain;
+      let at = x + this.kitLabel(ctx, said, x, r.y + 43, { ...o, color: price === null ? COLORS.text : COLORS.mutedOn, fit: next ? Infinity : room });
       if (price !== null) {
         if (!none) rightArrowGlyph(ctx, at + 14, r.y + 43, COLORS.mutedOn);
         at += none ? 6 : 25;
-        this.kitLabel(ctx, gainText(this.hero, id, steps[id] + 1), at, r.y + 43, { ...o, color: COLORS.accent });
+        this.kitLabel(ctx, next, at, r.y + 43, { ...o, color: COLORS.accent, fit: r.x + r.width - CARD_PAD - at });
       }
       // The first steps as pips; past them (the upgrades never end) the pips stay full and the step number stands beside.
       const pips = firstSteps(id);

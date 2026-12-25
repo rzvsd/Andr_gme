@@ -1,0 +1,16 @@
+800x360 step 3: 17 lines, worst 2400 inside
+800x360 step 4: 20 lines, worst 3.36 S inside
+800x360 step 9: 20 lines, worst 2400 inside
+800x360 step 30: 20 lines, worst 4.42 S inside
+800x360 step 200: 19 lines, worst FULL inside
+844x390 step 3: 17 lines, worst 2400 inside
+844x390 step 4: 20 lines, worst 9.6 S inside
+844x390 step 9: 20 lines, worst 8.8 S inside
+844x390 step 30: 20 lines, worst +21.1% inside
+844x390 step 200: 19 lines, worst FULL inside
+891x411 step 3: 17 lines, worst +12.6% inside
+891x411 step 4: 20 lines, worst 3200 inside
+891x411 step 9: 20 lines, worst 2400 inside
+891x411 step 30: 20 lines, worst 20460 inside
+891x411 step 200: 19 lines, worst FULL 0.5 px past the padding
+PASS

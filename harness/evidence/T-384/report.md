@@ -52,3 +52,12 @@ test in `tests/powers.test.js`: every hero plays its power with steps 4, 40 and 
 Comment on broken medal lists corrected. `npm test` 1813 pass, `npm run build` passes.
 - **Handoff, stream B (`src/tower/powerMoves.js`):** if Nova should get more stars, make more star props there, then lift
   `countsPower`'s end in powers.js to that number.
+
+## Try 3
+Round 3 (`round-3-verifier.md`): 0 blockers, 1 major. B-1 and M-1 fixed (played in the browser with a link of steps
+9999-9999-95-9999 as Nova: 8 stars, no error). M-2: the SPEED line ("FASTER +13.2% > +13.7%") ran past its card at
+800x360 from step 4. Fixed: when the line would pass the card's padding, the word before the numbers goes and the next
+number gets a fit. Browser check of every card line at 800x360, 844x390, 891x411, steps 3, 4, 9, 30, 200:
+`card-width.mjs`, `card-width.log` (PASS; the old code fails 9 of 15). Unit test of the same (its stub font is narrow, so
+the browser run is the proof). Minors: the far-steps match test now checks the power started; A-381 in the PRD names the
+STAR BURST end. m-5 (saves of this unreleased branch with Nova POWER over 3) left as is. Tests 1814 pass, build passes.
