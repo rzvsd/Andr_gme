@@ -32,24 +32,39 @@ function entry(k, island) {
   return Object.freeze({ id, name: titleOf(id, tier), tier, look: lookIdOf(id, tier), island });
 }
 
-// The champion of an island: { id, name, tier, look, island }.
-export function championOf(island) {
-  const i = Math.max(0, Math.floor(Number(island)) || 0);
-  return entry(i, i);
+// The champions are dealt out in their order, one place for each champion of each island, so every island brings new
+// ones: island 1 Krag, island 2 Bolt and Eclipse, island 3 Sir Crater, island 4 Frostbite and Viper ...
+// slotOf(i): the places the islands before island i used. With the plan's counts that is i + floor(i / 2).
+function slotOf(island, count) {
+  if (count === countOf) return island + Math.floor(island / 2);
+  let slot = 0;
+  for (let j = 0; j < island; j += 1) slot += count(j) >= 2 ? 2 : 1;
+  return slot;
 }
+const islandOf = (island) => Math.max(0, Math.floor(Number(island)) || 0);
 
-// All champions of an island, 1 or 2. The second is the next in the order, at the tier of its own place.
-export function championsOf(island, count = countOf(island)) {
-  const i = Math.max(0, Math.floor(Number(island)) || 0);
-  return count >= 2 ? [entry(i, i), entry(i + 1, i)] : [entry(i, i)];
+// The (first) champion of an island: { id, name, tier, look, island }.
+export const championOf = (island, count = countOf) => championsOf(island, count(islandOf(island)), count)[0];
+
+// All champions of an island, 1 or 2. count: how many this island has (the ladder says); countFn: the rule for the
+// islands before it, which decides where in the order this island starts.
+export function championsOf(island, count, countFn = countOf) {
+  const i = islandOf(island);
+  const n = count ?? countFn(i);
+  const slot = slotOf(i, countFn);
+  return n >= 2 ? [entry(slot, i), entry(slot + 1, i)] : [entry(slot, i)];
 }
 
 // The level (from 1) whose win opens this champion for the player: the first champion level it guards.
+const opens = new Map(); // id -> level, for the plan's counts (the hall asks every frame)
 export function openLevelOf(id, count = countOf) {
-  for (let island = 0; island < CHAMPION_IDS.length * 2; island += 1) {
-    if (championsOf(island, count(island)).some((c) => c.id === id)) return (island + 1) * CHAPTER;
+  if (count === countOf && opens.has(id)) return opens.get(id);
+  let level = Infinity;
+  for (let island = 0; island < CHAMPION_IDS.length * 2 && level === Infinity; island += 1) {
+    if (championsOf(island, count(island), count).some((c) => c.id === id)) level = (island + 1) * CHAPTER;
   }
-  return Infinity;
+  if (count === countOf) opens.set(id, level);
+  return level;
 }
 
 // The champion ids the player has beaten, from the progress save: a champion level counts once it is won.

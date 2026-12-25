@@ -46,7 +46,7 @@ describe("champion roster", () => {
   it("lists the eight champions in the order the islands open them, each with its island and kind", () => {
     expect(championOrder()).toEqual(ORDER);
     expect([...CHAMPION_IDS].sort()).toEqual([...ORDER].sort());
-    expect(CHAMPION_ROSTER.map((c) => [c.id, c.island])).toEqual(expect.arrayContaining([["krag", 1], ["bolt", 2], ["eclipse", 2], ["crater", 4], ["frost", 4], ["viper", 6], ["maw", 6], ["zorg", 8]]));
+    expect(CHAMPION_ROSTER.map((c) => [c.id, c.island])).toEqual(expect.arrayContaining([["krag", 1], ["bolt", 2], ["eclipse", 2], ["crater", 3], ["frost", 4], ["viper", 4], ["maw", 5], ["zorg", 6]]));
     for (const c of CHAMPION_ROSTER) {
       expect(c.earn.value, c.id).toBe(openLevelOf(c.id));
       expect(c.kind, c.id).toMatch(/^[A-Z ]+$/);
@@ -91,7 +91,7 @@ describe("the champions' wing of the hall", () => {
     expect(pages.map((p) => p.payload)).toEqual([{ tab: "champions" }]);
     expect([s.wing, s.heroes]).toEqual(["champions", ORDER]);
     const all = texts();
-    expect(all).toEqual(expect.arrayContaining(["0 / 8", "KRAG", "BOLT", "SIR CRATER", "FROSTBITE", "ISLAND 1", "ISLAND 2", "ISLAND 4", "ISLAND 6", "ISLAND 8"]));
+    expect(all).toEqual(expect.arrayContaining(["0 / 8", "KRAG", "BOLT", "SIR CRATER", "FROSTBITE", "ISLAND 1", "ISLAND 2", "ISLAND 3", "ISLAND 5", "ISLAND 6"]));
     expect(all.join()).not.toMatch(/undefined|NaN/);
     tap("tab:heroes");
     expect([s.wing, s.heroes]).toEqual(["heroes", heroOrder()]);
@@ -103,7 +103,7 @@ describe("the champions' wing of the hall", () => {
     expect(texts()).toEqual(expect.arrayContaining(["BEAT ISLAND 1", "7 / 10", CHAMPION_POWERS.krag.name, CHAMPION_POWERS.krag.line]));
     tap("pod:zorg");
     expect(sounds).toEqual(["pod_locked"]);
-    expect(texts()).toEqual(expect.arrayContaining(["BEAT ISLAND 8", "7 / 80"]));
+    expect(texts()).toEqual(expect.arrayContaining(["BEAT ISLAND 6", "7 / 60"]));
     expect(s.controls.some((c) => c.id === "upgrade")).toBe(false);
     expect(s.heroSpot()).toBeNull();
     tap("play");

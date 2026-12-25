@@ -198,7 +198,7 @@ export const MOVES = {
     props: starProps(8),
     start(m) {
       const { f, ctx } = m;
-      m.stars = Array.from({ length: m.value }, (_, i) => {
+      m.stars = Array.from({ length: Math.min(m.value, m.starsMax) }, (_, i) => { // never more stars than drawn ones, however far the upgrade goes
         const a = (f.facing > 0 ? 0 : Math.PI) + (i * Math.PI * 2) / m.value;
         return { x: f.x, y: middle(f), vx: Math.cos(a) * m.k.speed, vy: Math.sin(a) * m.k.speed, way: 0 };
       });
@@ -399,7 +399,7 @@ export function createPower(ctx, f, kit) {
       if (f.locker) ctx.leaveLocker(f);
       charge = 0;
       m = {
-        f, ctx, tint, k: move.k ?? {}, value: kit.value, t: 0, prop: (name) => props.get(name),
+        f, ctx, tint, k: move.k ?? {}, value: kit.value, t: 0, prop: (name) => props.get(name), starsMax: [...props.keys()].filter((n) => n.startsWith("star")).length,
         glow: (intensity, range, life) => ctx.lights.claim({ color: tint, intensity, range, decay: 1.4, priority: PRIORITY.surprise, follow: f.rig.root, z: 1.6, life, fade: life }),
       };
       f.reveal = Math.max(f.reveal, 0.6);
