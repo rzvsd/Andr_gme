@@ -49,7 +49,7 @@ export function gotRows(s, { kept = true, ranked = false, max = ROWS_MAX } = {})
   if (!kept) return rows;
   const medalCoins = medals.reduce((sum, m) => sum + m.coins, 0);
   const coins = s.coins ? s.coins.to - s.coins.from - (roomy ? medalCoins : 0) : 0;
-  if (coins > 0) rows.push({ label: coinLabel(s), coins });
+  if (coins > 0) rows.push({ label: medals.length && !roomy ? "COINS" : coinLabel(s), coins }); // with a medal's coins in it: no reason
   if (roomy) rows.push({ label: medals.length === 1 ? `MEDAL · ${medals[0].name}` : `${medals.length} MEDALS`, coins: medalCoins, medal: true });
   const toys = s.grows > 0 ? [{ label: "MAKE A TOY BIGGER", grows: s.grows }] : [];
   if (ranked && s.rankTo !== s.rankFrom && rows.length + toys.length < max) rows.push({ label: s.rankTo > s.rankFrom ? "ROBOT RANK UP" : "ROBOT RANK DOWN", rank: s.rankTo });

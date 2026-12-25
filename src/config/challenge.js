@@ -5,7 +5,8 @@
 // level from its number, so the number is enough). Links of version 1 are out there: never change how they are read.
 // Both may end with the upgrades of the hero that made the score, one digit each, or, when one is past 9 (upgrades have no
 // end), the numbers with "-" between them: the friend's hero gets the same ones for this match. A link without them is a
-// match without upgrades. A build from before the endless upgrades reads only the digits; a link with "-" stays unread there.
+// match without upgrades. A build from before the endless upgrades reads neither a link with "-" nor one with steps past its
+// own last ones (a second heart); this build reads every old link as it was.
 // Design: harness/design/challenge-friend.md.
 
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";

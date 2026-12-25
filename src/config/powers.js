@@ -96,8 +96,10 @@ export function powerValue(hero, s) {
   const { steps, unit } = powerOf(hero).gain;
   const last = steps.length - 1;
   if (s <= last) return steps[s];
-  const v = steps[last] + (steps[last] - steps[last - 1]) * fade(s - last);
-  return unit === "" ? Math.round(v) : v; // a count (stars) is a whole number
+  const step = steps[last] - steps[last - 1];
+  // A count (stars) is a whole number: one more at the first two steps after, then further apart (no ceiling).
+  if (unit === "") return steps[last] + step * Math.floor(Math.sqrt(2 * (s - last)));
+  return steps[last] + step * fade(s - last);
 }
 export function chargeSeconds(s) {
   const last = CHARGE_SECONDS.length - 1;

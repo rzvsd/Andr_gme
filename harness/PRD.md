@@ -404,6 +404,8 @@ Contract between the threads (do not change without telling the other two thread
 - Hot spots (`src/scenes/TowerScene.js`, `src/scenes/MenuScene.js`, `src/main.js`, `src/ui/topBar.js`, `src/ui/frame.js`,
   `package.json`) are edited by nobody but T-399. A stream that needs a change there writes a handoff in its report.
 
+Stream C defaults (2026-12-25): ladder pay grows a quarter per island; HEARTS has no end (800 x step) because hearts decide champion fights; 12 medals, a save from before gets its earned ones with their coins.
+
 Open questions (we proceed with the defaults above): Q-L1 one or two champions on which islands; Q-L2 how much easier;
 Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockups).
 
@@ -412,9 +414,9 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 | A-370 | Every island is one map, levels 1 to 10 on it, level 10 a champion (1 on odd, 2 on even islands from island 2), for islands 1 to 1000 | tests | open |
 | A-371 | Levels 1 to 9: first-try win rate of a hero without upgrades about 10 points over today | automatic matches, before and after | open |
 | A-372 | Champions: at most 15 of 100 won without the island's upgrades, at least 50 of 100 with them, on islands 1, 2, 5, 10, 50 | automatic matches | open |
-| A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | open |
-| A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | open |
-| A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | open |
+| A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | pass (T-384) |
+| A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | pass (T-384) |
+| A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | pass (medals, Result row; the hall wall is a T-399 handoff) |
 | A-390 | Eight champion mockups; the owner picked | owner's words | open |
 | A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open |
 | A-392 | A beaten champion opens in the hall, plays with its own power, and takes upgrades | tests, still | open |

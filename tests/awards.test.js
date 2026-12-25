@@ -47,7 +47,7 @@ describe("medals", () => {
     // no room beside many stars: the medal coins join the coins row, the toys keep the last row, all coins are there
     const full = gotRows(s);
     expect(full.some((r) => r.medal)).toBe(false);
-    expect(full.find((r) => r.label === "LEVEL 10 COINS").coins).toBe(200);
+    expect(full.find((r) => r.label === "COINS").coins).toBe(200); // with the medal's coins in it, no reason is named
     expect(full.at(-1).label).toBe("MAKE A TOY BIGGER");
     expect(gotRows(s, { kept: false }).some((r) => r.medal || r.coins)).toBe(false); // not saved: only the stars
   });
@@ -68,15 +68,17 @@ describe("medals", () => {
     expect(s.coins).toBe(100 + due.reduce((sum, id) => sum + medalOf(id).coins, 0));
     expect(normalizeProgress(copy(s))).toEqual(s); // once
     expect(normalizeProgress({ ...copy(s), medals: ["firstWin", "nope", 3] }).medals).toEqual(["firstWin"]); // a broken list is cleaned, never paid again
+    expect(normalizeProgress({ ...copy(s), medals: "junk" })).toMatchObject({ medals: [], coins: s.coins });
     expect(recordMatch(s, win({ level: { n: 56, rank: 0 } }), DAY).summary.medals).toEqual([]);
   });
 
-  it("gives medals earned between matches before the next one, without a row", () => {
-    const s = { ...createProgress(), wins: 1, medals: ["firstWin"], upgrades: { dot: { power: 4, charge: 3, hearts: 1, speed: 2 } } };
+  it("names medals earned between matches (steps bought, a secret found) on the next Result", () => {
+    const s = { ...createProgress(), wins: 1, medals: ["firstWin"], eggs: ["tower.mug", "depot.a", "spire.b"], upgrades: { dot: { power: 4, charge: 3, hearts: 1, speed: 2 } } };
     const { state, summary } = recordMatch(s, loss(), DAY);
-    expect(state.medals).toContain("stronger");
-    expect(summary.medals).toEqual([]);
-    expect(summary.coins.from).toBe(medalOf("stronger").coins); // it came before the match's own coins
+    expect(state.medals).toEqual(["firstWin", "stronger", "secrets"]);
+    expect(summary.medals.map((m) => m.id)).toEqual(["stronger", "secrets"]);
+    expect(summary.coins.to - summary.coins.from).toBe(summary.coins.lines[0].coins + medalOf("stronger").coins + medalOf("secrets").coins);
+    expect(gotRows(summary).find((r) => r.medal)).toEqual({ label: "2 MEDALS", coins: medalOf("stronger").coins + medalOf("secrets").coins, medal: true });
   });
 
   it("never changes the save it is given", () => {

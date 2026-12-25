@@ -287,7 +287,7 @@ export function normalizeProgress(raw) {
   }
   // A save from before the medals gets the ones its deeds have earned, and their coins, once, without a word: the Result
   // names only the medals of its own match.
-  if (!Array.isArray(raw.medals)) grantMedals(state);
+  if (raw.medals === undefined) grantMedals(state); // a broken list is cleaned above, never paid again
   // What a save has earned by the rules of today is given without a word: the Result names only what its own match gave.
   // Such things are a road step of a later build, all of a version 1 save, and the heroes of a save from before they came
   // from levels. The marks still show them as new: those read `seen`.
@@ -526,8 +526,6 @@ export function recordMatch(prev, result, key = dayKey()) {
   const state = normalizeProgress(JSON.parse(JSON.stringify(prev)));
   openDay(state, key);
   markDayPlayed(state, key);
-  // Medals earned between matches (a secret found, steps bought) are won by now: given before this match, without a row.
-  const before = grantMedals(state);
   const won = Boolean(result.won);
   const growsFrom = growsOf(state);
   const breakdown = [];
@@ -611,7 +609,9 @@ export function recordMatch(prev, result, key = dayKey()) {
   const coinsFrom = state.coins;
   state.coins += sumOf(coinLines);
 
-  const medals = grantMedals(state); // after the counts of this match; their coins come on top of the match's
+  // After the counts of this match: its own medals and those earned since the last one (a secret found, steps bought).
+  // Their coins come on top of the match's, and the Result names them.
+  const medals = grantMedals(state);
 
   const earned = breakdown.reduce((sum, b) => sum + b.stars, 0);
   const starsFrom = state.stars;
