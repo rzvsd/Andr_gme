@@ -1,0 +1,60 @@
+// The champions (harness/PRD.md "Ladder, coins and champions", stream B): the boss at the end of every island, and a hero
+// the player gets once it is beaten. Pure: no storage, no DOM.
+// Island i (from 0) is guarded by the champion i % 8 in the order below; every eight islands they come back one tier
+// stronger, with a new look (dots/champions/tiers.js). On an island with two champions the second is the next one in the
+// order. The ladder (config/levels.js) says how many an island has; `countOf` below is the plan's default.
+import { CHAMPION_LOOKS } from "./dots/champions/index.js";
+
+export const CHAMPION_IDS = Object.freeze(CHAMPION_LOOKS.map((d) => d.id));
+export const CHAPTER = 10; // levels on an island; the tenth is the champion
+const TITLES = ["", "MEGA ", "ULTRA ", "HYPER ", "TITAN "];
+
+// The plan's default: one champion on odd islands (1, 3, 5 ...), two on even islands from island 2. island: from 0.
+export const countOf = (island) => (island >= 1 && island % 2 === 1 ? 2 : 1);
+
+export const isChampion = (id) => CHAMPION_IDS.includes(String(id ?? "").split("-")[0]);
+
+// The name with the tier: KRAG, MEGA KRAG, ULTRA KRAG, HYPER KRAG, TITAN KRAG, TITAN KRAG 6 ...
+export function titleOf(id, tier = 1) {
+  const look = CHAMPION_LOOKS.find((d) => d.id === id);
+  const name = (look?.name ?? id).toUpperCase();
+  const t = Math.max(1, Math.floor(tier) || 1);
+  return t <= TITLES.length ? `${TITLES[t - 1]}${name}` : `${TITLES.at(-1)}${name} ${t}`;
+}
+
+// The look id a rig is made of: "krag" for tier 1, "krag-2" from tier 2 (family/index.js reads it).
+export const lookIdOf = (id, tier = 1) => (tier > 1 ? `${id}-${Math.floor(tier)}` : id);
+
+function entry(k, island) {
+  const n = CHAMPION_IDS.length;
+  const id = CHAMPION_IDS[((k % n) + n) % n];
+  const tier = 1 + Math.floor(k / n);
+  return Object.freeze({ id, name: titleOf(id, tier), tier, look: lookIdOf(id, tier), island });
+}
+
+// The champion of an island: { id, name, tier, look, island }.
+export function championOf(island) {
+  const i = Math.max(0, Math.floor(Number(island)) || 0);
+  return entry(i, i);
+}
+
+// All champions of an island, 1 or 2. The second is the next in the order, at the tier of its own place.
+export function championsOf(island, count = countOf(island)) {
+  const i = Math.max(0, Math.floor(Number(island)) || 0);
+  return count >= 2 ? [entry(i, i), entry(i + 1, i)] : [entry(i, i)];
+}
+
+// The level (from 1) whose win opens this champion for the player: the first champion level it guards.
+export function openLevelOf(id, count = countOf) {
+  for (let island = 0; island < CHAMPION_IDS.length * 2; island += 1) {
+    if (championsOf(island, count(island)).some((c) => c.id === id)) return (island + 1) * CHAPTER;
+  }
+  return Infinity;
+}
+
+// The champion ids the player has beaten, from the progress save: a champion level counts once it is won.
+// `levels` is the save's string, one digit for each level beaten (config/progress.js).
+export function beatenChampions(state, count = countOf) {
+  const won = String(state?.levels ?? "").length;
+  return CHAMPION_IDS.filter((id) => won >= openLevelOf(id, count) || (state?.unlocked ?? []).includes(`hero:${id}`));
+}

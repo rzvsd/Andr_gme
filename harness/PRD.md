@@ -415,7 +415,7 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 | A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | open |
 | A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | open |
 | A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | open |
-| A-390 | Eight champion mockups; the owner picked | owner's words | open |
+| A-390 | Eight champion mockups; the owner picked | owner's words | pass (2026-12-25: "Keep all eight", page https://claude.ai/artifact/Mocni1L34iUPApiBBFhWwx) |
 | A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open |
 | A-392 | A beaten champion opens in the hall, plays with its own power, and takes upgrades | tests, still | open |
 | A-399 | All three streams joined: tests and build pass, a new player and a level-50 save both play through an island | tests, films | open |
