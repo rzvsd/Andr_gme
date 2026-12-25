@@ -272,7 +272,6 @@ describe("level ladder screen", () => {
       s.pick(n);
       s.render(ctx, 1, null);
       const said = s.kitLog.filter((e) => e.owner?.x === ticket.x);
-      if (n === 15 && width < 891) expect(said.some((e) => e.text === "WINDY SCHOOL"), "the map of level 15, two robots and a hero, only while it is open").toBe(next === n);
       said.forEach((a, i) => said.slice(i + 1).forEach((b) => expect(gap(a.rect, b.rect), `level ${n}: ${a.text} and ${b.text}`).toBeGreaterThan(-3))); // the boxes of two lines may touch, no words do
       const lowest = Math.max(...said.map((e) => e.rect.y + e.rect.height / 2));
       expect(lowest, `level ${n}`).toBeLessThanOrEqual(s.box.play.y - 8);
@@ -282,20 +281,25 @@ describe("level ladder screen", () => {
       }
       const all = said.map((e) => e.text).join(" ");
       const short = next < n && giftsOfLevel(s.progress, n).length > 0;
+      // Two robots and a hero: a ticket with a gift has no room for the map, so it shows only while the level is open.
+      if (n === 176 && width < 891) expect(said.some((e) => e.text === "MIDNIGHT WINDMILL"), "the map of level 176").toBe(!short);
       const words = `${levelNews(levelFor(n))} ${short ? "" : levelSetup(levelFor(n))}`.split(" ").filter((word) => word && word !== "\u00b7"); // a line may break there
       for (const word of words) expect(all, `level ${n}`).toContain(word);
     }
   });
 
-  it("names the hearts and the map of a champion, and no rank: a robot before it can have a higher one", () => {
+  it("names the hearts and the map of a champion, one or two, and no rank: a robot before it can have a higher one", () => {
     const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(29), tutorialDone: true } });
     for (let n = 10; n <= 200; n += 10) {
       const level = levelFor(n);
-      expect([level.kind, levelNews(level)]).toEqual(["champion", `${level.rivals[0].hp} HEARTS`]);
+      const hearts = level.rivals.map((r) => r.hp);
+      expect([level.kind, levelNews(level)]).toEqual(["champion", hearts.length > 1 ? `2 CHAMPIONS · ${hearts.join(" + ")} HEARTS` : `${hearts[0]} HEARTS`]);
       expect(levelSetup(level)).not.toBe("");
     }
     s.pick(10);
     expect(texts()).toContain("6 HEARTS");
+    s.pick(20);
+    expect(texts()).toContain("2 CHAMPIONS · 4 + 3 HEARTS");
     expect(texts().filter((t) => BOT_RANKS.some((rank) => t.includes(rank)))).toEqual([]);
   });
 

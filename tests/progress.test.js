@@ -27,7 +27,7 @@ import {
 } from "../src/config/challenge.js";
 import { CHAPTER, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelForPlayer, levelNews, levelSetup, nextMatch, playPayload, playStarts, rivalCreatures } from "../src/config/levels.js";
 import { FIGHTER, WEAPONS, markedWeapons } from "../src/tower/towerData.js";
-import { POWER_MAX, powerParams } from "../src/tower/botRanks.js";
+import { POWER_MAX, POWER_MIN, powerParams } from "../src/tower/botRanks.js";
 import { getMap, placeArms } from "../src/tower/towerMaps.js";
 import { hashString } from "../src/utils/seeded.js";
 
@@ -1641,12 +1641,14 @@ describe("the level ladder", () => {
       expect(l.arms.length, why).toBeGreaterThan(0);
       expect(new Set(l.arms).size, why).toBe(l.arms.length);
       for (const id of l.arms) expect(WEAPONS[id], `${why} ${id}`).toBeTruthy();
-      expect(l.rivals.length, why).toBe(KINDS[l.kind] === "TWO ROBOTS" ? 2 : 1);
+      expect(l.rivals.length, why).toBe(KINDS[l.kind] === "TWO ROBOTS" ? 2 : l.champion ? l.champion.count : 1);
       for (const r of l.rivals) {
-        expect(r.power, why).toBeGreaterThanOrEqual(0);
-        expect(r.power, why).toBeLessThanOrEqual(POWER_MAX + 0.7);
-        expect(r.hp > FIGHTER.hp, why).toBe(l.kind === "champion");
+        expect(r.power, why).toBeGreaterThanOrEqual(POWER_MIN);
+        expect(r.power, why).toBeLessThanOrEqual(POWER_MAX);
+        if (!l.champion) expect(r.hp, why).toBeLessThanOrEqual(FIGHTER.hp);
       }
+      // A champion has more hearts than the player: one alone, or the two together.
+      if (l.champion) expect(l.rivals.reduce((sum, r) => sum + r.hp, 0), why).toBeGreaterThan(FIGHTER.hp);
       const foes = rivalCreatures(l, "dot");
       expect(foes, why).toHaveLength(l.rivals.length);
       expect(foes, why).not.toContain("dot");
@@ -1686,7 +1688,7 @@ describe("the level ladder", () => {
       const weapons = Object.entries(markedWeapons(l.marks)).filter(([id]) => l.arms.includes(id));
       return JSON.stringify([{ ...l, rivals }, weapons, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([2, 146794426]);
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([3, 1083601163]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
@@ -1742,15 +1744,15 @@ describe("the level ladder", () => {
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {
     const played = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "dot"), score: [3, 1], rounds: [true, false, true, true] };
     const code = encodeChallenge(played);
-    expect(code).toBe(`2.2.24.2.${played.botHeroes.join("-")}.31.1011`);
+    expect(code).toBe(`2.3.24.2.${played.botHeroes.join("-")}.31.1011`);
     const c = challengeFromHash(new URL(challengeLink(played, "https://example.test/play/")).hash);
     expect(c).toMatchObject({ ...played, map: levelFor(24).map, twist: null });
     expect(easedLevel(c.level, c.ease)).toEqual(easedLevel(24, 2));
     expect(challengeText(c, "https://example.test/play/#c=x")).toContain(`WON 3-1 · LEVEL 24 · ${KINDS[levelFor(24).kind]}`);
     const hero = played.botHeroes[0];
     for (const bad of [
-      `2.1.24.0.${hero}.31.1011`, `2.2.0.0.${hero}.31.1011`, `2.2.1000000.0.${hero}.31.1011`, `2.2.1.9.${hero}.31.1011`, "2.2.1.0.nobody.31.1011",
-      `2.2.1.0.${hero}-${hero}.31.1011`, `2.2.1.0.${hero}.21.101`, `3.1.1.0.${hero}.31.1011`,
+      `2.1.24.0.${hero}.31.1011`, `2.2.24.0.${hero}.31.1011`, `2.3.0.0.${hero}.31.1011`, `2.3.1000000.0.${hero}.31.1011`, `2.3.1.9.${hero}.31.1011`, "2.3.1.0.nobody.31.1011",
+      `2.3.1.0.${hero}-${hero}.31.1011`, `2.3.1.0.${hero}.21.101`, `3.1.1.0.${hero}.31.1011`,
     ]) expect(decodeChallenge(bad), bad).toBe(null);
     const s = createProgress();
     expect(recordMatch(s, win({ challenge: true, level: { n: 24, rank: 3 }, map: c.map }), DAY).state).toMatchObject({ levels: "", levelLosses: 0, botRank: 0 });
