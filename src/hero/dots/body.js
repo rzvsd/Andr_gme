@@ -17,7 +17,7 @@ function eyeParts(e) {
     const r = e.size.map((v) => v * (e.odd?.[s < 0 ? 0 : 1] ?? 1));
     const m = rotMatrix(e.turn ? [e.turn[0], s * e.turn[1], s * (e.turn[2] ?? 0)] : null);
     return {
-      name: s < 0 ? "eyeR" : "eyeL", eye: s, c, r, m, cell: 0.024, bone: e.bone, weight: e.weight, color: e.white ?? "#ffffff", gloss: 1,
+      name: s < 0 ? "eyeR" : "eyeL", eye: s, c, r, m, cell: 0.024, bone: e.bone, weight: e.weight, color: e.white ?? "#ffffff", gloss: 1, glow: e.glow ?? 0,
       shape: (x, y, z) => {
         let px = x - c[0], py = y - c[1], pz = z - c[2];
         if (m) [px, py, pz] = [m[0] * px + m[3] * py + m[6] * pz, m[1] * px + m[4] * py + m[7] * pz, m[2] * px + m[5] * py + m[8] * pz];
