@@ -36,7 +36,7 @@ export function tierLook(id, tier = 1) {
   if (!cache.has(key)) {
     const hand = PALS[id]?.[t - 2];
     const pal = hand ?? PALS[id][1].map((h) => turnHue(h, (t - 3) * 47));
-    cache.set(key, Object.freeze({ ...base, pal, tier: t, size: base.size * Math.min(1.12, 1 + 0.03 * (t - 1)) }));
+    cache.set(key, { ...base, pal, tier: t, size: base.size * Math.min(1.12, 1 + 0.03 * (t - 1)) }); // not frozen: body.js keeps its lists on the def
   }
   return cache.get(key);
 }

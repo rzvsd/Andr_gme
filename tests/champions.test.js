@@ -80,3 +80,10 @@ describe("champions", () => {
     expect(beatenChampions(null)).toEqual([]);
   });
 });
+
+describe("tier looks in the renderer", () => {
+  it("can hold the lists body.js keeps on a def", () => {
+    const look = tierLook("krag", 2);
+    expect(() => partsOf(look)).not.toThrow();
+  });
+});

@@ -4,6 +4,7 @@ import { createDotMotion } from "../../../../src/hero/dots/motion.js";
 import { getMember } from "../../../../src/hero/dots/family/index.js";
 import { firstWorld } from "../../../../src/hero/dots/world.js";
 import { CHAMPION_LOOKS } from "../../../../src/hero/dots/champions/index.js";
+import { tierLook } from "../../../../src/hero/dots/champions/tiers.js";
 import { EV, createRigState } from "../../../../src/hero/lantern/rigState.js";
 
 const grid = document.getElementById("grid");
@@ -29,7 +30,9 @@ function actor(def, x, team = 1, seed = 0) {
   return { def, rig, motion, state, x };
 }
 
-const cards = CHAMPION_LOOKS.map((def, i) => {
+const TIER = Number(new URLSearchParams(location.search).get("tier") || 1);
+const cards = CHAMPION_LOOKS.map((base, i) => {
+  const def = tierLook(base.id, TIER);
   const el = document.createElement("div");
   el.className = "card";
   el.innerHTML = `<span class="t"><span class="n">${def.name}</span><small>${def.kind}</small></span><b>${i + 1}</b><div class="stage"></div><span class="bio">${def.bio.join(" · ")}</span>`;
