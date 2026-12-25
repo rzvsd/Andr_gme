@@ -1103,12 +1103,61 @@ own heading, inside its own id range, and only its own thread edits that heading
 
 ## Stream B: fearsome champions you can win and play (thread "Champions")
 ## T-390 Champions stream: mockups, owner's pick, build and prove (split into T-391..T-398 by the stream's orchestrator)
-- status: todo
+- status: doing (built; waits for the owner's yes on the PR, then T-399)
 - depends: none (the build part waits for the owner's pick, A-390)
-- owns: `src/hero/**` (with `roster.js`, new `champions.js`, `championPowers.js`), `src/tower/powerMoves.js`, `src/tower/fighterView.js`, `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `harness/design/champions.md`, the tests of these files, `harness/evidence/T-390..T-398/`
+- owns: `src/hero/**` (with `roster.js`, new `champions.js`, `championPowers.js`), `src/tower/powerMoves.js`, `src/tower/fighterView.js`, `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `harness/design/champions.md`, the tests of these files, `harness/evidence/T-390..T-398/`; also `scripts/bake-dots.mjs` (one line: bake the champions)
 - risk: normal
 - proves: A-390, A-391, A-392
 - check: `npm test`, `npm run build`; mockup page for the owner; stills and a film of a champion entrance at 844x390; child panel
+- branch: `claude/project-thread-7pcl8r` (from 0410391). Report: `harness/evidence/T-390/report.md`
+
+### T-391 Champion mockups (WP-B1)
+- status: done (owner kept all eight, 2026-12-25)
+- owns: `src/hero/dots/champions/**`, `src/hero/dots/body.js` (eye glow), `src/hero/dots/baked/<champion>.*.bin`, `harness/evidence/T-391/`
+- proves: A-390
+- check: page https://claude.ai/artifact/Mocni1L34iUPApiBBFhWwx; lab `/harness/evidence/T-391/lab/index.html` (`?tier=2`)
+
+### T-392 Champion order per island (WP-B2)
+- status: done
+- depends: T-391
+- owns: `src/hero/champions.js`, `src/hero/dots/family/index.js` (getMember draws champions), `tests/champions.test.js`
+- check: tests: every island 1..1000 has new champions, tiers, two different on two-champion islands
+
+### T-393 Stronger tiers (WP-B3)
+- status: done
+- depends: T-392
+- owns: `src/hero/dots/champions/tiers.js`, tests
+- check: stills of tiers 2 and 3 (`harness/evidence/T-391/tier2.jpg`, `tier3.jpg`, local)
+
+### T-394 Champion powers (WP-B4)
+- status: done
+- depends: T-392
+- owns: `src/hero/championPowers.js`, `src/tower/powerMoves.js`, `tests/championPowers.test.js`
+- check: each champion's power starts, ends and does its base job in a real match world
+
+### T-395 Champion entrance (WP-B5)
+- status: done (built and in stills; in the match after T-399)
+- depends: T-392
+- owns: `src/tower/fighterView.js`, `src/hero/dots/motion.js`, `tests/championEntrance.test.js`, `harness/evidence/T-395/`
+- proves: A-391 (part)
+- check: stills 844x390 `harness/evidence/T-395/*.png` (local); family motion checksums unchanged
+
+### T-396 Champions wing in the hall (WP-B6)
+- status: done (equip waits for the T-399 handoffs)
+- depends: T-392, T-394
+- owns: `src/hero/roster.js`, `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `tests/hall.test.js`, `tests/championHall.test.js`, `harness/evidence/T-396/`
+- proves: A-392 (part)
+- check: tests; stills `harness/evidence/T-396/*.png` (local); handoffs `harness/evidence/T-396/handoff.md`
+
+### T-397 Stream B review (WP-B7)
+- status: done (round 1: 2 majors fixed in ad0b381; round 2 clean)
+- check: `harness/evidence/T-397/round-1-review.md`, `round-2-review.md`
+
+### T-398 Stream B report and PR (WP-B8)
+- status: doing
+- depends: T-397
+- check: `npm test` (1840 pass), `npm run build` (passes); PR into `main_2` only on the owner's yes
+- handoffs for T-399 (stream B): (1) `src/config/powers.js` `kitOf`, `gainText`, `gainSays` fall back to `championPower(id)`; (2) `src/scenes/TowerScene.js:282` `POWERS[data.hero].name` falls back to `championPower(data.hero)?.name`; (3) TowerScene: a champion level's robots are `championsOf(level.champion.island, level.champion.count).map((c) => getHeroDef(c.look))`; after `world.resetRound(round)` call `bot.view.entrance()` for each, and hold the intro while `world.bots.some((b) => b.view.entering)`; (4) `src/config/progress.js:234` `normalizeProgress` keeps a worn champion, `:262` keeps champion upgrades, `:350` `isUnlocked("hero", id)` true for `ownsChampion(state, id)`; (5) `WorkshopScene.js` uses `championPower(id)` and `podColor(id)`; (6) `itemNames.js:10` champion names ("AS SIR CRATER"); (7) optional champion sounds in `synthAudio.js`. Details: `harness/evidence/T-396/handoff.md`.
 
 ## T-399 WP-INT: join the three streams
 - status: todo
