@@ -8,7 +8,7 @@ import { COLOURS, EMPTY_WORLD, addThing, decodeWorld, encodeWorld, firstWorld } 
 import { wearGlowUp } from "../../hero/lantern/glowups.js";
 import { EV, createRigState } from "../../hero/lantern/rigState.js";
 import { RULES } from "../../hero/lantern/rules.js";
-import { creatureId } from "../../hero/roster.js";
+import { championEntry, creatureId } from "../../hero/roster.js";
 import { COLORS } from "../../theme/tokens.js";
 import { heroTint } from "../../hero/championPowers.js";
 
@@ -30,7 +30,8 @@ export const lookOf = (progress, hero = progress.equipped.hero) => heroLookId(he
 // The hero in use with one more thing: a palette or a design on its world, or another hero in its own world.
 export function lookWith(progress, kind, id) {
   if (kind === "hero") return lookOf(progress, id);
-  const { hero } = progress.equipped;
+  const worn = progress.equipped.hero;
+  const hero = championEntry(worn) ? "dot" : worn; // a gift for the look goes on Dot when a champion is in use (gifts.js)
   return heroLookId(hero, { ...worldOf(progress, hero), ...(kind === "palette" ? { colour: id } : { design: id }) });
 }
 

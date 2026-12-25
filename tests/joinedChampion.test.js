@@ -55,15 +55,18 @@ describe("a beaten champion as the hero (T-399)", () => {
 // Review round 2: N1 (Home's bubble and Result read the night lights of the hero in use) and N2 (gifts on a champion).
 import { nearestPrize } from "../src/config/nextThing.js";
 import { useGift } from "../src/config/gifts.js";
-import { createProgress, normalizeProgress } from "../src/config/progress.js";
+import { createProgress, normalizeProgress, worldOf } from "../src/config/progress.js";
 
 describe("a beaten champion in use, between matches (T-399 round 2)", () => {
   const worn = () => normalizeProgress({ ...createProgress(), ...beaten, matches: 12 });
   it("finds the nearest prize without night lights", () => {
     expect(() => nearestPrize(worn())).not.toThrow();
   });
-  it("puts a colour gift on Dot, in use from then, and keeps it", () => {
-    const p = normalizeProgress(useGift(worn(), { kind: "palette", id: "sunset" }));
+  it("puts a colour gift on Dot, in use from then, and keeps it; a gift it cannot wear changes nothing", () => {
+    const own = normalizeProgress({ ...worn(), unlocked: [...worn().unlocked, "palette:mint"] });
+    const p = normalizeProgress(useGift(own, { kind: "palette", id: "mint" }));
     expect(p.equipped.hero).toBe("dot");
+    expect(worldOf(p, "dot").colour).toBe("mint");
+    expect(useGift(worn(), { kind: "palette", id: "mint" }).equipped.hero).toBe("krag"); // not unlocked: krag stays
   });
 });

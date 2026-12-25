@@ -1217,7 +1217,7 @@ Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on
 - handoffs for T-399 (stream B): (1) `src/config/powers.js` `kitOf`, `gainText`, `gainSays` fall back to `championPower(id)`; (2) `src/scenes/TowerScene.js:282` `POWERS[data.hero].name` falls back to `championPower(data.hero)?.name`; (3) TowerScene: a champion level's robots are `championsOf(level.champion.island, level.champion.count).map((c) => getHeroDef(c.look))`; after `world.resetRound(round)` call `bot.view.entrance()` for each, and hold the intro while `world.bots.some((b) => b.view.entering)`; (4) `src/config/progress.js:234` `normalizeProgress` keeps a worn champion, `:262` keeps champion upgrades, `:350` `isUnlocked("hero", id)` true for `ownsChampion(state, id)`; (5) `WorkshopScene.js` uses `championPower(id)` and `podColor(id)`; (6) `itemNames.js:10` champion names ("AS SIR CRATER"); (7) optional champion sounds in `synthAudio.js`. Details: `harness/evidence/T-396/handoff.md`.
 
 ## T-399 WP-INT: join the three streams
-- status: doing (done by thread "Build coins, upgrades and awards" before any merge, on `claude/project-thread-pmmmkd`; A-372 pass; review and films next)
+- status: done (by thread "Build coins, upgrades and awards" before any merge, on `claude/project-thread-pmmmkd`; A-372 pass; review round 3 clean: `harness/evidence/T-399/round-3-review.md`; a person playing a whole island still open, A-399)
 - depends: T-370, T-380, T-390 (wires their outputs: champion of a level, champion powers into the match, upgrades of champions)
 - owns: the hot spots in the PRD contract, the handoffs of the three streams, `docs/ARCHITECTURE.md`, `docs/GAME_DESIGN.md`, `harness/evidence/T-399/`
 - risk: high

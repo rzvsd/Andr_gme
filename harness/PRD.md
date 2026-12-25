@@ -425,4 +425,4 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 | A-390 | Eight champion mockups; the owner picked | owner's words | pass (2026-12-25: "Keep all eight", page https://claude.ai/artifact/Mocni1L34iUPApiBBFhWwx) |
 | A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open (entrance built and in stills, T-395; in the match after T-399) |
 | A-392 | A beaten champion opens in the hall, plays with its own power, and takes upgrades | tests, still | open (hall and powers built, T-394/T-396; equip and upgrades after T-399) |
-| A-399 | All three streams joined: tests and build pass, a new player and a level-50 save both play through an island | tests, films | open |
+| A-399 | All three streams joined: tests and build pass, a new player and a level-50 save both play through an island | tests, films | partly: joined, 1881 tests and build pass, every screen checked with a champion worn (round 3); a person playing a whole island is still to come |

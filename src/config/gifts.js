@@ -32,9 +32,9 @@ export function useGift(progress, { kind, id }) {
   // A champion's look is its own (T-399): a toy, colour or design goes on Dot, who is put in use to wear it.
   const worn = progress.equipped.hero;
   const hero = championEntry(worn) ? "dot" : worn;
-  const dressed = hero === worn ? progress : equip(progress, "hero", hero);
-  const world = worldOf(dressed, hero);
-  return dressWorld(dressed, hero, kind === "thing" ? addThing(world, id) : { ...world, [kind === "palette" ? "colour" : "design"]: id });
+  const world = worldOf(progress, hero);
+  const after = dressWorld(progress, hero, kind === "thing" ? addThing(world, id) : { ...world, [kind === "palette" ? "colour" : "design"]: id });
+  return after === progress || hero === worn ? after : equip(after, "hero", hero); // Dot is put in use only to wear it
 }
 
 // Where a gift is used: a hero stands in the hall, a map on the page of the free duel, which has it chosen, the night lights
