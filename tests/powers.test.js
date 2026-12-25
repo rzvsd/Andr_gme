@@ -76,6 +76,17 @@ describe("superpowers", () => {
     world.dispose();
   });
 
+  // Upgrades have no end (A-381): far steps, from a save or a friend's link, still play in the match.
+  it.each(ROSTER.map((c) => [c.id]))("%s: plays its power with far upgrade steps", (id) => {
+    for (const st of [4, 40, 9999]) {
+      const { world, run, press } = duel(id, { steps: { power: st, charge: st, hearts: 95, speed: st } });
+      press();
+      expect(() => run(6)).not.toThrow();
+      expect(world.power.running).toBe(false);
+      world.dispose();
+    }
+  });
+
   it("fills the ring with time and faster with hits, and says once that it is ready", () => {
     const { world, events, run } = duel("dot", { gap: 14 });
     const from = world.power.charge;

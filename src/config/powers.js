@@ -71,8 +71,12 @@ export function priceAt(id, s) {
   if (id === "hearts") return HEART_PRICE * s;
   return Math.round((60 + 80 * s + 20 * s * s) / 10) * 10;
 }
-// What the next step costs; null when the upgrade is full.
-export const priceOf = (steps, id) => priceAt(id, steps[id]);
+// A power that counts (STAR BURST's stars) ends at its first steps: the match draws that many and no more
+// (src/tower/powerMoves.js makes its stars before the match). Its other upgrades go on.
+export const countsPower = (hero) => powerOf(hero).gain.unit === "";
+const ends = (id, hero, s) => id === "power" && hero !== undefined && countsPower(hero) && s >= firstSteps(id);
+// What the next step costs; null when the upgrade is full. hero: the hero it is for, when it may be one whose power counts.
+export const priceOf = (steps, id, hero) => (ends(id, hero, steps[id]) ? null : priceAt(id, steps[id]));
 export const HEARTS_LIMIT = 95; // 100 hit points
 export const stepsMax = (id) => (!track(id).endless ? track(id).prices.length : id === "hearts" ? HEARTS_LIMIT : STEPS_LIMIT);
 export const firstSteps = (id) => track(id).prices.length; // the steps with a price of their own, shown as pips
@@ -87,7 +91,7 @@ export const isFull = (steps) => UPGRADES.every((u) => steps[u.id] >= u.prices.l
 // Null when all are full.
 export function nextToUpgrade(progress, heroes) {
   const left = heroes.filter((id) => !isFull(stepsOf(progress, id)));
-  const pays = (id) => UPGRADES.some((u) => (priceOf(stepsOf(progress, id), u.id) ?? Infinity) <= progress.coins);
+  const pays = (id) => UPGRADES.some((u) => (priceOf(stepsOf(progress, id), u.id, id) ?? Infinity) <= progress.coins);
   return left.find(pays) ?? left[0] ?? null;
 }
 
@@ -96,10 +100,8 @@ export function powerValue(hero, s) {
   const { steps, unit } = powerOf(hero).gain;
   const last = steps.length - 1;
   if (s <= last) return steps[s];
-  const step = steps[last] - steps[last - 1];
-  // A count (stars) is a whole number: one more at the first two steps after, then further apart (no ceiling).
-  if (unit === "") return steps[last] + step * Math.floor(Math.sqrt(2 * (s - last)));
-  return steps[last] + step * fade(s - last);
+  if (unit === "") return steps[last]; // a count ends at its first steps (countsPower), also for a link that says more
+  return steps[last] + (steps[last] - steps[last - 1]) * fade(s - last);
 }
 export function chargeSeconds(s) {
   const last = CHARGE_SECONDS.length - 1;

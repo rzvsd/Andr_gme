@@ -287,7 +287,7 @@ export function normalizeProgress(raw) {
   }
   // A save from before the medals gets the ones its deeds have earned, and their coins, once, without a word: the Result
   // names only the medals of its own match.
-  if (raw.medals === undefined) grantMedals(state); // a broken list is cleaned above, never paid again
+  if (raw.medals === undefined) grantMedals(state); // a list that is there but broken is cleaned above, not paid here
   // What a save has earned by the rules of today is given without a word: the Result names only what its own match gave.
   // Such things are a road step of a later build, all of a version 1 save, and the heroes of a save from before they came
   // from levels. The marks still show them as new: those read `seen`.
@@ -671,7 +671,7 @@ export function dressWorld(prev, id, world) {
 export function buyUpgrade(prev, id, track) {
   const hero = creatureId(id);
   const steps = stepsOf(prev, hero);
-  const price = priceOf(steps, track);
+  const price = priceOf(steps, track, hero);
   if (price === null || price > prev.coins || !isUnlocked(prev, "hero", hero)) return prev;
   return { ...prev, coins: prev.coins - price, upgrades: { ...prev.upgrades, [hero]: { ...steps, [track]: steps[track] + 1 } } };
 }

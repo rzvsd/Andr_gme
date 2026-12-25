@@ -63,7 +63,7 @@ function newGift(fresh) {
 // first step (the steps after them never end).
 function stepFor(p, hero, { first = true } = {}) {
   const steps = stepsOf(p, hero);
-  const left = UPGRADES.filter((u) => !first || steps[u.id] < firstSteps(u.id)).map((u) => ({ ...u, price: priceOf(steps, u.id) })).filter((u) => u.price !== null);
+  const left = UPGRADES.filter((u) => !first || steps[u.id] < firstSteps(u.id)).map((u) => ({ ...u, price: priceOf(steps, u.id, hero) })).filter((u) => u.price !== null);
   const [best] = left.filter((u) => u.price <= p.coins).sort((a, b) => a.price - b.price);
   return { best: best ?? null, all: isFull(steps) };
 }

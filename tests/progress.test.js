@@ -875,7 +875,12 @@ describe("coins and upgrades", () => {
       }
     }
     for (let st = 0; st < 200; st += 1) expect(Number.isInteger(powerValue("nova", st)), `nova ${st}`).toBe(true); // stars are whole
-    expect([3, 4, 5, 8, 13, 103].map((st) => powerValue("nova", st))).toEqual([8, 9, 10, 11, 12, 22]); // a star at each of the first two steps after, then further apart
+    // STAR BURST counts its stars: the match draws 8, so its POWER ends there, whatever a save or a link says
+    expect([3, 4, 103, STEPS_LIMIT].map((st) => powerValue("nova", st))).toEqual([8, 8, 8, 8]);
+    expect([priceOf({ power: 3 }, "power", "nova"), priceOf({ power: 2 }, "power", "nova"), priceOf({ power: 3 }, "power", "dot")]).toEqual([null, priceAt("power", 2), priceAt("power", 3)]);
+    const nova = { ...createProgress(), coins: 99999, levels: "3".repeat(30), upgrades: { nova: { power: 3 } } };
+    expect(stepsOf(buyUpgrade(nova, "nova", "power"), "nova").power).toBe(3); // full
+    expect(stepsOf(buyUpgrade(nova, "nova", "charge"), "nova").charge).toBe(1); // the rest goes on
     expect(heroLevel({ power: 40, charge: 2, hearts: 1, speed: 7 })).toBe(51);
     expect(isFull({ power: 3, charge: 3, hearts: 1, speed: 3 })).toBe(true); // every first step: the way on to the next hero
   });

@@ -42,3 +42,13 @@ on a ladder that goes on forever.
   hall (A-382 "shown in the hall").
 - **Stream L, `src/scenes/LevelsScene.js:493`:** "+10 PER NEW FLAME" should read `flameCoins(n)` (more on later islands).
 - **T-399:** re-run A-372 with these tracks (economy.mjs has the coin model).
+
+## Try 2
+Round 2 (`round-2-verifier.md`): 1 blocker, 1 major. STAR BURST counted more stars than the match draws (8 star props in
+`src/tower/powerMoves.js`), so POWER step 4 and up froze the match; and many of its far steps bought nothing.
+Fixed: a power that counts ends at its first steps (`countsPower`, `priceOf(steps, id, hero)` gives null; `powerValue`
+never passes the last count, also for a link that says more). Nova's CHARGE, HEARTS and SPEED still go on. New match-world
+test in `tests/powers.test.js`: every hero plays its power with steps 4, 40 and 9999 (it fails on the old code).
+Comment on broken medal lists corrected. `npm test` 1813 pass, `npm run build` passes.
+- **Handoff, stream B (`src/tower/powerMoves.js`):** if Nova should get more stars, make more star props there, then lift
+  `countsPower`'s end in powers.js to that number.

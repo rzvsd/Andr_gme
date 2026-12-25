@@ -292,7 +292,7 @@ export class WorkshopScene extends ScreenBase {
     const { hero } = this;
     const now = this.progress = equip(loadProgress(), "hero", hero); // the coins of this moment
     if (buyUpgrade(now, hero, id) === now) {
-      this.poor = priceOf(stepsOf(now, hero), id) === null ? null : id;
+      this.poor = priceOf(stepsOf(now, hero), id, hero) === null ? null : id;
       this.sound(this.poor ? "pod_locked" : "click"); // too dear, or at its top
       return;
     }
@@ -663,7 +663,7 @@ export class WorkshopScene extends ScreenBase {
   drawUpgrade(ctx, ctl, id, now) {
     const p = this.progress;
     const steps = stepsOf(p, this.hero);
-    const price = priceOf(steps, id);
+    const price = priceOf(steps, id, this.hero);
     const color = id === "power" ? POD_COLORS[this.hero] : UPGRADE_COLORS[id];
     const can = price !== null && price <= p.coins;
     const flashT = this.bought?.id === id ? Math.min(1, (now - this.bought.atMs) / MOTION.flashMs) : 1;
