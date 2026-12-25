@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SHORT_HEARTS, championNeed, championShort, gatedChampion, modelSteps } from "../src/config/championGate.js";
+import { SHORT_HEARTS, championNeed, championShort, gatedChampion, modelArm, modelSteps } from "../src/config/championGate.js";
 import { CHAPTER, levelFor, levelForPlayer, levelSetup } from "../src/config/levels.js";
 import { createProgress, islandCoins } from "../src/config/progress.js";
 import { UPGRADES, priceAt } from "../src/config/powers.js";
@@ -14,7 +14,7 @@ describe("the champion gate (T-399, A-372)", () => {
     for (let island = 1; island <= 1000; island += 1) {
       const before = modelSteps(island, false);
       const after = modelSteps(island, true);
-      const bought = UPGRADES.reduce((sum, u) => sum + after[u.id] - before[u.id], 0);
+      const bought = UPGRADES.reduce((sum, u) => sum + after[u.id] - before[u.id], 0) + modelArm(island, true) - modelArm(island, false); // a level of the weapon is a step too (T-421)
       expect(bought, `island ${island}`).toBeGreaterThanOrEqual(2);
       const cheapest = Math.min(...UPGRADES.map((u) => priceAt(u.id, after[u.id]) ?? Infinity));
       expect(cheapest, `island ${island}`).toBeLessThan(islandCoins(island - 1));

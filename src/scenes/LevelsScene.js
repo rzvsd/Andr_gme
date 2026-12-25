@@ -478,7 +478,7 @@ export class LevelsScene extends ScreenBase {
     const lines = news.map((text) => [{ text, color: COLORS.text, fit: width }]);
     const rest = setup.map((text) => ({ text, color: CARD_COLORS.frame, fit: width }));
     const full = news.length > 1 || gifts.length > 1;
-    const joined = full && setup.length === 1 && this.measureLabel(ctx, `${news.at(-1)} \u00b7 ${setup[0]}`) <= width;
+    const joined = full && setup.length === 1 && this.measureLabel(ctx, `${news.at(-1)} \u00b7 ${setup[0]}`) <= width - 8; // the line spaces its parts a little wider
     if (joined) lines.at(-1).push({ text: "\u00b7", color: CARD_COLORS.frame }, ...rest);
     else lines.push(...rest.map((segment) => [segment]));
     lines.length = Math.min(lines.length, gifts.length && !this.open ? 2 : 3); // the line of the lock takes one

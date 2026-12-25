@@ -4,6 +4,7 @@ Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-25
+- **Difficulty climb (T-420, 2026-12-25, owner: robots too strong from the start, heroes must grow):** TRAINEE robots on island 1, each island climbs from a dip to its champion, a slow climb across islands with reflexes capped; later heroes and designs add hearts, new heroes start fair, T-421: weapons the player keeps, chooses and upgrades, whose hits take more than one heart. PR 20, merge approved by the owner on 2026-12-26. Reports `harness/evidence/T-420/report.md`, `T-421/report.md`. Open: a hand play of islands 1-2 (A-423).
 - **Ladder, coins, champions (2026-12-25, owner `/harness:swarm`, three threads):** plan and contract in `PRD.md`, tasks T-370 / T-380 / T-390 / T-399. Each thread starts from the plan commit on `claude/project-thread-kc6f3v` and keeps its own line below.
   - Stream L (T-370): branch `claude/project-thread-krrxq8`. One map per island, robots on levels 1-9 easier (66% → 78% first-try wins), champions (1 on odd, 2 on even islands), LEVEL_RULES 3. A-370, A-371 pass; A-372 holds on island 1, rest goes to T-399 (Q-L3). Evidence `harness/evidence/T-371/`.
   - Stream C (T-380): done on `claude/project-thread-pmmmkd` (T-381..T-384, review round 4 clean): coins from every match, endless upgrades incl. hearts, 12 medals. Report `harness/evidence/T-384/report.md` (handoffs for T-399); PR into `main_2` waits for the owner's yes

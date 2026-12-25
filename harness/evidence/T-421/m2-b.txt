@@ -1,0 +1,8 @@
+40	champion	-0.47/3 -0.47/3	hearts 7 lance L2	won 19/20	rounds 57:17
+45	rival	-0.55/5	hearts 7 lance L3	won 20/20	rounds 60:2
+49	more	-0.41/5	hearts 7 firefly L3	won 20/20	rounds 60:0
+50	champion	-0.09/9	hearts 7 firefly L3	won 18/20	rounds 58:13
+99	duo	0.55/4 0.55/4	hearts 8 firefly L4	won 15/20	rounds 53:29
+100	champion	1.47/4 1.47/4	hearts 8 firefly L4	won 2/20	rounds 33:56
+151	map	1.62/10	hearts 10 firefly L6	won 20/20	rounds 60:0
+160	champion	2.82/7 2.82/7	hearts 10 firefly L6	won 7/20	rounds 39:52

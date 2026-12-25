@@ -54,10 +54,25 @@ export function addPowers(entries) {
   for (const [id, power] of Object.entries(entries ?? {})) if (!Object.hasOwn(POWERS, id)) MORE_POWERS.set(id, power);
 }
 
-// The steps of one hero, from the save: { power, charge, hearts, speed }, each 0 or more. Any hero id, a champion's too.
-export function stepsOf(progress, hero) {
+// The steps of one hero as bought and saved: { power, charge, hearts, speed }, each 0 or more. Any hero id.
+export function ownSteps(progress, hero) {
   const saved = progress?.upgrades?.[hero] ?? {};
   return Object.fromEntries(UPGRADES.map((u) => [u.id, Math.min(stepsMax(u.id), Math.max(0, Math.floor(Number(saved[u.id]) || 0)))]));
+}
+
+// A fair start (T-420): a new hero, or a beaten champion put in use, never starts weaker than the player already is. Each
+// upgrade of a hero is at least FAIR_SHARE of the most steps any other hero has bought of it; the Workshop sells the steps
+// after that. Before, a hero opened at no upgrades, so a new hero felt weaker than the old one (owner, 2026-12-25).
+export const FAIR_SHARE = 0.75;
+export function fairSteps(progress, hero) {
+  const all = progress?.upgrades ?? {};
+  return Object.fromEntries(UPGRADES.map((u) => [u.id, Math.floor(FAIR_SHARE * Math.max(0, ...Object.keys(all).filter((id) => id !== hero).map((id) => ownSteps(progress, id)[u.id])))]));
+}
+
+// The steps of one hero: the bought ones, or its fair start where that is more. Any hero id, a champion's too.
+export function stepsOf(progress, hero) {
+  const own = ownSteps(progress, hero), fair = fairSteps(progress, hero);
+  return Object.fromEntries(UPGRADES.map((u) => [u.id, Math.max(own[u.id], fair[u.id])]));
 }
 
 // What step s + 1 of an upgrade costs (s: the steps it has). The first steps cost their prices; after them the price
@@ -128,8 +143,9 @@ function digits(hero, id, s) {
   return 2;
 }
 const num = (v, d) => String(Number(v.toFixed(d)));
-export function gainText(hero, id, step) {
-  const v = valueAt(hero, id, step);
+// bonus: hearts the hero has on top of its steps (config/heroStrength.js), shown in the number of HEARTS.
+export function gainText(hero, id, step, { bonus = 0 } = {}) {
+  const v = valueAt(hero, id, step) + (id === "hearts" ? bonus : 0);
   if (id === "hearts") return String(v);
   if (id === "power" && powerOf(hero).gain.unit === "") return String(v);
   const d = step <= firstSteps(id) ? 1 : digits(hero, id, step);

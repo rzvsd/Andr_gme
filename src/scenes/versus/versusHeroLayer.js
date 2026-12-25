@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { worldOf } from "../../config/progress.js";
+import { armModel } from "../../hero/dots/armModel.js";
 import { buildDot } from "../../hero/dots/buildDot.js";
 import { getMember } from "../../hero/dots/family/index.js";
 import { loadMesh, readyMesh } from "../../hero/dots/load.js";
@@ -71,6 +72,7 @@ const MAX_FRAME = 0.1; // seconds one frame can catch up
 const WIN_STILL = 55; // ticks into the win: at rest between the two hops, both arms up
 const HABIT_WAIT = 1; // seconds until the first habit of a hero that may have them again (hop)
 export const STILL_BOX = Object.freeze({ w: 2.5, h: 3, floor: 0.1 }); // units a still shows, and the room under the feet: the tallest look is 2.85
+export const ARM_BOX = Object.freeze({ w: 0.84, h: 0.6, floor: 0.05 }); // the same for a still of one weapon
 export const TOY_BOX = Object.freeze({ w: 0.8, h: 0.8, floor: 0.1 }); // the same for a still of one toy
 
 const toNumber = (value, fallback = 0) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
@@ -484,6 +486,26 @@ export class HeroLayer {
     applyPose(rig, motion, 1, COLORS.text, 1);
     rig.showToy(id);
     return this.#still(rig, TOY_BOX, w, h);
+  }
+
+  // A still of one weapon, in soft light of its own. Null as above.
+  arm(id, w, h) {
+    if (!this.isAvailable() || this.renderer.getContext().isContextLost()) return null;
+    if (!readyMesh("arms", "small") || this.#isWarming()) {
+      loadMesh("arms", "small");
+      if (this.smudged) this.#restore();
+      return null;
+    }
+    const mats = new Map();
+    const toon = (color) => mats.get(color) ?? mats.set(color, new THREE.MeshLambertMaterial({ color })).get(color);
+    const root = new THREE.Group();
+    const model = armModel(id, toon);
+    model.position.y = ARM_BOX.h / 2 - ARM_BOX.floor;
+    model.rotation.set(0.12, -0.35, 0);
+    const sun = new THREE.DirectionalLight("#ffffff", 2.4);
+    sun.position.set(-1, 3, 4);
+    root.add(model, new THREE.HemisphereLight("#ffffff", "#8a93c8", 1.9), sun);
+    return this.#still({ root, setRimPx() {}, dispose: () => mats.forEach((m) => m.dispose()) }, ARM_BOX, w, h);
   }
 
   // The picture is drawn at twice its size where the canvas has room for it, so its edges are smooth.
