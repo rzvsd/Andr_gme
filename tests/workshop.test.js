@@ -279,7 +279,9 @@ describe("workshop", () => {
     const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]));
     const p = (coins, upgrades) => ({ ...createProgress(), coins, upgrades });
     const started = { power: 1, charge: 1, hearts: 1, speed: 1 }; // each next step costs 140
-    expect(nextToUpgrade(p(60, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("zip");
+    // Clunk and Zip start fair at 2 steps of Dot's 3 (T-420): only Zip's first heart (200) is a step these coins pay.
+    expect(nextToUpgrade(p(200, { dot: all, clunk: { ...started, hearts: 1 } }), ["dot", "clunk", "zip"])).toBe("zip");
+    expect(nextToUpgrade(p(60, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("clunk");
     expect(nextToUpgrade(p(0, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("clunk");
     expect(nextToUpgrade(p(999, { dot: all }), ["dot"])).toBe(null);
   });

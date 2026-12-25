@@ -344,7 +344,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       ev: 0, evNext: EV.respawn, hitDir: 0, safe: 0, asleep: 0, blind: 0,
     });
     f.view.respawn(f);
-    equip(f, level?.start ?? "base");
+    // A NEW BLASTERS level hands everybody its new weapon; on the other levels the player starts with its own (levels.js hand).
+    equip(f, level?.start ?? (f.index === 0 ? level?.hand : null) ?? "base");
   }
   function leaveLocker(f) {
     f.locker.occupant = null;

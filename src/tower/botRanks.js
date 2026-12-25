@@ -22,18 +22,23 @@ export function botParams(rank = 0) {
 }
 
 // The levels (config/levels.js) grow a rival in small steps: `power` 0..5 lies between two ranks, and above 5 (LEGEND)
-// it goes on toward MASTER at 9. Under 0 it goes down toward NOVICE at -1: the first levels of the first islands, a bit
-// easier than ROOKIE. It still hunts and shoots; it is slower to shoot, misses more and loses the player for longer.
+// it goes on toward MASTER at 9. Under 0 it goes down toward NOVICE at -1 and TRAINEE at -3: the first islands. A child
+// on a phone aims, turns and fires far slower than a robot brain (T-420: robots of -1 beat the owner on the first
+// levels), so a TRAINEE waits a second before its first shot, lets half its chances pass, sees and shoots close only and
+// loses the player for seconds. It still hunts and shoots.
 const MASTER = { reaction: 0.14, shootEvery: 0.27, hesitate: 0, hear: 28, sight: 13.5, range: 24, pickupChance: 0.5, track: 0.3, fuzz: 0, dodge: 0.8 };
 const NOVICE = { reaction: 0.6, shootEvery: 0.56, hesitate: 0.2, hear: 12, sight: 7.5, range: 13, pickupChance: 0.15, track: 2.6, fuzz: 2.8, dodge: 0.12 };
+const TRAINEE = { reaction: 1.1, shootEvery: 0.85, hesitate: 0.5, hear: 8, sight: 5.5, range: 9, pickupChance: 0.05, track: 4.5, fuzz: 5, dodge: 0 };
 export const POWER_MAX = 9;
-export const POWER_MIN = -1;
+export const POWER_MIN = -3;
+const NOVICE_AT = -1;
 
 const blendRows = (a, b, t) => Object.fromEntries(Object.keys(a).map((key) => [key, a[key] + (b[key] - a[key]) * t]));
 
 export function powerParams(power = 0) {
   const p = Math.max(POWER_MIN, Math.min(POWER_MAX, Number(power) || 0));
-  if (p < 0) return blendRows(NOVICE, RANKS[0], p - POWER_MIN);
+  if (p < NOVICE_AT) return blendRows(TRAINEE, NOVICE, (p - POWER_MIN) / (NOVICE_AT - POWER_MIN));
+  if (p < 0) return blendRows(NOVICE, RANKS[0], p - NOVICE_AT);
   const top = RANKS.length - 1;
   const i = Math.min(top, Math.floor(p));
   const a = RANKS[i], b = i === top ? MASTER : RANKS[i + 1];

@@ -1,0 +1,16 @@
+1	map	-3.00/3	hearts 5	won 30/30	rounds 90:1
+2	arms	-2.99/3	hearts 5	won 30/30	rounds 90:3
+3	rival	-2.48/3	hearts 5	won 30/30	rounds 90:4
+4	more	-2.67/4	hearts 5	won 30/30	rounds 90:6
+5	duo	-3.00/2 -3.00/2	hearts 5	won 30/30	rounds 90:3
+6	rival	-2.15/4	hearts 5	won 30/30	rounds 90:6
+7	more	-2.34/4	hearts 5	won 30/30	rounds 90:3
+8	duo	-2.83/2 -2.83/2	hearts 5	won 30/30	rounds 90:1
+9	rival	-1.82/4	hearts 5	won 30/30	rounds 90:13
+10	champion	-1.80/6	hearts 5	won 21/30	rounds 77:52
+11	map	-2.52/4	hearts 5	won 30/30	rounds 90:4
+13	more	-2.30/4	hearts 5	won 30/30	rounds 90:3
+15	more	-2.08/4	hearts 6	won 30/30	rounds 90:0
+17	duo	-2.46/2 -2.46/2	hearts 6	won 30/30	rounds 90:1
+19	duo	-2.24/2 -2.24/2	hearts 6	won 30/30	rounds 90:10
+20	champion	-1.32/3 -1.32/3	hearts 6	won 12/30	rounds 64:65

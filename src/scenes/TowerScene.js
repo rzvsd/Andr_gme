@@ -11,7 +11,8 @@ import { goalLine } from "../config/challenge.js";
 import { championsOf } from "../hero/champions.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
-import { NO_STEPS, kitOf, powerOf, stepsOf } from "../config/powers.js";
+import { NO_STEPS, kitOf, powerOf } from "../config/powers.js";
+import { matchSteps } from "../config/heroStrength.js";
 import { gatedChampion } from "../config/championGate.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -166,7 +167,8 @@ export class TowerScene {
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
     // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: the Daily
     // without upgrades, a challenge with those of the hero that made its score.
-    this.upgrades = setup ? setup.upgrades ?? NO_STEPS : stepsOf(progress, defs[0].id);
+    // Its own hearts (a later hero, the designs won: config/heroStrength.js) ride in the HEARTS steps, so a link carries them.
+    this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, defs[0].id);
     this.kit = kitOf(progress, defs[0].id, { steps: this.upgrades });
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,

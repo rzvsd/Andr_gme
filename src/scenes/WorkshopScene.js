@@ -1,6 +1,7 @@
 import { nextMatch } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
+import { bonusHearts } from "../config/heroStrength.js";
 import { UPGRADES, firstSteps, gainSays, gainText, heroLevel, isFull, nextToUpgrade, powerOf, priceOf, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
 import { WIN_MS } from "../hero/dots/motion.js";
@@ -692,8 +693,9 @@ export class WorkshopScene extends ScreenBase {
       // Its number now, and after the next step. SPEED has none before the first one.
       const none = id === "speed" && steps[id] === 0;
       // Far up the numbers grow digits: when the line would pass the padding, the word before them goes ("+13.2% > +13.7%").
-      const gain = gainText(this.hero, id, steps[id]);
-      const next = price === null ? "" : gainText(this.hero, id, steps[id] + 1);
+      const bonus = { bonus: bonusHearts(p, this.hero) }; // a later hero's and the designs' hearts (config/heroStrength.js)
+      const gain = gainText(this.hero, id, steps[id], bonus);
+      const next = price === null ? "" : gainText(this.hero, id, steps[id] + 1, bonus);
       const room = r.x + r.width - CARD_PAD - x;
       const wide = (text) => this.measureLabel(ctx, text) + (next ? 25 + this.measureLabel(ctx, next) : 0);
       const said = none ? gainSays(this.hero, id) : wide(`${gainSays(this.hero, id)} ${gain}`) <= room ? `${gainSays(this.hero, id)} ${gain}` : gain;

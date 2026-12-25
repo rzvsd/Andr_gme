@@ -3,7 +3,7 @@ import { MEDAL_IDS } from "../src/config/awards.js";
 import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
 import { cameSince, seeLeaves } from "../src/config/marks.js";
 import { LINE_MAX, NEXT_KINDS, nearestPrize, nextThing } from "../src/config/nextThing.js";
-import { UPGRADES, priceAt } from "../src/config/powers.js";
+import { FAIR_SHARE, UPGRADES, priceAt } from "../src/config/powers.js";
 import { GOALS, ROAD, buyUpgrade, createProgress, dailyFor, dayKey, nextLevel, normalizeProgress, openDay, recordMatch } from "../src/config/progress.js";
 import { SCENES, tabsOf } from "../src/core/nav.js";
 import { DESIGNS } from "../src/hero/dots/world.js";
@@ -102,12 +102,13 @@ describe("the one next thing", () => {
 
   it("an upgrade for another open hero when the hero in use has every step", () => {
     const paid = (extra) => quiet({ matches: 7, ...extra });
-    expect(check(nextThing(paid({ coins: 60, upgrades: { dot: FULL } }), DAY))).toEqual({ id: "upgrade:clunk:power", kind: "upgrade", lines: ["UPGRADE", "CLUNK · 60"], picture: { kind: "hero", id: "clunk" }, target: { scene: "workshop", payload: { hero: "clunk", tab: "upgrades" } } });
+    // Clunk starts fair (T-420): at 3 of 4 of Dot's steps, so its first step left is its first heart.
+    expect(check(nextThing(paid({ coins: 200, upgrades: { dot: FULL } }), DAY))).toEqual({ id: "upgrade:clunk:hearts", kind: "upgrade", lines: ["UPGRADE", "CLUNK · 200"], picture: { kind: "hero", id: "clunk" }, target: { scene: "workshop", payload: { hero: "clunk", tab: "upgrades" } } });
     // in the order the heroes open, and never one that is still locked
     expect(nextThing(paid({ coins: 60, upgrades: { dot: FULL, clunk: FULL } }), DAY).kind).not.toBe("upgrade");
-    expect(nextThing(paid({ coins: 60, upgrades: { dot: FULL, clunk: FULL }, unlocked: ["hero:hoop", "hero:zip"], seen: ["hero:hoop", "hero:zip"] }), DAY).lines).toEqual(["UPGRADE", "ZIP · 60"]);
+    expect(nextThing(paid({ coins: 200, upgrades: { dot: FULL, clunk: FULL }, unlocked: ["hero:hoop", "hero:zip"], seen: ["hero:hoop", "hero:zip"] }), DAY).lines).toEqual(["UPGRADE", "ZIP · 200"]);
     // one that cannot have a step for these coins does not hide the next one
-    expect(nextThing(paid({ coins: 60, upgrades: { dot: FULL, clunk: { power: 1, charge: 1, speed: 1 } }, unlocked: ["hero:zip"], seen: ["hero:zip"] }), DAY).lines).toEqual(["UPGRADE", "ZIP · 60"]);
+    expect(nextThing(paid({ coins: 200, upgrades: { dot: FULL, clunk: { power: 1, charge: 1, hearts: 1, speed: 1 } }, unlocked: ["hero:zip"], seen: ["hero:zip"] }), DAY).lines).toEqual(["UPGRADE", "ZIP · 200"]);
     // while the hero in use saves for a step of its own, no other asks for its coins
     expect(nextThing(paid({ coins: 60, upgrades: { dot: { power: 1, charge: 1, speed: 1 } } }), DAY).kind).not.toBe("upgrade");
     // every first step of every hero: a step further for the hero in use, the cheapest (they never end), when the coins pay it
@@ -312,7 +313,7 @@ describe("the two lines of the bubble", () => {
         const steps = { ...FULL, [u.id]: step };
         take(quiet({ matches: 7, coins: price, upgrades: { dot: steps } }), "upgrade", `${u.id} ${step}`);
         for (const { id } of ROSTER) {
-          if (id === "dot") continue;
+          if (id === "dot" || step < Math.floor(FAIR_SHARE * u.prices.length)) continue; // under its fair start (T-420)
           const upgrades = Object.fromEntries(ROSTER.map((c) => [c.id, c.id === id ? steps : FULL]));
           take(quiet({ matches: 7, coins: price, upgrades, unlocked: ALL_HEROES, seen: ALL_HEROES }), "upgrade", `${id} ${u.id} ${step}`);
         }

@@ -18,7 +18,7 @@ import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./p
 import { kitOf } from "./powers.js";
 import { championShort, gatedChampion, modelSteps } from "./championGate.js";
 
-export const LEVEL_RULES = 3;
+export const LEVEL_RULES = 4;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -43,7 +43,7 @@ const POINTS_MAX = ARMS_ORDER.length * (MARK_MAX - 1);
 // Every loss on the same level takes this much power and one extra heart from its rivals, up to EASE_MAX times, until the
 // level is beaten. A loss that finds no power left takes one of the other hearts. A champion eases once (CHAMPION_EASE):
 // it loses some power, never hearts, so upgrades stay the way past it.
-const EASE_STEP = 0.35;
+const EASE_STEP = 0.5;
 export const EASE_MAX = 6;
 export const CHAMPION_EASE = 1; // two steps let two champions of island 2 be won 18 times in 30 without upgrades, one step 4 in 30
 
@@ -73,14 +73,23 @@ export const islandMap = (chapter) => mapIdOf(chapter);
 // How many champions wait at the end of an island: one on odd islands (1, 3, 5 ...), two on even ones (2, 4, 6 ...).
 export const championCount = (chapter) => (chapter % 2 === 1 ? 2 : 1);
 
-// How strong the rivals are: fast at first, then slower and slower, and never past POWER_MAX. Robots on levels 1 to 9 are
-// EASIER than the curve, and may go under ROOKIE (POWER_MIN). A new map is a breather: the player has to learn it. Two
-// rivals are weaker, one by one, than a single one.
-const EASIER = 0.8;
-const KIND_POWER = { map: -0.4, rival: 0.5, duo: -1 };
-const curve = (n) => (POWER_MAX * n) / (n + 100);
-const clampPower = (p) => Math.min(POWER_MAX, Math.max(POWER_MIN, p));
-const powerOf = (n, kind) => clampPower(curve(n) - EASIER + (KIND_POWER[kind] ?? 0));
+// How strong the rivals are (T-420). The owner found the robots too strong from the start: the old curve rose fastest
+// on the first levels, and the automatic matches that tuned it had a player whose aim grew with the robots'. A child's
+// aim does not, so now:
+// - Each island climbs: its level 1 (the new map) is the dip, every level after it a little stronger (CLIMB), the
+//   champion on top. So a new island never starts harder than the island before ended.
+// - From island to island the start rises slowly (islandBase): TRAINEE on island 1, NOVICE about island 5, ROOKIE about
+//   island 10, HUNTER about island 20.
+// - Reflexes stop at RANGER on levels (LEVEL_CAP) and at LEGEND for champions (CHAMPION_CAP). Past that the robots grow
+//   in hearts (rivalHearts), always a little slower than the player the economy expects (modelSteps), so the hero gains.
+// - A STRONGER ROBOT is a bit over its neighbours, NEW BLASTERS a bit under, and two rivals are weaker one by one.
+const CLIMB = 0.11;
+const KIND_POWER = { rival: 0.3, duo: -0.6, arms: -0.1 };
+export const LEVEL_CAP = 3;
+export const CHAMPION_CAP = 5;
+export const islandBase = (chapter) => POWER_MIN + (12 * chapter) / (chapter + 24);
+const clampPower = (p, cap = POWER_MAX) => Math.min(cap, POWER_MAX, Math.max(POWER_MIN, p));
+const powerOf = (chapter, at, kind) => clampPower(islandBase(chapter) + CLIMB * at + (KIND_POWER[kind] ?? 0), LEVEL_CAP);
 
 // Champions: the strongest of their island. Power over the curve, and hearts that follow the hit points of the player
 // the economy expects there (config/championGate.js modelSteps: levels 1-9 played, their coins spent): one champion has
@@ -91,21 +100,30 @@ const powerOf = (n, kind) => clampPower(curve(n) - EASIER + (KIND_POWER[kind] ??
 // not spent its island's coins meets more hearts still (championGate.js gatedChampion).
 // The first champion of all fights at the robots' own power: with 0.5 more it was won 43 times in 100 with the island's
 // upgrades, at the curve 69 times.
-const CHAMPION_POWER = 0.5;
-const championPower = (chapter) => (chapter === 0 ? 0 : CHAMPION_POWER);
+// T-420: a champion fights one step over the level 9 of its island (CHAMPION_POWER over the island's start).
+const CHAMPION_POWER = 1.2;
 function championHearts(chapter, count) {
   const island = chapter + 1;
   const hp = FIGHTER.hp + kitOf(null, "dot", { steps: modelSteps(island, true) }).hearts;
   if (count === 1) return [hp + (island === 1 ? 1 : Math.min(Math.floor(island / 5), 2 + Math.floor(island / 13)))];
   return [hp - 3, hp - 3];
 }
-const championRivals = (n, chapter) =>
-  championHearts(chapter, championCount(chapter)).map((hp) => ({ power: clampPower(curve(n) + championPower(chapter)), hp }));
+const championRivals = (chapter) =>
+  championHearts(chapter, championCount(chapter)).map((hp) => ({ power: clampPower(islandBase(chapter) + CHAMPION_POWER, CHAMPION_CAP), hp }));
 
-// Hearts of the other rivals: two rivals have fewer than one.
+// Hearts of the other rivals (T-420). Island 1 starts with 3, then 4; island 2 has 4; from island 3 the hearts of a hero
+// with no upgrades (5) and three of every four hearts the expected player has bought by the island (modelSteps). Two
+// rivals have fewer than one.
 const isTwo = (kind) => kind === "duo";
-const usualHearts = (kind) => (isTwo(kind) ? 2 : FIGHTER.hp);
-const heartsOf = (kind, chapter) => usualHearts(kind) + (isTwo(kind) && chapter >= 3 ? 1 : 0);
+const boughtHearts = (chapter) => kitOf(null, "dot", { steps: modelSteps(chapter + 1, false) }).hearts;
+function heartsOf(kind, chapter, at) {
+  if (isTwo(kind)) return 2 + (chapter >= 3 ? 1 : 0) + Math.floor(boughtHearts(chapter) * 0.375);
+  if (chapter === 0) return at < 3 ? 3 : 4;
+  if (chapter === 1) return 4;
+  return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75);
+}
+// The fewest hearts an eased rival keeps.
+const usualHearts = (kind) => (isTwo(kind) ? 2 : 3);
 
 function makeLevel(n) {
   const chapter = Math.floor((n - 1) / CHAPTER);
@@ -127,14 +145,18 @@ function makeLevel(n) {
   const spots = Math.min(plenty ? 8 : 7, Math.min(6, 2 + chapter) + (plenty ? 2 : 0) + Math.min(1, moreBefore) + (kind === "arms" ? 1 : 0));
   const others = d.shuffle(ARMS_ORDER.slice(0, known(better)).filter((id) => !news.includes(id)));
   const arms = only ? [only] : [...news, ...others].slice(0, spots);
-  const marks = Object.fromEntries(arms.map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
+  // The player's own blaster (T-420): the newest one the levels before have given, at its mark. The player starts each
+  // round with it, the robots with the plain BLASTER. Level 1 is the tutorial: none there.
+  const hand = n > 1 ? ARMS_ORDER.slice(0, known(before)).filter((id) => !NOT_IN_HAND.includes(id)).at(-1) ?? null : null;
+  const marks = Object.fromEntries([...arms, ...(hand ? [hand] : [])].map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
 
-  const rival = { power: powerOf(n, kind), hp: heartsOf(kind, chapter) };
-  const rivals = kind === "champion" ? championRivals(n, chapter) : isTwo(kind) ? [rival, rival] : [rival];
+  const rival = { power: powerOf(chapter, at, kind), hp: heartsOf(kind, chapter, at) };
+  const rivals = kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, rival] : [rival];
   return Object.freeze({
     n, ease: 0, chapter, kind, map: islandMap(chapter), arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.
     start: (kind === "arms" && [...news, only].find((id) => id && !NOT_IN_HAND.includes(id))) || null,
+    hand,
     rivals,
     champion: kind === "champion" ? { island: chapter, count: rivals.length } : null,
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
@@ -164,10 +186,9 @@ export function easedLevel(n, ease = 0) {
   return Object.freeze({
     ...level, ease: steps,
     rivals: level.rivals.map((r) => {
-      const floor = Math.min(r.power, 0); // a robot under ROOKIE keeps its power and loses hearts
-      const power = Math.max(floor, r.power - steps * EASE_STEP);
+      const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
       if (champion) return { power, hp: r.hp };
-      const spare = Math.max(0, steps - Math.ceil(Math.max(0, r.power) / EASE_STEP)); // losses after the power was gone
+      const spare = Math.max(0, steps - Math.ceil((r.power - POWER_MIN) / EASE_STEP)); // losses after the power was gone
       const hp = Math.max(usualHearts(level.kind), r.hp - steps) - Math.min(spare, isTwo(level.kind) ? 1 : 2);
       return { power, hp };
     }),
@@ -183,9 +204,11 @@ export const levelRank = (level) => Math.max(0, Math.min(BOT_RANKS.length - 1, M
 
 // ---------- words ----------
 const ROMAN = ["", " II", " III", " IV", " V"];
-// The rank name of a power: ROOKIE (also under it) .. LEGEND, then LEGEND II and on.
+// The rank name of a power: TRAINEE, NOVICE, ROOKIE .. LEGEND, then LEGEND II and on.
 export function powerName(power) {
   const top = BOT_RANKS.length - 1;
+  if (power < -1 - 1e-9) return "TRAINEE";
+  if (power < -1e-9) return "NOVICE";
   const p = Math.max(0, Math.floor(power + 1e-9));
   return p <= top ? BOT_RANKS[p] : `${BOT_RANKS[top]}${ROMAN[Math.min(ROMAN.length - 1, p - top)]}`;
 }

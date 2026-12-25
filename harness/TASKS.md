@@ -1224,3 +1224,11 @@ Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on
 - proves: A-399
 - check: `npm test`, `npm run build`; re-run A-372 with the real upgrades and champions; films of a new player and a level-50 save
 - done by the thread whose PR merges last, on top of the other two
+
+## Difficulty climb and hero strength (T-420..T-449; the audit thread has T-400..T-419)
+
+### T-420 Gentle start, island climb, hero strength
+- status: done (PR into `main_2` waits for the owner's yes; A-423 open)
+- owns: `src/config/levels.js`, `src/tower/botRanks.js`, `src/config/powers.js`, `src/config/heroStrength.js`, `src/tower/towerWorld.js` (round start weapon), `src/scenes/TowerScene.js` (match steps), `src/scenes/WorkshopScene.js` (hearts number), `src/config/progress.js` (saved steps), their tests, `harness/evidence/T-420/`
+- proves: A-420, A-421, A-422
+- check: `npm test`, `npm run build`, `harness/evidence/T-420/report.md`

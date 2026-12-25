@@ -18,6 +18,7 @@ import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
 import { MEDALS, MEDAL_IDS, medalOf, medalProgress, medalsDue } from "../src/config/awards.js";
 import { HEARTS_LIMIT, NO_STEPS, POWERS, STEPS_LIMIT, UPGRADES, addPowers, chargeSeconds, firstSteps, gainText, heroLevel, isFull, kitOf, powerOf, powerValue, priceAt, priceOf, speedOf, stepsMax, stepsOf } from "../src/config/powers.js";
+import { modelSteps } from "../src/config/championGate.js";
 import { DESIGN_BOX, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
@@ -1755,7 +1756,8 @@ describe("the level ladder", () => {
       for (const r of l.rivals) {
         expect(r.power, why).toBeGreaterThanOrEqual(POWER_MIN);
         expect(r.power, why).toBeLessThanOrEqual(POWER_MAX);
-        if (!l.champion) expect(r.hp, why).toBeLessThanOrEqual(FIGHTER.hp);
+        // A robot never has more hearts than the hero the economy expects there (T-420: they grow slower).
+        if (!l.champion) expect(r.hp, why).toBeLessThanOrEqual(FIGHTER.hp + kitOf(null, "dot", { steps: modelSteps(l.chapter + 1, false) }).hearts);
       }
       // A champion has more hearts than the player: one alone, or the two together.
       if (l.champion) expect(l.rivals.reduce((sum, r) => sum + r.hp, 0), why).toBeGreaterThan(FIGHTER.hp);
@@ -1799,7 +1801,7 @@ describe("the level ladder", () => {
       return JSON.stringify([{ ...l, rivals }, weapons, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
     // T-399 changed the champions of rules 3 before any build with rules 3 was public (harness/evidence/T-399/tuning.md).
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([3, 1174955689]);
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([4, 474381229]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
@@ -1817,7 +1819,7 @@ describe("the level ladder", () => {
     for (let n = 1; n <= 30; n += 1) { // also where the rivals have no power to lose
       const [first, last] = [levelFor(n), easedLevel(n, 6)].map((l) => l.rivals[0].hp + l.rivals[0].power);
       expect(last, `level ${n}`).toBeLessThan(first);
-      expect(easedLevel(n, 6).rivals[0].hp).toBeGreaterThanOrEqual(levelFor(n).rivals.length > 1 ? 1 : 3);
+      expect(easedLevel(n, 6).rivals[0].hp).toBeGreaterThanOrEqual(1);
     }
     play(2, [3, 0]);
     play(1, [3, 1]); // a replay with a better result
@@ -1855,7 +1857,7 @@ describe("the level ladder", () => {
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {
     const played = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "dot"), score: [3, 1], rounds: [true, false, true, true] };
     const code = encodeChallenge(played);
-    expect(code).toBe(`2.3.24.2.${played.botHeroes.join("-")}.31.1011`);
+    expect(code).toBe(`2.4.24.2.${played.botHeroes.join("-")}.31.1011`);
     const c = challengeFromHash(new URL(challengeLink(played, "https://example.test/play/")).hash);
     expect(c).toMatchObject({ ...played, map: levelFor(24).map, twist: null });
     expect(easedLevel(c.level, c.ease)).toEqual(easedLevel(24, 2));

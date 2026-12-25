@@ -426,3 +426,21 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 | A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open (entrance built and in stills, T-395; in the match after T-399) |
 | A-392 | A beaten champion opens in the hall, plays with its own power, and takes upgrades | tests, still | open (hall and powers built, T-394/T-396; equip and upgrades after T-399) |
 | A-399 | All three streams joined: tests and build pass, a new player and a level-50 save both play through an island | tests, films | partly: joined, 1881 tests and build pass, every screen checked with a champion worn (round 3); a person playing a whole island is still to come |
+
+## Difficulty climb and hero strength (2026-12-25, T-420..T-449)
+Owner, 2026-12-25: "adversaries are too strong from start. It must [grow] as we go up the ladder. Also our personas must be
+stronger as a new one is used, as more designs or more weapons are being added or used." The audit thread (ids T-400..T-419)
+found the cause: the robot curve rose fastest on the first levels, and the automatic matches that tuned it played the human
+side with a robot brain whose aim grew with the robots'.
+
+| id | check | how |
+|---|---|---|
+| A-420 | Island 1 robots are TRAINEE (under the old NOVICE level 1), 3 then 4 hearts; every island climbs from its level 1 to its champion; a new island never starts harder than the last one ended | `tests/difficultyClimb.test.js` |
+| A-421 | A player of FIXED skill (robot brain at power -2, a stand-in for a child) with the model kit wins every normal level of islands 1-5 at least 28 / 30 and the first champion at least 15 / 30; champions and late islands still need skill or upgrades | `harness/evidence/T-420/v2-*.txt` |
+| A-422 | A later hero brings hearts of its own; every two designs won are a heart for every hero; a new hero or champion starts at 3 / 4 of the best hero's steps; the player starts rounds with its newest blaster | `tests/difficultyClimb.test.js`, stills `harness/evidence/T-420/stills/` |
+| A-423 | The owner plays islands 1 and 2 by hand and says the climb feels right | owner |
+
+Decisions taken without the owner (each easy to change in one constant): FAIR_SHARE 0.75 (`powers.js`), tier hearts 0/1/1/2/2,
+champions 2 + 1 per 3 islands, 1 heart per 2 designs (`heroStrength.js`), LEVEL_CAP RANGER and CHAMPION_CAP LEGEND, robots
+grow in hearts at 3 / 4 of the expected player's (`levels.js`). LEVEL_RULES 3 → 4: level challenge links shared before this
+change open as an old link.

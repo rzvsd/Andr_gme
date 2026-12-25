@@ -69,7 +69,7 @@ describe("islands", () => {
     expect(powerParams(0)).toEqual(rookie);
     expect(powerParams(-0.5).reaction).toBeLessThan(novice.reaction);
     expect(powerParams(-0.5).reaction).toBeGreaterThan(rookie.reaction);
-    expect([levelRank(levelFor(1)), powerName(-0.7)]).toEqual([0, BOT_RANKS[0]]);
+    expect([levelRank(levelFor(1)), powerName(-0.7), powerName(-2), powerName(0)]).toEqual([0, "NOVICE", "TRAINEE", BOT_RANKS[0]]);
   });
 
   it("eases a champion after losses only a little: some power, never hearts", () => {
