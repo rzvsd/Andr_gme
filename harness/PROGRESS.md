@@ -3,7 +3,11 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-24
+- **Updated:** 2026-12-25
+- **Ladder, coins, champions (2026-12-25, owner `/harness:swarm`, three threads):** plan and contract in `PRD.md`, tasks T-370 / T-380 / T-390 / T-399. Each thread starts from the plan commit on `claude/project-thread-kc6f3v` and keeps its own line below.
+  - Stream L (T-370): not started
+  - Stream C (T-380): not started
+  - Stream B (T-390): not started
 - **Hero hall, powers, workshop, islands (T-350, 2026-12-23):** owner: the menus are "still not professional enough", everything leads to one single menu. Now four places: Home with three picture doors, a hero hall with eight glass pods, a workshop with upgrades for coins from play, a level map of islands. One real superpower per hero with a POWER button; heroes open by levels beaten. Branch `claude/project-thread-68to8e`. Report: `harness/evidence/T-350/report.md`. Open: the merge into `main_2` (needs the owner's yes), the play verdict.
 - **Level ladder (T-330, 2026-12-22):** owner: a change with each level, up to 10000, "in an automated way". Levels, maps and rivals come from rules (`src/config/levels.js`, `src/tower/mapMaker.js`); new LEVELS screen, 4 new weapons, matches against two robots, level links. Branch `claude/project-thread-c0crfq`, PR into `main_2`. Report: `harness/evidence/T-330/report.md`. Open: the owner's play verdict, phone run.
 - **Robot and fight rules (T-311, 2026-12-22):** owner: "too easy". The robot now finds its way to the player on every floor and shoots from the first match; 3 shots then 3 s pause for every weapon; 5 hits. 2026-12-23: the robot also shoots at close range and every rank is stronger, because close shots hit since T-330 (LEVEL_RULES 2). Report: `harness/evidence/T-311/report.md`. Open: the owner's play verdict.

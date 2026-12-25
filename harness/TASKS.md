@@ -1078,3 +1078,43 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - needs the owner's PC: the app on the phone is signed with the debug key of that PC, so an APK built elsewhere cannot be
   installed over it without removing the app and its saves. Build and install there: `npm ci && npm run build && npx cap sync
   android && cd android && ./gradlew assembleDebug`. A cloud machine has no graphics card; its frame times say nothing.
+
+# Ladder, coins and champions (2026-12-25, three parallel swarms)
+Plan and contract: `harness/PRD.md` section "Ladder, coins and champions". Each stream adds its own tasks only under its
+own heading, inside its own id range, and only its own thread edits that heading.
+
+## Stream L: one map per island, ten levels, a champion at the top (thread "Ladder")
+## T-370 Ladder stream: plan, build and prove (split into T-371..T-379 by the stream's orchestrator)
+- status: todo
+- depends: none
+- owns: `src/config/levels.js`, `src/tower/botRanks.js`, `src/tower/mapMaker.js`, `src/tower/towerMaps.js`, `src/tower/mapThemes.js`, `src/scenes/LevelsScene.js`, `src/ui/islandWorld.js`, `src/ui/levelGlyphs.js`, `harness/design/level-ladder.md`, the tests of these files, `harness/evidence/T-370..T-379/`
+- risk: high (changes every shared level; LEVEL_RULES 3)
+- proves: A-370, A-371, A-372
+- check: `npm test`, `npm run build`; automatic matches before and after (scripts from `harness/evidence/T-330/`), saved in evidence
+
+## Stream C: coins from every match, upgrades without end, awards (thread "Coins")
+## T-380 Coins stream: plan, build and prove (split into T-381..T-389 by the stream's orchestrator)
+- status: todo
+- depends: none
+- owns: `src/config/powers.js`, `src/config/progress.js`, `src/config/challenge.js`, `src/config/nextThing.js`, `src/config/marks.js`, new `src/config/awards.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/scenes/GameOverScene.js`, `src/ui/resultParts.js`, `src/ui/powerGlyphs.js`, the tests of these files, `harness/evidence/T-380..T-389/`
+- risk: high (save format, challenge links)
+- proves: A-380, A-381, A-382
+- check: `npm test`, `npm run build`; old saves from `tests/` load unchanged; stills of Workshop and Result at 844x390
+
+## Stream B: fearsome champions you can win and play (thread "Champions")
+## T-390 Champions stream: mockups, owner's pick, build and prove (split into T-391..T-398 by the stream's orchestrator)
+- status: todo
+- depends: none (the build part waits for the owner's pick, A-390)
+- owns: `src/hero/**` (with `roster.js`, new `champions.js`, `championPowers.js`), `src/tower/powerMoves.js`, `src/tower/fighterView.js`, `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `harness/design/champions.md`, the tests of these files, `harness/evidence/T-390..T-398/`
+- risk: normal
+- proves: A-390, A-391, A-392
+- check: `npm test`, `npm run build`; mockup page for the owner; stills and a film of a champion entrance at 844x390; child panel
+
+## T-399 WP-INT: join the three streams
+- status: todo
+- depends: T-370, T-380, T-390 (wires their outputs: champion of a level, champion powers into the match, upgrades of champions)
+- owns: the hot spots in the PRD contract, the handoffs of the three streams, `docs/ARCHITECTURE.md`, `docs/GAME_DESIGN.md`, `harness/evidence/T-399/`
+- risk: high
+- proves: A-399
+- check: `npm test`, `npm run build`; re-run A-372 with the real upgrades and champions; films of a new player and a level-50 save
+- done by the thread whose PR merges last, on top of the other two
