@@ -1,0 +1,36 @@
+// T-399: a beaten champion as the player's hero, on every page that draws one (the join of streams L, C and B).
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
+import { HallScene } from "../src/scenes/HallScene.js";
+import { powerGlyph } from "../src/ui/powerGlyphs.js";
+import { openScreen } from "./helpers/menuScreens.js";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const beaten = { levels: "3".repeat(10), tutorialDone: true, coins: 900, equipped: { hero: "krag" } };
+
+describe("a beaten champion as the hero (T-399)", () => {
+  it("draws the sign of a champion's power: the sign of the power it is built on", () => {
+    const calls = [];
+    const ctx = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => calls.push([k, ...a])), set: (o, k, v) => { o[k] = v; return true; } });
+    for (const id of ["krag", "bolt-2", "nobody"]) expect(() => powerGlyph(ctx, id, 0, 0, 10, "#fff")).not.toThrow();
+  });
+
+  it("opens the upgrades of a champion in use, with its power, and walks on to the family", () => {
+    const { s, texts, tap } = openScreen(new WorkshopScene(), { state: beaten, payload: { tab: "upgrades" } });
+    expect(s.hero).toBe("krag");
+    expect(texts()).toEqual(expect.arrayContaining(["KRAG", "LAVA SLAM", "POWER", "REACH 5 M", "HEARTS"]));
+    expect(s.open).toContain("krag");
+    tap("item:power");
+    expect(s.progress.upgrades.krag.power).toBe(1);
+    tap("next");
+    expect(s.hero).toBe("dot"); // round and round: the champions come after the family
+  });
+
+  it("puts a beaten champion in use from the hall, with UPGRADE and PLAY as KRAG", () => {
+    const { s, texts } = openScreen(new HallScene(), { state: { ...beaten, equipped: { hero: "dot" } }, payload: { hero: "krag" } });
+    expect(s.wing).toBe("champions");
+    expect(s.canWear).toBe(true);
+    expect(texts()).toEqual(expect.arrayContaining(["UPGRADE", "LEVEL 11 · AS KRAG"]));
+  });
+});

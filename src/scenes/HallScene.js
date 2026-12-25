@@ -582,7 +582,7 @@ export class HallScene extends ScreenBase {
     this.kitLabel(ctx, power.name, box.text.x, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
     this.kitLabel(ctx, power.line, box.text.x, box.text.ys[1], o);
     if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", box.text.x, box.text.ys[2], o);
-    else if (champ) this.kitLabel(ctx, `${champ.kind} · ${power.gain.label} ${power.gain.steps[0]}${power.gain.unit}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
+    else if (champ && !open) this.kitLabel(ctx, `${champ.kind} · ${power.gain.label} ${power.gain.steps[0]}${power.gain.unit}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
     else this.kitLabel(ctx, ["power", "charge"].map((u) => `${gainSays(id, u)} ${gainText(id, u, steps[u])}`).join(" · "), box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
 
     const s = box.side;

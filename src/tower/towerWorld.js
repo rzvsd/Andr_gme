@@ -723,11 +723,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.prevUp = input.up;
   }
 
+  // The camera follows the player, or for a while another fighter (setCameraFocus: a champion on its entrance).
+  let camFocus = null;
   function cameraTarget() {
     const maxX = Math.max(0, TOWER.half + 1 - view.w / 2);
+    const f = camFocus ?? p1;
     return [
-      THREE.MathUtils.clamp(p1.x, -maxX, maxX),
-      THREE.MathUtils.clamp(p1.y + view.h * 0.16, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2)),
+      THREE.MathUtils.clamp(f.x, -maxX, maxX),
+      THREE.MathUtils.clamp(f.y + view.h * 0.16, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2)),
     ];
   }
 
@@ -1129,6 +1132,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // What a bot would do in the player's place (set p1.skill): to play a level without a person.
     autoInput: (dt) => botInput(p1, dt),
     step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
+    // fighter: the camera shows it, null: the player again. jump: at once, else it eases there.
+    setCameraFocus(fighter, { jump = false } = {}) {
+      camFocus = fighter ?? null;
+      if (jump) jumpCamera(cameraTarget());
+    },
     isLit: () => lit,
     hud: () => mapEvents.hud(),
     render(alpha = 1) {

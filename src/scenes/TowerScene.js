@@ -235,7 +235,10 @@ export class TowerScene {
     this.world.resetRound(this.round);
     this.world.setLit(true);
     // The champions drop in and roar before the first round; the intro waits for them (T-395).
-    if (this.round === 0 && this.champions) for (const b of this.world.bots) b.view?.entrance?.();
+    if (this.round === 0 && this.champions) {
+      for (const b of this.world.bots) b.view?.entrance?.();
+      this.world.setCameraFocus?.(this.world.bots[0], { jump: true });
+    }
     this.setPhase("intro");
     this.phaseT = INTRO_SECONDS;
     this.roundT = 0;
@@ -344,7 +347,10 @@ export class TowerScene {
       return;
     }
     if (this.phase === "intro") {
-      if (!this.world.bots.some((b) => b.view?.entering)) this.phaseT -= dt;
+      // The camera goes to a champion while it makes its entrance, and back to the player after it.
+      const entering = this.world.bots.find((b) => b.view?.entering);
+      this.world.setCameraFocus?.(entering ?? null);
+      if (!entering) this.phaseT -= dt;
       if (this.phaseT <= 0) {
         this.setPhase("play");
         this.world.setLit(false);
@@ -790,7 +796,9 @@ export class TowerScene {
               : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         label(head, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
         if (this.level && !this.hints) {
-          [levelNews(this.level), levelSetup(this.level)].forEach((text, i) => label(text, CENTER_X, 216 + i * 18, textFont(11, 600), i ? COLORS.muted : COLORS.text, "center", trackingPx(11)));
+          // A champion level names its champions before their hearts: "KRAG · 6 HEARTS".
+          const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : levelNews(this.level);
+          [news, levelSetup(this.level)].forEach((text, i) => label(text, CENTER_X, 216 + i * 18, textFont(11, 600), i ? COLORS.muted : COLORS.text, "center", trackingPx(11)));
         }
         // The first match ever teaches the controls; later matches show no hints.
         if (this.hints) {

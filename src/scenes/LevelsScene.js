@@ -11,6 +11,7 @@ import { POD_COLORS } from "../ui/hallWorld.js";
 import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
+import { championsOf } from "../hero/champions.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
 import { BAR, VisitClock, beforeMatch, planReward } from "../ui/lobbyParts.js";
@@ -304,7 +305,8 @@ export class LevelsScene extends ScreenBase {
     this.endBox(ctx);
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
-    const heroes = rivalCreatures(level, p.equipped.hero);
+    // A champion level shows its champions (hero/champions.js), as the match draws them.
+    const heroes = level.champion ? championsOf(level.champion.island, level.champion.count).map((c) => c.look) : rivalCreatures(level, p.equipped.hero);
     const { gap } = box.rivals;
     const feetY = box.rivals.feetY - this.lockUp;
     const x = heroes.length > 1 ? box.rivals.pair : box.rivals.x;
