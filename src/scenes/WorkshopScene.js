@@ -1,7 +1,7 @@
 import { nextMatch } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
-import { HERO_LEVEL_MAX, POWERS, UPGRADES, gainSays, gainText, heroLevel, isFull, nextToUpgrade, priceOf, stepsMax, stepsOf } from "../config/powers.js";
+import { UPGRADES, firstSteps, gainSays, gainText, heroLevel, isFull, nextToUpgrade, powerOf, priceOf, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
 import { WIN_MS } from "../hero/dots/motion.js";
 import { SIZES, THINGS } from "../hero/dots/things.js";
@@ -54,6 +54,8 @@ const LOCKED_ALPHA = 0.45; // the picture of a locked item
 const POINT_MS = Object.freeze({ stay: 900, fade: 320 }); // how long the tile of a gift stays lit after its ticket led here
 
 const TURN_PER_PX = 0.013; // radians
+// The pips of the first steps of an upgrade; past them they close up, to make room for the steps after them ("+12").
+const PIP = Object.freeze({ first: { gap: 33, width: 28 }, past: { gap: 24, width: 19 } });
 
 const TAP_PX = 6;
 const NO_CTX = Object.freeze({ drawImage() {} }); // a still made ahead is drawn nowhere
@@ -589,8 +591,8 @@ export class WorkshopScene extends ScreenBase {
       if (toy) line(`BIGGER ${growsUsed(this.world)} / ${growsOf(p)}`, LINES.rule); // without a toy nothing grows (drawToyButtons)
       if (this.asked && growsOf(p) < GROWS_MAX) line(`LEVEL ${(championsBeaten(p) + 1) * CHAMPION_EVERY}: 1 MORE`, LINES.count);
     } else if (this.tab === "upgrades") {
-      line(POWERS[hero].name, LINES.rule);
-      const level = `${heroLevel(stepsOf(p, hero))} / ${HERO_LEVEL_MAX}`;
+      line(powerOf(hero).name, LINES.rule);
+      const level = `LEVEL ${heroLevel(stepsOf(p, hero))}`; // the upgrades never end, so neither does the level
       this.stageLine(ctx, LINES.count, level, now, () => this.kitLine(ctx, [{ glyph: flash, r: 5, color: COLORS.coin }, { text: level }], FIGHTER.x, LINES.count, { align: "center" }));
     } else line(winsWith(p, hero), LINES.rule);
     this.endLines(ctx, now);
@@ -689,10 +691,15 @@ export class WorkshopScene extends ScreenBase {
         at += none ? 6 : 25;
         this.kitLabel(ctx, gainText(this.hero, id, steps[id] + 1), at, r.y + 43, { ...o, color: COLORS.accent });
       }
-      for (let i = 0; i < stepsMax(id); i += 1) {
+      // The first steps as pips; past them (the upgrades never end) the pips stay full and the step number stands beside.
+      const pips = firstSteps(id);
+      const past = steps[id] - pips;
+      const pip = past > 0 ? PIP.past : PIP.first;
+      for (let i = 0; i < pips; i += 1) {
         const on = i < steps[id];
-        panel(ctx, rect(r.x + 14 + i * 33, r.y + r.height - 27, 28, 10), { fill: on ? color : COLORS.surface3, stroke: on ? COLORS.text : COLORS.line, radius: RADII.bar });
+        panel(ctx, rect(r.x + 14 + i * pip.gap, r.y + r.height - 27, pip.width, 10), { fill: on ? color : COLORS.surface3, stroke: on ? COLORS.text : COLORS.line, radius: RADII.bar });
       }
+      if (past > 0) this.kitLabel(ctx, `+${past}`, r.x + 16 + pips * pip.gap, r.y + r.height - 22, { ...o, size: TYPE.t2, color: COLORS.accent });
       const text = this.poor === id ? `${price - p.coins} MORE` : String(price);
       const size = this.poor === id ? TYPE.t2 : TYPE.t1;
       const tw = this.measureLabel(ctx, text, { size }) + 24;

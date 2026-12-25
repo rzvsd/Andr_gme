@@ -31,7 +31,7 @@ import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { LEVEL_GIFTS, nextLevelGift, pictureOf, wayTo } from "./gifts.js";
 import { levelFor, rivalCreatures } from "./levels.js";
 import { bookTabOf, idOf, kindOf, newLeaves } from "./marks.js";
-import { UPGRADES, priceOf, stepsOf } from "./powers.js";
+import { UPGRADES, firstSteps, isFull, priceOf, stepsOf } from "./powers.js";
 import { GOALS, ROAD, STARS, dayKey, isUnlocked, itemKey, roadProgress } from "./progress.js";
 
 export const LINE_MAX = 16;
@@ -59,28 +59,32 @@ function newGift(fresh) {
   return answer(key, "gift", [`NEW ${KIND_NAMES[gift.kind]}`, itemName(gift.kind, gift.id)], pictureOf(gift), scene, payload);
 }
 
-// The cheapest step of a hero that the coins can pay, or null. all: it has no step left to buy.
-function stepFor(p, hero) {
+// The cheapest step of a hero that the coins can pay, or null; first: only its first steps (powers.js). all: it has every
+// first step (the steps after them never end).
+function stepFor(p, hero, { first = true } = {}) {
   const steps = stepsOf(p, hero);
-  const left = UPGRADES.map((u) => ({ ...u, price: priceOf(steps, u.id) })).filter((u) => u.price !== null);
+  const left = UPGRADES.filter((u) => !first || steps[u.id] < firstSteps(u.id)).map((u) => ({ ...u, price: priceOf(steps, u.id) })).filter((u) => u.price !== null);
   const [best] = left.filter((u) => u.price <= p.coins).sort((a, b) => a.price - b.price);
-  return { best: best ?? null, all: !left.length };
+  return { best: best ?? null, all: isFull(steps) };
 }
 
-// For the hero in use. While it still saves for a step of its own, no other hero asks for the coins; when it has every
-// step, the first other open hero that can have one does. A child may keep its coins: after every second match the
-// bubble leaves the upgrade out and says what else there is.
+// For the hero in use. While it still saves for a first step of its own, no other hero asks for the coins; when it has
+// every first step, the first other open hero that can have one does, and when they all have theirs, the hero in use asks
+// for a step further (they never end). A child may keep its coins: after every second match the bubble leaves the upgrade
+// out and says what else there is.
 function upgradeReady(p) {
   if (p.matches % 2 === 0) return null;
   const { hero } = p.equipped;
   const mine = stepFor(p, hero);
-  if (mine.best) return answer(`upgrade:${mine.best.id}`, "upgrade", ["UPGRADE", `${mine.best.name} · ${mine.best.price}`], { kind: "upgrade", id: mine.best.id }, "workshop", { tab: "upgrades" });
+  const ask = (best) => answer(`upgrade:${best.id}`, "upgrade", ["UPGRADE", `${best.name} · ${best.price}`], { kind: "upgrade", id: best.id }, "workshop", { tab: "upgrades" });
+  if (mine.best) return ask(mine.best);
   if (!mine.all) return null;
   for (const id of heroOrder()) {
     const { best } = id === hero || !isUnlocked(p, "hero", id) ? {} : stepFor(p, id);
     if (best) return answer(`upgrade:${id}:${best.id}`, "upgrade", ["UPGRADE", `${itemName("hero", id)} · ${best.price}`], { kind: "hero", id }, "workshop", { hero: id, tab: "upgrades" });
   }
-  return null;
+  const further = stepFor(p, hero, { first: false }).best;
+  return further ? ask(further) : null;
 }
 
 // A goal the player has begun and that one more step finishes. A goal of one step is not "nearly done" all day.

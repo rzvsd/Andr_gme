@@ -16,7 +16,7 @@ import { WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/Works
 import { FRAME } from "../src/ui/frame.js";
 import { heroLookId } from "../src/scenes/versus/versusHeroLayer.js";
 import { itemName } from "../src/ui/itemNames.js";
-import { NO_STEPS, POWERS, UPGRADES, gainText, kitOf, stepsOf } from "../src/config/powers.js";
+import { NO_STEPS, POWERS, STEPS_LIMIT, UPGRADES, addPowers, chargeSeconds, firstSteps, gainText, heroLevel, isFull, kitOf, powerOf, powerValue, priceAt, priceOf, speedOf, stepsMax, stepsOf } from "../src/config/powers.js";
 import { DESIGN_BOX, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
 import { load, save } from "../src/utils/storage.js";
 import { EGGS, EGG_TOTAL, eggDef, secretCount } from "../src/tower/eggs.js";
@@ -827,15 +827,72 @@ describe("coins and upgrades", () => {
     expect([s.coins, stepsOf(s, "dot").power, stepsOf(s, "clunk").power]).toEqual([440, 1, 0]);
     s = buyUpgrade(buyUpgrade(s, "dot", "power"), "dot", "power");
     expect([s.coins, stepsOf(s, "dot").power]).toEqual([20, 3]);
-    expect(buyUpgrade({ ...s, coins: 9999 }, "dot", "power")).toEqual({ ...s, coins: 9999 }); // full
+    // POWER goes on past its first steps; HEARTS has one step only
+    expect(stepsOf(buyUpgrade({ ...s, coins: 9999 }, "dot", "power"), "dot").power).toBe(4);
+    expect(buyUpgrade({ ...s, coins: 9999 }, "dot", "power").coins).toBe(9999 - priceAt("power", 3));
+    const hearts = buyUpgrade({ ...s, coins: 9999 }, "dot", "hearts");
+    expect(buyUpgrade(hearts, "dot", "hearts")).toBe(hearts); // full
     expect(buyUpgrade(s, "dot", "speed")).toBe(s); // too few coins
     expect(buyUpgrade({ ...s, coins: 9999 }, "gulp", "speed").coins).toBe(9999); // a locked hero
     expect(normalizeProgress(copy(s))).toEqual(s);
   });
 
+  // A-381: the upgrades have no end. Prices rise, gains shrink, and the match never gets a number it cannot use.
+  it("goes on past the first steps without end: prices rise, gains shrink, the match numbers stay finite", () => {
+    expect(UPGRADES.map((u) => [u.id, stepsMax(u.id)])).toEqual([["power", STEPS_LIMIT], ["charge", STEPS_LIMIT], ["hearts", 1], ["speed", STEPS_LIMIT]]);
+    expect(UPGRADES.map((u) => u.prices.map((_, i) => priceAt(u.id, i)))).toEqual(UPGRADES.map((u) => u.prices)); // the first steps cost what they did
+    for (const id of ["power", "charge", "speed"]) {
+      for (let st = 1; st < 500; st += 1) expect(priceAt(id, st), `${id} ${st}`).toBeGreaterThan(priceAt(id, st - 1));
+      expect(priceAt(id, STEPS_LIMIT)).toBeNull();
+    }
+    const ids = [...ROSTER.map((c) => c.id), "a_champion_of_later"];
+    for (const hero of ids) {
+      const gains = { power: (st) => powerValue(hero, st), charge: (st) => -chargeSeconds(st), speed: (st) => speedOf(st) };
+      for (const [id, at] of Object.entries(gains)) {
+        let last = Infinity;
+        for (let st = firstSteps(id); st < 600; st += 1) {
+          const gain = at(st + 1) - at(st);
+          expect(gain, `${hero} ${id} ${st}`).toBeGreaterThanOrEqual(0);
+          if (powerOf(hero).gain.unit !== "" || id !== "power") expect(gain, `${hero} ${id} ${st}`).toBeLessThanOrEqual(last + 1e-12);
+          last = gain;
+        }
+      }
+      for (const st of [0, 3, 4, 10, 100, 1000, STEPS_LIMIT, 1e9, -5, NaN]) {
+        const kit = kitOf({ upgrades: { [hero]: { power: st, charge: st, hearts: st, speed: st } } }, hero);
+        expect([kit.value, kit.chargeSeconds, kit.hearts, kit.speed].every(Number.isFinite), `${hero} ${st}`).toBe(true);
+        expect(kit.chargeSeconds, `${hero} ${st}`).toBeGreaterThanOrEqual(6);
+        expect(kit.speed, `${hero} ${st}`).toBeLessThanOrEqual(1.24);
+        expect(kit.hearts, `${hero} ${st}`).toBeLessThanOrEqual(1);
+      }
+    }
+    for (let st = 0; st < 200; st += 1) expect(Number.isInteger(powerValue("nova", st)), `nova ${st}`).toBe(true); // stars are whole
+    expect(heroLevel({ power: 40, charge: 2, hearts: 1, speed: 7 })).toBe(51);
+    expect(isFull({ power: 3, charge: 3, hearts: 1, speed: 3 })).toBe(true); // every first step: the way on to the next hero
+  });
+
+  it("shows a next number that differs from the one now, far up too", () => {
+    for (const hero of ["dot", "zip", "ray"]) {
+      for (const id of ["power", "charge", "speed"]) {
+        for (let st = 0; st < 40; st += 1) expect(gainText(hero, id, st + 1), `${hero} ${id} ${st}`).not.toBe(gainText(hero, id, st));
+      }
+    }
+    expect(["power", "charge", "hearts", "speed"].map((id) => gainText("dot", id, 0))).toEqual(["2 S", "16 S", "5", "+0%"]);
+  });
+
+  it("gives a champion a power of its own, never in place of one of the family", () => {
+    expect(powerOf("champ_test").name).toBe("POWER"); // an unknown hero still has numbers
+    addPowers({ champ_test: { name: "IRON ROAR", line: "THE GROUND SHAKES", gain: { label: "SHAKES", unit: " S", steps: [1, 1.5, 2, 2.5] } }, dot: { name: "NOT DOT", gain: { steps: [9, 9, 9, 9] } } });
+    expect([powerOf("champ_test").name, powerOf("dot").name]).toEqual(["IRON ROAR", POWERS.dot.name]);
+    expect(kitOf({ upgrades: { champ_test: { power: 5 } } }, "champ_test").value).toBeGreaterThan(2.5);
+    expect(gainText("champ_test", "power", 3)).toBe("2.5 S");
+    expect(priceOf(stepsOf({ upgrades: { champ_test: { power: 3 } } }, "champ_test"), "power")).toBe(priceAt("power", 3));
+  });
+
   it("cleans the upgrades of a broken save", () => {
     const s = normalizeProgress({ version: 2, newCards: [], coins: 3, upgrades: { chonk: { power: 1 }, dot: { power: 99, speed: -2, hearts: "x", shots: 5 }, junk: { power: 1 }, zip: 7 } });
-    expect(s.upgrades).toEqual({ dot: { power: 3, charge: 0, hearts: 0, speed: 0 } });
+    expect(s.upgrades).toEqual({ dot: { power: 99, charge: 0, hearts: 0, speed: 0 }, junk: { power: 1, charge: 0, hearts: 0, speed: 0 } }); // POWER has no end; an unknown hero (a champion) keeps its steps
+    expect(normalizeProgress({ upgrades: { dot: { power: 1e9, hearts: 5 }, "Bad id": { power: 2 }, champ_1: { speed: 12 } } }).upgrades)
+      .toEqual({ dot: { power: STEPS_LIMIT, charge: 0, hearts: 1, speed: 0 }, champ_1: { power: 0, charge: 0, hearts: 0, speed: 12 } });
   });
 
   it("brings the bought steps into a match, or the ones it is given", () => {
@@ -1619,7 +1676,12 @@ describe("challenge a friend", () => {
       expect(upgraded).toBe(`${code}.2013`);
       expect(decodeChallenge(upgraded)).toEqual({ ...decodeChallenge(code), upgrades });
       expect(decodeChallenge(`${code}.0000`)).toEqual(decodeChallenge(code));
-      for (const bad of ["", "201", "20131", "4000", "0400", "0020", "0004", "2x13", "2 13", "-100", "2013.1"]) expect(decodeChallenge(`${code}.${bad}`), bad).toBe(null);
+      for (const bad of ["", "201", "20131", "0020", "2x13", "2 13", "-100", "2013.1", "2-0-1-3", "12-0-2-3", "10000-0-0-0", "01-0-0-0", "1-2-3", "1-2-3-4-5", "12--1-3"]) expect(decodeChallenge(`${code}.${bad}`), bad).toBe(null);
+      // upgrades have no end: steps past 9 travel with "-" between them, and come back the same
+      const far = { power: 12, charge: 3, hearts: 1, speed: 10 };
+      expect(encodeChallenge({ ...c, ...withUpgrades(far) })).toBe(`${code}.12-3-1-10`);
+      expect(decodeChallenge(`${code}.12-3-1-10`)).toEqual({ ...decodeChallenge(code), upgrades: far });
+      expect(decodeChallenge(`${code}.4000`).upgrades).toEqual({ power: 4, charge: 0, hearts: 0, speed: 0 });
     }
   });
 

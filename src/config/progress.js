@@ -220,6 +220,15 @@ function worldsOf(raw, hero) {
   return { ...worlds, [hero]: encodeWorld(toy ? addThing(world, toy) : world) };
 }
 
+// The bought steps, by hero: the heroes of the family and any other hero id (a champion, also one of a later build), so no
+// step is ever lost. An old hero id (from before the steps) and an entry that is no list of steps are dropped.
+const HERO_ID = /^[a-z][a-z0-9_]{0,31}$/;
+function upgradesOf(raw) {
+  const saved = plain(raw);
+  const ids = [...new Set([...ROSTER.map((c) => c.id), ...Object.keys(saved).filter((id) => HERO_ID.test(id) && creatureId(id) === id)])];
+  return Object.fromEntries(ids.filter((id) => plain(saved[id]) === saved[id]).map((id) => [id, stepsOf({ upgrades: saved }, id)]).filter(([, steps]) => heroLevel(steps) > 1));
+}
+
 // Up to 2026-12-23 the heroes came from these, not from levels. A save from then keeps every hero it had.
 const OLD_HERO_RULES = {
   zip: (s) => s.wins >= 1,
@@ -265,7 +274,7 @@ export function normalizeProgress(raw) {
     glowUps: creatureList(raw.glowUps),
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
     levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
-    upgrades: Object.fromEntries(ROSTER.map((c) => [c.id, stepsOf({ upgrades: plain(raw.upgrades) }, c.id)]).filter(([, steps]) => heroLevel(steps) > 1)),
+    upgrades: upgradesOf(raw.upgrades),
   };
   state.coins = count(raw.coins);
   if (raw.coins === undefined) { // from before there were coins: it gets what its beaten levels give today
