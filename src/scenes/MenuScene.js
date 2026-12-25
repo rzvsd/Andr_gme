@@ -1,7 +1,7 @@
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, isUnlocked, loadProgress, mostCoins, nextLevel, openDay, roadProgress, saveProgress } from "../config/progress.js";
 import { TALL_RATE } from "../hero/dots/motion.js";
 import { getSettings } from "../config/settings.js";
-import { POWERS, heroLevel, stepsOf } from "../config/powers.js";
+import { heroLevel, powerOf, stepsOf } from "../config/powers.js";
 import { cameSince, marks } from "../config/marks.js";
 import { nextThing } from "../config/nextThing.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
@@ -11,7 +11,7 @@ import { ScreenBase, rect } from "../ui/uiKit.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import * as haptics from "../platform/haptics.js";
 import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/menuWorld.js";
-import { POD_COLORS } from "../ui/hallWorld.js";
+import { podColor } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph } from "../ui/powerGlyphs.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
@@ -301,7 +301,7 @@ export class MenuScene extends ScreenBase {
       drop: dropOf(def, rig),
       member: def.member,
       name: itemName("hero", hero),
-      power: POWERS[hero].name,
+      power: powerOf(hero).name,
       level: heroLevel(stepsOf(p, hero)),
       heroColor: def.colors.body,
       tint: def.colors.tint,
@@ -315,7 +315,7 @@ export class MenuScene extends ScreenBase {
     this.draw = {
       look: lookId, // a picture of the hero in use is of this look
       hero,
-      colors: { ...UPGRADE_COLORS, power: POD_COLORS[hero] },
+      colors: { ...UPGRADE_COLORS, power: podColor(hero) },
       map: (id, size) => mapPicture(id, size, size, this.px),
       item: (k, kind, id, x, y, r, how = {}) => {
         const toy = kind === "thing";

@@ -1,5 +1,6 @@
 import { nextMatch, playStarts } from "../config/levels.js";
-import { POWERS, gainSays, gainText, heroLevel, isFull, stepsOf } from "../config/powers.js";
+import { gainSays, gainText, heroLevel, powerOf, stepsOf } from "../config/powers.js";
+import { MEDALS } from "../config/awards.js";
 import { seeLeaves } from "../config/marks.js";
 import { equip, isUnlocked, itemKey, loadProgress, normalizeProgress, saveProgress } from "../config/progress.js";
 import { championPower } from "../hero/championPowers.js";
@@ -8,6 +9,7 @@ import { ROSTER, championEntry, championOrder, heroOrder, ownedChampions } from 
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 import { drawGlass, drawPod, drawWake, insidePod, paintHall, paintVault, podColor, tubeOf } from "../ui/hallWorld.js";
 import { itemName } from "../ui/itemNames.js";
+import { paintMedalShelf } from "../ui/medalShelf.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { FRAME } from "../ui/frame.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
@@ -30,6 +32,7 @@ import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tok
 // Two wings, two tabs of the bar (T-396): HEROES, the Dot family, and CHAMPIONS, the bosses of the islands. A champion
 // stands dark, a silhouette, until its island is beaten; then it is lit, and USE / PLAY puts it in use like a hero, once
 // the save can hold a champion (wearable(); harness/evidence/T-396/handoff.md).
+// A third tab, MEDALS (T-399): the medal shelf (ui/medalShelf.js), every medal of config/awards.js, won or how far.
 
 const FEET_Y = 282; // where the pods stand; the chosen one is nearer
 const NEAR_Y = 294;
@@ -38,7 +41,8 @@ const BIG = Object.freeze({ width: 158, height: 208, cap: 12, base: 42 });
 const GAP = HIT.touchGap;
 const UNDER_BAR = GRID.bandBottom + HIT.touchGap; // nothing of the page is higher
 const COUNT_GAP = 14; // between the last tab and the count
-const WINGS = Object.freeze([["heroes", "HEROES"], ["champions", "CHAMPIONS"]]);
+const WINGS = Object.freeze([["heroes", "HEROES"], ["champions", "CHAMPIONS"], ["medals", "MEDALS"]]);
+const SHELF_PAD = 16; // inside the glass of the medal shelf
 const DOT = Object.freeze({ in: 7, down: 3 }); // the mint dot, from the corner of the name plate
 const GROW_RATE = 11; // per second
 const STEP_PX = 74; // a swipe of this length goes one pod on
@@ -159,7 +163,8 @@ export class HallScene extends ScreenBase {
     this.waits.clear();
     this.marks.open(this.progress);
     const asked = payload?.hero;
-    this.wing = payload?.tab === "champions" || this.lists.champions.includes(asked) ? "champions" : "heroes";
+    this.wing = payload?.tab === "medals" && !asked ? "medals" : payload?.tab === "champions" || this.lists.champions.includes(asked) ? "champions" : "heroes";
+    if (this.wing === "medals") return this.setUpShelf();
     this.heroes = this.lists[this.wing];
     const worn = this.progress.equipped.hero;
     const first = this.heroes.includes(asked) ? asked
@@ -171,6 +176,19 @@ export class HallScene extends ScreenBase {
     this.doors = this.heroes.map((_, i) => (this.reduceFlashing && i === this.chosen && this.isOpen(this.heroes[i]) ? 0 : 1));
   }
 
+  // The medal wing has no pods: the hero in use stays chosen for the bar and for PLAY.
+  setUpShelf() {
+    this.heroes = [this.progress.equipped.hero];
+    this.chosen = 0;
+    this.grow = [1];
+    this.doors = [1];
+    this.layout();
+  }
+
+  get shelf() {
+    return this.wing === "medals";
+  }
+
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
     this.stills.again();
@@ -179,6 +197,7 @@ export class HallScene extends ScreenBase {
 
   // A new hero has been seen when its pod stood on the screen long enough. A locked one keeps its mark for later.
   seePods(now) {
+    if (this.shelf) return;
     const seen = this.marks.look(this.heroes.map((id) => itemKey("hero", id)), now, this.game?.travelling);
     if (seen.length) this.progress = saveProgress(seeLeaves(loadProgress(), seen));
   }
@@ -238,9 +257,10 @@ export class HallScene extends ScreenBase {
     const box = buildHallLayout(this.chosen, this.heroes.length);
     const open = this.isOpen(this.hero);
     this.canWear = open && (!championEntry(this.hero) || this.wearable(this.hero));
-    this.full = isFull(stepsOf(this.progress, this.hero));
-    const tab = this.full ? "thing" : "upgrades";
+    // The upgrades never end (config/powers.js), so UPGRADE always leads to them.
+    const tab = "upgrades";
     this.box = box;
+    this.shelfBox = rect(GRID.left, UNDER_BAR, GRID.right - GRID.left, box.strip.y - GAP - UNDER_BAR);
     this.controls = [
       ...this.frameControls({
         tabs: WINGS,
@@ -250,8 +270,8 @@ export class HallScene extends ScreenBase {
         tool: { id: "book", draw: (ctx, x, y) => this.drawBook(ctx, x, y), sound: "pod_open", onPress: (g) => this.go(g, "book", { back: { scene: "hall", payload: { hero: this.hero } } }) },
       }),
       // A pod that steps forward has its own voice (choose); a tap on the one in front is a plain click.
-      ...this.heroes.map((id, i) => ({ id: `pod:${id}`, touch: box.pods[i], sound: i === this.chosen ? undefined : "none", onPress: () => this.choose(i) })),
-      ...(this.canWear ? [{ id: "upgrade", touch: box.side, sound: "pod_open", onPress: (g) => this.goOn(() => this.go(g, "workshop", { tab })) }] : []),
+      ...(this.shelf ? [] : this.heroes.map((id, i) => ({ id: `pod:${id}`, touch: box.pods[i], sound: i === this.chosen ? undefined : "none", onPress: () => this.choose(i) }))),
+      ...(this.canWear && !this.shelf ? [{ id: "upgrade", touch: box.side, sound: "pod_open", onPress: (g) => this.goOn(() => this.go(g, "workshop", { tab })) }] : []),
       // Beside a locked hero PLAY is the way to it, with the hero in use.
       { id: "play", kind: "primary", touch: box.play, onPress: (g) => (this.canWear ? this.goOn(() => this.play(g)) : this.play(g)) },
     ];
@@ -276,7 +296,7 @@ export class HallScene extends ScreenBase {
 
   // The iris of PLAY closes on the hero in front. None while it is a picture or behind glass.
   heroSpot() {
-    if (!this.isLive(this.chosen)) return null;
+    if (this.shelf || !this.isLive(this.chosen)) return null;
     const def = getHeroDef(lookOf(this.progress, this.hero));
     const { x, feetY, rig } = this.standIn(podRow(this.grow)[this.chosen], def);
     return this.chestAt(def, x, feetY, rig);
@@ -286,7 +306,7 @@ export class HallScene extends ScreenBase {
   handlePointerDown(pointer) {
     const p = this.toDesign(pointer);
     this.wakeAtMs = -Infinity; // a touch ends the light that goes up in the pod
-    if (inRect(p, this.box.swipe)) this.fingerDown(pointer, { x: p.x, first: this.chosen });
+    if (!this.shelf && inRect(p, this.box.swipe)) this.fingerDown(pointer, { x: p.x, first: this.chosen });
     return super.handlePointerDown(pointer);
   }
 
@@ -338,9 +358,14 @@ export class HallScene extends ScreenBase {
     this.now = nowMs();
     this.seePods(this.now);
     // The hero in front is a rig. Its picture for the row is made in its turn, so it is there when the pod steps back.
-    if (this.turnOf === this.chosen && this.isLive(this.chosen) && !game?.travelling) rowStill(this.stills, this.progress, this.hero, this.px);
+    if (!this.shelf && this.turnOf === this.chosen && this.isLive(this.chosen) && !game?.travelling) rowStill(this.stills, this.progress, this.hero, this.px);
     this.drawFrame(ctx);
     this.drawCount(ctx);
+    if (this.shelf) {
+      this.drawShelf(ctx);
+      this.endBox(ctx);
+      return;
+    }
 
     const row = podRow(this.grow);
     this.heroes.forEach((id, i) => i !== this.chosen && this.drawHero(ctx, id, i, row[i]));
@@ -352,10 +377,11 @@ export class HallScene extends ScreenBase {
 
   // How many of the wing are open, after the tabs.
   drawCount(ctx) {
-    const open = this.heroes.filter((id) => this.isOpen(id)).length;
+    const open = this.shelf ? this.progress.medals.length : this.heroes.filter((id) => this.isOpen(id)).length;
+    const all = this.shelf ? MEDALS.length : this.heroes.length;
     const last = this.bar.frame.tabs.at(-1)?.rect;
     const x = last ? last.x + last.width + COUNT_GAP : FRAME.tabsX;
-    this.kitLabel(ctx, `${open} / ${this.heroes.length}`, x, FRAME.titleY + 1, { size: TYPE.t1, color: COLORS.muted });
+    this.kitLabel(ctx, `${open} / ${all}`, x, FRAME.titleY + 1, { size: TYPE.t1, color: COLORS.muted });
   }
 
   // The star book: the picture it has on the rail of Home.
@@ -518,13 +544,28 @@ export class HallScene extends ScreenBase {
     if (!open) lockBadge(ctx, x + r * 0.95, y + r * 0.6, 9 * (1 - g));
   }
 
+  // The medal wing: the shelf in its glass, and under it the strip with PLAY and the coins the medals gave.
+  drawShelf(ctx) {
+    const { box, progress: p } = this;
+    const shelf = this.shelfBox;
+    glass(ctx, shelf, { stroke: COLORS.lineStrong, radius: RADII.panel });
+    paintMedalShelf(this, ctx, rect(shelf.x + SHELF_PAD, shelf.y + SHELF_PAD / 2, shelf.width - SHELF_PAD * 2, shelf.height - SHELF_PAD), p);
+    glass(ctx, box.strip, { stroke: COLORS.lineStrong, radius: RADII.panel });
+    const o = { owner: box.strip };
+    const won = MEDALS.filter((m) => p.medals.includes(m.id));
+    const coins = won.reduce((sum, m) => sum + m.coins, 0);
+    this.kitLabel(ctx, "MEDALS", box.strip.x + 20, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, won.length ? `${won.length} WON · ${coins} COINS FROM MEDALS` : "WIN, TRY AND GROW TO EARN THEM", box.strip.x + 20, box.text.ys[1], { ...o, fit: box.play.x - box.strip.x - 40 });
+    this.primary(ctx, this.byId.get("play"), "PLAY", { sub: playLine(p, p.equipped.hero) });
+  }
+
   drawStrip(ctx) {
     const { box, progress: p } = this;
     const id = this.hero;
     const c = (key) => this.byId.get(key);
     const open = this.isOpen(id);
     const champ = championEntry(id);
-    const power = champ ? championPower(id) : POWERS[id];
+    const power = champ ? championPower(id) : powerOf(id);
     const steps = stepsOf(p, id);
     glass(ctx, box.strip, { stroke: COLORS.lineStrong, radius: RADII.panel });
     const { x, y, r } = box.sign;
@@ -552,7 +593,7 @@ export class HallScene extends ScreenBase {
       return;
     }
     if (open) {
-      this.secondary(ctx, c("upgrade"), this.full ? "DRESS UP" : "UPGRADE");
+      this.secondary(ctx, c("upgrade"), "UPGRADE");
       this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, this.notSaved ? p.equipped.hero : id) });
       return;
     }

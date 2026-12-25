@@ -2,6 +2,7 @@
 // hall and the workshop show it, the match plays it (src/tower/powerMoves.js).
 // A power is one of a kind; its `gain` is the one number that the POWER upgrade makes better, one value per step.
 import { FIGHTER } from "../tower/towerData.js";
+import { CHAMPION_POWERS } from "../hero/championPowers.js";
 
 export const POWERS = Object.freeze({
   dot: { name: "SKY SHIELD", line: "YOUR BUBBLE STOPS EVERY SHOT", gain: { label: "LASTS", unit: " S", steps: [2, 2.4, 2.8, 3.2] } },
@@ -47,7 +48,7 @@ const SPEED_TOP = 1.24; // the fastest a hero runs (1.12 at the last first step,
 // power, so that nothing that reads it breaks.
 const MORE_POWERS = new Map();
 const PLAIN_POWER = Object.freeze({ name: "POWER", line: "", gain: Object.freeze({ label: "POWER", unit: "", steps: Object.freeze([1, 1.2, 1.4, 1.6]) }) });
-export const powerOf = (hero) => POWERS[hero] ?? MORE_POWERS.get(hero) ?? PLAIN_POWER;
+export const powerOf = (hero) => POWERS[hero] ?? MORE_POWERS.get(hero) ?? MORE_POWERS.get(String(hero ?? "").split("-")[0]) ?? PLAIN_POWER; // "krag-2": a champion's tier
 // Adds powers shaped like POWERS (the champions of src/hero/championPowers.js); one of the family is never replaced.
 export function addPowers(entries) {
   for (const [id, power] of Object.entries(entries ?? {})) if (!Object.hasOwn(POWERS, id)) MORE_POWERS.set(id, power);
@@ -144,3 +145,6 @@ export function kitOf(progress, hero, { steps = stepsOf(progress, hero) } = {}) 
     hero, value: powerValue(hero, at("power")), chargeSeconds: chargeSeconds(at("charge")), hearts: heartsOf(at("hearts")), speed: speedOf(at("speed")),
   };
 }
+
+// The champions of the ladder (stream B) are heroes too once beaten: their powers, their upgrades.
+addPowers(CHAMPION_POWERS);

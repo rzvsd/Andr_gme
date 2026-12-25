@@ -1,4 +1,4 @@
-import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
+import { dayKey, flameCoins, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
 import { toGo } from "../config/nextThing.js";
@@ -490,7 +490,7 @@ export class LevelsScene extends ScreenBase {
     else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
     else if (won) {
       this.kitLabel(ctx, "WIN 3\u20130: ALL 3 FLAMES", x, y - 8, { ...o, color: CARD_COLORS.edge });
-      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${COINS.flame} PER NEW FLAME` }], x, y + 9, o);
+      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${flameCoins(level.n)} PER NEW FLAME` }], x, y + 9, o);
     } else this.kitLine(ctx, [{ glyph: "coin", r: 10 }, { text: `UP TO +${best}`, size: TYPE.t1, role: "display" }], x, y, o);
 
     const key = this.byId.get("play");

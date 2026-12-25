@@ -8,14 +8,14 @@ import { SIZES, THINGS } from "../hero/dots/things.js";
 import { CHAMPION_EVERY, COLOURS, DESIGNS, GROWS_MAX, addThing, championsBeaten, growsOf, growsUsed, removeThing, sizeThing } from "../hero/dots/world.js";
 import { cardProgress } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
-import { ROSTER, heroOrder } from "../hero/roster.js";
+import { ROSTER, heroOrder, ownedChampions } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { tabRects } from "../ui/frame.js";
 import { tween } from "../ui/motion.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { ScreenBase, glass, panel, rect, registerPlace, registerWarm, rightArrowGlyph, star } from "../ui/uiKit.js";
 import { TABLE, drawTurntable, paintWorkshop } from "../ui/workshopWorld.js";
-import { POD_COLORS } from "../ui/hallWorld.js";
+import { podColor } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph, powerGlyph } from "../ui/powerGlyphs.js";
 import { powerShow } from "../ui/powerShow.js";
 import { playLine } from "./HallScene.js";
@@ -238,9 +238,9 @@ export class WorkshopScene extends ScreenBase {
     if (loadProgress().equipped.hero === this.hero || this.store((p) => p)) this.go(game, "versus", nextMatch());
   }
 
-  // The heroes the player has, as they stand in the hall.
+  // The heroes the player has, as they stand in the hall: the family, then the champions beaten (T-399).
   get open() {
-    return heroOrder(this.roster).filter((id) => isUnlocked(this.progress, "hero", id));
+    return [...heroOrder(this.roster).filter((id) => isUnlocked(this.progress, "hero", id)), ...ownedChampions(this.progress)];
   }
 
   get hero() {
@@ -554,7 +554,7 @@ export class WorkshopScene extends ScreenBase {
     const p = this.progress;
     const { hero } = this;
     const { colors } = getHeroDef(this.look());
-    drawTurntable(ctx, this.turn, POD_COLORS[hero]);
+    drawTurntable(ctx, this.turn, podColor(hero));
     // The superpower plays behind the hero on UPGRADES. It comes and goes while the tiles slide.
     const slid = tween(now, this.left?.atMs ?? 0, MOTION.slideMs, EASE.outQuad);
     const power = this.tab === "upgrades" ? slid : this.left?.tab === "upgrades" ? 1 - slid : 0;
@@ -665,7 +665,7 @@ export class WorkshopScene extends ScreenBase {
     const p = this.progress;
     const steps = stepsOf(p, this.hero);
     const price = priceOf(steps, id, this.hero);
-    const color = id === "power" ? POD_COLORS[this.hero] : UPGRADE_COLORS[id];
+    const color = id === "power" ? podColor(this.hero) : UPGRADE_COLORS[id];
     const can = price !== null && price <= p.coins;
     const flashT = this.bought?.id === id ? Math.min(1, (now - this.bought.atMs) / MOTION.flashMs) : 1;
     this.kitPress(ctx, ctl, (r, st) => {

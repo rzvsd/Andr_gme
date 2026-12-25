@@ -3,30 +3,6 @@
 // the way to put one in use (open once the save can hold a champion, T-399).
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// The save of today refuses a champion in use (config/progress.js equip and normalizeProgress know the eight heroes
-// only). `wear.on` plays the save of T-399, which keeps a beaten champion in use, so the hall's path for it is tested now.
-const wear = vi.hoisted(() => ({ on: false }));
-vi.mock("../src/config/progress.js", async (load) => {
-  const real = await load();
-  const { ownedChampions } = await import("../src/hero/roster.js");
-  const { load: stored } = await import("../src/utils/storage.js");
-  const owns = (s, id) => wear.on && ownedChampions(s).includes(id);
-  return {
-    ...real,
-    equip: (prev, kind, id) => (kind === "hero" && owns(prev, id) ? { ...prev, equipped: { ...prev.equipped, hero: id } } : real.equip(prev, kind, id)),
-    normalizeProgress: (raw) => {
-      const state = real.normalizeProgress(raw);
-      const worn = raw?.equipped?.hero;
-      return owns(state, worn) ? { ...state, equipped: { ...state.equipped, hero: worn } } : state;
-    },
-    loadProgress: () => {
-      const raw = stored(real.PROGRESS_STORAGE_KEY, null);
-      const state = real.loadProgress();
-      return owns(state, raw?.equipped?.hero) ? { ...state, equipped: { ...state.equipped, hero: raw.equipped.hero } } : state;
-    },
-  };
-});
-
 const { HallScene, buildHallLayout } = await import("../src/scenes/HallScene.js");
 const { createProgress, loadProgress } = await import("../src/config/progress.js");
 const { CHAMPION_IDS, openLevelOf } = await import("../src/hero/champions.js");
@@ -81,7 +57,6 @@ describe("champion roster", () => {
 
 describe("the champions' wing of the hall", () => {
   afterEach(() => {
-    wear.on = false;
     vi.unstubAllGlobals();
   });
 
@@ -110,25 +85,18 @@ describe("the champions' wing of the hall", () => {
     expect([went, loadProgress().equipped.hero]).toEqual([[["versus", { level: 8 }]], "dot"]);
   });
 
-  it("lights a beaten champion with its name, kind and power; while the save cannot hold it, PLAY goes on with the hero in use", () => {
-    const { s, texts, tap, went, sounds } = openScreen(new HallScene(), { state: won(25), payload: { tab: "champions" } });
+  it("lights a beaten champion with its name, kind and power, and puts it in use like a hero (T-399)", () => {
+    const { s, texts, tap, sounds } = openScreen(new HallScene(), { state: won(25), payload: { tab: "champions" } });
     expect(s.hero).toBe("eclipse"); // the last one beaten
     expect(texts()).toContain("3 / 8");
     tap("pod:bolt");
     expect(sounds).toEqual(["pod_open"]);
-    const all = texts();
-    expect(all).toEqual(expect.arrayContaining(["BOLT", CHAMPION_POWERS.bolt.name, CHAMPION_POWERS.bolt.line, "STORM CLOUD · BOLTS 6", "BEATEN", "READY SOON", "LEVEL 26 · AS DOT"]));
-    expect(all).not.toContain("NOT SAVED ON THIS PHONE");
-    expect(s.controls.some((c) => c.id === "upgrade")).toBe(false);
-    tap("pod:bolt"); // the one in front again: no change, no throw
-    expect(loadProgress().equipped.hero).toBe("dot");
-    tap("play");
-    expect(went).toEqual([["versus", { level: 26 }]]);
+    expect(texts()).toEqual(expect.arrayContaining(["BOLT", CHAMPION_POWERS.bolt.name, CHAMPION_POWERS.bolt.line, "LEVEL 26 · AS BOLT"]));
+    expect(loadProgress().equipped.hero).toBe("bolt");
     expect(loadProgress().levels).toBe("2".repeat(25)); // the save is whole
   });
 
-  it("puts a beaten champion in use like a hero once the save can hold it, with UPGRADE and PLAY as it", () => {
-    wear.on = true;
+  it("puts a beaten champion in use like a hero, with UPGRADE and PLAY as it", () => {
     const { s, texts, tap, went, travels } = openScreen(new HallScene(), { state: won(25), payload: { tab: "champions" } });
     tap("pod:krag");
     expect(loadProgress().equipped.hero).toBe("krag");
@@ -141,7 +109,6 @@ describe("the champions' wing of the hall", () => {
   });
 
   it("opens at the champion it is asked for, and at the champion in use after the hero page", () => {
-    wear.on = true;
     const a = openScreen(new HallScene(), { state: won(80), payload: { hero: "maw" } });
     expect([a.s.wing, a.s.hero]).toEqual(["champions", "maw"]);
     a.tap("pod:viper");

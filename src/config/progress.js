@@ -5,7 +5,7 @@
 
 import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
 import { glowUpOpen } from "../hero/lantern/glowups.js";
-import { ROSTER, creatureId, kindled } from "../hero/roster.js";
+import { CHAMPION_ROSTER, ROSTER, creatureId, kindled, ownsChampion } from "../hero/roster.js";
 import { CHAMPION_EVERY, DESIGNS, FREE_THINGS, addThing, championsBeaten, cleanWorld, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed } from "../hero/dots/world.js";
 import { hashString, seededRandom } from "../utils/seeded.js";
 import { load, remove, save } from "../utils/storage.js";
@@ -248,7 +248,7 @@ export function normalizeProgress(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
   const equipped = { ...base.equipped, ...plain(raw.equipped) };
   const worn = creatureId(equipped.hero);
-  const hero = ROSTER.some((c) => c.id === worn) ? worn : base.equipped.hero;
+  const hero = ROSTER.some((c) => c.id === worn) || CHAMPION_ROSTER.some((c) => c.id === worn) ? worn : base.equipped.hero; // kept only while owned (below)
   const botRank = Math.min(BOT_RANKS.length - 1, count(raw.botRank));
   const state = {
     ...base,
@@ -368,7 +368,7 @@ export const itemKey = (kind, id) => `${kind}:${kind === "hero" ? creatureId(id)
 // A creature that is earned but has no def yet cannot be worn: it cannot be drawn.
 // "night": the night lights of an open hero. They follow from its wins (glowups.js), so `unlocked` never holds them.
 export function isUnlocked(state, kind, id) {
-  if (kind === "hero") return kindled(state).includes(creatureId(id)) && ROSTER.some((c) => c.id === creatureId(id) && c.ready);
+  if (kind === "hero") return (kindled(state).includes(creatureId(id)) && ROSTER.some((c) => c.id === creatureId(id) && c.ready)) || ownsChampion(state, id); // a beaten champion is a hero
   if (kind === "night") return isUnlocked(state, "hero", id) && glowUpOpen(state, id);
   return (FREE[kind] ?? []).includes(id) || state.unlocked.includes(itemKey(kind, id));
 }
