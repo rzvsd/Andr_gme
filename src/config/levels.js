@@ -81,7 +81,7 @@ const clampPower = (p) => Math.min(POWER_MAX, Math.max(POWER_MIN, p));
 const powerOf = (n, kind) => clampPower(curve(n) - EASIER + (KIND_POWER[kind] ?? 0));
 
 // Champions: the strongest of their island. Power over the curve, and more hearts than the player; two champions have
-// fewer hearts each than one. The numbers come from automatic matches (harness/evidence/T-372/).
+// fewer hearts each than one. The numbers come from automatic matches (harness/evidence/T-371/).
 // Hearts count most: on island 1 a champion with 6 hearts was won 1 time in 20 without upgrades and 19 times in 20 with
 // the one extra heart its coins buy; two champions with 3 hearts each were won 19 times in 20 without upgrades, with 4
 // each 1 time in 20 with them, so the two have 4 and 3. Hearts grow without end, one more every 4 islands (for two

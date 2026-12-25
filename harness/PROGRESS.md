@@ -5,7 +5,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-25
 - **Ladder, coins, champions (2026-12-25, owner `/harness:swarm`, three threads):** plan and contract in `PRD.md`, tasks T-370 / T-380 / T-390 / T-399. Each thread starts from the plan commit on `claude/project-thread-kc6f3v` and keeps its own line below.
-  - Stream L (T-370): not started
+  - Stream L (T-370): branch `claude/project-thread-krrxq8`. One map per island, robots on levels 1-9 easier (66% → 78% first-try wins), champions (1 on odd, 2 on even islands), LEVEL_RULES 3. A-370, A-371 pass; A-372 holds on island 1, rest goes to T-399 (Q-L3). Evidence `harness/evidence/T-371/`.
   - Stream C (T-380): not started
   - Stream B (T-390): not started
 - **Hero hall, powers, workshop, islands (T-350, 2026-12-23):** owner: the menus are "still not professional enough", everything leads to one single menu. Now four places: Home with three picture doors, a hero hall with eight glass pods, a workshop with upgrades for coins from play, a level map of islands. One real superpower per hero with a POWER button; heroes open by levels beaten. Branch `claude/project-thread-68to8e`. Report: `harness/evidence/T-350/report.md`. Open: the merge into `main_2` (needs the owner's yes), the play verdict.

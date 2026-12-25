@@ -1085,12 +1085,34 @@ own heading, inside its own id range, and only its own thread edits that heading
 
 ## Stream L: one map per island, ten levels, a champion at the top (thread "Ladder")
 ## T-370 Ladder stream: plan, build and prove (split into T-371..T-379 by the stream's orchestrator)
-- status: todo
+- status: doing (T-371, T-373 done; T-372 waits for T-399, see Q-L3)
 - depends: none
 - owns: `src/config/levels.js`, `src/tower/botRanks.js`, `src/tower/mapMaker.js`, `src/tower/towerMaps.js`, `src/tower/mapThemes.js`, `src/scenes/LevelsScene.js`, `src/ui/islandWorld.js`, `src/ui/levelGlyphs.js`, `harness/design/level-ladder.md`, the tests of these files, `harness/evidence/T-370..T-379/`
 - risk: high (changes every shared level; LEVEL_RULES 3)
 - proves: A-370, A-371, A-372
 - check: `npm test`, `npm run build`; automatic matches before and after (scripts from `harness/evidence/T-330/`), saved in evidence
+
+## T-371 One map per island, ten levels, robots a bit easier (WP of T-370)
+- status: done (verifier try 1 pass for A-370, A-371: `harness/evidence/T-371/report.md`)
+- depends: none
+- owns: `src/config/levels.js`, `src/tower/botRanks.js`, `src/ui/levelGlyphs.js`, `tests/islands.test.js`, `tests/levels.test.js`, the level-ladder describe of `tests/progress.test.js`, `harness/design/level-ladder.md`
+- proves: A-370, A-371
+- check: `npm test`, `npm run build`; `harness/evidence/T-371/sim/run.mjs` before (0410391) and after
+
+## T-372 Champions at level 10: one or two, beaten with upgrades (WP of T-370)
+- status: todo (built and tuned on island 1; the window on later islands needs stream C's coins: T-399, Q-L3)
+- depends: T-371
+- owns: `src/config/levels.js` (champion part), `tests/islands.test.js`
+- proves: A-372
+- check: `harness/evidence/T-371/sim/champ.mjs` on islands 1, 2, 5, 10, 50, 100 matches each; with C merged use `sim/kits-joint.mjs`
+- handoff to T-399: re-tune `championHearts` / `CHAMPION_POWER` in `src/config/levels.js` together with C's `islandPay`; LevelsScene's "+10 PER NEW FLAME" should read C's `flameCoins(n)`
+
+## T-373 Island screen and match look (WP of T-370)
+- status: done (844x390 stills of LEVELS islands 1, 2, 3, 5, 18 and level 10 / 20 matches, no page errors; local in `harness/evidence/T-373/`)
+- depends: T-371
+- owns: `src/scenes/LevelsScene.js` (unchanged in the end: the ticket already names the island's map)
+- proves: A-370 (look)
+- check: browser run at 844x390
 
 ## Stream C: coins from every match, upgrades without end, awards (thread "Coins")
 ## T-380 Coins stream: plan, build and prove (split into T-381..T-389 by the stream's orchestrator)
