@@ -3,7 +3,7 @@ import { useGift, wayTo } from "../src/config/gifts.js";
 import { nextThing } from "../src/config/nextThing.js";
 import { GameOverScene, POWER, SHOW_START_MS, SKIP_GUARD_SECONDS, STEP_MS, buildResultLayout, cardMoment, cardTimes, gotPanel } from "../src/scenes/GameOverScene.js";
 import {
-  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, giftBall, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wrapMoment,
+  POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, coinLabel, giftBall, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wrapMoment,
 } from "../src/ui/resultParts.js";
 import { BOT_RANKS, GOALS, ROAD, createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress, worldOf } from "../src/config/progress.js";
 import { KINDS, levelFor, playPayload } from "../src/config/levels.js";
@@ -81,6 +81,14 @@ describe("the parts of the result", () => {
     expect(gotRows(plain).some((r) => "rank" in r)).toBe(false); // only a free duel goes on with the rank
     expect(gotRows({ ...plain, coins: undefined })).toEqual([{ label: "WIN", stars: 3 }]);
     expect(gotRows(s, { kept: false }).every((r) => r.stars)).toBe(true); // nothing else is said to be won
+  });
+
+  it("says what the coins were for, a lost match too (A-380)", () => {
+    const with_ = (won, ...labels) => coinLabel({ won, coins: { from: 0, to: 9, lines: labels.map((label) => ({ label, coins: 5 })) } });
+    expect([
+      with_(false, "PLAYED"), with_(true, "LEVEL 7", "2 FLAMES"), with_(true, "LEVEL 10", "3 FLAMES", "CHAMPION"), with_(true, "WIN", "1 FLAME"),
+      with_(true, "DAILY DUEL"), with_(false, "DAILY DUEL"), coinLabel({ won: true }),
+    ]).toEqual(["COINS FOR TRYING", "LEVEL 7 COINS", "CHAMPION COINS", "WIN COINS", "DAILY COINS", "COINS FOR TRYING", "COINS"]);
   });
 
   it("the row of the toys is the last one, and the goals make room for it", () => {
@@ -275,7 +283,7 @@ describe("result on the level ladder", () => {
     tap("rematch");
     expect(went).toEqual([["versus", { level: 4 }]]);
     expect(loadProgress().levels).toBe("332");
-    expect(texts()).toEqual(expect.arrayContaining(["COINS", "+50", "NEW POWER", POWERS.zip.name, "MAP"])); // level 3 opens Zip; 30 coins and two flames
+    expect(texts()).toEqual(expect.arrayContaining(["LEVEL 3 COINS", "+50", "NEW POWER", POWERS.zip.name, "MAP"])); // level 3 opens Zip; 30 coins and two flames
   });
 
   it("offers the same level after a loss", () => {
@@ -715,7 +723,7 @@ describe("the gift of a match", () => {
     const { s, run, texts, tap, went } = openResult({ state: noCards({ stars: 56, wins: 20, matches: 30, botRank: 5, unlocked: ROAD.filter((r) => r.stars <= 56).map((r) => `${r.kind}:${r.id}`) }), summary: { cards: [] } });
     run(TO_END);
     expect([s.card, s.gift]).toEqual([null, null]);
-    expect(texts()).toEqual(expect.arrayContaining(["NEXT GIFT", "6 STARS TO GO", "COLOUR · ICE", "WIN", "+3", "COINS"]));
+    expect(texts()).toEqual(expect.arrayContaining(["NEXT GIFT", "6 STARS TO GO", "COLOUR · ICE", "WIN", "+3", "WIN COINS"]));
     tap("prize");
     expect(went).toEqual([["road", { tab: "road" }]]);
   });

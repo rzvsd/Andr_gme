@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { MEDAL_IDS } from "../src/config/awards.js";
 import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
 import { cameSince, seeLeaves } from "../src/config/marks.js";
 import { LINE_MAX, NEXT_KINDS, nearestPrize, nextThing } from "../src/config/nextThing.js";
-import { UPGRADES } from "../src/config/powers.js";
+import { UPGRADES, priceAt } from "../src/config/powers.js";
 import { GOALS, ROAD, buyUpgrade, createProgress, dailyFor, dayKey, nextLevel, normalizeProgress, openDay, recordMatch } from "../src/config/progress.js";
 import { SCENES, tabsOf } from "../src/core/nav.js";
 import { DESIGNS } from "../src/hero/dots/world.js";
@@ -109,8 +110,10 @@ describe("the one next thing", () => {
     expect(nextThing(paid({ coins: 60, upgrades: { dot: FULL, clunk: { power: 1, charge: 1, speed: 1 } }, unlocked: ["hero:zip"], seen: ["hero:zip"] }), DAY).lines).toEqual(["UPGRADE", "ZIP · 60"]);
     // while the hero in use saves for a step of its own, no other asks for its coins
     expect(nextThing(paid({ coins: 60, upgrades: { dot: { power: 1, charge: 1, speed: 1 } } }), DAY).kind).not.toBe("upgrade");
-    // every step of every hero: something else to want
-    expect(nextThing(paid({ coins: 9999, upgrades: Object.fromEntries(ROSTER.map((c) => [c.id, FULL])) }), DAY).kind).not.toBe("upgrade");
+    // every first step of every hero: a step further for the hero in use, the cheapest (they never end), when the coins pay it
+    const allFull = Object.fromEntries(ROSTER.map((c) => [c.id, FULL]));
+    expect(nextThing(paid({ coins: 9999, upgrades: allFull }), DAY).lines).toEqual(["UPGRADE", `POWER · ${priceAt("power", 3)}`]);
+    expect(nextThing(paid({ coins: priceAt("power", 3) - 1, upgrades: allFull }), DAY).kind).not.toBe("upgrade");
   });
 
   it("asks for an upgrade after every second match, so a child who keeps its coins sees what else there is", () => {
@@ -168,7 +171,7 @@ describe("the one next thing", () => {
   });
 
   it("never leaves out what the last match gave, also after a third match", () => {
-    const before = quiet({ levels: "22", unlocked: ["thing:moon"], matches: 8 }); // the moon is older and was not looked at
+    const before = quiet({ levels: "22", unlocked: ["thing:moon"], matches: 8, medals: [...MEDAL_IDS] }); // the moon is older and was not looked at
     before.goals.ids = [];
     const after = recordMatch(before, win({ level: { n: 3, rank: 0 } }), DAY).state; // the ninth match opens Zip
     expect(after.matches).toBe(9);

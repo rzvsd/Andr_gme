@@ -1,0 +1,5 @@
+verifier rerun (HEAD) all 417 / 540 = 77% timeouts 8
+   i1:43/54 i2:46/54 i3:48/54 i5:41/54 i8:37/54 i10:33/54 i15:49/54 i20:35/54 i30:42/54 i50:43/54
+builder raw A (after) all 419 / 540 = 78% timeouts 3
+   i1:41/54 i2:49/54 i3:49/54 i5:43/54 i8:41/54 i10:30/54 i15:45/54 i20:37/54 i30:37/54 i50:47/54
+same level params per line: 540 / 540

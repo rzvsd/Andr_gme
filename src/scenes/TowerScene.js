@@ -8,11 +8,14 @@ import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { TELL_MARKS } from "../hero/lantern/voices.js";
 import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
+import { championsOf } from "../hero/champions.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
-import { NO_STEPS, POWERS, kitOf, stepsOf } from "../config/powers.js";
+import { NO_STEPS, kitOf, powerOf, stepsOf } from "../config/powers.js";
+import { gatedChampion } from "../config/championGate.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { heroTint } from "../hero/championPowers.js";
 
 // The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
 // ends with a knockout; the first to KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the
@@ -61,6 +64,7 @@ const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
 const STICK_ZONE_X = 330;
 const KEY_PRESS = { Space: "jump", KeyF: "shoot", KeyK: "shoot", Enter: "shoot", KeyE: "power", KeyL: "power" };
 
+const HP_PIPS_MAX = 10; // more hit points than this draw as one bar: a pip would be thinner than 2 px
 const inCircle = (p, c, pad = 8) => Math.hypot(p.x - c.x, p.y - c.y) <= c.r + pad;
 
 // Dev query: ?fighters=hoop,ray draws the player and the bot as these heroes. Only the drawing: the result still counts
@@ -112,7 +116,8 @@ export class TowerScene {
     this.daily = payload.daily ? dailyFor(today) : null;
     const setup = this.daily ?? this.challenge;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
-    this.level = !n ? null : this.challenge ? easedLevel(n, this.challenge.ease) : levelForPlayer(progress, n);
+    // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
+    this.level = !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
@@ -153,7 +158,11 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    const menuDefs = [this.playerLook, ...this.botKeys.map((id, i) => heroLookId(id, this.rivalWorld(id, i)))].map(getHeroDef);
+    // The robots of a champion level are its champions (stream B, hero/champions.js): drawn and named as them, while the
+    // save, the cards and a challenge link keep the creature ids of the level (botKeys).
+    const champs = this.level?.champion ? championsOf(this.level.champion.island, this.level.champion.count) : null;
+    this.champions = champs;
+    const menuDefs = [this.playerLook, ...this.botKeys.map((id, i) => (champs?.[i] ? champs[i].look : heroLookId(id, this.rivalWorld(id, i))))].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
     // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: the Daily
     // without upgrades, a challenge with those of the hero that made its score.
@@ -226,6 +235,11 @@ export class TowerScene {
     if (this.level?.start) this.onTip({ id: `weapon.${this.level.start}`, line: WEAPON_TIPS[this.level.start] });
     this.world.resetRound(this.round);
     this.world.setLit(true);
+    // The champions drop in and roar before the first round; the intro waits for them (T-395).
+    if (this.round === 0 && this.champions) {
+      for (const b of this.world.bots) b.view?.entrance?.();
+      this.world.setCameraFocus?.(this.world.bots[0], { jump: true });
+    }
     this.setPhase("intro");
     this.phaseT = INTRO_SECONDS;
     this.roundT = 0;
@@ -279,7 +293,7 @@ export class TowerScene {
     }
     else if (kind === "power") {
       bus?.emit("tower:sfx", { name: data.name });
-      this.powerLine = { text: POWERS[data.hero].name, t: POWER_LINE_SECONDS };
+      this.powerLine = { text: powerOf(data.hero).name, t: POWER_LINE_SECONDS };
     } else if (kind === "power_ready") {
       bus?.emit("tower:sfx", { name: "power_ready" });
       this.onTip({ id: "power", line: "POWER IS READY: TAP THE ROUND SIGN", seconds: 3 });
@@ -334,7 +348,10 @@ export class TowerScene {
       return;
     }
     if (this.phase === "intro") {
-      this.phaseT -= dt;
+      // The camera goes to a champion while it makes its entrance, and back to the player after it.
+      const entering = this.world.bots.find((b) => b.view?.entering);
+      this.world.setCameraFocus?.(entering ?? null);
+      if (!entering) this.phaseT -= dt;
       if (this.phaseT <= 0) {
         this.setPhase("play");
         this.world.setLit(false);
@@ -418,7 +435,7 @@ export class TowerScene {
       // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.
       twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
-      level: this.level && { n: this.level.n, ease: this.level.ease }, botKeys: this.botKeys,
+      level: this.level && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     game.switchScene("game_over", { ...result, versus });
@@ -611,8 +628,15 @@ export class TowerScene {
       ctx.fill();
       label(name, x + 28, 24.5, textFont(12, 600));
       team.forEach((g, row) => { // one row of hit points for each fighter
-        const pip = 40 / g.maxHp; // all hit points in the same width
         const [y, h] = team.length > 1 ? [16.5 + row * 9, 6] : [20, 8];
+        if (g.maxHp > HP_PIPS_MAX) { // many hearts (upgrades, champions): one bar, the hit points left filled
+          ctx.fillStyle = COLORS.line;
+          ctx.fillRect(x + 82, y, 38, h);
+          ctx.fillStyle = TEAM[g.team];
+          ctx.fillRect(x + 82, y, (38 * Math.max(0, g.hp)) / g.maxHp, h);
+          return;
+        }
+        const pip = 40 / g.maxHp; // all hit points in the same width
         for (let i = 0; i < g.maxHp; i += 1) {
           ctx.fillStyle = i < g.hp ? TEAM[g.team] : COLORS.line;
           ctx.fillRect(x + 82 + i * pip, y, pip - 2, h);
@@ -773,7 +797,9 @@ export class TowerScene {
               : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         label(head, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
         if (this.level && !this.hints) {
-          [levelNews(this.level), levelSetup(this.level)].forEach((text, i) => label(text, CENTER_X, 216 + i * 18, textFont(11, 600), i ? COLORS.muted : COLORS.text, "center", trackingPx(11)));
+          // A champion level names its champions before their hearts: "KRAG · 6 HEARTS".
+          const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : levelNews(this.level);
+          [news, levelSetup(this.level)].forEach((text, i) => label(text, CENTER_X, 216 + i * 18, textFont(11, 600), i ? COLORS.muted : COLORS.text, "center", trackingPx(11)));
         }
         // The first match ever teaches the controls; later matches show no hints.
         if (this.hints) {
@@ -797,7 +823,7 @@ export class TowerScene {
     } else if (this.phase === "play" && this.powerLine) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, this.powerLine.t / 0.3);
-      label(this.powerLine.text, CENTER_X, 160, displayFont(28), TINTS[this.kit.hero], "center", trackingPx(28));
+      label(this.powerLine.text, CENTER_X, 160, displayFont(28), heroTint(this.kit.hero), "center", trackingPx(28));
       ctx.restore();
     } else if (this.phase === "ko") {
       const won = this.lastWinner === 0;
@@ -850,7 +876,7 @@ export class TowerScene {
   // While a power lasts, the ring runs out.
   drawPowerButton(ctx, b, circleButton) {
     const { charge, left } = this.world.power;
-    const tint = TINTS[this.kit.hero];
+    const tint = heroTint(this.kit.hero);
     const ready = charge >= 1;
     if (ready) {
       const beat = this.settings.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(this.elapsed * 5);

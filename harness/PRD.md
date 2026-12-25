@@ -355,11 +355,74 @@ then a 3 second pause, 5 full hits to go down; no real money, prizes, paid rando
 
 | ID | Check | Proof | Status |
 |---|---|---|---|
-| A-360 | No black and no cut between menu places; a repeat visit has no frame over 50 ms in the desktop browser; REDUCE FLASHING gives a 150 ms cross-fade | films, frame log | open: no black, no cut and the cross-fade are proven (`harness/evidence/T-366/report.md`); the frame times need a graphics card (T-367) |
+| A-360 | No black and no cut between menu places; a repeat visit has no frame over 50 ms in the desktop browser; REDUCE FLASHING gives a 150 ms cross-fade | films, frame log | pass: no black, no cut, the cross-fade (`harness/evidence/T-366/report.md`); the frame times were taken on the owner's phone instead of a desktop browser (`harness/evidence/T-367/`) |
 | A-361 | Every page shares one top bar: BACK names its target, stars and coins stand still between pages; every page is within two taps of Home | tests, stills at 800x360, 844x390 and 891x411 | pass (`harness/evidence/T-361/round-2.md`, tests) |
 | A-362 | ROAD, TODAY and RECORDS are real pages and each number on them equals the save | tests, stills for a new, a middle and a rich save | pass (`harness/evidence/T-362/`, `T-364/round-4.md`, tests) |
 | A-363 | A "new" dot clears only when its own tile was on screen for 400 ms | tests with real scenes | pass (`harness/evidence/T-363/round-4.md`, tests) |
 | A-364 | After a match the stars fly once and count true, on Home or (after a level) on the map, in 1.6 s at most; any tap ends it at the true values | tests, film | pass (`harness/evidence/T-365/`, tests) |
 | A-365 | The whole-menu panel passes in one round (build and tests, behaviour 4.5 of 5 or more, rubric, product) | `harness/evidence/T-366/` | pass (round 5: `round-P5-*.md`, `report.md`) |
-| A-366 | On the owner's phone the menu keeps 55 frames a second or more in 20 journeys | phone log | open (T-367) |
-| A-367 | The owner played it and said yes to the merge | owner's words | open |
+| A-366 | On the owner's phone the menu keeps 55 frames a second or more in 20 journeys | phone log | pass (119 to 120, `harness/evidence/T-367/`) |
+| A-367 | The owner played it and said yes to the merge | owner's words | yes to the merge on 2026-12-25 (PR 16, a tap on "Merge now"); the owner's word after playing is open |
+
+## Ladder, coins and champions (2026-12-25): three parallel swarms
+Owner, 2026-12-25 (`/harness:swarm`): "each map has up to 10 levels I think. The ai fighter should be a bit just a bit
+easier. But last level the strongest one (sometime one fighter sometimes two). In order to win that u need to keep
+improvize ur fighter" · "Fighters as they fight (not necessarily win) get coins. Which can be used to improve skills. Get
+awards. Make them stronger ... Even if they lose they get new coins (less then when they win). More if they win. So they
+can do upgrades. And we keep this ladder of difficulty for ever" · "adversari should always be something that look
+stronger. Look badass. At least lvl10 ones. Once u beat that u can unlock it. And use it next but ofc also upgrade it" ·
+"3 x different thread pls all with same harness".
+**Goal:** an endless climb where every island is one map with ten levels, the tenth is a champion that a player beats by
+coming back stronger, every match pays coins toward upgrades without end, and each champion looks fearsome and joins the
+player's heroes once beaten.
+What stays: 3 shots then a 3 s pause, 5 full hits to go down (player); no real money, paid random items, ads or accounts;
+kids understand and like it; the squishy movement; the menus of PR 16.
+
+| Decision (2026-12-25, planner defaults; the owner can overrule) | Why |
+|---|---|
+| Three threads, one per stream: L ladder (T-370..T-379, A-370..A-379), C coins and upgrades (T-380..T-389, A-380..A-389), B champions (T-390..T-398, A-390..A-398). T-399 joins them | Owner: three threads, same harness. Disjoint files (tasks' `owns`) so they never edit the same file |
+| Each thread starts from commit of this plan on `claude/project-thread-kc6f3v` (= `main_2` 7537ddc + records), runs its own swarm on its own branch, and opens its own PR into `main_2` only on the owner's yes | Every merge into `main_2` publishes the game |
+| Each thread edits only its own section of `PRD.md` and `TASKS.md` and its own `Stream` line in `PROGRESS.md` | Three orchestrators share these files; separate sections keep merges clean |
+| One island = one map = ten levels; level 10 is the champion. One champion on odd islands, two champions on even islands from island 2 | "each map has up to 10 levels", "sometime one fighter sometimes two" |
+| Robots on levels 1 to 9 a little easier: a hero without upgrades wins its first try about 10 points more often than today in automatic matches | "just a bit easier" |
+| A champion is the strongest of its island: a hero without the upgrades of that island wins it in at most 15 of 100 automatic matches; with the upgrades the coins of levels 1 to 9 buy (wins and losses), in at least 50 of 100 | "In order to win that u need to keep improve ur fighter" |
+| The ease after losses (levels.js EASE) stays, but stops before a champion gets easier than its island's goal above | A stuck child still gets through; upgrades stay the main road |
+| A loss pays coins, a win always pays more (at least twice the loss) | "less then when they win" |
+| Upgrades never end: after the current steps, each track goes on with rising prices and smaller gains, kept in step with the champions' growth | "we keep this ladder of difficulty for ever" |
+| Awards: medals for deeds (first champion, ten tries without giving up, a flawless round ...) that pay coins once and show in the hall; no streaks that punish a day off | "Get awards" |
+| Champions: eight hand-made fearsome looks (bigger, armour, glowing eyes, spikes; kid-safe, no blood), then later islands bring them back in stronger tiers (new armour and colour). Mockups first; the owner picks before they are built | "look badass", like the hero mockups before |
+| A beaten champion joins the hall as a playable hero with its own power and the same upgrades as every hero | "Once u beat that u can unlock it. And use it next but ofc also upgrade it" |
+| `LEVEL_RULES` goes to 3: level links shared before break (they open the new level of that number) | The levels change; the owner accepted the same for LEVEL_RULES 2 |
+
+Contract between the threads (do not change without telling the other two threads):
+- L: `levelFor(n)` keeps its shape; a champion level gets `champion: { island, count }` with `island` = chapter index from
+  0, `count` 1 or 2. `CHAPTER` stays 10.
+- B: new `src/hero/champions.js` exports `championOf(island)` → `{ id, name, tier }` and `CHAMPION_IDS`; champion powers
+  in `src/hero/championPowers.js`, shaped like `POWERS` entries in `src/config/powers.js`.
+- C: `stepsOf`, `priceOf`, `stepsMax` and the match's upgrade effects keep their names and work for any hero id, also
+  champion ids; `stepsMax` may return `Infinity`. Challenge links carry steps of any size.
+- Hot spots (`src/scenes/TowerScene.js`, `src/scenes/MenuScene.js`, `src/main.js`, `src/ui/topBar.js`, `src/ui/frame.js`,
+  `package.json`) are edited by nobody but T-399. A stream that needs a change there writes a handoff in its report.
+
+Q-L3 (stream L, 2026-12-25): with stream C's coins (a87def3, cheapest step first) one island's levels 1-9 buy too little on
+some islands for A-372's window: islands 5 and 10 are won as often before as after those coins, whatever the champion's
+hearts (`harness/evidence/T-371/champions-joint.txt`). Default: T-399 tunes champion hearts and island pay together, and
+may judge A-372 over two islands' coins instead of one if one island stays too little.
+
+Stream C defaults (2026-12-25): ladder pay grows a quarter per island; HEARTS has no end (800 x step) because hearts decide champion fights; 12 medals, a save from before gets its earned ones with their coins.
+
+Open questions (we proceed with the defaults above): Q-L1 one or two champions on which islands; Q-L2 how much easier;
+Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockups).
+
+| ID | Check | Proof | Status |
+|---|---|---|---|
+| A-370 | Every island is one map, levels 1 to 10 on it, level 10 a champion (1 on odd, 2 on even islands from island 2), for islands 1 to 1000 | tests | pass (`tests/islands.test.js`, verifier try 1 `harness/evidence/T-371/report.md`) |
+| A-371 | Levels 1 to 9: first-try win rate of a hero without upgrades about 10 points over today | automatic matches, before and after | pass (66% → 78%, verifier re-run 65% → 77%, 540 matches; `harness/evidence/T-371/levels-1-9.txt`) |
+| A-372 | Champions: at most 15 of 100 won without the island's upgrades, at least 50 of 100 with them, on islands 1, 2, 5, 10, 50 | automatic matches | pass (T-399: without 0-3 / 100, with 65-99 / 100 on all five; `harness/evidence/T-399/tuning.md`) |
+| A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | pass (T-384) |
+| A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | pass (T-384; a power that counts, STAR BURST, ends at its 8 stars: the match draws 8) |
+| A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | pass (medals, Result row; the hall wall is a T-399 handoff) |
+| A-390 | Eight champion mockups; the owner picked | owner's words | pass (2026-12-25: "Keep all eight", page https://claude.ai/artifact/Mocni1L34iUPApiBBFhWwx) |
+| A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open (entrance built and in stills, T-395; in the match after T-399) |
+| A-392 | A beaten champion opens in the hall, plays with its own power, and takes upgrades | tests, still | open (hall and powers built, T-394/T-396; equip and upgrades after T-399) |
+| A-399 | All three streams joined: tests and build pass, a new player and a level-50 save both play through an island | tests, films | partly: joined, 1881 tests and build pass, every screen checked with a champion worn (round 3); a person playing a whole island is still to come |

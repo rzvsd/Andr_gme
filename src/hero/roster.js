@@ -2,6 +2,8 @@
 // The heroes of today are the Dot family. Saves and challenge links hold the ids of the two casts before it (the first
 // fighters and the Lantern Folk): they map to the Dot family here, in one place (DDC 8.4).
 import { FAMILY } from "./dots/family/index.js";
+import { getChampionLook } from "./dots/champions/index.js";
+import { CHAMPION_IDS, CHAPTER, beatenChampions, openLevelOf } from "./champions.js";
 
 const OLD_IDS = new Map(Object.entries({
   dot: ["pudd", "original", "bonkle"],
@@ -45,3 +47,27 @@ export function pickBotCreature(rank, playerId, random = Math.random, roster = R
   const pool = roster.filter((c) => c.ready && c.id !== creatureId(playerId) && (rank >= 2 || STARTERS.includes(c.id)));
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))].id;
 }
+
+// ---------- the champions (T-396) ----------
+// The bosses of the islands (champions.js) join the hall once beaten. They stand apart from ROSTER on purpose: ROSTER,
+// kindled() and heroOrder() stay the eight of the Dot family, so the bots, the cards, the star book, the marks and
+// RECORDS see no change. `earn.value`: the level whose win opens it; `island`: from 1, as the map counts them.
+export const CHAMPION_ROSTER = Object.freeze(CHAMPION_IDS.map((id) => {
+  const look = getChampionLook(id);
+  const level = openLevelOf(id);
+  return Object.freeze({ id, name: look.name, kind: look.kind, kin: "champion", earn: Object.freeze({ kind: "champion", value: level }), island: Math.ceil(level / CHAPTER), ready: true });
+}));
+
+// The champion ids in the order the islands open them (a stable sort: two of one island keep the order of CHAMPION_IDS).
+export const championOrder = (roster = CHAMPION_ROSTER) => roster.filter((c) => c.ready).sort((a, b) => a.earn.value - b.earn.value).map((c) => c.id);
+
+export const championEntry = (id) => CHAMPION_ROSTER.find((c) => c.id === id) ?? null;
+
+// The champions the player owns: the ones beaten (or held in `unlocked` as "hero:<id>"), in championOrder(). Never
+// throws on an old or broken save.
+export function ownedChampions(state) {
+  const beaten = new Set(beatenChampions(state ?? {}));
+  return championOrder().filter((id) => beaten.has(id));
+}
+
+export const ownsChampion = (state, id) => ownedChampions(state).includes(id);

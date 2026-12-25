@@ -1,0 +1,11 @@
+(island, upgrades, ease, champions, power, hearts, player skill): wins
+(25, 'after', 0, 1, 6.93, '11', 5.43) 30 / 30  rounds won avg 3.0
+(25, 'arrive', 0, 1, 6.93, '14', 5.43) 10 / 30  rounds won avg 1.67
+(51, 'after', 0, 1, 8.02, '14', 6.52) 25 / 30  rounds won avg 2.8
+(51, 'arrive', 0, 1, 8.02, '18', 6.52) 1 / 30  rounds won avg 0.93
+(75, 'after', 0, 1, 8.44, '18', 6.94) 30 / 30  rounds won avg 3.0
+(75, 'arrive', 0, 1, 8.44, '23', 6.94) 13 / 30  rounds won avg 1.83
+(101, 'after', 0, 1, 8.69, '22', 7.19) 30 / 30  rounds won avg 3.0
+(101, 'arrive', 0, 1, 8.69, '29', 7.19) 0 / 30  rounds won avg 0.3
+(201, 'after', 0, 1, 9, '37', 7.57) 19 / 30  rounds won avg 2.23
+(201, 'arrive', 0, 1, 9, '48', 7.57) 0 / 30  rounds won avg 0.03

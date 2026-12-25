@@ -5,7 +5,7 @@
 
 import { CARDS, cardDef, cardsEarned } from "../hero/lantern/cards.js";
 import { glowUpOpen } from "../hero/lantern/glowups.js";
-import { ROSTER, creatureId, kindled } from "../hero/roster.js";
+import { CHAMPION_ROSTER, ROSTER, creatureId, kindled, ownsChampion } from "../hero/roster.js";
 import { CHAMPION_EVERY, DESIGNS, FREE_THINGS, addThing, championsBeaten, cleanWorld, decodeWorld, encodeWorld, firstWorld, growsOf, growsUsed } from "../hero/dots/world.js";
 import { hashString, seededRandom } from "../utils/seeded.js";
 import { load, remove, save } from "../utils/storage.js";
@@ -13,6 +13,7 @@ import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { heroLevel, priceOf, stepsOf } from "./powers.js";
+import { MEDAL_IDS, grantMedals } from "./awards.js";
 
 export { hashString, seededRandom };
 
@@ -22,9 +23,15 @@ export const PROGRESS_VERSION = 2;
 
 export const STARS = Object.freeze({ win: 3, loss: 1, flawless: 1, goal: 2, dailyPlay: 2, dailyWin: 3 });
 
-// Coins pay for the upgrades of the workshop (powers.js). They come from play only and are never sold. `level`: the first
-// win of a level, `flame`: each new flame of a level, `champion`: more for the first win over a champion.
-export const COINS = Object.freeze({ level: 30, flame: 10, champion: 60, win: 15, loss: 5, dailyWin: 40, dailyLoss: 15 });
+// Coins pay for the upgrades of the workshop (powers.js). They come from play only and are never sold. Every match pays,
+// a lost one too, and a win always pays at least twice the loss of the same match: a stuck child still gets stronger, a
+// winner faster. On the ladder: `level` the first win of a level, `flame` each new flame of it, `champion` more for the
+// first win over a champion, `win` a level beaten before won again, `loss` a lost level, `championLoss` a lost champion.
+// The ladder pays more on every island (islandPay), as the upgrades cost more. `duelWin`, `duelLoss`: a free duel or a
+// friend's challenge. The Daily pays its own.
+export const COINS = Object.freeze({ level: 30, flame: 10, champion: 60, win: 20, loss: 10, championLoss: 20, duelWin: 15, duelLoss: 5, dailyWin: 40, dailyLoss: 15 });
+// What the ladder pays more on each island after the first: a quarter of the first island's pay.
+export const ISLAND_PAY_STEP = 0.25;
 
 export const BOT_RANKS = Object.freeze(["ROOKIE", "SCOUT", "HUNTER", "RANGER", "SHADOW", "LEGEND"]);
 export const RANK_DOWN_AFTER_LOSSES = 2;
@@ -168,6 +175,7 @@ export function createProgress() {
     glowUps: [], // heroes with their night lights on
     coins: 0, // what is left to spend
     upgrades: {}, // hero id -> its steps { power, charge, hearts, speed } (powers.js); no entry: none
+    medals: [], // the medals won, by id (config/awards.js); each paid its coins once
   };
 }
 
@@ -214,6 +222,15 @@ function worldsOf(raw, hero) {
   return { ...worlds, [hero]: encodeWorld(toy ? addThing(world, toy) : world) };
 }
 
+// The bought steps, by hero: the heroes of the family and any other hero id (a champion, also one of a later build), so no
+// step is ever lost. An old hero id (from before the steps) and an entry that is no list of steps are dropped.
+const HERO_ID = /^[a-z][a-z0-9_]{0,31}$/;
+function upgradesOf(raw) {
+  const saved = plain(raw);
+  const ids = [...new Set([...ROSTER.map((c) => c.id), ...Object.keys(saved).filter((id) => HERO_ID.test(id) && creatureId(id) === id)])];
+  return Object.fromEntries(ids.filter((id) => plain(saved[id]) === saved[id]).map((id) => [id, stepsOf({ upgrades: saved }, id)]).filter(([, steps]) => heroLevel(steps) > 1));
+}
+
 // Up to 2026-12-23 the heroes came from these, not from levels. A save from then keeps every hero it had.
 const OLD_HERO_RULES = {
   zip: (s) => s.wins >= 1,
@@ -231,7 +248,7 @@ export function normalizeProgress(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return base;
   const equipped = { ...base.equipped, ...plain(raw.equipped) };
   const worn = creatureId(equipped.hero);
-  const hero = ROSTER.some((c) => c.id === worn) ? worn : base.equipped.hero;
+  const hero = ROSTER.some((c) => c.id === worn) || CHAMPION_ROSTER.some((c) => c.id === worn) ? worn : base.equipped.hero; // kept only while owned (below)
   const botRank = Math.min(BOT_RANKS.length - 1, count(raw.botRank));
   const state = {
     ...base,
@@ -259,7 +276,8 @@ export function normalizeProgress(raw) {
     glowUps: creatureList(raw.glowUps),
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
     levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
-    upgrades: Object.fromEntries(ROSTER.map((c) => [c.id, stepsOf({ upgrades: plain(raw.upgrades) }, c.id)]).filter(([, steps]) => heroLevel(steps) > 1)),
+    upgrades: upgradesOf(raw.upgrades),
+    medals: idList(raw.medals).filter((id) => MEDAL_IDS.includes(id)),
   };
   state.coins = count(raw.coins);
   if (raw.coins === undefined) { // from before there were coins: it gets what its beaten levels give today
@@ -267,6 +285,9 @@ export function normalizeProgress(raw) {
     const kept = Object.keys(OLD_HERO_RULES).filter((id) => OLD_HERO_RULES[id](state)).map((id) => itemKey("hero", id));
     state.unlocked = [...new Set([...state.unlocked, ...kept])];
   }
+  // A save from before the medals gets the ones its deeds have earned, and their coins, once, without a word: the Result
+  // names only the medals of its own match.
+  if (raw.medals === undefined) grantMedals(state); // a list that is there but broken is cleaned above, not paid here
   // What a save has earned by the rules of today is given without a word: the Result names only what its own match gave.
   // Such things are a road step of a later build, all of a version 1 save, and the heroes of a save from before they came
   // from levels. The marks still show them as new: those read `seen`.
@@ -347,7 +368,7 @@ export const itemKey = (kind, id) => `${kind}:${kind === "hero" ? creatureId(id)
 // A creature that is earned but has no def yet cannot be worn: it cannot be drawn.
 // "night": the night lights of an open hero. They follow from its wins (glowups.js), so `unlocked` never holds them.
 export function isUnlocked(state, kind, id) {
-  if (kind === "hero") return kindled(state).includes(creatureId(id)) && ROSTER.some((c) => c.id === creatureId(id) && c.ready);
+  if (kind === "hero") return (kindled(state).includes(creatureId(id)) && ROSTER.some((c) => c.id === creatureId(id) && c.ready)) || ownsChampion(state, id); // a beaten champion is a hero
   if (kind === "night") return isUnlocked(state, "hero", id) && glowUpOpen(state, id);
   return (FREE[kind] ?? []).includes(id) || state.unlocked.includes(itemKey(kind, id));
 }
@@ -449,23 +470,46 @@ function recordLevel(state, n, won, botScore) {
   return { n, before, best, first: won && n === next };
 }
 
+// The island of level n, from 0, and how much more its coins are than the first island's (1, 1.25, 1.5 ...).
+export const islandOf = (n) => Math.floor((Math.max(1, n) - 1) / CHAMPION_EVERY);
+export const islandPay = (n) => 1 + ISLAND_PAY_STEP * islandOf(n);
+export const isChampionLevel = (n) => n % CHAMPION_EVERY === 0;
+// Coins of level n: a whole number, in fives.
+const pay = (n, coins) => Math.round((coins * islandPay(n)) / 5) * 5;
+// What a lost match on level n pays; a win there always pays at least twice that.
+export const lossCoins = (n) => pay(n, isChampionLevel(n) ? COINS.championLoss : COINS.loss);
+
 // The coins of one match, line by line. A lost match gives some too: a player who is stuck still gets stronger.
 function coinsOf({ won, ladder, daily }) {
   if (daily) return [{ label: "DAILY DUEL", coins: won ? COINS.dailyWin : COINS.dailyLoss }];
-  if (!won) return [{ label: "PLAYED", coins: COINS.loss }];
-  if (!ladder) return [{ label: "WIN", coins: COINS.win }];
+  if (!ladder) return [{ label: won ? "WIN" : "PLAYED", coins: won ? COINS.duelWin : COINS.duelLoss }];
+  const { n } = ladder;
+  if (!won) return [{ label: "PLAYED", coins: lossCoins(n) }];
   const flames = ladder.best - ladder.before;
   return [
-    ladder.first ? { label: `LEVEL ${ladder.n}`, coins: COINS.level } : { label: "WIN", coins: COINS.loss }, // an old level again
-    { label: flames === 1 ? "1 FLAME" : `${flames} FLAMES`, coins: flames * COINS.flame },
-    { label: "CHAMPION", coins: ladder.first && ladder.n % CHAMPION_EVERY === 0 ? COINS.champion : 0 },
+    ladder.first ? { label: `LEVEL ${n}`, coins: pay(n, COINS.level) } : { label: "WIN", coins: 2 * lossCoins(n) }, // an old level again
+    { label: flames === 1 ? "1 FLAME" : `${flames} FLAMES`, coins: pay(n, flames * COINS.flame) },
+    { label: "CHAMPION", coins: ladder.first && isChampionLevel(n) ? pay(n, COINS.champion) : 0 },
   ].filter((line) => line.coins > 0);
 }
 
 const sumOf = (lines) => lines.reduce((sum, line) => sum + line.coins, 0);
 // The coins of level n won for the first time, with so many flames; and the most it can give, for PLAY and for its ticket.
-const levelCoins = (n, flames) => sumOf(coinsOf({ won: true, ladder: { n, first: true, before: 0, best: flames } }));
+export const levelCoins = (n, flames) => sumOf(coinsOf({ won: true, ladder: { n, first: true, before: 0, best: flames } }));
 export const mostCoins = (n) => levelCoins(n, 3);
+// What one new flame of level n pays (the LEVELS page says it).
+export const flameCoins = (n) => pay(n, COINS.flame);
+
+// What an island pays on the way to its champion: levels 1 to 9 of it, each won once with `flames` and lost `losses` times
+// before. Stream L's champion check (A-372) and the price curve of the upgrades (powers.js) are set against it.
+export function islandCoins(island, { flames = 2, losses = 1 } = {}) {
+  let sum = 0;
+  for (let i = 1; i < CHAMPION_EVERY; i += 1) {
+    const n = island * CHAMPION_EVERY + i;
+    sum += levelCoins(n, flames) + losses * lossCoins(n);
+  }
+  return sum;
+}
 
 // ---------- the match result ----------
 // result: { won, playerScore, botScore, rounds: [true, false, ...] (true = player won the round),
@@ -565,6 +609,10 @@ export function recordMatch(prev, result, key = dayKey()) {
   const coinsFrom = state.coins;
   state.coins += sumOf(coinLines);
 
+  // After the counts of this match: its own medals and those earned since the last one (a secret found, steps bought).
+  // Their coins come on top of the match's, and the Result names them.
+  const medals = grantMedals(state);
+
   const earned = breakdown.reduce((sum, b) => sum + b.stars, 0);
   const starsFrom = state.stars;
   state.stars += earned;
@@ -578,7 +626,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines } },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines }, medals },
   };
 }
 
@@ -623,7 +671,7 @@ export function dressWorld(prev, id, world) {
 export function buyUpgrade(prev, id, track) {
   const hero = creatureId(id);
   const steps = stepsOf(prev, hero);
-  const price = priceOf(steps, track);
+  const price = priceOf(steps, track, hero);
   if (price === null || price > prev.coins || !isUnlocked(prev, "hero", hero)) return prev;
   return { ...prev, coins: prev.coins - price, upgrades: { ...prev.upgrades, [hero]: { ...steps, [track]: steps[track] + 1 } } };
 }

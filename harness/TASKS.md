@@ -1069,7 +1069,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - check: `npm test`, `npm run build`, lint 0; films of every travel kind between the menu places with their frame log. The panel result itself is A-365 and is recorded by the orchestrator.
 
 ## T-367 The menu on the owner's phone
-- status: todo
+- status: done (2026-12-25, `harness/evidence/T-367/`)
 - depends: T-366 (installs its build)
 - owns: `harness/evidence/T-367/`
 - risk: normal
@@ -1078,3 +1078,149 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - needs the owner's PC: the app on the phone is signed with the debug key of that PC, so an APK built elsewhere cannot be
   installed over it without removing the app and its saves. Build and install there: `npm ci && npm run build && npx cap sync
   android && cd android && ./gradlew assembleDebug`. A cloud machine has no graphics card; its frame times say nothing.
+
+# Ladder, coins and champions (2026-12-25, three parallel swarms)
+Plan and contract: `harness/PRD.md` section "Ladder, coins and champions". Each stream adds its own tasks only under its
+own heading, inside its own id range, and only its own thread edits that heading.
+
+## Stream L: one map per island, ten levels, a champion at the top (thread "Ladder")
+## T-370 Ladder stream: plan, build and prove (split into T-371..T-379 by the stream's orchestrator)
+- status: doing (T-371, T-373 done; T-372 waits for T-399, see Q-L3)
+- depends: none
+- owns: `src/config/levels.js`, `src/tower/botRanks.js`, `src/tower/mapMaker.js`, `src/tower/towerMaps.js`, `src/tower/mapThemes.js`, `src/scenes/LevelsScene.js`, `src/ui/islandWorld.js`, `src/ui/levelGlyphs.js`, `harness/design/level-ladder.md`, the tests of these files, `harness/evidence/T-370..T-379/`
+- risk: high (changes every shared level; LEVEL_RULES 3)
+- proves: A-370, A-371, A-372
+- check: `npm test`, `npm run build`; automatic matches before and after (scripts from `harness/evidence/T-330/`), saved in evidence
+
+## T-371 One map per island, ten levels, robots a bit easier (WP of T-370)
+- status: done (verifier try 1 pass for A-370, A-371: `harness/evidence/T-371/report.md`)
+- depends: none
+- owns: `src/config/levels.js`, `src/tower/botRanks.js`, `src/ui/levelGlyphs.js`, `tests/islands.test.js`, `tests/levels.test.js`, the level-ladder describe of `tests/progress.test.js`, `harness/design/level-ladder.md`
+- proves: A-370, A-371
+- check: `npm test`, `npm run build`; `harness/evidence/T-371/sim/run.mjs` before (0410391) and after
+
+## T-372 Champions at level 10: one or two, beaten with upgrades (WP of T-370)
+- status: done (tuned with stream C's coins in T-399: `harness/evidence/T-399/tuning.md`, A-372 pass)
+- depends: T-371
+- owns: `src/config/levels.js` (champion part), `tests/islands.test.js`
+- proves: A-372
+- check: `harness/evidence/T-371/sim/champ.mjs` on islands 1, 2, 5, 10, 50, 100 matches each; with C merged use `sim/kits-joint.mjs`
+- handoff to T-399: re-tune `championHearts` / `CHAMPION_POWER` in `src/config/levels.js` together with C's `islandPay`; LevelsScene's "+10 PER NEW FLAME" should read C's `flameCoins(n)`
+
+## T-373 Island screen and match look (WP of T-370)
+- status: done (844x390 stills of LEVELS islands 1, 2, 3, 5, 18 and level 10 / 20 matches, no page errors; local in `harness/evidence/T-373/`)
+- depends: T-371
+- owns: `src/scenes/LevelsScene.js` (unchanged in the end: the ticket already names the island's map)
+- proves: A-370 (look)
+- check: browser run at 844x390
+
+## Stream C: coins from every match, upgrades without end, awards (thread "Coins")
+## T-380 Coins stream: plan, build and prove (split into T-381..T-389 by the stream's orchestrator)
+- status: done
+- depends: none
+- owns: `src/config/powers.js`, `src/config/progress.js`, `src/config/challenge.js`, `src/config/nextThing.js`, `src/config/marks.js`, new `src/config/awards.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/scenes/GameOverScene.js`, `src/ui/resultParts.js`, `src/ui/powerGlyphs.js`, the tests of these files, `harness/evidence/T-380..T-389/`
+- risk: high (save format, challenge links)
+- proves: A-380, A-381, A-382
+- check: `npm test`, `npm run build`; old saves from `tests/` load unchanged; stills of Workshop and Result at 844x390
+
+Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on branch `claude/project-thread-pmmmkd`; deferred minors m-6..m-8 in `harness/evidence/T-384/report.md`.
+
+## T-381 Coins from every match, a win at least twice a loss
+- status: done
+- depends: none
+- owns: `src/config/progress.js` (COINS, coinsOf, island pay), `src/ui/resultParts.js`, `src/scenes/GameOverScene.js`, `tests/progress.test.js`, `tests/result.test.js`
+- risk: normal
+- proves: A-380
+- check: tests: every kind of match (free duel, level, old level, champion, Daily, challenge) pays coins, each win line at least 2x the loss of the same match kind, pay grows with the island; Result still at 844x390 shows the coin lines
+
+## T-382 Upgrades without end
+- status: done
+- depends: none
+- owns: `src/config/powers.js`, `src/config/challenge.js`, `src/config/nextThing.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/ui/powerGlyphs.js`, `tests/powers.test.js`, `tests/workshop.test.js`, `tests/share.test.js`, `tests/nextThing.test.js`
+- risk: high (save format, challenge links)
+- proves: A-381
+- check: tests: POWER, CHARGE and SPEED have no last step (HEARTS keeps one), prices rise and gains shrink to step 500, kitOf is finite and a whole number of stars, old saves keep their steps, old links read the same, links carry steps over 9, any hero id (champions) gets steps; Workshop still at 844x390 with a hero past step 9
+
+## T-383 Medals
+- status: done
+- depends: T-381 (both edit `progress.js`: T-383 runs after it on the same branch)
+- owns: new `src/config/awards.js`, new `src/ui/medalShelf.js`, `src/config/progress.js` (medals part), `src/config/marks.js`, `tests/awards.test.js` (new)
+- risk: normal
+- proves: A-382
+- check: tests: at least 8 medals, each paid once, a save from before gets the medals it earned (once), Result names a new medal; still of the medal shelf and of a Result with a medal at 844x390. The hall wall is a handoff to T-399 (HallScene belongs to stream B)
+
+## T-384 Stream C proof and handoffs
+- status: done
+- depends: T-381, T-382, T-383
+- owns: `harness/evidence/T-380..T-389/`, the stream C lines of PRD, TASKS and PROGRESS
+- risk: normal
+- proves: A-380, A-381, A-382 (independent review)
+- check: independent verifier and code review with zero blockers and majors; `npm test`, `npm run build`; island coin table for stream L (what levels 1 to 9 pay and buy); handoffs for T-399 written
+- handoffs: in `harness/evidence/T-384/report.md` (TowerScene HP pips past 20 hit points, addPowers at start, HallScene way to UPGRADES and the medal shelf, LevelsScene flameCoins)
+
+## Stream B: fearsome champions you can win and play (thread "Champions")
+## T-390 Champions stream: mockups, owner's pick, build and prove (split into T-391..T-398 by the stream's orchestrator)
+- status: doing (built; waits for the owner's yes on the PR, then T-399)
+- depends: none (the build part waits for the owner's pick, A-390)
+- owns: `src/hero/**` (with `roster.js`, new `champions.js`, `championPowers.js`), `src/tower/powerMoves.js`, `src/tower/fighterView.js`, `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `harness/design/champions.md`, the tests of these files, `harness/evidence/T-390..T-398/`; also `scripts/bake-dots.mjs` (one line: bake the champions)
+- risk: normal
+- proves: A-390, A-391, A-392
+- check: `npm test`, `npm run build`; mockup page for the owner; stills and a film of a champion entrance at 844x390; child panel
+- branch: `claude/project-thread-7pcl8r` (from 0410391). Report: `harness/evidence/T-390/report.md`
+
+### T-391 Champion mockups (WP-B1)
+- status: done (owner kept all eight, 2026-12-25)
+- owns: `src/hero/dots/champions/**`, `src/hero/dots/body.js` (eye glow), `src/hero/dots/baked/<champion>.*.bin`, `harness/evidence/T-391/`
+- proves: A-390
+- check: page https://claude.ai/artifact/Mocni1L34iUPApiBBFhWwx; lab `/harness/evidence/T-391/lab/index.html` (`?tier=2`)
+
+### T-392 Champion order per island (WP-B2)
+- status: done
+- depends: T-391
+- owns: `src/hero/champions.js`, `src/hero/dots/family/index.js` (getMember draws champions), `tests/champions.test.js`
+- check: tests: every island 1..1000 has new champions, tiers, two different on two-champion islands
+
+### T-393 Stronger tiers (WP-B3)
+- status: done
+- depends: T-392
+- owns: `src/hero/dots/champions/tiers.js`, tests
+- check: stills of tiers 2 and 3 (`harness/evidence/T-391/tier2.jpg`, `tier3.jpg`, local)
+
+### T-394 Champion powers (WP-B4)
+- status: done
+- depends: T-392
+- owns: `src/hero/championPowers.js`, `src/tower/powerMoves.js`, `tests/championPowers.test.js`
+- check: each champion's power starts, ends and does its base job in a real match world
+
+### T-395 Champion entrance (WP-B5)
+- status: done (built and in stills; in the match after T-399)
+- depends: T-392
+- owns: `src/tower/fighterView.js`, `src/hero/dots/motion.js`, `tests/championEntrance.test.js`, `harness/evidence/T-395/`
+- proves: A-391 (part)
+- check: stills 844x390 `harness/evidence/T-395/*.png` (local); family motion checksums unchanged
+
+### T-396 Champions wing in the hall (WP-B6)
+- status: done (equip waits for the T-399 handoffs)
+- depends: T-392, T-394
+- owns: `src/hero/roster.js`, `src/scenes/HallScene.js`, `src/ui/hallWorld.js`, `tests/hall.test.js`, `tests/championHall.test.js`, `harness/evidence/T-396/`
+- proves: A-392 (part)
+- check: tests; stills `harness/evidence/T-396/*.png` (local); handoffs `harness/evidence/T-396/handoff.md`
+
+### T-397 Stream B review (WP-B7)
+- status: done (round 1: 2 majors fixed in ad0b381; round 2 clean)
+- check: `harness/evidence/T-397/round-1-review.md`, `round-2-review.md`
+
+### T-398 Stream B report and PR (WP-B8)
+- status: doing
+- depends: T-397
+- check: `npm test` (1840 pass), `npm run build` (passes); PR into `main_2` only on the owner's yes
+- handoffs for T-399 (stream B): (1) `src/config/powers.js` `kitOf`, `gainText`, `gainSays` fall back to `championPower(id)`; (2) `src/scenes/TowerScene.js:282` `POWERS[data.hero].name` falls back to `championPower(data.hero)?.name`; (3) TowerScene: a champion level's robots are `championsOf(level.champion.island, level.champion.count).map((c) => getHeroDef(c.look))`; after `world.resetRound(round)` call `bot.view.entrance()` for each, and hold the intro while `world.bots.some((b) => b.view.entering)`; (4) `src/config/progress.js:234` `normalizeProgress` keeps a worn champion, `:262` keeps champion upgrades, `:350` `isUnlocked("hero", id)` true for `ownsChampion(state, id)`; (5) `WorkshopScene.js` uses `championPower(id)` and `podColor(id)`; (6) `itemNames.js:10` champion names ("AS SIR CRATER"); (7) optional champion sounds in `synthAudio.js`. Details: `harness/evidence/T-396/handoff.md`.
+
+## T-399 WP-INT: join the three streams
+- status: done (by thread "Build coins, upgrades and awards" before any merge, on `claude/project-thread-pmmmkd`; A-372 pass; review round 3 clean: `harness/evidence/T-399/round-3-review.md`; a person playing a whole island still open, A-399)
+- depends: T-370, T-380, T-390 (wires their outputs: champion of a level, champion powers into the match, upgrades of champions)
+- owns: the hot spots in the PRD contract, the handoffs of the three streams, `docs/ARCHITECTURE.md`, `docs/GAME_DESIGN.md`, `harness/evidence/T-399/`
+- risk: high
+- proves: A-399
+- check: `npm test`, `npm run build`; re-run A-372 with the real upgrades and champions; films of a new player and a level-50 save
+- done by the thread whose PR merges last, on top of the other two

@@ -35,13 +35,13 @@ export function kindGlyph(ctx, kind, x, y, s, color) {
       ctx.lineTo(6, dy + 5);
     }
     ctx.stroke();
-  } else if (kind === "more" || kind === "backArms") { // plus
+  } else if (kind === "more") { // plus
     ctx.moveTo(-7, 0);
     ctx.lineTo(7, 0);
     ctx.moveTo(0, -7);
     ctx.lineTo(0, 7);
     ctx.stroke();
-  } else if (kind === "duo" || kind === "backDuo") { // two of them
+  } else if (kind === "duo") { // two of them
     for (const dx of [-5, 5]) {
       ctx.moveTo(dx + 3, -4);
       ctx.arc(dx, -4, 3, 0, Math.PI * 2);

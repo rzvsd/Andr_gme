@@ -1,6 +1,7 @@
 // The signs of the superpowers (config/powers.js), of the four upgrades and of a coin. One picture each, the same in the
 // hall, in the workshop and on the POWER button of a match. `s`: px from the middle to the edge.
 import { COLORS } from "../theme/tokens.js";
+import { championPower } from "../hero/championPowers.js";
 
 const TURN = Math.PI * 2;
 
@@ -173,7 +174,7 @@ export function powerGlyph(ctx, id, x, y, s, color) {
   ctx.lineWidth = 2;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  SIGNS[id](ctx);
+  (SIGNS[id] ?? SIGNS[championPower(id)?.move] ?? SIGNS.power)(ctx); // a champion has the sign of the power it is built on
   ctx.restore();
 }
 

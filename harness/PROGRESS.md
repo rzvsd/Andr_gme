@@ -3,7 +3,12 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-24
+- **Updated:** 2026-12-25
+- **Ladder, coins, champions (2026-12-25, owner `/harness:swarm`, three threads):** plan and contract in `PRD.md`, tasks T-370 / T-380 / T-390 / T-399. Each thread starts from the plan commit on `claude/project-thread-kc6f3v` and keeps its own line below.
+  - Stream L (T-370): branch `claude/project-thread-krrxq8`. One map per island, robots on levels 1-9 easier (66% → 78% first-try wins), champions (1 on odd, 2 on even islands), LEVEL_RULES 3. A-370, A-371 pass; A-372 holds on island 1, rest goes to T-399 (Q-L3). Evidence `harness/evidence/T-371/`.
+  - Stream C (T-380): done on `claude/project-thread-pmmmkd` (T-381..T-384, review round 4 clean): coins from every match, endless upgrades incl. hearts, 12 medals. Report `harness/evidence/T-384/report.md` (handoffs for T-399); PR into `main_2` waits for the owner's yes
+  - Join (T-399): on `claude/project-thread-pmmmkd` (PR 19 is now the joined version; PRs 17 and 18 stay open). Champions are the level 10 robots and playable once beaten, medals wing in the hall, one health bar past 10 hit points, prices rise in a straight line, a champion gate (A-372 pass). Evidence `harness/evidence/T-399/`.
+  - Stream B (T-390): branch `claude/project-thread-7pcl8r`. Owner kept all 8 champions. Built: looks, island order, tiers, powers, entrance, hall champions wing (T-391..T-397, 1840 tests, build passes, review round 2 clean). Next: PR into `main_2` (merge on the owner's yes), then T-399 wires the match, save and Workshop. Report `harness/evidence/T-390/report.md`.
 - **Hero hall, powers, workshop, islands (T-350, 2026-12-23):** owner: the menus are "still not professional enough", everything leads to one single menu. Now four places: Home with three picture doors, a hero hall with eight glass pods, a workshop with upgrades for coins from play, a level map of islands. One real superpower per hero with a POWER button; heroes open by levels beaten. Branch `claude/project-thread-68to8e`. Report: `harness/evidence/T-350/report.md`. Open: the merge into `main_2` (needs the owner's yes), the play verdict.
 - **Level ladder (T-330, 2026-12-22):** owner: a change with each level, up to 10000, "in an automated way". Levels, maps and rivals come from rules (`src/config/levels.js`, `src/tower/mapMaker.js`); new LEVELS screen, 4 new weapons, matches against two robots, level links. Branch `claude/project-thread-c0crfq`, PR into `main_2`. Report: `harness/evidence/T-330/report.md`. Open: the owner's play verdict, phone run.
 - **Robot and fight rules (T-311, 2026-12-22):** owner: "too easy". The robot now finds its way to the player on every floor and shoots from the first match; 3 shots then 3 s pause for every weapon; 5 hits. 2026-12-23: the robot also shoots at close range and every rank is stronger, because close shots hit since T-330 (LEVEL_RULES 2). Report: `harness/evidence/T-311/report.md`. Open: the owner's play verdict.
@@ -36,11 +41,11 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
 - **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
-- **Phase:** M-3 screens (T-361..T-366 done: the whole-menu panel passed in round 5; PR 16 review: `harness/evidence/T-366/fixes-pr-16.md`)
-- **Swarm state:** paused, waits for the owner (2026-12-24, in the cloud; the owner typed `/harness:swarm` again for parallel helpers)
+- **Phase:** M-3 screens (T-361..T-367 done: the whole-menu panel passed in round 5; PR 16 review: `harness/evidence/T-366/fixes-pr-16.md`)
+- **Swarm state:** done, merged and public (2026-12-25, PR 16 with the owner's yes, 7537ddc)
 - **Integration branch:** `claude/project-thread-ocazwk` (the only branch this run pushes; it began at cedcbb8 of `claude/project-thread-68to8e`, on top of `main_2`)
 - **Base commit:** 379e75f (`main_2`, merge of PR 14)
 - **Run id:** none active (the PC runs are stopped)
 - **Greenfield:** no
-- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✓ (round 5: code, behaviour 4.7, looks 2.9 of 3, product 4.6 and 4.7) · phone ○ · cutover (owner's yes) ○
-- **Next action:** the owner plays the new menus and says yes or no to the merge into `main_2` (it publishes the web game); then T-367 on the owner's PC (install, 20 journeys). Report: `harness/evidence/T-366/report.md`.
+- **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✓ (round 5: code, behaviour 4.7, looks 2.9 of 3, product 4.6 and 4.7) · phone ✓ (T-367: 119 to 120 frames a second) · cutover ✓
+- **Next action:** the owner plays the new menus on the phone (7537ddc is on it, the saves are kept) and says what to change. Evidence: `harness/evidence/T-366/`, `harness/evidence/T-367/`.

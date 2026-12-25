@@ -1,0 +1,2 @@
+keys equal true true
+{"reaction":0.6,"shootEvery":0.56,"hesitate":0.2,"hear":12,"sight":7.5,"range":13,"pickupChance":0.15,"track":2.6,"fuzz":2.8,"dodge":0.12} {"reaction":0.450015,"shootEvery":0.500006,"hesitate":0.12000799999999999,"hear":13.9998,"sight":7.99995,"range":13.9999,"pickupChance":0.199995,"track":2.20004,"fuzz":2.20006,"dodge":0.199992}

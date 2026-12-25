@@ -19,14 +19,15 @@ import { put, vertical } from "../ui/sprites.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { nextHalo, roundLight } from "../ui/roadWorld.js";
 import { robotHead } from "../ui/robotRanks.js";
-import { POWERS } from "../config/powers.js";
+import { powerOf } from "../config/powers.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import {
   FLOAT, PANEL_INSET, POP_MS, REST_MS, ROWS_MAX, WORDS_MS, drawSparks, giftBall, giftKey, giftRing, giftsOf, gotRows, nextPrize, panelGlass, raysOf, slotAt, slotStart, slotsMs, slotsOf,
   softLight, standOf, wrapMoment, wrappedBall,
 } from "../ui/resultParts.js";
 import { Capacitor } from "@capacitor/core";
-import { CARD_COLORS, COLORS, EASE, HIT, LOBBY, MOTION, ROAD_LOOK, SPACE, STAR_R, TINTS, TYPE } from "../theme/tokens.js";
+import { CARD_COLORS, COLORS, EASE, HIT, LOBBY, MOTION, ROAD_LOOK, SPACE, STAR_R, TYPE } from "../theme/tokens.js";
+import { heroTint } from "../hero/championPowers.js";
 
 // Result, the page of the rewards: who won, what the match gave (YOU GOT), and the gift. A new hero steps out of its
 // card to the player's fighter; it is the "guest" below (DDC 7.8). Any other gift comes wrapped, lands on its pad and
@@ -406,7 +407,7 @@ export class GameOverScene extends ScreenBase {
     const rounds = Array.isArray(payload.rounds) ? payload.rounds.map(Boolean) : [];
     if (!payload.map || !payload.botKey || !Number.isFinite(payload.botRank) || rounds.length !== score[0] + score[1] || Math.max(...score) !== 3) return null;
     const duel = { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds, ...withUpgrades(payload.upgrades) };
-    return payload.level ? { ...duel, level: payload.level.n, ease: payload.level.ease, botHeroes: payload.botKeys } : duel;
+    return payload.level ? { ...duel, level: payload.level.n, ease: payload.level.ease, short: Boolean(payload.level.short), botHeroes: payload.botKeys } : duel;
   }
 
   async sendChallenge() {
@@ -820,8 +821,8 @@ export class GameOverScene extends ScreenBase {
     ctx.stroke();
     powerGlyph(ctx, guest, x, y, disc * 0.62, COLORS.impact);
     ctx.globalAlpha *= words;
-    this.kitLabel(ctx, "NEW POWER", x, floor - word, { color: TINTS[guest], align: "center" });
-    this.fitLabel(ctx, POWERS[guest].name, x, floor - name, r.width - 32, { size: TYPE.d2, role: "display", align: "center" });
+    this.kitLabel(ctx, "NEW POWER", x, floor - word, { color: heroTint(guest), align: "center" });
+    this.fitLabel(ctx, powerOf(guest).name, x, floor - name, r.width - 32, { size: TYPE.d2, role: "display", align: "center" });
     ctx.restore();
   }
 
@@ -910,7 +911,7 @@ export class GameOverScene extends ScreenBase {
     const r = this.rig * 0.95;
     ctx.save();
     ctx.globalAlpha *= k;
-    put(ctx, softLight(this.parts, this.px, r, TINTS[String(look).split("~")[0]], LOBBY.aura), x - r, FEET_Y - this.rig * 0.5 - r);
+    put(ctx, softLight(this.parts, this.px, r, heroTint(String(look).split("~")[0]), LOBBY.aura), x - r, FEET_Y - this.rig * 0.5 - r);
     ctx.restore();
   }
 }

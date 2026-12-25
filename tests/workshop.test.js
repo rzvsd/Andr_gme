@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FIGHTER, WorkshopScene, buildWorkshopLayout, itemsOf } from "../src/scenes/WorkshopScene.js";
 import { createProgress, loadProgress, saveProgress, worldOf } from "../src/config/progress.js";
-import { POWERS, UPGRADES, nextToUpgrade } from "../src/config/powers.js";
+import { priceAt, POWERS, UPGRADES, nextToUpgrade } from "../src/config/powers.js";
 import { COLOURS, DESIGNS, addThing, firstWorld } from "../src/hero/dots/world.js";
 import { WIN_MS } from "../src/hero/dots/motion.js";
 import { THINGS } from "../src/hero/dots/things.js";
@@ -40,9 +40,9 @@ describe("workshop", () => {
     tap("item:power");
     expect(loadProgress()).toMatchObject({ coins: 1000 - first[0], upgrades: { dot: { power: 1, charge: 0, hearts: 0, speed: 0 } } });
     expect(sounds).toEqual(["upgrade"]);
-    for (let i = 0; i < 5; i += 1) tap("item:hearts"); // one step only
+    for (let i = 0; i < 5; i += 1) tap("item:hearts"); // as far as the coins go: 200; the next costs 800
     expect(loadProgress().upgrades.dot.hearts).toBe(1);
-    expect(texts()).toContain("FULL");
+    expect(texts()).toContain(`${priceAt("hearts", 1) - loadProgress().coins} MORE`);
     tap("next");
     expect(s.hero).toBe("clunk");
     expect(texts()).toContain(POWERS.clunk.name);
@@ -243,7 +243,7 @@ describe("workshop", () => {
 
     it("leads on to the next hero that can be upgraded, for a look: the hero in use stays until something is done there", () => {
       const { s, texts, tap, went } = openWorkshop({ state: { levels: "333", tutorialDone: true, upgrades: { dot: all } } });
-      expect(texts()).toEqual(expect.arrayContaining(["DOT IS FULL", "UPGRADE CLUNK"]));
+      expect(texts()).toEqual(expect.arrayContaining(["DOT IS STRONG", "UPGRADE CLUNK"]));
       expect(texts()).not.toContain("LEVELS GIVE MORE COINS");
       checkTargets(s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]));
       tap("more");
@@ -262,7 +262,7 @@ describe("workshop", () => {
 
     it("leads to the toys when all open heroes are full", () => {
       const { s, texts, tap, pages } = openWorkshop({ state: { levels: "3", upgrades: { dot: all, clunk: all } } });
-      expect(texts()).toEqual(expect.arrayContaining(["DOT IS FULL", "DRESS UP"]));
+      expect(texts()).toEqual(expect.arrayContaining(["DOT IS STRONG", "DRESS UP"]));
       tap("more");
       expect([s.tab, pages[0].kind]).toEqual(["thing", "slide"]);
     });
@@ -271,7 +271,7 @@ describe("workshop", () => {
       const { texts, tap } = openWorkshop({ state: { coins: 500, upgrades: { dot: { ...all, speed: 2 } } } });
       expect(texts()).toContain("LEVELS GIVE MORE COINS");
       tap("item:speed");
-      expect(texts()).toEqual(expect.arrayContaining(["DOT IS FULL", "UPGRADE CLUNK"]));
+      expect(texts()).toEqual(expect.arrayContaining(["DOT IS STRONG", "UPGRADE CLUNK"]));
     });
   });
 
@@ -386,6 +386,20 @@ describe("workshop", () => {
         expect(next.x - FIGHTER.x - fit / 2, text).toBeGreaterThanOrEqual(8 / s.transform.scale);
       }
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the numbers of far upgrade steps inside their cards on every screen", () => {
+    for (const [width, height] of [[800, 360], [844, 390], [891, 411]]) {
+      for (const st of [3, 4, 9, 30]) {
+        const { s, texts } = openWorkshop({ state: { coins: 99, upgrades: { dot: { power: st, charge: st, hearts: st, speed: st } } }, width, height });
+        texts();
+        const cards = s.box.items.map((it) => it.rect);
+        const lines = s.kitLog.filter((e) => e.owner && cards.some((c) => c.x === e.owner.x && c.y === e.owner.y && c.width === e.owner.width));
+        expect(lines.length, `${width} ${st}`).toBeGreaterThan(8);
+        for (const e of lines) expect(e.rect.x + e.rect.width, `${width}x${height} step ${st}: ${e.text}`).toBeLessThanOrEqual(e.owner.x + e.owner.width - 10);
+        vi.unstubAllGlobals();
+      }
     }
   });
 

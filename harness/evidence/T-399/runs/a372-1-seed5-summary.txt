@@ -1,0 +1,3 @@
+(island, upgrades, ease, champions, power, hearts, player skill): wins
+(1, 'after', 0, 1, 0.82, '6', 0) 69 / 100  rounds won avg 2.4
+(1, 'arrive', 0, 1, 0.82, '9', 0) 0 / 100  rounds won avg 0.03

@@ -1,4 +1,4 @@
-import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
+import { dayKey, flameCoins, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
 import { toGo } from "../config/nextThing.js";
@@ -11,6 +11,7 @@ import { POD_COLORS } from "../ui/hallWorld.js";
 import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
+import { championsOf } from "../hero/champions.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
 import { BAR, VisitClock, beforeMatch, planReward } from "../ui/lobbyParts.js";
@@ -304,7 +305,8 @@ export class LevelsScene extends ScreenBase {
     this.endBox(ctx);
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
-    const heroes = rivalCreatures(level, p.equipped.hero);
+    // A champion level shows its champions (hero/champions.js), as the match draws them.
+    const heroes = level.champion ? championsOf(level.champion.island, level.champion.count).map((c) => c.look) : rivalCreatures(level, p.equipped.hero);
     const { gap } = box.rivals;
     const feetY = box.rivals.feetY - this.lockUp;
     const x = heroes.length > 1 ? box.rivals.pair : box.rivals.x;
@@ -490,7 +492,7 @@ export class LevelsScene extends ScreenBase {
     else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
     else if (won) {
       this.kitLabel(ctx, "WIN 3\u20130: ALL 3 FLAMES", x, y - 8, { ...o, color: CARD_COLORS.edge });
-      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${COINS.flame} PER NEW FLAME` }], x, y + 9, o);
+      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${flameCoins(level.n)} PER NEW FLAME` }], x, y + 9, o);
     } else this.kitLine(ctx, [{ glyph: "coin", r: 10 }, { text: `UP TO +${best}`, size: TYPE.t1, role: "display" }], x, y, o);
 
     const key = this.byId.get("play");

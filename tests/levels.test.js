@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScene.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
-import { BOT_RANKS, createProgress, isUnlocked, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
+import { BOT_RANKS, createProgress, isUnlocked, loadProgress, mostCoins, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/gifts.js";
 import { CHAPTER, levelFor, levelNews, levelSetup, playPayload } from "../src/config/levels.js";
 import { nearestPrize } from "../src/config/nextThing.js";
@@ -272,7 +272,6 @@ describe("level ladder screen", () => {
       s.pick(n);
       s.render(ctx, 1, null);
       const said = s.kitLog.filter((e) => e.owner?.x === ticket.x);
-      if (n === 15 && width < 891) expect(said.some((e) => e.text === "WINDY SCHOOL"), "the map of level 15, two robots and a hero, only while it is open").toBe(next === n);
       said.forEach((a, i) => said.slice(i + 1).forEach((b) => expect(gap(a.rect, b.rect), `level ${n}: ${a.text} and ${b.text}`).toBeGreaterThan(-3))); // the boxes of two lines may touch, no words do
       const lowest = Math.max(...said.map((e) => e.rect.y + e.rect.height / 2));
       expect(lowest, `level ${n}`).toBeLessThanOrEqual(s.box.play.y - 8);
@@ -282,20 +281,29 @@ describe("level ladder screen", () => {
       }
       const all = said.map((e) => e.text).join(" ");
       const short = next < n && giftsOfLevel(s.progress, n).length > 0;
-      const words = `${levelNews(levelFor(n))} ${short ? "" : levelSetup(levelFor(n))}`.split(" ").filter((word) => word && word !== "\u00b7"); // a line may break there
+      // Two robots and a hero: a ticket with a gift has no room for the map, so it shows only while the level is open.
+      if (n === 176 && width < 891) expect(said.some((e) => e.text === "MIDNIGHT WINDMILL"), "the map of level 176").toBe(!short);
+      const words = `${levelNews(s.level)} ${short ? "" : levelSetup(s.level)}`.split(" ").filter((word) => word && word !== "\u00b7"); // a line may break there
       for (const word of words) expect(all, `level ${n}`).toContain(word);
     }
   });
 
-  it("names the hearts and the map of a champion, and no rank: a robot before it can have a higher one", () => {
-    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(29), tutorialDone: true } });
+  it("names the hearts and the map of a champion, one or two, and no rank: a robot before it can have a higher one", () => {
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(29), tutorialDone: true, coins: 2000 } });
     for (let n = 10; n <= 200; n += 10) {
       const level = levelFor(n);
-      expect([level.kind, levelNews(level)]).toEqual(["champion", `${level.rivals[0].hp} HEARTS`]);
+      const hearts = level.rivals.map((r) => r.hp);
+      expect([level.kind, levelNews(level)]).toEqual(["champion", hearts.length > 1 ? `2 CHAMPIONS · ${hearts.join(" + ")} HEARTS` : `${hearts[0]} HEARTS`]);
       expect(levelSetup(level)).not.toBe("");
     }
+    // A player that holds the island's coins meets them with more hearts (config/championGate.js), and the ticket says why.
+    // Beaten champions are played again as they are.
     s.pick(10);
     expect(texts()).toContain("6 HEARTS");
+    s.pick(20);
+    expect(texts()).toContain("2 CHAMPIONS · 3 + 3 HEARTS");
+    s.pick(30);
+    expect(texts()).toEqual(expect.arrayContaining(["9 HEARTS", "UPGRADE"]));
     expect(texts().filter((t) => BOT_RANKS.some((rank) => t.includes(rank)))).toEqual([]);
   });
 
@@ -337,11 +345,11 @@ describe("level ladder screen", () => {
   it("names every gift of a level with its kind on the ticket, until it is won", () => {
     const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(9), tutorialDone: true } });
     const said = (n) => { s.pick(n); return texts(); };
-    expect(said(10)).toEqual(expect.arrayContaining(["A WIN GIVES", "HERO", "NAP", "DESIGN", "STRIPES", "UP TO", "+120"]));
-    expect(said(15)).toEqual(expect.arrayContaining(["GIVES A HERO", "NOVA", "UP TO", "+60"]));
-    expect(said(50)).toEqual(expect.arrayContaining(["GIVES A DESIGN", "ZIGZAG", "UP TO", "+120"]));
+    expect(said(10)).toEqual(expect.arrayContaining(["A WIN GIVES", "HERO", "NAP", "DESIGN", "STRIPES", "UP TO", `+${mostCoins(10)}`]));
+    expect(said(15)).toEqual(expect.arrayContaining(["GIVES A HERO", "NOVA", "UP TO", `+${mostCoins(15)}`]));
+    expect(said(50)).toEqual(expect.arrayContaining(["GIVES A DESIGN", "ZIGZAG", "UP TO", `+${mostCoins(50)}`]));
     for (const n of [3, 11, 40]) expect(said(n).join()).not.toMatch(/GIVES/); // won, or it gives coins only
-    expect(said(11)).toContain("UP TO +60");
+    expect(said(11)).toContain(`UP TO +${mostCoins(11)}`);
   });
 
   it("the gifts of the levels are those a win really gives", () => {

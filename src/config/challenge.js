@@ -3,8 +3,10 @@
 // the link itself: no server, no account, no name. The part after "#" is never sent to a web server.
 // Two forms: version 1 is a free duel or a Daily, version 2 a level of the ladder (config/levels.js makes the whole
 // level from its number, so the number is enough). Links of version 1 are out there: never change how they are read.
-// Both may end with the upgrades of the hero that made the score, one digit each: the friend's hero gets the same ones
-// for this match. A link without them is a match without upgrades.
+// Both may end with the upgrades of the hero that made the score, one digit each, or, when one is past 9 (upgrades have no
+// end), the numbers with "-" between them: the friend's hero gets the same ones for this match. A link without them is a
+// match without upgrades. A build from before the endless upgrades reads neither a link with "-" nor one with steps past its
+// own last ones (a second heart); this build reads every old link as it was.
 // Design: harness/design/challenge-friend.md.
 
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
@@ -23,24 +25,34 @@ export const CHALLENGE_PAGE = "https://rzvsd.github.io/Andr_gme/play/";
 const HASH_KEY = "c";
 
 // A challenge: { map, botHero, botRank, twist (a DAILY_TWISTS id or null), score: [player, bot], rounds: [bool] }.
-// On a level it also has { level: its number, ease: how much weaker its rivals were, botHeroes: [creature ids] }.
+// On a level it also has { level: its number, ease: how much weaker its rivals were, botHeroes: [creature ids] }, and
+// short: true when a champion met its sender with more hearts (config/championGate.js), written as "1s" for ease 1.
 // With upgrades it also has { upgrades: their steps, as stepsOf() in powers.js }.
 export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
   const score = `${c.score[0]}${c.score[1]}`;
-  const upgrades = c.upgrades ? [UPGRADES.map((u) => c.upgrades[u.id]).join("")] : [];
-  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, c.ease, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
+  const upgrades = c.upgrades ? [encodeUpgrades(c.upgrades)] : [];
+  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
   return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds, ...upgrades].join(".");
 }
 
 // The upgrades of a match as a challenge holds them: { upgrades }, or nothing when the hero had none.
 export const withUpgrades = (steps) => (steps && UPGRADES.some((u) => steps[u.id] > 0) ? { upgrades: steps } : {});
 
-// The digits at the end of a link: as withUpgrades, or null when they are not steps that can be bought.
+// The steps at the end of a link: one digit each while all are under 10 (the form every build reads), else the numbers with
+// "-" between them.
+function encodeUpgrades(steps) {
+  const all = UPGRADES.map((u) => steps[u.id]);
+  return all.every((n) => n < 10) ? all.join("") : all.join("-");
+}
+
+// The steps at the end of a link: as withUpgrades, or null when they are not steps that can be bought.
 function decodeUpgrades(text) {
   if (text === undefined) return {};
-  if (text.length !== UPGRADES.length || !/^\d+$/.test(text)) return null;
-  const steps = Object.fromEntries(UPGRADES.map((u, i) => [u.id, Number(text[i])]));
+  const all = text.includes("-") ? text.split("-") : [...text];
+  if (all.length !== UPGRADES.length || !all.every((n) => /^(0|[1-9]\d{0,3})$/.test(n))) return null;
+  if (text.includes("-") && all.every((n) => n.length === 1)) return null; // one way to write a link
+  const steps = Object.fromEntries(UPGRADES.map((u, i) => [u.id, Number(all[i])]));
   return UPGRADES.every((u) => steps[u.id] <= stepsMax(u.id)) ? withUpgrades(Object.freeze(steps)) : null;
 }
 
@@ -67,13 +79,15 @@ export function decodeChallenge(code) {
 // Another LEVEL_RULES would make another duel from the same number, so such a link is not read.
 function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText, upgradesText]) {
   if (rules !== String(LEVEL_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
-  if (!/^\d$/.test(easeText) || Number(easeText) > EASE_MAX) return null;
-  const level = easedLevel(Number(levelText), Number(easeText));
+  if (!/^\ds?$/.test(easeText) || Number(easeText[0]) > EASE_MAX) return null;
+  const level = easedLevel(Number(levelText), Number(easeText[0]));
+  const short = easeText.endsWith("s");
+  if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
   const botHeroes = heroesText.split("-").map(heroIn);
   if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
   const played = decodeResult(scoreText, roundsText, upgradesText);
   return played && Object.freeze({
-    level: level.n, ease: level.ease, botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
+    level: level.n, ease: level.ease, ...(short ? { short } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
   });
 }
 

@@ -1,0 +1,37 @@
+## Levels 1-9, before (0410391)
+all 355/540 = 66% timeouts 10
+  island 1: 36/54 = 67%
+  island 2: 32/54 = 59%
+  island 3: 33/54 = 61%
+  island 5: 34/54 = 63%
+  island 8: 27/54 = 50%
+  island 10: 45/54 = 83%
+  island 15: 22/54 = 41%
+  island 20: 40/54 = 74%
+  island 30: 43/54 = 80%
+  island 50: 43/54 = 80%
+  arms: 39/60 = 65%
+  backArms: 41/60 = 68%
+  backDuo: 37/60 = 62%
+  duo: 36/60 = 60%
+  map: 127/180 = 71%
+  more: 41/60 = 68%
+  rival: 34/60 = 57%
+
+## Levels 1-9, after
+all 419/540 = 78% timeouts 3
+  island 1: 41/54 = 76%
+  island 2: 49/54 = 91%
+  island 3: 49/54 = 91%
+  island 5: 43/54 = 80%
+  island 8: 41/54 = 76%
+  island 10: 30/54 = 56%
+  island 15: 45/54 = 83%
+  island 20: 37/54 = 69%
+  island 30: 37/54 = 69%
+  island 50: 47/54 = 87%
+  arms: 52/60 = 87%
+  duo: 92/120 = 77%
+  map: 57/60 = 95%
+  more: 99/120 = 82%
+  rival: 119/180 = 66%
