@@ -4,7 +4,7 @@ Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
 - **Updated:** 2026-12-25
-- **Audit follow-ups (2026-12-26, owner "Approve for all"):** T-400..T-410 in `TASKS.md` (play counts, first minutes, menu words, daily gift, weekly event, kids test, phone run). Branch `claude/project-thread-4o8trc`. Difficulty and hero strength: the balance thread, T-420..T-449. Next: T-400.
+- **Audit follow-ups (2026-12-26, owner "Approve for all"):** T-400..T-410 in `TASKS.md` (play counts, first minutes, menu words, daily gift, weekly event, kids test, phone run). Branch `claude/project-thread-4o8trc`. Difficulty and hero strength: the balance thread, T-420..T-449. Done: T-400 (play counts, nothing is sent: no server yet), T-405 (was already in the game). Next: T-402.
 - **Ladder, coins, champions (2026-12-25, owner `/harness:swarm`, three threads):** plan and contract in `PRD.md`, tasks T-370 / T-380 / T-390 / T-399. Each thread starts from the plan commit on `claude/project-thread-kc6f3v` and keeps its own line below.
   - Stream L (T-370): branch `claude/project-thread-krrxq8`. One map per island, robots on levels 1-9 easier (66% → 78% first-try wins), champions (1 on odd, 2 on even islands), LEVEL_RULES 3. A-370, A-371 pass; A-372 holds on island 1, rest goes to T-399 (Q-L3). Evidence `harness/evidence/T-371/`.
   - Stream C (T-380): done on `claude/project-thread-pmmmkd` (T-381..T-384, review round 4 clean): coins from every match, endless upgrades incl. hearts, 12 medals. Report `harness/evidence/T-384/report.md` (handoffs for T-399); PR into `main_2` waits for the owner's yes
@@ -48,4 +48,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Run id:** none active (the PC runs are stopped)
 - **Greenfield:** no
 - **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✓ (round 5: code, behaviour 4.7, looks 2.9 of 3, product 4.6 and 4.7) · phone ✓ (T-367: 119 to 120 frames a second) · cutover ✓
-- **Next action:** T-400 play counts on the phone (audit follow-ups). The owner still owes the phone verdict on the new menus (T-410 covers the phone run).
+- **Next action:** T-402 privacy and store text (audit follow-ups). The owner still owes the phone verdict on the new menus (T-410 covers the phone run).

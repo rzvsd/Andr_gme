@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   controlScheme: 'touch', // dead key, kept for old saves
   vibration: true,
   leftHanded: false,
+  playCounts: true, // anonymous play counts (config/playCounts.js)
   reduceFlashing: null, // true, false, or null = follow the system (prefers-reduced-motion)
 });
 
@@ -104,6 +105,7 @@ function normalizeSettings(rawSettings, fallbackSettings = DEFAULT_SETTINGS) {
     ),
     vibration: coerceBoolean(source.vibration, fallback.vibration ?? DEFAULT_SETTINGS.vibration),
     leftHanded: coerceBoolean(source.leftHanded, fallback.leftHanded ?? DEFAULT_SETTINGS.leftHanded),
+    playCounts: coerceBoolean(source.playCounts, fallback.playCounts ?? DEFAULT_SETTINGS.playCounts),
     reduceFlashing: coerceTriState('reduceFlashing' in source ? source.reduceFlashing : fallback.reduceFlashing),
   };
 }

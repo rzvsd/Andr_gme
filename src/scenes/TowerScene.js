@@ -10,6 +10,7 @@ import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
 import { championsOf } from "../hero/champions.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
+import { playCounts } from "../config/playCounts.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { NO_STEPS, kitOf, powerOf, stepsOf } from "../config/powers.js";
 import { gatedChampion } from "../config/championGate.js";
@@ -186,6 +187,7 @@ export class TowerScene {
     this.fired = null;
     this.round = 0;
     this.elapsed = 0;
+    playCounts.start({ level: this.level && !this.challenge ? this.level.n : this.daily ? "daily" : this.challenge ? "friend" : "duel", hero: this.playerKey }, () => this.elapsed);
     this.resetInput();
     this.startRound();
   }
@@ -198,6 +200,7 @@ export class TowerScene {
   }
 
   onExit(game) {
+    playCounts.end("quit"); // a match that ran to its end is counted in finish()
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     this.world?.dispose();
@@ -428,6 +431,7 @@ export class TowerScene {
       map: this.mapId,
     });
     saveProgress(state);
+    playCounts.end(winnerIndex === 0 ? "win" : "loss");
     const result = {
       mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
       progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,

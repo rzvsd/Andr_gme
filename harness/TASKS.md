@@ -1230,9 +1230,11 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 `src/tower/botRanks.js`, `src/config/powers.js`, `src/config/championGate.js`, `src/tower/towerWorld.js`; no task here touches them.
 
 ### T-400 Play counts on the phone
-- status: todo
+- status: done (2026-12-26, try 1 pass, wide review no blocker; its minors 1 to 3 fixed after it, 1899 tests and build pass: `harness/evidence/T-400/`)
+- handoff to T-401: a batch is a JSON list of counts, at most 200, POST; when an answer is lost the batch comes again, so the server may hold a few counts twice; `tests/playCounts.test.js` "has no server yet" changes with the address
+- known: two browser tabs of the web game share one queue and may count a match as a quit too; leaving during the very last replay counts as a quit
 - depends: none
-- owns: `src/config/playCounts.js` (new), `tests/playCounts.test.js` (new), the match-end call in `src/scenes/TowerScene.js`, the switch in `src/scenes/SettingsScene.js`
+- owns: `src/config/playCounts.js` (new), `tests/playCounts.test.js` (new), the start and end calls in `src/scenes/TowerScene.js`, the switch in `src/scenes/SettingsScene.js` (PRIVACY dialog), the `playCounts` key in `src/config/settings.js` and `tests/settings.test.js`
 - risk: wide (TowerScene is a hot spot; sends data outside once a server is set)
 - proves: A-400
 - check: `npx vitest run tests/playCounts.test.js`; `npm test`; `npm run build`. With no server set nothing is sent
@@ -1258,16 +1260,17 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - risk: normal
 - proves: A-403
 - check: `node scripts/play-report.mjs --file harness/evidence/T-403/sample.json`
-### T-404 First minutes: shoot to see and the first reward
+### T-404 First minutes: shoot to see
 - status: todo
-- note: suggest `/harness:design first reward` before building
+- note: narrowed 2026-12-26: the first win already gives a medal, coins, stars and shows the next toy (`harness/evidence/T-384/result-first-win-medal.png`), so no new reward screen. What is missing: the tutorial is three lines of small text, then a nearly black screen (`harness/evidence/T-405/tutorial-after-2s.png`)
 - depends: T-400 (TowerScene edits go one after the other)
-- owns: `src/tower/firstMinutes.js` (new), tutorial hints in `src/scenes/TowerScene.js`, `src/scenes/GameOverScene.js`, `src/ui/resultParts.js`, `tests/firstMinutes.test.js` (new)
+- owns: `src/tower/firstMinutes.js` (new), tutorial hints in `src/scenes/TowerScene.js`, `tests/firstMinutes.test.js` (new)
 - risk: wide (TowerScene)
 - proves: A-404
 - check: `npx vitest run tests/firstMinutes.test.js`; screenshots at 844x390
 ### T-405 Second hero on level 3
-- status: todo
+- status: done (2026-12-26, nothing to build: Zip has opened on level 3 since the hero hall; the audit had missed it)
+- evidence: `harness/evidence/T-405/ticket-level-3-gives-zip.png`, `home-after-level-3-new-hero.png`; `src/hero/dots/family/zip.js` `earn`
 - depends: none
 - owns: the `earn` values in `src/hero/roster.js`, `src/config/gifts.js`, cases in `tests/firstMinutes.test.js`
 - risk: normal (tell the balance thread: new heroes' starting strength is theirs)

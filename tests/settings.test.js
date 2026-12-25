@@ -48,6 +48,7 @@ describe("settings hardening", () => {
       controlScheme: "keyboard",
       vibration: true,
       leftHanded: false,
+      playCounts: true,
       reduceFlashing: false,
     });
     expect(loaded).not.toHaveProperty("ignored");
@@ -73,6 +74,7 @@ describe("settings hardening", () => {
       controlScheme: "touch",
       vibration: true,
       leftHanded: false,
+      playCounts: true,
       reduceFlashing: null,
     });
 
@@ -309,7 +311,7 @@ describe("settings screen", () => {
     expect(resetDialogSpec({ stars: 1, coins: 0, levels: "" }).lines[0].text).toBe("You lose 1 star");
     expect(resetDialogSpec({ stars: 1, coins: 1, levels: "1" }).lines[0].text).toBe("You lose 1 level, 1 star, 1 coin");
 
-    for (const [s, title] of [[privacyDialogSpec(), "PRIVACY"], [aboutDialogSpec("1.0.0"), "ABOUT"]]) {
+    for (const [s, title] of [[privacyDialogSpec({ server: "" }), "PRIVACY"], [aboutDialogSpec("1.0.0"), "ABOUT"]]) {
       const d = dialogLayout(s);
       expect(s.title).toBe(title);
       expect(sameRect(d.panel, R(184, 76, 520, 308))).toBe(true);
@@ -318,7 +320,7 @@ describe("settings screen", () => {
       expect(s.lines.length).toBeLessThanOrEqual(4);
       for (const l of s.lines) expect(l.text.length).toBeLessThanOrEqual(44);
     }
-    expect(privacyDialogSpec().lines.map((l) => l.text)).toEqual([
+    expect(privacyDialogSpec({ server: "" }).lines.map((l) => l.text)).toEqual([
       "No ads, nothing to buy, no account.",
       "No data collected: all stays on this phone.",
       "Share and Challenge send the match, your",
