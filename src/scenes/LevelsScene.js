@@ -1,6 +1,6 @@
 import { COINS, dayKey, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
-import { CHAPTER, KINDS, LEVEL_MAX, islandMap, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
+import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
 import { toGo } from "../config/nextThing.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
@@ -8,7 +8,7 @@ import { getMap, placeArms } from "../tower/towerMaps.js";
 import { lookOf } from "./versus/versusHeroLayer.js";
 import { ScreenBase, glass, inRect, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
-import { CASTLE, ISLAND, STOPS, STOP_INK, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
+import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { menuStills } from "../ui/lanternCard.js";
@@ -295,7 +295,7 @@ export class LevelsScene extends ScreenBase {
     const show = this.reward?.show(visitMs) ?? null;
     this.drawFrame(ctx, { show });
     const start = this.goal * CHAPTER + 1;
-    this.kitLabel(ctx, getMap(islandMap(this.goal)).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" }); // one island, one map
+    this.kitLabel(ctx, biomeOf(this.goal).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" });
     this.kitLabel(ctx, `LEVELS ${start}\u2013${start + CHAPTER - 1}`, box.name.x, box.name.line);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) if (!c(id).disabled) this.drawArrow(ctx, c(id), dir);
     if (!c("now").disabled) this.secondary(ctx, c("now"), `TO LEVEL ${this.next}`);

@@ -39,11 +39,11 @@ const NOT_IN_HAND = ["flare", "trap", "plumb"]; // no weapon to start a round wi
 const POINTS_MAX = ARMS_ORDER.length * (MARK_MAX - 1);
 
 // Every loss on the same level takes this much power and one extra heart from its rivals, up to EASE_MAX times, until the
-// level is beaten. A loss that finds no power left takes one of the other hearts. A champion eases less (CHAMPION_EASE):
+// level is beaten. A loss that finds no power left takes one of the other hearts. A champion eases once (CHAMPION_EASE):
 // it loses some power, never hearts, so upgrades stay the way past it.
 const EASE_STEP = 0.35;
 export const EASE_MAX = 6;
-export const CHAMPION_EASE = 2;
+export const CHAMPION_EASE = 1; // two steps let two champions of island 2 be won 18 times in 30 without upgrades, one step 4 in 30
 
 const known = (better) => Math.min(ARMS_ORDER.length, 2 + 2 * better);
 const points = (better) => Math.min(POINTS_MAX, Math.max(0, 2 + 2 * better - ARMS_ORDER.length)); // marks raised so far
