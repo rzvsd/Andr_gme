@@ -464,3 +464,33 @@ What stays: no real money, paid random items, ads or accounts; nothing that trac
 | A-408 | A weekly event island: the same twist and reward for everybody in the same week, a new one next week, reachable from Home | `npx vitest run tests/weeklyEvent.test.js` + a screenshot of Home at 844x390 | open |
 | A-409 | The kids test guide fits one printed page and holds what to say, what to watch and a notes table | `docs/playtest/kids-test.md` under 60 lines (`wc -l`), owner's notes saved in `harness/evidence/T-409/` | guide pass (harness/evidence/T-409/); the owner's notes are open |
 | A-410 | The current build runs 10 minutes on the owner's phone with no crash, menus and a whole island checked | Owner runs `harness/evidence/T-410/phone-run.md` on the PC; log saved there | open |
+
+## Difficulty climb and hero strength (2026-12-25, T-420..T-449)
+Owner, 2026-12-25: "adversaries are too strong from start. It must [grow] as we go up the ladder. Also our personas must be
+stronger as a new one is used, as more designs or more weapons are being added or used." The audit thread (ids T-400..T-419)
+found the cause: the robot curve rose fastest on the first levels, and the automatic matches that tuned it played the human
+side with a robot brain whose aim grew with the robots'.
+
+| id | check | how |
+|---|---|---|
+| A-420 | Island 1 robots are TRAINEE (under the old NOVICE level 1), 3 then 4 hearts; every island climbs from its level 1 to its champion; a new island never starts harder than the last one ended | `tests/difficultyClimb.test.js` |
+| A-421 | A player of FIXED skill (robot brain at power -2, a stand-in for a child) with the model kit wins every normal level of islands 1-5 at least 28 / 30 and the first champion at least 15 / 30; champions and late islands still need skill or upgrades | `harness/evidence/T-420/v2-*.txt` |
+| A-422 | A later hero brings hearts of its own; every two designs won are a heart for every hero; a new hero or champion starts at 3 / 4 of the best hero's steps; the player starts rounds with its newest blaster | `tests/difficultyClimb.test.js`, stills `harness/evidence/T-420/stills/` |
+| A-423 | The owner plays islands 1 and 2 by hand and says the climb feels right | owner |
+
+Decisions taken without the owner (each easy to change in one constant): FAIR_SHARE 0.75 (`powers.js`), tier hearts 0/1/1/2/2,
+champions 2 + 1 per 3 islands, 1 heart per 2 designs (`heroStrength.js`), LEVEL_CAP RANGER and CHAMPION_CAP LEGEND, robots
+grow in hearts at 3 / 4 of the expected player's (`levels.js`). LEVEL_RULES 3 → 4: level challenge links shared before this
+change open as an old link.
+
+Owner, 2026-12-26: "The two things u mentioned = yes. Also afterwards merge" (hits that take more than one heart, and weapons
+the player keeps and upgrades). The merge of PR 20 is approved with it.
+
+| id | check | how |
+|---|---|---|
+| A-424 | A weapon the ladder has shown is the player's for good; the chosen one (else the newest) fills up with every clip; a hit of the player takes 1 + 0.25 hearts a level, a hit of a robot always 1 | `tests/armoury.test.js`, `harness/evidence/T-421/stills/` |
+| A-425 | Weapons are chosen and upgraded for coins on a view of UPGRADES, for every hero and champion; a challenge link carries the weapon | `tests/workshop.test.js`, `tests/armoury.test.js` |
+| A-426 | With the model player's weapon a fixed player of power -2 wins levels 1-9 of islands 1-5 and most champions there | `harness/evidence/T-421/*.txt` |
+
+Defaults: prices 200 x level, robots' hearts grow by 0.6 of what the model player's weapon gains (`ARM_SHARE`), each of two
+champions at 0.6 over the island's start (`PAIR_POWER`; level 20 was a wall). The Daily has no kept weapon: the same match for all.

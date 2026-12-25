@@ -12,7 +12,8 @@ import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
-import { heroLevel, priceOf, stepsOf } from "./powers.js";
+import { KEPT_ARMS, cleanArms } from "./armPower.js";
+import { heroLevel, ownSteps, priceOf, stepsOf } from "./powers.js";
 import { MEDAL_IDS, grantMedals } from "./awards.js";
 
 export { hashString, seededRandom };
@@ -175,6 +176,8 @@ export function createProgress() {
     glowUps: [], // heroes with their night lights on
     coins: 0, // what is left to spend
     upgrades: {}, // hero id -> its steps { power, charge, hearts, speed } (powers.js); no entry: none
+    arms: {}, // the bought levels of the weapons the player keeps, by id (config/armoury.js); no entry: level 1
+    arm: null, // the weapon in use; null: the newest
     medals: [], // the medals won, by id (config/awards.js); each paid its coins once
   };
 }
@@ -228,7 +231,7 @@ const HERO_ID = /^[a-z][a-z0-9_]{0,31}$/;
 function upgradesOf(raw) {
   const saved = plain(raw);
   const ids = [...new Set([...ROSTER.map((c) => c.id), ...Object.keys(saved).filter((id) => HERO_ID.test(id) && creatureId(id) === id)])];
-  return Object.fromEntries(ids.filter((id) => plain(saved[id]) === saved[id]).map((id) => [id, stepsOf({ upgrades: saved }, id)]).filter(([, steps]) => heroLevel(steps) > 1));
+  return Object.fromEntries(ids.filter((id) => plain(saved[id]) === saved[id]).map((id) => [id, ownSteps({ upgrades: saved }, id)]).filter(([, steps]) => heroLevel(steps) > 1));
 }
 
 // Up to 2026-12-23 the heroes came from these, not from levels. A save from then keeps every hero it had.
@@ -277,6 +280,8 @@ export function normalizeProgress(raw) {
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
     levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
     upgrades: upgradesOf(raw.upgrades),
+    arms: cleanArms(raw.arms),
+    arm: KEPT_ARMS.includes(raw.arm) ? raw.arm : null,
     medals: idList(raw.medals).filter((id) => MEDAL_IDS.includes(id)),
   };
   state.coins = count(raw.coins);

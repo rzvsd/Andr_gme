@@ -1,5 +1,15 @@
-import { STILL_BOX, TOY_BOX, getHeroDef, heroLayer, lookWith } from "../scenes/versus/versusHeroLayer.js";
+import { ARM_BOX, STILL_BOX, TOY_BOX, getHeroDef, heroLayer, lookWith } from "../scenes/versus/versusHeroLayer.js";
 import { COLORS } from "../theme/tokens.js";
+
+// The picture of a weapon (config/armoury.js), its middle at x, y. False as below.
+export function drawArm(ctx, { stills, id, x, y, height, px, ready = () => true }) {
+  const h = Math.round(height * px);
+  const w = Math.round((h * ARM_BOX.w) / ARM_BOX.h);
+  const still = stills.get(`arm|${id}|${h}`, () => (ready() ? heroLayer.arm(id, w, h) : null));
+  if (!still) return false;
+  ctx.drawImage(still, x - w / px / 2, y - h / px / 2, w / px, h / px);
+  return true;
+}
 
 // The picture of one thing a player can earn, but a map: a hero in its world, a toy, or the hero in use with that colour
 // or design. bottom: the y of its feet; height: of the whole picture, in design px. ready(): false waits for a later

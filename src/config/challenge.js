@@ -10,7 +10,8 @@
 // Design: harness/design/challenge-friend.md.
 
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
-import { UPGRADES, stepsMax } from "./powers.js";
+import { ARM_LEVEL_MAX, KEPT_ARMS } from "./armPower.js";
+import { NO_STEPS, UPGRADES, stepsMax } from "./powers.js";
 import { EASE_MAX, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank } from "./levels.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
@@ -28,10 +29,12 @@ const HASH_KEY = "c";
 // On a level it also has { level: its number, ease: how much weaker its rivals were, botHeroes: [creature ids] }, and
 // short: true when a champion met its sender with more hearts (config/championGate.js), written as "1s" for ease 1.
 // With upgrades it also has { upgrades: their steps, as stepsOf() in powers.js }.
+// With a weapon of the player's own it ends with { arm: { id, level } }, written "twin3" (config/armoury.js); the upgrades
+// then always stand before it, "0000" for none.
 export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
   const score = `${c.score[0]}${c.score[1]}`;
-  const upgrades = c.upgrades ? [encodeUpgrades(c.upgrades)] : [];
+  const upgrades = [...(c.upgrades || c.arm ? [encodeUpgrades(c.upgrades ?? NO_STEPS)] : []), ...(c.arm ? [`${c.arm.id}${c.arm.level}`] : [])];
   if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
   return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds, ...upgrades].join(".");
 }
@@ -56,6 +59,15 @@ function decodeUpgrades(text) {
   return UPGRADES.every((u) => steps[u.id] <= stepsMax(u.id)) ? withUpgrades(Object.freeze(steps)) : null;
 }
 
+// The weapon at the end of a link: { arm }, {} when there is none, null when it is not one a player can have.
+function decodeArm(text) {
+  if (text === undefined) return {};
+  const [, id, level] = /^([a-z]+)([1-9]\d{0,2})$/.exec(text) ?? [];
+  return KEPT_ARMS.includes(id) && Number(level) <= ARM_LEVEL_MAX ? { arm: Object.freeze({ id, level: Number(level) }) } : null;
+}
+// A match with the plain BLASTER of level 1 has no weapon to tell of.
+export const withArm = (arm) => (arm && !(arm.id === "base" && arm.level === 1) ? { arm } : {});
+
 // The hero of an id in a link, also of an old one; null when there is none.
 const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
 
@@ -63,21 +75,21 @@ const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
 // read by chat apps, so nothing in it is trusted.
 export function decodeChallenge(code) {
   const parts = String(code ?? "").trim().split(".");
-  if (parts.length !== 7 && parts.length !== 8) return null;
+  if (parts.length < 7 || parts.length > 9) return null;
   if (parts[0] === String(LEVEL_CHALLENGE_VERSION)) return decodeLevel(parts);
   if (parts[0] !== String(CHALLENGE_VERSION)) return null;
-  const [, map, heroText, rankText, twistText, scoreText, roundsText, upgradesText] = parts;
+  const [, map, heroText, rankText, twistText, scoreText, roundsText, upgradesText, armText] = parts;
   const botHero = heroIn(heroText);
   if (!MAP_IDS.includes(map) || !botHero) return null;
   if (!/^\d$/.test(rankText) || Number(rankText) >= BOT_RANKS.length) return null;
   const twist = twistText === "x" ? null : twistText;
   if (twist !== null && !Object.hasOwn(DAILY_TWISTS, twist)) return null;
-  const played = decodeResult(scoreText, roundsText, upgradesText);
+  const played = decodeResult(scoreText, roundsText, upgradesText, armText);
   return played && Object.freeze({ map, botHero, botRank: Number(rankText), twist, ...played });
 }
 
 // Another LEVEL_RULES would make another duel from the same number, so such a link is not read.
-function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText, upgradesText]) {
+function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText, upgradesText, armText]) {
   if (rules !== String(LEVEL_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
   if (!/^\ds?$/.test(easeText) || Number(easeText[0]) > EASE_MAX) return null;
   const level = easedLevel(Number(levelText), Number(easeText[0]));
@@ -85,13 +97,13 @@ function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, round
   if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
   const botHeroes = heroesText.split("-").map(heroIn);
   if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
-  const played = decodeResult(scoreText, roundsText, upgradesText);
+  const played = decodeResult(scoreText, roundsText, upgradesText, armText);
   return played && Object.freeze({
     level: level.n, ease: level.ease, ...(short ? { short } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
   });
 }
 
-function decodeResult(scoreText, roundsText, upgradesText) {
+function decodeResult(scoreText, roundsText, upgradesText, armText) {
   if (!/^\d\d$/.test(scoreText) || !/^[01]{3,5}$/.test(roundsText)) return null;
   const score = [Number(scoreText[0]), Number(scoreText[1])];
   const rounds = [...roundsText].map((r) => r === "1");
@@ -100,7 +112,8 @@ function decodeResult(scoreText, roundsText, upgradesText) {
   if (Math.max(...score) !== KILLS_TO_WIN || Math.min(...score) >= KILLS_TO_WIN) return null;
   if (won !== score[0] || rounds.length - won !== score[1] || rounds.at(-1) !== score[0] > score[1]) return null;
   const upgrades = decodeUpgrades(upgradesText);
-  return upgrades && { score, rounds, ...upgrades };
+  const arm = decodeArm(armText);
+  return upgrades && arm && { score, rounds, ...upgrades, ...arm };
 }
 
 // The challenge in a page address ("#c=..."), or null.

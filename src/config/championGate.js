@@ -10,6 +10,7 @@
 
 import { CHAMPION_EVERY } from "../hero/dots/world.js";
 import { islandCoins, levelCoins, lossCoins } from "./progress.js";
+import { armPrice } from "./armPower.js";
 import { UPGRADES, priceAt } from "./powers.js";
 
 // More hearts of a champion that meets a hero short of its island's upgrades: one champion, and each of two.
@@ -23,9 +24,11 @@ const kits = [];
 function modelKit(island) {
   const steps = { power: 0, charge: 0, hearts: 0, speed: 0 };
   let coins = 0;
+  let arm = 1; // the level of its weapon (T-421): one more thing to buy
   const last = kits.at(-1);
   if (last) {
     Object.assign(steps, last.after.steps);
+    arm = last.after.arm;
     coins = last.after.coins + champCoins(kits.length);
   }
   const buy = () => {
@@ -35,17 +38,20 @@ function modelKit(island) {
         const price = priceAt(u.id, steps[u.id]);
         if (price !== null && price <= coins && (!best || price < best.price)) best = { id: u.id, price };
       }
+      const next = armPrice(arm);
+      if (next !== null && next <= coins && (!best || next < best.price)) best = { id: "arm", price: next };
       if (!best) return;
       coins -= best.price;
-      steps[best.id] += 1;
+      if (best.id === "arm") arm += 1;
+      else steps[best.id] += 1;
     }
   };
   for (let k = kits.length; k < island; k += 1) {
     buy();
-    const arrive = { steps: { ...steps }, coins };
+    const arrive = { steps: { ...steps }, arm, coins };
     coins += islandCoins(k);
     buy();
-    kits.push(Object.freeze({ arrive, after: { steps: { ...steps }, coins } }));
+    kits.push(Object.freeze({ arrive, after: { steps: { ...steps }, arm, coins } }));
     coins += champCoins(k + 1);
   }
   return kits[island - 1];
@@ -56,6 +62,9 @@ const champCoins = (k) => levelCoins(k * CHAMPION_EVERY, 2) + 2 * lossCoins(k * 
 // The steps of the model player at the champion of island (from 1): when it lands there (after false), or after the
 // island's levels 1-9 with their coins spent (after true). The automatic matches of A-372 play with these.
 export const modelSteps = (island, after) => ({ ...modelKit(island)[after ? "after" : "arrive"].steps });
+
+// The level of its weapon there.
+export const modelArm = (island, after) => modelKit(island)[after ? "after" : "arrive"].arm;
 
 // The coins in hand that make a champion wait: what the levels 1-9 of its island (from 1) give.
 export const championNeed = (island) => islandCoins(island - 1);

@@ -23,9 +23,9 @@ useBakedMeshes();
 const openWorkshop = (options) => openScreen(new WorkshopScene(), options);
 
 describe("workshop layout", () => {
-  it.each(["upgrades", "thing", "palette", "design"])("keeps the %s tab to the touch rules", (kind) => {
+  it.each(["upgrades", "arms", "thing", "palette", "design"])("keeps the %s tab to the touch rules", (kind) => {
     const b = buildWorkshopLayout(kind);
-    const line = kind === "thing" ? [["small", b.small], ["big", b.big], ["off", b.off]] : kind === "upgrades" ? [] : [["glow", b.glow]];
+    const line = kind === "thing" ? [["small", b.small], ["big", b.big], ["off", b.off]] : kind === "arms" ? [["back tile", b.back], ["buy", b.arms]] : kind === "upgrades" ? [["weapon", b.armsSmall], ["more", b.moreSmall]] : [["glow", b.glow]];
     checkTargets([["back", FRAME.back], ["home", FRAME.tool], ["coins", FRAME.coins], ["prev", b.prev], ["next", b.next], ["play", b.play], ...line, ...b.tabs.map((t) => [t.id, t.rect]), ...b.items.map((t) => [t.id, t.rect])]);
   });
 });
@@ -48,6 +48,29 @@ describe("workshop", () => {
     expect(texts()).toContain(POWERS.clunk.name);
     expect(loadProgress().upgrades.clunk?.power ?? 0).toBe(0);
     expect(texts().join()).not.toMatch(/undefined|NaN/);
+  });
+
+  it("keeps, chooses and upgrades weapons on a view of UPGRADES, for every hero", () => {
+    const { s, tap, texts } = openWorkshop({ state: { levels: "333", coins: 700 } });
+    tap("arms");
+    expect(s.tab).toBe("arms");
+    expect(texts()).toEqual(expect.arrayContaining(["BLASTER", "TWIN", "HEARTS A HIT TAKES", "1.25", "200"]));
+    checkTargets(s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]));
+    tap("item:quiet");
+    expect(loadProgress().arm).toBe("quiet");
+    tap("item:lance"); // not open yet
+    expect(loadProgress().arm).toBe("quiet");
+    tap("armBuy");
+    expect(loadProgress()).toMatchObject({ coins: 500, arm: "quiet", arms: { quiet: 2 } });
+    tap("armBuy");
+    tap("armBuy"); // 100 left, 600 needed
+    expect(loadProgress()).toMatchObject({ coins: 100, arms: { quiet: 3 } });
+    expect(texts()).toContain("500 MORE");
+    tap("next");
+    expect([s.hero, s.tab]).toEqual(["clunk", "arms"]);
+    tap("armsBack");
+    expect(s.tab).toBe("upgrades");
+    expect(texts()).toEqual(expect.arrayContaining(["WHISPER", "WEAPON \u00b7 LEVEL 3"]));
   });
 
   // The real guard of the game (Game.isEcho) on real touches. ms: from the moment the first tap has bought its step.
@@ -243,12 +266,12 @@ describe("workshop", () => {
 
     it("leads on to the next hero that can be upgraded, for a look: the hero in use stays until something is done there", () => {
       const { s, texts, tap, went } = openWorkshop({ state: { levels: "333", tutorialDone: true, upgrades: { dot: all } } });
-      expect(texts()).toEqual(expect.arrayContaining(["DOT IS STRONG", "UPGRADE CLUNK"]));
-      expect(texts()).not.toContain("LEVELS GIVE MORE COINS");
+      expect(texts()).toEqual(expect.arrayContaining(["UPGRADE", "CLUNK"]));
+      expect(texts()).toContain("LEVEL 1"); // the weapon in use stands beside it
       checkTargets(s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]));
       tap("more");
       expect([s.hero, s.tab, loadProgress().equipped.hero, went]).toEqual(["clunk", "upgrades", "dot", []]);
-      expect(texts()).toEqual(expect.arrayContaining(["CLUNK", "LEVELS GIVE MORE COINS", "LEVEL 4 · AS CLUNK"]));
+      expect(texts()).toEqual(expect.arrayContaining(["CLUNK", "WEAPON \u00b7 LEVEL 1", "LEVEL 4 · AS CLUNK"]));
       s.onExit();
       expect(loadProgress().equipped.hero).toBe("dot");
       for (const id of ["item:power", "play"]) {
@@ -262,16 +285,16 @@ describe("workshop", () => {
 
     it("leads to the toys when all open heroes are full", () => {
       const { s, texts, tap, pages } = openWorkshop({ state: { levels: "3", upgrades: { dot: all, clunk: all } } });
-      expect(texts()).toEqual(expect.arrayContaining(["DOT IS STRONG", "DRESS UP"]));
+      expect(texts()).toEqual(expect.arrayContaining(["ALL STRONG", "DRESS UP"]));
       tap("more");
       expect([s.tab, pages[0].kind]).toEqual(["thing", "slide"]);
     });
 
     it("says so right after the last step was bought", () => {
       const { texts, tap } = openWorkshop({ state: { coins: 500, upgrades: { dot: { ...all, speed: 2 } } } });
-      expect(texts()).toContain("LEVELS GIVE MORE COINS");
+      expect(texts()).toContain("WEAPON \u00b7 LEVEL 1");
       tap("item:speed");
-      expect(texts()).toEqual(expect.arrayContaining(["DOT IS STRONG", "UPGRADE CLUNK"]));
+      expect(texts()).toEqual(expect.arrayContaining(["UPGRADE", "CLUNK"]));
     });
   });
 
@@ -279,7 +302,9 @@ describe("workshop", () => {
     const all = Object.fromEntries(UPGRADES.map((u) => [u.id, u.prices.length]));
     const p = (coins, upgrades) => ({ ...createProgress(), coins, upgrades });
     const started = { power: 1, charge: 1, hearts: 1, speed: 1 }; // each next step costs 140
-    expect(nextToUpgrade(p(60, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("zip");
+    // Clunk and Zip start fair at 2 steps of Dot's 3 (T-420): only Zip's first heart (200) is a step these coins pay.
+    expect(nextToUpgrade(p(200, { dot: all, clunk: { ...started, hearts: 1 } }), ["dot", "clunk", "zip"])).toBe("zip");
+    expect(nextToUpgrade(p(60, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("clunk");
     expect(nextToUpgrade(p(0, { dot: all, clunk: started }), ["dot", "clunk", "zip"])).toBe("clunk");
     expect(nextToUpgrade(p(999, { dot: all }), ["dot"])).toBe(null);
   });
@@ -528,9 +553,9 @@ describe("the bar of the hero page", () => {
     const { s, tap, texts } = openWorkshop();
     texts();
     tap("tab:thing");
-    expect(texts()).toEqual(expect.arrayContaining(["LEVELS GIVE MORE COINS", "TAKE OFF"]));
+    expect(texts()).toEqual(expect.arrayContaining(["WEAPON \u00b7 LEVEL 1", "TAKE OFF"]));
     later(MOTION.slideMs);
-    expect(texts()).not.toContain("LEVELS GIVE MORE COINS");
+    expect(texts()).not.toContain("WEAPON \u00b7 LEVEL 1");
     tap("tab:palette");
     expect(texts()).toEqual(expect.arrayContaining(["TAKE OFF", "NIGHT LIGHTS"]));
     expect(s.controls.some((c) => c.id === "off")).toBe(false);

@@ -1,0 +1,7 @@
+3	rival	-2.48/3	hearts 5	won 30/30	rounds 90:5
+9	rival	-1.82/4	hearts 5	won 29/30	rounds 88:20
+10	champion	-1.80/6	hearts 5	won 11/30	rounds 52:69
+20	champion	-1.32/3 -1.32/3	hearts 6	won 14/30	rounds 63:70
+30	champion	-0.88/6	hearts 7	won 21/30	rounds 76:49
+50	champion	-0.09/7	hearts 7	won 13/30	rounds 60:63
+100	champion	1.47/3 1.47/3	hearts 8	won 9/30	rounds 45:76

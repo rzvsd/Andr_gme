@@ -12,7 +12,9 @@ import { championsOf } from "../hero/champions.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
 import { playCounts } from "../config/playCounts.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
-import { NO_STEPS, kitOf, powerOf, stepsOf } from "../config/powers.js";
+import { NO_STEPS, kitOf, powerOf } from "../config/powers.js";
+import { armForWorld, matchArm } from "../config/armoury.js";
+import { matchSteps } from "../config/heroStrength.js";
 import { gatedChampion } from "../config/championGate.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -167,13 +169,16 @@ export class TowerScene {
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
     // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: the Daily
     // without upgrades, a challenge with those of the hero that made its score.
-    this.upgrades = setup ? setup.upgrades ?? NO_STEPS : stepsOf(progress, defs[0].id);
+    // Its own hearts (a later hero, the designs won: config/heroStrength.js) ride in the HEARTS steps, so a link carries them.
+    this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, defs[0].id);
+    this.arm = setup ? setup.arm ?? null : matchArm(progress); // the weapon it keeps, by the same rule
     this.kit = kitOf(progress, defs[0].id, { steps: this.upgrades });
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
       botRank: this.botRank,
       kit: this.kit,
+      arm: armForWorld(this.arm),
       level: this.level,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
@@ -278,7 +283,7 @@ export class TowerScene {
       this.setPhase("ko");
       this.lastWinner = data.winner;
       this.stats.rounds.push(data.winner === 0);
-      if (data.winner === 0 && data.weapon && !["base", "power"].includes(data.weapon)) this.stats.pickupKos += 1;
+      if (data.winner === 0 && data.weapon && !["base", "power", this.arm?.id].includes(data.weapon)) this.stats.pickupKos += 1;
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
       this.world.setLit(true);
       this.world.setWinner(data.winner);
@@ -437,7 +442,7 @@ export class TowerScene {
       progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
       playerLook: this.playerLook, botKey: this.botKey,
       // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.
-      twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, challenge: this.challenge,
+      twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       level: this.level && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
     };
@@ -642,8 +647,10 @@ export class TowerScene {
         }
         const pip = 40 / g.maxHp; // all hit points in the same width
         for (let i = 0; i < g.maxHp; i += 1) {
-          ctx.fillStyle = i < g.hp ? TEAM[g.team] : COLORS.line;
+          ctx.fillStyle = COLORS.line;
           ctx.fillRect(x + 82 + i * pip, y, pip - 2, h);
+          ctx.fillStyle = TEAM[g.team]; // a strong hit leaves a part of a heart
+          ctx.fillRect(x + 82 + i * pip, y, (pip - 2) * Math.min(1, Math.max(0, g.hp - i)), h);
         }
       });
       label(String(f.score), x + 136, 25, displayFont(16), COLORS.text, "right");
