@@ -24,5 +24,5 @@ The corrections of these minors (tests, one comment, the privacy text) were chec
 Seen in the real game at 844x390 (`challenge-upgrades.jpg`): a link with upgrades gives the friend six hearts and a faster power (top), one
 without them five (bottom); a link with impossible steps opens plain Home.
 
-Checks: 1791 of 1791 tests, build passes, design lint 0 findings. The four test files changed for the minors ran again after them; the other
+Checks: 1791 of 1791 tests, build passes, design lint 0 findings. Four test files (three of them changed for the minors) ran again after them; the other
 39 had passed just before, and nothing they read was changed but one comment.

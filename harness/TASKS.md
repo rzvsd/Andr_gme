@@ -1069,7 +1069,7 @@ Phases R, D and foundation of this run are done inside T-360 (commits 4ff9f05, 6
 - check: `npm test`, `npm run build`, lint 0; films of every travel kind between the menu places with their frame log. The panel result itself is A-365 and is recorded by the orchestrator.
 
 ## T-367 The menu on the owner's phone
-- status: todo
+- status: done (2026-12-25, `harness/evidence/T-367/`)
 - depends: T-366 (installs its build)
 - owns: `harness/evidence/T-367/`
 - risk: normal
