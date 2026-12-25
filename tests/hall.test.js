@@ -12,7 +12,8 @@ import { heroLayer } from "../src/scenes/versus/versusHeroLayer.js";
 import { menuStills } from "../src/ui/lanternCard.js";
 import { POWERS, UPGRADES } from "../src/config/powers.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, SPACE } from "../src/theme/tokens.js";
-import { FRAME } from "../src/ui/frame.js";
+import { FRAME, tabRects } from "../src/ui/frame.js";
+const WINGS = [["heroes", "HEROES"], ["champions", "CHAMPIONS"]];
 import * as hallWorld from "../src/ui/hallWorld.js";
 import { area, checkTargets, gap, later, openScreen, stand, useBakedMeshes } from "./helpers/menuScreens.js";
 
@@ -213,20 +214,21 @@ describe("hero hall", () => {
     expect(s.hero).toBe("clunk");
   });
 
-  // The bar of every page (harness/design/lobby.md 2): BACK, the title, the stars, the coins, and the star book as the tool.
+  // The bar of every page (harness/design/lobby.md 2): BACK, the tabs of the two wings (T-396), the stars, the coins, and
+  // the star book as the tool.
   it.each([[844, 390], [800, 360], [891, 411]])("stands under the bar at %ix%i, by the touch rules, with nothing under the band", (width, height) => {
     const { s, texts } = openScreen(new HallScene(), { state: { levels: "3".repeat(9), stars: 27, coins: 240 }, width, height });
-    expect(texts()).toEqual(expect.arrayContaining(["HOME", "HERO HALL", "4 / 8", "27", "240"]));
+    expect(texts()).toEqual(expect.arrayContaining(["HOME", "HEROES", "CHAMPIONS", "4 / 8", "27", "240"]));
     expect(texts()).not.toContain("STAR BOOK");
     const all = s.controls.map((c) => [c.id, c.touch]);
-    expect(all.slice(0, 4)).toEqual([["back", FRAME.back], ["stars", FRAME.stars], ["coins", FRAME.coins], ["book", FRAME.tool]]);
+    expect(all.slice(0, 5)).toEqual([["back", FRAME.back], ["tab:champions", tabRects(WINGS)[1]], ["stars", FRAME.stars], ["coins", FRAME.coins], ["book", FRAME.tool]]);
     checkTargets(all);
     for (const [i, [id, r]] of all.entries()) {
       expect(Math.min(r.width, r.height), id).toBeGreaterThanOrEqual(HIT.touch);
       expect(r.x, id).toBeGreaterThanOrEqual(GRID.left);
       expect(r.x + r.width, id).toBeLessThanOrEqual(GRID.right + 0.01);
       expect(r.y + r.height, id).toBeLessThanOrEqual(GRID.bottom);
-      if (i > 3) expect(r.y, id).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
+      if (i > 4) expect(r.y, id).toBeGreaterThanOrEqual(GRID.bandBottom + HIT.touchGap);
       for (const [other, q] of all.slice(i + 1)) expect(gap(r, q), `${id} and ${other}`).toBeGreaterThanOrEqual(HIT.touchGap - 1e-6);
     }
   });
