@@ -143,7 +143,9 @@ function nextChampion(p) {
 
 function nightLights(p) {
   const { hero } = p.equipped;
-  const { count, target } = glowUpCard(hero);
+  const card = glowUpCard(hero);
+  if (!card) return null; // a champion has no night lights
+  const { count, target } = card;
   const left = target - count(p);
   return left > 0 ? { wins: left, share: count(p) / target, gift: true, thing: answer(`ahead:night:${hero}`, "ahead", [toGo(left, "WIN"), itemName("night", hero)], pictureOf({ kind: "night", id: hero }), "workshop", { tab: "palette" }) } : null;
 }

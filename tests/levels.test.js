@@ -297,10 +297,13 @@ describe("level ladder screen", () => {
       expect(levelSetup(level)).not.toBe("");
     }
     // A player that holds the island's coins meets them with more hearts (config/championGate.js), and the ticket says why.
+    // Beaten champions are played again as they are.
     s.pick(10);
-    expect(texts()).toEqual(expect.arrayContaining(["9 HEARTS", "UPGRADE"]));
+    expect(texts()).toContain("6 HEARTS");
     s.pick(20);
-    expect(texts()).toEqual(expect.arrayContaining(["2 CHAMPIONS · 5 + 5 HEARTS", "UPGRADE"]));
+    expect(texts()).toContain("2 CHAMPIONS · 3 + 3 HEARTS");
+    s.pick(30);
+    expect(texts()).toEqual(expect.arrayContaining(["9 HEARTS", "UPGRADE"]));
     expect(texts().filter((t) => BOT_RANKS.some((rank) => t.includes(rank)))).toEqual([]);
   });
 

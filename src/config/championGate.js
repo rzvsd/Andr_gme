@@ -13,7 +13,7 @@ import { islandCoins, levelCoins, lossCoins } from "./progress.js";
 import { UPGRADES, priceAt } from "./powers.js";
 
 // More hearts of a champion that meets a hero short of its island's upgrades: one champion, and each of two.
-// At least SHORT_HEARTS, and far up the ladder SHORT_SHARE of its hearts: 3 more of 14 on island 51 still let 10 in 30 win.
+// At least SHORT_HEARTS, and far up the ladder SHORT_SHARE of its hearts: 3 more of 11 on island 25 still let 10 in 30 win.
 export const SHORT_HEARTS = Object.freeze([3, 2]);
 export const SHORT_SHARE = 0.45;
 
@@ -61,8 +61,9 @@ export const modelSteps = (island, after) => ({ ...modelKit(island)[after ? "aft
 export const championNeed = (island) => islandCoins(island - 1);
 
 // The player waits for the upgrades of the island of level n: it holds at least the island's coins.
+// A champion already beaten is played again as it is.
 export function championShort(progress, n) {
-  return n % CHAMPION_EVERY === 0 && (Number(progress?.coins) || 0) >= championNeed(n / CHAMPION_EVERY);
+  return n % CHAMPION_EVERY === 0 && n > (progress?.levels?.length ?? 0) && (Number(progress?.coins) || 0) >= championNeed(n / CHAMPION_EVERY);
 }
 
 // The level as a player meets it: a champion met short (championShort, or a link that says so) has SHORT_HEARTS more

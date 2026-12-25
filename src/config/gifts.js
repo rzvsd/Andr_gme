@@ -2,7 +2,7 @@
 // (hero/dots/world.js), how a gift looks and how it is put to use. The ticket of a level, the end of the Star Road, Result
 // and the bubble of Home all read it here.
 
-import { ROSTER } from "../hero/roster.js";
+import { ROSTER, championEntry } from "../hero/roster.js";
 import { CHAMPION_EVERY, DESIGNS, addThing } from "../hero/dots/world.js";
 import { dressWorld, equip, isUnlocked, switchGlowUp, worldOf } from "./progress.js";
 
@@ -29,9 +29,12 @@ export function useGift(progress, { kind, id }) {
   if (kind === "map") return { ...equip(progress, "map", id), playMode: "duel" };
   if (kind === "night") return switchGlowUp(progress, id, true);
   if (kind === "hero") return progress;
-  const { hero } = progress.equipped;
-  const world = worldOf(progress, hero);
-  return dressWorld(progress, hero, kind === "thing" ? addThing(world, id) : { ...world, [kind === "palette" ? "colour" : "design"]: id });
+  // A champion's look is its own (T-399): a toy, colour or design goes on Dot, who is put in use to wear it.
+  const worn = progress.equipped.hero;
+  const hero = championEntry(worn) ? "dot" : worn;
+  const dressed = hero === worn ? progress : equip(progress, "hero", hero);
+  const world = worldOf(dressed, hero);
+  return dressWorld(dressed, hero, kind === "thing" ? addThing(world, id) : { ...world, [kind === "palette" ? "colour" : "design"]: id });
 }
 
 // Where a gift is used: a hero stands in the hall, a map on the page of the free duel, which has it chosen, the night lights

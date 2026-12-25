@@ -162,11 +162,11 @@ export class HallScene extends ScreenBase {
     this.notSaved = false;
     this.waits.clear();
     this.marks.open(this.progress);
-    const asked = payload?.hero;
+    const worn = this.progress.equipped.hero;
+    const asked = payload?.hero ?? (!payload?.tab && championEntry(worn) ? worn : undefined); // a champion in use: its wing
     this.wing = payload?.tab === "medals" && !asked ? "medals" : payload?.tab === "champions" || this.lists.champions.includes(asked) ? "champions" : "heroes";
     if (this.wing === "medals") return this.setUpShelf();
     this.heroes = this.lists[this.wing];
-    const worn = this.progress.equipped.hero;
     const first = this.heroes.includes(asked) ? asked
       : this.wing === "champions" ? (this.heroes.includes(worn) ? worn : ownedChampions(this.progress).at(-1)) // the last one beaten
         : this.heroes.find((id) => this.marks.has(itemKey("hero", id))) ?? worn;

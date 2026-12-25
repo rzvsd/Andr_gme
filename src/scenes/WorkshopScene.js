@@ -263,7 +263,7 @@ export class WorkshopScene extends ScreenBase {
     this.progress = equip(loadProgress(), "hero", id);
     this.notSaved = false;
     this.rig = null;
-    this.setTab(this.tab);
+    this.setTab(this.wantTab ?? this.tab);
   }
 
   // That hero comes onto the turntable, and in use. A toy that another finger moves stays on its own hero.
@@ -283,7 +283,7 @@ export class WorkshopScene extends ScreenBase {
     this.progress = loadProgress();
     if (this.hero !== hero) {
       this.rig = null;
-      this.setTab(this.tab);
+      this.setTab(this.wantTab ?? this.tab);
     }
     return !this.notSaved;
   }
@@ -328,6 +328,7 @@ export class WorkshopScene extends ScreenBase {
   }
 
   setTab(tab) {
+    this.wantTab = tab; // a family hero after a champion comes back on this tab
     this.tab = championEntry(this.hero) ? "upgrades" : tab;
     this.pointed = null;
     this.aheadSoon();
