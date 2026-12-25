@@ -11,7 +11,7 @@
 // meets the same hero.
 import { DESIGNS, CHAMPION_EVERY } from "../hero/dots/world.js";
 import { championEntry, creatureId, heroOrder } from "../hero/roster.js";
-import { stepsOf } from "./powers.js";
+import { stepsMax, stepsOf } from "./powers.js";
 
 const STARTER_COUNT = 4;
 
@@ -36,5 +36,5 @@ export const bonusHearts = (progress, hero) => tierHearts(hero) + designHearts(p
 // The steps a match is played with: the hero's steps, with its bonus hearts as more HEARTS steps (one step = one heart).
 export function matchSteps(progress, hero) {
   const steps = stepsOf(progress, hero);
-  return { ...steps, hearts: steps.hearts + bonusHearts(progress, hero) };
+  return { ...steps, hearts: Math.min(stepsMax("hearts"), steps.hearts + bonusHearts(progress, hero)) }; // a link holds no more
 }

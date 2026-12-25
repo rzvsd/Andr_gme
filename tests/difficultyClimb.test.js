@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAMPION_CAP, CHAPTER, LEVEL_CAP, islandBase, levelFor, powerName } from "../src/config/levels.js";
 import { POWER_MIN, powerParams } from "../src/tower/botRanks.js";
-import { FAIR_SHARE, NO_STEPS, ownSteps, stepsOf } from "../src/config/powers.js";
+import { FAIR_SHARE, HEARTS_LIMIT, NO_STEPS, ownSteps, stepsOf } from "../src/config/powers.js";
 import { bonusHearts, designHearts, designsWon, matchSteps, tierHearts } from "../src/config/heroStrength.js";
 import { createProgress } from "../src/config/progress.js";
 import { WEAPONS } from "../src/tower/towerData.js";
@@ -84,5 +84,7 @@ describe("hero strength", () => {
     expect(bonusHearts(save, "gulp")).toBe(tierHearts("gulp") + 1);
     expect(matchSteps(save, "gulp").hearts).toBe(1 + tierHearts("gulp") + 1); // fair start 1 + its own + designs
     expect(matchSteps(save, "dot").hearts).toBe(3);
+    // never past what a challenge link can hold
+    expect(matchSteps(p({ upgrades: { gulp: { hearts: HEARTS_LIMIT } } }), "gulp").hearts).toBe(HEARTS_LIMIT);
   });
 });
