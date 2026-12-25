@@ -1240,21 +1240,22 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - check: `npx vitest run tests/playCounts.test.js`; `npm test`; `npm run build`. With no server set nothing is sent
 ### T-401 Count server
 - status: todo
-- note: needs the owner's account and yes at build time (Supabase project or Cloudflare)
+- note: the owner picked Cloudflare, free account (2026-12-26). Waits for the account and a key; api.cloudflare.com must be allowed in the cloud environment
 - depends: T-400 (the batch shape in playCounts.js)
 - owns: `server/play-counts/` (new), `scripts/play-counts-check.mjs` (new), the server address in `src/config/playCounts.js`
 - risk: wide (outside service, public write)
 - proves: A-401
 - check: `node scripts/play-counts-check.mjs`
 ### T-402 Privacy and store text
-- status: todo
+- status: done (2026-12-26, try 1 pass: `harness/evidence/T-402/report.md`)
+- handoff to T-401: `docs/STORE.md` holds the texts and Data safety answers for the day the server goes on
 - depends: T-400 (the field list)
 - owns: `docs/PRIVACY.md`, the privacy page of the site, `docs/STORE.md`, `tests/privacyText.test.js` (new)
 - risk: normal (public once merged)
 - proves: A-402
 - check: `npx vitest run tests/privacyText.test.js`
 ### T-403 Level report
-- status: todo
+- status: done (2026-12-26, try 1 pass: `harness/evidence/T-403/report.md`)
 - depends: T-400 (the count fields)
 - owns: `scripts/play-report.mjs` (new), `harness/evidence/T-403/`
 - risk: normal
@@ -1299,7 +1300,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-408
 - check: `npx vitest run tests/weeklyEvent.test.js`; screenshot of Home at 844x390
 ### T-409 Kids test guide
-- status: todo
+- status: done (2026-12-26, the guide; try 1 failed on the private tab, fixed as the verifier said: close all private tabs before each child). A-409 stays open for the owner's notes
 - depends: none
 - owns: `docs/playtest/kids-test.md` (new), `harness/evidence/T-409/`
 - risk: normal

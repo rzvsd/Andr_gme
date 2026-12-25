@@ -1,12 +1,17 @@
 # Blind Duel: privacy policy
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Blind Duel is a game you play on your phone or in your browser against a computer opponent.
 
 - **No data is collected.** The game has no accounts, no sign-in, no ads, no analytics and no tracking.
 - **No data leaves your phone.** Your progress (stars, unlocks, bot rank, days played, daily results,
   level results and settings) is stored only on your device. Uninstalling the game deletes it.
+- **Play counts stay on your phone.** To learn which levels are too hard, the game keeps a list of your last 200 matches.
+  Each line holds the level (or `duel`, `daily`, `friend`), the result (win, loss or quit), the seconds played, the hero,
+  the game version, and app or web. It holds no name, no account, no device number and no date. This version sends none
+  of it. If a later version sends these counts to us, this page will say so first, and Settings > PRIVACY will have a
+  switch that turns them off.
 - **No internet is needed.** The Android game works fully offline.
 - **The web version.** This page and the browser game are hosted by GitHub Pages. As any web host does, GitHub sees and
   may log the internet address (IP) of visitors. We add no cookies, analytics or tracking to it.
