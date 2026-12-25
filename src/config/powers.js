@@ -15,59 +15,132 @@ export const POWERS = Object.freeze({
 });
 
 const CHARGE_SECONDS = [16, 14, 12, 10];
-const HEARTS = [0, 1]; // more than FIGHTER.hp; automatic matches with 2 more hearts were won 98 times in 100: one is the most
+const HEARTS = [0, 1]; // more than FIGHTER.hp at the first steps; after them one more each step (heartsOf)
 const SPEED = [1, 1.04, 1.08, 1.12];
 
-// The four upgrades, in the order a challenge link holds their steps (config/challenge.js). says: the word before its number (POWER has the one of the power); prices: coins for step 1, 2, 3.
+// The four upgrades, in the order a challenge link holds their steps (config/challenge.js). says: the word before its
+// number (POWER has the one of the power); prices: coins for step 1, 2, 3, the first steps. Every upgrade goes on after
+// them without end (A-381): each further step costs more (priceAt). POWER, CHARGE and SPEED give less each step (FADE),
+// so they never break the match; HEARTS gives one heart a step at a steep price. Hearts decide champion matches most
+// (stream L, harness/evidence/T-371): a champion gets one more heart every 4 islands, and the heart prices keep a player
+// who plays the levels about in step.
 export const UPGRADES = Object.freeze([
-  { id: "power", name: "POWER", prices: [60, 140, 280] },
-  { id: "charge", name: "CHARGE", says: "READY IN", prices: [60, 140, 280] },
-  { id: "hearts", name: "HEARTS", says: "YOU HAVE", prices: [200] },
-  { id: "speed", name: "SPEED", says: "FASTER", prices: [60, 140, 280] },
-]);
+  { id: "power", name: "POWER", prices: [60, 140, 280], endless: true },
+  { id: "charge", name: "CHARGE", says: "READY IN", prices: [60, 140, 280], endless: true },
+  { id: "hearts", name: "HEARTS", says: "YOU HAVE", prices: [200], endless: true },
+  { id: "speed", name: "SPEED", says: "FASTER", prices: [60, 140, 280], endless: true },
+].map(Object.freeze));
 const track = (id) => UPGRADES.find((u) => u.id === id);
 
-// The steps of one hero, from the save: { power, charge, hearts, speed }, each 0 or more.
-export function stepsOf(progress, hero) {
-  const saved = progress?.upgrades?.[hero] ?? {};
-  return Object.fromEntries(UPGRADES.map((u) => [u.id, Math.min(u.prices.length, Math.max(0, Math.floor(Number(saved[u.id]) || 0)))]));
+// The most steps a save or a link may hold for one upgrade: far past what play reaches (step 100 costs about 210000 coins).
+// HEARTS has its own: a match with more hit points than this has no end in sight.
+export const STEPS_LIMIT = 9999;
+// After the first steps every further step gives FADE of what the step before it gave: the gains shrink and add up to a
+// ceiling, CEILING more first steps of gain (a power, a charge time and a speed stay possible in the match).
+export const FADE = 0.95;
+const CEILING = 4;
+const fade = (extra) => CEILING * (1 - FADE ** extra); // how many first steps of gain the steps after them add
+const CHARGE_FLOOR = 6; // seconds: the ring never fills faster (10 S at the last first step, minus 2 S a step, CEILING x 0.5 S)
+const SPEED_TOP = 1.24; // the fastest a hero runs (1.12 at the last first step, plus CEILING x 0.03)
+
+// The power of a hero: the eight of the family, or one added later (a champion's, addPowers). An unknown id gets a plain
+// power, so that nothing that reads it breaks.
+const MORE_POWERS = new Map();
+const PLAIN_POWER = Object.freeze({ name: "POWER", line: "", gain: Object.freeze({ label: "POWER", unit: "", steps: Object.freeze([1, 1.2, 1.4, 1.6]) }) });
+export const powerOf = (hero) => POWERS[hero] ?? MORE_POWERS.get(hero) ?? PLAIN_POWER;
+// Adds powers shaped like POWERS (the champions of src/hero/championPowers.js); one of the family is never replaced.
+export function addPowers(entries) {
+  for (const [id, power] of Object.entries(entries ?? {})) if (!Object.hasOwn(POWERS, id)) MORE_POWERS.set(id, power);
 }
 
-// What the next step costs; null when the upgrade is full.
-export const priceOf = (steps, id) => track(id).prices[steps[id]] ?? null;
-export const stepsMax = (id) => track(id).prices.length;
-export const heroLevel = (steps) => 1 + Object.values(steps).reduce((sum, n) => sum + n, 0); // LEVEL 1 .. 11 on the pods
-export const HERO_LEVEL_MAX = 1 + UPGRADES.reduce((sum, u) => sum + u.prices.length, 0);
+// The steps of one hero, from the save: { power, charge, hearts, speed }, each 0 or more. Any hero id, a champion's too.
+export function stepsOf(progress, hero) {
+  const saved = progress?.upgrades?.[hero] ?? {};
+  return Object.fromEntries(UPGRADES.map((u) => [u.id, Math.min(stepsMax(u.id), Math.max(0, Math.floor(Number(saved[u.id]) || 0)))]));
+}
 
-// Every upgrade is bought.
-export const isFull = (steps) => UPGRADES.every((u) => priceOf(steps, u.id) === null);
+// What step s + 1 of an upgrade costs (s: the steps it has). The first steps cost their prices; after them the price
+// rises by more each step, in tens: 480, 700, 960, 1260 ...; a heart after the first costs HEART_PRICE x s: 800, 1600,
+// 2400 ..., so a player who plays the levels gains about one heart every 4 islands, as the champions do (economy table:
+// harness/evidence/T-384/economy.md). Null past the last step.
+export const HEART_PRICE = 800;
+export function priceAt(id, s) {
+  const u = track(id);
+  if (s < u.prices.length) return u.prices[s];
+  if (!u.endless || s >= stepsMax(id)) return null;
+  if (id === "hearts") return HEART_PRICE * s;
+  return Math.round((60 + 80 * s + 20 * s * s) / 10) * 10;
+}
+// A power that counts (STAR BURST's stars) ends at its first steps: the match draws that many and no more
+// (src/tower/powerMoves.js makes its stars before the match). Its other upgrades go on.
+export const countsPower = (hero) => powerOf(hero).gain.unit === "";
+const ends = (id, hero, s) => id === "power" && hero !== undefined && countsPower(hero) && s >= firstSteps(id);
+// What the next step costs; null when the upgrade is full. hero: the hero it is for, when it may be one whose power counts.
+export const priceOf = (steps, id, hero) => (ends(id, hero, steps[id]) ? null : priceAt(id, steps[id]));
+export const HEARTS_LIMIT = 95; // 100 hit points
+export const stepsMax = (id) => (!track(id).endless ? track(id).prices.length : id === "hearts" ? HEARTS_LIMIT : STEPS_LIMIT);
+export const firstSteps = (id) => track(id).prices.length; // the steps with a price of their own, shown as pips
+export const heroLevel = (steps) => 1 + Object.values(steps).reduce((sum, n) => sum + n, 0); // LEVEL 1, 2 ... on the pods
+export const HERO_LEVEL_MAX = Infinity; // the upgrades never end
+export const HERO_LEVEL_FIRST = 1 + UPGRADES.reduce((sum, u) => sum + u.prices.length, 0); // LEVEL 11: every first step
+
+// Every first step is bought: the hero is as strong as it gets for its price. Further steps are still there to buy.
+export const isFull = (steps) => UPGRADES.every((u) => steps[u.id] >= u.prices.length);
 
 // Which of these heroes to upgrade next: the first with a step the coins can pay, else the first that is not full.
 // Null when all are full.
 export function nextToUpgrade(progress, heroes) {
   const left = heroes.filter((id) => !isFull(stepsOf(progress, id)));
-  const pays = (id) => UPGRADES.some((u) => (priceOf(stepsOf(progress, id), u.id) ?? Infinity) <= progress.coins);
+  const pays = (id) => UPGRADES.some((u) => (priceOf(stepsOf(progress, id), u.id, id) ?? Infinity) <= progress.coins);
   return left.find(pays) ?? left[0] ?? null;
 }
 
+// The numbers an upgrade gives at step s, as the match uses them.
+export function powerValue(hero, s) {
+  const { steps, unit } = powerOf(hero).gain;
+  const last = steps.length - 1;
+  if (s <= last) return steps[s];
+  if (unit === "") return steps[last]; // a count ends at its first steps (countsPower), also for a link that says more
+  return steps[last] + (steps[last] - steps[last - 1]) * fade(s - last);
+}
+export function chargeSeconds(s) {
+  const last = CHARGE_SECONDS.length - 1;
+  return s <= last ? CHARGE_SECONDS[s] : CHARGE_SECONDS[last] - ((CHARGE_SECONDS[last] - CHARGE_FLOOR) * fade(s - last)) / CEILING;
+}
+export function speedOf(s) {
+  const last = SPEED.length - 1;
+  return s <= last ? SPEED[s] : SPEED[last] + ((SPEED_TOP - SPEED[last]) * fade(s - last)) / CEILING;
+}
+const heartsOf = (s) => (s < HEARTS.length ? HEARTS[s] : HEARTS.at(-1) + s - (HEARTS.length - 1)); // one more a step
+
 // What an upgrade gives, in words. says: "LASTS", "READY IN"; gainText: its number at a step, "2.5 S", "14 S", "6", "+8%".
-export const gainSays = (hero, id) => (id === "power" ? POWERS[hero].gain.label : track(id).says);
-export function gainText(hero, id, step) {
-  if (id === "power") {
-    const { steps, unit } = POWERS[hero].gain;
-    return `${steps[step]}${unit}`;
+// Far up the gains are small, so the number keeps as many digits as it takes to differ from the next step's.
+export const gainSays = (hero, id) => (id === "power" ? powerOf(hero).gain.label : track(id).says);
+const valueAt = (hero, id, s) => (id === "power" ? powerValue(hero, s) : id === "charge" ? chargeSeconds(s) : id === "speed" ? (speedOf(s) - 1) * 100 : FIGHTER.hp + heartsOf(s));
+function digits(hero, id, s) {
+  for (let d = id === "speed" ? 0 : 1; d < 3; d += 1) {
+    const round = (v) => Math.round(v * 10 ** d);
+    if (round(valueAt(hero, id, s)) !== round(valueAt(hero, id, s + 1)) && round(valueAt(hero, id, s)) !== round(valueAt(hero, id, Math.max(0, s - 1)))) return d;
   }
-  if (id === "charge") return `${CHARGE_SECONDS[step]} S`;
-  if (id === "hearts") return String(FIGHTER.hp + HEARTS[step]);
-  return `+${Math.round((SPEED[step] - 1) * 100)}%`;
+  return 2;
+}
+const num = (v, d) => String(Number(v.toFixed(d)));
+export function gainText(hero, id, step) {
+  const v = valueAt(hero, id, step);
+  if (id === "hearts") return String(v);
+  if (id === "power" && powerOf(hero).gain.unit === "") return String(v);
+  const d = step <= firstSteps(id) ? 1 : digits(hero, id, step);
+  if (id === "speed") return `+${num(v, step <= firstSteps(id) ? 0 : d)}%`;
+  return `${num(v, d)}${id === "power" ? powerOf(hero).gain.unit : " S"}`;
 }
 
 export const NO_STEPS = Object.freeze(Object.fromEntries(UPGRADES.map((u) => [u.id, 0])));
 
 // What the hero brings into a match. steps: its upgrades there, when they are not the bought ones (the Daily has none, a
-// friend's challenge those of its link).
+// friend's challenge those of its link). Always finite numbers, whatever the steps.
 export function kitOf(progress, hero, { steps = stepsOf(progress, hero) } = {}) {
+  const at = (id) => Math.min(stepsMax(id), Math.max(0, Math.floor(Number(steps[id]) || 0)));
   return {
-    hero, value: POWERS[hero].gain.steps[steps.power], chargeSeconds: CHARGE_SECONDS[steps.charge], hearts: HEARTS[steps.hearts], speed: SPEED[steps.speed],
+    hero, value: powerValue(hero, at("power")), chargeSeconds: chargeSeconds(at("charge")), hearts: heartsOf(at("hearts")), speed: speedOf(at("speed")),
   };
 }

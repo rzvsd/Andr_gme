@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MEDAL_IDS } from "../src/config/awards.js";
 import { MenuScene } from "../src/scenes/MenuScene.js";
 import { HallScene } from "../src/scenes/HallScene.js";
 import { LevelsScene } from "../src/scenes/LevelsScene.js";
@@ -585,7 +586,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
   it("names what the last match gave after a third match too, whichever way leads to Home, until the next match", () => {
     const today = dayKey();
     const match = (level) => saveProgress(recordMatch(loadProgress(), { won: Boolean(level), playerScore: level ? 3 : 1, botScore: level ? 1 : 3, rounds: [true, false, true, true], botHero: "clunk", map: "tower", ...(level && { level: { n: level, rank: 0 } }) }, today).state);
-    const base = { ...DONE, matches: 8, stars: 1, levels: "22", unlocked: ["thing:moon"], daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
+    const base = { ...DONE, medals: [...MEDAL_IDS], matches: 8, stars: 1, levels: "22", unlocked: ["thing:moon"], daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
     for (const [from, matches] of [["game_over", 8], ["levels", 8], ["book", 8], ["levels", 7]]) { // 7: two matches before this visit
       const { s, game } = openScreen(new MenuScene(), { state: { ...base, matches } });
       expect(s.thing.id).toBe("thing:moon"); // it is there from before

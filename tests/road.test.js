@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MEDAL_IDS } from "../src/config/awards.js";
 import { RoadScene, afterRoad, buildRoadLayout, giftWay, rivalHeight, roadStops, twistWords } from "../src/scenes/RoadScene.js";
 import { CAMERA_MAX, END, STOPS, bubbleAt, cameraFor, drawRoad, goalsCard, paintEvening, roadY, standX, stopRect, tilesAhead, tilesFor } from "../src/ui/roadWorld.js";
 import { BOT_RANKS, COINS, DAILY_HEROES, DAILY_TWISTS, GOALS, ROAD, STARS, createProgress, dailyFor, dayKey, goalsFor, itemKey, loadProgress, nextLevel, normalizeProgress, recordMatch, roadProgress, worldOf } from "../src/config/progress.js";
@@ -621,7 +622,7 @@ describe("TODAY", () => {
   const dailyWin = (save) => {
     const ids = goalsFor(day);
     const counts = Object.fromEntries(ids.map((id) => [id, GOALS[id].target]));
-    const p = normalizeProgress({ ...createProgress(), ...save, goals: { day, ids, counts, done: ids } });
+    const p = normalizeProgress({ ...createProgress(), ...save, medals: [...MEDAL_IDS], goals: { day, ids, counts, done: ids } }); // every medal: only the Daily pays
     const { state } = recordMatch(p, { won: true, playerScore: 3, botScore: 1, rounds: [true, false, true, true], botHero: d.botHero, daily: true }, day);
     return { coins: state.coins - p.coins, stars: state.stars - p.stars };
   };

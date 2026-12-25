@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LevelsScene, buildLevelsLayout, nodeAt } from "../src/scenes/LevelsScene.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
-import { BOT_RANKS, createProgress, isUnlocked, loadProgress, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
+import { BOT_RANKS, createProgress, isUnlocked, loadProgress, mostCoins, normalizeProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/gifts.js";
 import { CHAPTER, levelFor, levelNews, levelSetup, playPayload } from "../src/config/levels.js";
 import { nearestPrize } from "../src/config/nextThing.js";
@@ -341,11 +341,11 @@ describe("level ladder screen", () => {
   it("names every gift of a level with its kind on the ticket, until it is won", () => {
     const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(9), tutorialDone: true } });
     const said = (n) => { s.pick(n); return texts(); };
-    expect(said(10)).toEqual(expect.arrayContaining(["A WIN GIVES", "HERO", "NAP", "DESIGN", "STRIPES", "UP TO", "+120"]));
-    expect(said(15)).toEqual(expect.arrayContaining(["GIVES A HERO", "NOVA", "UP TO", "+60"]));
-    expect(said(50)).toEqual(expect.arrayContaining(["GIVES A DESIGN", "ZIGZAG", "UP TO", "+120"]));
+    expect(said(10)).toEqual(expect.arrayContaining(["A WIN GIVES", "HERO", "NAP", "DESIGN", "STRIPES", "UP TO", `+${mostCoins(10)}`]));
+    expect(said(15)).toEqual(expect.arrayContaining(["GIVES A HERO", "NOVA", "UP TO", `+${mostCoins(15)}`]));
+    expect(said(50)).toEqual(expect.arrayContaining(["GIVES A DESIGN", "ZIGZAG", "UP TO", `+${mostCoins(50)}`]));
     for (const n of [3, 11, 40]) expect(said(n).join()).not.toMatch(/GIVES/); // won, or it gives coins only
-    expect(said(11)).toContain("UP TO +60");
+    expect(said(11)).toContain(`UP TO +${mostCoins(11)}`);
   });
 
   it("the gifts of the levels are those a win really gives", () => {

@@ -1116,12 +1116,47 @@ own heading, inside its own id range, and only its own thread edits that heading
 
 ## Stream C: coins from every match, upgrades without end, awards (thread "Coins")
 ## T-380 Coins stream: plan, build and prove (split into T-381..T-389 by the stream's orchestrator)
-- status: todo
+- status: done
 - depends: none
 - owns: `src/config/powers.js`, `src/config/progress.js`, `src/config/challenge.js`, `src/config/nextThing.js`, `src/config/marks.js`, new `src/config/awards.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/scenes/GameOverScene.js`, `src/ui/resultParts.js`, `src/ui/powerGlyphs.js`, the tests of these files, `harness/evidence/T-380..T-389/`
 - risk: high (save format, challenge links)
 - proves: A-380, A-381, A-382
 - check: `npm test`, `npm run build`; old saves from `tests/` load unchanged; stills of Workshop and Result at 844x390
+
+Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on branch `claude/project-thread-pmmmkd`; deferred minors m-6..m-8 in `harness/evidence/T-384/report.md`.
+
+## T-381 Coins from every match, a win at least twice a loss
+- status: done
+- depends: none
+- owns: `src/config/progress.js` (COINS, coinsOf, island pay), `src/ui/resultParts.js`, `src/scenes/GameOverScene.js`, `tests/progress.test.js`, `tests/result.test.js`
+- risk: normal
+- proves: A-380
+- check: tests: every kind of match (free duel, level, old level, champion, Daily, challenge) pays coins, each win line at least 2x the loss of the same match kind, pay grows with the island; Result still at 844x390 shows the coin lines
+
+## T-382 Upgrades without end
+- status: done
+- depends: none
+- owns: `src/config/powers.js`, `src/config/challenge.js`, `src/config/nextThing.js`, `src/scenes/WorkshopScene.js`, `src/ui/workshopWorld.js`, `src/ui/powerGlyphs.js`, `tests/powers.test.js`, `tests/workshop.test.js`, `tests/share.test.js`, `tests/nextThing.test.js`
+- risk: high (save format, challenge links)
+- proves: A-381
+- check: tests: POWER, CHARGE and SPEED have no last step (HEARTS keeps one), prices rise and gains shrink to step 500, kitOf is finite and a whole number of stars, old saves keep their steps, old links read the same, links carry steps over 9, any hero id (champions) gets steps; Workshop still at 844x390 with a hero past step 9
+
+## T-383 Medals
+- status: done
+- depends: T-381 (both edit `progress.js`: T-383 runs after it on the same branch)
+- owns: new `src/config/awards.js`, new `src/ui/medalShelf.js`, `src/config/progress.js` (medals part), `src/config/marks.js`, `tests/awards.test.js` (new)
+- risk: normal
+- proves: A-382
+- check: tests: at least 8 medals, each paid once, a save from before gets the medals it earned (once), Result names a new medal; still of the medal shelf and of a Result with a medal at 844x390. The hall wall is a handoff to T-399 (HallScene belongs to stream B)
+
+## T-384 Stream C proof and handoffs
+- status: done
+- depends: T-381, T-382, T-383
+- owns: `harness/evidence/T-380..T-389/`, the stream C lines of PRD, TASKS and PROGRESS
+- risk: normal
+- proves: A-380, A-381, A-382 (independent review)
+- check: independent verifier and code review with zero blockers and majors; `npm test`, `npm run build`; island coin table for stream L (what levels 1 to 9 pay and buy); handoffs for T-399 written
+- handoffs: in `harness/evidence/T-384/report.md` (TowerScene HP pips past 20 hit points, addPowers at start, HallScene way to UPGRADES and the medal shelf, LevelsScene flameCoins)
 
 ## Stream B: fearsome champions you can win and play (thread "Champions")
 ## T-390 Champions stream: mockups, owner's pick, build and prove (split into T-391..T-398 by the stream's orchestrator)

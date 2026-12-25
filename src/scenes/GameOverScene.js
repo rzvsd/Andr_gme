@@ -19,7 +19,7 @@ import { put, vertical } from "../ui/sprites.js";
 import { POD_COLORS } from "../ui/hallWorld.js";
 import { nextHalo, roundLight } from "../ui/roadWorld.js";
 import { robotHead } from "../ui/robotRanks.js";
-import { POWERS } from "../config/powers.js";
+import { powerOf } from "../config/powers.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import {
   FLOAT, PANEL_INSET, POP_MS, REST_MS, ROWS_MAX, WORDS_MS, drawSparks, giftBall, giftKey, giftRing, giftsOf, gotRows, nextPrize, panelGlass, raysOf, slotAt, slotStart, slotsMs, slotsOf,
@@ -821,7 +821,7 @@ export class GameOverScene extends ScreenBase {
     powerGlyph(ctx, guest, x, y, disc * 0.62, COLORS.impact);
     ctx.globalAlpha *= words;
     this.kitLabel(ctx, "NEW POWER", x, floor - word, { color: TINTS[guest], align: "center" });
-    this.fitLabel(ctx, POWERS[guest].name, x, floor - name, r.width - 32, { size: TYPE.d2, role: "display", align: "center" });
+    this.fitLabel(ctx, powerOf(guest).name, x, floor - name, r.width - 32, { size: TYPE.d2, role: "display", align: "center" });
     ctx.restore();
   }
 

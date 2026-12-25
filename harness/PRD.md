@@ -408,6 +408,9 @@ Q-L3 (stream L, 2026-12-25): with stream C's coins (a87def3, cheapest step first
 some islands for A-372's window: islands 5 and 10 are won as often before as after those coins, whatever the champion's
 hearts (`harness/evidence/T-371/champions-joint.txt`). Default: T-399 tunes champion hearts and island pay together, and
 may judge A-372 over two islands' coins instead of one if one island stays too little.
+
+Stream C defaults (2026-12-25): ladder pay grows a quarter per island; HEARTS has no end (800 x step) because hearts decide champion fights; 12 medals, a save from before gets its earned ones with their coins.
+
 Open questions (we proceed with the defaults above): Q-L1 one or two champions on which islands; Q-L2 how much easier;
 Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockups).
 
@@ -416,9 +419,9 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 | A-370 | Every island is one map, levels 1 to 10 on it, level 10 a champion (1 on odd, 2 on even islands from island 2), for islands 1 to 1000 | tests | pass (`tests/islands.test.js`, verifier try 1 `harness/evidence/T-371/report.md`) |
 | A-371 | Levels 1 to 9: first-try win rate of a hero without upgrades about 10 points over today | automatic matches, before and after | pass (66% → 78%, verifier re-run 65% → 77%, 540 matches; `harness/evidence/T-371/levels-1-9.txt`) |
 | A-372 | Champions: at most 15 of 100 won without the island's upgrades, at least 50 of 100 with them, on islands 1, 2, 5, 10, 50 | automatic matches | open: holds on island 1 with today's upgrades; needs the joint tuning of T-399 (Q-L3) |
-| A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | open |
-| A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | open |
-| A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | open |
+| A-380 | Every match pays coins; a win pays at least twice a loss; the Result shows the lines | tests, still | pass (T-384) |
+| A-381 | Upgrades go on without end: prices rise, gains shrink, never NaN or Infinity in the match; old saves keep their steps | tests | pass (T-384; a power that counts, STAR BURST, ends at its 8 stars: the match draws 8) |
+| A-382 | Awards: at least 8 medals, each paid once, shown in the hall; a save from before gets the ones it already earned | tests, still | pass (medals, Result row; the hall wall is a T-399 handoff) |
 | A-390 | Eight champion mockups; the owner picked | owner's words | pass (2026-12-25: "Keep all eight", page https://claude.ai/artifact/Mocni1L34iUPApiBBFhWwx) |
 | A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open (entrance built and in stills, T-395; in the match after T-399) |
 | A-392 | A beaten champion opens in the hall, plays with its own power, and takes upgrades | tests, still | open (hall and powers built, T-394/T-396; equip and upgrades after T-399) |
