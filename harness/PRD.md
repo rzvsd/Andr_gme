@@ -68,6 +68,7 @@ Each check must be provable. "How to prove" names a command, a screenshot, or a 
 | 2026-12-11 | Phase C integration branch: `claude/project-thread-axop0g`, base commit b1386fd (main_2 plus Phase 7). WP and phase branches stay local and merge with `git merge --no-ff` after a clean review; only the integration branch is pushed. Cutover is a PR into `main_2` and needs the owner's yes. | The session may push only this branch; `main` and `main_2` stay untouched |
 | 2026-12-11 | Phase C order in phase D: draft directions, three critics, options page, owner pick, then the final doc | The owner asked for several options to choose from |
 | 2026-12-11 | Raw research notes (`harness/research/`) stay out of git; the direction doc is committed | The repo is public; same rule as `reports/` and `research_notes/` |
+| 2026-12-26 | Mode switch swarm to normal (the menu swarm is finished and merged); goal extended with "Audit follow-ups". Owner yes to sending anonymous play counts (fields in A-400) to a free server of ours, once the privacy text says so | Owner typed `/harness:harness` for the audit plan and answered "Approve for all" |
 
 ## Phase 2 (proposed 2026-10-30): 5-star look
 Goal: a player who installs the game rates the menu and the match as polished, not as a prototype.
@@ -426,3 +427,40 @@ Q-C1 loss and win coin amounts; Q-B1 which champion looks (asked with the mockup
 | A-391 | Each champion level shows its champion in the match with an entrance; a child panel reads it as strong, not scary | stills, film, panel | open (entrance built and in stills, T-395; in the match after T-399) |
 | A-392 | A beaten champion opens in the hall, plays with its own power, and takes upgrades | tests, still | open (hall and powers built, T-394/T-396; equip and upgrades after T-399) |
 | A-399 | All three streams joined: tests and build pass, a new player and a level-50 save both play through an island | tests, films | partly: joined, 1881 tests and build pass, every screen checked with a champion worn (round 3); a person playing a whole island is still to come |
+
+## Audit follow-ups (2026-12-26, normal mode)
+Owner, 2026-12-26: "we need to really be honest here and do a honest audit gap versus games that have success". Audit:
+https://claude.ai/artifact/JbpdpznRWtnjPai1Zjmazs (thread "Audit gaps versus successful games"). Owner on the plan
+questions: "Approve for all" (every suggestion below).
+**Goal:** close the gaps of the audit that are not difficulty or hero strength: we learn from real players where they
+lose and quit, a new player gets a real reward in the first minutes, there is something new tomorrow and next week, the
+menus read easily for children of 8 to 12, and the game is tested by children and on a phone before launch.
+Not here: the difficulty climb and hero strength (owned weapons, damage, power number, new heroes starting fair): thread
+"Balance the difficulty climb", section "Difficulty climb and hero strength", T-420..T-449, A-420..A-449.
+What stays: no real money, paid random items, ads or accounts; nothing that tracks a person.
+
+| Decision (2026-12-26, owner yes to all suggestions) | Why |
+|---|---|
+| Ids: this section T-400..T-419, A-400..A-419; the balance thread T-420..T-449, A-420..A-449. Each edits only its own section of `PRD.md` and `TASKS.md` | Two threads plan at the same time |
+| Players are children of 8 to 12. Words on buttons: one or two short words; numbers and icons before sentences | Owner yes (Q1) |
+| Play counts: anonymous counts sent to a small free server of ours: level, win or loss, seconds played, hero, game version, phone or web. No name, no device or advertising id, no ads or analytics SDK. Off switch in Settings. Privacy policy and the Play data safety text say so before the first count is sent | Owner yes (Q2 a); the only way to tune from real players. Google Play's Families rules allow it when disclosed and no ids are sent |
+| Server default: an insert-only table on a free Supabase project (the Supabase connector is attached); fallback a Cloudflare Worker on the owner's account (decision of 2026-11-02). Creating it needs the owner's account and a yes at build time | Free, no server machine; reads need a key only the owner holds |
+| First minutes: winning level 1 shows a loud reward (coins, sound, a first toy for Dot's world); the tutorial has a short "shoot to see" moment that explains the dark maps; a second hero opens on level 3 | Owner yes (Q3); top games give a reward in the first minute and a new toy within five |
+| Come back: a daily gift (no streak that punishes a missed day) and a weekly event island with one twist and its own reward, the same for everybody that week | Owner yes (Q4); no online play against people for now |
+| Kids test: a one-page guide; the owner runs it with 3 to 5 children, 15 minutes each, and sends the notes | Owner yes (Q5) |
+| English only for launch; the words of the screens this section changes live in one module so Romanian can be added | Owner yes (Q6) |
+| Order: play counts, first minutes, menu words, come back, then the phone and kids tests | Owner yes (Q7) |
+
+| ID | Check | How to prove | Status |
+|---|---|---|---|
+| A-400 | A finished or abandoned match adds one count (level, result, seconds, hero, version, platform) to a queue on the phone; no id of a person or device is in it; the queue is sent in one batch when online and a server is set, never blocks a frame, and the Settings switch off stops both | `npx vitest run tests/playCounts.test.js` (queue, fields, no-id scan, switch, failure keeps the queue) | open |
+| A-401 | The count server takes a batch and refuses reads without the owner's key | `node scripts/play-counts-check.mjs` logs one insert accepted and one public read refused | open |
+| A-402 | The privacy policy (repo and site) and the store data safety text name exactly the fields of A-400 and the off switch | `npx vitest run tests/privacyText.test.js` compares the field list in `src/config/playCounts.js` with `docs/PRIVACY.md` and `docs/STORE.md` | open |
+| A-403 | A report gives, per level, matches, wins, losses, quits and the median seconds, from the server or a saved file | `node scripts/play-report.mjs --file harness/evidence/T-403/sample.json` prints the table for the sample | open |
+| A-404 | A new save sees a "shoot to see" moment in the tutorial, and winning level 1 shows a reward with coins and a first toy for Dot | `npx vitest run tests/firstMinutes.test.js` + screenshots at 844x390 by a script in `harness/evidence/T-404/` | open |
+| A-405 | A second hero opens on level 3, and the ticket of level 3 shows it | `npx vitest run tests/firstMinutes.test.js` | open |
+| A-406 | Home, Levels, Hall, Workshop and Result take their words from one module; no button label there has more than 2 words or 12 letters | `npx vitest run tests/words.test.js` | open |
+| A-407 | A daily gift can be taken once a day; a missed day takes nothing away | `npx vitest run tests/dailyGift.test.js` (clock moved in the test) | open |
+| A-408 | A weekly event island: the same twist and reward for everybody in the same week, a new one next week, reachable from Home | `npx vitest run tests/weeklyEvent.test.js` + a screenshot of Home at 844x390 | open |
+| A-409 | The kids test guide fits one printed page and holds what to say, what to watch and a notes table | `docs/playtest/kids-test.md` under 60 lines (`wc -l`), owner's notes saved in `harness/evidence/T-409/` | open |
+| A-410 | The current build runs 10 minutes on the owner's phone with no crash, menus and a whole island checked | Owner runs `harness/evidence/T-410/phone-run.md` on the PC; log saved there | open |

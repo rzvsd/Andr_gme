@@ -1224,3 +1224,89 @@ Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on
 - proves: A-399
 - check: `npm test`, `npm run build`; re-run A-372 with the real upgrades and champions; films of a new player and a level-50 save
 - done by the thread whose PR merges last, on top of the other two
+
+## Audit follow-ups (2026-12-26, normal mode): T-400..T-419
+Section owner: thread "Audit gaps versus successful games". The balance thread owns `src/config/levels.js`,
+`src/tower/botRanks.js`, `src/config/powers.js`, `src/config/championGate.js`, `src/tower/towerWorld.js`; no task here touches them.
+
+### T-400 Play counts on the phone
+- status: todo
+- depends: none
+- owns: `src/config/playCounts.js` (new), `tests/playCounts.test.js` (new), the match-end call in `src/scenes/TowerScene.js`, the switch in `src/scenes/SettingsScene.js`
+- risk: wide (TowerScene is a hot spot; sends data outside once a server is set)
+- proves: A-400
+- check: `npx vitest run tests/playCounts.test.js`; `npm test`; `npm run build`. With no server set nothing is sent
+### T-401 Count server
+- status: todo
+- note: needs the owner's account and yes at build time (Supabase project or Cloudflare)
+- depends: T-400 (the batch shape in playCounts.js)
+- owns: `server/play-counts/` (new), `scripts/play-counts-check.mjs` (new), the server address in `src/config/playCounts.js`
+- risk: wide (outside service, public write)
+- proves: A-401
+- check: `node scripts/play-counts-check.mjs`
+### T-402 Privacy and store text
+- status: todo
+- depends: T-400 (the field list)
+- owns: `docs/PRIVACY.md`, the privacy page of the site, `docs/STORE.md`, `tests/privacyText.test.js` (new)
+- risk: normal (public once merged)
+- proves: A-402
+- check: `npx vitest run tests/privacyText.test.js`
+### T-403 Level report
+- status: todo
+- depends: T-400 (the count fields)
+- owns: `scripts/play-report.mjs` (new), `harness/evidence/T-403/`
+- risk: normal
+- proves: A-403
+- check: `node scripts/play-report.mjs --file harness/evidence/T-403/sample.json`
+### T-404 First minutes: shoot to see and the first reward
+- status: todo
+- note: suggest `/harness:design first reward` before building
+- depends: T-400 (TowerScene edits go one after the other)
+- owns: `src/tower/firstMinutes.js` (new), tutorial hints in `src/scenes/TowerScene.js`, `src/scenes/GameOverScene.js`, `src/ui/resultParts.js`, `tests/firstMinutes.test.js` (new)
+- risk: wide (TowerScene)
+- proves: A-404
+- check: `npx vitest run tests/firstMinutes.test.js`; screenshots at 844x390
+### T-405 Second hero on level 3
+- status: todo
+- depends: none
+- owns: the `earn` values in `src/hero/roster.js`, `src/config/gifts.js`, cases in `tests/firstMinutes.test.js`
+- risk: normal (tell the balance thread: new heroes' starting strength is theirs)
+- proves: A-405
+- check: `npx vitest run tests/firstMinutes.test.js`
+### T-406 Menu words for 8 to 12
+- status: todo
+- depends: none
+- owns: `src/ui/words.js` (new), the words of `MenuScene.js`, `LevelsScene.js`, `HallScene.js`, `WorkshopScene.js`, `GameOverScene.js` (text only), `tests/words.test.js` (new)
+- risk: wide (MenuScene hot spot, many screens)
+- proves: A-406
+- check: `npx vitest run tests/words.test.js`; screenshots at 844x390 of the five screens
+### T-407 Daily gift
+- status: todo
+- depends: none
+- owns: `src/config/dailyGift.js` (new), its save field in `src/config/progress.js`, `tests/dailyGift.test.js` (new)
+- risk: wide (save format)
+- proves: A-407
+- check: `npx vitest run tests/dailyGift.test.js`
+### T-408 Weekly event island
+- status: todo
+- note: suggest `/harness:design weekly event` before building
+- depends: T-407 (the save field pattern in progress.js), T-406 (the words module)
+- owns: `src/config/weeklyEvent.js` (new), its door on Home in `src/scenes/MenuScene.js`, `tests/weeklyEvent.test.js` (new)
+- risk: wide (MenuScene)
+- proves: A-408
+- check: `npx vitest run tests/weeklyEvent.test.js`; screenshot of Home at 844x390
+### T-409 Kids test guide
+- status: todo
+- depends: none
+- owns: `docs/playtest/kids-test.md` (new), `harness/evidence/T-409/`
+- risk: normal
+- proves: A-409 (the guide; the notes come from the owner)
+- check: `wc -l docs/playtest/kids-test.md` under 60
+### T-410 Phone run of the current build
+- status: todo
+- note: the owner runs it on the PC
+- depends: none
+- owns: `harness/evidence/T-410/phone-run.md` (new)
+- risk: normal
+- proves: A-410
+- check: the owner's run log in `harness/evidence/T-410/`
