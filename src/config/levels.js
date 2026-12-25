@@ -15,8 +15,8 @@ import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
-import { kitOf, stepsOf } from "./powers.js";
-import { gatedChampion, modelSteps } from "./championGate.js";
+import { kitOf } from "./powers.js";
+import { championShort, gatedChampion, modelSteps } from "./championGate.js";
 
 export const LEVEL_RULES = 3;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
@@ -84,7 +84,8 @@ const powerOf = (n, kind) => clampPower(curve(n) - EASIER + (KIND_POWER[kind] ??
 
 // Champions: the strongest of their island. Power over the curve, and hearts that follow the hit points of the player
 // the economy expects there (config/championGate.js modelSteps: levels 1-9 played, their coins spent): one champion has
-// those, and one more every 5 islands (the first of all one more); two have 3 fewer each. Hearts decide a champion match almost
+// those, and one more every 5 islands, from island 13 one more every 13 (the first of all one more); two have 3 fewer
+// each. With one more every 5 the champion of island 51 was won 0 times in 30 with the island's upgrades (round 1, M1). Hearts decide a champion match almost
 // alone, within a heart or two, so they follow the player's kit and not the island number (T-399: on island 50 two
 // champions with 6 hearts each were won 40 times in 40, with 8 once; harness/evidence/T-399/tuning.md). A hero that has
 // not spent its island's coins meets more hearts still (championGate.js gatedChampion).
@@ -95,7 +96,7 @@ const championPower = (chapter) => (chapter === 0 ? 0 : CHAMPION_POWER);
 function championHearts(chapter, count) {
   const island = chapter + 1;
   const hp = FIGHTER.hp + kitOf(null, "dot", { steps: modelSteps(island, true) }).hearts;
-  if (count === 1) return [hp + (island === 1 ? 1 : Math.floor(island / 5))];
+  if (count === 1) return [hp + (island === 1 ? 1 : Math.min(Math.floor(island / 5), 2 + Math.floor(island / 13)))];
   return [hp - 3, hp - 3];
 }
 const championRivals = (n, chapter) =>
@@ -227,5 +228,5 @@ export function playStarts(p) {
   const level = playsLevel(onLevels(p)) ? nextLevel(p) : null;
   return { level, word: level ? `LEVEL ${level}` : "THE TUTORIAL AGAIN" };
 }
-// The level as this player gets it now, with the hero in use: a champion waits for the upgrades of its island.
-export const levelForPlayer = (p, n) => gatedChampion(easedLevel(n, levelEase(p, n)), stepsOf(p, p.equipped?.hero));
+// The level as this player gets it now: a champion waits while the player holds the island's coins (championGate.js).
+export const levelForPlayer = (p, n) => gatedChampion(easedLevel(n, levelEase(p, n)), championShort(p, n));

@@ -9,7 +9,8 @@ import { wearGlowUp } from "../../hero/lantern/glowups.js";
 import { EV, createRigState } from "../../hero/lantern/rigState.js";
 import { RULES } from "../../hero/lantern/rules.js";
 import { creatureId } from "../../hero/roster.js";
-import { COLORS, TINTS } from "../../theme/tokens.js";
+import { COLORS } from "../../theme/tokens.js";
+import { heroTint } from "../../hero/championPowers.js";
 
 // Draws the heroes (src/hero/dots) on a transparent WebGL canvas that sits over the 2D game canvas (DDC 8.2).
 // Scenes hand it a list of actors in screen pixels every frame; nothing here knows about game entities. Without WebGL
@@ -49,7 +50,7 @@ export function getHeroDef(heroId) {
   const def = Object.freeze({
     id: member.id, name: member.name, kind: member.kind, bio: member.bio, member, world,
     top: topOf(member, world), // height in units, with everything on it
-    colors: Object.freeze({ body: COLOURS[world.colour].pal?.[0] ?? member.pal[0], tint: TINTS[member.id] }),
+    colors: Object.freeze({ body: COLOURS[world.colour].pal?.[0] ?? member.pal[0], tint: heroTint(member.id) }),
   });
   defs.set(key, def);
   if (defs.size > DEFS_KEPT) defs.delete(defs.keys().next().value);

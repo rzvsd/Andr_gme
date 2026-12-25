@@ -2,6 +2,8 @@
 // what it does, and the one number the POWER upgrade makes better, one value per step. `move` is the power of the Dot
 // family it is built on in the match (src/tower/powerMoves.js), always bigger or stronger than the hero's own. `tint`:
 // the colour of its light and its parts in the match.
+import { COLORS, TINTS } from "../theme/tokens.js";
+
 export const CHAMPION_POWERS = Object.freeze({
   krag: { name: "LAVA SLAM", line: "JUMPS UP, THEN LAVA HITS ALL AROUND", move: "clunk", tint: "#ff8a3a", gain: { label: "REACH", unit: " M", steps: [5, 6, 7, 8] } },
   bolt: { name: "THUNDER STRIKE", line: "LIGHTNING FLIES OUT AND FINDS ROBOTS", move: "nova", tint: "#fff27a", gain: { label: "BOLTS", unit: "", steps: [6, 7, 8, 9] } },
@@ -13,3 +15,5 @@ export const CHAMPION_POWERS = Object.freeze({
   zorg: { name: "FORCE FIELD", line: "A FIELD STOPS EVERY SHOT", move: "dot", tint: "#9cff7a", gain: { label: "LASTS", unit: " S", steps: [2.5, 2.9, 3.3, 3.7] } },
 });
 export const championPower = (id) => CHAMPION_POWERS[String(id ?? "").split("-")[0]] ?? null;
+// The colour of a hero's light: the family's own (TINTS), a champion's (its power's tint), else plain text colour.
+export const heroTint = (id) => TINTS[id] ?? championPower(id)?.tint ?? COLORS.text;

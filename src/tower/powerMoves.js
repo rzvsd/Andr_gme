@@ -7,12 +7,12 @@
 // power builds a shader in the middle of it.
 
 import * as THREE from "three";
-import { TINTS, COLORS } from "../theme/tokens.js";
+import { COLORS } from "../theme/tokens.js";
 import { BODY_H, MAX_FALL, RUN, floorUnder, stepMove } from "./movement.js";
 import { PRIORITY } from "./lightPool.js";
 import { turnToward } from "./levelArms.js";
 import { EV } from "../hero/lantern/rigState.js";
-import { championPower } from "../hero/championPowers.js";
+import { heroTint } from "../hero/championPowers.js";
 
 const HIT_CHARGE = 0.1; // a hit on a rival fills the ring by this much
 const ROUND_CHARGE = 0.35; // a round starts with at least this much
@@ -330,7 +330,7 @@ export const CHAMPION_MOVES = Object.freeze({
 });
 // The move of a hero id, a champion's look id ("krag-2") too.
 export const moveOf = (id) => MOVES[id] ?? CHAMPION_MOVES[String(id ?? "").split("-")[0]] ?? null;
-const tintOf = (id) => TINTS[id] ?? championPower(id)?.tint ?? COLORS.text;
+const tintOf = heroTint;
 
 // A drawn part of a power. at(): beside the hero, it follows the drawn hero between two ticks. put(): a place of its own.
 function createProp(scene, mesh, f) {

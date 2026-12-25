@@ -289,14 +289,14 @@ describe("level ladder screen", () => {
   });
 
   it("names the hearts and the map of a champion, one or two, and no rank: a robot before it can have a higher one", () => {
-    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(29), tutorialDone: true } });
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(29), tutorialDone: true, coins: 2000 } });
     for (let n = 10; n <= 200; n += 10) {
       const level = levelFor(n);
       const hearts = level.rivals.map((r) => r.hp);
       expect([level.kind, levelNews(level)]).toEqual(["champion", hearts.length > 1 ? `2 CHAMPIONS · ${hearts.join(" + ")} HEARTS` : `${hearts[0]} HEARTS`]);
       expect(levelSetup(level)).not.toBe("");
     }
-    // A save without upgrades meets them with more hearts (config/championGate.js), and the ticket says why.
+    // A player that holds the island's coins meets them with more hearts (config/championGate.js), and the ticket says why.
     s.pick(10);
     expect(texts()).toEqual(expect.arrayContaining(["9 HEARTS", "UPGRADE"]));
     s.pick(20);

@@ -4,6 +4,8 @@ import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
 import { HallScene } from "../src/scenes/HallScene.js";
 import { powerGlyph } from "../src/ui/powerGlyphs.js";
 import { openScreen } from "./helpers/menuScreens.js";
+import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
+import { heroTint } from "../src/hero/championPowers.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -32,5 +34,20 @@ describe("a beaten champion as the hero (T-399)", () => {
     expect(s.wing).toBe("champions");
     expect(s.canWear).toBe(true);
     expect(texts()).toEqual(expect.arrayContaining(["UPGRADE", "LEVEL 11 · AS KRAG"]));
+  });
+
+  // Review round 1, B1-B3: every page that lights a hero by its colour, with a champion worn.
+  it("gives a champion a colour of its own, for Home, the result and the POWER button", () => {
+    expect(getHeroDef("krag").colors.tint).toBe(heroTint("krag"));
+    expect(heroTint("krag")).toMatch(/^#/);
+    expect(heroTint("frost-2")).toMatch(/^#/);
+  });
+
+  it("offers a champion its upgrades only: no toys, colours, designs or night lights", () => {
+    const { s } = openScreen(new WorkshopScene(), { state: beaten, payload: { tab: "palette" } });
+    expect(s.tab).toBe("upgrades");
+    expect(s.controls.filter((c) => c.id.startsWith("tab:")).map((c) => c.id)).toEqual([]);
+    s.changeTab?.("design");
+    expect(s.tab).toBe("upgrades");
   });
 });

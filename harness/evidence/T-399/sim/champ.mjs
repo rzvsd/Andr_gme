@@ -20,7 +20,7 @@ for (const island of spec.islands) {
   for (const when of spec.when ?? ["arrive", "after"]) {
     const steps = spec.steps ?? islandSteps(island - 1, when === "after");
     const kit = kitOf({ upgrades: { [hero]: steps } }, hero);
-    const met = gatedChampion(level, steps); // T-399: the champion as a hero with these steps meets it
+    const met = gatedChampion(level, when === "arrive"); // T-399: on arrival the player holds the island's coins: the champion waits
     for (let s = 0; s < (spec.seeds ?? 20); s++) {
       const r = playMatch({ level: met, hero, playerPower, kit, seed: (spec.seed0 ?? 1) + s * 7919 + n * 31 });
       console.log(JSON.stringify({ island, n, when, ease: level.ease, count: met.rivals.length, power: +met.rivals[0].power.toFixed(2), hp: met.rivals.map((r) => r.hp).join("+"), playerPower: +playerPower.toFixed(2), steps, ...r }));

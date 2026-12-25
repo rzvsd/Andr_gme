@@ -17,7 +17,7 @@ const playerPower = Math.max(0, curve(n) - 1);
 const steps = islandSteps(spec.island - 1, spec.when === "after");
 const kit = kitOf({ upgrades: { [hero]: steps } }, hero);
 for (const d of spec.deltas) {
-  const level = gatedChampion({ ...base, rivals: base.rivals.map((r) => ({ ...r, hp: Math.max(1, r.hp + d) })) }, steps);
+  const level = gatedChampion({ ...base, rivals: base.rivals.map((r) => ({ ...r, hp: Math.max(1, r.hp + d) })) }, spec.when === "arrive");
   let wins = 0;
   for (let s = 0; s < spec.seeds; s++) wins += playMatch({ level, hero, playerPower, kit, seed: (spec.seed0 ?? 1) + s * 7919 + n * 31 }).won ? 1 : 0;
   console.log(JSON.stringify({ island: spec.island, when: spec.when, hp: level.rivals.map((r) => r.hp).join("+"), delta: d, wins, seeds: spec.seeds }));

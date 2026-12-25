@@ -8,7 +8,7 @@ import { SIZES, THINGS } from "../hero/dots/things.js";
 import { CHAMPION_EVERY, COLOURS, DESIGNS, GROWS_MAX, addThing, championsBeaten, growsOf, growsUsed, removeThing, sizeThing } from "../hero/dots/world.js";
 import { cardProgress } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
-import { ROSTER, heroOrder, ownedChampions } from "../hero/roster.js";
+import { ROSTER, championEntry, heroOrder, ownedChampions } from "../hero/roster.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { tabRects } from "../ui/frame.js";
 import { tween } from "../ui/motion.js";
@@ -210,7 +210,7 @@ export class WorkshopScene extends ScreenBase {
     this.box = box;
     this.controls = [
       // Under a tap on a tab the tiles slide; the bar, the hero and PLAY stand still, and what is beside PLAY fades.
-      ...this.frameControls({ tabs: TABS, active: this.tab, change: (id) => this.changeTab(id), payload: (id) => ({ ...this.payload, hero: undefined, tab: id, item: undefined }), region: SLIDES }),
+      ...this.frameControls({ tabs: this.tabs, active: this.tab, change: (id) => this.changeTab(id), payload: (id) => ({ ...this.payload, hero: undefined, tab: id, item: undefined }), region: SLIDES }),
       { id: "prev", touch: box.prev, onPress: () => this.nextHero(-1) },
       { id: "next", touch: box.next, onPress: () => this.nextHero(1) },
       // An upgrade has a voice of its own (buy), so its tap makes no click.
@@ -322,8 +322,13 @@ export class WorkshopScene extends ScreenBase {
     return this.chestAt(def, FIGHTER.x, FIGHTER.feetY, this.rig ?? rigFor(def));
   }
 
+  // A champion has its upgrades only: its look is its own, with no toys, colours, designs or night lights (T-399).
+  get tabs() {
+    return championEntry(this.hero) ? TABS.slice(0, 1) : TABS;
+  }
+
   setTab(tab) {
-    this.tab = tab;
+    this.tab = championEntry(this.hero) ? "upgrades" : tab;
     this.pointed = null;
     this.aheadSoon();
     this.bought = null;

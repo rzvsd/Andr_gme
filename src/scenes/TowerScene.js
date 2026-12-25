@@ -15,6 +15,7 @@ import { NO_STEPS, kitOf, powerOf, stepsOf } from "../config/powers.js";
 import { gatedChampion } from "../config/championGate.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
+import { heroTint } from "../hero/championPowers.js";
 
 // The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
 // ends with a knockout; the first to KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the
@@ -115,8 +116,8 @@ export class TowerScene {
     this.daily = payload.daily ? dailyFor(today) : null;
     const setup = this.daily ?? this.challenge;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
-    // A challenge meets the champion as the upgrades of its link do (config/championGate.js), so both play the same match.
-    this.level = !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.upgrades ?? NO_STEPS) : levelForPlayer(progress, n);
+    // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
+    this.level = !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
@@ -434,7 +435,7 @@ export class TowerScene {
       // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.
       twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
-      level: this.level && { n: this.level.n, ease: this.level.ease }, botKeys: this.botKeys,
+      level: this.level && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     game.switchScene("game_over", { ...result, versus });
@@ -822,7 +823,7 @@ export class TowerScene {
     } else if (this.phase === "play" && this.powerLine) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, this.powerLine.t / 0.3);
-      label(this.powerLine.text, CENTER_X, 160, displayFont(28), TINTS[this.kit.hero], "center", trackingPx(28));
+      label(this.powerLine.text, CENTER_X, 160, displayFont(28), heroTint(this.kit.hero), "center", trackingPx(28));
       ctx.restore();
     } else if (this.phase === "ko") {
       const won = this.lastWinner === 0;
@@ -875,7 +876,7 @@ export class TowerScene {
   // While a power lasts, the ring runs out.
   drawPowerButton(ctx, b, circleButton) {
     const { charge, left } = this.world.power;
-    const tint = TINTS[this.kit.hero];
+    const tint = heroTint(this.kit.hero);
     const ready = charge >= 1;
     if (ready) {
       const beat = this.settings.reduceFlashing ? 0.5 : 0.5 + 0.5 * Math.sin(this.elapsed * 5);

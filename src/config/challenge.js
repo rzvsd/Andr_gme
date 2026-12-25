@@ -25,13 +25,14 @@ export const CHALLENGE_PAGE = "https://rzvsd.github.io/Andr_gme/play/";
 const HASH_KEY = "c";
 
 // A challenge: { map, botHero, botRank, twist (a DAILY_TWISTS id or null), score: [player, bot], rounds: [bool] }.
-// On a level it also has { level: its number, ease: how much weaker its rivals were, botHeroes: [creature ids] }.
+// On a level it also has { level: its number, ease: how much weaker its rivals were, botHeroes: [creature ids] }, and
+// short: true when a champion met its sender with more hearts (config/championGate.js), written as "1s" for ease 1.
 // With upgrades it also has { upgrades: their steps, as stepsOf() in powers.js }.
 export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
   const score = `${c.score[0]}${c.score[1]}`;
   const upgrades = c.upgrades ? [encodeUpgrades(c.upgrades)] : [];
-  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, c.ease, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
+  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
   return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds, ...upgrades].join(".");
 }
 
@@ -78,13 +79,15 @@ export function decodeChallenge(code) {
 // Another LEVEL_RULES would make another duel from the same number, so such a link is not read.
 function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText, upgradesText]) {
   if (rules !== String(LEVEL_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
-  if (!/^\d$/.test(easeText) || Number(easeText) > EASE_MAX) return null;
-  const level = easedLevel(Number(levelText), Number(easeText));
+  if (!/^\ds?$/.test(easeText) || Number(easeText[0]) > EASE_MAX) return null;
+  const level = easedLevel(Number(levelText), Number(easeText[0]));
+  const short = easeText.endsWith("s");
+  if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
   const botHeroes = heroesText.split("-").map(heroIn);
   if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
   const played = decodeResult(scoreText, roundsText, upgradesText);
   return played && Object.freeze({
-    level: level.n, ease: level.ease, botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
+    level: level.n, ease: level.ease, ...(short ? { short } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
   });
 }
 

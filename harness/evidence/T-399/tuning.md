@@ -50,3 +50,23 @@ hardest, 17 / 40; island 21, 20 / 40). Without the upgrades islands 3, 15, 30, 1
   46 / 100, under the window.
 - The model player buys the cheapest step first, so it has few hearts (1 until island 13). A player who buys hearts meets
   the same champion and wins more often.
+
+## After review round 1 (`round-1-review.md`: M1, M2)
+- The gate now looks at coins in hand: a player holding at least the coins of the island's levels 1-9 meets the champion
+  with more hearts. Before, it counted only what the hero in use had ever spent, so a player who upgraded a second hero
+  or played a beaten champion stayed held back for good. A challenge link carries the gate ("1s" for ease 1), so the
+  friend meets the same champion. In the automatic matches "without the island's upgrades" means holding those coins.
+- More hearts when held back: at least 3 (one champion) or 2 each (two), and 45% of its hearts far up the ladder
+  (`SHORT_SHARE`): with 3 more, island 25 was still won 10 / 30 and island 75 13 / 30.
+- A lone champion's hearts over the player's grow by one every 5 islands up to island 13, then one every 13 (before: one
+  every 5 for ever, and island 51 was won 0 / 30 with the island's upgrades).
+- Islands 1, 2, 5, 10 have the same champions as in the table above. Island 50 held back: 9+9 hearts, 0 / 100.
+
+`runs/round1-fix-summary.txt` (30 matches; rows with 14, 18, 23, 29, 48 hearts held back are from the 30% share, replaced):
+| island | with the island's upgrades | held back (45%) |
+|---|---|---|
+| 25 | 11 hearts, 30 / 30 | 16 hearts, 1 / 30 |
+| 51 | 14 hearts, 25 / 30 | 20 hearts, 0 / 30 |
+| 75 | 18 hearts, 30 / 30 | 26 hearts, 2 / 30 |
+| 101 | 22 hearts, 30 / 30 | 32 hearts, 0 / 30 |
+| 201 | 37 hearts, 19 / 30 | 54 hearts, 0 / 30 |
