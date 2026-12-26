@@ -2,26 +2,25 @@
 // bright lip on every floor by which one reads the map. A world hands in its brushes (`style`).
 
 import { flip } from "../geometry.js";
-import { fade, line, organic, outlines, pathOf, rim, roughen, skin, vertical, wave } from "../paint.js";
+import { fade, line, organic, outlines, pathOf, poly, rim, roughen, skin, vertical, wave } from "../paint.js";
 
 // The ground goes on past the walls of the map, so its sides are never seen.
 const stretch = (map, r) => ({ ...r, x0: r.x0 <= -map.half ? -map.half - 9 : r.x0, x1: r.x1 >= map.half ? map.half + 9 : r.x1, y0: r.y0 <= -5 ? -9 : r.y0 });
 
-// The outline of the ground, once per map: the painters of all layers share it.
-const shapes = new WeakMap();
-export function groundOf(map, d, style) {
-  if (!shapes.has(map)) {
-    const loops = outlines(map.solids.map((r) => stretch(map, r)));
-    shapes.set(map, pathOf(style.straight ? loops : loops.map((l) => organic(l, d, style)), !style.straight));
-  }
-  return shapes.get(map);
+// The outline of a piece of ground: soft like clay, or straight as it was built.
+export function groundOf(map, d, style, solids = map.solids) {
+  const loops = outlines(solids.map((r) => stretch(map, r)));
+  return pathOf(style.straight ? loops : loops.map((l) => organic(l, d, style)), !style.straight);
 }
 
+// A world with two kinds of ground (rock and a ship) splits it: is this box inside a part of that kind?
+export const inPart = (map, kind) => (r) => (map.parts ?? []).some((p) => p.kind === kind && (r.x0 + r.x1) / 2 > p.x0 && (r.x0 + r.x1) / 2 < p.x1 && r.y0 > p.y0 - 0.1 && r.y1 < p.y1 + 0.1);
+
 // style: { base: colours from the top of the map down, light, shade, grain, details(g, o, path) } and the form of `organic`.
-export function paintGround(g, o, style) {
+export function paintGround(g, o, style, solids = o.map.solids) {
   const { map, d } = o;
-  if (!map.solids.length) return;
-  const path = groundOf(map, d, style);
+  if (!solids.length) return null;
+  const path = groundOf(map, d, style, solids);
   g.save();
   g.clip(path, "nonzero");
   g.fillStyle = vertical(g, -6, map.top, style.base);
@@ -30,9 +29,33 @@ export function paintGround(g, o, style) {
   style.details?.(g, o, path);
   g.restore();
   // Deep inside it is dark, near the edges light: big ground stays quiet.
-  skin(g, path, style.edge ?? 2.4, style.light, style.edgeAlpha ?? 0.35, 5);
+  skin(g, path, style.edge ?? 2.4, style.light, style.edgeAlpha ?? 0.35, 12);
   rim(g, path, -0.1, 0.16, 0.34, style.light, 0.7, 3); // the light comes from the upper left
   rim(g, path, 0.12, -0.2, 0.7, style.shade, 0.5, 3);
+  return path;
+}
+
+// A rock that floats: flat on top, broken below.
+export function floatRock(g, f, d, style, deep = 1) {
+  const w = f.x1 - f.x0, n = Math.max(5, Math.round(w / 0.9));
+  const h = Math.min(2.6, 0.9 + w * 0.17) * deep;
+  const pts = [[f.x0 + 0.05, f.y], [f.x0 - 0.05, f.y - 0.3]];
+  for (let i = 1; i < n; i += 1) pts.push([f.x0 + (w * i) / n, f.y - 0.35 - h * Math.sin((Math.PI * i) / n) ** 0.8 * (0.55 + d.next() * 0.6)]);
+  pts.push([f.x1 + 0.05, f.y - 0.3], [f.x1 - 0.05, f.y]);
+  const path = pathOf([pts], false);
+  g.save();
+  g.clip(path);
+  g.fillStyle = vertical(g, f.y - h - 0.4, f.y, [style.base[0], style.base[1], style.base[3]]);
+  g.fillRect(f.x0 - 1, f.y - 5, w + 2, 6);
+  for (let i = 1; i < n; i += 1) {
+    const [x, y] = pts[i + 1];
+    poly(g, [[x, y], [x + 0.5, f.y], [x - 0.35, f.y]], fade(d.chance(0.5) ? style.light : style.shade, 0.22));
+  }
+  roughen(g, { x0: f.x0 - 1, x1: f.x1 + 1, y0: f.y - 5, y1: f.y + 1 }, style.grain, 6);
+  g.restore();
+  rim(g, path, -0.1, 0.12, 0.3, style.light, 0.6, 3);
+  rim(g, path, 0.1, -0.16, 0.5, style.shade, 0.55, 3);
+  return pts;
 }
 
 // Walls behind caves, arches and rooms.
@@ -48,7 +71,7 @@ export function paintHollows(g, o, { color, light, grain = 0.5, details, grow = 
   roughen(g, { x0: o.left, x1: o.right, y0: o.bottom, y1: o.top }, grain, 7);
   details?.(g, o, path);
   g.restore();
-  if (light) skin(g, path, 1.6, light, 0.4, 4);
+  if (light) skin(g, path, 1.6, light, 0.4, 10);
 }
 
 export function paintLadders(g, o, { rail, rung, width = 0.42, gap = 0.62, thick = 0.13, draw }) {

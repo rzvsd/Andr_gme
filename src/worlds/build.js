@@ -171,8 +171,13 @@ function fillCake(map, d) {
   const W = 1.6, H = 2.05;
   const keep = [...map.spawns.flat().map((s) => ({ ...s, by: 2.4 })), ...map.lockers.map((s) => ({ ...s, by: 1 })), ...map.lamps.map((s) => ({ ...s, by: 0.9 })),
     ...map.ladders.flatMap((l) => [{ x: l.x, y: l.y0, by: 1.2 }])];
+  const first = d.int(0, 2);
+  let storey = 0;
   for (const f of map.floors) {
     if (f.x1 - f.x0 < 20) continue;
+    // Every storey is a cake of its own: one taste, here and there a piece of another.
+    const own = (first + storey) % 3, taste = () => (d.chance(0.1) ? d.int(0, 2) : own);
+    storey += 1;
     const n = Math.floor((-0.0001 - f.x0) / W);
     for (let i = 0; i < n; i += 1) {
       const x0 = f.x0 + i * W;
@@ -182,7 +187,7 @@ function fillCake(map, d) {
         if (hole || (row === 1 && d.chance(0.1))) continue;
         const image = { x0: -r.x1, x1: -r.x0, y0: r.y0, y1: r.y1 };
         const free = (b) => !keep.some((k) => Math.abs(k.y - f.y) < 0.1 && k.x > b.x0 - k.by && k.x < b.x1 + k.by);
-        if (free(r) && free(image)) blocks.push({ ...r, taste: d.int(0, 2) }, { ...image, taste: d.int(0, 2) });
+        if (free(r) && free(image)) blocks.push({ ...r, taste: taste() }, { ...image, taste: taste() });
       }
     }
   }
@@ -194,7 +199,7 @@ export function buildWorld(recipe) {
   const { id, n, name, world, shape, rules: ruleIds, seed } = recipe;
   const d = createDice(hashString(`world:${shape}:${ruleIds.join("+")}:${seed}`));
   const rules = ruleIds.map((r) => RULES[r]);
-  const geo = Object.assign({ rides: [], ladders: [], pads: [], lifts: [] }, SHAPES[shape](d));
+  const geo = Object.assign({ rides: [], ladders: [], pads: [], lifts: [], parts: [] }, SHAPES[shape](d));
   for (const rule of rules) rule.place?.(geo, d);
   for (const l of geo.links) GO_UP[rules[0].goUp](geo, l, d);
   const ops = bothOps(geo.ops);
@@ -206,6 +211,7 @@ export function buildWorld(recipe) {
     ladders: both(geo.ladders), pads: both(geo.pads), lifts: both(geo.lifts).map((l) => (l.loop && l.x > 0 ? { ...l } : l)), rides: both(geo.rides), doors: [],
     env: Object.assign({}, ...rules.map((r) => r.env)), swim: Boolean(geo.swim), lava: geo.lava ?? null, wind: geo.wind ?? null,
     fall: Boolean(geo.noGround), tiles: Boolean(geo.tiles), closed: Boolean(geo.closed), openTop: Boolean(geo.openTop), blocks: [], crates: [],
+    parts: both(geo.parts), // which ground is built, and of what: for the painters only
   };
   markFloors(map.floors, rules, d);
   if (rules[0].goUp === "door") {

@@ -2,7 +2,7 @@
 // plan mixes the parts so that a map shares no world, no shape and no rule with the one before it.
 
 export const FIRST = [
-  { name: "SLIPPY PEAK", world: "snow", shape: "mountain", rules: ["ice"], seed: 1 },
+  { name: "ICE PEAK", world: "snow", shape: "mountain", rules: ["ice"], seed: 1 },
   { name: "MOON HOP", world: "moon", shape: "craters", rules: ["moon"], seed: 1 },
   { name: "BOUNCY WOOD", world: "wood", shape: "trunk", rules: ["bounce"], seed: 1 },
   { name: "SUNKEN SHIP", world: "sea", shape: "wreck", rules: ["swim"], seed: 1 },
@@ -18,3 +18,6 @@ export function recipeOf(n) {
   const recipe = FIRST[(n - 1) % FIRST.length];
   return { ...recipe, id: `w${n}`, n };
 }
+
+// The number of a world map ("w12" -> 12), or 0 for another map.
+export const worldNumber = (id) => (/^w[1-9]\d{0,3}$/.test(id) ? Number(id.slice(1)) : 0);

@@ -46,7 +46,7 @@ Starts do not see each other. A robot plays every map to the end.
 ## The first ten
 | No | Name | World | Shape | Rule | What a child says |
 |---|---|---|---|---|---|
-| 1 | SLIPPY PEAK | snow | mountain | ice | "I slide!" |
+| 1 | ICE PEAK | snow | mountain | ice | "I slide!" |
 | 2 | MOON HOP | moon | craters and floating rocks | low gravity, no ladders | "I fly!" |
 | 3 | BOUNCY WOOD | mushroom wood | trunk and caps | mushrooms throw you up | "Boing!" |
 | 4 | SUNKEN SHIP | sea | open water, a wreck | swim up and down | "I swim!" |

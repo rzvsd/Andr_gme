@@ -6,6 +6,7 @@
 //   decks       thin floors that one jumps through from below: { x0, x1, y, skin }
 //   links       { x, y0, y1 } "here one goes up from y0 to y1": the rule makes a ladder, a lift, a mushroom or a door of it
 //   noGround    true: below is nothing
+//   parts       { kind, x0, x1, y0, y1 }: what the ground is there, for the painters (a ship on the sea floor)
 // Places are in world units: a fighter is 1.9 tall, jumps 2.6 high and about 6 wide. Steps of 2.2 are for hopping.
 
 const HOP = 2.2;
@@ -119,7 +120,7 @@ export const SHAPES = {
       add(-2.2, 2.2, 0, d.int(5, 7)), add(-1.4, 1.4, 0, 9.5), add(-4.4, 4.4, 15.5, 17), // coral in the middle
       add(-half + 9, -half + 11, 0, d.int(2, 3)),
     ];
-    return { half, top, ops, decks: [], links: [], openTop: true };
+    return { half, top, ops, decks: [], links: [], openTop: true, parts: [{ kind: "ship", ...box(bow - 0.5, stern - 1, 2.3, 15) }] };
   },
 
   // Floors cut by open shafts that go all the way up. A link is a whole shaft: x0..x1 is its hole.

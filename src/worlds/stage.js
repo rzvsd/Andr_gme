@@ -16,6 +16,7 @@ const EXTRA = 5; // units painted beyond the walls and above the top
 const BELOW = 5;
 const WIDE = 50; // the widest view, in units
 const VIEW_H = 22;
+const BEHIND = -0.75;
 
 const VERTEX = `
 varying vec2 vUv; varying vec2 vW;
@@ -115,7 +116,7 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     water: { value: new THREE.Vector4(...(map.swim ? [1.5, 0, map.top, 0] : [0, 0, 1, 0])) },
   };
   const plane = new THREE.PlaneGeometry(1, 1);
-  const lamps = []; // glowing cards that a lamp switches
+  const own = []; // what moves by itself: (cam) => void, called before each draw
   const ambients = []; // { uniform, night, day }
   const textureOf = (canvas) => {
     const t = new THREE.CanvasTexture(canvas);
@@ -134,7 +135,8 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     if (near) Object.assign(uniforms, shared, { reach: { value: reach }, texel: { value: new THREE.Vector2(0.14 / w, 0.14 / h) } });
     const material = new THREE.ShaderMaterial({
       vertexShader: VERTEX, fragmentShader: paintShader(near), uniforms, defines: kind === "edge" ? { EDGES: 1 } : {},
-      transparent: true, depthWrite: false, depthTest: z > -1.3, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      // What is always behind the fighters is painted before them, in the order of renderOrder; the rest after them, by depth.
+      transparent: z > BEHIND, depthWrite: false, depthTest: z > BEHIND, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
       blendSrc: THREE.OneFactor, blendDst: kind === "glow" ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor,
     });
     const mesh = new THREE.Mesh(plane, material);
@@ -148,10 +150,12 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
   // ---------- layers ----------
   const night = look.night;
   const span = { left: -map.half - EXTRA, bottom: -BELOW, w: 2 * (map.half + EXTRA), h: map.top + BELOW + EXTRA };
+  const day = { sky: [1, 1, 1], far: [0.95, 0.95, 0.95], mid: [0.86, 0.86, 0.88], back: [0.74, 0.74, 0.78], ...look.day }; // by day what is far stays quiet
   const layers = [];
+  const shut = map.closed && look.house; // a house hides what is outside
   // follow: 0 stands with the world, 1 with the camera.
   function layer(name, kind, follow, z, scale, options) {
-    if (!look[name]) return null;
+    if (!look[name] || (shut && follow)) return null;
     const room = follow ? { w: WIDE + (span.w - WIDE) * (1 - follow), h: VIEW_H + 4 + Math.max(0, span.h - VIEW_H - 4) * (1 - follow) } : span;
     const left = follow ? -room.w / 2 : span.left, bottom = follow ? -room.h / 2 : span.bottom;
     const ppu = Math.min(fine * scale, most / room.w, most / room.h);
@@ -165,10 +169,10 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     layers.push(one);
     return one;
   }
-  layer("sky", "far", 0.97, -30, 0.45, { night: night.sky, day: [1, 1, 1] });
-  layer("far", "far", 0.82, -25, 0.55, { night: night.far });
-  layer("mid", "near", 0.55, -20, 0.6, { night: night.mid, reach: 0.4 });
-  layer("back", "near", 0, -10, 0.6, { night: night.back, reach: 0.8 });
+  layer("sky", "far", 0.97, -30, 0.45, { night: night.sky, day: day.sky });
+  layer("far", "far", 0.82, -25, 0.55, { night: night.far, day: day.far });
+  layer("mid", "near", 0.55, -20, 0.6, { night: night.mid, day: day.mid, reach: 0.4 });
+  layer("back", "near", 0, -10, 0.6, { night: night.back, day: day.back, reach: 0.8 });
   layer("play", "edge", 0, -1.2, 1, { night: night.play, reach: 1 });
   const glowLayer = layer("glow", "glow", 0, -1.1, 0.5, { night: [1, 1, 1], day: [0.6, 0.6, 0.6] });
 
@@ -191,6 +195,28 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     mesh.position.set(x, y + h / 2 - foot, z);
     parent.add(mesh);
     return mesh;
+  }
+
+  // ---------- things that move by themselves: gears, jellyfish, balloons, windmills ----------
+  // look.movers(o) gives { thing, x, y, z, follow, scale, turn (rounds a second), bob, drift: [x, y], glow, variant }.
+  for (const m of look.movers?.({ map, d: dice("movers"), half: map.half, top: map.top }) ?? []) {
+    const mesh = put(m.thing, { variant: m.variant ?? 0, z: m.z ?? -9, kind: m.kind ?? "near" });
+    const [w, h] = look.things[m.thing].size;
+    const s = m.scale ?? 1, p = (m.x * 7.3 + m.y * 3.1) % 6.28;
+    if (m.night) ambients.at(-1).night.set(...m.night);
+    mesh.scale.set(w * s * (m.flip ? -1 : 1), h * s, 1);
+    if (m.flip) mesh.material.side = THREE.DoubleSide;
+    const room = map.half * 2 + 24;
+    own.push((cam) => {
+      const t = shared.time.value, f = m.follow ?? 0;
+      let x = m.x + (m.drift?.[0] ?? 0) * t, y = m.y;
+      if (m.drift) x = ((((x + room / 2) % room) + room) % room) - room / 2;
+      if (m.bob) y += Math.sin(t * (m.pace ?? 0.8) + p) * m.bob;
+      if (m.sway) mesh.rotation.z = Math.sin(t * (m.pace ?? 0.8) + p) * m.sway;
+      if (m.turn) mesh.rotation.z = -t * m.turn * Math.PI * 2;
+      if (m.breathe) mesh.scale.y = h * s * (1 + m.breathe * Math.sin(t * (m.pace ?? 0.8) * 2 + p));
+      mesh.position.set(x + cam.x * f, y + cam.y * f, m.z ?? -9);
+    });
   }
 
   // ---------- the air ----------
@@ -258,9 +284,25 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
         moving.push(() => { shine.material.uniforms.opacity.value = Math.max(0.16 + 0.05 * Math.sin(shared.time.value * 1.6 + door.x), Math.min(1, door.open * 1.4)); });
       }
     }
+    if (look.belt) for (const f of map.floors) if (f.belt) addBelt(f);
     if (toys.lava) addLava();
     if (toys.cake) addCake();
     if (toys.tiles) addTiles();
+  }
+
+  // A belt that runs: a short picture, repeated, that slides along with the speed of the belt.
+  function addBelt(f) {
+    const { size: [w, h], draw } = look.belt;
+    const texture = card("belt", w, h, draw);
+    texture.wrapS = THREE.RepeatWrapping;
+    const wide = f.x1 - f.x0;
+    const mesh = picture(texture, wide, h, "near", { night: night.things, z: -1, reach: 1.1 });
+    const shift = { value: 0 };
+    mesh.material.uniforms.shift = shift;
+    mesh.material.vertexShader = VERTEX.replace("void main() { vUv = uv;", `uniform float shift; void main() { vUv = vec2((uv.x * ${(wide / w).toFixed(3)} - shift) * ${f.belt < 0 ? "-1.0" : "1.0"}, uv.y);`);
+    mesh.position.set((f.x0 + f.x1) / 2, f.y - h / 2, -1);
+    scene.add(mesh);
+    moving.push(() => { shift.value = ((shared.time.value * f.belt) / w) % 1; });
   }
 
   function addLava() {
@@ -351,8 +393,8 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     last = now;
     shared.time.value += dt;
     dayNow += Math.sign(dayGoal - dayNow) * Math.min(Math.abs(dayGoal - dayNow), dt * 5);
-    const day = dayNow * dayNow * (3 - 2 * dayNow);
-    for (const a of ambients) a.to.lerpVectors(a.night, a.day, day);
+    const lit = dayNow * dayNow * (3 - 2 * dayNow);
+    for (const a of ambients) a.to.lerpVectors(a.night, a.day, lit);
     lights.forEach((light, i) => {
       if (i >= LIGHTS) return;
       const strength = light.userData.self ? 0.42 : 0.3 * Math.sqrt(Math.max(0, light.intensity));
@@ -366,6 +408,7 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
       l.move?.(l.mesh, shared.time.value);
     }
     if (glowLayer && look.pulse) glowLayer.mesh.material.uniforms.gain.value = look.pulse(shared.time.value, reduceFlashing);
+    for (const move of own) move(cam);
     if (air) {
       air.material.uniforms.eye.value.set(cam.x, cam.y);
       air.material.uniforms.blow.value += ((toys?.wind?.now ?? 0) * 15 - air.material.uniforms.blow.value) * Math.min(1, dt * 4);
@@ -383,7 +426,6 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
       const body = put(lamp.hang ? "lamp" : "post", { parent: pivot, z: -0.5 });
       const [, h] = look.things[lamp.hang ? "lamp" : "post"].size;
       body.position.y = lamp.hang ? h / 2 - 1.3 - (look.things.lamp.bulb ?? 0.5) : h / 2 - (map.floorGap - 0.35);
-      lamps.push(body);
     },
     attach, setLit, draw,
     layers,

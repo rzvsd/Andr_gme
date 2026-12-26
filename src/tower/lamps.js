@@ -65,7 +65,7 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.position.set(0, -1.3, 0.2);
     pivot.add(...parts, bulb, ring);
-    return { x: l.x, y: l.y, pivot, bulb, bulbMat, ring, angle: 0, vel: 0, state: "sleep", t: 0, light: null };
+    return { x: l.x, y: l.y, post: Boolean(stage) && !l.hang, pivot, bulb, bulbMat, ring, angle: 0, vel: 0, state: "sleep", t: 0, light: null };
   });
 
   function dropLight(l) {
@@ -95,7 +95,7 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
     for (const l of items) {
       // A fighter running under a lamp sets it swinging.
       for (const f of ctx.fighters) {
-        if (Math.abs(f.x - l.x) < 1 && Math.abs(f.y - l.y) < 0.6 && Math.abs(f.vx) > 1) l.vel += Math.sign(f.vx) * dt * 9;
+        if (Math.abs(f.x - l.x) < 1 && Math.abs(f.y - l.y) < 0.6 && Math.abs(f.vx) > 1 && !l.post) l.vel += Math.sign(f.vx) * dt * 9;
       }
       l.vel += (-l.angle * 16 - l.vel * 0.9) * dt;
       l.angle += l.vel * dt;

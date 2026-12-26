@@ -2,8 +2,8 @@
 // rules below, and the same number gives the same level on every phone. So a challenge link needs only the number, and
 // a save needs only the best result of each level beaten. Design: harness/design/level-ladder.md.
 //
-// Ten levels are one chapter, and one chapter is one island with one map: TOWER, DEPOT and SPIRE first, then a made map
-// for every island. Each level changes one thing, and its `kind` says which one: the new map (level 1 of the island),
+// Ten levels are one chapter, and one chapter is one island with one map: TOWER first, then the painted worlds
+// (src/worlds), DEPOT, SPIRE and a made map for every island after them. Each level changes one thing, and its `kind` says which one: the new map (level 1 of the island),
 // better arms, a stronger rival, more arms, two rivals, and a champion at the end: one on odd islands, two on even ones.
 // A champion is the strongest robot of its island; a hero beats it by coming back with the upgrades the island paid for.
 // Changing a rule here, a made map (tower/mapMaker.js), a weapon mark (tower/towerData.js) or a rival's skill
@@ -20,7 +20,7 @@ import { armDamage } from "./armPower.js";
 import { KEYS, LEVEL, LEVELS, RESULT } from "../ui/words.js";
 import { championShort, gatedChampion, modelArm, modelSteps } from "./championGate.js";
 
-export const LEVEL_RULES = 4;
+export const LEVEL_RULES = 5;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -68,8 +68,14 @@ function chapterKinds(chapter) {
   }
 }
 
-// A map number: 0..2 the hand-made maps, from 3 the made ones. Island k (chapter k, from 0) is fought on map k.
-export const mapIdOf = (index) => MAP_IDS[index] ?? `m${index}`;
+// Island k (chapter k, from 0) is fought on map k: 0 TOWER, then WORLDS_IN_LADDER painted worlds, then the maps of before
+// (DEPOT, SPIRE and the made ones). A larger number gives more islands a world of their own.
+export const WORLDS_IN_LADDER = 10;
+export const mapIdOf = (index) => {
+  if (index >= 1 && index <= WORLDS_IN_LADDER) return `w${index}`;
+  const old = index > 0 ? index - WORLDS_IN_LADDER : 0;
+  return MAP_IDS[old] ?? `m${old}`;
+};
 export const islandMap = (chapter) => mapIdOf(chapter);
 
 // How many champions wait at the end of an island: one on odd islands (1, 3, 5 ...), two on even ones (2, 4, 6 ...).

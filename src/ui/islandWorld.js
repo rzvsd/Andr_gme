@@ -2,7 +2,9 @@
 // painted once per screen size (ScreenBase.beginPlace), islandPicture() once per chapter. The islands take turns through
 // seven biomes; the seed of a chapter gives each its own coast, trees and rocks. Coordinates are design px.
 // The colours live here: they are paint, no UI part.
+import { islandMap } from "../config/levels.js";
 import { COLORS, withAlpha } from "../theme/tokens.js";
+import { recipeOf, worldNumber } from "../worlds/plan.js";
 import { POD_COLORS } from "./hallWorld.js";
 import { drawItem } from "./itemPicture.js";
 
@@ -31,7 +33,29 @@ export const BIOMES = Object.freeze([
 export const EVENT_ISLAND = "event";
 const EVENT_BIOME = Object.freeze({ name: "PARTY ISLE", seed: 7, land: ["#ffc65e", "#ff8a4c"], side: "#8c3560", sand: "#fff1cc", road: "#fff8ee", edge: "#c4476f", tree: "crystal", leaf: ["#ff4f9e", "#ffd0ea"], peak: ["#7038c9", "#a46cff", "#ffe27a"], wall: ["#fff3ff", "#d3a4ff"], roof: "#ff3d81" });
 export const EVENT_BALLOONS = Object.freeze([[92, 170, 0.9, "#ff4f9e"], [470, 150, 1, "#3dff8f"], [506, 176, 0.8, "#ffd23f"]]); // x, y, size, colour
-export const biomeOf = (chapter) => (chapter === EVENT_ISLAND ? EVENT_BIOME : BIOMES[chapter % BIOMES.length]);
+// An island with a painted world (src/worlds) looks like it, and has its name.
+const WORLD_BIOMES = Object.freeze({
+  snow: { land: ["#ffffff", "#cfe6fb"], side: "#7f9fc4", sand: "#e3f2ff", road: "#b9d6f2", edge: "#7ea6d0", tree: "pine", leaf: ["#23796b", "#e9f7ff"], peak: ["#8fb1d6", "#c3dcf4", "#ffffff"], wall: ["#d6e8fa", "#94b4d8"], roof: "#4d6fe0" },
+  moon: { land: ["#d5c9f2", "#9c8ccc"], side: "#4a3f80", sand: "#e8dfff", road: "#fff6c9", edge: "#5b47a6", tree: "crystal", leaf: ["#ff8ad8", "#ffd6f2"], peak: ["#6d57bd", "#a893f0", null], wall: ["#f0ecff", "#a692e6"], roof: "#d9536b" },
+  wood: { land: ["#5fc48a", "#2b8a6c"], side: "#6d4538", sand: "#cfe8a8", road: "#e8d2a0", edge: "#6a4a34", tree: "mushroom", leaf: ["#e8503f", "#fff0c4"], peak: ["#23705e", "#3fa27c", null], wall: ["#b98a62", "#7c5140"], roof: "#e8503f" },
+  sea: { land: ["#ffe3a0", "#e2b56c"], side: "#2f6f8f", sand: "#fff3cc", road: "#ffffff", edge: "#c08a4a", tree: "coral", leaf: ["#ff6f7d", "#ff9a4d"], peak: ["#2f8ea6", "#5fc4cc", null], wall: ["#c08a5a", "#85553c"], roof: "#35b8c8" },
+  works: { land: ["#9fb6b4", "#5f8288"], side: "#2f4550", sand: "#d9b98a", road: "#e8c98a", edge: "#4a3a30", tree: "gear", leaf: ["#e2a24a", "#a8553a"], peak: ["#3f5f68", "#6f9aa0", "#ff9a4a"], wall: ["#c9824f", "#8a4a36"], roof: "#4f7f8a" },
+  manor: { land: ["#8a78a8", "#54466f"], side: "#2c2140", sand: "#b8a0b8", road: "#e8cfa0", edge: "#3a2a48", tree: "pumpkin", leaf: ["#f09a44", "#5f8a45"], peak: ["#3f3260", "#6a5890", null], wall: ["#8a6a8a", "#54405f"], roof: "#9a3050" },
+  volcano: { land: ["#a5605a", "#6a343c"], side: "#38222c", sand: "#c99a72", road: "#ffcf87", edge: "#3a2029", tree: "palm", leaf: ["#2f7a54", "#5fb86a"], peak: ["#4c2f3a", "#7a4a52", "#ff6a2a"], wall: ["#f0c492", "#a06c58"], roof: "#1f9a84" },
+  candy: { land: ["#ffc4e4", "#ff8fc7"], side: "#8a4d3e", sand: "#fff0d8", road: "#fffaf2", edge: "#d9689f", tree: "candy", leaf: ["#ff5fa2", "#ffffff"], peak: ["#8a4f36", "#b5714c", "#fff3f8"], wall: ["#fff1f8", "#f3b1d4"], roof: "#7fd8c0" },
+  sky: { land: ["#c8f08a", "#84c95a"], side: "#b0785a", sand: "#ffe9c4", road: "#fff6dc", edge: "#b88a5c", tree: "round", leaf: ["#4fa05f", "#a8e56a"], peak: ["#a873c4", "#f0b0c4", "#ffffff"], wall: ["#fff4dc", "#d9b494"], roof: "#ff7a5c" },
+  neon: { land: ["#5a3fa0", "#2f1f66"], side: "#160c38", sand: "#8f5fff", road: "#35f0ff", edge: "#1c1240", tree: "pixel", leaf: ["#ff3fa8", "#35f0ff"], peak: ["#2a1a5f", "#4a2f9a", "#ff3fa8"], wall: ["#8f7fe0", "#3f2f8a"], roof: "#ff3fa8" },
+});
+const worldIslands = new Map();
+function worldIsland(chapter) {
+  if (!worldIslands.has(chapter)) {
+    const n = worldNumber(islandMap(chapter));
+    const recipe = n ? recipeOf(n) : null;
+    worldIslands.set(chapter, recipe ? Object.freeze({ ...WORLD_BIOMES[recipe.world], name: recipe.name }) : null);
+  }
+  return worldIslands.get(chapter);
+}
+export const biomeOf = (chapter) => (chapter === EVENT_ISLAND ? EVENT_BIOME : worldIsland(chapter) ?? BIOMES[chapter % BIOMES.length]);
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -160,6 +184,62 @@ const TREES = {
     poly(ctx, [[-4, 0], [-6, -21], [1, -30], [7, -20], [5, 0]], B.leaf[0]);
     poly(ctx, [[-4, 0], [-6, -21], [1, -30], [0, 0]], B.leaf[1]);
     poly(ctx, [[5, 0], [9, -11], [13, -7], [11, 0]], B.leaf[1]);
+  },
+  mushroom(ctx, B) {
+    ctx.fillStyle = "#f2e4cc";
+    ctx.beginPath();
+    ctx.roundRect(-4, -14, 8, 15, 3);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-14, -12);
+    ctx.bezierCurveTo(-14, -31, 14, -31, 14, -12);
+    ctx.quadraticCurveTo(0, -8, -14, -12);
+    ctx.fillStyle = B.leaf[0];
+    ctx.fill();
+    for (const [x, y, r] of [[-7, -17, 2.4], [1, -21, 3], [8, -16, 2]]) oval(ctx, x, y, r, r * 0.8, B.leaf[1]);
+  },
+  coral(ctx, B) {
+    ctx.lineCap = "round";
+    for (const [i, line] of [[[0, 0], [0, -26]], [[0, -9], [-9, -18]], [[0, -13], [9, -24]], [[-9, -18], [-9, -26]], [[9, -17], [9, -28]]].entries()) {
+      ctx.beginPath();
+      ctx.moveTo(...line[0]);
+      ctx.lineTo(...line[1]);
+      ctx.strokeStyle = B.leaf[i % 2];
+      ctx.lineWidth = 5.5;
+      ctx.stroke();
+    }
+  },
+  gear(ctx, B) {
+    ctx.fillStyle = "#5a4a40";
+    ctx.fillRect(-2, -10, 4, 11);
+    for (let i = 0; i < 8; i += 1) {
+      ctx.save();
+      ctx.translate(0, -19);
+      ctx.rotate((i * Math.PI) / 4);
+      ctx.fillStyle = B.leaf[0];
+      ctx.fillRect(-3, -13, 6, 8);
+      ctx.restore();
+    }
+    oval(ctx, 0, -19, 9.5, 9.5, B.leaf[0]);
+    oval(ctx, 0, -19, 4, 4, B.leaf[1]);
+  },
+  pumpkin(ctx, B) {
+    for (const x of [-6, 6, 0]) oval(ctx, x, -8, 7, 8.5, x ? "#d9742c" : B.leaf[0]);
+    ctx.fillStyle = B.leaf[1];
+    ctx.fillRect(-1.5, -20, 3, 5);
+    for (const x of [-4, 4]) poly(ctx, [[x - 2.4, -8], [x + 2.4, -8], [x, -12]], "#3a2430");
+    poly(ctx, [[-5.5, -5], [5.5, -5], [0, -1.5]], "#3a2430");
+  },
+  pixel(ctx, B) {
+    ctx.fillStyle = "#1c1240";
+    ctx.fillRect(-9, -26, 18, 27);
+    ctx.strokeStyle = B.leaf[0];
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-9, -26, 18, 26);
+    ctx.fillStyle = B.leaf[1];
+    for (const [x, y] of [[-6, -22], [2, -22], [-2, -18], [-6, -14], [2, -14]]) ctx.fillRect(x, y, 4, 4);
+    ctx.fillStyle = B.leaf[0];
+    ctx.fillRect(-5, -7, 10, 3);
   },
   candy(ctx, B) {
     ctx.fillStyle = WHITE;

@@ -454,7 +454,8 @@ function paint(box, px, draw) {
 }
 const put = (ctx, p) => ctx.drawImage(p.canvas, p.left, p.top, p.width, p.height);
 
-const worldId = (id) => (PAINT[id] ? id : getMap(id).look); // a made map has the world of its look
+// A made map has the world of its look; behind the menus of a painted world (src/worlds) stands the TOWER.
+const worldId = (id) => [id, getMap(id).look, "tower"].find((k) => PAINT[k]);
 
 const layerKey = (id, stage, at, veil, open) => `${id}:${stage?.y},${stage?.left},${stage?.right},${stage?.x}:${at.x},${at.y}:${veil}:${open}`;
 

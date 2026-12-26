@@ -5,6 +5,7 @@ import { BOT_RANKS, createProgress, isUnlocked, loadProgress, mostCoins, normali
 import { LEVEL_GIFTS, giftsOfLevel, nextLevelGift } from "../src/config/gifts.js";
 import { CHAPTER, levelFor, levelNews, levelSetup, playPayload } from "../src/config/levels.js";
 import { nearestPrize } from "../src/config/nextThing.js";
+import { getMap } from "../src/tower/towerMaps.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { CASTLE, ISLAND, STOPS, islandPicture } from "../src/ui/islandWorld.js";
 import { placeCache } from "../src/ui/placeCache.js";
@@ -282,7 +283,7 @@ describe("level ladder screen", () => {
       const all = said.map((e) => e.text).join(" ");
       const short = next < n && giftsOfLevel(s.progress, n).length > 0;
       // Two robots and a hero: a ticket with a gift has no room for the map, so it shows only while the level is open.
-      if (n === 176 && width < 891) expect(said.some((e) => e.text === "MIDNIGHT WINDMILL"), "the map of level 176").toBe(!short);
+      if (n === 176 && width < 891) expect(said.some((e) => e.text === getMap(s.level.map).name), "the map of level 176").toBe(!short);
       const words = `${levelNews(s.level)} ${short ? "" : levelSetup(s.level)}`.split(" ").filter((word) => word && word !== "\u00b7"); // a line may break there
       for (const word of words) expect(all, `level ${n}`).toContain(word);
     }

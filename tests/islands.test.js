@@ -1,6 +1,6 @@
 // Stream L (T-371..T-373): one island is one map with ten levels, a champion at the top, and robots a bit easier below it.
 import { describe, expect, it } from "vitest";
-import { CHAMPION_EASE, CHAPTER, EASE_MAX, KINDS, championCount, easedLevel, islandMap, levelFor, levelRank, powerName } from "../src/config/levels.js";
+import { CHAMPION_EASE, CHAPTER, EASE_MAX, KINDS, WORLDS_IN_LADDER, championCount, easedLevel, islandMap, levelFor, levelRank, powerName } from "../src/config/levels.js";
 import { BOT_RANKS } from "../src/config/progress.js";
 import { POWER_MAX, POWER_MIN, botParams, powerParams } from "../src/tower/botRanks.js";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
@@ -20,8 +20,10 @@ describe("islands", () => {
       maps.add(islandMap(chapter));
     }
     expect(maps.size).toBe(1000);
-    expect([0, 1, 2, 3].map(islandMap)).toEqual([...MAP_IDS, "m3"]);
-    expect(getMap(islandMap(999)).id).toBe("m999");
+    // TOWER, the painted worlds, then the maps of before.
+    expect([0, 1, 2, WORLDS_IN_LADDER, WORLDS_IN_LADDER + 1, WORLDS_IN_LADDER + 2, WORLDS_IN_LADDER + 3].map(islandMap))
+      .toEqual([MAP_IDS[0], "w1", "w2", `w${WORLDS_IN_LADDER}`, MAP_IDS[1], MAP_IDS[2], "m3"]);
+    expect(getMap(islandMap(999)).id).toBe(`m${999 - WORLDS_IN_LADDER}`);
   });
 
   it("ends every island with its champion: one on odd islands, two on even ones, for islands 1 to 1000", () => {

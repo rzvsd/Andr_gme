@@ -17,7 +17,7 @@ import { DRAG_PX } from "../ui/softScroll.js";
 import { barParts, coinsPlace, starsPlace } from "../ui/topBar.js";
 import * as haptics from "../platform/haptics.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
-import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
+import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE, withAlpha } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
 
 // The level map (harness/design/hero-hall.md, rules of the levels: harness/design/level-ladder.md). One island in the sea
@@ -514,6 +514,15 @@ export class LevelsScene extends ScreenBase {
       ctx.lineWidth = width;
       ctx.stroke();
     };
+    if (map.solids) { // the ground of a painted world
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
+      ctx.clip();
+      ctx.fillStyle = withAlpha(COLORS.structure, 0.32);
+      for (const b of map.solids) ctx.fillRect(px(b.x0), py(b.y1), px(b.x1) - px(b.x0), py(b.y0) - py(b.y1));
+      ctx.restore();
+    }
     lines(COLORS.lineStrong, 1, () => {
       for (const l of map.ladders) {
         ctx.moveTo(px(l.x), py(l.y0));
