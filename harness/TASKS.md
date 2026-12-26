@@ -1232,7 +1232,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 ### T-400 Play counts on the phone
 - status: done (2026-12-26, try 1 pass, wide review no blocker; its minors 1 to 3 fixed after it, 1899 tests and build pass: `harness/evidence/T-400/`)
 - handoff to T-401: a batch is a JSON list of counts, at most 200, POST; when an answer is lost the batch comes again, so the server may hold a few counts twice; `tests/playCounts.test.js` "has no server yet" changes with the address
-- known: two browser tabs of the web game share one queue and may count a match as a quit too; leaving during the very last replay counts as a quit
+- known: leaving during the very last replay counts as a quit; a browser without Web Locks still counts a match twice when a second tab opens during it (review of PR 21, fixed for all others)
 - depends: none
 - owns: `src/config/playCounts.js` (new), `tests/playCounts.test.js` (new), the start and end calls in `src/scenes/TowerScene.js`, the switch in `src/scenes/SettingsScene.js` (PRIVACY dialog), the `playCounts` key in `src/config/settings.js` and `tests/settings.test.js`
 - risk: wide (TowerScene is a hot spot; sends data outside once a server is set)

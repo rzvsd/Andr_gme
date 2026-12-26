@@ -43,6 +43,52 @@ describe("play counts", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
+  // The locks of the browser (navigator.locks): one is held by a page until it lets go or is closed.
+  function browserLocks() {
+    const held = new Set();
+    return {
+      query: async () => ({ held: [...held].map((name) => ({ name })) }),
+      request: async (name, _options, hold) => { held.add(name); await hold(); held.delete(name); },
+      closePage: () => held.clear(),
+    };
+  }
+
+  it("does not count a match as left while it still runs in another tab", async () => {
+    const locks = browserLocks();
+    const first = await counts({ locks });
+    first.c.start({ level: 3, hero: "dot" }, () => 40);
+    const second = await counts({ locks });
+    await second.c.open(); // the game opens in a second tab
+    expect(second.c.waiting()).toEqual([]);
+    expect(second.post).not.toHaveBeenCalled();
+    expect(saved().open).toMatchObject({ level: 3 }); // still on the phone, should the first tab be swiped away
+    first.c.end("win");
+    await settle();
+    expect(first.post.mock.calls.flatMap(([, batch]) => batch.map((x) => x.result))).toEqual(["win"]);
+    await (await counts({ locks })).c.open(); // the match is over: nothing is left to count
+    expect(saved()).toMatchObject({ queue: [], open: null });
+  });
+
+  it("counts a match as left once the tab it ran in is gone", async () => {
+    const locks = browserLocks();
+    (await counts({ locks })).c.start({ level: 3, hero: "dot" });
+    locks.closePage();
+    const later = await counts({ locks });
+    await later.c.open();
+    await settle();
+    expect(later.post.mock.calls.flatMap(([, batch]) => batch.map((x) => x.result))).toEqual(["quit"]);
+  });
+
+  it("does not take the match that starts while it still asks for the other tabs", async () => {
+    const { c } = await counts({ locks: browserLocks(), post: vi.fn(async () => false) });
+    localStorage.setItem(KEY, JSON.stringify({ server: true, queue: [], open: { level: 2, result: "quit", seconds: 9, hero: "dot", version: "1 r3", platform: "web" } }));
+    const opening = c.open();
+    c.start({ level: 5, hero: "dot" });
+    await opening;
+    expect(saved().queue.map((x) => x.level)).toEqual([2]);
+    expect(saved().open.level).toBe(5);
+  });
+
   it("sends nothing without a server", async () => {
     const { c, post } = await counts({ server: "" });
     c.start({ level: 1, hero: "dot" });
