@@ -1,9 +1,11 @@
-import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, isUnlocked, loadProgress, mostCoins, nextLevel, openDay, roadProgress, saveProgress } from "../config/progress.js";
+import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, isUnlocked, loadProgress, mostCoins, nextLevel, openDay, progressSaved, roadProgress, saveProgress } from "../config/progress.js";
 import { TALL_RATE } from "../hero/dots/motion.js";
 import { getSettings } from "../config/settings.js";
 import { heroLevel, powerOf, stepsOf } from "../config/powers.js";
 import { cameSince, marks } from "../config/marks.js";
 import { nextThing } from "../config/nextThing.js";
+import { giftThing, takeGift, tomorrowThing } from "../config/dailyGift.js";
+import { EVENT_DUELS, eventOf, eventOpen, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
 import { heroOrder } from "../hero/roster.js";
@@ -14,12 +16,13 @@ import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/men
 import { podColor } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph } from "../ui/powerGlyphs.js";
 import { itemName } from "../ui/itemNames.js";
+import * as WORDS from "../ui/words.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
 import { nextMatch, playStarts } from "../config/levels.js";
-import { BRAND, COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
+import { BRAND, COLORS, EASE, GRID, HIT, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
-  BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
+  BAR, BUBBLE, EVENT_DOOR, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
   gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, lobbyRig, lock, nameShade, newDot, powerSign, RAIL, railGlass, railPicture, planReward,
   ringBurst, roadBar, stillOfLook, todayCard, winInTime,
 } from "../ui/lobbyParts.js";
@@ -153,6 +156,7 @@ export class MenuScene extends ScreenBase {
     this.pokeNow = false;
     this.quirkNow = false;
     this.finger = null;
+    this.overGift = false;
     this.heroGone = false;
     this.heroBackAtMs = null;
     this.buildControls();
@@ -165,17 +169,53 @@ export class MenuScene extends ScreenBase {
 
   // What was won since `before`, as a show (ui/lobbyParts.js planReward). Null when nothing was. thing: what the bubble
   // says until it turns, told: what it did not leave out then; marks: the dots of before. used: the gift of that line was
-  // already put to use on the way here (PUT IT ON on Result): then the bubble says from the start what it says now.
+  // already put to use on the way here (WEAR IT on Result): then the bubble says from the start what it says now.
   planRewards(before, told) {
     const p = this.progress;
     const run = planReward(before, p, this.today);
     if (!run) return null;
     const old = { ...before, seen: p.seen, equipped: p.equipped, upgrades: p.upgrades };
-    const was = nextThing(old, this.today, told);
+    const was = this.nextFor(old, told);
     const id = was.id.slice(was.id.indexOf(":") + 1); // "road:thing:mill", "ahead:night:dot", "ahead:zip"
     const used = ["road", "ahead"].includes(was.kind) && [id, `hero:${id}`].some((key) => p.seen.includes(key));
-    const thing = used ? nextThing(p, this.today, this.given) : was;
+    const thing = used ? this.nextFor(p, this.given) : was;
     return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing, used, thingFor: before.stars, levels: nextLevel(old) - 1 };
+  }
+
+  // What the bubble says for a save: the daily gift while it waits (config/dailyGift.js), then the one next thing.
+  nextFor(p, given) {
+    return giftThing(p, this.today) ?? nextThing(p, this.today, given);
+  }
+
+  // A tap on the daily gift: its coins fly out of the bubble to their count, the bubble says when the next one comes, and
+  // then the next thing. A phone that refuses the save keeps its coins as they were, and the bubble says so.
+  openGift() {
+    const before = loadProgress();
+    const got = takeGift(before, this.today);
+    if (!got) return;
+    saveProgress(got.state);
+    if (!progressSaved()) {
+      this.thing = { ...this.thing, id: "present:refused", lines: WORDS.HERO_PAGE.notSaved };
+      return;
+    }
+    this.guardTap(); // the second tap of a double tap opens nothing
+    this.progress = loadProgress();
+    this.buildControls();
+    this.pokeNow = true; // the hero is glad about it
+    this.sound("power_ready");
+    haptics.win();
+    if (calm()) return;
+    const step = this.planRewards(before, this.given);
+    if (!step) return;
+    this.cheer = false; // the friends on the roofs hop by the same clock
+    this.visit.restart();
+    this.step = { ...step, plan: step.run.wait(MOTION.showMs), thing: tomorrowThing(this.progress), used: true, from: this.giftSpot() };
+  }
+
+  // The middle of the picture in the bubble.
+  giftSpot() {
+    const { x, y } = this.layoutBox.bubble;
+    return { x: x + BUBBLE.picture.x, y: y + BUBBLE.picture.y };
   }
 
   // The next thing while the stars still come in: that of the save before. The stars to a gift of the road count down with
@@ -194,7 +234,7 @@ export class MenuScene extends ScreenBase {
   drawFlights(ctx) {
     if (!this.step || !this.starAt) return;
     this.step.run.draw(ctx, this.visit.ms, {
-      parts: this.parts, px: this.px, from: this.look.chest, starAt: this.starAt, coinAt: this.coinAt,
+      parts: this.parts, px: this.px, from: this.step.from ?? this.look.chest, starAt: this.starAt, coinAt: this.coinAt,
       cue: (name) => {
         this.sound(name);
         if (name === "power_ready") haptics.win();
@@ -216,22 +256,23 @@ export class MenuScene extends ScreenBase {
     game.challenge = null; // offered once; the link opens it again
     this.wake(); // the sheet does not wait for the brand moment
     this.rivals = c.botHeroes ?? [c.botHero];
-    const [p, b] = c.score;
-    const names = this.rivals.map((id) => sentence(itemName("hero", id))).join(" and ");
-    const twist = c.twist ? `, ${DAILY_TWISTS[c.twist].label.toLowerCase()}` : "";
+    const W = WORDS.HOME;
+    const robots = W.friendRobots(this.rivals.map((id) => sentence(itemName("hero", id))));
+    const place = sentence(itemName("map", c.map));
+    const twist = c.twist ? DAILY_TWISTS[c.twist].label.toLowerCase() : "";
     this.openDialog({
-      title: "A FRIEND'S CHALLENGE",
+      title: W.friend,
       lines: [
-        { text: `They ${p > b ? "won" : "lost"} ${p}\u2013${b} on ${c.level ? `level ${c.level}` : sentence(itemName("map", c.map))}.` },
-        { text: c.level ? `${sentence(itemName("map", c.map))}, against ${names}.` : `Robot: ${sentence(BOT_RANKS[c.botRank])} ${names}${twist}.`, color: COLORS.muted },
+        { text: W.friendScore(c.score, c.level ? W.friendLevel(c.level) : place) },
+        { text: c.level ? W.friendOnMap(place, robots) : W.friendRobot(sentence(BOT_RANKS[c.botRank]), robots, twist), color: COLORS.muted },
         // The map, the robots, the twist and the upgrades come from the link; the hero is the player's own.
-        { text: c.upgrades || c.arm ? "Same match, and you get the same upgrades." : "You play the same match, with no upgrades.", color: COLORS.muted },
+        { text: c.upgrades || c.arm ? W.sameUpgrades : W.noUpgrades, color: COLORS.muted },
         { text: `${sentence(goalLine(c))}.` },
       ],
       ...CHALLENGE,
       buttons: [
-        { id: "challenge:later", text: "LATER", kind: "secondary" },
-        { id: "challenge:play", text: "PLAY", kind: "primary", onPress: (g) => { this.toMatch = true; this.go(g, "versus", { challenge: c }, { kind: "fade" }); } },
+        { id: "challenge:later", text: WORDS.KEYS.later, kind: "secondary" },
+        { id: "challenge:play", text: WORDS.KEYS.play, kind: "primary", onPress: (g) => { this.toMatch = true; this.go(g, "versus", { challenge: c }, { kind: "fade" }); } },
       ],
       safeId: "challenge:later",
     });
@@ -276,14 +317,17 @@ export class MenuScene extends ScreenBase {
     const box = this.layoutBox;
     const p = this.progress;
     const to = (scene, payload) => (g) => this.go(g, scene, payload);
-    this.thing = nextThing(p, this.today, this.given); // what the bubble says
+    this.thing = this.nextFor(p, this.given); // what the bubble says
+    const { target } = this.thing;
     this.bubbleRects = new Map(); // the glass of the bubble, fitted to its words
     this.marks = marks(p);
+    this.eventNow = eventOf(p, weekKey(this.today));
     this.controls = [
       { id: "play", kind: "primary", touch: box.play, radius: LOBBY.radius.key, onPress: (g) => this.startMatch(g) },
       { id: "today", touch: box.today, radius: LOBBY.radius.card, sound: "pod_open", onPress: to("road", { tab: "today" }) },
-      ...(this.thing ? [{ id: "bubble", touch: box.bubble, radius: LOBBY.radius.bubble, sound: "pod_open", onPress: to(this.thing.target.scene, this.thing.target.payload) }] : []),
+      { id: "bubble", touch: box.bubble, radius: LOBBY.radius.bubble, sound: "pod_open", onPress: target ? (g) => { if (!this.overGift) to(target.scene, target.payload)(g); } : () => this.openGift() },
       ...box.rail.map((s) => ({ id: `rail:${s.id}`, touch: s.touch, visual: s.visual, radius: s.disc.r, sound: "pod_open", onPress: to(s.scene) })),
+      ...(eventOpen(p) ? [{ id: "event", touch: box.event.touch, visual: box.event.visual, radius: box.event.disc.r, sound: "pod_open", onPress: to("event") }] : []),
       { id: "name", touch: box.name, radius: RADII.panel, sound: "pod_open", onPress: to("workshop") },
       // A poke never leads anywhere; the hero answers with its own voice.
       { id: "hero", touch: box.poke, radius: RADII.panel, sound: "none", haptic: "none", onPress: () => this.poke() },
@@ -337,7 +381,8 @@ export class MenuScene extends ScreenBase {
   originOf(from) {
     const box = this.layoutBox;
     const disc = (id) => box.rail.find((s) => s.id === id)?.visual ?? null;
-    if (from === "levels" || from === "duel") return disc("map");
+    if (from === "event" && this.byId.has("event")) return box.event.visual;
+    if (["levels", "duel", "event"].includes(from)) return disc("map");
     if (from === "hall" || from === "workshop") return disc("heroes");
     if (from === "road") return disc("road");
     if (from === "book") return disc("book");
@@ -370,6 +415,7 @@ export class MenuScene extends ScreenBase {
 
   handlePointerDown(pointer, game) {
     const now = nowMs();
+    this.overGift = Boolean(this.step?.from); // the bubble still speaks of the daily gift: a tap on it ends that and leads nowhere
     if (!pointer.echo) this.wake(now);
     const out = super.handlePointerDown(pointer, game);
     if (this.kitPressed.get(pointer.id) === "hero") {
@@ -468,6 +514,7 @@ export class MenuScene extends ScreenBase {
     this.drawRail(ctx, at, show);
     this.drawName(ctx, at("name"));
     this.drawToday(ctx, p, ms, at("card"));
+    this.drawEvent(ctx, at("card"));
     if (show) this.drawFlights(ctx); // behind the bubble: no word is crossed
     if (this.thing) this.drawNext(ctx, now, at("bubble"), turn?.actor === "breath" ? turn.ms / MOTION.breathMs : 0, show);
     this.drawPlay(ctx, at("play"), shineT);
@@ -700,7 +747,7 @@ export class MenuScene extends ScreenBase {
     if (slot > 0) {
       ctx.save();
       ctx.globalAlpha *= slot;
-      this.kitLabel(ctx, "BLIND DUEL", box.wordmark.x, mid(box.wordmark), { size: TYPE.t1, role: "display", kind: "wordmark" });
+      this.kitLabel(ctx, WORDS.HOME.brand, box.wordmark.x, mid(box.wordmark), { size: TYPE.t1, role: "display", kind: "wordmark" });
       ctx.restore();
     }
     if (a <= 0) return;
@@ -762,40 +809,53 @@ export class MenuScene extends ScreenBase {
   // The rail: four glass discs with a small picture each, and a mint dot while something new waits behind one. A dot of
   // what was just won pops when the bubble turns.
   drawRail(ctx, at, show) {
-    this.layoutBox.rail.forEach((s, i) => {
-      const k = at(`rail${i}`);
-      if (k <= 0) return;
+    this.layoutBox.rail.forEach((s, i) => this.drawDoor(ctx, s, `rail:${s.id}`, at(`rail${i}`), show));
+  }
+
+  // The door of the weekly event, over TODAY, with how far the player is: NEW, 1/3, WON.
+  drawEvent(ctx, k) {
+    if (!this.byId.has("event")) return;
+    this.drawDoor(ctx, this.layoutBox.event, "event", k, null, (s) => {
+      const { week, wins } = this.eventNow;
+      const seen = this.progress.event.week === week;
+      this.kitLabel(ctx, !seen ? WORDS.NEW : eventWon(this.eventNow) ? WORDS.EVENT.won : WORDS.EVENT.wins(wins, EVENT_DUELS), s.wordAt.x, s.touch.y + EVENT_DOOR.stateY, { align: "center", kind: "event", owner: s.touch, color: COLORS.accent });
+    });
+  }
+
+  // One door: its disc, its picture, its mark and its word. more: what else stands under it.
+  drawDoor(ctx, s, id, k, show, more = null) {
+    if (k <= 0) return;
+    ctx.save();
+    if (k !== 1) { // it pops in
+      ctx.globalAlpha *= clamp01(k);
+      ctx.translate(s.disc.x, s.disc.y);
+      ctx.scale(k, k);
+      ctx.translate(-s.disc.x, -s.disc.y);
+    }
+    this.kitPress(ctx, this.byId.get(id), (r, st) => {
+      // A disc is small, so it squashes more than the kit does with a button; its word keeps its size. The veil lies
+      // under the picture, which keeps its colours.
       ctx.save();
-      if (k !== 1) { // it pops in
-        ctx.globalAlpha *= clamp01(k);
+      if (st.shape) {
+        const wide = (1 + (MOTION.railWide - 1) * st.shape) / (1 + (MOTION.tapWide - 1) * st.shape);
+        const tall = (1 - (1 - MOTION.railTall) * st.shape) / (1 - (1 - MOTION.tapScale) * st.shape);
         ctx.translate(s.disc.x, s.disc.y);
-        ctx.scale(k, k);
+        ctx.scale(wide, tall);
         ctx.translate(-s.disc.x, -s.disc.y);
       }
-      this.kitPress(ctx, this.byId.get(`rail:${s.id}`), (r, st) => {
-        // A disc is small, so it squashes more than the kit does with a button; its word keeps its size. The veil lies
-        // under the picture, which keeps its colours.
-        ctx.save();
-        if (st.shape) {
-          const wide = (1 + (MOTION.railWide - 1) * st.shape) / (1 + (MOTION.tapWide - 1) * st.shape);
-          const tall = (1 - (1 - MOTION.railTall) * st.shape) / (1 - (1 - MOTION.tapScale) * st.shape);
-          ctx.translate(s.disc.x, s.disc.y);
-          ctx.scale(wide, tall);
-          ctx.translate(-s.disc.x, -s.disc.y);
-        }
-        put(ctx, railGlass(this.parts, this.px), r.x, r.y);
-        if (st.pressed > 0) this.highlight(ctx, r, st.pressed, s.disc.r);
-        put(ctx, railPicture(this.parts, this.px, s.id, this.look.heroColor), r.x, r.y);
-        if (this.marks.sections[s.id]) {
-          const d = dotSpot(s.disc);
-          const size = show && !this.step.marks[s.id] ? EASE.settle(clamp01(show.turn / MOTION.popMs)) : 1;
-          if (size > 0) bumped(ctx, d.x + RAIL.dot, d.y + RAIL.dot, size, () => put(ctx, newDot(this.parts, this.px), d.x, d.y));
-        }
-        ctx.restore();
-        this.kitLabel(ctx, s.word, s.wordAt.x, s.wordAt.y, { align: "center", kind: "rail", owner: s.touch });
-      });
+      put(ctx, railGlass(this.parts, this.px), r.x, r.y);
+      if (st.pressed > 0) this.highlight(ctx, r, st.pressed, s.disc.r);
+      put(ctx, railPicture(this.parts, this.px, s.id, this.look.heroColor), r.x, r.y);
+      if (this.marks.sections[s.id]) {
+        const d = dotSpot(s.disc);
+        const size = show && !this.step.marks[s.id] ? EASE.settle(clamp01(show.turn / MOTION.popMs)) : 1;
+        if (size > 0) bumped(ctx, d.x + RAIL.dot, d.y + RAIL.dot, size, () => put(ctx, newDot(this.parts, this.px), d.x, d.y));
+      }
       ctx.restore();
+      this.kitLabel(ctx, s.word, s.wordAt.x, s.wordAt.y, { align: "center", kind: "rail", owner: s.touch });
+      more?.(s);
     });
+    ctx.restore();
   }
 
   // The hero in use: its name under its feet, its superpower and how strong it is. No box.
@@ -842,13 +902,13 @@ export class MenuScene extends ScreenBase {
       this.highlight(ctx, r, st.pressed, LOBBY.radius.card);
       const o = { kind: "today", owner: r };
       const x = r.x + TODAY.textX;
-      this.kitLabel(ctx, lost ? "DAILY PLAYED" : "DAILY DUEL", x, r.y + TODAY.titleY, { ...o, color: COLORS.muted });
+      this.kitLabel(ctx, lost ? WORDS.HOME.dailyPlayed : WORDS.HOME.daily, x, r.y + TODAY.titleY, { ...o, color: COLORS.muted });
       const y = r.y + TODAY.lineY;
       if (locked) {
         const glyph = lock(this.parts, this.px);
-        this.kitLine(ctx, [{ glyph: (g, gx, gy) => put(g, glyph, gx - glyph.w / 2, gy - glyph.h / 2), r: glyph.w / 2 }, { text: "AFTER 1 MATCH" }], x, y, { ...o, color: COLORS.muted });
+        this.kitLine(ctx, [{ glyph: (g, gx, gy) => put(g, glyph, gx - glyph.w / 2, gy - glyph.h / 2), r: glyph.w / 2 }, { text: WORDS.HOME.dailyLocked }], x, y, { ...o, color: COLORS.muted });
       } else if (p.daily.played) {
-        this.kitLabel(ctx, lost ? "NEW TOMORROW" : `WON ${p.daily.score?.join("\u2013") ?? ""}`, x, y, { ...o, size: TYPE.t1, role: "display" });
+        this.kitLabel(ctx, lost ? WORDS.HOME.tomorrow : WORDS.HOME.won(p.daily.score), x, y, { ...o, size: TYPE.t1, role: "display" });
       } else this.kitLabel(ctx, DAILY_TWISTS[d.twist].label, x, y, { ...o, size: TYPE.t1, role: "display" });
       // The lights of the goals. A goal done in the match just played: its light pops on, one after the other.
       const L = TODAY.light;
@@ -894,7 +954,7 @@ export class MenuScene extends ScreenBase {
     let r = this.bubbleRects.get(fit);
     if (!r) {
       const widest = Math.max(this.measureLabel(ctx, thing.lines[0]), this.measureLabel(ctx, thing.lines[1], BIG_LINE));
-      r = rect(base.x, base.y, Math.min(GRID.right - base.x, Math.max(base.width, Math.ceil(BUBBLE.textX + widest + BUBBLE.pad))), base.height);
+      r = rect(base.x, base.y, Math.min((this.byId.has("event") ? this.layoutBox.event.touch.x - HIT.touchGap : GRID.right) - base.x, Math.max(base.width, Math.ceil(BUBBLE.textX + widest + BUBBLE.pad))), base.height);
       this.bubbleRects.set(fit, r);
     }
     return r;
@@ -954,7 +1014,7 @@ export class MenuScene extends ScreenBase {
       this.highlight(ctx, face, st.pressed, keyRadius(r.height));
       const cx = face.x + face.width / 2;
       const cy = face.y + face.height / 2;
-      this.kitLabel(ctx, "PLAY", cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });
+      this.kitLabel(ctx, WORDS.KEYS.play, cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });
       const o = { align: "center", color: COLORS.accentInk, kind: "sub", owner: r };
       const { level, word } = this.starts;
       if (level) {
@@ -962,7 +1022,7 @@ export class MenuScene extends ScreenBase {
         this.kitLine(ctx, [
           { text: word },
           { text: "·" },
-          { text: `UP TO +${mostCoins(level)}` },
+          { text: WORDS.HOME.upTo(mostCoins(level)) },
           { glyph: (g, gx, gy, gr) => put(g, gold, gx - gr, gy - gr), r: KEY.coin },
         ], cx, cy + KEY.subY, o);
       } else this.kitLabel(ctx, word, cx, cy + KEY.subY, o);
@@ -983,7 +1043,7 @@ export class MenuScene extends ScreenBase {
       ctx.save();
       ctx.globalAlpha *= clamp01(word) * (1 - gone);
       ctx.translate(0, MOTION.risePx * (1 - word) + MOTION.risePx * gone);
-      this.kitLabel(ctx, "BLIND DUEL", (e[0].x + e[1].x) / 2, BRAND_WORD_Y, { size: TYPE.d0, role: "display", align: "center", kind: "brand" });
+      this.kitLabel(ctx, WORDS.HOME.brand, (e[0].x + e[1].x) / 2, BRAND_WORD_Y, { size: TYPE.d0, role: "display", align: "center", kind: "brand" });
       ctx.restore();
     }
     // A sheet took the place of the hero (a friend's challenge): it comes back whole, never as two eyes.

@@ -12,6 +12,7 @@ import { ScreenBase, inRect, rect, registerPlace, registerRehearsal, registerWar
 import { put } from "../ui/sprites.js";
 import { mapPicture } from "../ui/menuWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
+import * as WORDS from "../ui/words.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { tween } from "../ui/motion.js";
@@ -87,10 +88,10 @@ function wears(progress, kind, id) {
 // Where the ticket of a gift leads: { text, scene, payload, play, wear }. A map that is open is played on at once. The
 // hero page is told the tab and the gift (item): it tries on one that is still far. wear: the hero puts it on first.
 export function giftWay({ kind, id }, won, worn = false) {
-  if (kind === "map") return won ? { text: "PLAY ON IT", play: true, id } : { text: "SEE THE MAPS", scene: "duel", payload: undefined };
+  if (kind === "map") return won ? { text: WORDS.KEYS.playHere, play: true, id } : { text: "SEE THE MAPS", scene: "duel", payload: undefined };
   const way = wayTo({ kind, id });
   if (!won) return { text: "TRY IT ON", ...way };
-  return worn ? { text: "SEE IT", ...way } : { text: "PUT IT ON", ...way, wear: { kind, id } };
+  return worn ? { text: "SEE IT", ...way } : { text: WORDS.KEYS.wearIt, ...way, wear: { kind, id } };
 }
 
 // ---------- what is made ahead ----------
@@ -395,7 +396,7 @@ export class RoadScene extends ScreenBase {
       return this.go(game, "versus", playPayload(p), { lit: false });
     }
     if (!way.wear) return this.leadTo(game, way.scene, way.payload);
-    use(way.wear); // PUT IT ON: the hero page opens with it on the hero, or says why not
+    use(way.wear); // WEAR IT: the hero page opens with it on the hero, or says why not
     return this.leadTo(game, way.scene, { ...way.payload, notSaved: !progressSaved() });
   }
 
@@ -912,7 +913,7 @@ export class RoadScene extends ScreenBase {
     const [key] = this.pageControls;
     const mid = key.touch.y + key.touch.height / 2;
     if (shut) {
-      this.kitLine(ctx, [{ glyph: "lock" }, { text: "OPENS AFTER 1 MATCH" }], x, mid, o);
+      this.kitLine(ctx, [{ glyph: "lock" }, { text: WORDS.HOME.dailyLocked }], x, mid, o);
       this.primary(ctx, key, "PLAY", { sub: this.starts });
       return;
     }

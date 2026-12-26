@@ -1,0 +1,6 @@
+   × the privacy texts name what the game counts > has words for every field 5ms
+   × the privacy texts name what the game counts > says that nothing is sent, as the game does 1ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/privacyText.test.js > the privacy texts name what the game counts > has words for every field
+ FAIL  tests/privacyText.test.js > the privacy texts name what the game counts > says that nothing is sent, as the game does
+      Tests  2 failed (2)

@@ -13,14 +13,14 @@ import { openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 useBakedMeshes();
 
 // The menu tree of harness/design/lobby.md 2 and the travel kinds of its section 5.
-const PLACES = ["menu", "levels", "duel", "hall", "workshop", "road", "book", "settings"]; // every scene with the frame
+const PLACES = ["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings"]; // every scene with the frame
 const RESULT = { won: true, stats: { p1Kills: 3, p2Kills: 1 } };
 const FROM_RESULT = { card: "moment.firstWin", back: { scene: "game_over", payload: { ...RESULT, seen: true } } }; // GameOverScene.openBook
 const FROM_HALL = { back: { scene: "hall", payload: { hero: "zip" } } }; // the BOOK key of the hall
 
 describe("the menu tree", () => {
-  it("knows the ten scenes of the brief, and every scene the game registers", () => {
-    expect(SCENES).toEqual(["menu", "levels", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
+  it("knows the eleven scenes of the brief, and every scene the game registers", () => {
+    expect(SCENES).toEqual(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
     const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
     const registered = [...main.matchAll(/registerScene\("(\w+)"/g)].map((m) => m[1]);
     expect(registered.length).toBeGreaterThanOrEqual(9);
@@ -28,7 +28,7 @@ describe("the menu tree", () => {
   });
 
   it("puts the sections and Settings under the lobby and the hero page under the hall", () => {
-    for (const name of ["levels", "duel", "hall", "road", "book", "settings"]) expect(parentOf(name), name).toBe("menu");
+    for (const name of ["levels", "event", "duel", "hall", "road", "book", "settings"]) expect(parentOf(name), name).toBe("menu");
     expect(parentOf("workshop")).toBe("hall");
     expect(parentOf("game_over")).toBe("menu");
     expect(parentOf("menu")).toBeNull(); // the roof: Android Back leaves the app
@@ -110,14 +110,14 @@ describe("the rail", () => {
 
   it("knows the section of every place", () => {
     expect(PLACES.map((name) => [name, sectionOf(name)])).toEqual([
-      ["menu", null], ["levels", "map"], ["duel", "map"], ["hall", "heroes"], ["workshop", "heroes"], ["road", "road"], ["book", "book"], ["settings", null],
+      ["menu", null], ["levels", "map"], ["event", "map"], ["duel", "map"], ["hall", "heroes"], ["workshop", "heroes"], ["road", "road"], ["book", "book"], ["settings", null],
     ]);
     expect(sectionOf("versus")).toBeNull();
     expect(sectionOf("game_over")).toBeNull();
   });
 
   it("gives the tabs of each section", () => {
-    expect(tabsOf("map")).toEqual([{ id: "islands", word: "ISLANDS", scene: "levels", payload: undefined }, { id: "duel", word: "FREE DUEL", scene: "duel", payload: undefined }]);
+    expect(tabsOf("map")).toEqual([{ id: "islands", word: "ISLANDS", scene: "levels", payload: undefined }, { id: "event", word: "EVENT", scene: "event", payload: undefined }, { id: "duel", word: "FREE DUEL", scene: "duel", payload: undefined }]);
     expect(tabsOf("road")).toEqual([{ id: "road", word: "STAR ROAD", scene: "road", payload: { tab: "road" } }, { id: "today", word: "TODAY", scene: "road", payload: { tab: "today" } }]);
     expect(tabsOf("heroes")).toEqual([]);
     expect(tabsOf("nowhere")).toEqual([]);
@@ -138,6 +138,7 @@ describe("the rail", () => {
   it("says which tab a place stands on", () => {
     expect(tabOf("levels")).toBe("islands");
     expect(tabOf("levels", { level: 12 })).toBe("islands");
+    expect(tabOf("event")).toBe("event");
     expect(tabOf("duel")).toBe("duel");
     expect(tabOf("road")).toBe("road");
     expect(tabOf("road", { tab: "today" })).toBe("today");
@@ -154,6 +155,7 @@ describe("the rail", () => {
 const WAYS = [
   // the lobby
   ["menu", "levels", undefined, undefined, "open"], // rail MAP
+  ["menu", "event", undefined, undefined, "open"], // the door EVENT
   ["menu", "hall", { hero: "zip" }, undefined, "open"], // rail HEROES, bubble NEW HERO
   ["menu", "road", { tab: "road" }, undefined, "open"], // rail ROAD, the stars
   ["menu", "road", { tab: "today" }, undefined, "open"], // TODAY card, bubble
@@ -168,6 +170,10 @@ const WAYS = [
   ["levels", "menu", undefined, undefined, "close"],
   ["levels", "duel", undefined, undefined, "slide"],
   ["duel", "levels", undefined, undefined, "slide"],
+  ["levels", "event", undefined, undefined, "slide"],
+  ["event", "duel", undefined, undefined, "slide"],
+  ["event", "menu", undefined, undefined, "close"],
+  ["event", "versus", { event: { duel: 1 } }, undefined, "iris"],
   ["duel", "menu", undefined, undefined, "close"],
   ["levels", "versus", { level: 4 }, undefined, "iris"], // PLAY closes on the key
   ["duel", "versus", { daily: false, map: "tower", botRank: 1 }, undefined, "iris"],
@@ -186,7 +192,7 @@ const WAYS = [
   ["road", "road", { tab: "today" }, { tab: "road" }, "slide"],
   ["road", "road", { tab: "road" }, { tab: "today" }, "slide"],
   ["road", "workshop", { tab: "thing" }, { tab: "road" }, "open"], // a ticket: SEE IN WORKSHOP
-  ["road", "duel", undefined, { tab: "road" }, "open"], // a ticket: PLAY ON IT
+  ["road", "duel", undefined, { tab: "road" }, "open"], // a ticket: PLAY HERE
   ["road", "versus", { daily: true }, { tab: "today" }, "iris"], // PLAY DAILY
   // the book
   ["book", "menu", undefined, undefined, "close"],
@@ -213,8 +219,9 @@ const WAYS = [
   ["game_over", "versus", { level: 5 }, RESULT, "fade"], // NEXT, REMATCH
   ["game_over", "menu", undefined, RESULT, "fade"],
   ["game_over", "levels", undefined, RESULT, "fade"], // after a level
+  ["game_over", "event", undefined, RESULT, "fade"], // after a duel of the event
   ["game_over", "book", FROM_RESULT, RESULT, "fade"],
-  ["game_over", "workshop", { tab: "thing" }, RESULT, "fade"], // MAKE A TOY BIGGER, PUT IT ON
+  ["game_over", "workshop", { tab: "thing" }, RESULT, "fade"], // BIGGER TOY, WEAR IT
 ];
 
 describe("travel", () => {
@@ -225,7 +232,7 @@ describe("travel", () => {
   it("covers every switch the scenes make today", () => {
     // from a scene file to the scenes it names in go(game, "...") or switchScene("..."); BACK and the back router go
     // where the tree and a payload say (goBack)
-    const files = { menu: "MenuScene", duel: "DuelScene", hall: "HallScene", workshop: "WorkshopScene", levels: "LevelsScene", settings: "SettingsScene", game_over: "GameOverScene", versus: "TowerScene" };
+    const files = { menu: "MenuScene", event: "EventScene", duel: "DuelScene", hall: "HallScene", workshop: "WorkshopScene", levels: "LevelsScene", settings: "SettingsScene", game_over: "GameOverScene", versus: "TowerScene" };
     for (const [from, file] of Object.entries(files)) {
       const src = readFileSync(new URL(`../src/scenes/${file}.js`, import.meta.url), "utf8");
       const named = [...src.matchAll(/(?:switchScene\??\.?\(\s*|\bgo\(\s*[\w.?]+\s*,\s*)"(\w+)"/g)].map((m) => m[1]);
@@ -235,7 +242,7 @@ describe("travel", () => {
   });
 
   it("no page of the kit switches past the travel: its scenes go through go() and goBack()", () => {
-    for (const file of ["DuelScene", "HallScene", "WorkshopScene", "LevelsScene", "SettingsScene", "GameOverScene", "LanternBookScene"]) {
+    for (const file of ["EventScene", "DuelScene", "HallScene", "WorkshopScene", "LevelsScene", "SettingsScene", "GameOverScene", "LanternBookScene"]) {
       const src = readFileSync(new URL(`../src/scenes/${file}.js`, import.meta.url), "utf8");
       expect(src, file).not.toMatch(/switchScene/);
       expect(src, file).toMatch(/sceneName = "\w+";/);
@@ -248,7 +255,7 @@ describe("travel", () => {
   });
 
   it("fades with a match or a result on either side, but for a PLAY key of a menu place", () => {
-    const play = ["menu", "levels", "duel", "hall", "workshop", "road"]; // Settings replays the tutorial with the fade
+    const play = ["menu", "levels", "event", "duel", "hall", "workshop", "road"]; // Settings replays the tutorial with the fade
     for (const other of SCENES) {
       for (const match of ["versus", "game_over"]) {
         expect(travelKind(match, other), `${match} to ${other}`).toBe("fade");
@@ -266,7 +273,7 @@ describe("travel", () => {
       expect(travelKind(spot, "workshop")).toBe("carry");
       expect(travelKind("workshop", spot)).toBe("carry");
     }
-    for (const other of ["levels", "duel", "road", "book", "settings"]) expect(travelKind(other, "workshop"), other).toBe("open");
+    for (const other of ["levels", "event", "duel", "road", "book", "settings"]) expect(travelKind(other, "workshop"), other).toBe("open");
   });
 
   it("opens to a deeper place and closes to the parent", () => {
@@ -281,7 +288,7 @@ describe("travel", () => {
 
   it("slides only between tabs", () => {
     const slides = PLACES.flatMap((from) => PLACES.filter((to) => travelKind(from, to) === "slide").map((to) => `${from} ${to}`));
-    expect(slides).toEqual(["levels levels", "levels duel", "duel levels", "duel duel", "workshop workshop", "road road", "book book"]);
+    expect(slides).toEqual(["levels levels", "levels event", "levels duel", "event levels", "event event", "event duel", "duel levels", "duel event", "duel duel", "workshop workshop", "road road", "book book"]);
   });
 
   it("fades from nowhere and to a scene it does not know", () => {

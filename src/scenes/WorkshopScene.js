@@ -1,9 +1,10 @@
 import { nextMatch } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
-import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
+import { buyUpgrade, dayKey, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
 import { armInUse, armLevel, armOpensAt, buyArm, chooseArm, ownedArms } from "../config/armoury.js";
 import { KEPT_ARMS, armDamage, armName, armPrice } from "../config/armPower.js";
 import { bonusHearts } from "../config/heroStrength.js";
+import { EVENT_DUELS, daysUntil, eventOf, weekKey } from "../config/weeklyEvent.js";
 import { UPGRADES, firstSteps, gainSays, gainText, heroLevel, isFull, nextToUpgrade, powerOf, priceOf, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
 import { WIN_MS } from "../hero/dots/motion.js";
@@ -25,6 +26,7 @@ import { playLine } from "./HallScene.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import { NEXT_GAP_MS, WARM_GAP_MS } from "../ui/placeCache.js";
 import { itemName } from "../ui/itemNames.js";
+import * as WORDS from "../ui/words.js";
 import { drawArm, drawItem } from "../ui/itemPicture.js";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, SPACE, TYPE } from "../theme/tokens.js";
 
@@ -44,7 +46,7 @@ export const FIGHTER = Object.freeze({ x: TABLE.x, feetY: TABLE.y + 5 });
 const RIG_MAX = 220;
 export const rigFor = (def, feetY = FIGHTER.feetY) => Math.min(RIG_MAX, ((feetY - GRID.bandBottom) * HERO_RIG_HEIGHT_UNITS) / def.top);
 const STAGE = rect(20, 84, 306, 236); // a finger here turns the hero or moves a toy
-const TABS = Object.freeze([["upgrades", "UPGRADES"], ["thing", "TOYS"], ["palette", "COLOURS"], ["design", "DESIGNS"]]);
+const TABS = Object.freeze(["upgrades", "thing", "palette", "design"].map((id) => [id, WORDS.TABS[id]]));
 const ARMS = "arms"; // the view of the weapons: not a tab of the bar, UPGRADES stays lit
 const ITEMS_X = 338;
 // Inside a tile, from its top: the bottom of the picture, the name and the state line. height: of the whole picture.
@@ -566,10 +568,10 @@ export class WorkshopScene extends ScreenBase {
     if (this.tab === ARMS) this.tile(ctx, c("armsBack"), (r) => {
       const cx = r.x + r.width / 2;
       chevron(ctx, cx, r.y + 38, -1);
-      this.kitLabel(ctx, "UPGRADES", cx, r.y + TILE.name, { align: "center", kind: "chip", owner: r, fit: r.width - 8 });
+      this.kitLabel(ctx, WORDS.KEYS.upgrades, cx, r.y + TILE.name, { align: "center", kind: "chip", owner: r, fit: r.width - 8 });
     });
     this.drawLine(ctx, now);
-    this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, this.hero) });
+    this.primary(ctx, c("play"), WORDS.KEYS.play, { sub: playLine(p, this.hero) });
     this.endBox(ctx);
 
     // The night lights and their trim moment (DDC 7.9).
@@ -642,17 +644,17 @@ export class WorkshopScene extends ScreenBase {
       line(rest, LINES.count);
     }
     else if (this.notSaved) { // two lines: the arrows stand left and right of them
-      line("NOT SAVED", LINES.rule);
-      line("ON THIS PHONE", LINES.count);
+      line(WORDS.HERO_PAGE.notSaved[0], LINES.rule);
+      line(WORDS.HERO_PAGE.notSaved[1], LINES.count);
     } else if (this.tab === "thing") {
-      if (toy) line(`BIGGER ${growsUsed(this.world)} / ${growsOf(p)}`, LINES.rule); // without a toy nothing grows (drawToyButtons)
-      if (this.asked && growsOf(p) < GROWS_MAX) line(`LEVEL ${(championsBeaten(p) + 1) * CHAMPION_EVERY}: 1 MORE`, LINES.count);
+      if (toy) line(WORDS.HERO_PAGE.bigger(growsUsed(this.world), growsOf(p)), LINES.rule); // without a toy nothing grows (drawToyButtons)
+      if (this.asked && growsOf(p) < GROWS_MAX) line(WORDS.HERO_PAGE.oneMore((championsBeaten(p) + 1) * CHAMPION_EVERY), LINES.count);
     } else if (this.tab === ARMS) {
       line(armName(armInUse(p)), LINES.rule);
-      line(`LEVEL ${armLevel(p, armInUse(p))}`, LINES.count);
+      line(WORDS.LEVEL(armLevel(p, armInUse(p))), LINES.count);
     } else if (this.tab === "upgrades") {
       line(powerOf(hero).name, LINES.rule);
-      const level = `LEVEL ${heroLevel(stepsOf(p, hero))}`; // the upgrades never end, so neither does the level
+      const level = WORDS.LEVEL(heroLevel(stepsOf(p, hero))); // the upgrades never end, so neither does the level
       this.stageLine(ctx, LINES.count, level, now, () => this.kitLine(ctx, [{ glyph: flash, r: 5, color: COLORS.coin }, { text: level }], FIGHTER.x, LINES.count, { align: "center" }));
     } else line(winsWith(p, hero), LINES.rule);
     this.endLines(ctx, now);
@@ -766,14 +768,14 @@ export class WorkshopScene extends ScreenBase {
         panel(ctx, rect(r.x + 14 + i * pip.gap, r.y + r.height - 27, pip.width, 10), { fill: on ? color : COLORS.surface3, stroke: on ? COLORS.text : COLORS.line, radius: RADII.bar });
       }
       if (past > 0) this.kitLabel(ctx, `+${past}`, r.x + 16 + pips * pip.gap, r.y + r.height - 22, { ...o, size: TYPE.t2, color: COLORS.accent });
-      const text = this.poor === id ? `${price - p.coins} MORE` : String(price);
+      const text = this.poor === id ? WORDS.HERO_PAGE.more(price - p.coins) : String(price);
       const size = this.poor === id ? TYPE.t2 : TYPE.t1;
       const tw = this.measureLabel(ctx, text, { size }) + 24;
       const bw = Math.max(94, tw + 20);
       const b = rect(r.x + r.width - 10 - bw, r.y + r.height - 43, bw, 34);
       const cy = b.y + b.height / 2;
       if (price === null) {
-        this.kitLine(ctx, [{ glyph: "check", r: 7, color: COLORS.accent }, { text: "FULL", color: COLORS.accent }], b.x + b.width, cy, { ...o, align: "right" });
+        this.kitLine(ctx, [{ glyph: "check", r: 7, color: COLORS.accent }, { text: WORDS.HERO_PAGE.full, color: COLORS.accent }], b.x + b.width, cy, { ...o, align: "right" });
         return;
       }
       // A price that can be paid is lit, and not filled: the one filled key of the page is PLAY.
@@ -787,17 +789,17 @@ export class WorkshopScene extends ScreenBase {
   drawWeaponWay(ctx, ctl, small) {
     const p = this.progress;
     const id = armInUse(p);
-    const level = `LEVEL ${armLevel(p, id)}`;
+    const level = armLevel(p, id);
     this.tile(ctx, ctl, (r) => {
       const o = { kind: "chip", owner: r };
       const cy = r.y + r.height / 2;
       if (small) {
         drawArm(ctx, { stills: this.stills, id, x: r.x + r.width / 2, y: cy - 8, height: 32, px: this.px });
-        this.kitLabel(ctx, level, r.x + r.width / 2, r.y + r.height - 13, { ...o, align: "center", color: COLORS.mutedOn, fit: r.width - 8 });
+        this.kitLabel(ctx, WORDS.LEVEL(level), r.x + r.width / 2, r.y + r.height - 13, { ...o, align: "center", color: COLORS.mutedOn, fit: r.width - 8 });
         return;
       }
       drawArm(ctx, { stills: this.stills, id, x: r.x + 44, y: cy, height: 46, px: this.px });
-      this.kitLabel(ctx, `WEAPON \u00b7 ${level}`, r.x + 88, cy - 11, { ...o, color: COLORS.mutedOn, fit: r.width - 120 });
+      this.kitLabel(ctx, WORDS.HERO_PAGE.weapon(level), r.x + 88, cy - 11, { ...o, color: COLORS.mutedOn, fit: r.width - 120 });
       this.kitLabel(ctx, armName(id), r.x + 88, cy + 11, { ...o, size: TYPE.t1, role: "display", fit: r.width - 120 });
       chevron(ctx, r.x + r.width - 18, cy, 1);
     });
@@ -819,8 +821,8 @@ export class WorkshopScene extends ScreenBase {
       drawArm(ctx, { stills: this.stills, id, x: cx, y: r.y + 36, height: 54, px: this.px, ready: () => this.turnOf === id });
       ctx.restore();
       this.kitLabel(ctx, armName(id), cx, r.y + TILE.name, { ...o, color: open ? COLORS.text : COLORS.muted });
-      if (open) this.kitLabel(ctx, `LEVEL ${armLevel(p, id)}`, cx, r.y + TILE.state, { ...o, color: on ? COLORS.accent : COLORS.mutedOn });
-      else this.kitLine(ctx, [{ glyph: "lock" }, { text: `LEVEL ${armOpensAt(id)}` }], cx, r.y + TILE.state, { align: "center", color: COLORS.muted, kind: "chip", owner: r });
+      if (open) this.kitLabel(ctx, WORDS.LEVEL(armLevel(p, id)), cx, r.y + TILE.state, { ...o, color: on ? COLORS.accent : COLORS.mutedOn });
+      else this.kitLine(ctx, [{ glyph: "lock" }, { text: WORDS.LEVEL(armOpensAt(id)) }], cx, r.y + TILE.state, { align: "center", color: COLORS.muted, kind: "chip", owner: r });
     });
   }
 
@@ -835,13 +837,13 @@ export class WorkshopScene extends ScreenBase {
       if (can) panel(ctx, r, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
       const o = { kind: "chip", owner: r };
       const [x, y, end] = [r.x + CARD_PAD, r.y + 40, r.x + r.width - CARD_PAD];
-      this.kitLabel(ctx, "HEARTS A HIT TAKES", x, r.y + 18, { ...o, color: COLORS.mutedOn, fit: r.width - CARD_PAD * 2 });
+      this.kitLabel(ctx, WORDS.HERO_PAGE.hit, x, r.y + 18, { ...o, color: COLORS.mutedOn, fit: r.width - CARD_PAD * 2 });
       const now = String(armDamage(level));
       const at = x + this.kitLabel(ctx, now, x, y, { ...o, size: TYPE.t1 });
       if (price === null) return;
       rightArrowGlyph(ctx, at + 14, y, COLORS.mutedOn);
       this.kitLabel(ctx, String(armDamage(level + 1)), at + 26, y, { ...o, size: TYPE.t1, color: COLORS.accent });
-      const text = this.poor === id ? `${price - p.coins} MORE` : String(price);
+      const text = this.poor === id ? WORDS.HERO_PAGE.more(price - p.coins) : String(price);
       const w = this.measureLabel(ctx, text, { size: TYPE.t1 });
       coinGlyph(ctx, end - w - 15, y, 8.5);
       this.kitLabel(ctx, text, end - w, y, { ...o, size: TYPE.t1, color: can ? COLORS.text : COLORS.mutedOn });
@@ -854,8 +856,8 @@ export class WorkshopScene extends ScreenBase {
       const { next } = ctl;
       const [kind, id] = next ? ["hero", next] : ["thing", THINGS[0].id];
       drawItem(ctx, { stills: this.stills, progress: this.progress, px: this.px, kind, id, x: r.x + MORE.x, bottom: r.y + MORE.bottom[kind], height: MORE.height[kind], glowUp: Boolean(next) && wearsGlowUp(this.progress, next) });
-      this.kitLabel(ctx, next ? "UPGRADE" : "ALL STRONG", r.x + MORE.textX, r.y + MORE.full, { color: COLORS.mutedOn, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
-      this.kitLabel(ctx, next ? itemName("hero", next) : "DRESS UP", r.x + MORE.textX, r.y + MORE.goes, { size: TYPE.t1, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
+      this.kitLabel(ctx, next ? WORDS.KEYS.upgrade : WORDS.HERO_PAGE.allStrong, r.x + MORE.textX, r.y + MORE.full, { color: COLORS.mutedOn, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
+      this.kitLabel(ctx, next ? itemName("hero", next) : WORDS.KEYS.dressUp, r.x + MORE.textX, r.y + MORE.goes, { size: TYPE.t1, kind: "chip", owner: r, fit: r.width - MORE.textX - SPACE.s3 });
     });
   }
 
@@ -870,10 +872,19 @@ export class WorkshopScene extends ScreenBase {
     const p = this.progress;
     if (kind === "design") {
       const level = DESIGNS[id].champions * CHAMPION_EVERY;
-      return [`BEAT LEVEL ${level}`, `${Math.min(p.levels.length, level)} / ${level}`];
+      return [WORDS.HERO_PAGE.beatLevel(level), `${Math.min(p.levels.length, level)} / ${level}`];
     }
-    const { stars } = roadStep({ kind, id });
-    return [`REACH ${stars} STARS`, `${p.stars} / ${stars}`];
+    const step = roadStep({ kind, id });
+    if (!step) return this.eventRule(id);
+    const { stars } = step;
+    return [WORDS.HERO_PAGE.getStars(stars), `${p.stars} / ${stars}`];
+  }
+
+  // A colour of the weekly event: how far the player is while it is the reward of this week, else when it comes back.
+  eventRule(id) {
+    const today = dayKey();
+    const days = daysUntil(id, today);
+    return days ? [WORDS.HERO_PAGE.eventColour, WORDS.EVENT.back(days)] : [WORDS.EVENT.winEvent, WORDS.EVENT.wins(eventOf(this.progress, weekKey(today)).wins, EVENT_DUELS)];
   }
 
   wears(kind, id) {
@@ -909,16 +920,17 @@ export class WorkshopScene extends ScreenBase {
       this.kitLabel(ctx, itemName(kind, id), cx, r.y + TILE.name, { color: unlocked ? COLORS.text : COLORS.muted, align: "center", kind: "chip", owner: r, fit: r.width - 8 });
       const state = (segs, color) => this.kitLine(ctx, segs, cx, r.y + TILE.state, { align: "center", color, kind: "chip", owner: r });
       if (!unlocked) state([{ glyph: "lock" }, ...this.price(kind, id)], COLORS.muted);
-      else if (on) state([{ text: "ON" }], COLORS.accent);
-      else if (this.marks.has(key)) state([{ text: "NEW" }], COLORS.accent);
+      else if (on) state([{ text: WORDS.ON }], COLORS.accent);
+      else if (this.marks.has(key)) state([{ text: WORDS.NEW }], COLORS.accent);
       this.marks.draw(ctx, this.px, key, r.x + r.width - TILE.dot, r.y + TILE.dot, now, this.reduceFlashing);
     });
   }
 
-  // What a locked item needs: the level of a design, or the stars.
+  // What a locked item needs: the level of a design, the event, or the stars.
   price(kind, id) {
-    if (kind === "design") return [{ text: `LEVEL ${DESIGNS[id].champions * CHAMPION_EVERY}` }];
-    return [{ text: String(roadStep({ kind, id }).stars) }, { glyph: "star" }];
+    if (kind === "design") return [{ text: WORDS.LEVEL(DESIGNS[id].champions * CHAMPION_EVERY) }];
+    const step = roadStep({ kind, id });
+    return step ? [{ text: String(step.stars) }, { glyph: "star" }] : [{ text: WORDS.KEYS.event }];
   }
 
   still(ctx, kind, id, at) {
@@ -967,14 +979,14 @@ export class WorkshopScene extends ScreenBase {
   // Smaller, bigger and off for toy `t`, the one with the accent line. While the hero wears none, what to do first.
   drawToyButtons(ctx, controls, t) {
     const { x, y, width, height } = this.box.more;
-    if (!this.world.things.length && this.preview === null) this.kitLabel(ctx, "PUT A TOY ON FIRST", x + width / 2, y + height / 2, { align: "center" });
+    if (!this.world.things.length && this.preview === null) this.kitLabel(ctx, WORDS.HERO_PAGE.toyFirst, x + width / 2, y + height / 2, { align: "center" });
     for (const [id, on] of [["small", t?.size > 1], ["big", t && t.size < SIZES.length], ["off", t]]) {
       const ctl = controls.get(id);
       ctl.disabled = !t;
       if (!t) continue;
       this.tile(ctx, ctl, (r) => {
         const [cx, cy] = [r.x + r.width / 2, r.y + r.height / 2];
-        if (id === "off") this.kitLabel(ctx, "TAKE OFF", cx, cy, { align: "center", kind: "chip", owner: r });
+        if (id === "off") this.kitLabel(ctx, WORDS.KEYS.takeOff, cx, cy, { align: "center", kind: "chip", owner: r });
         else sign(ctx, cx, cy, id === "big", on ? COLORS.text : COLORS.dim);
       });
     }
@@ -992,8 +1004,8 @@ export class WorkshopScene extends ScreenBase {
       if (on) panel(ctx, r, { fill: COLORS.accentSoft, stroke: COLORS.accent, radius: RADII.control, width: 2 });
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
-      this.kitLabel(ctx, "NIGHT LIGHTS", cx, cy - 10, { align: "center", kind: "chip", owner: r });
-      const segs = open ? [{ text: on ? "ON" : fresh ? "NEW" : "OFF" }] : [{ glyph: "lock" }, { text: `${this.countOf(glowUpCard(this.hero))} WINS` }];
+      this.kitLabel(ctx, WORDS.KEYS.nightLights, cx, cy - 10, { align: "center", kind: "chip", owner: r });
+      const segs = open ? [{ text: on ? WORDS.ON : fresh ? WORDS.NEW : WORDS.OFF }] : [{ glyph: "lock" }, { text: WORDS.HERO_PAGE.winsOf(this.countOf(glowUpCard(this.hero))) }];
       this.kitLine(ctx, segs, cx, cy + 10, { align: "center", color: on || fresh ? COLORS.accent : COLORS.muted, kind: "chip", owner: r });
       this.marks.draw(ctx, this.px, key, r.x + r.width - TILE.dot, r.y + TILE.dot, now, this.reduceFlashing);
     });
@@ -1007,7 +1019,7 @@ export class WorkshopScene extends ScreenBase {
 
 const winsWith = (p, id) => {
   const n = p.heroWins[id] ?? 0;
-  return n ? `${n} ${n === 1 ? "WIN" : "WINS"}` : "";
+  return n ? WORDS.HERO_PAGE.wins(n) : "";
 };
 
 // How strong a hero is: the flash of POWER.

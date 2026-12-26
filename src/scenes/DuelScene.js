@@ -6,6 +6,7 @@ import { ScreenBase, glass, panel, rect, registerRehearsal } from "../ui/uiKit.j
 import { paintSea } from "../ui/islandWorld.js";
 import { mapPicture } from "../ui/menuWorld.js";
 import { itemName } from "../ui/itemNames.js";
+import * as WORDS from "../ui/words.js";
 import { rankCell, rankLine } from "../ui/robotRanks.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { EGG_TOTAL, secretCount } from "../tower/eggs.js";
@@ -122,7 +123,7 @@ export class DuelScene extends ScreenBase {
     const again = !tutorialDone && matches > 0;
     const told = again ? "" : this.toldWords(botRank);
     const words = this.notSaved ? "NOT SAVED ON THIS PHONE"
-      : again ? "THE TUTORIAL AGAIN"
+      : again ? WORDS.KEYS.tutorial
         : told || (botRank === BOT_RANKS.length - 1 ? "NO ROBOT IS STRONGER" : "WIN AND IT GETS STRONGER");
     return { rank: tutorialDone ? botRank : 0, words, told: Boolean(told) };
   }
@@ -188,7 +189,7 @@ export class DuelScene extends ScreenBase {
       this.kitLabel(ctx, itemName("map", id), r.x + 14, r.y + r.height - 32, { ...o, size: TYPE.t1, role: "display", color: ctl.locked ? COLORS.mutedOn : COLORS.text });
       const found = secretCount(this.progress.eggs, id);
       this.kitLabel(ctx, `SECRETS ${found} / ${EGG_TOTAL}`, r.x + r.width - 14, r.y + r.height - 32, { ...o, color: found ? CARD_COLORS.edge : COLORS.mutedOn, align: "right" });
-      if (ctl.locked) this.kitLine(ctx, [{ glyph: "lock" }, { text: `REACH ${roadStep({ kind: "map", id })?.stars ?? "?"}` }, { glyph: "star", r: 5 }], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.text });
+      if (ctl.locked) this.kitLine(ctx, [{ glyph: "lock" }, { text: `GET ${roadStep({ kind: "map", id })?.stars ?? "?"}` }, { glyph: "star", r: 5 }], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.text });
       else this.kitLabel(ctx, LINES[id], r.x + 14, r.y + r.height - 13, { ...o, color: COLORS.mutedOn });
       if (this.marks.has(itemKey("map", id))) { // until the page is left, as on a new colour
         const tag = rect(r.x + NEW_TAG.in, r.y + NEW_TAG.in, this.measureLabel(ctx, "NEW") + NEW_TAG.pad * 2, NEW_TAG.height);

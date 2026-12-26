@@ -160,7 +160,7 @@ describe("star card", () => {
     for (const { id, stars, items } of ROAD_CARDS) {
       const gift = ROAD.find((g) => g.stars === stars);
       expect(items, id).toContain(`${gift.kind}:${gift.id}`);
-      expect(cardDef(`road.${id}`).rule).toBe(`REACH ${stars} STARS`);
+      expect(cardDef(`road.${id}`).rule).toBe(`GET ${stars} STARS`);
     }
     // HONEY comes at 134 stars to a hero that has the ROCKET, GALAXY at 180 to one that has the VOLCANO
     for (const [id, title] of [["fezNight", "HONEY ROCKET"], ["fullBucket", "GALAXY VOLCANO"]]) {
@@ -203,19 +203,19 @@ describe("star card", () => {
   });
 
   it("shows a card that is not won yet with its one rule, the count, that the hero was seen, and the hints it has earned", () => {
-    expect(paint("creature.zip", {}, { turn: 1 }).words).toEqual(["ZIP", "COMET", "TO GET IT: BEAT LEVEL 3", "0 / 3"]);
-    expect(paint("creature.hoop", HINTED, { turn: 1 }).words).toEqual(["HOOP", "RING WORLD", "TO GET IT: BEAT LEVEL 6", "2 / 6", "SEEN IN A MATCH"]);
+    expect(paint("creature.zip", {}, { turn: 1 }).words).toEqual(["ZIP", "COMET", "HOW: BEAT LEVEL 3", "0 / 3"]);
+    expect(paint("creature.hoop", HINTED, { turn: 1 }).words).toEqual(["HOOP", "RING WORLD", "HOW: BEAT LEVEL 6", "2 / 6", "SEEN IN A MATCH"]);
     expect(paint("creature.hoop", HINTED, { width: GRID_CARD_W }).words.sort()).toEqual(["2 / 6", "HOOP"]);
     const hints = (n) => paint("secret.tower.mug", { mapMatches: { tower: n } }, { turn: 1 }).words.join(" ");
-    expect(hints(4)).toMatch(/^NIGHT MUG TO GET IT: FIND THIS SECRET IN TOWER$/);
+    expect(hints(4)).toMatch(/^NIGHT MUG HOW: FIND THIS SECRET IN TOWER$/);
     expect(hints(5)).toMatch(/LOOK ON THE TOP FLOOR$/);
     expect(hints(15)).toMatch(/SHOOT THE MUG ON THE TOP FLOOR$/);
   });
 
   it("names on a family card the heroes that are missing", () => {
     const words = (levels) => paint("moment.shelf.rocky", { levels }, { turn: 1 }).words.join(" ");
-    expect(words("")).toMatch(/TO GET IT: OPEN HOOP AND NAP 2 \/ 4$/);
-    expect(words("222222")).toMatch(/TO GET IT: OPEN NAP 3 \/ 4$/);
+    expect(words("")).toMatch(/HOW: OPEN HOOP AND NAP 2 \/ 4$/);
+    expect(words("222222")).toMatch(/HOW: OPEN NAP 3 \/ 4$/);
     expect(cardRule(createProgress(), cardDef("moment.shelf.shiny"))).toBe("OPEN ZIP, NOVA, RAY AND GULP");
     expect(cardRule({ ...createProgress(), levels: "2".repeat(10) }, cardDef("moment.shelf.rocky"))).toBe("OPEN ALL HEROES OF THE ROCKY FAMILY");
     expect(cardRule(createProgress(), cardDef("moment.flawless"))).toBe("WIN A MATCH 3-0"); // any other card has one rule
@@ -243,7 +243,7 @@ describe("star card", () => {
   it("gives a hero without a def no bio and no tint of another hero", () => {
     const planned = (id) => ({ ...cardDef(id), ready: false });
     const words = (state) => paint(planned("creature.zip"), state, { turn: 1 }).words;
-    expect(words(FULL)).toEqual(["ZIP", "COMET", "TO GET IT: BEAT LEVEL 3", "3 / 3"]);
+    expect(words(FULL)).toEqual(["ZIP", "COMET", "HOW: BEAT LEVEL 3", "3 / 3"]);
     const { texts } = paint(planned("creature.hoop"), HINTED, { turn: 1 });
     expect(texts.find((t) => t.text === "SEEN IN A MATCH").color).toBe(TINTS.hoop);
   });

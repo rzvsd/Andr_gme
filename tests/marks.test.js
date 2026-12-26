@@ -150,7 +150,7 @@ describe("marks", () => {
     p = recordMatch(p, win(), DAY).state; // 17 stars: the Depot at 15
     expect(newLeaves(p)).toContain("map:warehouse");
     expect(marks(p).sections.map).toBe(true);
-    expect(marks(p).tabs.map).toEqual({ islands: false, duel: true });
+    expect(marks(p).tabs.map).toEqual({ islands: false, event: false, duel: true });
     expect(marks(seeLeaves(p, ["map:warehouse"])).sections.map).toBe(false);
   });
 

@@ -317,8 +317,8 @@ function cardRows(ctx, card, state, { width, scale = SMALLEST, detail = false, l
   const groups = [head];
   if (!lit) {
     const words = cardRule(state, card);
-    const rule = small(`TO GET IT: ${words}`, COLORS.text);
-    const how = widthOf(ctx, rule.text, rule) <= inner ? [rule] : [small("TO GET IT:"), ...wrap(ctx, small(words, COLORS.text), inner)];
+    const rule = small(`HOW: ${words}`, COLORS.text);
+    const how = widthOf(ctx, rule.text, rule) <= inner ? [rule] : [small("HOW:"), ...wrap(ctx, small(words, COLORS.text), inner)];
     if (card.target > 1) {
       const { count, target } = cardProgress(state, card);
       how.push({ ...small(`${count} / ${target}`, COLORS.text), bar: count / target, h: 26 });

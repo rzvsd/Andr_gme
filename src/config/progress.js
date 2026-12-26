@@ -15,6 +15,7 @@ import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { KEPT_ARMS, cleanArms } from "./armPower.js";
 import { heroLevel, ownSteps, priceOf, stepsOf } from "./powers.js";
 import { MEDAL_IDS, grantMedals } from "./awards.js";
+import { EVENT_COINS, cleanEvent, recordEvent } from "./weeklyEvent.js";
 
 export { hashString, seededRandom };
 
@@ -152,6 +153,8 @@ export function createProgress() {
     worlds: {}, // hero id -> the code of its world (hero/dots/world.js); no entry: the world it starts with
     goals: { day: null, ids: [], counts: {}, done: [] },
     daily: { day: null, played: false, won: false, score: null, rounds: [] },
+    event: { week: null, wins: 0, losses: 0 }, // the last weekly event played: its Monday, the duels won, the losses on the next one (config/weeklyEvent.js)
+    gift: { day: null, taken: 0 }, // the daily gift: the day of the last one and how many were taken, ever (config/dailyGift.js)
     tutorialDone: false,
     seen: [], // keys of the heroes, night lights, toys, colours, designs, maps and cards the player has looked at (config/marks.js)
     seenVersion: SEEN_VERSION, // which kinds `seen` holds
@@ -199,6 +202,7 @@ const cardId = (id) => id.replace(/^(creature|moment\.glowup)\.(\w+)$/, (_, kind
 const cardList = (list) => [...new Set(idList(list).map(cardId))];
 const plain = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 const count = (n) => Math.max(0, Math.floor(Number(n)) || 0);
+const isDay = (key) => typeof key === "string" && /^\d{4}-\d\d-\d\d$/.test(key);
 const COUNTS = ["stars", "matches", "wins", "streak", "bestStreak", "lossRun", "flawless", "dailyPlays", "dailyWins", "goalsDone", "levelLosses"];
 
 // Counts per id, without zeros and garbage. `toId` maps an old id to its new one; their counts add up.
@@ -270,11 +274,13 @@ export function normalizeProgress(raw) {
     worlds: worldsOf(raw, hero),
     goals: { ...base.goals, ...plain(raw.goals) },
     daily: { ...base.daily, ...plain(raw.daily) },
+    event: cleanEvent(raw.event, isDay),
+    gift: { day: isDay(raw.gift?.day) ? raw.gift.day : null, taken: count(raw.gift?.taken) },
     heroWins: countsById(raw.heroWins, creatureId),
     met: creatureList(raw.met),
     cards: cardList([...base.cards, ...idList(raw.cards)]),
     newCards: cardList(raw.newCards),
-    cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => /^\d{4}-\d\d-\d\d$/.test(day)).map(([id, day]) => [cardId(id), day])),
+    cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => isDay(day)).map(([id, day]) => [cardId(id), day])),
     mapMatches: countsById(raw.mapMatches),
     glowUps: creatureList(raw.glowUps),
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
@@ -480,12 +486,13 @@ export const islandOf = (n) => Math.floor((Math.max(1, n) - 1) / CHAMPION_EVERY)
 export const islandPay = (n) => 1 + ISLAND_PAY_STEP * islandOf(n);
 export const isChampionLevel = (n) => n % CHAMPION_EVERY === 0;
 // Coins of level n: a whole number, in fives.
-const pay = (n, coins) => Math.round((coins * islandPay(n)) / 5) * 5;
+export const pay = (n, coins) => Math.round((coins * islandPay(n)) / 5) * 5;
 // What a lost match on level n pays; a win there always pays at least twice that.
 export const lossCoins = (n) => pay(n, isChampionLevel(n) ? COINS.championLoss : COINS.loss);
 
 // The coins of one match, line by line. A lost match gives some too: a player who is stuck still gets stronger.
-function coinsOf({ won, ladder, daily }) {
+function coinsOf({ won, ladder, daily, event, next }) {
+  if (event) return [{ label: "EVENT", coins: pay(next, EVENT_COINS[!won ? "loss" : event.first ? "duel" : "again"]) }, ...(event.big ? [{ label: "EVENT WON", coins: pay(next, EVENT_COINS.big) }] : [])];
   if (daily) return [{ label: "DAILY DUEL", coins: won ? COINS.dailyWin : COINS.dailyLoss }];
   if (!ladder) return [{ label: won ? "WIN" : "PLAYED", coins: won ? COINS.duelWin : COINS.duelLoss }];
   const { n } = ladder;
@@ -521,6 +528,7 @@ export function islandCoins(island, { flames = 2, losses = 1 } = {}) {
 //           daily: bool, dailyDay: the date the Daily Duel was started, pickupKos, lockers, cleanRounds, flares,
 //           botHero: the bot's creature id, challenge: bool (a friend's challenge link), map: the map played,
 //           botHeroes: every bot's creature id, when there are two,
+//           event: { week, duel } of a duel of the weekly event (config/weeklyEvent.js),
 //           level: { n, rank } of a match on the ladder, rank: the rank of its strongest rival }
 // The win counts for the equipped creature: it cannot change during a match.
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
@@ -541,7 +549,8 @@ export function recordMatch(prev, result, key = dayKey()) {
   const replay = !state.tutorialDone && state.matches > 0;
   // A friend's challenge sets its own bot, so it never moves the bot rank either, nor the player's own ladder.
   const level = result.challenge ? null : result.level ?? null;
-  const ranked = !result.daily && !result.challenge && !level && !replay;
+  const played = result.event ?? null; // nor does the weekly event: its robot goes by the ladder, and its map is its own
+  const ranked = !result.daily && !result.challenge && !level && !played && !replay;
 
   add(won ? "WIN" : "PLAYED", won ? STARS.win : STARS.loss);
   if (won && Number(result.botScore) === 0) {
@@ -552,7 +561,7 @@ export function recordMatch(prev, result, key = dayKey()) {
   state.matches += 1;
   // The map is the Daily Duel's or the equipped one: Home and REMATCH start no other.
   // A challenge plays the map of its link.
-  const map = result.daily ? dailyFor(result.dailyDay ?? key).map : (result.challenge || level) && result.map ? result.map : state.equipped.map;
+  const map = result.daily ? dailyFor(result.dailyDay ?? key).map : (result.challenge || level || played) && result.map ? result.map : state.equipped.map;
   if (MAP_IDS.includes(map)) state.mapMatches[map] = (state.mapMatches[map] ?? 0) + 1; // a made map has no secrets
   if (result.botHero) state.met = creatureList([...state.met, ...(result.botHeroes ?? [result.botHero])]);
   const rankFrom = state.botRank;
@@ -580,6 +589,7 @@ export function recordMatch(prev, result, key = dayKey()) {
   }
 
   const ladder = level ? recordLevel(state, level.n, won, result.botScore) : null;
+  const event = played ? recordEvent(state, played, won) : null;
 
   let dailyCounted = false;
   if (result.daily && (result.dailyDay ?? key) === key && !state.daily.played) {
@@ -610,7 +620,7 @@ export function recordMatch(prev, result, key = dayKey()) {
   for (const id of goalsDone) add(GOALS[id].label, STARS.goal, true);
   state.goalsDone += goalsDone.length;
 
-  const coinLines = coinsOf({ won, ladder, daily: dailyCounted });
+  const coinLines = coinsOf({ won, ladder, daily: dailyCounted, event, next: nextLevel(state) });
   const coinsFrom = state.coins;
   state.coins += sumOf(coinLines);
 
@@ -622,16 +632,20 @@ export function recordMatch(prev, result, key = dayKey()) {
   const starsFrom = state.stars;
   state.stars += earned;
   const unlocked = applyUnlocks(state);
+  if (event?.gift) {
+    state.unlocked.push(itemKey("palette", event.gift));
+    unlocked.push({ kind: "palette", id: event.gift });
+  }
   if (!lit && isUnlocked(state, "night", hero)) unlocked.push({ kind: "night", id: hero });
   grantCards(state, key);
   const cards = state.newCards.filter(cardDef); // a newer build may have saved ids this one does not know
   state.newCards = [];
-  // A Daily or a challenge is never the tutorial (TowerScene), so it does not use up a pending REPLAY TUTORIAL.
-  if (!state.tutorialDone && !result.daily && !result.challenge) state.tutorialDone = true;
+  // A Daily, a challenge or a duel of the event is never the tutorial (TowerScene), so it does not use up a pending REPLAY TUTORIAL.
+  if (!state.tutorialDone && !result.daily && !result.challenge && !played) state.tutorialDone = true;
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines }, medals },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, event, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines }, medals },
   };
 }
 

@@ -1,0 +1,8 @@
+  0 matches: {"door":false,"words":"BLIND DUEL | 0 | MAP | HEROES | ROAD | BOOK | DOT | SKY SHIELD | 1 | DAILY DUEL | PLAY 1 MATCH | 4 STARS TO GO | TOY · MOON | PLAY | LEVEL 1 | · | UP TO +60","bad":[]}
+  1 matches: {"door":false,"words":"BLIND DUEL | 4 | 50 | MAP | HEROES | ROAD | BOOK | DOT | SKY SHIELD | 1 | DAILY DUEL | BIG SHOTS | NEW TOY | MOON | PLAY | LEVEL 2 | · | UP TO +60","bad":[]}
+  2 matches: {"door":false,"words":"BLIND DUEL | 8 | 100 | MAP | HEROES | ROAD | BOOK | DOT | SKY SHIELD | 1 | DAILY DUEL | BIG SHOTS | NEW TOY | MOON | PLAY | LEVEL 3 | · | UP TO +60","bad":[]}
+  the tab, not open yet: {"words":"1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 8 | 100 | PARTY ISLE | 2 DAYS LEFT | BOMB PARTY | BOMBS FOR EVERYBODY | DEPOT · VS TRAINEE | WIN ALL 3 | COLOUR NEON | PLAY 3 MATCHES | PLAY | LEVEL 3","bad":[]}
+  its PLAY starts: {"duel":null,"map":"tower","hands":["twin","base"],"lying":["twin","quiet"],"level":3,"rival":"clunk","power":[-2.48]}
+  3 matches: {"door":true,"words":"BLIND DUEL | 12 | 150 | MAP | HEROES | ROAD | BOOK | DOT | SKY SHIELD | 1 | DAILY DUEL | BIG SHOTS | EVENT | NEW | NEW HERO | ZIP | PLAY | LEVEL 4 | · | UP TO +60","bad":[]}
+  tap leads to: "event"
+requests that left localhost (all stopped here): 0

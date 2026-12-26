@@ -23,7 +23,7 @@ export const nextLevelGift = (progress) => LEVEL_GIFTS.find(waits(progress)) ?? 
 // What the picture of a gift shows: night lights are seen on their hero, any other gift is its own picture.
 export const pictureOf = (gift) => (gift.kind === "night" ? { kind: "hero", id: gift.id, glowUp: true } : gift);
 
-// PUT IT ON, TURN ON and PLAY ON IT do what they say: the gift is on the hero in use, its night lights are on, or the next
+// WEAR IT, TURN ON and PLAY HERE do what they say: the gift is on the hero in use, its night lights are on, or the next
 // match is a free duel on its map (playPayload in levels.js). A hero is only looked at.
 export function useGift(progress, { kind, id }) {
   if (kind === "map") return { ...equip(progress, "map", id), playMode: "duel" };

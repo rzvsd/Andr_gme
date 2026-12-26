@@ -1,0 +1,6 @@
+  0 played: ["PLAY 3 MORE MATCHES ",[]]
+  1 played: ["PLAY 2 MORE MATCHES ",[]]
+  after 2: ["PLAY 1 MORE MATCH ",[]]
+  after 3: ["open",[]]
+  2 played: ["PLAY 1 MORE MATCH ",[]]
+requests that left localhost (all stopped here): 0

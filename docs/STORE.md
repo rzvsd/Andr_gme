@@ -13,7 +13,7 @@ What is left needs a person: build and sign on the owner's PC, the Play Console 
 | Orientation | landscape |
 | Category | Game › Action |
 | Price | Free. No ads, no in-app purchases |
-| Internet | not used |
+| Internet | only for the play counts (Settings > PRIVACY turns them off). The game works offline |
 
 ## Store text
 **Short description (80 max):**
@@ -62,12 +62,20 @@ You play against the computer.
 ## Content rating and policy answers (Play Console)
 - Violence: cartoon fighters with blasters, no blood, no death shown (a fighter falls over and stands up next round).
   Expected rating: PEGI 7 / ESRB Everyone 10+ (the questionnaire decides).
-- Data safety: **No data collected, no data shared.** No encryption question applies (nothing is sent).
-- Permissions: `VIBRATE` (merged from `@capacitor/haptics`, for the vibration setting). It reads and sends nothing, so Data safety stays "no data collected".
+- Data safety: collected, **App activity > Other actions** (Google's example for it is gameplay; check the wording in the
+  form), and nothing else. Not shared. Encrypted in transit. Optional (the player can turn it off in Settings > PRIVACY).
+  Purpose: Analytics. Deletion on request: no, a line cannot be traced to a player; the server deletes all once a year.
+- Permissions: `INTERNET` (for the play counts) and `VIBRATE` (merged from `@capacitor/haptics`, for the vibration setting).
 - Ads: **No.**
-- Target audience: recommended **13 and over** for the first release. The game is safe for younger players (no data,
-  no ads, no chat), but choosing under-13 puts the app in the Families programme with its extra review.
-  That is the owner's choice; nothing in the code has to change either way.
+- Play counts, what the answers above are about: one line for each match with the level (or `duel`, `daily`, `friend`, `event`), the
+  result (win, loss or quit), the seconds played, the hero, the game version, and app or web. No name, account, device
+  number or date. The address of the server is `COUNT_SERVER` in `src/config/playCounts.js`; the server is
+  `server/play-counts/`. `tests/privacyText.test.js` fails when the game, `docs/PRIVACY.md` and this file disagree.
+- Target audience: the owner wants players of **8 to 12** (2026-12-26); the older advice here was 13 and over. Ticking an
+  age group under 13 in Play Console puts the app under the
+  [Families policy](https://support.google.com/googleplay/android-developer/answer/9893335) with its extra review. It asks to
+  disclose data collected from children and forbids device and advertising ids; the game has no ids, ads or chat. The owner
+  ticks the age groups; the game itself needs no change either way.
 - Privacy policy URL: required. Paste https://rzvsd.github.io/Andr_gme/privacy/ (made from `docs/PRIVACY.md`).
 
 ## Build and sign (owner PC)

@@ -1,7 +1,7 @@
 // What the tests of the menu screens share: the baked meshes, the touch rules, small geometry and colour helpers,
 // a screen without a browser. A helper that one screen only needs stays in the test file of that screen.
 import { beforeAll, expect, vi } from "vitest";
-import { createProgress, saveProgress } from "../../src/config/progress.js";
+import { createProgress, dayKey, saveProgress } from "../../src/config/progress.js";
 import { FAMILY } from "../../src/hero/dots/family/index.js";
 import { loadMesh, readyMesh } from "../../src/hero/dots/load.js";
 import { bendPoint, createDotMotion } from "../../src/hero/dots/motion.js";
@@ -95,7 +95,7 @@ export function openScreen(scene, { state = {}, payload, width = 891, height = 4
   vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
   const full = { on: false }; // true: the phone has no room, and every save is refused
   vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { if (full.on) throw new Error("full"); store.set(k, v); } });
-  saveProgress({ ...createProgress(), ...state });
+  saveProgress({ ...createProgress(), gift: { day: dayKey(), taken: 1 }, ...state }); // the gift of today is taken, so the bubble of Home says the next thing
   const went = [];
   const travels = [];
   const pages = []; // the slides to another page of the same scene: { payload, region, spare, dir }

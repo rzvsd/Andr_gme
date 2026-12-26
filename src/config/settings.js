@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   controlScheme: 'touch', // dead key, kept for old saves
   vibration: true,
   leftHanded: false,
+  playCounts: true, // anonymous play counts (config/playCounts.js)
   reduceFlashing: null, // true, false, or null = follow the system (prefers-reduced-motion)
 });
 
@@ -104,6 +105,7 @@ function normalizeSettings(rawSettings, fallbackSettings = DEFAULT_SETTINGS) {
     ),
     vibration: coerceBoolean(source.vibration, fallback.vibration ?? DEFAULT_SETTINGS.vibration),
     leftHanded: coerceBoolean(source.leftHanded, fallback.leftHanded ?? DEFAULT_SETTINGS.leftHanded),
+    playCounts: coerceBoolean(source.playCounts, fallback.playCounts ?? DEFAULT_SETTINGS.playCounts),
     reduceFlashing: coerceTriState('reduceFlashing' in source ? source.reduceFlashing : fallback.reduceFlashing),
   };
 }
@@ -121,7 +123,7 @@ export const settingsStored = () => stored;
 export function loadSettings({ systemReduce } = {}) {
   const loaded = loadStorage(STORAGE_KEY, {});
   systemReduceHint = typeof systemReduce === 'boolean' ? systemReduce : undefined;
-  currentSettings = normalizeSettings(loaded, DEFAULT_SETTINGS);
+  if (stored) currentSettings = normalizeSettings(loaded, DEFAULT_SETTINGS); // else those of this visit hold (settingsStored)
   effectiveSettings = toEffective(currentSettings);
   return { ...effectiveSettings };
 }
@@ -131,10 +133,17 @@ export function getSettings() {
   return effectiveSettings;
 }
 
+// One setting as the phone holds it now: also before loadSettings(), and after another tab of the game changed it.
+export const savedSetting = (key) => normalizeSettings(loadStorage(STORAGE_KEY, {}))[key];
+
 // Persists and returns the stored object, so reduceFlashing stays null (follow the system) unless the
-// caller sets it. Read getSettings() for the effective value.
+// caller sets it. Read getSettings() for the effective value. The change goes into the settings as the phone holds them:
+// another tab of the game may have changed one since. After a refused save the phone holds old ones, and those of this
+// visit count; only play counts that are off on the phone stay off in any case.
 export function saveSettings(partialOrFull = {}) {
-  currentSettings = normalizeSettings(partialOrFull, currentSettings);
+  const saved = normalizeSettings(loadStorage(STORAGE_KEY, {}), currentSettings);
+  const base = stored ? saved : { ...currentSettings, playCounts: currentSettings.playCounts && saved.playCounts };
+  currentSettings = normalizeSettings(partialOrFull, base);
   effectiveSettings = toEffective(currentSettings);
   persistSettings(currentSettings);
   return { ...currentSettings };

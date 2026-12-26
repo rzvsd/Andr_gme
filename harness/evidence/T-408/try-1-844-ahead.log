@@ -1,0 +1,6 @@
+  one duel won with the clock ahead: {"event":{"week":"2027-02-01","wins":1,"losses":0},"coins":370,"pal":[]}
+  clock right, win 1: duel 1: ["EVENT 1/3 · BOMB PARTY | YOU WIN | 3 – 1 | YOU GOT | +3 | WIN | +50 | EVENT COINS | 46 | NEXT GIFT | 6 STARS TO GO | DUEL MAP · SPIRE | NEXT DUEL | DUEL 1 OF 3 | EVENT",{"event":{"week":"2027-02-01","wins":1,"losses":0},"coins":420,"pal":[]}]
+  clock right, win 2: duel 1: ["EVENT 1/3 · BOMB PARTY | YOU WIN | 3 – 1 | YOU GOT | +3 | WIN | +50 | EVENT COINS | 49 | NEXT GIFT | 3 STARS TO GO | DUEL MAP · SPIRE | NEXT DUEL | DUEL 1 OF 3 | EVENT",{"event":{"week":"2027-02-01","wins":1,"losses":0},"coins":470,"pal":[]}]
+  clock right, win 3: duel 1: ["EVENT 1/3 · BOMB PARTY | YOU WIN | 3 – 1 | YOU GOT | +3 | WIN | +50 | EVENT COINS | 52 | NEW DUEL MAP | SPIRE | PLAY HERE | FREE DUEL | NEW | 1 CARD | NEXT DUEL | DUEL 1 OF 3 | EVENT",{"event":{"week":"2027-02-01","wins":1,"losses":0},"coins":520,"pal":[]}]
+  clock right, win 4: duel 1: ["EVENT 1/3 · BOMB PARTY | YOU WIN | 3 – 1 | YOU GOT | +3 | WIN | +50 | EVENT COINS | 55 | NEXT GIFT | 3 LEVELS TO GO | HERO · NOVA | NEXT DUEL | DUEL 1 OF 3 | EVENT",{"event":{"week":"2027-02-01","wins":1,"losses":0},"coins":570,"pal":[]}]
+requests that left localhost (all stopped here): 0

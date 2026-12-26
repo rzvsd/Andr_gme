@@ -2,6 +2,7 @@ import { FRAME } from "../ui/frame.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
 import { getSettings, saveSettings, settingsStored } from "../config/settings.js";
+import { COUNT_SERVER, playCounts } from "../config/playCounts.js";
 import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
 import * as haptics from "../platform/haptics.js";
 
@@ -56,7 +57,26 @@ export function resetDialogSpec(progress, onReset) {
   };
 }
 
-export function privacyDialogSpec() {
+// With a server for the play counts (config/playCounts.js) it says what they hold, and has their switch.
+export function privacyDialogSpec({ server = COUNT_SERVER, on = false, onSwitch } = {}) {
+  if (server) {
+    return {
+      title: "PRIVACY",
+      height: 308,
+      bodyTop: 96,
+      lines: [
+        { text: "No ads, nothing to buy, no account." },
+        { text: "Sent to us: level, win, loss or quit, time," },
+        { text: "hero, version, app or web. Not who you are." },
+        { text: "Share sends your match, score and a link." },
+      ],
+      buttons: [
+        { id: "privacy:counts", text: on ? "COUNTS: ON" : "COUNTS: OFF", kind: "outline", width: 200, keepOpen: true, onPress: onSwitch },
+        { id: "privacy:close", text: "CLOSE", kind: "primary" },
+      ],
+      safeId: "privacy:close",
+    };
+  }
   return {
     title: "PRIVACY",
     height: 308,
@@ -117,7 +137,7 @@ export class SettingsScene extends ScreenBase {
     this.rows = [
       ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
       { id: "reset", touch: L.reset, disabled: isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
-      { id: "privacy", touch: L.privacy, onPress: () => this.openDialog(privacyDialogSpec()) },
+      { id: "privacy", touch: L.privacy, onPress: () => this.openPrivacy() },
       { id: "about", touch: L.about, onPress: () => this.openDialog(aboutDialogSpec()) },
     ];
     this.controls = [...this.frameControls({ title: "SETTINGS" }), ...this.rows];
@@ -134,6 +154,14 @@ export class SettingsScene extends ScreenBase {
     return this.dialogBack();
   }
 
+  openPrivacy({ instant = false } = {}) {
+    const onSwitch = (g) => {
+      this.flip("playCounts", g);
+      this.openPrivacy({ instant: true }); // the same dialog, with the new word on its switch
+    };
+    this.openDialog({ ...privacyDialogSpec({ on: getSettings().playCounts, onSwitch }), instant });
+  }
+
   // Applies at once: saved, then the side effect. reduceFlashing flips the effective value and so stores a
   // boolean; every other tap keeps it as stored (null follows the system).
   // Named flip, not toggle: the kit's row() draws with this.toggle().
@@ -144,6 +172,7 @@ export class SettingsScene extends ScreenBase {
     if (key === "soundEnabled") game?.audioManager?.setEnabled(on);
     else if (key === "musicEnabled") game?.musicManager?.setEnabled(on);
     else if (key === "vibration" && on) haptics.impactLight();
+    else if (key === "playCounts") playCounts.setOn(on); // off: what waits on the phone is not sent either
   }
 
   // Storage refused the save: stay here and say so; else TowerScene would start a ranked match, not the tutorial.

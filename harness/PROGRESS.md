@@ -3,7 +3,8 @@
 Keep under 60 lines. Move old entries to `harness/archive.md`.
 Milestone history before the harness: `docs/AGENT_STATE.md`.
 
-- **Updated:** 2026-12-25
+- **Updated:** 2026-12-26
+- **Audit follow-ups (2026-12-26, owner "Approve for all"):** T-400..T-410 in `TASKS.md` (play counts, first minutes, menu words, daily gift, weekly event, kids test, phone run). Branch `claude/project-thread-4o8trc`. Difficulty and hero strength: the balance thread, T-420..T-449. Done: T-400 (play counts), T-405 (was already in the game), T-402, T-403, T-409, T-404 (first match lesson), T-401 (count server live on the owner's Cloudflare; the game sends only after the merge), T-406 (menu words in `src/ui/words.js`). Private test page for the owner's phone: https://claude.ai/artifact/XR1Q3EsER4z8epdCkFdUPE. T-407 (daily gift on Home), T-408 (weekly event, PARTY ISLE). Next: the PR into `main_2` (the owner's yes), then the kids test (A-409) and the phone run (A-410), both the owner's.
 - **Difficulty climb (T-420, 2026-12-25, owner: robots too strong from the start, heroes must grow):** TRAINEE robots on island 1, each island climbs from a dip to its champion, a slow climb across islands with reflexes capped; later heroes and designs add hearts, new heroes start fair, T-421: weapons the player keeps, chooses and upgrades, whose hits take more than one heart. PR 20, merge approved by the owner on 2026-12-26. Reports `harness/evidence/T-420/report.md`, `T-421/report.md`. Open: a hand play of islands 1-2 (A-423).
 - **Ladder, coins, champions (2026-12-25, owner `/harness:swarm`, three threads):** plan and contract in `PRD.md`, tasks T-370 / T-380 / T-390 / T-399. Each thread starts from the plan commit on `claude/project-thread-kc6f3v` and keeps its own line below.
   - Stream L (T-370): branch `claude/project-thread-krrxq8`. One map per island, robots on levels 1-9 easier (66% → 78% first-try wins), champions (1 on odd, 2 on even islands), LEVEL_RULES 3. A-370, A-371 pass; A-372 holds on island 1, rest goes to T-399 (Q-L3). Evidence `harness/evidence/T-371/`.
@@ -22,7 +23,6 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Current task:** T-56 launch readiness (doing): the Android build on API 36 waits for CI and the owner PC.
 - **Phase 7 (2026-12-09, owner: "u decide", make it launch ready):** brief `harness/design/come-back-loop.md`. Built T-49..T-55: progress save, Star Road, bot ranks ROOKIE..LEGEND, maps TOWER/DEPOT/SPIRE, replay after each knockout, new Home, Locker and Result, Daily Duel with share card, 3 daily goals, first to 3. Tests 161 pass, build passes. Store kit: `docs/STORE.md`, `docs/PRIVACY.md`, `docs/store/`. Branch `claude/project-thread-puxozh` (from main_2), PR into main_2.
 - **Done today:** T-20 shot limit (3 shots, refill 3 s after the last shot, 3 hits kill, bot included): tests 25 files / 151 pass, build passes, real-scene sim and browser check in `harness/evidence/T-20/`. BUG-037 solved.
-- **Phone test 2026-11-02 (T-11 run 3):** first frame 1.43 s after launch (A-08 first-frame pass); 6 min of bot matches at avg 119.7 fps, no crash or ANR; the run was stopped at the owner's request before 10 min. Owner feedback became Phase 3 (A-18..A-20) in `harness/PRD.md`.
 - **Owner decisions 2026-11-02:** 3-shot rule with refill after 3 s, 3 hits per kill, straight shots (levels act as cover), arena mockup before building zoom and ledges. Round 2: a richer course ("think Mario"), more platforms and places to hide; owner picked layout C (two forts).
 - **Phase 1 (playable on Android):** T-01..T-07, T-09, T-10, T-12 done. T-08 blocked on the environment. T-11 partial: still missing a full 10-minute run, one PVP round and the owner's own play and verdict.
 - **Phase 2 (5-star look):** T-13..T-18 done, A-12..A-17 pass.
@@ -41,7 +41,7 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **T-40 (2026-11-10):** the tower lab became the match (`src/tower/`, `src/scenes/TowerScene.js`); crates are solid; rounds, first to 5, lights on at intro, knockout and after 60 s; the bot uses ladders, hears the player and takes pickups. Tests 22 files / 158 pass, build passes, browser run in `harness/evidence/T-40/report.md`. The old match modules are still in the repo, unused (T-42). Not checked on a phone.
 - **Phase C done (2026-12-22):** T-67..T-69, T-200..T-217 (21 of 21): 782 tests, build passes. The owner skipped the phone run and closed the phase. Follow-up: the phone run in `harness/evidence/T-216/phone-run.md` (A-65 frame rate, Q-2), the T-216 handoffs in TASKS. Dottle shows as Lumbit (DDC A-13). Phone check: BUG-044, BUG-045, bot strength, 120 Hz picture, card still time, Result and book first frames, faint glow-ups.
 - **Landing page (2026-12-22):** T-300 done, A-300..A-304 pass. `npm run build:site` makes `dist-site/` (page, privacy page, browser game). Not public yet: the address waits for the owner. Report: `harness/evidence/T-300/report.md`.
-- **Mode:** swarm (T-360, the menu and the first page; owner typed `/harness:swarm` on 2026-12-24)
+- **Mode:** normal (2026-12-26: the menu swarm T-360 is finished and merged; Base branch: `main_2`)
 - **Phase:** M-3 screens (T-361..T-367 done: the whole-menu panel passed in round 5; PR 16 review: `harness/evidence/T-366/fixes-pr-16.md`)
 - **Swarm state:** done, merged and public (2026-12-25, PR 16 with the owner's yes, 7537ddc)
 - **Integration branch:** `claude/project-thread-ocazwk` (the only branch this run pushes; it began at cedcbb8 of `claude/project-thread-68to8e`, on top of `main_2`)
@@ -49,4 +49,4 @@ Milestone history before the harness: `docs/AGENT_STATE.md`.
 - **Run id:** none active (the PC runs are stopped)
 - **Greenfield:** no
 - **Checklist (menu run):** research ✓ · direction ✓ (`harness/design/lobby.md`) · foundation ✓ (4ff9f05) · travel and Home ✓ (a79dcde, three reviews) · T-361..T-365 built ✓ · WP reviews ✓ (T-361 4.6, T-362, T-363 4.6, T-364 4.7, T-365) · T-366 whole-menu panel ✓ (round 5: code, behaviour 4.7, looks 2.9 of 3, product 4.6 and 4.7) · phone ✓ (T-367: 119 to 120 frames a second) · cutover ✓
-- **Next action:** the owner plays the new menus on the phone (7537ddc is on it, the saves are kept) and says what to change. Evidence: `harness/evidence/T-366/`, `harness/evidence/T-367/`.
+- **Next action:** PR of T-400..T-410 into `main_2`, merge on the owner's yes (audit follow-ups). The owner still owes the phone verdict on the new menus (T-410 covers the phone run).

@@ -11,6 +11,7 @@ import { drawItem } from "./itemPicture.js";
 import { sprite, vertical } from "./sprites.js";
 import { lightPicture, mapPicture } from "./menuWorld.js";
 import { star } from "./uiKit.js";
+import * as WORDS from "./words.js";
 
 const TAU = Math.PI * 2;
 const clamp01 = (k) => Math.min(1, Math.max(0, k));
@@ -30,7 +31,7 @@ export function starRows(breakdown, max = ROWS_MAX - 1) {
   const goals = rows.filter((b) => b.goal);
   if (rows.length <= max || goals.length === 0) return rows;
   const stars = goals.reduce((n, b) => n + b.stars, 0);
-  const label = `${goals.length} ${goals.length === 1 ? "GOAL" : "GOALS"}`;
+  const label = WORDS.RESULT.goals(goals.length);
   return [...rows.filter((b) => !b.goal), { label, stars, goal: true }];
 }
 
@@ -49,10 +50,10 @@ export function gotRows(s, { kept = true, ranked = false, max = ROWS_MAX } = {})
   if (!kept) return rows;
   const medalCoins = medals.reduce((sum, m) => sum + m.coins, 0);
   const coins = s.coins ? s.coins.to - s.coins.from - (roomy ? medalCoins : 0) : 0;
-  if (coins > 0) rows.push({ label: medals.length && !roomy ? "COINS" : coinLabel(s), coins }); // with a medal's coins in it: no reason
-  if (roomy) rows.push({ label: medals.length === 1 ? `MEDAL · ${medals[0].name}` : `${medals.length} MEDALS`, coins: medalCoins, medal: true });
-  const toys = s.grows > 0 ? [{ label: "MAKE A TOY BIGGER", grows: s.grows }] : [];
-  if (ranked && s.rankTo !== s.rankFrom && rows.length + toys.length < max) rows.push({ label: s.rankTo > s.rankFrom ? "ROBOT RANK UP" : "ROBOT RANK DOWN", rank: s.rankTo });
+  if (coins > 0) rows.push({ label: medals.length && !roomy ? WORDS.RESULT.coins : coinLabel(s), coins }); // with a medal's coins in it: no reason
+  if (roomy) rows.push({ label: medals.length === 1 ? WORDS.RESULT.medal(medals[0].name) : WORDS.RESULT.medals(medals.length), coins: medalCoins, medal: true });
+  const toys = s.grows > 0 ? [{ label: WORDS.KEYS.biggerToy, grows: s.grows }] : [];
+  if (ranked && s.rankTo !== s.rankFrom && rows.length + toys.length < max) rows.push({ label: s.rankTo > s.rankFrom ? WORDS.RESULT.rankUp : WORDS.RESULT.rankDown, rank: s.rankTo });
   rows.push(...toys);
   return rows.slice(0, max);
 }
@@ -60,13 +61,14 @@ export function gotRows(s, { kept = true, ranked = false, max = ROWS_MAX } = {})
 // The words of the coins row: what the coins of this match were for. A lost match pays too, and says why.
 export function coinLabel(s) {
   const labels = (s.coins?.lines ?? []).map((line) => line.label);
-  if (!labels.length) return "COINS";
-  if (s.won === false) return "COINS FOR TRYING";
-  if (labels.includes("CHAMPION")) return "CHAMPION COINS";
+  if (!labels.length) return WORDS.RESULT.coins;
+  if (s.won === false) return WORDS.RESULT.tryCoins;
+  if (labels.includes("CHAMPION")) return WORDS.RESULT.championCoins;
   const level = labels.find((l) => l.startsWith("LEVEL "));
-  if (level) return `${level} COINS`;
-  if (labels.includes("DAILY DUEL")) return "DAILY COINS";
-  return "WIN COINS";
+  if (level) return WORDS.RESULT.levelCoins(level);
+  if (labels.includes("DAILY DUEL")) return WORDS.RESULT.dailyCoins;
+  if (labels.includes("EVENT")) return WORDS.RESULT.eventCoins;
+  return WORDS.RESULT.winCoins;
 }
 
 // The gifts of a match, the one for the large place first. guest: the new hero that steps out of its card. The night lights
@@ -90,7 +92,7 @@ export function slotsOf(gifts, cards) {
 }
 
 // The key under the large gift: [word, line under it]. A new hero is there only when an old save has its card already.
-export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "FREE DUEL"] : [kind === "hero" ? `SEE ${itemName(kind, id)}` : kind === "night" ? "TURN ON" : "PUT IT ON"]);
+export const giftKey = ({ kind }) => (kind === "map" ? [WORDS.KEYS.playHere, WORDS.RESULT.freeDuel] : [kind === "hero" ? WORDS.KEYS.seeHero : kind === "night" ? WORDS.KEYS.turnOn : WORDS.KEYS.wearIt]);
 
 // ---------- what comes next ----------
 // What a match without a gift shows: the nearest prize, by the rule and in the words of the bubble of Home
@@ -98,7 +100,7 @@ export const giftKey = ({ kind, id }) => (kind === "map" ? ["PLAY ON IT", "FREE 
 // is, way: { scene, payload } }. A champion is a robot to beat, no gift. stars: while they are counted up.
 export function nextPrize(progress, stars = progress.stars) {
   const { thing, share, gift } = nearestPrize(progress, stars);
-  return { ...thing.picture, title: gift ? "NEXT GIFT" : "COMING NEXT", lines: thing.lines, fraction: share, way: thing.target };
+  return { ...thing.picture, title: gift ? WORDS.RESULT.nextGift : WORDS.RESULT.comingNext, lines: thing.lines, fraction: share, way: thing.target };
 }
 
 // ---------- the clock of a gift that opens ----------

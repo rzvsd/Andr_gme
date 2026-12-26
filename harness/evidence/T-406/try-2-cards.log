@@ -1,0 +1,17 @@
+o-road-map-won | RoadScene | stop:4 / stop:TOY / stop:9 / stop:COLOUR / stop:15 / stop:DUEL MAP / stop:22 / stop:6 TO GO / stop:30 / stop:TOY / stop:52 / stop:DUEL MAP / goal:NEXT ON THE ROAD / goal:· / goal:6 STARS TO GO / goal:TOY / goal:· / goal:LIGHTHOUSE / primary:PLAY / sub:A WIN GIVES 3 STARS / back:HOME / tab:STAR ROAD / tab:TODAY / stars:16 / coins:900
+o-road-map-card | RoadScene | stop:4 / stop:TOY / stop:9 / stop:COLOUR / stop:15 / stop:DUEL MAP / stop:22 / stop:6 TO GO / stop:30 / stop:TOY / stop:52 / stop:DUEL MAP / goal:NEXT ON THE ROAD / goal:· / goal:6 STARS TO GO / goal:TOY / goal:· / goal:LIGHTHOUSE / primary:PLAY / sub:A WIN GIVES 3 STARS / back:HOME / tab:STAR ROAD / tab:TODAY / stars:16 / coins:900 / ticket:DUEL MAP / ticket:DEPOT / ticket:YOURS / primary:PLAY HERE
+o-book-roadcard | LanternBookScene | label:ROAD / label:0 / 8 / label:DAILY / label:0 / 5 / label:SECRETS / label:0 / 9 / back:HOME
+o-book-moments | LanternBookScene | label:MATCHES / label:0 / 12 / label:ROAD / label:0 / 8 / label:DAILY / label:0 / 5 / back:HOME / tab:HEROES / tab:TROPHIES / tab:RECORDS / stars:16 / coins:900
+o-book-roadcard2 | LanternBookScene | label:MATCHES / label:0 / 12 / label:ROAD / label:0 / 8 / label:DAILY / label:0 / 5 / back:BOOK
+BAD o-road-map-won: OFFSCREEN "52" 856..876
+BAD o-road-map-won: OFFSCREEN "DUEL MAP" 823..892
+BAD o-road-map-card: OFFSCREEN "52" 856..876
+BAD o-road-map-card: OFFSCREEN "DUEL MAP" 823..892
+BAD o-book-roadcard: OFFSCREEN "SECRETS" 45..133
+BAD o-book-roadcard: OFFSCREEN "0 / 9" 45..75
+BAD o-book-moments: OFFSCREEN "DAILY" 45..100
+BAD o-book-moments: OFFSCREEN "0 / 5" 45..75
+BAD o-book-roadcard2: OFFSCREEN "DAILY" 45..100
+BAD o-book-roadcard2: OFFSCREEN "0 / 5" 45..75
+states 5 labels 80 bad 10 pageerrors [] calls to the count host (routed) 0
+KEY WORDS back|BOOK  back|HOME  primary|PLAY  primary|PLAY HERE  tab|HEROES  tab|RECORDS  tab|STAR ROAD  tab|TODAY  tab|TROPHIES

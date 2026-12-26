@@ -47,7 +47,7 @@ describe("level ladder screen", () => {
     const { s } = openLevels(beaten);
     const b = buildLevelsLayout();
     const tabs = s.controls.filter((c) => c.id.startsWith("tab:")).map((c) => [c.id, c.touch]);
-    expect(tabs.map(([id]) => id)).toEqual(["tab:duel"]); // the lit tab leads nowhere
+    expect(tabs.map(([id]) => id)).toEqual(["tab:event", "tab:duel"]); // the lit tab leads nowhere
     const bar = s.controls.filter((c) => ["back", "stars", "coins"].includes(c.id)).map((c) => [c.id, c.touch]);
     expect(bar).toHaveLength(3);
     const buttons = [...tabs, ...bar, ["prev", b.pager.prev], ["next", b.pager.next], ["now", b.now], ["play", b.play]];
@@ -78,7 +78,7 @@ describe("level ladder screen", () => {
     const dots = vi.spyOn(topBar, "paintDot").mockImplementation(() => {});
     expect(texts()).toEqual(expect.arrayContaining(["HOME", "ISLANDS", "FREE DUEL"]));
     expect(dots).toHaveBeenCalledTimes(1);
-    expect(dots.mock.calls[0][3]).toBe(s.bar.frame.tabs[1].rect);
+    expect(dots.mock.calls[0][3]).toBe(s.bar.frame.tabs[2].rect);
     dots.mockRestore();
     tap("tab:duel");
     expect(travels.map((t) => [t.name, t.kind, t.dir])).toEqual([["duel", "slide", 1]]);
@@ -112,7 +112,7 @@ describe("level ladder screen", () => {
   it("says on the ticket of a locked level how many levels are still to go, the same number as the bubble of Home, and leads on: its PLAY starts the next one, as PLAY everywhere", () => {
     const { s, texts, tap, went, travels, clicks } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: true, playMode: "duel" } });
     const key = () => s.byId.get("play");
-    for (const [n, line] of [[6, "2 LEVELS TO GO"], [10, "6 LEVELS TO GO"], [30, "26 LEVELS TO GO"], [40, "36 LEVELS TO GO"], [7, "OPENS AFTER LEVEL 6"], [14, "OPENS AFTER LEVEL 13"]]) { // 4 are beaten; 6 gives a hero, the tens are champions
+    for (const [n, line] of [[6, "2 LEVELS TO GO"], [10, "6 LEVELS TO GO"], [30, "26 LEVELS TO GO"], [40, "36 LEVELS TO GO"], [7, "BEAT LEVEL 6"], [14, "BEAT LEVEL 13"]]) { // 4 are beaten; 6 gives a hero, the tens are champions
       s.pick(n);
       expect(texts()).toEqual(expect.arrayContaining([line, "PLAY", "LEVEL 5", `LEVEL ${n}`]));
       expect(texts().join()).not.toMatch(/LOCKED|FIRST/);
@@ -121,7 +121,7 @@ describe("level ladder screen", () => {
     tap("play");
     expect([went, travels[0].kind, clicks.at(-1), loadProgress().playMode]).toEqual([[["versus", { level: 5 }]], "iris", { source: "play" }, "levels"]);
     s.pick(5);
-    expect(texts().join()).not.toMatch(/TO GO|OPENS/);
+    expect(texts().join()).not.toMatch(/TO GO|BEAT LEVEL/);
     s.pick(7);
     s.focusId = null;
     s.onKeyDown({ code: "Enter" });
@@ -141,12 +141,12 @@ describe("level ladder screen", () => {
 
   it("the ticket of a locked level starts the tutorial, and says so, when that is what PLAY starts", () => {
     const { s, texts, tap, went } = openScreen(new LevelsScene(), { state: { levels: "2332", tutorialDone: false }, payload: { level: 7 } });
-    expect(texts()).toEqual(expect.arrayContaining(["OPENS AFTER LEVEL 6", "PLAY", "THE TUTORIAL AGAIN"]));
+    expect(texts()).toEqual(expect.arrayContaining(["BEAT LEVEL 6", "PLAY", "TUTORIAL"]));
     tap("play");
     expect(went).toEqual([["versus", playPayload({ ...loadProgress(), playMode: "levels" })]]);
     expect(went[0][1].level).toBeUndefined();
     s.pick(5);
-    expect(texts()).not.toContain("THE TUTORIAL AGAIN"); // a level that is picked is that level
+    expect(texts()).not.toContain("TUTORIAL"); // a level that is picked is that level
   });
 
   it("picks the level of a round window and of the castle, and a stop of an island that still sails where it is drawn", () => {
@@ -250,7 +250,7 @@ describe("level ladder screen", () => {
   it("keeps the lines of the ticket short enough for a small screen", () => {
     const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "1332", tutorialDone: true }, payload: { level: 1 } });
     const lines = texts().filter((t) => t.includes("FLAME"));
-    expect(lines).toEqual(["WIN 3\u20130: ALL 3 FLAMES", "+10 PER NEW FLAME"]);
+    expect(lines).toEqual(["WIN 3\u20130: ALL 3 FLAMES", "+10 A NEW FLAME"]);
     for (const line of lines) expect(line.length).toBeLessThanOrEqual(21); // 202 px of the ticket at 800 x 360 (scripts/film/audit.cjs measures it)
   });
 
@@ -337,7 +337,7 @@ describe("level ladder screen", () => {
     const flames = (n) => { s.pick(n); return texts().filter((t) => t.includes("FLAME")).length; };
     expect([1, 2, 3, 4, 5].map(flames)).toEqual([2, 1, 2, 0, 0]);
     s.pick(2);
-    expect(texts()).toContain("ALL FLAMES BURN");
+    expect(texts()).toContain("ALL 3 FLAMES WON");
     const play = (botScore) => recordMatch({ ...createProgress(), levels: "132" }, { won: true, playerScore: 3, botScore, rounds: [], level: { n: 1, rank: 0 }, map: "tower" }).state.levels[0];
     expect([0, 1, 2].map(play)).toEqual(["3", "2", "1"]);
   });
@@ -345,10 +345,10 @@ describe("level ladder screen", () => {
   it("names every gift of a level with its kind on the ticket, until it is won", () => {
     const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(9), tutorialDone: true } });
     const said = (n) => { s.pick(n); return texts(); };
-    expect(said(10)).toEqual(expect.arrayContaining(["A WIN GIVES", "HERO", "NAP", "DESIGN", "STRIPES", "UP TO", `+${mostCoins(10)}`]));
-    expect(said(15)).toEqual(expect.arrayContaining(["GIVES A HERO", "NOVA", "UP TO", `+${mostCoins(15)}`]));
-    expect(said(50)).toEqual(expect.arrayContaining(["GIVES A DESIGN", "ZIGZAG", "UP TO", `+${mostCoins(50)}`]));
-    for (const n of [3, 11, 40]) expect(said(n).join()).not.toMatch(/GIVES/); // won, or it gives coins only
+    expect(said(10)).toEqual(expect.arrayContaining(["YOU CAN WIN", "HERO", "NAP", "DESIGN", "STRIPES", "UP TO", `+${mostCoins(10)}`]));
+    expect(said(15)).toEqual(expect.arrayContaining(["WIN A HERO", "NOVA", "UP TO", `+${mostCoins(15)}`]));
+    expect(said(50)).toEqual(expect.arrayContaining(["WIN A DESIGN", "ZIGZAG", "UP TO", `+${mostCoins(50)}`]));
+    for (const n of [3, 11, 40]) expect(said(n).join()).not.toMatch(/YOU CAN WIN|WIN A /); // won, or it gives coins only
     expect(said(11)).toContain(`UP TO +${mostCoins(11)}`);
   });
 

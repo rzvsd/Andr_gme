@@ -4,6 +4,7 @@
 // no path. The scene (scenes/MenuScene.js) owns the controls, the save and the hero; nothing here reads the save.
 
 import { SECTIONS } from "../core/nav.js";
+import { RAIL as RAIL_WORDS } from "./words.js";
 import { roadProgress } from "../config/progress.js";
 import { yawOf } from "../hero/dots/motion.js";
 import { HERO_RIG_HEIGHT_UNITS } from "../scenes/versus/versusHeroLayer.js";
@@ -12,6 +13,7 @@ import { buildFrame } from "./frame.js";
 import { ROOF } from "./menuWorld.js";
 import { Flights, Timeline, stagger } from "./motion.js";
 import { coinGlyph, powerGlyph } from "./powerGlyphs.js";
+import { wrappedBall } from "./resultParts.js";
 import { put, sprite, vertical } from "./sprites.js";
 import { checkGlyph, gearGlyph, lockGlyph, rect, star } from "./uiKit.js";
 
@@ -23,6 +25,7 @@ export const HERO_TOP = 24; // no look of a hero reaches higher
 export const EDGE_TOP = 4; // no hop and no stretch reaches higher
 export const RIG_MAX = 264;
 export const RAIL = Object.freeze({ x: 48, y: 96, pitch: 74, box: 64, r: 26, discY: 25, wordY: 58, dot: 5, picture: 1.22 });
+export const EVENT_DOOR = Object.freeze({ x: 776, y: 94, h: 88, stateY: 76 }); // on the other side, over TODAY; stateY: how far the player is
 export const TODAY = Object.freeze({ window: { x: 38, y: 36, r: 25 }, textX: 76, titleY: 25, lineY: 48, light: { right: 24, y: 25, pitch: 15, r: 4.5 } });
 export const BUBBLE = Object.freeze({ picture: { x: 31, y: 30, r: 21 }, textX: 62, pad: 14, firstY: 20, secondY: 41, tail: { from: 26, to: 58, tipX: 4, drop: 16 } });
 export const KEY = Object.freeze({ mainY: -11, subY: 21, coin: 7 });
@@ -53,6 +56,12 @@ export function jumpRoom(def, rig, act, at = 0) {
   return { hop, tall: 1 + Math.max(0, room - jump * hop - SPRING_OVER) / (def.member.top * def.member.size * unit) };
 }
 
+// A door of the lobby: a disc with a picture and its word under it.
+function disc(section, touch) {
+  const at = { x: touch.x + RAIL.box / 2, y: touch.y + RAIL.discY, r: RAIL.r };
+  return { ...section, touch, disc: at, visual: rect(at.x - at.r, at.y - at.r, at.r * 2, at.r * 2), wordAt: { x: at.x, y: touch.y + RAIL.wordY } };
+}
+
 // Design-box geometry of the lobby. Pure, so tests can check the touch rules.
 export function buildLobbyLayout() {
   const frame = buildFrame({ scene: "menu" });
@@ -66,13 +75,10 @@ export function buildLobbyLayout() {
     poke: rect(176, 64, 248, 248),
     bubble: rect(452, 100, 152, 60),
     today: rect(576, 200, 264, 72),
+    event: disc({ id: "event", scene: "event", word: RAIL_WORDS.event }, rect(EVENT_DOOR.x, EVENT_DOOR.y, RAIL.box, EVENT_DOOR.h)),
     play: rect(576, 284, 264, 100),
     name: rect(196, 328, 208, 56),
-    rail: SECTIONS.map((s, i) => {
-      const touch = rect(RAIL.x, RAIL.y + RAIL.pitch * i, RAIL.box, RAIL.box);
-      const disc = { x: touch.x + RAIL.box / 2, y: touch.y + RAIL.discY, r: RAIL.r };
-      return { ...s, touch, disc, visual: rect(disc.x - disc.r, disc.y - disc.r, disc.r * 2, disc.r * 2), wordAt: { x: disc.x, y: touch.y + RAIL.wordY } };
-    }),
+    rail: SECTIONS.map((s, i) => disc(s, rect(RAIL.x, RAIL.y + RAIL.pitch * i, RAIL.box, RAIL.box))),
   };
 }
 
@@ -282,7 +288,39 @@ function bookPicture(c) {
   c.restore();
 }
 
-const PICTURES = Object.freeze({ map: islandPicture, heroes: heroesPicture, road: roadPicture, book: bookPicture });
+// EVENT: a pink island with a cup on it.
+function eventPicture(c) {
+  oval(c, 0, 14, 20, 6, P.sea);
+  oval(c, 0, 11.5, 16, 6, P.sand);
+  c.beginPath();
+  c.moveTo(-13.5, 10.5);
+  c.quadraticCurveTo(-9, 0, 0, 0);
+  c.quadraticCurveTo(9, 0, 13.5, 10.5);
+  c.quadraticCurveTo(0, 15, -13.5, 10.5);
+  c.closePath();
+  c.fillStyle = vertical(c, 0, 13, [P.friend, P.friendDeep]);
+  c.fill();
+  c.lineWidth = 2;
+  c.strokeStyle = P.gold;
+  for (const s of [-1, 1]) {
+    c.beginPath();
+    c.arc(s * 6.5, -11, 4, 0, TAU);
+    c.stroke();
+  }
+  c.fillStyle = P.gold;
+  c.fillRect(-1.6, -5, 3.2, 6);
+  c.fillRect(-5, 0, 10, 2.8);
+  c.beginPath();
+  c.moveTo(-7.5, -17);
+  c.lineTo(7.5, -17);
+  c.bezierCurveTo(7.5, -8, 4, -4, 0, -4);
+  c.bezierCurveTo(-4, -4, -7.5, -8, -7.5, -17);
+  c.closePath();
+  c.fill();
+  star(c, 0, -11.5, 4.2, P.card);
+}
+
+const PICTURES = Object.freeze({ event: eventPicture, map: islandPicture, heroes: heroesPicture, road: roadPicture, book: bookPicture });
 
 // A disc of the rail, and the picture that lies on it (the veil of a press goes between them, so the picture keeps its
 // colours). The picture may break the edge. body: the colour of the hero in use.
@@ -400,6 +438,11 @@ export function bubblePicture(cache, px, { kind, id, glowUp = false }, draw) {
       c.fillStyle = radial(c, r * 0.6, r * 0.5, r * 1.2, [LOBBY.gloss, LOBBY.glossOff]);
       c.fillRect(0, 0, r * 2, r * 2);
       powerGlyph(c, id === "power" ? draw.hero : id, r, r, r * 0.58, COLORS.impact);
+      return true;
+    }
+    if (kind === "present") { // the daily gift: wrapped as a gift on Result, then open, with its coins in sight
+      if (id === "open") put(c, flyPicture(cache, px, "coin"), r - LOBBY.fly.coin, r - LOBBY.fly.coin);
+      else put(c, wrappedBall(cache, px, r * 0.66), r * 0.34, r * 0.48);
       return true;
     }
     if (kind === "goal") {
@@ -590,6 +633,13 @@ class RewardRun {
     this.tickMs = -Infinity;
     this.paid = false;
     this.rang = false;
+  }
+
+  // The bubble holds its line until `ms`, so that it can be read, and the show ends after that.
+  wait(ms) {
+    const more = Math.max(0, ms - this.plan.turnMs);
+    this.plan = { ...this.plan, turnMs: this.plan.turnMs + more, endMs: this.plan.endMs + more };
+    return this.plan;
   }
 
   // What the bar counts `ms` after the first frame (VisitClock).

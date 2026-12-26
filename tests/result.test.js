@@ -73,7 +73,7 @@ describe("the parts of the result", () => {
   it("gives stars and coins lines of their own, and says what a toy can do now", () => {
     const s = { breakdown: [{ label: "WIN", stars: 3 }, { label: "WON 3-0", stars: 1 }, goal(GOALS.flare.label)], coins: { from: 100, to: 150 }, grows: 1, rankFrom: 0, rankTo: 1 };
     expect(gotRows(s)).toEqual([
-      { label: "WIN", stars: 3 }, { label: "WON 3-0", stars: 1 }, { label: GOALS.flare.label, stars: 2 }, { label: "COINS", coins: 50 }, { label: "MAKE A TOY BIGGER", grows: 1 },
+      { label: "WIN", stars: 3 }, { label: "WON 3-0", stars: 1 }, { label: GOALS.flare.label, stars: 2 }, { label: "COINS", coins: 50 }, { label: "BIGGER TOY", grows: 1 },
     ]);
     const plain = { ...s, breakdown: s.breakdown.slice(0, 1), grows: 0 };
     expect(gotRows(plain, { ranked: true }).at(-1)).toEqual({ label: "ROBOT RANK UP", rank: 1 });
@@ -94,8 +94,8 @@ describe("the parts of the result", () => {
   it("the row of the toys is the last one, and the goals make room for it", () => {
     const champion = { breakdown: [{ label: "WIN", stars: 3 }, { label: "WON 3-0", stars: 1 }, goal(GOALS.flare.label), goal(GOALS.clean.label)], coins: { from: 0, to: 90 }, grows: 1, rankFrom: 0, rankTo: 1 };
     const rows = gotRows(champion, { ranked: true });
-    expect(rows.map((r) => r.label)).toEqual(["WIN", "WON 3-0", "2 GOALS", "COINS", "MAKE A TOY BIGGER"]);
-    expect(gotRows({ ...champion, breakdown: champion.breakdown.slice(0, 1) }, { ranked: true }).map((r) => r.label)).toEqual(["WIN", "COINS", "ROBOT RANK UP", "MAKE A TOY BIGGER"]);
+    expect(rows.map((r) => r.label)).toEqual(["WIN", "WON 3-0", "2 GOALS", "COINS", "BIGGER TOY"]);
+    expect(gotRows({ ...champion, breakdown: champion.breakdown.slice(0, 1) }, { ranked: true }).map((r) => r.label)).toEqual(["WIN", "COINS", "ROBOT RANK UP", "BIGGER TOY"]);
     // under the answer to a challenge there is a row less
     expect(gotRows({ ...champion, grows: 0 }, { max: ROWS_MAX - 1 }).map((r) => r.label)).toEqual(["WIN", "WON 3-0", "2 GOALS", "COINS"]);
   });
@@ -143,9 +143,9 @@ describe("the parts of the result", () => {
     ]);
     expect(wayTo({ kind: "night", id: "dot" })).toEqual({ scene: "workshop", payload: { hero: "dot", tab: "palette" } }); // its switch lies under COLOURS
     expect(giftKey({ kind: "night", id: "dot" })).toEqual(["TURN ON"]);
-    expect(giftKey({ kind: "map", id: "mill" })).toEqual(["PLAY ON IT", "FREE DUEL"]);
-    expect(giftKey({ kind: "thing", id: "moon" })).toEqual(["PUT IT ON"]);
-    expect(giftKey({ kind: "hero", id: "zip" })).toEqual(["SEE ZIP"]);
+    expect(giftKey({ kind: "map", id: "mill" })).toEqual(["PLAY HERE", "FREE DUEL"]);
+    expect(giftKey({ kind: "thing", id: "moon" })).toEqual(["WEAR IT"]);
+    expect(giftKey({ kind: "hero", id: "zip" })).toEqual(["SEE HERO"]);
   });
 
   // Nothing waits in this save: the bubble of Home says the nearest prize, and so does Result.
@@ -588,7 +588,7 @@ describe("the gift of a match", () => {
     expect(texts()).not.toContain("MOON"); // still wrapped
     expect(heard).toEqual(["voice_puff"]);
     run(WORDS_MS - POP_MS + 20 + MOTION.fadeMs);
-    expect(texts()).toEqual(expect.arrayContaining(["NEW TOY", "MOON", "PUT IT ON"]));
+    expect(texts()).toEqual(expect.arrayContaining(["NEW TOY", "MOON", "WEAR IT"]));
     expect(heard).toEqual(["voice_puff", "pop", "power_ready"]);
   });
 
@@ -598,7 +598,7 @@ describe("the gift of a match", () => {
     expect(openResult(NEW_HERO).s.endMs).toBe(SHOW_START_MS + cardTimes("zip").end); // the moment of a hero has a second more
   });
 
-  it("PUT IT ON dresses the hero in use and opens its page at the gift", () => {
+  it("WEAR IT dresses the hero in use and opens its page at the gift", () => {
     const { run, tap, went, s } = openResult(MOON);
     run(1000);
     tap("prize"); // it is still wrapped: the tap ends the show and opens nothing
@@ -672,10 +672,10 @@ describe("the gift of a match", () => {
     expect(texts().join()).not.toMatch(/NEW LOOK|TURN ON/);
   });
 
-  it("PLAY ON IT starts a free duel on the new map at once", () => {
+  it("PLAY HERE starts a free duel on the new map at once", () => {
     const { run, tap, went, texts } = openResult({ state: noCards({ stars: 13, wins: 4, unlocked: ["thing:moon", "palette:mint"] }), summary: { cards: [] } });
     run(TO_END);
-    expect(texts()).toEqual(expect.arrayContaining(["NEW DUEL MAP", "DEPOT", "PLAY ON IT", "FREE DUEL"]));
+    expect(texts()).toEqual(expect.arrayContaining(["NEW DUEL MAP", "DEPOT", "PLAY HERE", "FREE DUEL"]));
     tap("prize");
     const p = loadProgress();
     expect([went, p.equipped.map, p.playMode]).toEqual([[["versus", { daily: false, map: "warehouse", botRank: p.botRank }]], "warehouse", "duel"]); // as on its ticket on the road
@@ -778,10 +778,10 @@ describe("the keys and the words", () => {
 
   // PLAY of a phone that asked for the tutorial again starts the tutorial, so it says so.
   it("after a Daily PLAY names the tutorial when that is what it starts", () => {
-    for (const [match, words] of [[{ daily: true, ...LOST }, "THE TUTORIAL AGAIN"], [{ daily: true }, "TUTORIAL"]]) {
+    for (const match of [{ daily: true, ...LOST }, { daily: true }]) {
       const { run, texts, tap, went } = openResult({ state: { tutorialDone: false, levels: "33" }, match, summary: { cards: [] } });
       run(TO_END);
-      expect(texts()).toEqual(expect.arrayContaining(["PLAY", words]));
+      expect(texts()).toEqual(expect.arrayContaining(["PLAY", "TUTORIAL"]));
       expect(texts().join()).not.toMatch(/LEVEL/);
       tap("play");
       expect(went).toEqual([["versus", playPayload(loadProgress())]]);
@@ -808,7 +808,7 @@ describe("the keys and the words", () => {
       expect(large(o, answer), answer).toBeGreaterThanOrEqual(TYPE.d1 * 0.9);
       const { run, texts } = openResult(o);
       run(TO_END);
-      expect(texts()).toEqual(expect.arrayContaining([answer, `THEIRS ${theirs.join("\u2013")}`]));
+      expect(texts()).toEqual(expect.arrayContaining([answer, `FRIEND ${theirs.join("\u2013")}`]));
       vi.restoreAllMocks();
     }
   });
@@ -829,7 +829,7 @@ describe("the keys and the words", () => {
     vi.restoreAllMocks();
     const not = openResult({ payload: { ...DUEL, challenge: from([3, 0]) }, summary: { cards: [] } });
     not.run(TO_END);
-    expect(not.texts()).toEqual(expect.arrayContaining(["TRY AGAIN", "SAME CHALLENGE", "CHALLENGE", "A FRIEND"]));
+    expect(not.texts()).toEqual(expect.arrayContaining(["TRY AGAIN", "SAME MATCH", "CHALLENGE", "A FRIEND"]));
     expect([not.s.controls[0].id, not.s.hapticOf(not.s.controls[0])]).toEqual(["rematch", "medium"]);
   });
 
@@ -844,10 +844,10 @@ describe("the keys and the words", () => {
     }
   });
 
-  it("MAKE A TOY BIGGER leads to the toys of the hero", () => {
+  it("BIGGER TOY leads to the toys of the hero", () => {
     const { s, run, texts, tap, went } = openResult({ state: { levels: "3".repeat(9), stars: 60, tutorialDone: true }, match: { level: { n: 10, rank: 2 } } });
     run(TO_END);
-    expect(texts()).toEqual(expect.arrayContaining(["MAKE A TOY BIGGER"]));
+    expect(texts()).toEqual(expect.arrayContaining(["BIGGER TOY"]));
     expect(s.rows.at(-1).grows).toBeGreaterThan(0);
     tap("toys");
     expect(went).toEqual([["workshop", { tab: "thing" }]]);

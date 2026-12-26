@@ -1,0 +1,20 @@
+  island: ["event","1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 2 DAYS LEFT | BOMB PARTY | BOMBS FOR EVERYBODY | DEPOT · VS TRAINEE | WIN ALL 3 | COLOUR NEON | PLAY | DUEL 1 OF 3"]
+  shut stop 3: "1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 2 DAYS LEFT | BOMB PARTY | BOMBS FOR EVERYBODY | SPIRE · VS TRAINEE | WIN ALL 3 | COLOUR NEON | PLAY | DUEL 1 OF 3"
+  PLAY on it starts: {"duel":1,"week":"2026-12-21","twist":"bombs","map":"warehouse","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"hoop","power":[-2.52]}
+  won 1: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · BOMB PARTY | YOU WIN | 3 – 1 | YOU GOT | +3 | WIN | +50 | EVENT COINS | +120 | 2 MEDALS | 43 | NEXT DUEL | DUEL 2 OF 3 | EVENT",["OVER YOU WIN / 3 – 1"],{"event":{"week":"2026-12-21","wins":1,"losses":0},"coins":370,"pal":[]}]
+  NEXT DUEL: {"duel":2,"week":"2026-12-21","twist":"bombs","map":"tower","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"nova","power":[-1.89]}
+  lost 2: ["EVENT 2/3 · BOMB PARTY | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | 44 | NEXT GIFT | 8 STARS TO GO | DUEL MAP · SPIRE | TRY AGAIN | DUEL 2 OF 3 | EVENT",[],{"event":{"week":"2026-12-21","wins":1,"losses":1},"coins":390,"pal":[]}]
+  TRY AGAIN: {"duel":2,"week":"2026-12-21","twist":"bombs","map":"tower","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"nova","power":[-2.3899999999999997]}
+  won 2: ["EVENT 2/3 · BOMB PARTY | YOU WIN | 3 – 2 | YOU GOT | +3 | WIN | +50 | EVENT COINS | 47 | NEXT GIFT | 5 STARS TO GO | DUEL MAP · SPIRE | NEXT DUEL | DUEL 3 OF 3 | EVENT",{"event":{"week":"2026-12-21","wins":2,"losses":0},"coins":440,"pal":[]}]
+  EVENT leads to: ["event","1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 47 | 440 | PARTY ISLE | 2 DAYS LEFT | BOMB PARTY | BOMBS FOR EVERYBODY | SPIRE · VS TRAINEE | WIN ALL 3 | COLOUR NEON | PLAY | DUEL 3 OF 3"]
+  Home: ["menu","BLIND DUEL | 47 | 386 | MAP | HEROES | ROAD | BOOK | DOT | SKY SHIELD | 1 | DAILY DUEL | BIG SHOTS | EVENT | 2/3 | NEW HERO | ZIP | PLAY | LEVEL 13 | · | UP TO +80"]
+  duel 3: {"duel":3,"week":"2026-12-21","twist":"bombs","map":"spire","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"clunk","power":[-1.85]}
+  won 3: ["EVENT 3/3 · BOMB PARTY | YOU WIN | 3 – 0 | YOU GOT | +3 | WIN | +1 | WON 3-0 | +50 | EVENT COINS | +40 | MEDAL · PERFECT | 51 | NEW COLOUR | NEON | WEAR IT | NEW | 1 CARD | PLAY | LEVEL 13 | EVENT",["OVER YOU WIN / 3 – 0"],{"event":{"week":"2026-12-21","wins":3,"losses":0},"coins":530,"pal":["palette:neon"]}]
+  island, won: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 51 | 530 | PARTY ISLE | 2 DAYS LEFT | BOMB PARTY | BOMBS FOR EVERYBODY | SPIRE · VS TRAINEE | YOU WON IT | NEW ONE IN 2 DAYS | PLAY | AGAIN · +25 COINS",[]]
+  again: {"duel":3,"week":"2026-12-21","twist":"bombs","map":"spire","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"clunk","power":[-1.85]}
+  won 3 again: ["EVENT 3/3 · BOMB PARTY | YOU WIN | 3 – 0 | YOU GOT | +3 | WIN | +1 | WON 3-0 | +25 | EVENT COINS | 55 | NEW DUEL MAP | SPIRE | PLAY HERE | FREE DUEL | NEW | 1 CARD | PLAY | LEVEL 13 | EVENT",{"event":{"week":"2026-12-21","wins":3,"losses":0},"coins":555,"pal":["palette:neon"]}]
+  colours: ["HALL | UPGRADES | TOYS | COLOURS | DESIGNS | 555 | DOT | 4 WINS | CLASSIC | ON | MINT | NEW | ICE | 65 | LAVA | 96 | HONEY | 134 | GALAXY | 180 | CANDY | 210 | NEON | MELON | EVENT | SILVER | NIGHT LIGHTS | 4 / 10 WINS | PLAY | LEVEL 13 · AS DOT",[],"back tab:upgrades tab:thing tab:design coins home prev next item:default item:mint item:sky item:coral item:lemon item:lavender item:bone item:neon item:melon item:silver glow play"]
+  neon picked: "HALL | UPGRADES | TOYS | COLOURS | DESIGNS | 555 | DOT | 4 WINS | CLASSIC | MINT | NEW | ICE | 65 | LAVA | 96 | HONEY | 134 | GALAXY | 180 | CANDY | 210 | NEON | ON | MELON | EVENT | SILVER | NIGHT LIGHTS | 4 / 10 WINS | PLAY | LEVEL 13 · AS DOT"
+  primary: "play"
+  worn: {"dot":"HAEEQAN5"}
+requests that left localhost (all stopped here): 0

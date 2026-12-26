@@ -40,15 +40,15 @@ describe("medals", () => {
     const s = { breakdown: [{ label: "WIN", stars: 3 }, { label: "WON 3-0", stars: 1 }, { label: "PLAY 3 MATCHES", stars: 2, goal: true }, { label: "WIN 2 MATCHES", stars: 2, goal: true }], coins: { from: 0, to: 200, lines: [{ label: "LEVEL 10", coins: 60 }] }, medals: [{ id: "champion", name: "CHAMPION DOWN", coins: 100 }, { id: "perfect", name: "PERFECT", coins: 40 }], grows: 1, won: true };
     const fewer = { ...s, breakdown: [s.breakdown[0], s.breakdown[2]] };
     const rows = gotRows(fewer);
-    expect(rows.map((r) => r.label)).toEqual(["WIN", "PLAY 3 MATCHES", "LEVEL 10 COINS", "2 MEDALS", "MAKE A TOY BIGGER"]);
+    expect(rows.map((r) => r.label)).toEqual(["WIN", "PLAY 3 MATCHES", "LEVEL 10 COINS", "2 MEDALS", "BIGGER TOY"]);
     expect(rows.find((r) => r.medal).coins).toBe(140);
     expect(rows.find((r) => r.label === "LEVEL 10 COINS").coins).toBe(60);
-    expect(rows.at(-1).label).toBe("MAKE A TOY BIGGER");
+    expect(rows.at(-1).label).toBe("BIGGER TOY");
     // no room beside many stars: the medal coins join the coins row, the toys keep the last row, all coins are there
     const full = gotRows(s);
     expect(full.some((r) => r.medal)).toBe(false);
     expect(full.find((r) => r.label === "COINS").coins).toBe(200); // with the medal's coins in it, no reason is named
-    expect(full.at(-1).label).toBe("MAKE A TOY BIGGER");
+    expect(full.at(-1).label).toBe("BIGGER TOY");
     expect(gotRows(s, { kept: false }).some((r) => r.medal || r.coins)).toBe(false); // not saved: only the stars
   });
 

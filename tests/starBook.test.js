@@ -550,7 +550,7 @@ describe("star book", () => {
     const fresh = openBook({ state: { stars: 12 } });
     fresh.tap("card:creature.hoop"); // not lit: no hero, no USE
     fresh.run(400);
-    expect(fresh.frame().words).toEqual(expect.arrayContaining(["TO GET IT: BEAT LEVEL 6", "0 / 6"]));
+    expect(fresh.frame().words).toEqual(expect.arrayContaining(["HOW: BEAT LEVEL 6", "0 / 6"]));
     expect([fresh.actors, fresh.s.controls.some((c) => c.id === "use")]).toEqual([[], false]);
   });
 

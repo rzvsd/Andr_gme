@@ -1011,7 +1011,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // Every fighter goes back to a start point with full health; shots, flares and traps are removed.
   // Round 0 also starts the match for the surprises and secrets.
-  function resetRound(index) {
+  // `pickups` false: no weapon lies around in this round (the lesson of the first match, firstMinutes.js).
+  function resetRound(index, { pickups: withPickups = true } = {}) {
     for (const b of bullets) scene.remove(b.mesh);
     for (const fl of flares) scene.remove(fl.mesh);
     for (const t of traps) scene.remove(t.mesh);
@@ -1019,8 +1020,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     bullets.length = flares.length = traps.length = flashes.length = events.length = 0;
     for (const l of lockers) l.occupant = null;
     for (const p of pickups) {
-      p.wait = 0;
-      p.group.visible = true;
+      p.wait = withPickups ? 0 : Infinity;
+      p.group.visible = withPickups;
     }
     recorder.clear();
     decidedBy = null;

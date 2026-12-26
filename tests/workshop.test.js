@@ -54,7 +54,7 @@ describe("workshop", () => {
     const { s, tap, texts } = openWorkshop({ state: { levels: "333", coins: 700 } });
     tap("arms");
     expect(s.tab).toBe("arms");
-    expect(texts()).toEqual(expect.arrayContaining(["BLASTER", "TWIN", "HEARTS A HIT TAKES", "1.25", "200"]));
+    expect(texts()).toEqual(expect.arrayContaining(["BLASTER", "TWIN", "HEARTS PER HIT", "1.25", "200"]));
     checkTargets(s.controls.filter((c) => !c.disabled).map((c) => [c.id, c.touch]));
     tap("item:quiet");
     expect(loadProgress().arm).toBe("quiet");
@@ -166,7 +166,7 @@ describe("workshop", () => {
     const { texts, tap } = openWorkshop({ state: { stars: 5 } });
     tap("tab:palette");
     tap("item:mint");
-    expect(texts()).toEqual(expect.arrayContaining(["REACH 9 STARS", "5 / 9"]));
+    expect(texts()).toEqual(expect.arrayContaining(["GET 9 STARS", "5 / 9"]));
     tap("tab:design");
     tap("item:1");
     expect(texts()).toEqual(expect.arrayContaining(["BEAT LEVEL 10", "0 / 10"]));
@@ -201,7 +201,7 @@ describe("workshop", () => {
 
   it("says on PLAY that the tutorial comes again", () => {
     const { texts, tap, went } = openWorkshop({ state: { levels: "2222", tutorialDone: false } });
-    expect(texts()).toContain("THE TUTORIAL AGAIN");
+    expect(texts()).toContain("TUTORIAL");
     tap("play");
     expect(went[0][1].level).toBeUndefined();
   });
@@ -379,21 +379,21 @@ describe("workshop", () => {
     const { s, texts, tap } = openWorkshop({ state: { levels: "3".repeat(10), stars: 9, worlds: { nap: "" } }, payload: { hero: "nap", tab: "thing" } });
     expect(s.world.things).toEqual([]);
     const said = texts();
-    expect(said).toContain("PUT A TOY ON FIRST");
+    expect(said).toContain("PICK A TOY FIRST");
     expect(said.join()).not.toMatch(/BIGGER|TAKE OFF/);
     const keys = () => ["small", "big", "off"].map((id) => s.hitList().filter((c) => !c.disabled).some((c) => c.id === id));
     expect(keys()).toEqual([false, false, false]);
     tap("item:ufo"); // locked: the stage shows it and its rule
-    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+    expect(texts()).not.toContain("PICK A TOY FIRST");
     tap("item:tree");
     expect(texts()).toEqual(expect.arrayContaining(["BIGGER 0 / 3", "TAKE OFF"]));
-    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+    expect(texts()).not.toContain("PICK A TOY FIRST");
     expect(keys()).toEqual([true, true, true]);
     tap("off");
-    expect(texts()).toContain("PUT A TOY ON FIRST");
+    expect(texts()).toContain("PICK A TOY FIRST");
     tap("tab:palette");
     later(MOTION.slideMs + 1);
-    expect(texts()).not.toContain("PUT A TOY ON FIRST");
+    expect(texts()).not.toContain("PICK A TOY FIRST");
   });
 
   it("keeps the longest title and the longest rules under the stage clear of the arrows on every screen", () => {
@@ -810,8 +810,8 @@ describe("what moves on the hero page", () => {
     expect(UP.map(([, t]) => at(t))).toEqual([1, 0, 0]);
     at = frameOf(s, 3000 + MOTION.slideMs, UP);
     expect(at("1 / 13")).toBe(1);
-    at = frameOf(s, 4000, [[346, "ROCKET"], [366, "REACH 9 STARS"]]); // a tap on the same tab: at once
-    expect([at("ROCKET"), at("REACH 9 STARS"), at("1 / 13")]).toEqual([1, 1, null]);
+    at = frameOf(s, 4000, [[346, "ROCKET"], [366, "GET 9 STARS"]]); // a tap on the same tab: at once
+    expect([at("ROCKET"), at("GET 9 STARS"), at("1 / 13")]).toEqual([1, 1, null]);
   });
 
   it("lets the stars of NOVA go out before they reach the bar", () => {
@@ -850,7 +850,7 @@ describe("the ticket of a gift leads to its tile", () => {
   it("shows a locked gift on the stage with its rule, takes a toy that stands there, and forgets the gift with the tab", () => {
     const { s, texts, tap, game, pages } = openWorkshop({ state: { stars: 5 }, payload: { tab: "thing", item: "rocket" } });
     expect(s.preview).toBe("rocket");
-    expect(texts().join()).toMatch(/REACH \d+ STARS/);
+    expect(texts().join()).toMatch(/GET \d+ STARS/);
     tap("tab:palette");
     expect(s.preview).toBe(null);
     expect(pages[0].payload).toEqual({ tab: "palette" });

@@ -1,0 +1,4 @@
+pass  one insert from the web game is accepted: 204
+pass  a sender that is not the game is refused: 403
+pass  a public read is refused: 405
+pass  there is no list to read: 404

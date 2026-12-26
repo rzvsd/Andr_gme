@@ -1225,6 +1225,96 @@ Stream C plan (2026-12-25, orchestrator of thread "Coins"): T-381..T-384 done on
 - check: `npm test`, `npm run build`; re-run A-372 with the real upgrades and champions; films of a new player and a level-50 save
 - done by the thread whose PR merges last, on top of the other two
 
+## Audit follow-ups (2026-12-26, normal mode): T-400..T-419
+Section owner: thread "Audit gaps versus successful games". The balance thread owns `src/config/levels.js`,
+`src/tower/botRanks.js`, `src/config/powers.js`, `src/config/championGate.js`, `src/tower/towerWorld.js`; no task here touches them.
+
+### T-400 Play counts on the phone
+- status: done (2026-12-26, try 1 pass, wide review no blocker; its minors 1 to 3 fixed after it, 1899 tests and build pass: `harness/evidence/T-400/`)
+- handoff to T-401: a batch is a JSON list of counts, at most 200, POST; when an answer is lost the batch comes again, so the server may hold a few counts twice; `tests/playCounts.test.js` "has no server yet" changes with the address
+- known: leaving during the very last replay counts as a quit; a browser without Web Locks still counts a match twice when a second tab opens during it (review of PR 21, fixed for all others)
+- depends: none
+- owns: `src/config/playCounts.js` (new), `tests/playCounts.test.js` (new), the start and end calls in `src/scenes/TowerScene.js`, the switch in `src/scenes/SettingsScene.js` (PRIVACY dialog), the `playCounts` key in `src/config/settings.js` and `tests/settings.test.js`
+- risk: wide (TowerScene is a hot spot; sends data outside once a server is set)
+- proves: A-400
+- check: `npx vitest run tests/playCounts.test.js`; `npm test`; `npm run build`. With no server set nothing is sent
+### T-401 Count server
+- status: done (2026-12-26: `harness/evidence/T-401/report.md`. A-401 passed in all 3 tries. What failed was the off switch in corners: two open tabs (fixed, try 3 pass) and a phone that refuses to save (fixed after try 3, unit tests only; the T-406 check runs those two scripts again))
+- live: `https://play-counts.blind-duel.workers.dev/add`, the owner's free Cloudflare account; `server/play-counts/README.md`
+- note: the published game sends only after the merge into `main_2`, which needs the owner's yes
+- depends: T-400 (the batch shape in playCounts.js)
+- owns: `server/play-counts/` (new), `scripts/play-counts-check.mjs` (new), `src/config/playCounts.js`, `savedSetting` and `saveSettings` in `src/config/settings.js`, `docs/PRIVACY.md`, `docs/STORE.md`, `tests/countServer.test.js` (new)
+- risk: wide (outside service, public write)
+- proves: A-401
+- check: `node scripts/play-counts-check.mjs`
+### T-402 Privacy and store text
+- status: done (2026-12-26, try 1 pass: `harness/evidence/T-402/report.md`)
+- handoff to T-401: `docs/STORE.md` holds the texts and Data safety answers for the day the server goes on
+- depends: T-400 (the field list)
+- owns: `docs/PRIVACY.md`, the privacy page of the site, `docs/STORE.md`, `tests/privacyText.test.js` (new)
+- risk: normal (public once merged)
+- proves: A-402
+- check: `npx vitest run tests/privacyText.test.js`
+### T-403 Level report
+- status: done (2026-12-26, try 1 pass: `harness/evidence/T-403/report.md`)
+- depends: T-400 (the count fields)
+- owns: `scripts/play-report.mjs` (new), `harness/evidence/T-403/`
+- risk: normal
+- proves: A-403
+- check: `node scripts/play-report.mjs --file harness/evidence/T-403/sample.json`
+### T-404 First minutes: shoot to see
+- status: done (2026-12-26, try 3 pass: `harness/evidence/T-404/report.md`; not on a real phone yet)
+- note: narrowed 2026-12-26: the first win already gives a medal, coins, stars and shows the next toy (`harness/evidence/T-384/result-first-win-medal.png`), so no new reward screen. What is missing: the tutorial is three lines of small text, then a nearly black screen (`harness/evidence/T-405/tutorial-after-2s.png`)
+- depends: T-400 (TowerScene edits go one after the other)
+- owns: `src/tower/firstMinutes.js` (new), tutorial hints in `src/scenes/TowerScene.js`, `resetRound` in `src/tower/towerWorld.js` (a round without pickups), `tests/firstMinutes.test.js` (new)
+- risk: wide (TowerScene)
+- proves: A-404
+- check: `npx vitest run tests/firstMinutes.test.js`; screenshots at 844x390
+### T-405 Second hero on level 3
+- status: done (2026-12-26, nothing to build: Zip has opened on level 3 since the hero hall; the audit had missed it)
+- evidence: `harness/evidence/T-405/ticket-level-3-gives-zip.png`, `home-after-level-3-new-hero.png`; `src/hero/dots/family/zip.js` `earn`
+- depends: none
+- owns: the `earn` values in `src/hero/roster.js`, `src/config/gifts.js`, cases in `tests/firstMinutes.test.js`
+- risk: normal (tell the balance thread: new heroes' starting strength is theirs)
+- proves: A-405
+- check: `npx vitest run tests/firstMinutes.test.js`
+### T-406 Menu words for 8 to 12
+- status: done (2026-12-26, try 2 pass: `harness/evidence/T-406/report.md`; try 1 failed on one long key and on phrases still in config/; one wide review)
+- depends: none
+- owns: `src/ui/words.js` (new), the words of `MenuScene.js`, `LevelsScene.js`, `HallScene.js`, `WorkshopScene.js`, `GameOverScene.js` (text only); by the review also the same words in `RoadScene.js`, `DuelScene.js`, the Book, `src/config/{nextThing,challenge,levels}.js`, `tests/words.test.js` (new)
+- risk: wide (MenuScene hot spot, many screens)
+- proves: A-406
+- check: `npx vitest run tests/words.test.js`; screenshots at 844x390 of the five screens
+### T-407 Daily gift
+- status: done (2026-12-26, try 2 pass: `harness/evidence/T-407/report.md`; try 1 failed on a phone that refuses to save; one wide review found a double tap and a win pose that stayed, both fixed)
+- depends: none
+- owns: `src/config/dailyGift.js` (new), its save field in `src/config/progress.js`, its line in the bubble of Home (`src/scenes/MenuScene.js`, `src/ui/lobbyParts.js`), `tests/dailyGift.test.js` (new)
+- risk: wide (save format)
+- proves: A-407
+- check: `npx vitest run tests/dailyGift.test.js`
+### T-408 Weekly event island
+- status: done (2026-12-26, try 2 pass: `harness/evidence/T-408/report.md`; try 1 failed on a save whose event lies ahead because the clock was set forward once; one wide review found the same and two small ones, all fixed)
+- depends: T-407 (the save field pattern in progress.js), T-406 (the words module)
+- owns: `src/config/weeklyEvent.js`, `src/config/eventDuel.js`, `src/scenes/EventScene.js` (new), its door on Home in `src/scenes/MenuScene.js` and `src/ui/lobbyParts.js`, its save field in `src/config/progress.js`, its tab in `src/core/nav.js`, its match and Result in `src/scenes/TowerScene.js` and `src/scenes/GameOverScene.js`, its island in `src/ui/islandWorld.js`, its colours in `src/hero/dots/world.js` and `src/scenes/WorkshopScene.js`, its words, `tests/weeklyEvent.test.js` (new)
+- risk: wide (MenuScene)
+- proves: A-408
+- check: `npx vitest run tests/weeklyEvent.test.js`; screenshot of Home at 844x390
+### T-409 Kids test guide
+- status: done (2026-12-26, the guide; try 1 failed on the private tab, fixed as the verifier said: close all private tabs before each child). A-409 stays open for the owner's notes
+- depends: none
+- owns: `docs/playtest/kids-test.md` (new), `harness/evidence/T-409/`
+- risk: normal
+- proves: A-409 (the guide; the notes come from the owner)
+- check: `wc -l docs/playtest/kids-test.md` under 60
+### T-410 Phone run of the current build
+- status: todo
+- note: the owner runs it on the PC
+- depends: none
+- owns: `harness/evidence/T-410/phone-run.md` (new)
+- risk: normal
+- proves: A-410
+- check: the owner's run log in `harness/evidence/T-410/`
+
 ## Difficulty climb and hero strength (T-420..T-449; the audit thread has T-400..T-419)
 
 ### T-420 Gentle start, island climb, hero strength

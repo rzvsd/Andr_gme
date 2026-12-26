@@ -29,7 +29,8 @@ LOBBY (the roof; Android Back leaves the app)
   bubble (0 or 1) . the one next thing, straight to it
   stars ........... ROAD, tab STAR ROAD      coins ... hero page, UPGRADES      gear ... SETTINGS
   RAIL, four sections:
-    MAP ..... tabs ISLANDS (level map) · FREE DUEL (maps, robot ranks, secrets)
+    MAP ..... tabs ISLANDS (level map) · EVENT (the island of this week) · FREE DUEL (maps, robot ranks, secrets)
+  EVENT door ...... the tab EVENT, from the third match on (T-408)
     HEROES .. HALL, then HERO PAGE (tabs UPGRADES · TOYS · COLOURS · DESIGNS; night lights; record line). It takes
               { hero, tab }: a look at a hero there changes nothing; buying, dressing or PLAY puts it in use. A hero with
               every upgrade says so and leads on, for a look, to the next hero that can be upgraded: the hero in use stays
@@ -64,6 +65,9 @@ The primary key of a page ends at 840,384.
   at their switch; the tab COLOURS lights only for those of the hero on that page. A parent (tab, rail disc) shows one mint dot while a leaf below shows. A leaf is
   seen when its own tile was on screen for `MOTION.seenMs`; a dot never clears by leaving a page unseen.
 - Only new things you own make dots. Things to do never do: they go to the bubble and the TODAY card.
+- The daily gift (T-407) comes before every other line of the bubble: DAILY GIFT 3/7, +30 COINS. The tap takes it there: its
+  coins fly to their count, the bubble says NEXT GIFT, TOMORROW, then the next thing. Every seventh gift taken is a big one.
+  A missed day takes nothing away, and no word speaks of it.
 - `src/config/nextThing.js`: `nextThing(progress, today, given)`, first hit: the new hero, then the new gift, that the last
   match gave (`given`) · an older new hero · an older new gift · an upgrade the coins can pay (after every second match; for the hero in use, or for another one when it is full) · a goal one step from done ·
   new card · else the nearest prize, counted in wins: a gift of the road, the next hero or design, the next champion, the
@@ -85,6 +89,7 @@ World edge to edge, no right-half veil. Ledge at y 322 up to x 520; the big ligh
 | TODAY card | 576,200,264,72, glass | round window with the Daily's map; DAILY DUEL and its twist, WON 3-1, DAILY PLAYED / NEW TOMORROW after a loss, or the lock; three goal lights | 3 |
 | Bubble | 452,100,152,60, glass, tail to the hero | picture of the next thing, two short lines | 3 |
 | Rail | 48, 96 + 74 n, 64x64, n 0..3 | painted emblem on a glass disc and a 12 px word: MAP, HEROES, ROAD, BOOK; a dot when something new waits | 2 |
+| EVENT door | 776,94,64x88, a disc of the rail on the other side, over TODAY | a pink island with a gold cup; EVENT; under it NEW, 1/3 or WON. Not there before three matches; the bubble ends 10 px before it | 3 |
 | Name | touch 196,328,208,56, no box | name 24 px; superpower and level 12 px | 2 |
 | Stars, coins, gear, wordmark | frame rects | no boxes | 1 to 2 |
 About 16 strings, 10 controls and the hero. PLAY is 1.39 times the next box. Boxes cover about 15 %.
@@ -111,7 +116,7 @@ it; after 60 s without a touch only breath, blink and the world go on. Never two
 (`ui/mainKey.js`): its face sinks into its base instead, 4 px on PLAY and in proportion on a smaller key. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
 starts from the value shown. Locked: the shake, the lock sound, no action. The ticket of a locked level has no locked key: it
 says how many levels are still to go to win its gift or its champion, the same number as the bubble and Result; a level with
-neither says OPENS AFTER LEVEL n. Its PLAY starts the next match.
+neither says BEAT LEVEL n. Its PLAY starts the next match.
 A refused save is never shown as done: the page reads the save back, shows what the phone keeps, and says NOT SAVED. Hero poke: `poke()`, the hero's voice,
 its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
 
@@ -167,7 +172,7 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
 ## 8. New pages (true data only)
 - ROAD (`RoadScene`): a place of its own (the road of stars in the evening sky, swipe along it). STAR ROAD: the 14
   gifts of `ROAD` as stops, a small still of the hero at the star count; a gift opens a ticket (picture, name,
-  "AT 30" or "YOURS"; PUT IT ON dresses the hero in use, TRY IT ON only shows it, a map says PLAY ON IT). The end of the
+  "AT 30" or "YOURS"; WEAR IT dresses the hero in use, TRY IT ON only shows it, a map says PLAY HERE). The end of the
   road leads to the next gift of the levels; a hero stands there in its own colours. The line of the page says NEXT ON THE
   ROAD, NEXT FROM THE LEVELS or THE ROAD IS DONE: NEXT GIFT is the word of the nearest one, on Result and in the bubble. TODAY: the Daily Duel (map, twist,
   rival, its two rules ONE TRY A DAY and UPGRADES ARE OFF, PLAY DAILY with the stars and coins of a win, coins alone when
@@ -179,8 +184,8 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
   gifts and new cards stand under the hero and open their page. A new hero comes alive in its card as its picture stood,
   jumps out and lands beside the hero in use; the sign and the name of its power stay in the card. Without a gift: the
   nearest prize, by the rule of the bubble, in its ring and how far it is. The night lights are a gift like the others, in the large place right after a new hero, with the key TURN
-  ON. MAKE A TOY BIGGER is a key to the toys; with
-  five rows the words YOU GOT give them their place. PLAY ON IT under a new map starts a free duel on it. The main key works
+  ON. BIGGER TOY is a key to the toys; with
+  five rows the words YOU GOT give them their place. PLAY HERE under a new map starts a free duel on it. The main key works
   from the first frame after the input guard: REMATCH, NEXT LEVEL, TRY AGAIN, after a Daily SHARE (won) or PLAY (lost).
   After a friend's challenge the answer has a line of its own, YOU BEAT IT or NOT BEATEN YET, and the main key is
   CHALLENGE · SEND IT BACK or TRY AGAIN. After a lost match the hero shows no joy of its own.
@@ -193,6 +198,14 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
   goals done, robot rank now and best, wins per hero, flames, secrets found.
 - MAP tabs (round 2): ISLANDS and FREE DUEL share one band; a ticket with gifts says UP TO over its coins; the free duel page
   shows the six robot ranks (now, best; a tap says how to meet one) and the secrets found per map.
+- EVENT (T-408, `config/weeklyEvent.js`): PARTY ISLE, an island of its own look (orange, crystals, balloons) with three
+  stops on the way to the castle. Every Monday a new event, the same for everybody: one weapon in every hand (the ticket
+  says it in two or three words), three duels on the three handmade maps against three heroes. Three wins give a hero
+  colour nothing else gives, coins to who has it. The robot is as strong as on the island the player is on, and weaker
+  after each loss. The days left stand under the name; nothing is lost by missing a week, and each colour comes back
+  after three weeks (COLOURS says in how many days). The Result leads to the next duel or tries the same one again, its small key back to the island.
+  A shut stop can be looked at; PLAY then starts the open one. Before three matches the page says PLAY 3 MORE MATCHES and its
+  PLAY goes on with the levels.
 
 ## 9. Work packages
 Round 1 (foundation, to the phone):

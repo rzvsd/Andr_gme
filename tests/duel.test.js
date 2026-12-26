@@ -36,7 +36,7 @@ describe("the free duel page", () => {
     ["a new save", {}, "ROOKIE", ["0 / 2", "0 / 2", "0 / 2"], null, "WIN AND IT GETS STRONGER"],
     ["a save on its way", { botRank: 1, bestRank: 3, eggs: ["tower.mug", "spire.clock", "spire.cuckoo"] }, "SCOUT", ["1 / 2", "0 / 2", "2 / 2"], "RANGER", "WIN AND IT GETS STRONGER"],
     ["the last rank", { botRank: 5, bestRank: 5 }, "LEGEND", ["0 / 2", "0 / 2", "0 / 2"], null, "NO ROBOT IS STRONGER"],
-    ["REPLAY TUTORIAL", { botRank: 2, bestRank: 3, matches: 9, tutorialDone: false }, "HUNTER", ["0 / 2", "0 / 2", "0 / 2"], "RANGER", "THE TUTORIAL AGAIN", "ROOKIE"],
+    ["REPLAY TUTORIAL", { botRank: 2, bestRank: 3, matches: 9, tutorialDone: false }, "HUNTER", ["0 / 2", "0 / 2", "0 / 2"], "RANGER", "TUTORIAL", "ROOKIE"],
   ])("shows the rank now and the best one, and the secrets of each map: %s", (_name, state, now, secrets, best, line, rival = now) => {
     const { s, texts } = openScreen(new DuelScene(), { state: { tutorialDone: true, ...state } });
     const words = texts();
@@ -103,7 +103,7 @@ describe("the free duel page", () => {
     const { s, texts } = openScreen(new DuelScene(), { width, height });
     texts();
     const all = s.controls.map((c) => [c.id, c.touch]);
-    expect(all.map(([id]) => id)).toEqual(["back", "tab:islands", "stars", "coins", ...MAP_IDS.map((id) => `map:${id}`), ...BOT_RANKS.map((_, i) => `robot:${i}`), "play"]);
+    expect(all.map(([id]) => id)).toEqual(["back", "tab:islands", "tab:event", "stars", "coins", ...MAP_IDS.map((id) => `map:${id}`), ...BOT_RANKS.map((_, i) => `robot:${i}`), "play"]);
     checkTargets(all);
     for (const [id, r] of all) {
       expect(Math.min(r.width, r.height), id).toBeGreaterThanOrEqual(HIT.touch);
@@ -167,10 +167,10 @@ describe("the free duel page", () => {
       expect(region.y).toBeLessThan(offsetY + buildDuelLayout().maps[0].rect.y * scale);
       expect([region.x, region.width, region.y + region.height]).toEqual([0, 891, 411]);
     }
-    const [islands, free] = tabRects(["ISLANDS", "FREE DUEL"]);
+    const [islands, event, free] = tabRects(["ISLANDS", "EVENT", "FREE DUEL"]);
     const rects = (s) => Object.fromEntries(s.controls.filter((c) => /^(back|tab:.*|stars|coins)$/.test(c.id)).map((c) => [c.id, c.touch]));
-    expect(rects(duel.s)).toEqual({ back: FRAME.back, "tab:islands": islands, stars: FRAME.stars, coins: FRAME.coins });
-    expect(rects(map.s)).toEqual({ back: FRAME.back, "tab:duel": free, stars: FRAME.stars, coins: FRAME.coins });
+    expect(rects(duel.s)).toEqual({ back: FRAME.back, "tab:islands": islands, "tab:event": event, stars: FRAME.stars, coins: FRAME.coins });
+    expect(rects(map.s)).toEqual({ back: FRAME.back, "tab:event": event, "tab:duel": free, stars: FRAME.stars, coins: FRAME.coins });
   });
 
   it("counts no map as seen while the page still travels", () => {

@@ -1366,11 +1366,11 @@ describe("night lights (DDC 7.9)", () => {
     const { s, texts, tap } = workshop({ heroWins: { dot: 7 } });
     if (s.tab !== tab) tap(`tab:${tab}`); // the lit tab is no control
     tap(`item:${s.box.items[1].id}`); // the first one after OWN is locked
-    expect(texts().some((t) => /^(REACH \d+ STARS|BEAT LEVEL \d+)$/.test(t))).toBe(true);
+    expect(texts().some((t) => /^(GET \d+ STARS|BEAT LEVEL \d+)$/.test(t))).toBe(true);
     tap("glow");
     expect([s.preview, s.peek]).toEqual([null, true]);
     const frame = texts();
-    expect(frame.filter((t) => /^(REACH|BEAT|WIN) /.test(t))).toEqual(["WIN 10 MATCHES WITH DOT"]);
+    expect(frame.filter((t) => /^(GET|BEAT|WIN) /.test(t))).toEqual(["WIN 10 MATCHES WITH DOT"]);
     expect(frame).toContain("DOT AT NIGHT");
     expect(frame.filter((t) => t.startsWith("7 / 10"))).toHaveLength(1); // the count shows in the switch only
     expect(frame.filter((t) => t === "ON")).toHaveLength(1); // the colour or design in use; a locked switch never says ON
@@ -1846,7 +1846,7 @@ describe("the level ladder", () => {
     for (const [more, word, payload] of [
       [{ levels: "33", tutorialDone: true, playMode: "duel" }, "LEVEL 3", { level: 3 }], // also after a free duel
       [{ levels: "", tutorialDone: false }, "LEVEL 1", { level: 1 }],
-      [{ levels: "33", tutorialDone: false }, "THE TUTORIAL AGAIN", { daily: false, map: "tower", botRank: 0 }],
+      [{ levels: "33", tutorialDone: false }, "TUTORIAL", { daily: false, map: "tower", botRank: 0 }],
     ]) {
       saveProgress({ ...createProgress(), ...more });
       expect(playStarts(loadProgress())).toEqual({ level: payload.level ?? null, word });

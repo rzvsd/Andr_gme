@@ -1,16 +1,14 @@
 import { dayKey, flameCoins, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
 import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
-import { toGo } from "../config/nextThing.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
 import { lookOf } from "./versus/versusHeroLayer.js";
 import { ScreenBase, glass, inRect, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
-import { POD_COLORS } from "../ui/hallWorld.js";
-import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
+import { CASTLE, ISLAND, STOPS, STOP_INK, WINDOW_R, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, drawTip, drawWindow, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
-import { drawItem } from "../ui/itemPicture.js";
+import * as WORDS from "../ui/words.js";
 import { championsOf } from "../hero/champions.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
@@ -38,7 +36,7 @@ const RIG = 47; // of the hero on the map and of the rivals on the ticket
 const KEPT = 3; // painted islands
 const PX_MAX = 2;
 const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
-const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
+const WINDOW = Object.freeze({ r: WINDOW_R, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
 const GIFT = Object.freeze({ r: 17, pair: 15, gap: 6, next: 94 }); // the gifts on the ticket: their pictures (of two), and from the first to the second
 const LINE = Object.freeze({ y: 227, pitch: 16 }); // the lines under the plan
 const LOCK = Object.freeze({ up: 16, line: 25, y: 13 }); // on the ticket of a locked level: how much less high its plan is, the room of its own line over the key, and how far over it the line stands
@@ -297,9 +295,9 @@ export class LevelsScene extends ScreenBase {
     this.drawFrame(ctx, { show });
     const start = this.goal * CHAPTER + 1;
     this.kitLabel(ctx, biomeOf(this.goal).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" });
-    this.kitLabel(ctx, `LEVELS ${start}\u2013${start + CHAPTER - 1}`, box.name.x, box.name.line);
+    this.kitLabel(ctx, WORDS.LEVELS.range(start, start + CHAPTER - 1), box.name.x, box.name.line);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) if (!c(id).disabled) this.drawArrow(ctx, c(id), dir);
-    if (!c("now").disabled) this.secondary(ctx, c("now"), `TO LEVEL ${this.next}`);
+    if (!c("now").disabled) this.secondary(ctx, c("now"), WORDS.KEYS.myLevel);
     if (show) this.drawReward(ctx, visitMs, show); // behind the ticket: no word is crossed
     this.drawTicket(ctx, level);
     this.endBox(ctx);
@@ -419,33 +417,8 @@ export class LevelsScene extends ScreenBase {
     const { r } = WINDOW;
     const { x, y: rest } = windowAt(n, this.at, i);
     const y = rest + Math.sin(ms / 500 + n) * 2;
-    ctx.beginPath();
-    ctx.moveTo(x - 6, y + r - 3);
-    ctx.lineTo(x, y + r + 7);
-    ctx.lineTo(x + 6, y + r - 3);
-    ctx.fillStyle = COLORS.impact;
-    ctx.fill();
-    this.drawRound(ctx, gift, x, y, r);
-  }
-
-  // The picture of a gift in a round window: a hero, or the hero in use with that design. One still serves every size.
-  drawRound(ctx, { kind, id }, x, y, r) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = kind === "hero" ? POD_COLORS[id] : COLORS.glass;
-    ctx.fill();
-    ctx.clip();
-    ctx.translate(x, y);
-    ctx.scale(r / WINDOW.r, r / WINDOW.r);
-    const [bottom, height] = kind === "hero" ? [0.95, 2.7] : [1.5, 4.2]; // a design is seen on the planet, not on what stands on it
-    drawItem(ctx, { stills: this.stills, progress: this.progress, kind, id, x: 0, bottom: WINDOW.r * bottom, height: WINDOW.r * height, px: this.px });
-    ctx.restore();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.strokeStyle = COLORS.impact;
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
+    drawTip(ctx, x, y, r);
+    drawWindow(ctx, this, gift, x, y, r);
   }
 
   // The ticket of the picked level.
@@ -462,10 +435,10 @@ export class LevelsScene extends ScreenBase {
     const best = mostCoins(level.n);
     const room = [width, width]; // of the two lines beside them
     if (gifts.length) {
-      room[0] -= this.kitLabel(ctx, "UP TO", right, 111, { ...o, align: "right", color: COLORS.mutedOn }) + HIT.gap;
+      room[0] -= this.kitLabel(ctx, WORDS.LEVELS.upTo, right, 111, { ...o, align: "right", color: COLORS.mutedOn }) + HIT.gap;
       room[1] -= this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, 131, { ...o, align: "right" }) + HIT.gap;
     }
-    this.kitLabel(ctx, `LEVEL ${level.n}`, x, 109, { ...o, size: TYPE.d2, role: "display", fit: room[0] });
+    this.kitLabel(ctx, WORDS.LEVEL(level.n), x, 109, { ...o, size: TYPE.d2, role: "display", fit: room[0] });
     kindGlyph(ctx, level.kind, x + 8, 130, 6.5, CARD_COLORS.edge);
     this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge, fit: room[1] - 22 });
     const top = LINE.y - this.lockUp;
@@ -489,18 +462,18 @@ export class LevelsScene extends ScreenBase {
     const foot = box.play.y - (this.open ? 0 : LOCK.line);
     const y = (under + foot) / 2;
     if (gifts.length) this.drawGifts(ctx, gifts, x, y, o);
-    else if (won === 3) this.kitLabel(ctx, "ALL FLAMES BURN", x, y, { ...o, color: CARD_COLORS.frame });
+    else if (won === 3) this.kitLabel(ctx, WORDS.LEVELS.allFlames, x, y, { ...o, color: CARD_COLORS.frame });
     else if (won) {
-      this.kitLabel(ctx, "WIN 3\u20130: ALL 3 FLAMES", x, y - 8, { ...o, color: CARD_COLORS.edge });
-      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${flameCoins(level.n)} PER NEW FLAME` }], x, y + 9, o);
-    } else this.kitLine(ctx, [{ glyph: "coin", r: 10 }, { text: `UP TO +${best}`, size: TYPE.t1, role: "display" }], x, y, o);
+      this.kitLabel(ctx, WORDS.LEVELS.howFlames, x, y - 8, { ...o, color: CARD_COLORS.edge });
+      this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: WORDS.LEVELS.perFlame(flameCoins(level.n)) }], x, y + 9, o);
+    } else this.kitLine(ctx, [{ glyph: "coin", r: 10 }, { text: WORDS.LEVELS.coins(best), size: TYPE.t1, role: "display" }], x, y, o);
 
     const key = this.byId.get("play");
-    if (this.open) return this.primary(ctx, key, "PLAY");
+    if (this.open) return this.primary(ctx, key, WORDS.KEYS.play);
     // The way to a gift or a champion counts as the bubble and Result do. Any other level says what its lock waits for.
-    const waits = gifts.length || level.kind === "champion" ? toGo(level.n - this.next + 1, "LEVEL") : `OPENS AFTER LEVEL ${level.n - 1}`;
+    const waits = gifts.length || level.kind === "champion" ? WORDS.NEXT.levelsToGo(level.n - this.next + 1) : WORDS.LEVELS.beatLevel(level.n - 1);
     this.kitLine(ctx, [{ glyph: "lock" }, { text: waits, fit: width - 16 }], x + width / 2, box.play.y - LOCK.y, { ...o, align: "center" });
-    return this.primary(ctx, key, "PLAY", { sub: playStarts(this.progress).word });
+    return this.primary(ctx, key, WORDS.KEYS.play, { sub: playStarts(this.progress).word });
   }
 
   // The gifts of a level: the picture, its kind and its name. Two stand side by side under their own line, for which a
@@ -511,12 +484,12 @@ export class LevelsScene extends ScreenBase {
     const head = two && this.open;
     const y = head ? middle + 9 : middle;
     const quiet = { ...o, color: COLORS.mutedOn };
-    if (head) this.kitLabel(ctx, "A WIN GIVES", x, y - 27, quiet);
+    if (head) this.kitLabel(ctx, WORDS.LEVELS.gifts, x, y - 27, quiet);
     gifts.forEach((gift, i) => {
       const cx = x + r + i * GIFT.next;
-      this.drawRound(ctx, gift, cx, y, r);
+      drawWindow(ctx, this, gift, cx, y, r);
       const at = cx + r + GIFT.gap;
-      this.kitLabel(ctx, `${two ? "" : "GIVES A "}${KIND_NAMES[gift.kind]}`, at, y - 8, quiet);
+      this.kitLabel(ctx, two ? KIND_NAMES[gift.kind] : WORDS.LEVELS.gift(KIND_NAMES[gift.kind]), at, y - 8, quiet);
       this.kitLabel(ctx, itemName(gift.kind, gift.id), at, y + 8, { ...o, color: COLORS.accent });
     });
   }

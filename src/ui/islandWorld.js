@@ -2,7 +2,9 @@
 // painted once per screen size (ScreenBase.beginPlace), islandPicture() once per chapter. The islands take turns through
 // seven biomes; the seed of a chapter gives each its own coast, trees and rocks. Coordinates are design px.
 // The colours live here: they are paint, no UI part.
-import { withAlpha } from "../theme/tokens.js";
+import { COLORS, withAlpha } from "../theme/tokens.js";
+import { POD_COLORS } from "./hallWorld.js";
+import { drawItem } from "./itemPicture.js";
 
 const LOW = 10; // the island lies this much under the place it is painted for: the flag of its castle stays under the top bar
 export const ISLAND = Object.freeze({ x: -8, y: 74 + LOW, width: 616, height: 348 }); // the box of its picture: the widest shallow water lies in it whole
@@ -25,7 +27,11 @@ export const BIOMES = Object.freeze([
   { name: "PALM ISLE", land: ["#63d991", "#22a56c"], side: "#7d5a34", sand: "#ffeeb8", road: "#fff3cf", edge: "#9c7a43", tree: "palm", leaf: ["#138a52", "#4fd07e"], peak: ["#1f8a63", "#4cc48c", null], wall: ["#f3dcae", "#c39b5e"], roof: "#ff8a2a" },
   { name: "MOON ISLE", land: ["#c9b6ff", "#8d74dd"], side: "#513f96", sand: "#e8dfff", road: "#fff6c9", edge: "#5b47a6", tree: "crystal", leaf: ["#39d0e8", "#c4f6ff"], peak: ["#6d57bd", "#a893f0", null], wall: ["#e4dbff", "#a692e6"], roof: "#ffc62e" },
 ].map(Object.freeze));
-export const biomeOf = (chapter) => BIOMES[chapter % BIOMES.length];
+// The island of the weekly event is no chapter: its own land, and a coast of its own.
+export const EVENT_ISLAND = "event";
+const EVENT_BIOME = Object.freeze({ name: "PARTY ISLE", seed: 7, land: ["#ffc65e", "#ff8a4c"], side: "#8c3560", sand: "#fff1cc", road: "#fff8ee", edge: "#c4476f", tree: "crystal", leaf: ["#ff4f9e", "#ffd0ea"], peak: ["#7038c9", "#a46cff", "#ffe27a"], wall: ["#fff3ff", "#d3a4ff"], roof: "#ff3d81" });
+export const EVENT_BALLOONS = Object.freeze([[92, 170, 0.9, "#ff4f9e"], [470, 150, 1, "#3dff8f"], [506, 176, 0.8, "#ffd23f"]]); // x, y, size, colour
+export const biomeOf = (chapter) => (chapter === EVENT_ISLAND ? EVENT_BIOME : BIOMES[chapter % BIOMES.length]);
 
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -231,7 +237,7 @@ const farFrom = (x, y, points, d) => points.every((p) => Math.hypot(p.x - x, (p.
 
 function paintIsland(ctx, chapter) {
   const B = biomeOf(chapter);
-  const rnd = seeded(chapter * 9973 + 41);
+  const rnd = seeded((B.seed ?? chapter) * 9973 + 41);
   for (let i = 0; i < 6; i += 1) rnd();
   const bumps = Array.from({ length: 14 }, () => 0.96 + rnd() * 0.13);
   // shallow water, foam, beach, the cliff and the land
@@ -354,6 +360,50 @@ export function drawCloud(ctx, x, y, s, alpha) {
   ctx.translate(x, y);
   ctx.scale(s, s);
   for (const [cx, cy, rx, ry, c] of [[4, 9, 44, 9, "#bfe3f5"], [-20, 1, 19, 13, WHITE], [20, 1, 21, 14, WHITE], [0, -8, 21, 17, WHITE], [0, 5, 42, 9, WHITE]]) oval(ctx, cx, cy, rx, ry, c);
+  ctx.restore();
+}
+
+// The picture of a gift or of a rival in a round window: a hero, or the hero in use with that design or colour. One still
+// serves every size, but a large window (sharp) has its own. scene: its stills, its progress and its px.
+export const WINDOW_R = 17; // on the map
+export function drawWindow(ctx, { stills, progress, px }, { kind, id }, x, y, r, { sharp = false } = {}) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = kind === "hero" ? POD_COLORS[id] : COLORS.glass;
+  ctx.fill();
+  ctx.clip();
+  ctx.translate(x, y);
+  ctx.scale(r / WINDOW_R, r / WINDOW_R);
+  const [bottom, height] = kind === "design" ? [1.5, 4.2] : [0.95, 2.7]; // a design is seen on the planet, not on what stands on it
+  drawItem(ctx, { stills, progress, kind, id, x: 0, bottom: WINDOW_R * bottom, height: WINDOW_R * height, px: sharp ? (px * r) / WINDOW_R : px });
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.strokeStyle = COLORS.impact;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+}
+// The point under a window that stands over its stop.
+export function drawTip(ctx, x, y, r) {
+  poly(ctx, [[x - 6, y + r - 3], [x, y + r + 7], [x + 6, y + r - 3]], COLORS.impact);
+}
+
+// A balloon over the island of the event.
+export function drawBalloon(ctx, x, y, s, color, ms) {
+  ctx.save();
+  ctx.translate(x, y + Math.sin(ms / 900 + x) * 3);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, 15);
+  ctx.quadraticCurveTo(5, 24, 0, 33);
+  ctx.quadraticCurveTo(-4, 40, 0, 46);
+  ctx.strokeStyle = withAlpha(WHITE, 0.8);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  oval(ctx, 0, 0, 12.5, 15, color);
+  poly(ctx, [[-3.5, 18], [3.5, 18], [0, 14]], color);
+  oval(ctx, -4.5, -5.5, 3, 4.5, withAlpha(WHITE, 0.55));
   ctx.restore();
 }
 
