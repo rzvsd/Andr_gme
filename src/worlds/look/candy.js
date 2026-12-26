@@ -1,4 +1,4 @@
-// CANDY: a town in a layer cake. Pink sky, mint and chocolate, cream that drips, sprinkles everywhere.
+// CANDY: a town in a layer cake. A mint sky with a pink edge, mint and chocolate, cream that drips, sprinkles everywhere.
 
 import { darker, dot, fade, lighter, line, mix, oval, poly, puff, rect, round, shape, vertical, wave } from "../paint.js";
 import { decorSpots, floatRock, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
@@ -92,16 +92,16 @@ const ground = {
 };
 
 export const candy = {
-  day: { sky: [0.9, 0.86, 0.95], far: [0.82, 0.78, 0.9], mid: [0.76, 0.72, 0.84], back: [0.72, 0.68, 0.8] },
-  night: { sky: [0.6, 0.52, 0.72], far: [0.5, 0.42, 0.6], mid: [0.36, 0.3, 0.46], back: [0.24, 0.2, 0.32], play: [0.33, 0.26, 0.36], things: [0.38, 0.3, 0.39] },
+  day: { sky: [0.92, 0.94, 0.94], far: [0.86, 0.86, 0.88], mid: [0.8, 0.8, 0.82], back: [0.74, 0.72, 0.76] },
+  night: { sky: [0.62, 0.66, 0.66], far: [0.64, 0.5, 0.54], mid: [0.54, 0.38, 0.43], back: [0.32, 0.25, 0.28], play: [0.38, 0.3, 0.33], things: [0.42, 0.33, 0.36] },
   air: { count: 46, hue: [1, 0.9, 0.96], size: 0.2, drift: [0.2, -0.55], sway: 0.8, opacity: 0.75, twinkle: 0.4 },
   pulse: (t) => 0.86 + 0.14 * Math.sin(t * 1.5),
 
   sky(g, o) {
     const { d } = o;
-    g.fillStyle = vertical(g, o.bottom, o.top, ["#6a4fb0", "#a86fcf", "#f08fc4", "#ffb9b0", "#ffe2b8"]);
+    g.fillStyle = vertical(g, o.bottom, o.top, ["#2f9f96", "#6fd0ba", "#c4f0d8", "#ffeedd", "#ff9fbc"]);
     g.fillRect(o.left, o.bottom, o.w, o.h);
-    for (let i = 0; i < 90; i += 1) dot(g, o.left + d.next() * o.w, o.bottom + o.h * (0.55 + d.next() * 0.45), 0.03 + d.next() ** 3 * 0.1, fade(d.pick(["#ffffff", "#ffe07a", "#bfefff"]), 0.85));
+    for (let i = 0; i < 90; i += 1) dot(g, o.left + d.next() * o.w, o.bottom + o.h * (0.55 + d.next() * 0.45), 0.03 + d.next() ** 3 * 0.1, fade(d.pick(["#ffffff", "#ffe07a", "#ff9fc0"]), 0.85));
     // A moon of biscuit.
     const x = o.left + o.w * 0.3, y = o.bottom + o.h * 0.68;
     puff(g, x, y, 9, "#fff0c0", 0.6);
@@ -110,7 +110,7 @@ export const candy = {
     for (let i = 0; i < 11; i += 1) dot(g, x + Math.cos(i * 2.4) * 0.72 * Math.sqrt(i), y + Math.sin(i * 2.4) * 0.72 * Math.sqrt(i), 0.24, "#8a4d3e");
     // Clouds of sugar floss.
     for (let i = 0; i < 13; i += 1) {
-      const cx = o.left + d.next() * o.w, cy = o.bottom + o.h * (0.42 + d.next() * 0.5), s = 1 + d.next() * 1.7, hue = d.pick(["#ffd6ea", "#fff0f4", "#d9d0ff"]);
+      const cx = o.left + d.next() * o.w, cy = o.bottom + o.h * (0.42 + d.next() * 0.5), s = 1 + d.next() * 1.7, hue = d.pick(["#ffd0e0", "#fff6ee", "#ffe9c8"]);
       for (let k = 0; k < 12; k += 1) dot(g, cx + (d.next() + d.next() - 1) * s * 2.6, cy + d.next() * s * 0.8, s * (0.35 + d.next() * 0.45), fade(hue, 0.75));
       for (let k = 0; k < 5; k += 1) dot(g, cx + (d.next() - 0.5) * s * 2.6, cy + s * (0.6 + d.next() * 0.4), s * 0.36, fade("#ffffff", 0.8));
     }
@@ -121,7 +121,7 @@ export const candy = {
     // Mountains of ice cream.
     for (const [y, r, n] of [[o.bottom + o.h * 0.27, 5.2, 9], [o.bottom + o.h * 0.12, 5, 10]]) {
       for (let i = 0; i < n; i += 1) {
-        const x = o.left + o.w * ((i + d.next() * 0.8) / n), s = r * (0.7 + d.next() * 0.5), hue = d.pick(["#ff9ac4", "#a8e8d0", "#fff0d0", "#c8a8ff", "#c98a68"]);
+        const x = o.left + o.w * ((i + d.next() * 0.8) / n), s = r * (0.7 + d.next() * 0.5), hue = d.pick(["#ff9ac4", "#a8e8d0", "#fff0d0", "#ffd08a", "#c98a68"]);
         g.beginPath();
         g.moveTo(x - s * 1.3, o.bottom);
         g.bezierCurveTo(x - s, y + s * 0.4, x - s * 0.5, y + s * 1.5, x, y + s * 1.55);
@@ -137,7 +137,7 @@ export const candy = {
         if (d.chance(0.5)) dot(g, x, y + s * 1.7, s * 0.19, C.berry);
         sprinkles(g, x - s * 0.45, x + s * 0.45, y + s * 1.05, y + s * 1.45, 9, d);
       }
-      g.fillStyle = vertical(g, o.bottom, y + r, [fade("#ffc4dc", 0), fade("#ffc4dc", 0.6)]);
+      g.fillStyle = vertical(g, o.bottom, y + r, [fade("#fff0e0", 0), fade("#fff0e0", 0.6)]);
       g.fillRect(o.left, o.bottom, o.w, y + r - o.bottom);
     }
     veil(g, o, 0.62);
@@ -157,7 +157,7 @@ export const candy = {
     }
     const pts = [];
     for (let x = o.left; x <= o.right + 0.5; x += 0.5) pts.push([x, top(x)]);
-    poly(g, [[o.left, o.bottom], ...pts, [o.right, o.bottom]], vertical(g, o.bottom, y + 1, ["#fff4fa", "#ffc4dc", "#d98ab8"]));
+    poly(g, [[o.left, o.bottom], ...pts, [o.right, o.bottom]], vertical(g, o.bottom, y + 1, ["#fffaf0", "#ffe0d0", "#f0a8b4"]));
     sprinkles(g, o.left, o.right, o.bottom, y, 220, d);
     veil(g, o, 0.5);
   },
@@ -286,11 +286,11 @@ export const candy = {
   },
 };
 
-// Pink air in front of what is far, so that the cake in front stands out.
+// Pale air in front of what is far, so that the cake in front stands out.
 function veil(g, o, a) {
   g.save();
   g.globalCompositeOperation = "source-atop";
-  g.fillStyle = vertical(g, o.bottom, o.top, [fade("#a878d0", a), fade("#d98fc8", a), fade("#f0a8c8", a)]);
+  g.fillStyle = vertical(g, o.bottom, o.top, [fade("#9fe6cc", a), fade("#ffe0cc", a), fade("#ff9fb8", a)]);
   g.fillRect(o.left, o.bottom, o.w, o.h);
   g.restore();
 }

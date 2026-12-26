@@ -182,7 +182,8 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
     },
     // A fighter is hit: a star, a ring, pieces of its colour, and a heart that breaks off.
     hit(x, y, dir, color, { heavy = false, own = false } = {}) {
-      add({ shape: SHAPE.spikes, x, y, size: heavy ? 3.4 : 2.4, life: heavy ? 0.14 : 0.1, color: INK.white, turn: between(-0.3, 0.3), grow: 0.7, alpha: calm ? 0.35 : 1 });
+      // The star stands at the side that was hit, so the face stays free.
+      add({ shape: SHAPE.spikes, x: x - dir * 0.75, y: y + 0.1, size: heavy ? 2.3 : 1.6, life: heavy ? 0.11 : 0.08, color: INK.white, turn: between(-0.3, 0.3), grow: 0.7, alpha: calm ? 0.35 : 1 });
       ring(x, y, INK.white, heavy ? 5.2 : 3.2, heavy ? 0.36 : 0.26);
       if (heavy) add({ shape: SHAPE.ring, x, y, size: 7.5, grow: 1, life: 0.5, color, late: 0.06 });
       burst(x, y, [color, INK.white, INK.warm], (heavy ? 22 : 11) / (calm ? 2 : 1), { dir: dir ? (dir > 0 ? 0.35 : Math.PI - 0.35) : Math.PI / 2, spread: heavy || !dir ? Math.PI * 2 : 2.4, speed: heavy ? 11 : 8, up: heavy ? 4 : 2.5, size: heavy ? 0.34 : 0.27, life: heavy ? 0.75 : 0.5 });
@@ -269,7 +270,7 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
     // finds: [{ x, y, color }] what lies about and shines by night. shots: [{ x, y, dx, dy (the way it flies, length 1), color, r (size), gone (units flown) }]
     draw(k, shots, finds = []) {
       count = 0;
-      for (const f of finds) put(SHAPE.glow, f.x, f.y, 3.4, 3, 0, hue(f.color), 0.42);
+      for (const f of finds) put(SHAPE.glow, f.x, f.y, 4.2, 3.8, 0, hue(f.color), 0.7);
       for (const p of pieces) {
         if (p.life <= 0 || p.late > 0) continue;
         const u = 1 - p.left / p.life;
@@ -277,7 +278,7 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
         if (p.shape === SHAPE.ring) {
           const out = 1 - (1 - u) ** 3;
           const s = p.size * (0.25 + 0.75 * out);
-          put(p.shape, x, y, s, s, 0, p.ink, p.alpha, 0.72 + 0.27 * out);
+          put(p.shape, x, y, s, s, 0, p.ink, p.alpha * (1 - u * u * 0.6), 0.86 + 0.12 * out);
           continue;
         }
         const s = p.size * (p.grow ? 1 + (p.grow - 1) * u * u : 1 - u ** 3);

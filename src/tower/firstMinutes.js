@@ -9,13 +9,13 @@ const SAME_FLOOR = 0.6;
 const NEAR = 4, FAR = 24; // the BLASTER flies 26
 
 const WORDS = {
-  dark: ["SHOOT THE LAMP", "IT IS TOO DARK TO SEE"],
+  dark: ["SHOOT THE LAMP", "SEE WHO IS THERE"],
   missed: ["SHOOT THE LAMP", "TURN TO IT FIRST"], // two shots gone, and no light: the player turned or left the floor
-  light: ["LIGHT!", "A LAMP SHOWS WHO IS NEAR"],
-  find: ["FIND THE ROBOT", "YOU SEE IT WHEN IT SHOOTS"],
+  light: ["LIGHT!", "LAMPS SHOW WHO IS NEAR"],
+  find: ["FIND THE ROBOT", "IT SHINES WHEN IT SHOOTS"],
 };
 // One more thing to know before each of the next rounds of that match, where the first round had them all.
-const ROUND_HINTS = ["", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK", "WATCH FOR RIPPLES: SOMEBODY WALKS THERE"];
+const ROUND_HINTS = ["", "LADDER: STICK UP OR DOWN", "LOCKER: STICK DOWN TO HIDE", "SMALL PUSH: QUIET WALK", "RIPPLES: SOMEBODY WALKS THERE"];
 export const roundHint = (round) => ROUND_HINTS[round] ?? "";
 
 // The lamp a shot from this start lights: the nearest one ahead on its floor, in reach, with no crate in between. Null

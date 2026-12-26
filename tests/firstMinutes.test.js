@@ -44,7 +44,7 @@ describe("the steps of the lesson", () => {
   it("dark until a lamp burns, then the light, then the robot, then the match", () => {
     const lesson = createLesson(TOWER);
     expect([lesson.step, lesson.holds]).toEqual(["dark", true]);
-    expect(lesson.words).toEqual(["SHOOT THE LAMP", "IT IS TOO DARK TO SEE"]);
+    expect(lesson.words).toEqual(["SHOOT THE LAMP", "SEE WHO IS THERE"]);
     run(lesson, 5);
     expect(lesson.step).toBe("dark");
     lesson.shot();
@@ -59,7 +59,7 @@ describe("the steps of the lesson", () => {
   it("changes its words after two shots that lit nothing", () => {
     const lesson = createLesson(TOWER);
     lesson.shot();
-    expect(lesson.words[1]).toBe("IT IS TOO DARK TO SEE");
+    expect(lesson.words[1]).toBe("SEE WHO IS THERE");
     lesson.shot();
     expect(lesson.words).toEqual(["SHOOT THE LAMP", "TURN TO IT FIRST"]);
   });
@@ -77,8 +77,8 @@ describe("the steps of the lesson", () => {
 
   it("says one more thing before each of the next rounds", () => {
     expect(roundHint(0)).toBe("");
-    for (const round of [1, 2, 3]) expect(roundHint(round), String(round)).toMatch(/^[A-Z :·]{10,46}$/);
-    expect(roundHint(4)).toBe("");
+    for (const round of [1, 2, 3, 4]) expect(roundHint(round), String(round)).toMatch(/^[A-Z :·]{10,46}$/);
+    expect(roundHint(5)).toBe("");
   });
 });
 
@@ -126,7 +126,7 @@ describe("the first match of a player", () => {
     play(4);
     expect([scene.roundT, world.bots[0].asleep > 0]).toEqual([0, true]);
     for (let i = 0; i < 3; i += 1) scene.onWorldEvent("shot", { team: 1 });
-    expect(scene.lesson.words[1]).toBe("IT IS TOO DARK TO SEE"); // only the player's own shots count
+    expect(scene.lesson.words[1]).toBe("SEE WHO IS THERE"); // only the player's own shots count
     scene.onWorldEvent("lamp", {});
     expect(P.loadProgress().seenTips).toContain("map.tower");
     play(2);
@@ -150,7 +150,7 @@ describe("the first match of a player", () => {
     expect(scene.tipLine).toBeNull();
     scene.lesson.stop();
     scene.onWorldEvent("power_ready", { team: 0 });
-    expect(scene.tipLine.text).toMatch(/^POWER IS READY/);
+    expect(scene.tipLine.text).toMatch(/^TAP YOUR POWER/);
   });
 
   it("ends when somebody is hit: the robot wakes and the match goes on", async () => {

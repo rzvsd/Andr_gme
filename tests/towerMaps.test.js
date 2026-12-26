@@ -1850,15 +1850,15 @@ describe("hero rig in the match", () => {
     world.dispose();
   });
 
-  it("draws the tell mark of a hero with the line and the alpha of a plain ripple", () => {
+  it("draws the steps of a rival with the tell mark of its hero, in the line of a plain ripple, and none for the own steps", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
-    const draw = (defs, kind) => {
+    const draw = (defs, kind, from = ["p1", "p2"], count = 1) => {
       const { world } = heroWorld({}, defs);
       const scene = new TowerScene();
       Object.assign(scene, { world, width: 891, height: 411, phase: "play" });
       scene.resetInput();
       world.events.length = 0;
-      for (const who of [world.p1, world.p2]) world.events.push({ x: 0, y: 0, kind, who, loud: false, t: 0.4 });
+      for (const who of from) world.events.push({ x: 0, y: 0, kind, who: world[who], loud: false, t: 0.4 });
       const marks = [];
       let shapes = [];
       const ctx = new Proxy({}, { get: (o, k) => {
@@ -1869,14 +1869,16 @@ describe("hero rig in the match", () => {
       } });
       scene.drawHud(ctx);
       world.dispose();
-      return marks.slice(0, 2);
+      return marks.slice(0, count);
     };
     const plain = draw(DUO.map((def) => ({ ...def, member: { ...def.member, tellMark: undefined } })), "step"); // a def with no mark draws a ring
     const own = draw([getHeroDef("clunk"), getHeroDef("zip")], "step");
-    expect(plain.map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
-    expect(own.map((m) => [...new Set(m.shapes)])).toEqual([["rect"], ["lineTo"]]);
+    expect(plain.map((m) => m.shapes)).toEqual([["ellipse"]]);
+    expect(own.map((m) => [...new Set(m.shapes)])).toEqual([["lineTo"]]);
     expect(own.map(({ color, width }) => ({ color, width }))).toEqual(plain.map(({ color, width }) => ({ color, width })));
-    expect(draw([getHeroDef("clunk"), getHeroDef("zip")], "shot").map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
+    expect(draw([getHeroDef("clunk"), getHeroDef("zip")], "shot").map((m) => m.shapes)).toEqual([["ellipse"]]);
+    const ripples = (from) => draw(DUO, "shot", from, 99).filter((m) => m.shapes.includes("ellipse")).length;
+    expect([ripples([]), ripples(["p1"]), ripples(["p2"])]).toEqual([0, 0, 1]);
   });
 
   it("lights: the own hero is dark but for its eyes until a light falls on it, the rival is not there; the outline is 2 px", () => {
@@ -1890,6 +1892,10 @@ describe("hero rig in the match", () => {
     p2.reveal = 0;
     Object.assign(p1, { x: 0, y: 0 }); // away from the lamps
     Object.assign(p2, { x: -15, y: 0 });
+    world.step(DT, IDLE);
+    expect(p2.rig.root.visible).toBe(true); // it leaves the eye a moment after the light does
+    for (let i = 0; i < 30; i += 1) world.step(DT, IDLE);
+    Object.assign(p2, { x: -15, y: 0, reveal: 0 });
     world.step(DT, IDLE);
     expect([dark(), p1.rig.root.visible, p2.rig.root.visible]).toEqual([[true, false], true, false]);
     faceOff(world);

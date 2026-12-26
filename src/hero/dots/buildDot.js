@@ -109,7 +109,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
   const arms = layer(ARMS_DEF, weapon);
   weapon.scale.setScalar(ARM_SIZE / def.size);
 
-  const state = { team: 0, dark: false, glowUp: false, world: null, arm: "base", disposed: false, ready: false };
+  const state = { team: 0, dark: false, glowUp: false, world: null, arm: "base", disposed: false, ready: false, front: 0 }; // front: how far it stands before the others (z)
   const handBone = bonesOf(def).findIndex((b) => b.name === "armL");
 
   function showThings() {
@@ -181,9 +181,10 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     },
     // One pose of motion.js.
     pose(p, yaw) {
-      root.position.set(p[POSE.x], p[POSE.y], 0);
-      const face = Math.abs(p[POSE.face]) < 0.12 ? 0.12 * (p[POSE.face] < 0 ? -1 : 1) : p[POSE.face];
-      mirror.scale.x = face;
+      root.position.set(p[POSE.x], p[POSE.y], state.front);
+      // It turns like a ball, never like a card: at most a quarter narrower on the way.
+      const wide = 0.74 + 0.26 * Math.abs(p[POSE.face]);
+      mirror.scale.x = p[POSE.face] < 0 ? -wide : wide;
       rootMatrix(p, yaw, uniforms.uRoot.value);
       uniforms.uBody.value.set(p[POSE.sq], def.height, p[POSE.ripple], p[POSE.ripT]);
       uniforms.uLift.value.set(p[POSE.lag], p[POSE.bob]);

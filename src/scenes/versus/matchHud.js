@@ -9,6 +9,25 @@ const PIPS_MAX = 10;
 const AMMO = { h: 5, full: "#ffd45c", wait: "#8d7a4c" };
 const LOST_WAIT = 0.35, LOST_SPEED = 5; // the lost hearts stay white for a moment, then shrink (hearts a second)
 const POP = 0.22;
+const APART = { w: BAR.w + 8, h: 22 }; // two bars closer than this go aside, each to its fighter's side
+
+// A heart, `size` wide, with its middle at (x, y). part: how much of it is left, from the left.
+export function heart(ctx, x, y, size, color, empty, part = 1) {
+  const s = size / 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.92);
+  ctx.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.8, y - s * 1.25, x, y - s * 0.42);
+  ctx.bezierCurveTo(x + s * 0.8, y - s * 1.25, x + s * 1.5, y - s * 0.1, x, y + s * 0.92);
+  ctx.closePath();
+  ctx.fillStyle = part >= 1 ? color : empty;
+  ctx.fill();
+  if (part >= 1 || part <= 0) return;
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = color;
+  ctx.fillRect(x - s, y - s, size * part, size);
+  ctx.restore();
+}
 
 // A dark line around the letters. The caller draws the letters over it.
 export function inked(ctx, text, x, y, font, align = "center", caps = 0) {
@@ -52,15 +71,33 @@ export function stepBars(bars, world, dt) {
     b.shots = f.shots;
     b.ready = Math.max(0, b.ready - dt);
     const show = f.rig.root.visible && !(f.ko > 0);
-    b.seen = Math.max(0, Math.min(1, b.seen + dt * (show ? 12 : -8)));
+    b.seen = Math.max(0, Math.min(1, b.seen + dt * (show ? 12 : -20)));
   }
 }
 
+// Where the bars stand: over the heads, and side by side when two heads are close. shown: [{ x, y }] in design px.
+export function spreadBars(shown) {
+  for (let round = 0; round < 3; round += 1) {
+    for (let i = 0; i < shown.length; i += 1) for (let j = i + 1; j < shown.length; j += 1) {
+      const a = shown[i], b = shown[j];
+      const near = APART.w - Math.abs(a.x - b.x);
+      if (near <= 0 || Math.abs(a.y - b.y) >= APART.h) continue;
+      const way = b.x === a.x ? 1 : Math.sign(b.x - a.x);
+      a.x -= (way * near) / 2;
+      b.x += (way * near) / 2;
+    }
+  }
+  return shown;
+}
+
 export function drawBars(ctx, bars, world, { scale, team }) {
-  for (const f of world.fighters) {
+  const shown = world.fighters.filter((f) => bars.get(f)?.seen > 0).map((f) => {
+    const [x, y] = world.toScreen(f.drawX, f.drawY + BAR.up);
+    return { f, x: x / scale, y: y / scale };
+  });
+  for (const { f, x, y } of spreadBars(shown)) {
     const b = bars.get(f);
-    if (!b || b.seen <= 0) continue;
-    const [sx, sy] = world.toScreen(f.drawX, f.drawY + BAR.up);
+    const sx = x * scale, sy = y * scale;
     const swell = 1 + 0.28 * (b.pop / POP);
     ctx.save();
     ctx.globalAlpha = b.seen;

@@ -11,7 +11,7 @@ import { LOOKS } from "./look/index.js";
 import { board } from "./paint.js";
 import { TILE } from "./toys.js";
 
-const LIGHTS = 6;
+const LIGHTS = 7; // the lights of the match (5), and two places for a light that is going out
 const EXTRA = 5; // units painted beyond the walls and above the top
 const BELOW = 5;
 const WIDE = 50; // the widest view, in units
@@ -95,12 +95,21 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// The hour of the day. An island is ten levels on one map: the sky turns while one climbs, and the champion has a red one.
+// Factors on the light of the far layers; the near ones take a part of it.
+export const HOURS = Object.freeze([[1, 1, 1], [1.24, 0.86, 0.74], [0.68, 1.0, 1.06], [1.3, 0.66, 0.78]]);
+export const hourOf = (n) => (n % 10 === 0 ? 3 : Math.floor(((n - 1) % 10) / 3));
+// By night the near layers keep at least this much light: a phone is played in the sun too.
+const NIGHT_FLOOR = { back: 0.38, play: 0.46, things: 0.46 };
+const atLeast = (rgb, least) => rgb.map((v) => v * Math.max(1, least / Math.max(...rgb)));
+
+const LAVA_SEEN = -0.5; // the lake shows under the feet before it rises: one knows from the start what is there
 const nothing = Object.freeze({ addHide() {}, addCrate: () => [], addLamp() {}, attach() {}, step() {}, draw() {}, setLit() {} });
 
 // A hand-made map has none of these: its picture is painted from its floors, ladders and things.
 const PLAIN = Object.freeze({ solids: [], hollows: [], pads: [], lifts: [], doors: [], rides: [], blocks: [], parts: [], links: [], seed: 0 });
 
-export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = false } = {}) {
+export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = false, hour = 0 } = {}) {
   if (typeof document === "undefined" || typeof Path2D === "undefined") return nothing;
   const map = theMap.world ? theMap : { ...PLAIN, ...theMap };
   const look = LOOKS[map.world ?? map.paint] ?? LOOKS.snow;
@@ -152,9 +161,11 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
   }
 
   // ---------- layers ----------
-  const night = look.night;
+  const tint = (rgb, part) => rgb.map((v, i) => v * (1 + (HOURS[hour][i] - 1) * part));
+  const night = Object.fromEntries(Object.entries(look.night).map(([name, rgb]) => [name, tint(NIGHT_FLOOR[name] ? atLeast(rgb, NIGHT_FLOOR[name]) : rgb, NIGHT_FLOOR[name] ? 0.3 : 1)]));
   const span = { left: -map.half - EXTRA, bottom: -BELOW, w: 2 * (map.half + EXTRA), h: map.top + BELOW + EXTRA };
   const day = { sky: [1, 1, 1], far: [0.95, 0.95, 0.95], mid: [0.86, 0.86, 0.88], back: [0.74, 0.74, 0.78], ...look.day }; // by day what is far stays quiet
+  for (const name of ["sky", "far", "mid"]) day[name] = tint(day[name], 0.7);
   const layers = [];
   const shut = map.closed && look.house; // a house hides what is outside
   // follow: 0 stands with the world, 1 with the camera.
@@ -165,7 +176,7 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
     const ppu = Math.min(fine * scale, most / room.w, most / room.h);
     const b = board(left, bottom, room.w, room.h, ppu);
     if (name === "glow") glowLips(b.g);
-    const extra = look[name](b.g, { map, d: dice(name), left, bottom, right: left + room.w, top: bottom + room.h, w: room.w, h: room.h, ppu });
+    const extra = look[name](b.g, { map, d: dice(name), hour, left, bottom, right: left + room.w, top: bottom + room.h, w: room.w, h: room.h, ppu });
     const mesh = picture(textureOf(b.canvas), room.w, room.h, kind, { z, ...options });
     const base = follow ? { x: 0, y: 0 } : { x: 0, y: span.bottom + span.h / 2 };
     mesh.position.set(base.x, base.y, z);
@@ -330,11 +341,12 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
     const material = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: LAVA_FRAGMENT, uniforms: { time: shared.time, top: { value: -9 } }, depthWrite: false });
     const mesh = new THREE.Mesh(plane, material);
     mesh.scale.set(span.w, 24, 1);
-    mesh.position.z = 1.2;
+    mesh.position.z = 2.2; // before the fighters: who stands in it is in it
     mesh.renderOrder = 3;
     scene.add(mesh);
     moving.push(() => {
-      const { y, warn } = toys.lava;
+      const { warn } = toys.lava;
+      const y = Math.max(toys.lava.y, LAVA_SEEN);
       const boil = warn > 0 && warn < 1 && !reduceFlashing ? Math.sin(shared.time.value * 14) * 0.08 * warn : 0;
       material.uniforms.top.value = y + boil;
       mesh.position.y = y - 11.5;
@@ -408,6 +420,16 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
     if (now) dayNow = dayGoal;
   }
 
+  // Into the emptier of the two places behind the lights of the match.
+  function goOut(spot, hue) {
+    if (lights.length >= LIGHTS) return;
+    let to = lights.length;
+    for (let i = to + 1; i < LIGHTS; i += 1) if (shared.spots.value[i].w < shared.spots.value[to].w) to = i;
+    shared.spots.value[to].copy(spot);
+    shared.hues.value[to].copy(hue);
+    spot.w = 0;
+  }
+
   let last = 0;
   function draw(k, cam, now = performance.now()) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -418,11 +440,21 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
     for (const a of ambients) a.to.lerpVectors(a.night, a.day, lit);
     lights.forEach((light, i) => {
       if (i >= LIGHTS) return;
-      const strength = light.userData.self ? 0.42 : 0.3 * Math.sqrt(Math.max(0, light.intensity));
+      const { self } = light.userData;
       const on = light.intensity > 0.01;
-      shared.spots.value[i].set(light.position.x, light.position.y, (light.distance || 8) * (light.userData.self ? 1.05 : 1.45), on ? strength : 0);
-      if (on) shared.hues.value[i].set(light.color.r, light.color.g, light.color.b);
+      const goal = !on ? 0 : self ? 0.6 : 0.3 * Math.sqrt(light.intensity);
+      const spot = shared.spots.value[i], hue = shared.hues.value[i];
+      // Another shot has taken this light: the old one goes out where it was, softly.
+      if (on && !self && spot.w > 0.12 && Math.hypot(light.position.x - spot.x, light.position.y - spot.y) > 2.5) goOut(spot, hue);
+      if (on) {
+        spot.set(light.position.x, light.position.y, self ? 8.5 : (light.distance || 8) * 1.45, spot.w);
+        const c = light.color; // on the painting a coloured light is half white, else a whole floor turns red
+        hue.set(0.5 + c.r * 0.5, 0.5 + c.g * 0.5, 0.5 + c.b * 0.5);
+      }
+      spot.w += (goal - spot.w) * Math.min(1, dt * (goal > spot.w ? 26 : 5.5));
+      if (spot.w < 0.004) spot.w = 0;
     });
+    for (let i = lights.length; i < LIGHTS; i += 1) shared.spots.value[i].w *= Math.max(0, 1 - dt * 6.5);
     const midY = VIEW_H / 2 - 1.4;
     for (const l of layers) {
       if (l.follow) l.mesh.position.set(cam.x * l.follow, midY + (cam.y - midY) * l.follow, l.mesh.position.z);

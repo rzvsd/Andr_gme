@@ -1,18 +1,18 @@
-// SKY: islands over the clouds at dusk. Grass, small waterfalls, windmills that turn with the wind, balloons.
+// SKY: islands over the clouds at the first sun, turquoise and gold. Grass, small waterfalls, windmills that turn with the wind, balloons.
 
 import { dot, fade, lighter, line, oval, poly, puff, rect, round, shape, vertical } from "../paint.js";
 import { decorSpots, floatRock, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
 import { things } from "./things.js";
 
-const C = { grass: "#8fd35a", grassLight: "#e2ff9a", earth: "#b0785a", leaf: "#4fa05f", sail: "#fff4dc" };
+const C = { grass: "#9adf5a", grassLight: "#efffa8", earth: "#d8c8a4", leaf: "#4fa05f", sail: "#fff4dc" };
 const ground = {
-  base: ["#c98f6a", "#b0785a", "#8f5c55", "#6a4256", "#473050"],
-  light: "#ffd9a0", shade: "#2a1838", grain: 0.8, grainSize: 7, rough: 0.6, corner: 0.6, droop: 0.4, edge: 2, edgeAlpha: 0.3,
+  base: ["#f2e2bc", "#dccba6", "#b9b39c", "#8a9c98", "#5f8490"],
+  light: "#fffbe0", shade: "#1c4450", grain: 0.8, grainSize: 7, rough: 0.6, corner: 0.6, droop: 0.4, edge: 2, edgeAlpha: 0.3,
   details(g, o) {
     const { d } = o;
     for (let i = 0; i < o.w * 2; i += 1) {
       const x = o.left + d.next() * o.w, y = o.bottom + d.next() * o.h, r = 0.15 + d.next() * 0.4;
-      oval(g, x, y, r * 1.3, r * 0.8, fade(d.pick(["#ffd9a0", "#5a3a50"]), 0.22), d.next());
+      oval(g, x, y, r * 1.3, r * 0.8, fade(d.pick(["#fffbe0", "#5f8490"]), 0.24), d.next());
     }
   },
 };
@@ -39,13 +39,13 @@ function flower(g, x, y, hue) {
 
 export const sky = {
   day: { far: [0.98, 0.96, 0.98], mid: [0.92, 0.9, 0.95] },
-  night: { sky: [0.62, 0.6, 0.76], far: [0.52, 0.5, 0.68], mid: [0.42, 0.4, 0.58], back: [0.24, 0.22, 0.34], play: [0.24, 0.23, 0.35], things: [0.24, 0.23, 0.34] },
-  air: { count: 40, hue: [1, 0.95, 0.85], size: 0.17, drift: [0.7, 0.05], sway: 0.6, opacity: 0.6, twinkle: 0.6 },
+  night: { sky: [0.6, 0.66, 0.68], far: [0.52, 0.6, 0.64], mid: [0.44, 0.54, 0.6], back: [0.27, 0.32, 0.35], play: [0.38, 0.4, 0.37], things: [0.38, 0.4, 0.38] },
+  air: { count: 40, hue: [1, 0.97, 0.8], size: 0.17, drift: [0.7, 0.05], sway: 0.6, opacity: 0.6, twinkle: 0.6 },
   pulse: (t) => 0.85 + 0.15 * Math.sin(t * 1.2),
 
   sky(g, o) {
     const { d } = o;
-    g.fillStyle = vertical(g, o.bottom, o.top, ["#2c2f7a", "#5a4fae", "#a873c4", "#f29a9f", "#ffcf96", "#fff0c0"]);
+    g.fillStyle = vertical(g, o.bottom, o.top, ["#0f4a6e", "#1c7f9a", "#54bfc0", "#b8e8c8", "#ffe9a8", "#ffd27a"]);
     g.fillRect(o.left, o.bottom, o.w, o.h);
     for (let i = 0; i < 120; i += 1) dot(g, o.left + d.next() * o.w, o.top - d.next() ** 2 * o.h * 0.5, 0.02 + d.next() ** 4 * 0.09, fade("#ffffff", 0.75));
     const x = o.left + o.w * 0.68, y = o.bottom + o.h * 0.4;
@@ -62,9 +62,9 @@ export const sky = {
     dot(g, x, y, 2.7, "#fffbe4");
     for (let i = 0; i < 16; i += 1) { // thin high clouds
       const cy = o.bottom + o.h * (0.5 + d.next() * 0.45), cx = o.left + d.next() * o.w;
-      for (let k = 0; k < 5; k += 1) oval(g, cx + k * 1.3, cy + k * 0.09, 1.8, 0.12 + d.next() * 0.1, fade("#ffd9d0", 0.35), 0.05);
+      for (let k = 0; k < 5; k += 1) oval(g, cx + k * 1.3, cy + k * 0.09, 1.8, 0.12 + d.next() * 0.1, fade("#fff6d8", 0.4), 0.05);
     }
-    for (let i = 0; i < 9; i += 1) cloud(g, o.left + o.w * ((i + d.next() * 0.7) / 9), o.bottom + o.h * (0.1 + d.next() * 0.13), 1.5 + d.next(), "#ffd0b8", "#d98aa8", d);
+    for (let i = 0; i < 9; i += 1) cloud(g, o.left + o.w * ((i + d.next() * 0.7) / 9), o.bottom + o.h * (0.1 + d.next() * 0.13), 1.5 + d.next(), "#fff0c4", "#e0b078", d);
   },
 
   far(g, o) {
@@ -72,27 +72,27 @@ export const sky = {
     // Islands in the distance, one with a castle.
     for (const [k, y, s, castle] of [[0.12, 0.5, 1.5, 0], [0.38, 0.62, 2.2, 1], [0.6, 0.44, 1.2, 0], [0.86, 0.6, 1.7, 0]]) {
       const x = o.left + o.w * k, yy = o.bottom + o.h * y;
-      shape(g, [[x - 2.6 * s, yy], [x + 2.6 * s, yy], [x + 1.5 * s, yy - 1.1 * s], [x + 0.3 * s, yy - 2.3 * s], [x - 0.9 * s, yy - 1.3 * s]], "#a46a9a");
-      shape(g, [[x - 2.7 * s, yy + 0.05], [x, yy + 0.34 * s], [x + 2.7 * s, yy + 0.05], [x + 1.6 * s, yy - 0.28 * s], [x - 1.4 * s, yy - 0.3 * s]], "#b8a878");
+      shape(g, [[x - 2.6 * s, yy], [x + 2.6 * s, yy], [x + 1.5 * s, yy - 1.1 * s], [x + 0.3 * s, yy - 2.3 * s], [x - 0.9 * s, yy - 1.3 * s]], "#4a8fa0");
+      shape(g, [[x - 2.7 * s, yy + 0.05], [x, yy + 0.34 * s], [x + 2.7 * s, yy + 0.05], [x + 1.6 * s, yy - 0.28 * s], [x - 1.4 * s, yy - 0.3 * s]], "#a8c890");
       line(g, [[x + 1.7 * s, yy - 0.1], [x + 1.75 * s, yy - 3.2 * s]], 0.3, fade("#fff4f0", 0.65));
       puff(g, x + 1.75 * s, yy - 3.2 * s, 1.4, "#fff4f0", 0.5);
       if (castle) for (const [dx, w, h] of [[-1.2, 0.3, 1.8], [0, 0.55, 2.3], [1, 0.28, 1.5], [0.45, 0.2, 3.1]]) {
-        rect(g, x + (dx - w) * s, x + (dx + w) * s, yy + 0.1, yy + h * s, "#c99ab0");
-        poly(g, [[x + (dx - w * 1.35) * s, yy + h * s], [x + dx * s, yy + (h + w * 2.6) * s], [x + (dx + w * 1.35) * s, yy + h * s]], "#8a5a9a");
+        rect(g, x + (dx - w) * s, x + (dx + w) * s, yy + 0.1, yy + h * s, "#8fc4c4");
+        poly(g, [[x + (dx - w * 1.35) * s, yy + h * s], [x + dx * s, yy + (h + w * 2.6) * s], [x + (dx + w * 1.35) * s, yy + h * s]], "#3f7f96");
         rect(g, x + dx * s - 0.12, x + dx * s + 0.12, yy + h * s * 0.55, yy + h * s * 0.55 + 0.5, "#ffe9a0", 0.05);
       }
-      else for (let i = 0; i < 3; i += 1) dot(g, x + (i - 1) * 0.9 * s, yy + 0.55 * s, 0.5 * s, i % 2 ? "#9a9a78" : "#a8a880");
+      else for (let i = 0; i < 3; i += 1) dot(g, x + (i - 1) * 0.9 * s, yy + 0.55 * s, 0.5 * s, i % 2 ? "#5fa088" : "#74b08c");
     }
-    for (let i = 0; i < 10; i += 1) cloud(g, o.left + o.w * ((i + d.next() * 0.8) / 10), o.bottom + o.h * (0.1 + d.next() * 0.1), 1.9 + d.next() * 1.1, "#f2a8b4", "#b06fa0", d);
+    for (let i = 0; i < 10; i += 1) cloud(g, o.left + o.w * ((i + d.next() * 0.8) / 10), o.bottom + o.h * (0.1 + d.next() * 0.1), 1.9 + d.next() * 1.1, "#e8f0d8", "#8fbcbc", d);
   },
 
   mid(g, o) {
     const { d } = o;
-    for (let i = 0; i < 12; i += 1) cloud(g, o.left + o.w * ((i + d.next() * 0.8) / 12), o.bottom + o.h * (0.02 + d.next() * 0.1), 2 + d.next() * 1.2, "#cf86b4", "#7a4f98", d);
-    for (let i = 0; i < 4; i += 1) cloud(g, o.left + d.next() * o.w, o.bottom + o.h * (0.45 + d.next() * 0.45), 0.7 + d.next() * 0.5, "#ffc4b4", "#c98ab0", d, 8);
+    for (let i = 0; i < 12; i += 1) cloud(g, o.left + o.w * ((i + d.next() * 0.8) / 12), o.bottom + o.h * (0.02 + d.next() * 0.1), 2 + d.next() * 1.2, "#bfe4e0", "#4f97a8", d);
+    for (let i = 0; i < 4; i += 1) cloud(g, o.left + d.next() * o.w, o.bottom + o.h * (0.45 + d.next() * 0.45), 0.7 + d.next() * 0.5, "#fff2cc", "#a8ccc0", d, 8);
   },
 
-  back(g, o) { paintHollows(g, o, { color: "#8a5a68", light: "#ffc49a" }); },
+  back(g, o) { paintHollows(g, o, { color: "#7fa8a0", light: "#fff0c0" }); },
 
   play(g, o) {
     const { map, d } = o;

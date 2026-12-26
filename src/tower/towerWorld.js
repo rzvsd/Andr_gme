@@ -21,7 +21,7 @@ import { EV } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { createToys } from "../worlds/toys.js";
 import { createNav } from "../worlds/nav.js";
-import { createStage } from "../worlds/stage.js";
+import { createStage, hourOf } from "../worlds/stage.js";
 import { shortWay } from "../worlds/ways.js";
 
 // Tower world: the arena, the fighters, the weapons and the bots of one match, drawn with WebGL
@@ -43,6 +43,7 @@ const UNIT_PX = 21;
 const CLIMB = 5;
 const BODY_HALF = 0.55;
 const KO_SECONDS = 1.7;
+const DOWN_SECONDS = 0.8;
 const BOT_NEAR = 4; // the bot walks at a rival it shoots at until it is this near
 // Shared muzzle: every shot starts here, x in front of the feet and y above them, whatever the drawn hand does.
 const MUZZLE = RULES.muzzle;
@@ -129,7 +130,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // ---------- arena ----------
   // A world map (src/worlds) and a map with a `paint` have a painted stage; the others are built here of boxes.
-  const stage = map.world || map.paint ? createStage(THREE, scene, map, { renderer, reduceFlashing: Boolean(options.reduceFlashing) }) : null;
+  const stage = map.world || map.paint ? createStage(THREE, scene, map, { renderer, reduceFlashing: Boolean(options.reduceFlashing), hour: level ? hourOf(level.n) : 0 }) : null;
   const floorMat = (level) => sharedToon(theme.floorColor(level));
   const edgeMat = glow(theme.edge, EDGE_OPACITY);
   const railMat = glow(theme.edge, RAIL_OPACITY);
@@ -185,15 +186,17 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // ---------- weapons ----------
   const buildWeapon = (id) => armModel(id, sharedToon);
+  // What lies about shines by itself a little: a child has to see it on any ground, by night too.
+  const findToon = (color) => cached(`find:${color}`, () => new THREE.MeshToonMaterial({ color, emissive: color, emissiveIntensity: 0.55 }));
   const pickups = PICKUPS.map((p) => {
     const group = new THREE.Group();
     group.position.set(p.x, p.y, 0.25);
     scene.add(group);
     // Pads are lit (DD 2): seen in shot light, learned in lit phases.
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 20), sharedToon(WEAPONS[p.weapon].color));
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 20), findToon(WEAPONS[p.weapon].color));
     pad.position.y = 0.04;
-    const model = buildWeapon(p.weapon);
-    model.scale.setScalar(2.4);
+    const model = armModel(p.weapon, findToon);
+    model.scale.setScalar(2.8);
     model.position.y = 1.15;
     group.add(pad, model);
     return { ...p, group, model, wait: 0 };
@@ -218,6 +221,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       ev: 0, evNext: 0, hitDir: 0,
       speed: index === 0 ? kit?.speed ?? 1 : 1,
       glimpse: 0, // seconds left that a passing shot shows it to the player
+      linger: 0, // seconds left that it stays in the picture after it was seen
       safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
       mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
@@ -228,6 +232,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // The player's creature wears its glow-up when the switch is on (options.glowUp, DDC 7.9); the bot always plays plain.
     f.view = createFighterView(scene, def, { reduceFlashing: options.reduceFlashing, glowUp: team === 0 && Boolean(options.glowUp) });
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
+    if (f.rig.state) f.rig.state.front = index === 0 ? 0.5 : -0.4; // the player's hero stands before the others
     return f;
   }
   // own: the weapon the player keeps (options.arm, config/armoury.js), not a find of the map.
@@ -280,6 +285,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // robots learn nothing from it (their rules read f.reveal).
   const SHOT_LIGHT = { intensity: 16, range: 6.5, decay: 1.3, z: 0.9 };
   const GLIMPSE = 3; // units from a flying shot to a rival it shows
+  const CLOSE = 4.2; // units: a rival on the same floor that is this near is seen, dim, also in the dark
+  const LINGER = 0.4; // seconds that a rival stays in the picture after the light has left it
+  // What the player's eyes can make out besides the rules above. The robots learn nothing from it.
+  function madeOut(f) {
+    if (f.team === p1.team || p1.ko > 0) return false;
+    const dx = Math.abs(nav ? shortWay(f.x - p1.x, map) : f.x - p1.x);
+    return (dx < CLOSE && Math.abs(f.y - p1.y) < 1.7 && !covered(p1, f)) || pool.shinesOn(f.x, f.y + 1);
+  }
 
   // A bullet of the fighter's weapon at (x, y); map weapons (ARMS.fire) use it too.
   function spawnBullet(f, vx, vy, x, y) {
@@ -359,6 +372,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       g.ev |= EV.ko;
       g.climbing = null;
       if (g !== p1 && bots.some((b) => b.ko <= 0)) {
+        g.ko = DOWN_SECONDS; // the other one fights on: this one makes room soon
         onEvent("down", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
         return;
       }
@@ -373,7 +387,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function respawn(f) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
-      hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, blocked: false, lit: false, coyote: 0, turn: 0,
+      hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
       ev: 0, evNext: EV.respawn, hitDir: 0, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
@@ -717,7 +731,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         if (f === decidedBy) roundOver = true;
         else if (!f.out) {
           f.out = true; // the others fight on: this one is gone
-          spark(f.x, f.y + 0.9, TEAM[f.team], 0.3);
+          fx.pick(f.x, f.y + 0.9, TEAM[f.team]);
         }
       }
       return;
@@ -980,6 +994,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     for (const p of pickups) {
       p.model.rotation.y += dt * 1.6;
+      p.model.position.y = 1.2 + Math.sin(p.model.rotation.y * 1.7) * 0.14;
       if (p.wait > 0) {
         p.wait -= dt;
         p.group.visible = p.wait <= 0;
@@ -1009,7 +1024,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const f of fighters) {
       f.lit = lamps.isLitAt(f.x, f.y);
       f.glimpse = bullets.some((b) => b.light && b.owner.team !== f.team && Math.abs(b.x - f.x) < GLIMPSE && Math.abs(b.y - f.y - 1) < 2) ? 0.1 : Math.max(0, f.glimpse - dt);
-      const seen = !f.locker && !f.door && !f.out && (lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit || f.glimpse > 0);
+      const found = lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit || f.glimpse > 0 || madeOut(f);
+      f.linger = found ? LINGER : f.linger - dt;
+      const seen = !f.locker && !f.door && !f.out && f.linger > 0;
       f.view.setVisible(seen);
       f.view.endStep(f, dt, f === p1 && !stage?.look && !lit && !f.lit); // in a painted place the own hero keeps its colours
       fx.fighter(f, seen, dt);
