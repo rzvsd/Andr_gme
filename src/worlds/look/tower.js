@@ -512,6 +512,7 @@ const pieces = (map) => [
 ];
 
 export const tower = {
+  expose: [1.25, 1.25, 1.2],
   night: { sky: [0.8, 0.8, 0.92], far: [0.66, 0.64, 0.8], mid: [0.52, 0.5, 0.66], back: [0.22, 0.23, 0.34], play: [0.25, 0.26, 0.37], things: [0.25, 0.26, 0.36] },
   day: { back: [0.7, 0.7, 0.76] },
   air: { count: 26, hue: [1, 0.93, 0.78], size: 0.08, drift: [0.06, 0.05], sway: 0.6, opacity: 0.4, twinkle: 0.9 },

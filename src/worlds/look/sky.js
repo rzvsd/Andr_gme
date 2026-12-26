@@ -39,6 +39,7 @@ function flower(g, x, y, hue) {
 
 export const sky = {
   day: { far: [0.98, 0.96, 0.98], mid: [0.92, 0.9, 0.95] },
+  expose: [0.62, 0.65, 0.78],
   night: { sky: [0.6, 0.66, 0.68], far: [0.52, 0.6, 0.64], mid: [0.44, 0.54, 0.6], back: [0.27, 0.32, 0.35], play: [0.38, 0.4, 0.37], things: [0.38, 0.4, 0.38] },
   air: { count: 40, hue: [1, 0.97, 0.8], size: 0.17, drift: [0.7, 0.05], sway: 0.6, opacity: 0.6, twinkle: 0.6 },
   pulse: (t) => 0.85 + 0.15 * Math.sin(t * 1.2),

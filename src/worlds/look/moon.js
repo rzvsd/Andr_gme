@@ -30,6 +30,7 @@ function crystals(g, x, y, s, hue, d) {
 }
 
 export const moon = {
+  expose: [1.35, 1.35, 1.25],
   night: { sky: [0.75, 0.75, 0.85], far: [0.5, 0.48, 0.66], mid: [0.36, 0.34, 0.5], back: [0.2, 0.19, 0.3], play: [0.23, 0.21, 0.35], things: [0.22, 0.21, 0.32] },
   air: { count: 46, hue: [0.86, 0.8, 1], size: 0.16, drift: [0.15, 0.25], sway: 0.5, opacity: 0.5, twinkle: 0.7 },
   pulse: (t) => 0.85 + 0.15 * Math.sin(t * 1.7),
@@ -182,8 +183,11 @@ export const moon = {
       crystals(g, x, y, 0.32, darker(hue, 0.45), d);
       puff(g, x, y + 0.4, 1.5, hue, 0.3);
     }
-    puff(g, 0, 2.4 + 5.4 * 1.5, 2, "#7fe9ff", 0.35);
-    dot(g, 0, 2.4 + 5.4 * 1.5, 0.85, fade("#7fe9ff", 0.35));
+    // The round window of the rocket, unless a rock floats before it.
+    const eye = 2.4 + 5.4 * 1.5;
+    if (o.map.floors.some((f) => f.x0 < 1 && f.x1 > -1 && f.y > eye - 1 && f.y < eye + 2.6)) return;
+    puff(g, 0, eye, 2, "#7fe9ff", 0.35);
+    dot(g, 0, eye, 0.85, fade("#7fe9ff", 0.35));
   },
 
   things: {

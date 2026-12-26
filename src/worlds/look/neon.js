@@ -53,6 +53,7 @@ const gates = (map) => (map.env.wrap ? [-1, 1].flatMap((s) => [...new Set(map.fl
 export const neon = {
   tileHues: ["#35f0ff", "#ff4fae"], // the tiles that the two teams light
   day: { sky: [0.95, 0.95, 0.95], far: [0.9, 0.9, 0.9], mid: [0.8, 0.8, 0.84] },
+  expose: [1.12, 1.12, 1.12],
   night: { sky: [0.62, 0.58, 0.7], far: [0.56, 0.52, 0.66], mid: [0.42, 0.38, 0.5], back: [0.3, 0.28, 0.38], play: [0.32, 0.29, 0.42], things: [0.3, 0.27, 0.38] },
   air: { count: 34, hue: [0.6, 0.8, 1], size: 0.1, drift: [0, 0.8], sway: 0.1, opacity: 0.8, twinkle: 0.8, add: true },
   pulse: (t, calm) => 0.92 + (calm ? 0.03 : 0.07) * Math.sin(t * 3),

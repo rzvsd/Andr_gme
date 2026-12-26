@@ -12,7 +12,7 @@ import { board } from "./paint.js";
 import { TILE } from "./toys.js";
 
 const LIGHTS = 7; // the lights of the match (5), and two places for a light that is going out
-const EXTRA = 5; // units painted beyond the walls and above the top
+const EXTRA = 8; // units painted beyond the walls and above the top
 const BELOW = 5;
 const WIDE = 50; // the widest view, in units
 const VIEW_H = 22;
@@ -43,7 +43,7 @@ void main() {
     #ifdef EDGES
     vec2 dir = to / max(length(to), 0.001);
     float open = t.a - texture2D(map, vUv + dir * texel).a;
-    edge += hues[i] * max(open, 0.0) * k * 0.55;
+    edge += hues[i] * max(open, 0.0) * k * 0.3;
     #endif
   }
   // Light from below (lava): strongest just over its surface.
@@ -55,7 +55,7 @@ void main() {
     float net = pow(1.0 - n / 3.0, 3.0);
     light += ambient * net * water.x * smoothstep(water.y, water.z, vW.y);
   }` : ""}
-  vec3 c = t.rgb * (light / (1.0 + max(max(light.r, max(light.g, light.b)) - 0.9, 0.0) * 0.75)) * gain + edge * t.a;
+  vec3 c = t.rgb * (light / (1.0 + max(max(light.r, max(light.g, light.b)) - 0.86, 0.0) * 0.9)) * gain + edge * t.a;
   gl_FragColor = vec4(c, t.a) * opacity;
 }`;
 
@@ -100,9 +100,13 @@ void main() {
 export const HOURS = Object.freeze([[1, 1, 1], [1.24, 0.86, 0.74], [0.68, 1.0, 1.06], [1.3, 0.66, 0.78]]);
 export const hourOf = (n) => (n % 10 === 0 ? 3 : Math.floor(((n - 1) % 10) / 3));
 // By night the near layers keep at least this much light: a phone is played in the sun too.
-const NIGHT_FLOOR = { back: 0.38, play: 0.46, things: 0.46 };
+const NIGHT_FLOOR = { back: 0.34, play: 0.42, things: 0.42 };
 const atLeast = (rgb, least) => rgb.map((v) => v * Math.max(1, least / Math.max(...rgb)));
 
+// A light goes out in two steps: fast to a glow, and the glow stays for about two seconds. Shot after shot the room then
+// does not pump from dark to bright.
+const fading = (w, dt) => (w > GLOW ? GLOW + (w - GLOW) * Math.max(0, 1 - dt * 6) : Math.max(0, w - dt * GLOW * 0.5));
+const GLOW = 0.3;
 const LAVA_SEEN = -0.5; // the lake shows under the feet before it rises: one knows from the start what is there
 const nothing = Object.freeze({ addHide() {}, addCrate: () => [], addLamp() {}, attach() {}, step() {}, draw() {}, setLit() {} });
 
@@ -161,8 +165,10 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
   }
 
   // ---------- layers ----------
+  // `expose` brings the night of every world to the same light on the screen (about a quarter), whatever its colours are.
+  const exposed = (rgb) => rgb.map((v, i) => v * (look.expose?.[i] ?? 1));
   const tint = (rgb, part) => rgb.map((v, i) => v * (1 + (HOURS[hour][i] - 1) * part));
-  const night = Object.fromEntries(Object.entries(look.night).map(([name, rgb]) => [name, tint(NIGHT_FLOOR[name] ? atLeast(rgb, NIGHT_FLOOR[name]) : rgb, NIGHT_FLOOR[name] ? 0.3 : 1)]));
+  const night = Object.fromEntries(Object.entries(look.night).map(([name, rgb]) => [name, exposed(tint(NIGHT_FLOOR[name] ? atLeast(rgb, NIGHT_FLOOR[name]) : rgb, NIGHT_FLOOR[name] ? 0.3 : 1))]));
   const span = { left: -map.half - EXTRA, bottom: -BELOW, w: 2 * (map.half + EXTRA), h: map.top + BELOW + EXTRA };
   const day = { sky: [1, 1, 1], far: [0.95, 0.95, 0.95], mid: [0.86, 0.86, 0.88], back: [0.74, 0.74, 0.78], ...look.day }; // by day what is far stays quiet
   for (const name of ["sky", "far", "mid"]) day[name] = tint(day[name], 0.7);
@@ -451,10 +457,10 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
         const c = light.color; // on the painting a coloured light is half white, else a whole floor turns red
         hue.set(0.5 + c.r * 0.5, 0.5 + c.g * 0.5, 0.5 + c.b * 0.5);
       }
-      spot.w += (goal - spot.w) * Math.min(1, dt * (goal > spot.w ? 26 : 5.5));
+      spot.w = goal > spot.w ? spot.w + (goal - spot.w) * Math.min(1, dt * 26) : Math.max(goal, fading(spot.w, dt));
       if (spot.w < 0.004) spot.w = 0;
     });
-    for (let i = lights.length; i < LIGHTS; i += 1) shared.spots.value[i].w *= Math.max(0, 1 - dt * 6.5);
+    for (let i = lights.length; i < LIGHTS; i += 1) shared.spots.value[i].w = fading(shared.spots.value[i].w, dt);
     const midY = VIEW_H / 2 - 1.4;
     for (const l of layers) {
       if (l.follow) l.mesh.position.set(cam.x * l.follow, midY + (cam.y - midY) * l.follow, l.mesh.position.z);

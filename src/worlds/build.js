@@ -192,7 +192,9 @@ function fillCake(map, d) {
       const hole = d.chance(0.05);
       for (const row of [0, 1]) {
         const r = { x0, x1: x0 + W, y0: f.y + row * H, y1: f.y + (row + 1) * H };
-        if (hole || (row === 1 && d.chance(0.1))) continue;
+        // Out on a step of the cake, with the sky over it, the second row is only here and there.
+        const inside = map.floors.some((g) => g.y > f.y + 1 && g.y < f.y + 6 && g.x0 < r.x0 && g.x1 > r.x1);
+        if (hole || (row === 1 && d.chance(inside ? 0.1 : 0.72))) continue;
         const image = { x0: -r.x1, x1: -r.x0, y0: r.y0, y1: r.y1 };
         const free = (b) => !keep.some((k) => Math.abs(k.y - f.y) < 0.1 && k.x > b.x0 - k.by && k.x < b.x1 + k.by);
         if (free(r) && free(image)) blocks.push({ ...r, taste: taste() }, { ...image, taste: taste() });

@@ -73,6 +73,7 @@ function mountains(g, o, { y, amp, color, snow, seed, width, haze }) {
 }
 
 export const snow = {
+  expose: [1.12, 1.12, 1.08],
   night: { sky: [0.62, 0.66, 0.8], far: [0.5, 0.55, 0.7], mid: [0.34, 0.39, 0.55], back: [0.17, 0.2, 0.3], play: [0.21, 0.25, 0.38], things: [0.2, 0.24, 0.34] },
   air: { count: 90, hue: [0.86, 0.93, 1], size: 0.24, drift: [-0.7, -1.7], sway: 0.6, opacity: 0.55 },
 

@@ -9,7 +9,7 @@ const PIPS_MAX = 10;
 const AMMO = { h: 5, full: "#ffd45c", wait: "#8d7a4c" };
 const LOST_WAIT = 0.35, LOST_SPEED = 5; // the lost hearts stay white for a moment, then shrink (hearts a second)
 const POP = 0.22;
-const APART = { w: BAR.w + 8, h: 22 }; // two bars closer than this go aside, each to its fighter's side
+const APART = { w: BAR.w + 8, h: 24, aside: 13 }; // two bars closer than `w` and `h` give way: a little aside, else one over the other
 
 // A heart, `size` wide, with its middle at (x, y). part: how much of it is left, from the left.
 export function heart(ctx, x, y, size, color, empty, part = 1) {
@@ -58,7 +58,7 @@ export function popIn(ctx, x, y, age, draw, tilt = 0) {
 export function stepBars(bars, world, dt) {
   for (const f of world.fighters ?? []) {
     let b = bars.get(f);
-    if (!b) bars.set(f, (b = { hp: f.hp, lost: f.hp, wait: 0, pop: 0, shots: f.shots, ready: 0, seen: 0 }));
+    if (!b) bars.set(f, (b = { hp: f.hp, lost: f.hp, wait: 0, pop: 0, shots: f.shots, ready: 0, seen: 0, dx: 0, dy: 0 }));
     if (f.hp < b.hp) {
       b.wait = LOST_WAIT;
       b.pop = POP;
@@ -70,23 +70,23 @@ export function stepBars(bars, world, dt) {
     if (f.shots > b.shots && b.shots === 0) b.ready = POP;
     b.shots = f.shots;
     b.ready = Math.max(0, b.ready - dt);
-    const show = f.rig.root.visible && !(f.ko > 0);
+    const show = f.rig.root.visible && !(f.ko > 0) && !(f.index > 0 && f.rig.state?.dark); // only its eyes: no hearts yet
     b.seen = Math.max(0, Math.min(1, b.seen + dt * (show ? 12 : -20)));
   }
 }
 
-// Where the bars stand: over the heads, and side by side when two heads are close. shown: [{ x, y }] in design px.
+// Where the bars stand: over the heads. The first one (the player's) keeps its place. One that comes too near to it goes
+// a little aside, and when that is not enough up, so a bar never leaves its fighter. shown: [{ x, y }] in design px.
 export function spreadBars(shown) {
-  for (let round = 0; round < 3; round += 1) {
-    for (let i = 0; i < shown.length; i += 1) for (let j = i + 1; j < shown.length; j += 1) {
-      const a = shown[i], b = shown[j];
-      const near = APART.w - Math.abs(a.x - b.x);
-      if (near <= 0 || Math.abs(a.y - b.y) >= APART.h) continue;
-      const way = b.x === a.x ? 1 : Math.sign(b.x - a.x);
-      a.x -= (way * near) / 2;
-      b.x += (way * near) / 2;
-    }
-  }
+  shown.forEach((b, i) => {
+    const before = shown.slice(0, i);
+    const inWay = () => before.find((a) => Math.abs(a.x - b.x) < APART.w && Math.abs(a.y - b.y) < APART.h);
+    const other = inWay();
+    if (!other) return;
+    const near = APART.w - Math.abs(other.x - b.x);
+    if (near <= APART.aside) b.x += (b.x < other.x ? -1 : 1) * near;
+    for (let k = 0; k < before.length && inWay(); k += 1) b.y = inWay().y - APART.h - (k ? 0 : 0.01);
+  });
   return shown;
 }
 
@@ -95,9 +95,13 @@ export function drawBars(ctx, bars, world, { scale, team }) {
     const [x, y] = world.toScreen(f.drawX, f.drawY + BAR.up);
     return { f, x: x / scale, y: y / scale };
   });
-  for (const { f, x, y } of spreadBars(shown)) {
+  const own = shown.map(({ x, y }) => [x, y]);
+  spreadBars(shown).forEach(({ f, x, y }, i) => {
     const b = bars.get(f);
-    const sx = x * scale, sy = y * scale;
+    // It moves out of the way softly.
+    b.dx += (x - own[i][0] - b.dx) * 0.25;
+    b.dy += (y - own[i][1] - b.dy) * 0.25;
+    const sx = (own[i][0] + b.dx) * scale, sy = (own[i][1] + b.dy) * scale;
     const swell = 1 + 0.28 * (b.pop / POP);
     ctx.save();
     ctx.globalAlpha = b.seen;
@@ -126,7 +130,7 @@ export function drawBars(ctx, bars, world, { scale, team }) {
     ctx.fillRect(-w / 2 + 0.5, -h, w - 1, 2.2);
     if (f.index === 0) drawShots(ctx, f, b, w);
     ctx.restore();
-  }
+  });
 }
 
 // Three bars for three shots. An empty clip fills again from the left; full, the bars jump.
@@ -149,17 +153,78 @@ function drawShots(ctx, f, b, w) {
   }
 }
 
-// The red edge when the player is hit, strongest where the shot came from. k: 1 to 0. dir: the way the shot flew.
+// The red edge when the player is hit, strongest where the shot came from: a rim, so the fight in the middle stays clear.
+// k: 1 to 0. dir: the way the shot flew.
 export function drawHurt(ctx, width, height, k, dir, calm) {
-  const alpha = (calm ? 0.22 : 0.5) * k * k;
+  const alpha = (calm ? 0.25 : 0.62) * k * k;
   for (const side of [-1, 1]) {
     const from = -dir === side;
-    const reach = width * (from ? 0.34 : 0.16);
+    const reach = width * (from ? 0.13 : 0.06);
     const x = side < 0 ? 0 : width;
     const g = ctx.createLinearGradient(x, 0, x - side * reach, 0);
-    g.addColorStop(0, withAlpha(COLORS.p1, alpha * (from || !dir ? 1 : 0.45)));
+    g.addColorStop(0, withAlpha(COLORS.p1, alpha * (from || !dir ? 1 : 0.5)));
     g.addColorStop(1, withAlpha(COLORS.p1, 0));
     ctx.fillStyle = g;
     ctx.fillRect(side < 0 ? 0 : width - reach, 0, reach, height);
+  }
+}
+
+// Pictures for the buttons, about 2 * s wide around (x, y). A blaster: body, barrel, grip.
+export function blasterSign(ctx, x, y, s, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s / 10, s / 10);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(-9, -6, 13, 8.5, 2.5);
+  ctx.roundRect(3, -4.6, 6.5, 4.6, 1.4);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-7.5, 1);
+  ctx.lineTo(-1.5, 1);
+  ctx.lineTo(-3.4, 8.4);
+  ctx.lineTo(-8.8, 8.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = withAlpha(INK, 0.55);
+  ctx.beginPath();
+  ctx.arc(-3.4, -1.8, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+// An arrow up, with a line of ground under it.
+export function jumpSign(ctx, x, y, s, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s / 10, s / 10);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.6;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(-6.5, -1.5);
+  ctx.lineTo(0, -8);
+  ctx.lineTo(6.5, -1.5);
+  ctx.moveTo(0, -7);
+  ctx.lineTo(0, 4);
+  ctx.moveTo(-5, 8.6);
+  ctx.lineTo(5, 8.6);
+  ctx.stroke();
+  ctx.restore();
+}
+// A small face in the colour of its hero: whose hearts these are.
+export function faceSign(ctx, x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.ellipse(x + s * r * 0.36, y - r * 0.08, r * 0.27, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(x + s * r * 0.3, y - r * 0.02, r * 0.15, 0, Math.PI * 2);
+    ctx.fill();
   }
 }

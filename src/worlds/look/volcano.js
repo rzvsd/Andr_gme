@@ -97,6 +97,7 @@ function palm(g, x, y, h, d) {
 
 export const volcano = {
   day: { sky: [0.95, 0.92, 0.95], mid: [0.75, 0.74, 0.78] },
+  expose: [1.15, 1.25, 1.4],
   night: { sky: [0.62, 0.55, 0.62], far: [0.48, 0.42, 0.5], mid: [0.33, 0.28, 0.36], back: [0.2, 0.17, 0.23], play: [0.29, 0.23, 0.31], things: [0.29, 0.23, 0.31] },
   air: { count: 70, hue: [1, 0.5, 0.16], size: 0.17, drift: [0.5, 1.6], sway: 0.7, opacity: 1, twinkle: 0.7, add: true },
   pulse: (t) => 0.8 + 0.12 * Math.sin(t * 1.9) + 0.08 * Math.sin(t * 5.1),

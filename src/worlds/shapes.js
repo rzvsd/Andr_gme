@@ -191,22 +191,23 @@ export const SHAPES = {
     return { half, top: 21, ops, decks: joinMiddle(decks), links };
   },
 
-  // Whole floors from wall to wall, as in a layer cake, with a few ways up.
+  // A cake for a feast: storeys one on the other, each smaller than the one below, so there are open steps at both sides.
   layers(d) {
-    const half = d.int(30, 34), gap = 4.6, levels = 5;
-    const ops = [add(-half - 6, half + 6, DEEP, 0), add(-half - 6, -half, 0, levels * gap + 6)];
+    const half = d.int(35, 38), gap = 4.6, levels = 5;
+    const ops = [add(-half - 6, half + 6, DEEP, 0)];
     const decks = [], links = [];
-    let last = 0;
+    let last = 0, w = half;
     for (let i = 1; i < levels; i += 1) {
       const y = half5(i * gap * 10) / 10;
-      decks.push(deck(-half, 0, y, "layer"));
-      for (const x of [-d.int(20, half - 4) , -d.int(4, 13)]) {
-        const at = Math.abs(x - last) < 4 ? x - 4 : x;
+      w -= d.int(5, 6); // every storey is smaller than the one under it
+      decks.push(deck(-w, 0, y, "layer"));
+      for (const x of [-d.int(w - 8, w - 3), -d.int(3, 9)]) {
+        const at = Math.abs(x - last) < 3 ? x + (x < -w / 2 ? 3 : -3) : x;
         links.push({ x: at, y0: half5((i - 1) * gap * 10) / 10, y1: y });
         last = at;
       }
     }
-    return { half, top: levels * gap, ops, decks: joinMiddle(decks), links };
+    return { half, top: levels * gap + 1, ops, decks: joinMiddle(decks), links };
   },
 
   // Islands in the air. No ground: who falls out below comes in again from above.

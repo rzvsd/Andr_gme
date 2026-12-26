@@ -113,6 +113,7 @@ function fish(g, x, y, s, hue, way) {
 }
 
 export const sea = {
+  expose: [0.76, 0.76, 0.84],
   night: { sky: [0.62, 0.72, 0.85], far: [0.5, 0.62, 0.74], mid: [0.36, 0.46, 0.58], back: [0.2, 0.25, 0.33], play: [0.23, 0.29, 0.38], things: [0.22, 0.27, 0.35] },
   air: { count: 46, hue: [0.75, 0.95, 1], size: 0.34, drift: [0, 1.1], sway: 0.35, opacity: 0.5, ring: 1 },
   pulse: (t) => 0.82 + 0.18 * Math.sin(t * 1.1),

@@ -2315,7 +2315,7 @@ describe("draw between ticks", () => {
         scene.render(ctx, alpha, loop);
         const { seen } = game;
         log.push({
-          phase: scene.phase, camera: seen.camera.position.x, fighter: world.p1.rig.root.position.x, dot: arcs.find((a) => a.r === 3)?.x,
+          phase: scene.phase, camera: seen.camera.position.x, fighter: world.p1.rig.root.position.x, dot: arcs.find((a) => a.r === 3.6)?.x,
           rival: world.p2.rig.root.position.x, shots: game.shots().map((m) => m.position.x),
         });
       },

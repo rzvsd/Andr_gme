@@ -147,12 +147,12 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
     p.ink = hue(piece.color);
   }
 
-  function burst(x, y, colors, n, { speed = 7, up = 3, dir = 0, size = 0.24, life = 0.5, shape = SHAPE.bit, spread = Math.PI * 2, pull = 24, edge = 0.16, floor } = {}) {
+  function burst(x, y, colors, n, { speed = 7, up = 3, dir = 0, size = 0.24, life = 0.5, shape = SHAPE.bit, spread = Math.PI * 2, pull = 24, edge = 0.16, floor, from = 0.15 } = {}) {
     for (let i = 0; i < n; i += 1) {
       const a = dir + ((i + random()) / n - 0.5) * spread;
       const v = speed * between(0.45, 1.1);
       add({
-        shape, x: x + Math.cos(a) * 0.15, y: y + Math.sin(a) * 0.15, vx: Math.cos(a) * v, vy: Math.sin(a) * v + up, pull, slow: 1.6, size: size * between(0.6, 1.25),
+        shape, x: x + Math.cos(a) * from, y: y + Math.sin(a) * from, vx: Math.cos(a) * v, vy: Math.sin(a) * v + up, pull, slow: 1.6, size: size * between(0.6, 1.25),
         life: life * between(0.7, 1.2), color: colors[i % colors.length], spin: between(-14, 14), turn: between(0, 6), edge, floor,
       });
     }
@@ -186,8 +186,8 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
       add({ shape: SHAPE.spikes, x: x - dir * 0.75, y: y + 0.1, size: heavy ? 2.3 : 1.6, life: heavy ? 0.11 : 0.08, color: INK.white, turn: between(-0.3, 0.3), grow: 0.7, alpha: calm ? 0.35 : 1 });
       ring(x, y, INK.white, heavy ? 5.2 : 3.2, heavy ? 0.36 : 0.26);
       if (heavy) add({ shape: SHAPE.ring, x, y, size: 7.5, grow: 1, life: 0.5, color, late: 0.06 });
-      burst(x, y, [color, INK.white, INK.warm], (heavy ? 22 : 11) / (calm ? 2 : 1), { dir: dir ? (dir > 0 ? 0.35 : Math.PI - 0.35) : Math.PI / 2, spread: heavy || !dir ? Math.PI * 2 : 2.4, speed: heavy ? 11 : 8, up: heavy ? 4 : 2.5, size: heavy ? 0.34 : 0.27, life: heavy ? 0.75 : 0.5 });
-      if (heavy) burst(x, y, [INK.warm, color], calm ? 3 : 7, { shape: SHAPE.star, speed: 7, up: 7, size: 0.6, life: 0.95, pull: 20 });
+      burst(x, y, [color, INK.white, INK.warm], (heavy ? 22 : 11) / (calm ? 2 : 1), { dir: dir ? (dir > 0 ? 0.35 : Math.PI - 0.35) : Math.PI / 2, spread: heavy || !dir ? Math.PI * 2 : 2.4, speed: heavy ? 11 : 8, up: heavy ? 4 : 2.5, size: heavy ? 0.34 : 0.27, life: heavy ? 0.75 : 0.5, from: heavy ? 1.05 : 0.85 }); // round the body: the face stays free
+      if (heavy) burst(x, y, [INK.warm, color], calm ? 3 : 7, { shape: SHAPE.star, speed: 7, up: 7, size: 0.6, life: 0.95, pull: 20, from: 0.9 });
       add({ shape: SHAPE.heart, x, y: y + 0.9, vx: dir * 2.4 + between(-0.6, 0.6), vy: 7.5, pull: 19, size: 0.72, life: 0.7, color, spin: -dir * 5, grow: 0.55, edge: 0.14 });
       shake.add(heavy ? 0.95 : own ? 0.62 : 0.45, dir * 1.4);
     },
@@ -270,7 +270,7 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
     // finds: [{ x, y, color }] what lies about and shines by night. shots: [{ x, y, dx, dy (the way it flies, length 1), color, r (size), gone (units flown) }]
     draw(k, shots, finds = []) {
       count = 0;
-      for (const f of finds) put(SHAPE.glow, f.x, f.y, 4.2, 3.8, 0, hue(f.color), 0.7);
+      for (const f of finds) put(SHAPE.glow, f.x, f.y, 3.2, 2.8, 0, hue(f.color), 0.5);
       for (const p of pieces) {
         if (p.life <= 0 || p.late > 0) continue;
         const u = 1 - p.left / p.life;

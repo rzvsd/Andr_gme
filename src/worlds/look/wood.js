@@ -72,6 +72,7 @@ function fern(g, x, y, s, color, d) {
 }
 
 export const wood = {
+  expose: [0.92, 0.92, 1.02],
   night: { sky: [0.62, 0.68, 0.7], far: [0.5, 0.58, 0.6], mid: [0.32, 0.4, 0.42], back: [0.2, 0.21, 0.24], play: [0.3, 0.32, 0.35], things: [0.3, 0.31, 0.34] },
   air: { count: 34, hue: [1, 0.9, 0.45], size: 0.26, drift: [0.25, 0.15], sway: 1.5, opacity: 0.9, twinkle: 1, add: true },
   pulse: (t) => 0.8 + 0.2 * Math.sin(t * 1.3),

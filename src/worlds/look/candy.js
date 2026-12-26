@@ -93,6 +93,7 @@ const ground = {
 
 export const candy = {
   day: { sky: [0.92, 0.94, 0.94], far: [0.86, 0.86, 0.88], mid: [0.8, 0.8, 0.82], back: [0.74, 0.72, 0.76] },
+  expose: [0.62, 0.62, 0.76],
   night: { sky: [0.62, 0.66, 0.66], far: [0.64, 0.5, 0.54], mid: [0.54, 0.38, 0.43], back: [0.32, 0.25, 0.28], play: [0.38, 0.3, 0.33], things: [0.42, 0.33, 0.36] },
   air: { count: 46, hue: [1, 0.9, 0.96], size: 0.2, drift: [0.2, -0.55], sway: 0.8, opacity: 0.75, twinkle: 0.4 },
   pulse: (t) => 0.86 + 0.14 * Math.sin(t * 1.5),
@@ -171,6 +172,7 @@ export const candy = {
       const at = s * x;
       if (map.ladders.some((l) => Math.abs(l.x - at) < 1.6)) continue;
       for (const f of floors) {
+        if (Math.abs(at) > f.x1 - 1.5) continue; // a higher storey is smaller
         const below = Math.max(0, ...floors.filter((k) => k.y < f.y - 0.5).map((k) => k.y));
         stick(g, at, below, f.y - 0.3, 0.62, "#fff8f4", ["#ff7f9f", "#6fd0b0", "#8fb0ff"][Math.round(Math.abs(x)) % 3]);
         shape(g, [[at, f.y - 1.4], [at - 0.8, f.y - 1.05], [at - 0.85, f.y - 1.75]], C.berry);

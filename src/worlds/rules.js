@@ -51,7 +51,7 @@ export const RULES = {
 
   // Every door leads to another door.
   doors: {
-    tip: "STICK UP AT A DOOR",
+    tip: "PUSH UP TO USE A DOOR",
     goUp: "door",
     env: {},
   },
@@ -66,7 +66,7 @@ export const RULES = {
 
   // The rooms are full of cake. Walk into it and it is eaten; a shot makes a hole.
   cake: {
-    tip: "WALK AND EAT THE CAKE",
+    tip: "RUN TO EAT THE CAKE",
     goUp: "ladder",
     env: {},
     place: (geo) => { geo.cake = true; },
@@ -74,7 +74,7 @@ export const RULES = {
 
   // Gusts push everybody in the air, and the shots too. Who falls out below comes in from above.
   wind: {
-    tip: "HOLD ON, WIND!",
+    tip: "THE WIND PUSHES YOU",
     goUp: "none",
     env: {},
     place: (geo) => { geo.wind = { speed: 4.2, calm: 5.5, blow: 2.8 }; },
@@ -82,7 +82,7 @@ export const RULES = {
 
   // The left side is joined to the right one, and floors light up under feet.
   loop: {
-    tip: "OUT LEFT, IN RIGHT",
+    tip: "LEAVE LEFT, COME BACK RIGHT",
     goUp: "ladder",
     env: { wrap: true },
     place: (geo) => { geo.tiles = true; },

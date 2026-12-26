@@ -77,6 +77,7 @@ const ground = {
 
 export const works = {
   day: { far: [0.8, 0.8, 0.82], mid: [0.62, 0.64, 0.68], back: [0.6, 0.62, 0.66] },
+  expose: [1.15, 1.15, 1.2],
   night: { sky: [0.66, 0.6, 0.58], far: [0.46, 0.44, 0.48], mid: [0.34, 0.36, 0.42], back: [0.24, 0.26, 0.31], play: [0.33, 0.36, 0.42], things: [0.32, 0.34, 0.39] },
   air: { count: 30, hue: [1, 0.62, 0.25], size: 0.16, drift: [0.35, 0.9], sway: 0.5, opacity: 0.9, twinkle: 0.8, add: true },
   pulse: (t, calm) => 0.86 + (calm ? 0.04 : 0.1) * Math.sin(t * 5.3) * Math.sin(t * 3.1),

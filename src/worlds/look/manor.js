@@ -158,6 +158,7 @@ function shelf(g, x, y, w, h, d) {
 
 export const manor = {
   house: true, // nothing outside is seen from inside
+  expose: [1.4, 1.4, 1.4],
   night: { sky: [0.66, 0.62, 0.78], far: [0.5, 0.46, 0.62], mid: [0.36, 0.33, 0.46], back: [0.26, 0.23, 0.34], play: [0.3, 0.26, 0.37], things: [0.3, 0.26, 0.36] },
   air: { count: 40, hue: [1, 0.88, 0.7], size: 0.11, drift: [0.1, -0.12], sway: 0.8, opacity: 0.5, twinkle: 0.8 },
   pulse: (t, calm) => 0.86 + (calm ? 0.03 : 0.09) * Math.sin(t * 7.1) * Math.sin(t * 2.3),
