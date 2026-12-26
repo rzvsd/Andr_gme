@@ -71,12 +71,20 @@ const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
 const CALM = [8, 4];
+// Robot styles (T-462, levels.js TOUR_STYLES): how far it keeps from a hero with shots (in the light too, for a SNIPER),
+// how long it glows, how much further it shoots, how often it hops, and whether it runs in on an empty hero.
+export const STYLES = Object.freeze({
+  sniper: { keep: 10, glow: 1.35, range: 5, hop: 0, press: false, name: "SNIPER", tip: "SNIPER: SHOOTS FROM FAR. GET CLOSE!" },
+  rusher: { keep: 3.8, glow: 0.75, range: 0, hop: 0, press: true, name: "RUSHER", tip: "RUSHER: RUNS AT YOU. JUMP ITS SHOTS!" },
+  hopper: { keep: 6, glow: 1, range: 0, hop: 1.1, press: true, name: "HOPPER", tip: "HOPPER: JUMPS ALL THE TIME. SHOOT IT AS IT LANDS!" },
+});
 // Shared muzzle: every shot starts here, x in front of the feet and y above them, whatever the drawn hand does.
 const MUZZLE = RULES.muzzle;
 const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
 // World units the camera may show above the ceiling: keeps a fighter on the top floor below the HUD band.
 const HUD_HEADROOM = 3.6;
-const BODY_GAP = 1.8, SLIDE_APART = 4.5; // units, and units per second when two stand on one point
+const BODY_GAP = 2, SLIDE_APART = 9; // T-462: firmer (the fourth owner saw two blobs inside each other)
+const _OLD_SLIDE = 4.5; // units, and units per second when two stand on one point
 const TEAM = [COLORS.p1, COLORS.p2];
 const ARMS = { ...MAP_ARMS, ...LEVEL_ARMS };
 const TAKE_TURNS = 0.5; // seconds between the shots of two bots, so two never fire as one
@@ -256,6 +264,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
       rank, skill: power !== null ? powerParams(power) : botParams(rank), bot: freshBot(),
+      style: STYLES[level?.rivals[index - 1]?.style] ?? null, // T-462: SNIPER, RUSHER, HOPPER or the plain robot
       // The place one tick ago, and the one drawn now, between the two (DDC 4.5). The rules never read them.
       prevX: spawn.x, prevY: spawn.y, drawX: spawn.x, drawY: spawn.y,
     };
@@ -263,6 +272,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.view = createFighterView(scene, def, { reduceFlashing: options.reduceFlashing, glowUp: team === 0 && Boolean(options.glowUp) });
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     if (f.rig.state) f.rig.state.front = index === 0 ? 0.5 : -0.4; // the player's hero stands before the others
+    if (f.style?.range) f.skill = { ...f.skill, range: f.skill.range + f.style.range, sight: f.skill.sight + f.style.range / 2 };
     return f;
   }
   // own: the weapon the player keeps (options.arm, config/armoury.js), not a find of the map.
@@ -603,10 +613,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // waits is found (T-461). In
   // the light, and after OVERTIME s of play, it keeps no distance: it comes to fight, and a round always ends.
   function keepFrom(f) {
+    if (f.style?.keep > KEEP && playT < OVERTIME) return Math.min(f.style.keep, f.skill.range - 1.5); // a SNIPER keeps far, lit or not
     if (lit || playT > OVERTIME) return 0;
     const foe = rival(f); // a rival that shoots is no hider: it is heard and waited for
     const lost = Math.max(0, Math.min(f.bot.lostT ?? 0, playT - (foe.lastShot ?? -9)) - STALK_AFTER);
-    return Math.max(f.skill.sight - 1.5, Math.min(KEEP, f.skill.range - 1.5) - lost * STALK_SPEED);
+    return Math.max(f.skill.sight - 1.5, Math.min(f.style?.keep ?? KEEP, f.skill.range - 1.5) - lost * STALK_SPEED);
   }
   function footwork(f, far, dt) {
     const { bot, facing } = f;
@@ -619,7 +630,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // A robot never fights touching (T-462, third owner verdict: "a scrum"): closer than MIN_GAP it steps back.
     if (robot && far < MIN_GAP && free(-facing)) return -facing * 0.8;
     if (robot && !empty) {
-      if (reloading(foe)) near = PRESS; // in, while the rival cannot answer
+      if (reloading(foe) && f.style?.press !== false) near = PRESS; // in, while the rival cannot answer
       else if (keepFrom(f) > 0) {
         near = keepFrom(f);
         // Too near a rival that can shoot: a step back, unless that is off the floor or into a wall.
@@ -681,7 +692,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (bot.trackT <= 0 && !foe.locker && foe.ko <= 0 && !(bot.goal?.pickup && f.weapon === "base")) {
       Object.assign(bot, { goal: trackGoal(f, foe), goalT: 9, slow: false, trackT: BOT.track });
     }
-    input.jumpEdge = dodges(f);
+    input.jumpEdge = dodges(f) || (f.style?.hop > 0 && f.onGround && !f.climbing && random() < dt * f.style.hop);
     const dx = nav ? shortWay(foe.x - f.x, map) : foe.x - f.x;
     const dyFoe = foe.y - f.y;
     // Map weapon hints (mapArms.js `bot`): "aim" caps the range; "vertical" (PLUMB) fires at a rival straight above or
@@ -777,7 +788,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         } else if (goes && f !== p1 && f.onGround && f.shots > 0 && !vertical && f.weapon !== "trap" && !(foe.safe > 0)) {
           // T-461: on the ground it glows, then fires the clip (see charge); in a jump it shoots at once (a rival on a crate
           // top is level only in the jump). The glow is a light: the player sees it in the dark.
-          bot.charge = bot.chargeAll = charge(BOT, locked);
+          bot.charge = bot.chargeAll = charge(BOT, locked) * (f.style?.glow ?? 1);
           bot.aiming = true;
           onEvent("glow", { team: f.team });
           bot.chargeFx = 0;

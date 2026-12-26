@@ -34,7 +34,7 @@ import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popI
 
 const KILLS_TO_WIN = 3;
 const DAILY_OVER = 0.5; // how much stronger than the next level's robot the Daily robot may be
-const REPLAY_SPEED = 0.7;
+const REPLAY_SPEED = 0.85;
 const INTRO_SECONDS = 1.6;
 const LIGHTS_ON_AFTER = 60;
 const BOT_MODE = "human-vs-bot";
@@ -324,6 +324,15 @@ export class TowerScene {
     if (this.level?.start) this.onTip({ id: `weapon.${this.level.start}`, line: WEAPON_TIPS[this.level.start] });
     if (this.pendingTip) this.onTip(this.pendingTip);
     this.pendingTip = null;
+    // A robot of a new style says what it does, the first time it comes (T-462).
+    // It waits for a tip on screen (the map's own rule comes first).
+    this.laterTip = null;
+    for (const b of this.world.bots) {
+      if (!b.style || this.lesson) continue;
+      const tip = { id: `style.${b.style.name}`, line: b.style.tip, seconds: RULE_TIP_SECONDS + 1 };
+      if (this.tipLine) this.laterTip ??= tip;
+      else this.onTip(tip);
+    }
     if (this.lesson) this.world.resetRound(this.lesson.start, { pickups: false });
     else this.world.resetRound(this.round);
     this.world.setLit(true);
@@ -517,6 +526,7 @@ export class TowerScene {
       for (const key of ["downLine", "secretLine", "tipLine", "powerLine"]) {
         if (this[key] && (this[key].t -= dt) <= 0) this[key] = null;
       }
+      if (!this.tipLine && this.laterTip) { this.onTip(this.laterTip); this.laterTip = null; } // a style tip that waited
     }
     if (this.phase === "replay") {
       if (!this.world.replayStep(dt * REPLAY_SPEED)) this.endReplay(game);
@@ -549,8 +559,11 @@ export class TowerScene {
     stepBars(this.bars, this.world, dt);
     if (this.roundEnded) {
       this.roundEnded = false;
-      this.setPhase("replay");
-      this.world.startReplay(1.1, Math.max(0, this.lastWinner));
+      // A replay only of the player's own point (T-462, fourth owner: "a replay to skip after every point").
+      if (this.lastWinner === 0) {
+        this.setPhase("replay");
+        this.world.startReplay(1.1, 0);
+      } else this.endReplay(game);
     }
   }
 
@@ -836,12 +849,14 @@ export class TowerScene {
       ctx.stroke();
     };
     // One line of words in the middle, on a dark plate: no floor or lamp runs through it.
-    const plate = (text, y, color) => {
-      ctx.font = textFont(14, 700);
-      ctx.letterSpacing = `${trackingPx(14)}px`;
-      const w = (ctx.measureText(text)?.width ?? 60) + 20;
-      pill(CENTER_X - w / 2, y - 10, w, 20, withAlpha(COLORS.bg, 0.78), withAlpha(COLORS.line, 0));
-      label(text, CENTER_X, y + 0.5, textFont(14, 700), color, "center", trackingPx(14));
+    // size 17 for tips (T-462: the fourth owner found them too small on a phone), 14 for the clock.
+    const plate = (text, y, color, size = 14) => {
+      ctx.font = textFont(size, 700);
+      ctx.letterSpacing = `${trackingPx(size)}px`;
+      const w = (ctx.measureText(text)?.width ?? 60) + 24;
+      const h = size + 8;
+      pill(CENTER_X - w / 2, y - h / 2, w, h, withAlpha(COLORS.bg, 0.82), withAlpha(COLORS.line, 0));
+      label(text, CENTER_X, y + 0.5, textFont(size, 700), color, "center", trackingPx(size));
     };
     // held: a finger is on it. flash: 1 at the moment of the press, then down to 0.
     const circleButton = (b, held, flash = 0, sign = null) => {
@@ -1071,11 +1086,11 @@ export class TowerScene {
     if (this.phase === "play" && !this.lesson?.words) {
       const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
       const line = [this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null].find(Boolean);
-      if (line) plate(line, LINE_Y, COLORS.text);
+      if (line) plate(line, LINE_Y + 3, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
     }
 
     scorePill([p1], 28, "YOU");
-    scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, bots.length > 1 ? "ROBOTS" : "ROBOT");
+    scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT");
     circleButton(BTN_PAUSE, false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
@@ -1214,8 +1229,9 @@ export class TowerScene {
     ctx.fill();
     ctx.stroke();
     const flash = (id) => (this.settings.reduceFlashing ? 0.4 : 1) * (this.pressed[id] / PRESS_SECONDS);
-    // Pictures on the buttons; in a player's first match the words stand there too.
-    const words = this.tutorial;
+    // Pictures on the buttons; on island 1 the words stand there too (T-462: the fourth owner found three unlabelled
+    // buttons; it was the first match only).
+    const words = this.tutorial || this.level?.chapter === 0;
     const reloading = p1.shots <= 0;
     const base = p1.weapon === "base";
     const armInk = base ? COLORS.text : WEAPONS[p1.weapon].color;
@@ -1228,7 +1244,10 @@ export class TowerScene {
       jumpSign(ctx, 0, words ? -5 : -1, words ? 9 : 11.5, COLORS.text);
       if (words) label("JUMP", 0, 13.5, textFont(11, 700), COLORS.text, "center", trackingPx(11));
     });
-    if (this.world.power) this.drawPowerButton(ctx, power, circleButton, flash("power"));
+    if (this.world.power) {
+      this.drawPowerButton(ctx, power, circleButton, flash("power"));
+      if (words) label("POWER", power.x, power.y - power.r - 8, textFont(11, 700), COLORS.text, "center", trackingPx(11));
+    }
     // Shots left on the SHOOT ring; while the clip is empty the ring fills again.
     const left = p1.shots;
     const total = p1.maxShots;

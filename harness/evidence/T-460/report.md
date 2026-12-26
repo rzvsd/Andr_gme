@@ -125,3 +125,21 @@ different map by level 2. Screens: /mnt/project-files/owner-review-3/.
 
 Sims, 12 per level (`round3-scan.txt`): still 0-5/12, masher 2-6/12, mover 12/12 on levels 1-8, 7/12 level 9, 6/12
 champion. Stills of the ten maps: `stills3/`.
+
+### Fourth fresh owner (on the T-462 build, with the clock kit): remove, 6.5/10
+Liked the look, 5-15 s rounds, the level 1 win (3-2), lazy play punished, level 2's manor and doors. Against: rounds
+become two blobs point-blank, one enemy type, a replay to skip after every point, three unlabelled buttons and small
+tips, a jump at level 2 (4 hearts, TWIN ran dry), overlapping bars in a clinch, retention only cosmetic.
+Screens: /mnt/project-files/owner-review-4/.
+
+## Try 4 (T-463)
+- **No clinch**: `BODY_GAP` 2, `SLIDE_APART` 9 (were 1.8 and 4.5).
+- **Replays** only after the player's own point, at 0.85 speed (was every point at 0.7).
+- **Level 2** robot 3 hearts.
+- **Robot styles** (`STYLES` in towerWorld.js, `TOUR_STYLES` in levels.js): SNIPER (keeps 10 away even in the light,
+  shoots 5 further, glows longer), RUSHER (keeps 3.8, glows short), HOPPER (hops 1.1 a second). Levels 3 SNIPER,
+  4 RUSHER, 5 HOPPER, 6 SNIPER + RUSHER, 7 HOPPER, 8 SNIPER, 9 RUSHER. The score pill says its name; a tip says what
+  it does the first time (after the map's own tip).
+- **Words**: tips 17 px in yellow (were 14 px); JUMP, SHOOT and POWER labels on all of island 1.
+
+Sims, 12 per level (`round4-scan.txt`): still 0-3/12, masher 1-6/12, mover 11-12/12 on every level.

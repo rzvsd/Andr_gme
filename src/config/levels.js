@@ -40,6 +40,9 @@ const FIRST_CHAPTER = ["map", "arms", "rival", "more", "duo", "rival", "more", "
 // T-462 (third owner verdict: "level 2 is the same tower"): a new map on levels 2, 3, 5, 7 and 8; NEON left out (random
 // tapping won there: its shots wrap round), MANOR, GEAR, LAVA, MOON and BOUNCY in (ICE and CAKE out: a hero who stands won there).
 const TOUR_KINDS = ["map", "arms", "map", "rival", "map", "duo", "more", "map", "rival", "champion"];
+// T-462 (fourth owner: "one enemy type"): robots of the tour come in styles. A SNIPER keeps far and shoots long, a
+// RUSHER runs in and glows short, a HOPPER jumps all the time (towerWorld.js STYLES). null: the plain robot.
+const TOUR_STYLES = [null, null, "sniper", "rusher", "hopper", ["sniper", "rusher"], "hopper", "sniper", "rusher", null];
 const TOUR_MAPS = ["tower", "w6", "w5", "w5", "w7", "w7", "w2", "w3", "w3", "tower"];
 
 // Arms come in this order, two with each NEW BLASTERS level; the first two are there from level 1. Later the same levels
@@ -144,7 +147,7 @@ const isTwo = (kind) => kind === "duo";
 const boughtHearts = (chapter) => kitOf(null, "dot", { steps: modelSteps(chapter + 1, false) }).hearts;
 function heartsOf(kind, chapter, at) {
   if (isTwo(kind)) return (chapter === 0 ? 3 : 2) + (chapter >= 3 ? 1 : 0) + Math.floor(boughtHearts(chapter) * 0.375);
-  if (chapter === 0) return 4;
+  if (chapter === 0) return at === 1 ? 3 : 4; // T-462: level 2 with 3 (the fourth owner lost it at 4; it brings a new map)
   if (chapter === 1) return 4;
   return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75);
 }
@@ -187,7 +190,9 @@ function makeLevel(n) {
   const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
   const map = chapter === 0 ? TOUR_MAPS[at] : islandMap(chapter);
   const extra = chapter === 0 ? 0 : MAP_HEARTS[map]?.[kind] ?? 0; // the tour is tuned on its own maps
-  const rivals = (kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival]).map((r) => ({ ...r, hp: r.hp + extra }));
+  const styles = chapter === 0 ? [TOUR_STYLES[at]].flat() : [];
+  const rivals = (kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
+    .map((r, i) => ({ ...r, hp: r.hp + extra, ...(styles[i] ? { style: styles[i] } : {}) }));
   return Object.freeze({
     n, ease: 0, chapter, kind, map, arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.
@@ -231,10 +236,11 @@ export function easedLevel(n, ease = 0) {
     ...level, ease: steps,
     rivals: level.rivals.map((r) => {
       const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
-      if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp }; // the first champion gives a heart too
+      const style = r.style ? { style: r.style } : {};
+      if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp, ...style }; // the first champion gives a heart too
       const spare = Math.max(0, steps - Math.ceil((r.power - POWER_MIN) / EASE_STEP)); // losses after the power was gone
       const hp = Math.max(usualHearts(level.kind), r.hp - steps) - Math.min(spare, isTwo(level.kind) ? 1 : 2);
-      return { power, hp };
+      return { power, hp, ...style };
     }),
   });
 }
