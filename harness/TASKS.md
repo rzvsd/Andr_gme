@@ -1333,7 +1333,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 ## Worlds and match feel (T-450..T-459)
 
 ### T-450 Worlds: look x shape x rule, ten maps
-- status: done (PR into `main_2` waits for the owner's yes)
+- status: done (PR 22, merged into `main_2` with the owner's yes, 2026-12-26)
 - owns: `src/worlds/`, `src/tower/towerMaps.js` (w-maps, painted TOWER), `src/tower/movement.js` (gravity, ice, belts, bounce), `src/ui/islandWorld.js` (islands of the worlds)
 - proves: A-450
 - check: `npx vitest run tests/worlds.test.js tests/towerMaps.test.js`

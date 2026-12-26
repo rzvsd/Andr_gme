@@ -775,6 +775,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (f.locker) {
       if (input.moveX !== 0 || input.jumpEdge || input.up) leaveLocker(f);
+      toys?.lava?.after(f, input, dt); // lava finds a hidden one too
       return;
     }
     // The toys of a world map come first: in water, on a slide or in a door the feet do not walk.
@@ -896,7 +897,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // then the default crate, wall and range tests (skipped this frame on "keep"). Returns false while the bullet
   // flies, else true, or the surface a flare landed on.
   function stepBullet(b, dt) {
-    const x0 = b.x;
+    let x0 = b.x;
     const y0 = b.y;
     b.prevX = x0;
     b.prevY = y0;
@@ -909,6 +910,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       spark(b.x, b.y, COLORS.impact, 0.16);
       return true;
     }
+    x0 = b.prevX; // through the joined sides its way starts anew: it did not cross the map
     const arm = ARMS[b.weapon];
     let rule = arm?.step?.(ctx, b, dt, x0, y0);
     if (power?.stops(b, x0, y0)) {

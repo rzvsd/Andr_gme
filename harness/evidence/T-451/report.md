@@ -40,3 +40,13 @@ Not done, on purpose: shots that come back one by one (the owner's rule is three
 - Automatic players stand in for children.
 - DEPOT, SPIRE and the older made maps (level 111 and up, free duel, daily) still have the black look of before.
 - Mixed maps past the first ten were looked at in a sample of 24, not played by hand.
+
+## Try 2 (2026-12-26, after the merge of PR 22)
+
+The automatic review of PR 22 found two faults; both were real (a new test failed for each, then passed):
+- NEON ARCADE: a shot that left at one side was checked as if it had crossed the whole map in one tick, so a LANCE hit a
+  rival in the middle at once, and any shot could light lamps on the way. Its way now starts anew at the other side.
+- LAVA TEMPLE: a fighter in a locker on the ground was never thrown out by the lava. Now it is.
+
+2070 of 2070 tests, build passes. Difficulty unchanged: levels 73, 77, 80, 103, 107, 110 give 16, 16, 14, 15, 13, 5 of 16,
+the same wins as in `T-452/fair.md`.

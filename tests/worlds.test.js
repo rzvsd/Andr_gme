@@ -136,6 +136,52 @@ describe("a robot in a fight", () => {
   });
 });
 
+describe("the toys of a map", () => {
+  // From the right side a ray comes in at the left one, and it flies on from there: it does not cross the whole map at once.
+  it("a ray through the joined sides meets a rival in the middle when it gets there, not before", () => {
+    const { world } = play("w10");
+    const [p1, p2] = world.fighters;
+    const { half } = world.map;
+    const hold = () => {
+      Object.assign(p1, { x: half - 2, y: 0, vx: 0, vy: 0, facing: 1, hp: 5, ko: 0 });
+      Object.assign(p2, { x: 0, y: 0, vx: 0, vy: 0, safe: 0, shots: 0, refill: 9 });
+    };
+    hold();
+    Object.assign(p1, { weapon: "lance", uses: 3, shots: 3, cool: 0 });
+    const before = p2.hp;
+    let ticks = 0;
+    world.step(1 / 60, { ...EMPTY_INPUT, shootEdge: true });
+    while (p2.hp === before && ticks < 240) {
+      hold();
+      world.step(1 / 60, EMPTY_INPUT);
+      ticks += 1;
+    }
+    expect(p2.hp).toBeLessThan(before);
+    expect(ticks).toBeGreaterThan(((half - 1) / world.weapons.lance.speed) * 60);
+    world.dispose();
+  });
+
+  it("lava throws a fighter out of a locker", () => {
+    const { world } = play("w7");
+    const [p1, p2] = world.fighters;
+    const locker = world.lockers.find((l) => l.y === 0);
+    Object.assign(p1, { x: locker.x, y: 0 });
+    for (let i = 0; i < 20 && !p1.locker; i += 1) world.step(1 / 60, { ...EMPTY_INPUT, down: true });
+    expect(p1.locker).toBeTruthy();
+    const { calm, warn, rise } = world.map.lava;
+    let out = false;
+    for (let i = 0; i < (calm + warn + rise) * 60 && !out; i += 1) {
+      Object.assign(p2, { x: 0, y: 15, vx: 0, vy: 0, shots: 0, refill: 9 });
+      world.step(1 / 60, EMPTY_INPUT);
+      out = !p1.locker;
+    }
+    expect(out).toBe(true);
+    expect(p1.hot).toBeGreaterThan(0);
+    expect(locker.occupant).toBe(null);
+    world.dispose();
+  });
+});
+
 describe("what a match shows", () => {
   it("turns the hour while one climbs an island, and the champion has his own", () => {
     expect(range(1, 10).map(hourOf)).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2, 3]);

@@ -518,4 +518,4 @@ Brief: `harness/design/worlds.md`.
 | A-452 | The ladder is as hard as before | `harness/evidence/T-452/fair.md` | pass with automatic matches; children not measured |
 | A-453 | A hit, a shot, a landing, a win can be seen and heard in the first frames after them; two fresh critics, a full pass after each | `harness/evidence/T-451/report.md`, films | pass (critics: 5.5, then 6 of 10; the last pass was not judged by a third) |
 | A-454 | A match keeps its frame rate on the owner's phone on all ten maps | phone run | open (owner) |
-| A-455 | The owner played the private page and said yes or no to the merge and to the 1000 | owner | open |
+| A-455 | The owner played the private page and said yes or no to the merge and to the 1000 | owner | merge: yes (2026-12-26); the 1000: open |
