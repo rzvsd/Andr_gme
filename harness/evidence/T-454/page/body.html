@@ -1,0 +1,81 @@
+<main id="maps">
+    <header><div class="in">
+      <h1>Ten new maps, each its own world</h1>
+      <p>Private test, only you can see it. Tap a picture to fight there. Turn your phone sideways.</p>
+      <div class="row"><button class="key" id="normal">Play the normal game</button><button class="key plain" id="fresh">Start as a new player</button></div>
+    </div></header>
+    <div class="in">
+      <h2>Pick a map</h2>
+      <div class="row" id="ranks" role="group" aria-label="How strong the robot is">
+        <button class="pick" data-rank="0" aria-pressed="true">Easy robot</button><button class="pick" data-rank="2" aria-pressed="false">Medium</button><button class="pick" data-rank="4" aria-pressed="false">Strong</button>
+      </div>
+      <div class="grid" id="ten"></div>
+      <h2>Before and now</h2>
+      <figure><video controls muted playsinline preload="metadata" poster="clips/fight.jpg" src="clips/fight.mp4"></video><figcaption>Level 3 of the first island. Above: the game that is online today. Below: this version. Both are real matches, played by the same automatic player. No sound in the clips.</figcaption></figure>
+      <figure><video controls muted playsinline preload="metadata" poster="clips/islands.jpg" src="clips/islands.mp4"></video><figcaption>Islands 2 to 11, the same levels on the old maps and on the new ones.</figcaption></figure>
+      <h2>A taste of the thousand</h2>
+      <p class="soft">The game mixed these by itself from ten worlds, ten shapes and ten tricks. They are not in the normal game. If you say yes, I polish them and open up to 1000.</p>
+      <div class="grid" id="more"></div>
+      <h2>Still weak, or not tested</h2>
+      <ul>
+        <li>No real phone has played it yet: smoothness, heat, and the wait of about a second before a match.</li>
+        <li>Nobody has heard the new sounds. I could only measure them.</li>
+        <li>How hard the levels are was measured with automatic players, not with children.</li>
+        <li>The maps DEPOT and SPIRE, and the levels after 110, still have the old dark look.</li>
+      </ul>
+      <footer></footer>
+    </div>
+  </main>
+  <button id="back" hidden>All maps</button>
+  <script>
+  {
+    const TEN = [
+      ["tower", "Tower", "Six painted rooms, ladders"], ["w1", "Ice Peak", "Blue ice: you slide"], ["w2", "Moon Hop", "You jump very high"], ["w3", "Bouncy Wood", "Mushrooms throw you up"],
+      ["w4", "Sunken Ship", "You swim"], ["w5", "Gear Works", "Lifts and moving belts"], ["w6", "Spooky Manor", "Doors lead to other doors"], ["w7", "Lava Temple", "The lava rises: go up"],
+      ["w8", "Cake Town", "Eat your way through"], ["w9", "Windy Isles", "Fall out below, come in above"], ["w10", "Neon Arcade", "Leave left, come back right"],
+    ];
+    const MORE = [
+      ["w11", "Floaty Gear Isles", "Factory, islands, low gravity"], ["w12", "Hot Neon Temple", "Neon, pillars, lava"], ["w14", "Windy Moon Tree", "Moon, giant tree, wind"], ["w16", "Bouncy Spook Steps", "Manor, steps, mushrooms"],
+      ["w18", "Slippy Sea Temple", "Sea, pillars, ice"], ["w20", "Yummy Snow Steps", "Snow, steps, walls to run through"], ["w22", "Loopy Fire Box", "Volcano, one screen, joined sides"], ["w24", "Windy Spook Isles", "Manor, islands, wind"],
+    ];
+    const $ = (id) => document.getElementById(id);
+    let rank = 0;
+    const cards = (list) => list.map(([id, name, does]) => `<button class="card" data-map="${id}"><img src="img/${id}.jpg" alt="" loading="lazy"><span>${name}<small>${does}</small></span></button>`).join("");
+    $("ten").innerHTML = cards(TEN);
+    $("more").innerHTML = cards(MORE);
+    const game = () => window.__game;
+    const show = (open) => {
+      $("maps").hidden = !open;
+      if (open) game()?.stop(); else game()?.start();
+    };
+    $("ranks").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rank]");
+      if (!b) return;
+      rank = Number(b.dataset.rank);
+      for (const o of $("ranks").children) o.setAttribute("aria-pressed", String(o === b));
+    });
+    $("maps").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-map]");
+      if (!b || !game()) return;
+      document.querySelectorAll("video").forEach((v) => v.pause());
+      show(false);
+      game().switchScene("versus", { map: b.dataset.map, botRank: rank });
+    });
+    $("normal").addEventListener("click", () => { show(false); game()?.switchScene("menu", { restart: true }); });
+    $("fresh").addEventListener("click", () => {
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith("bullet-dodge-arena:")) localStorage.removeItem(k); } catch { /* no storage here: every start is new */ }
+      location.reload();
+    });
+    $("back").addEventListener("click", () => { show(true); $("back").hidden = true; });
+    // The picker waits in front of the game; the way back shows outside a match.
+    const ready = setInterval(() => {
+      if (!game()?.currentScene || !game().running) return;
+      clearInterval(ready);
+      if (!$("maps").hidden) game().stop();
+      setInterval(() => {
+        const g = game(), open = !$("maps").hidden;
+        $("back").hidden = open || (g.currentSceneName === "versus" && !g.currentScene.paused);
+      }, 300);
+    }, 50);
+  }
+  </script>

@@ -1355,7 +1355,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-451
 - check: `node scripts/check-worlds.mjs`
 ### T-454 Private test page with clips
-- status: doing
+- status: done (the owner has not played it yet)
 - depends: T-450, T-451
 - owns: `harness/evidence/T-454/`
 - proves: A-455 (with the owner)

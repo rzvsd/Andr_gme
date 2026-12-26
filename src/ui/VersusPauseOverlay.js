@@ -269,6 +269,8 @@ export class VersusPauseOverlay {
     const r = control.rect;
     const pressed = this.applyPress(ctx, control.id, r) > 0;
     roundedRectPath(ctx, r.x, r.y, r.width, r.height, RADII.control);
+    ctx.fillStyle = DIM; // the painted maps stand behind it: a darker plate keeps the words clear
+    ctx.fill();
     ctx.fillStyle = COLORS.surface;
     ctx.fill();
     ctx.lineWidth = pressed ? 2 : 1;

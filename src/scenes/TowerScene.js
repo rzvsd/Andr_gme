@@ -781,7 +781,9 @@ export class TowerScene {
     const lit = world.isLit();
 
     // Words over the arena (over): a dark line around every letter, so they can be read on any picture.
+    // In a pause they are away, or "ROUND 1" would stand behind "PAUSED".
     const over = (text, x, y, font, color = COLORS.text, align = "center", caps = 0) => {
+      if (this.paused) return;
       inked(ctx, text, x, y, font, align, caps);
       label(text, x, y, font, color, align, caps);
     };
