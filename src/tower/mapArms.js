@@ -147,7 +147,7 @@ export const ARMS = {
       return true;
     },
     step(ctx, b, dt, x0) {
-      const { rule, crates } = pierce(b, x0, ctx.crates);
+      const { rule, crates } = pierce(b, x0, ctx.crates.filter((c) => !c.rock));
       for (const c of crates) {
         shakeCrate(ctx, c);
         const x = (c.x0 + c.x1) / 2, y = (c.y0 + c.y1) / 2;

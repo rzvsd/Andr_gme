@@ -15,9 +15,13 @@ import { createFighterView } from "./fighterView.js";
 import { createPower } from "./powerMoves.js";
 import { armModel } from "../hero/dots/armModel.js";
 import { letGo } from "../hero/dots/load.js";
-import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, landing, stepMove, surfacesOf } from "./movement.js";
+import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, keepOut, landing, stepMove, surfacesOf } from "./movement.js";
 import { EV } from "../hero/lantern/rigState.js";
 import { RULES } from "../hero/lantern/rules.js";
+import { createToys } from "../worlds/toys.js";
+import { createNav } from "../worlds/nav.js";
+import { createStage } from "../worlds/stage.js";
+import { shortWay } from "../worlds/ways.js";
 
 // Tower world: the arena, the fighters, the weapons and the bots of one match, drawn with WebGL
 // on its own canvas. The scene (src/scenes/TowerScene.js) owns the match rules, the HUD and the
@@ -56,7 +60,7 @@ export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jum
 
 export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const map = getMap(options.map ?? "tower");
-  const theme = getTheme(map.id);
+  const theme = map.world ? { bg: COLORS.bg, edge: "#8fa3bf", floorColor: () => COLORS.bg } : getTheme(map.id);
   const TOWER = { half: map.half, top: map.top, floorGap: map.floorGap };
   const { floors: FLOORS, ladders: LADDERS, lockers: LOCKERS, crates: CRATES, spawns: SPAWNS, lamps: LAMPS } = map;
   const { level, kit = null } = options;
@@ -82,6 +86,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   sun.position.set(4, 10, 12);
   // In the dark the player still sees the own fighter and the floor at its feet.
   const selfLight = new THREE.PointLight("#dfe8ff", 0, 5.5, 1.4);
+  selfLight.userData.self = true;
   scene.add(hemi, sun, selfLight);
   const pool = createLightPool(THREE, scene, 4);
   let lit = false;
@@ -95,6 +100,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     hemi.intensity = lit ? 0.9 : 0;
     sun.intensity = lit ? 1.2 : 0;
     lamps?.setLitPhase(lit);
+    stage?.setLit(lit);
   }
 
   const toon = (color) => new THREE.MeshToonMaterial({ color });
@@ -116,11 +122,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   // ---------- arena ----------
+  // A world map (src/worlds) has its own painted stage; the hand-made maps and the old made ones are built here.
+  const stage = map.world ? createStage(THREE, scene, map, { renderer, reduceFlashing: Boolean(options.reduceFlashing) }) : null;
   const floorMat = (level) => sharedToon(theme.floorColor(level));
   const edgeMat = glow(theme.edge, EDGE_OPACITY);
   const railMat = glow(theme.edge, RAIL_OPACITY);
   const rungMat = glow(theme.edge, RUNG_OPACITY);
   const trimMat = toon(theme.edge); // locker vents and crate top edges: lit, black in the dark
+  if (!stage) {
   box(TOWER.half * 2 + 2, TOWER.top + 1, 0.2, toon(theme.wall), 0, TOWER.top / 2 - 0.5, -1.4);
   for (const side of [-1, 1]) box(1, TOWER.top + 1, 1.6, floorMat(0), side * (TOWER.half + 0.5), TOWER.top / 2 - 0.5);
   box(TOWER.half * 2 + 2, 0.5, 1.6, floorMat(map.levels), 0, TOWER.top + 0.25);
@@ -134,22 +143,26 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const side of [-1, 1]) box(0.07, h, 0.07, railMat, l.x + side * 0.35, l.y0 + h / 2, -0.55);
     for (let y = l.y0 + 0.5; y < l.y1; y += 0.6) box(0.7, 0.06, 0.06, rungMat, l.x, y, -0.55);
   }
+  }
   const lockerMat = toon(theme.locker);
   const lockers = LOCKERS.map((l) => {
     const group = new THREE.Group();
     group.position.set(l.x, l.y, -0.5);
     scene.add(group);
-    box(1.3, 2.5, 0.9, lockerMat, 0, 1.25, 0, group);
-    for (const y of [1.95, 2.1, 2.25]) box(0.7, 0.05, 0.02, trimMat, 0, y, 0.46, group);
-    box(0.04, 2.3, 0.02, trimMat, 0.55, 1.25, 0.46, group);
+    if (stage) stage.addHide(group, l);
+    else {
+      box(1.3, 2.5, 0.9, lockerMat, 0, 1.25, 0, group);
+      for (const y of [1.95, 2.1, 2.25]) box(0.7, 0.05, 0.02, trimMat, 0, y, 0.46, group);
+      box(0.04, 2.3, 0.02, trimMat, 0.55, 1.25, 0.46, group);
+    }
     return { ...l, group, occupant: null, shake: 0 };
   });
   const surfaces = surfacesOf(map); // floors and crate tops to stand on, crate boxes: what movement.js meets
   // Crate stacks: id (index), kind ("crate" or a surprise kind) and meshes, so map modules can find and move them.
   const crateMat = toon(theme.crate);
   const crateBoxes = CRATES.map((c, id) => {
-    const meshes = [];
-    for (let i = 0; i < c.stack; i += 1) {
+    const meshes = stage ? stage.addCrate(c) : [];
+    for (let i = 0; i < c.stack && !stage; i += 1) {
       const mesh = box(1.1, 1.1, 1.1, crateMat, c.x, c.y + 0.55 + i * 1.1, -0.2);
       mesh.rotation.y = 0.12;
       meshes.push(mesh, box(1.12, 0.06, 1.12, trimMat, c.x, c.y + 1.1 + i * 1.1, -0.2));
@@ -161,6 +174,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // single crate (1.1) so still covers a fighter from a standing shot, which flies 1.15 above the feet.
   // `top` is the crate's real top.
   const shotCrates = crateBoxes.map((c) => ({ ...c, y1: c.y1 + 0.09, top: c.y1 }));
+  // Solid ground of a world map stops shots too. No weapon goes through it (rock).
+  for (const r of map.solids ?? []) shotCrates.push({ id: shotCrates.length, kind: "rock", rock: true, ...r, top: r.y1, meshes: [] });
 
   // ---------- weapons ----------
   const buildWeapon = (id) => armModel(id, sharedToon);
@@ -179,7 +194,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   });
 
   // ---------- fighters ----------
-  const freshBot = () => ({ goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0, trackT: 0, dodged: 0, way: null, tx: null, leap: false });
+  const freshBot = () => ({ goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0, trackT: 0, dodged: 0, way: null, tx: null, leap: false, flight: null, next: null, from: null });
   // The start of fighter `index` in a round: the player left, its rival at the mirror point, a second rival at the
   // right side of the next start.
   const spawnOf = (round, index) => SPAWNS[(round + Math.max(0, index - 1)) % SPAWNS.length][index === 0 ? 0 : 1];
@@ -197,6 +212,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       ev: 0, evNext: 0, hitDir: 0,
       speed: index === 0 ? kit?.speed ?? 1 : 1,
       safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
+      mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
       rank, skill: level ? powerParams(rank) : botParams(rank), bot: freshBot(),
       // The place one tick ago, and the one drawn now, between the two (DDC 4.5). The rules never read them.
@@ -345,7 +361,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0, safe: 0, asleep: 0, blind: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
@@ -398,12 +414,15 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     },
     clock: () => playT,
   };
-  const themeFx = theme.build(ctx);
-  lamps = createLamps(ctx, LAMPS, { burnSeconds: options.lampsOff ? 2 : 4, edge: theme.edge });
+  const themeFx = stage ? { update() {} } : theme.build(ctx);
+  lamps = createLamps(ctx, LAMPS, { burnSeconds: options.lampsOff ? 2 : 4, edge: theme.edge, stage });
   ctx.lamps = lamps;
   mapEvents = createMapEvents(map.look, ctx);
   const eggs = createEggs(map.id, ctx);
   const power = kit ? createPower(ctx, p1, kit) : null; // the superpower of the player's hero
+  const toys = map.world ? createToys(map, surfaces, ctx) : null; // lifts, lava, wind ... of a world map
+  const nav = toys ? createNav(map, surfaces, toys, random) : null; // the robots' way through it
+  stage?.attach(ctx, toys);
 
   // ---------- bot ----------
   // It hunts: it walks to the last sound of the player it heard or to about where the player is, and sometimes to a weapon.
@@ -422,7 +441,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const dir = Math.sign(foe.x - f.x);
     const between = shotCrates.filter((c) => {
       const face = dir > 0 ? c.x0 : c.x1;
-      return y > c.y0 && y < c.y1 && (face - f.x) * dir > 0 && (foe.x - face) * dir > BODY_HALF;
+      const near = c.rock ? 0.25 : 0; // a shot along an edge is no shot
+      return y > c.y0 - near && y < c.y1 + near && (face - f.x) * dir > 0 && (foe.x - face) * dir > BODY_HALF;
     });
     return between.length > (WEAPONS[f.weapon].pierce ?? 0);
   }
@@ -432,13 +452,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // The ways off each floor: { to, x: where to walk, climb: 1 up, -1 down, jump: over a hole }. A way without climb and
   // jump is a drop through a hole.
   const ways = new Map(FLOORS.map((s) => [s, []]));
-  for (const l of LADDERS) {
+  for (const l of nav ? [] : LADDERS) {
     const low = floorAt(l.x, l.y0);
     const high = floorAt(l.x, l.y1);
     ways.get(low).push({ to: high, x: l.x, climb: 1 });
     ways.get(high).push({ to: low, x: l.x, climb: -1 });
   }
-  for (const s of FLOORS) {
+  for (const s of nav ? [] : FLOORS) {
     for (const [edge, side] of [[s.x0, -1], [s.x1, 1]]) {
       const x = edge + side;
       if (Math.abs(x) >= TOWER.half - 1) continue;
@@ -515,28 +535,28 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       Object.assign(bot, { goal: trackGoal(f, foe), goalT: 9, slow: false, trackT: BOT.track });
     }
     input.jumpEdge = dodges(f);
-    const dx = foe.x - f.x;
+    const dx = nav ? shortWay(foe.x - f.x, map) : foe.x - f.x;
     const dyFoe = foe.y - f.y;
     // Map weapon hints (mapArms.js `bot`): "aim" caps the range; "vertical" (PLUMB) fires at a rival straight above or
     // below, from its min rank up. Below that rank the bot treats it as a level weapon.
     const hint = ARMS[f.weapon]?.bot;
     const vertical = hint?.mode === "vertical" && rank >= hint.minRank;
     const range = hint?.mode === "aim" ? Math.min(BOT.range, hint.maxRange) : BOT.range;
-    const known = !foe.locker && foe.ko <= 0 && (lit || foe.reveal > 0 || lamps.isLitAt(foe.x, foe.y));
+    const known = !foe.locker && !foe.door && foe.ko <= 0 && (lit || foe.reveal > 0 || lamps.isLitAt(foe.x, foe.y));
     // A PLUMB target: a known rival above or below. The bot turns to it on the spot; closer than 0.4 no turn helps.
     const column = vertical && known && !f.climbing && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange;
     const tooClose = Math.abs(dx) < 0.4;
     if (vertical && !tooClose) bot.aside = 0;
     if (column && !tooClose) f.facing = Math.sign(dx);
     // PLUMB bolts start at the shared muzzle: the bot lines up that column, not its feet.
-    const colDx = foe.x - muzzleX(f);
+    const colDx = nav ? shortWay(foe.x - muzzleX(f), map) : foe.x - muzzleX(f);
     // Every other weapon shoots level: only when the muzzle height is inside the rival's body. A rival that hangs on a
     // ladder above or below that height is no target: the bot goes on.
     const muzzleY = f.y + MUZZLE.y;
     const level = foe.y < muzzleY && muzzleY < foe.y + BODY_H;
     const sees = vertical
       ? column && Math.abs(colDx) < 0.4
-      : !f.climbing && Math.abs(dyFoe) < 1.5 && Math.abs(dx) < range && !foe.locker && foe.ko <= 0 && (level || !foe.climbing) &&
+      : !f.climbing && Math.abs(dyFoe) < 1.5 && Math.abs(dx) < range && !foe.locker && !foe.door && foe.ko <= 0 && (level || !foe.climbing) &&
         (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y));
     // With PLUMB, a known rival off the column draws the bot to stand under or over it (its own level, the rival's x).
     if (column && !sees) {
@@ -554,7 +574,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       bot.goalT = 1;
     }
     // Behind a crate: no shot. It goes to the rival as to a sound, over the crate.
-    const cover = sees && !vertical && covered(f, foe);
+    // (A swimmer goes on round it for a moment, else two of them hang behind one rock.)
+    if (map.swim) bot.round = covered(f, foe) ? 0.8 : (bot.round ?? 0) - dt;
+    const cover = sees && !vertical && (covered(f, foe) || bot.round > 0);
     // A jump over a hole is never broken off, and a run too fast to stop at the hole becomes one, also when it sees the
     // rival on the way.
     if (f.onGround) bot.leap = false;
@@ -579,6 +601,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         else if (aimed && Math.abs(dx) > BOT_NEAR && !f.blocked && hasRoom(f, f.x + f.facing * (0.3 + Math.abs(f.vx) * 0.06))) input.moveX = f.facing * 0.8;
       }
       if (bot.leap) input.moveX = Math.sign(bot.tx - f.x);
+      // On a world map a jump goes on to where it leads, and a swimmer comes to the rival's height.
+      if (map.swim) {
+        input.up = dyFoe > 0.35;
+        input.down = dyFoe < -0.35;
+      } else if (nav && !f.onGround) input.moveX = nav.steer(f, { x: foe.x, y: foe.y }, { ...input }, dt).moveX;
       if (aimed && bot.shootT <= 0) {
         // A lower rank sometimes hesitates and lets the moment pass.
         input.shootEdge = random() >= BOT.hesitate;
@@ -605,6 +632,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       bot.slow = Boolean(foe.locker) && random() < 0.35;
     }
     const goal = bot.goal;
+    if (nav) return nav.steer(f, goal, input, dt);
     const seg = floorUnder(surfaces, f.x, f.y);
     if (f.onGround) { // in the air it keeps its way
       const from = floorAt(f.x, f.y);
@@ -639,6 +667,22 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   // ---------- simulation ----------
   let roundOver = false;
+  // Who is knocked out falls to the floor and slides to a stop: nobody hangs in the air.
+  function fallDown(f, dt) {
+    if (f.onGround && !f.mount && f.vx === 0) return;
+    f.climbing = f.ride = f.door = null;
+    if (map.swim) f.y = Math.max(0, f.y - dt * 0.8);
+    else stepMove(f, { moveX: 0, jumpEdge: false }, surfaces, dt);
+    if (map.fall && f.y < -8) f.y = -8;
+  }
+  function hide(f, locker) {
+    locker.occupant = f;
+    locker.shake = 0.25;
+    f.locker = locker;
+    onEvent("locker", { team: f.team });
+    f.x = locker.x;
+    f.vx = 0;
+  }
   function updateFighter(f, input, dt) {
     f.cool -= dt;
     f.reveal -= dt;
@@ -651,6 +695,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (f.ko > 0) {
       f.ko -= dt;
+      fallDown(f, dt);
       if (f.ko <= 0) {
         f.ko = 0.001; // stays down until the scene starts the next round
         if (f === decidedBy) roundOver = true;
@@ -664,6 +709,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (f === p1 && power) {
       if (input.powerEdge) power.press();
       if (power.steer(input, dt)) {
+        if (surfaces.solids) keepOut(f, surfaces);
+        toys?.after(f, input, dt);
         f.prevUp = input.up;
         return;
       }
@@ -672,26 +719,34 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (input.moveX !== 0 || input.jumpEdge || input.up) leaveLocker(f);
       return;
     }
+    // The toys of a world map come first: in water, on a slide or in a door the feet do not walk.
+    const carried = toys?.steer(f, input, dt);
+    if (carried?.busy) {
+      f.prevUp = input.up;
+      return;
+    }
     const near = (l) => Math.abs(f.x - l.x) < 0.8;
     const upLadder = LADDERS.find((l) => near(l) && f.y >= l.y0 - 0.1 && f.y < l.y1 - 0.1);
     const downLadder = LADDERS.find((l) => near(l) && f.y > l.y0 + 0.1 && f.y <= l.y1 + 0.1);
-    if (!f.climbing) {
+    if (!f.climbing && !f.ride) {
       if (input.up && upLadder) f.climbing = upLadder;
       else if (input.down && f.onGround && downLadder) f.climbing = downLadder;
       else if (input.down && f.onGround) {
         const locker = lockers.find((l) => !l.occupant && Math.abs(l.x - f.x) < 0.9 && Math.abs(l.y - f.y) < 0.1);
         if (locker) {
-          locker.occupant = f;
-          locker.shake = 0.25;
-          f.locker = locker;
-          onEvent("locker", { team: f.team });
-          f.x = locker.x;
-          f.vx = 0;
+          hide(f, locker);
           return;
         }
+        // Stick down on a thin floor of a world map: through it.
+        if (toys && !f.prevDown && !f.mount && !map.swim && floorUnder(surfaces, f.x, f.y)?.thin) Object.assign(f, { onGround: false, y: f.y - 0.06, vy: -3, coyote: 0 });
       }
     }
-    if (f.climbing) {
+    if (carried) {
+      if (carried.jumped) {
+        f.ev |= EV.jump;
+        onEvent(map.swim ? "stroke" : "jump", { team: f.team, voice: f.def.id });
+      }
+    } else if (f.climbing) {
       const l = f.climbing;
       f.coyote = f.turn = 0;
       const dir = (input.up ? 1 : 0) - (input.down ? 1 : 0);
@@ -711,7 +766,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       }
     } else {
       const upTap = input.up && !f.prevUp && !upLadder;
-      const { jumped, landVy } = stepMove(f, { moveX: input.moveX, jumpEdge: input.jumpEdge || upTap }, surfaces, dt);
+      const { jumped, landVy, threw } = stepMove(f, { moveX: input.moveX, jumpEdge: input.jumpEdge || upTap }, surfaces, dt);
+      if (threw) {
+        f.ev |= EV.jump;
+        toys.threw(f, threw);
+      }
       if (jumped) {
         f.ev |= EV.jump;
         onEvent("jump", { team: f.team, voice: f.def.id });
@@ -729,8 +788,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         }
       }
     }
+    toys?.after(f, input, dt);
     if (input.shootEdge && f.cool <= 0) fire(f);
     f.prevUp = input.up;
+    f.prevDown = input.down;
   }
 
   // The camera follows the player, or for a while another fighter (setCameraFocus: a champion on its entrance).
@@ -766,6 +827,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     b.y += b.vy * dt;
     b.gone += Math.hypot(b.vx, b.vy) * dt;
     b.mesh.position.set(b.x, b.y, 0.4);
+    if (toys?.shot(b, dt, x0) === "stop") {
+      spark(b.x, b.y, COLORS.impact, 0.16);
+      return true;
+    }
     const arm = ARMS[b.weapon];
     let rule = arm?.step?.(ctx, b, dt, x0, y0);
     if (power?.stops(b, x0, y0)) {
@@ -808,6 +873,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (sunT > 0 && (sunT -= dt) <= 0) setLit(litByScene);
     if (active) playT += dt;
+    toys?.tick(dt, active);
     updateFighter(p1, active ? input : EMPTY_INPUT, dt);
     // A bot that knocked the player out stands still, so its win shows.
     for (const f of bots) {
@@ -886,7 +952,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // In the dark the rival shows only for a reason: a shot, a hit, a flare, a burning lamp overhead.
     for (const f of fighters) {
       f.lit = lamps.isLitAt(f.x, f.y);
-      f.view.setVisible(!f.locker && !f.out && (lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit));
+      f.view.setVisible(!f.locker && !f.door && !f.out && (lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit));
       f.view.endStep(f, dt, f === p1 && !lit && !f.lit);
     }
     selfLight.intensity = lit ? 0 : 10;
@@ -896,6 +962,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const b of bullets) addShot(frame, b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius, b.id);
     frame.extra = mapEvents.replayState();
     frame.power = power?.replayState() ?? null;
+    frame.toys = toys?.state() ?? null;
     if (roundOver) {
       roundOver = false;
       onEvent("round_end", {});
@@ -959,6 +1026,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (let i = frame.shotCount; i < ghostShots.length; i += 1) ghostShots[i].mesh.visible = false;
     mapEvents.applyReplay(frame.extra);
     power?.applyReplay(frame.power);
+    toys?.apply(frame.toys);
   }
   // The row of shot `id` in recorded frame `index`, or null.
   function recordedShot(index, id) {
@@ -1042,6 +1110,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     mapEvents.resetRound();
     eggs.resetRound();
+    toys?.reset();
     jumpCamera(cameraTarget());
     step(0.001, EMPTY_INPUT, false);
   }
@@ -1139,7 +1208,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   return {
-    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power,
+    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power, toys, stage, nav, camera,
     // What a bot would do in the player's place (set p1.skill): to play a level without a person.
     autoInput: (dt) => botInput(p1, dt),
     step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
@@ -1152,6 +1221,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     hud: () => mapEvents.hud(),
     render(alpha = 1) {
       draw(alpha);
+      stage?.draw(alpha, cam);
       for (const f of fighters) f.view.setRim(view.px);
       renderer.render(scene, camera);
     },

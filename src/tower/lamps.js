@@ -35,7 +35,8 @@ export function lampZoneHit(lamp, x0, y0, x1, y1, floorGap = 4.5) {
 }
 
 // defs: map lamps ({ x, y }). opts: { burnSeconds, edge: guide-line colour of the sleeping ring }.
-export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf" } = {}) {
+// stage: the painted stage of a world map draws the lamps of its own kind (src/worlds/stage.js).
+export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stage = null } = {}) {
   const { THREE, scene, map } = ctx;
   const glowColor = new THREE.Color(ARENA_COLORS.lampGlow);
   const metal = ctx.toon(ARENA_COLORS.gunMetal);
@@ -49,16 +50,21 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf" } = {
     const pivot = new THREE.Group();
     pivot.position.set(l.x, l.y + map.floorGap - 0.35, 0.3);
     scene.add(pivot);
-    ctx.box(0.04, 1.1, 0.04, metal, 0, -0.55, 0, pivot);
-    const shade = new THREE.Mesh(shadeGeo, metal);
-    shade.position.y = -1.15;
+    const parts = [];
+    if (stage) stage.addLamp(pivot, l);
+    else {
+      ctx.box(0.04, 1.1, 0.04, metal, 0, -0.55, 0, pivot);
+      const shade = new THREE.Mesh(shadeGeo, metal);
+      shade.position.y = -1.15;
+      parts.push(shade);
+    }
     // Each bulb has its own material: the burn fades its colour.
     const bulbMat = new THREE.MeshBasicMaterial({ color: glowColor });
     const bulb = new THREE.Mesh(bulbGeo, bulbMat);
     bulb.position.y = -1.3;
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.position.set(0, -1.3, 0.2);
-    pivot.add(shade, bulb, ring);
+    pivot.add(...parts, bulb, ring);
     return { x: l.x, y: l.y, pivot, bulb, bulbMat, ring, angle: 0, vel: 0, state: "sleep", t: 0, light: null };
   });
 

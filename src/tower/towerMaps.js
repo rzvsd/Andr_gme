@@ -3,7 +3,10 @@
 // A floor is one-way: a climber passes up through it. Gaps in floors are drop holes. A ladder joins the floor at
 // `level` with the floor one level up, at the same x.
 // Every other map ("m3", "m4", ...) comes from the map maker (mapMaker.js), by its number.
+// The worlds ("w1", "w2", ...) are maps of another kind: src/worlds, by their number too.
 
+import { buildWorld } from "../worlds/build.js";
+import { recipeOf } from "../worlds/plan.js";
 import { FLOOR_GAP, makeMapDef } from "./mapMaker.js";
 
 // more: pickup places that only a level uses, when it brings more arms than the map has.
@@ -108,8 +111,11 @@ const mirror = (items) => items.flatMap((item) => (item.x === 0 ? [item] : [item
 const atLevel = (items) => mirror(items).map(({ level, ...rest }) => ({ ...rest, level, y: level * FLOOR_GAP }));
 
 const MADE = /^m[1-9]\d{0,6}$/;
+const WORLD = /^w[1-9]\d{0,3}$/;
 
 export function buildMap(id) {
+  const world = WORLD.test(id) ? buildWorld(recipeOf(Number(id.slice(1)))) : null;
+  if (world) return Object.freeze(world);
   const made = MADE.test(id) ? makeMapDef(Number(id.slice(1))) : null;
   const key = made || Object.hasOwn(MAP_DEFS, id) ? id : "tower";
   const def = made ?? MAP_DEFS[key];
