@@ -328,18 +328,20 @@ const fall = (map, surfaces, ctx) => ({
 });
 
 // ---------- the sides join ----------
-const wrap = (map) => ({
+const wrap = (map, surfaces, ctx) => ({
   after(f) {
     if (Math.abs(f.x) <= map.half) return;
     const by = Math.sign(f.x) * 2 * map.half;
     f.x -= by;
     f.prevX -= by;
+    ctx.onEvent("toy", { name: "loop", team: f.team, x: f.x, y: f.y });
   },
   shot(b) {
     if (Math.abs(b.x) <= map.half) return undefined;
     const by = Math.sign(b.x) * 2 * map.half;
     b.x -= by;
     b.prevX -= by;
+    if (b.from != null) b.from -= by;
     b.wraps = (b.wraps ?? 0) + 1;
     return b.wraps > 1 ? "stop" : undefined;
   },

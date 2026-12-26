@@ -135,6 +135,9 @@ function heartsOf(kind, chapter, at) {
   if (chapter === 1) return 4;
   return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75);
 }
+// On the isles two rivals win more often than on other maps: there is little cover. They have a heart less there, so the
+// ladder is as steep as it was with the maps before (harness/evidence/T-452/fair.md).
+const FEWER_HEARTS = { w9: { duo: 1, champion: 1 } };
 // The fewest hearts an eased rival keeps.
 const usualHearts = (kind) => (isTwo(kind) ? 2 : 3);
 
@@ -162,7 +165,8 @@ function makeLevel(n) {
   const marks = Object.fromEntries([...new Set([...arms, ...ARMS_ORDER.slice(0, known(better))])].map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
 
   const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
-  const rivals = kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, rival] : [rival];
+  const fewer = FEWER_HEARTS[islandMap(chapter)]?.[kind] ?? 0;
+  const rivals = (kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, rival] : [rival]).map((r) => ({ ...r, hp: r.hp - fewer }));
   return Object.freeze({
     n, ease: 0, chapter, kind, map: islandMap(chapter), arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.

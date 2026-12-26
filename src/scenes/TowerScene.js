@@ -77,7 +77,7 @@ const WEAPON_TIPS = {
   popper: "POPPER: HOPS, THEN BURSTS", lance: "LANCE: THROUGH ALL CRATES", firefly: "FIREFLY: FLIES AFTER THEM",
 };
 // What the toys of a world map sound like (src/worlds/toys.js); the loud ones come as "sfx", with their place.
-const TOY_SOUNDS = { lava: "rumble", gust: "gust", tile: "tile" };
+const TOY_SOUNDS = { lava: "rumble", gust: "gust", tile: "tile", loop: "whee" };
 // Left-handed controls (H-8): the stick and the three buttons swap sides; the pills stay.
 const mirrorX = (c) => ({ ...c, x: DESIGN_BOX.width - c.x });
 const STICK_ZONE_X = 330;
@@ -350,6 +350,7 @@ export class TowerScene {
     } else if (kind === "toy") {
       const name = TOY_SOUNDS[data.name];
       if (name && !(data.team > 0)) bus?.emit("tower:sfx", { name });
+      if (data.name === "loop") for (const x of [data.x, -data.x]) this.world.fx.pick(x, data.y, "#b6ff5a"); // out here, in there
     } else if (kind === "dry") {
       bus?.emit("tower:sfx", { name: "dry" });
     } else if (kind === "reloaded") {
@@ -808,15 +809,19 @@ export class TowerScene {
       ctx.stroke();
     }
     // The name of a pickup shows with the lights on, or when the player is near it.
-    for (const p of pickups) {
-      if (p.wait > 0 || this.phase !== "play" || !(lit || (Math.abs(p.x - p1.x) < 7 && Math.abs(p.y - p1.y) < 1.5))) continue;
+    // Two names on one place read as none: only the nearer one stays.
+    const named = this.phase !== "play" ? [] : pickups.filter((p) => p.wait <= 0 && (lit || (Math.abs(p.x - p1.x) < 7 && Math.abs(p.y - p1.y) < 1.5)))
+      .sort((a, b) => Math.abs(a.x - p1.x) - Math.abs(b.x - p1.x));
+    for (const p of named.filter((q, i) => !named.slice(0, i).some((o) => Math.abs(o.y - q.y) < 1 && Math.abs(o.x - q.x) < 5))) {
       const [sx, sy] = world.toScreen(p.x, p.y + 2.2);
       over(WEAPONS[p.weapon].name, sx, sy, textFont(12 * scale, 700), WEAPONS[p.weapon].color, "center", trackingPx(12) * scale);
     }
     // LIT pip: a fighter under a burning lamp (own fighter included) knows why it was found.
     if (this.phase === "play" && !lit) {
+      const shown = [];
       for (const f of [p1, ...bots]) {
-        if (!f.lit || !f.rig.root.visible) continue;
+        if (!f.lit || !f.rig.root.visible || shown.some((g) => Math.abs(g.drawY - f.drawY) < 1 && Math.abs(g.drawX - f.drawX) < 2)) continue;
+        shown.push(f);
         const [sx, sy] = world.toScreen(f.drawX, f.drawY + 3.9); // above the bars of the fighter and a pickup name
         pill(sx - 17 * scale, sy - 9 * scale, 34 * scale, 18 * scale, withAlpha(COLORS.bg, 0.7), COLORS.lineStrong);
         label("LIT", sx, sy + 0.5 * scale, textFont(11 * scale, 600), COLORS.text, "center", trackingPx(11) * scale);
@@ -855,7 +860,7 @@ export class TowerScene {
     // Mini map: the tower, the own place, and each loud sound of the bot for a moment.
     ctx.beginPath();
     ctx.roundRect(MAP.x, MAP.y, MAP.w, MAP.h, 10);
-    ctx.fillStyle = withAlpha(COLORS.bg, 0.92);
+    ctx.fillStyle = withAlpha(COLORS.bg, 0.62);
     ctx.fill();
     ctx.strokeStyle = COLORS.lineStrong;
     ctx.lineWidth = 1;
@@ -992,7 +997,7 @@ export class TowerScene {
     } else if (this.phase === "play" && this.powerLine) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, this.powerLine.t / 0.3);
-      over(this.powerLine.text, CENTER_X, 160, displayFont(28), heroTint(this.kit.hero), "center", trackingPx(28));
+      popIn(ctx, CENTER_X, 160, POWER_LINE_SECONDS - this.powerLine.t, () => over(this.powerLine.text, 0, 0, displayFont(34), heroTint(this.kit.hero), "center", trackingPx(34)), -0.03);
       ctx.restore();
     } else if (this.phase === "play" && this.goT > 0 && !this.lesson?.words) {
       ctx.save();

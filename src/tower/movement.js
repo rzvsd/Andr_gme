@@ -103,8 +103,9 @@ export function stepMove(f, input, surfaces, dt) {
 
   // What carries a fighter besides its own feet: a belt, the wind (a third of it for who stands).
   const drift = env ? (under?.belt ?? 0) + env.wind * (f.onGround ? 0.3 : 1) : 0;
+  const push = f.push ?? 0; // from a body it stands in (towerWorld.js)
   const limit = env?.wrap ? Infinity : surfaces.half - WALL_PAD;
-  f.x = Math.max(-limit, Math.min(limit, prevX + ((oldVx + f.vx) / 2 + drift) * dt));
+  f.x = Math.max(-limit, Math.min(limit, prevX + ((oldVx + f.vx) / 2 + drift + push) * dt));
   f.blocked = crateStop(f, prevX, surfaces.crates);
   if (surfaces.solids && crateStop(f, prevX, surfaces.solids)) f.blocked = true;
 

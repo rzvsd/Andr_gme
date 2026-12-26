@@ -77,17 +77,27 @@ function palm(g, x, y, h, d) {
     const t = i / 9, a = [x + lean * t * t, y + h * t], b = [x + lean * (t + 0.12) ** 2, y + h * (t + 0.12)];
     line(g, [a, b], 0.34 - 0.16 * t, i % 2 ? "#6d4238" : "#8a5a44");
   }
-  for (let i = 0; i < 8; i += 1) {
-    const a = (i / 7) * Math.PI * 1.15 - 0.25, len = h * 0.42 * (0.8 + d.next() * 0.3);
-    const q = [tip[0] + Math.cos(a) * len, tip[1] + Math.sin(a) * len * 0.55 - len * 0.32];
-    const m = [tip[0] + Math.cos(a) * len * 0.55, tip[1] + Math.sin(a) * len * 0.75 + len * 0.1];
-    shape(g, [tip, [m[0], m[1] + 0.13], q, [m[0], m[1] - 0.16]], i % 2 ? "#3f8f5a" : "#2c6f4c");
+  // Leaves: a bent spine with a comb of fingers hanging from it. The far ones first, dark.
+  const leaves = [0.12, 0.88, 0.3, 0.7, -0.04, 1.04, 0.5, 0.2, 0.8].map((t, i) => ({ a: t * Math.PI, dark: i < 4 }));
+  for (const { a, dark } of leaves) {
+    const len = Math.min(3.4, h * 0.46) * (0.85 + d.next() * 0.3), droop = len * (0.42 + d.next() * 0.2);
+    const spine = (t) => [tip[0] + Math.cos(a) * len * t, tip[1] + Math.sin(a) * len * 0.62 * Math.sin(t * 2.1) - droop * t * t];
+    const top = [], comb = [];
+    for (let k = 0; k <= 12; k += 1) {
+      const t = k / 12, [px, py] = spine(t);
+      top.push([px, py + 0.06]);
+      const deep = len * 0.26 * Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.08)) ** 0.7;
+      comb.push([px + Math.cos(a) * 0.12, py - (k % 2 ? deep : deep * 0.45)]);
+    }
+    poly(g, [...top, ...comb.reverse()], dark ? "#24583f" : "#3b8a55");
+    line(g, top, 0.07, dark ? "#357a50" : "#7cc26a");
   }
+  for (const [ox, oy] of [[-0.18, -0.16], [0.16, -0.22], [0, -0.05]]) dot(g, tip[0] + ox, tip[1] + oy, 0.17, "#5a3527");
 }
 
 export const volcano = {
   day: { sky: [0.95, 0.92, 0.95], mid: [0.75, 0.74, 0.78] },
-  night: { sky: [0.62, 0.55, 0.62], far: [0.48, 0.42, 0.5], mid: [0.33, 0.28, 0.36], back: [0.18, 0.15, 0.21], play: [0.21, 0.17, 0.24], things: [0.21, 0.17, 0.23] },
+  night: { sky: [0.62, 0.55, 0.62], far: [0.48, 0.42, 0.5], mid: [0.33, 0.28, 0.36], back: [0.2, 0.17, 0.23], play: [0.29, 0.23, 0.31], things: [0.29, 0.23, 0.31] },
   air: { count: 70, hue: [1, 0.5, 0.16], size: 0.17, drift: [0.5, 1.6], sway: 0.7, opacity: 1, twinkle: 0.7, add: true },
   pulse: (t) => 0.8 + 0.12 * Math.sin(t * 1.9) + 0.08 * Math.sin(t * 5.1),
 

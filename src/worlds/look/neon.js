@@ -46,6 +46,10 @@ const ground = {
   },
 };
 
+const FRAME = 0.35; // how far the frame of the machine covers the end of the floors
+// The gates at the two sides: one at the end of each floor that reaches a side.
+const gates = (map) => (map.env.wrap ? [-1, 1].flatMap((s) => [...new Set(map.floors.filter((f) => Math.max(Math.abs(f.x0), Math.abs(f.x1)) >= map.half - 0.1).map((f) => f.y))].map((y) => ({ s, y }))) : []);
+
 export const neon = {
   tileHues: ["#35f0ff", "#ff4fae"], // the tiles that the two teams light
   day: { sky: [0.95, 0.95, 0.95], far: [0.9, 0.9, 0.9], mid: [0.8, 0.8, 0.84] },
@@ -139,11 +143,47 @@ export const neon = {
       tube(g, p, darker(hue, 0.25), 0.055);
     }
     if (map.solids.length) tube(g, pathOf(outlines(map.solids.map((r) => ({ ...r, x0: Math.max(r.x0, -map.half - 9), x1: Math.min(r.x1, map.half + 9), y0: r.y0 <= -5 ? -9 : r.y0 }))), false), darker(C.cyan, 0.35), 0.055);
-    if (map.env.wrap) for (const s of [-1, 1]) for (const y of [...new Set(map.floors.map((f) => f.y))]) if (map.floors.some((f) => f.y === y && Math.abs(f.x0) >= map.half - 0.1)) {
-      // The gates at the two sides.
-      g.fillStyle = level(g, s * (map.half - 2.6), s * map.half, s > 0 ? [fade(C.lime, 0), fade(C.lime, 0.32)] : [fade(C.lime, 0.32), fade(C.lime, 0)]);
-      g.fillRect(Math.min(s * (map.half - 2.6), s * map.half), y, 2.6, 3.2);
-      for (const k of [0.5, 1.15]) tube(g, pathFrom([[s * (map.half - k - 0.35), y + 2.1], [s * (map.half - k), y + 1.6], [s * (map.half - k - 0.35), y + 1.1]]), darker(C.lime, 0.2), 0.07);
+    for (const { s, y } of gates(map)) {
+      // The light of the gates falls on the floor in front of them.
+      g.fillStyle = level(g, Math.min(s * (map.half - 3), s * map.half), Math.max(s * (map.half - 3), s * map.half), s > 0 ? [fade(C.lime, 0), fade(C.lime, 0.3)] : [fade(C.lime, 0.3), fade(C.lime, 0)]);
+      g.fillRect(Math.min(s * (map.half - 3), s * map.half), y, 3, 3.1);
+    }
+  },
+
+  // Where the sides join, the match is a picture in an arcade machine: its frame hides the way round.
+  front(g, o) {
+    const { map, d } = o;
+    if (!map.env.wrap) return;
+    for (const s of [-1, 1]) {
+      const inner = map.half - FRAME, outer = map.half + 6, x0 = Math.min(s * inner, s * outer), x1 = Math.max(s * inner, s * outer);
+      g.fillStyle = level(g, x0, x1, s > 0 ? ["#4b36a0", "#2a1c66", "#1a1145"] : ["#1a1145", "#2a1c66", "#4b36a0"]);
+      g.fillRect(x0, o.bottom, x1 - x0, o.h);
+      for (let y = o.bottom - 4; y < o.top; y += 2.4) line(g, [[s * (inner + 0.55), y], [s * (inner + 6), y + 5]], 0.5, fade("#6a52cf", 0.35));
+      for (let y = o.bottom + 1; y < o.top; y += 4.4) pixels(g, d.pick(["heart", "star", "cat", "bird"]), s * (inner + 2.1), y + 2.2, 0.13, "#7d64e6");
+      rect(g, Math.min(s * inner, s * (inner + 0.42)), Math.max(s * inner, s * (inner + 0.42)), o.bottom, o.top, "#8f7fe0");
+      line(g, [[s * (inner + 0.05), o.bottom], [s * (inner + 0.05), o.top]], 0.1, "#cfc4ff");
+      for (let y = o.bottom + 0.5; y < o.top; y += 1.1) dot(g, s * (inner + 0.24), y, 0.1, "#3a2a80");
+    }
+    for (const { s, y } of gates(map)) {
+      const x = s * (map.half - FRAME);
+      rect(g, Math.min(x, x + s * 1.9), Math.max(x, x + s * 1.9), y - 0.1, y + 3.3, "#0f0a2a", 0.25);
+    }
+  },
+
+  frontGlow(g, o) {
+    const { map } = o;
+    if (!map.env.wrap) return;
+    const inner = map.half - FRAME;
+    for (const s of [-1, 1]) tube(g, pathFrom([[s * (inner + 0.55), o.bottom], [s * (inner + 0.55), o.top]]), darker(C.pink, 0.2), 0.07);
+    for (const { s, y } of gates(map)) {
+      const x = s * inner, p = new Path2D();
+      p.roundRect(Math.min(x, x + s * 1.9), y - 0.1, 1.9, 3.4, 0.25);
+      tube(g, p, darker(C.lime, 0.15), 0.07);
+      for (const k of [0.45, 1.05]) tube(g, pathFrom([[x + s * k, y + 2.2], [x + s * (k + 0.42), y + 1.6], [x + s * k, y + 1]]), C.lime, 0.08);
+      // A curtain of light: who goes through it comes in at the other side.
+      const wide = 0.9;
+      g.fillStyle = level(g, Math.min(x, x - s * wide), Math.max(x, x - s * wide), s > 0 ? [fade(C.lime, 0), fade(C.lime, 0.24)] : [fade(C.lime, 0.24), fade(C.lime, 0)]);
+      g.fillRect(Math.min(x, x - s * wide), y, wide, 3.1);
     }
   },
 

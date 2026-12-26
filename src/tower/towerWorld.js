@@ -49,6 +49,7 @@ const MUZZLE = RULES.muzzle;
 const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
 // World units the camera may show above the ceiling: keeps a fighter on the top floor below the HUD band.
 const HUD_HEADROOM = 3.6;
+const BODY_GAP = 1.5, SLIDE_APART = 4.5; // units, and units per second when two stand on one point
 const TEAM = [COLORS.p1, COLORS.p2];
 const ARMS = { ...MAP_ARMS, ...LEVEL_ARMS };
 const TAKE_TURNS = 0.5; // seconds between the shots of two bots, so two never fire as one
@@ -451,11 +452,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const hint = ARMS[f.weapon]?.bot;
     if (f.weapon === "flare" || hint?.over || hint?.through) return false;
     const y = f.y + MUZZLE.y;
-    const dir = Math.sign(foe.x - f.x);
+    const foeX = nav ? f.x + shortWay(foe.x - f.x, map) : foe.x;
+    const dir = Math.sign(foeX - f.x);
     const between = shotCrates.filter((c) => {
       const face = dir > 0 ? c.x0 : c.x1;
       const near = c.rock ? 0.25 : 0; // a shot along an edge is no shot
-      return y > c.y0 - near && y < c.y1 + near && (face - f.x) * dir > 0 && (foe.x - face) * dir > BODY_HALF;
+      return y > c.y0 - near && y < c.y1 + near && (face - f.x) * dir > 0 && (foeX - face) * dir > BODY_HALF;
     });
     return between.length > (WEAPONS[f.weapon].pierce ?? 0);
   }
@@ -817,13 +819,19 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let camSpot = null; // a place that the camera goes to instead: the middle of a knockout
   let ahead = 0;
   const AHEAD = 3.2;
+  // How high the camera goes. On a painted map there is something to see above the top floor, so who stands up there is
+  // not pushed under the score and the clock.
+  const highest = Math.max(...FLOORS.map((s) => s.y));
+  const camTop = () => Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2, stage?.look ? Math.min(highest + view.h * 0.1, TOWER.top + 4.8 - view.h / 2) : 0);
   function cameraTarget() {
     const maxX = Math.max(0, TOWER.half + 1 - view.w / 2);
     const f = camFocus ?? p1;
-    if (camSpot) return [THREE.MathUtils.clamp(camSpot.x, -maxX, maxX), camSpot.y + view.h * 0.13];
+    // Closer means a smaller picture, so it may go nearer to the sides.
+    const nearX = Math.max(0, TOWER.half + 1 - view.w / 2 / zoomTick.now);
+    if (camSpot) return [THREE.MathUtils.clamp(camSpot.x, -nearX, nearX), camSpot.y + view.h * 0.13];
     return [
       THREE.MathUtils.clamp(f.x + (f === p1 ? ahead : 0), -maxX, maxX),
-      THREE.MathUtils.clamp(f.y + view.h * 0.16, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2)),
+      THREE.MathUtils.clamp(f.y + view.h * 0.16, view.h / 2 - 1.2, camTop()),
     ];
   }
 
@@ -870,7 +878,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (rule !== "stop") rule = eggs.onBullet(b, x0, y0) ?? rule;
     if (rule === "stop") return true;
-    const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 && !(g.safe > 0) && (arm?.hits ?? bodyHit)(b, g));
+    const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 && !(g.safe > 0) && meets(arm?.hits ?? bodyHit, b, g));
     b.from = null;
     if (target) {
       if (b.volley?.has(target)) return "hit";
@@ -883,6 +891,28 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const landed = b.flare && b.vy < 0 ? landing(surfaces, b.x, y0, b.y) : null;
     if (landed) return landed;
     return blocked || b.gone > b.range || Math.abs(b.x) > TOWER.half || b.y < -1 || b.y > TOWER.top + 1;
+  }
+
+  // Does the shot meet this fighter? Where the sides of the map join, one who stands at a side is also just past the other.
+  const seam = map.env?.wrap ? 2 * map.half : 0;
+  const meets = (test, b, g) => test(b, g) || (seam > 0 && Math.abs(g.x) > map.half - 2 && test(b, { index: g.index, x: g.x - Math.sign(g.x) * seam, y: g.y }));
+
+  // Two bodies on one place slide apart, softly: one can still run or jump through a rival, but nobody stands in it.
+  const solidBody = (f) => f.ko <= 0 && !f.out && !f.locker && !f.door && !f.climbing && !f.ride && !f.mount;
+  function slideApart() {
+    for (const f of fighters) f.push = 0;
+    for (let i = 0; i < fighters.length; i += 1) {
+      for (let j = i + 1; j < fighters.length; j += 1) {
+        const [a, b] = [fighters[i], fighters[j]];
+        const dx = nav ? shortWay(b.x - a.x, map) : b.x - a.x;
+        if (Math.abs(dx) >= BODY_GAP || Math.abs(b.y - a.y) > BODY_H * 0.6 || !solidBody(a) || !solidBody(b)) continue;
+        const push = Math.sign(dx || a.index - b.index) * SLIDE_APART * (1 - Math.abs(dx) / BODY_GAP);
+        a.push -= push;
+        b.push += push;
+      }
+    }
+    // Never over the end of a floor.
+    for (const f of fighters) if (f.push && f.onGround && !floorUnder(surfaces, f.x + Math.sign(f.push) * 0.15, f.y)) f.push = 0;
   }
 
   // `active` false: the fighters stand still (round intro).
@@ -898,6 +928,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (sunT > 0 && (sunT -= dt) <= 0) setLit(litByScene);
     if (active) playT += dt;
     toys?.tick(dt, active);
+    slideApart();
     updateFighter(p1, active ? input : EMPTY_INPUT, dt);
     // A bot that knocked the player out stands still, so its win shows.
     for (const f of bots) {
@@ -1119,7 +1150,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const maxX = Math.max(0, TOWER.half + 1 - view.w / 2);
     return [
       THREE.MathUtils.clamp(x, -maxX, maxX),
-      THREE.MathUtils.clamp(y, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2)),
+      THREE.MathUtils.clamp(y, view.h / 2 - 1.2, camTop()),
     ];
   }
   function endReplay() {

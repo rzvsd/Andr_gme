@@ -176,7 +176,7 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
   }
   // By night the lip of every floor still shines a little: it is what one steers by.
   function glowLips(g) {
-    g.strokeStyle = "rgba(190, 214, 255, 0.3)";
+    g.strokeStyle = "rgba(190, 214, 255, 0.4)";
     g.lineWidth = 0.11;
     for (const f of map.floors) {
       g.beginPath();
@@ -191,6 +191,10 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
   layer("back", "near", 0, -10, 0.6, { night: night.back, day: day.back, reach: 0.8 });
   layer("play", "edge", 0, -1.2, 1, { night: night.play, reach: 1 });
   const glowLayer = layer("glow", "glow", 0, -1.1, 0.5, { night: [1, 1, 1], day: [0.6, 0.6, 0.6] });
+
+  // What stands between the player and the fight, at the sides of a one-screen map.
+  layer("front", "near", 0, 4, 0.7, { night: night.front ?? night.play, reach: 0.6 });
+  layer("frontGlow", "glow", 0, 4.1, 0.5, { night: [1, 1, 1], day: [0.8, 0.8, 0.8] });
 
   // ---------- cards: things painted once and put in many places ----------
   const cards = new Map();

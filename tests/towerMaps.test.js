@@ -1664,8 +1664,8 @@ describe("hero rig in the match", () => {
       const lights = new Set();
       for (let i = 0; i < 600; i += 1) {
         world.setLit(i < 200);
-        // Both stand close together twice, so shots hit and one of them goes down.
-        if (i === 60 || i === 320) Object.assign(world.p2, { x: world.p1.x + 2.5 * world.p1.facing, y: world.p1.y, vx: 0, hp: i === 320 ? 1 : 3 });
+        // Both stand close together, so shots hit and one of them goes down.
+        if (i === 60 || i === 320 || (i === 430 && world.p2.ko <= 0 && world.p1.ko <= 0)) Object.assign(world.p2, { x: world.p1.x + 2.5 * world.p1.facing, y: world.p1.y, vx: 0, hp: i === 60 ? 3 : 1 });
         if (i === 560) world.resetRound(1);
         world.step(DT, scriptedInput(i));
         log.push(world.fighters.map(({ x, y, vx, vy, facing, onGround, climbing, locker, coyote, hp, shots, cool, weapon, uses, reveal, ko, score, rig }) => ({

@@ -222,7 +222,7 @@ export const SHAPES = {
 
   // One screen, no way out: rows of ledges with small steps between them.
   arcade(d) {
-    const half = 21.2, rows = [0, 4.4, 8.8, 13.2];
+    const half = 18.6, rows = [0, 4.4, 8.8, 13.2];
     const ops = [add(-half - 6, half + 6, DEEP, 0)];
     const decks = [];
     const gaps = d.shuffle([[-12, -7], [-9, -4], [-14.5, -9]]);

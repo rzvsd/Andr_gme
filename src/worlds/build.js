@@ -145,8 +145,14 @@ function furnish(map, geo, d) {
   const taken = [];
   const depth = geo.lava ? 3 : -1;
   const startFits = (s) => s.y > depth && s.x < -Math.min(10, map.half * 0.4) && !seesAcross(map, s, { x: -s.x, y: s.y }) && !s.f.belt && s.f.x1 - s.f.x0 > 3;
-  const starts = spread(spots, 4, taken, d, { fits: startFits });
-  map.spawns = starts.map(({ x, y }) => [{ x, y, facing: 1 }, { x: -x, y, facing: -1 }]);
+  // Where the sides join, the far corners of a map are neighbours: there the two start halfway, on two floors.
+  const loop = map.env.wrap;
+  const loopFits = (s) => Math.abs(s.x + map.half / 2) < 3.4 && s.f.x1 - s.f.x0 > 3;
+  const starts = spread(spots, 4, taken, d, { fits: loop ? loopFits : startFits });
+  map.spawns = starts.map(({ x, y }, i) => {
+    const other = loop ? starts[(i + 2) % starts.length] : { x, y };
+    return [{ x, y, facing: 1 }, { x: -other.x, y: other.y, facing: -1 }];
+  });
   const wide = (w) => (s) => s.f.x1 - s.f.x0 > w && s.x < -1.5;
   map.lockers = at(spread(spots, map.half < 25 ? 2 : 3, taken, d, { fits: (s) => wide(4)(s) && !s.f.belt, gap: 2.6 }));
   // Lamps hang from what is above them, or stand on a post.
