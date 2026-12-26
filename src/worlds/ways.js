@@ -93,6 +93,7 @@ export function findWays(map) {
       } else {
         if (s.thin && hi - lo > 0.6) for (const x of [lo + 0.4, (lo + hi) / 2, hi - 0.4]) tries.push({ x: inS(x), land: inT(x), through: true });
         for (const [x, side] of [[s.x0, -1], [s.x1, 1]]) {
+          if (map.env.wrap && Math.abs(x) >= map.half - 0.4) continue; // no edge there: the floor goes on at the other side
           tries.push({ x, land: inT(x + side * 1.4), drop: true }, { x: x + side * 0.2, land: inT(x + side * 3), jump: true });
         }
       }

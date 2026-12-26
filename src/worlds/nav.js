@@ -68,7 +68,12 @@ export function createNav(map, surfaces, toys, random = Math.random) {
       if (below) input.moveX = airStick(f, Math.max(below.s.x0 + 0.8, Math.min(below.s.x1 - 0.8, f.x)), map);
       return input;
     }
-    if (bot.flight && bot.flight.kind !== "lift") bot.flight = null;
+    if (bot.flight && bot.flight.kind !== "lift") {
+      bot.flight = null;
+      // Now and then it stops where it lands and looks round. Without this, two that hunt each other round one mushroom
+      // and down one edge can keep the same distance for ever.
+      if (random() < 0.12 && !wet(floorAt(f.x, f.y) ?? { y: f.y }, 4)) bot.hold = 0.4 + random() * 0.9;
+    }
     // Out of a door it looks round before it goes on.
     if (bot.wasIn) {
       bot.wasIn = false;
@@ -116,7 +121,7 @@ export function createNav(map, surfaces, toys, random = Math.random) {
     const near = off < (way.kind === "climb" || way.kind === "door" ? 0.5 : 0.35);
     if (way.kind === "drop" || way.kind === "fall") {
       if (off < 0.6) {
-        input.moveX = Math.sign(way.land - way.x) || Math.sign(way.x - (from.x0 + from.x1) / 2);
+        input.moveX = Math.sign(shortWay(way.land - way.x, map)) || Math.sign(way.x - (from.x0 + from.x1) / 2);
         if (way.kind === "fall") input.moveX = Math.sign(way.x - (from.x0 + from.x1) / 2);
         bot.flight = way;
         if (f.onGround) bot.next = way;

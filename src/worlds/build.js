@@ -160,7 +160,9 @@ function furnish(map, geo, d) {
   map.pickups = at(places.slice(0, 5).map((s, i) => ({ ...s, weapon: guns[i % guns.length] })));
   map.more = at(places.slice(5));
   const boxes = geo.cake || geo.swim ? 0 : map.half < 25 ? 1 : d.int(3, 5);
-  const boxFits = (s) => s.x < -2 && s.f.x1 - s.f.x0 > 8 && s.x - s.f.x0 > 2.4 && s.f.x1 - s.x > 2.4 && roomOver(map.solids, s.x, s.y) > 3.3 && !s.f.belt;
+  // On small islands the crates are the only cover, so they stand on shorter floors too.
+  const [boxFloor, boxEdge] = geo.noGround ? [5.9, 1.8] : [8, 2.4];
+  const boxFits = (s) => s.x < -2 && s.f.x1 - s.f.x0 > boxFloor && s.x - s.f.x0 > boxEdge && s.f.x1 - s.x > boxEdge && roomOver(map.solids, s.x, s.y) > 3.3 && !s.f.belt;
   map.crates = at(spread(spots, boxes, taken, d, { fits: boxFits }).map((s) => ({ ...s, stack: 1 })));
   return starts.length === 4 && places.length >= 6 && map.lamps.length >= 4;
 }
