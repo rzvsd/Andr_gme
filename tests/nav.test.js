@@ -186,7 +186,7 @@ const WAYS = [
   ["road", "road", { tab: "today" }, { tab: "road" }, "slide"],
   ["road", "road", { tab: "road" }, { tab: "today" }, "slide"],
   ["road", "workshop", { tab: "thing" }, { tab: "road" }, "open"], // a ticket: SEE IN WORKSHOP
-  ["road", "duel", undefined, { tab: "road" }, "open"], // a ticket: PLAY ON IT
+  ["road", "duel", undefined, { tab: "road" }, "open"], // a ticket: PLAY HERE
   ["road", "versus", { daily: true }, { tab: "today" }, "iris"], // PLAY DAILY
   // the book
   ["book", "menu", undefined, undefined, "close"],
@@ -214,7 +214,7 @@ const WAYS = [
   ["game_over", "menu", undefined, RESULT, "fade"],
   ["game_over", "levels", undefined, RESULT, "fade"], // after a level
   ["game_over", "book", FROM_RESULT, RESULT, "fade"],
-  ["game_over", "workshop", { tab: "thing" }, RESULT, "fade"], // MAKE A TOY BIGGER, PUT IT ON
+  ["game_over", "workshop", { tab: "thing" }, RESULT, "fade"], // BIGGER TOY, WEAR IT
 ];
 
 describe("travel", () => {

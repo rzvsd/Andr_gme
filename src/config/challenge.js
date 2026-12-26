@@ -16,6 +16,7 @@ import { EASE_MAX, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank 
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { itemName } from "../ui/itemNames.js";
+import { CHALLENGE } from "../ui/words.js";
 
 export const CHALLENGE_VERSION = 1;
 export const LEVEL_CHALLENGE_VERSION = 2;
@@ -140,7 +141,7 @@ export function compareToChallenge(c, playerScore, botScore) {
 
 export function verdict(c, playerScore, botScore) {
   const d = compareToChallenge(c, playerScore, botScore);
-  return d > 0 ? "YOU BEAT IT" : d === 0 ? "JUST AS GOOD" : "NOT BEATEN YET";
+  return d > 0 ? CHALLENGE.beaten : d === 0 ? CHALLENGE.same : CHALLENGE.notBeaten;
 }
 
 const dash = (score) => `${score[0]}\u2013${score[1]}`;
@@ -148,10 +149,10 @@ const dash = (score) => `${score[0]}\u2013${score[1]}`;
 // What the friend has to do, as one short line.
 export function goalLine(c) {
   const [p, b] = c.score;
-  if (p === KILLS_TO_WIN && b === 0) return "WIN 3\u20130 TOO";
-  if (p === KILLS_TO_WIN) return b === 1 ? "BEAT IT: WIN 3\u20130" : "BEAT IT: WIN 3\u20131 OR BETTER";
-  if (p === KILLS_TO_WIN - 1) return "BEAT IT: WIN THE MATCH";
-  return `BEAT IT: SCORE ${p + 1} OR WIN`;
+  if (p === KILLS_TO_WIN && b === 0) return CHALLENGE.winToo;
+  if (p === KILLS_TO_WIN) return b === 1 ? CHALLENGE.win30 : CHALLENGE.win31;
+  if (p === KILLS_TO_WIN - 1) return CHALLENGE.win;
+  return CHALLENGE.score(p + 1);
 }
 
 // "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist), or "WON 3–1 · LEVEL 12 · TWO ROBOTS".

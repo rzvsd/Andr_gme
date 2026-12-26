@@ -111,7 +111,7 @@ it; after 60 s without a touch only breath, blink and the world go on. Never two
 (`ui/mainKey.js`): its face sinks into its base instead, 4 px on PLAY and in proportion on a smaller key. Release: 260 ms, one overshoot to about 1.02, no ringing; a new press
 starts from the value shown. Locked: the shake, the lock sound, no action. The ticket of a locked level has no locked key: it
 says how many levels are still to go to win its gift or its champion, the same number as the bubble and Result; a level with
-neither says OPENS AFTER LEVEL n. Its PLAY starts the next match.
+neither says BEAT LEVEL n. Its PLAY starts the next match.
 A refused save is never shown as done: the page reads the save back, shows what the phone keeps, and says NOT SAVED. Hero poke: `poke()`, the hero's voice,
 its eyes on the finger; three pokes in 2 s play a quirk. It never navigates.
 
@@ -167,7 +167,7 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
 ## 8. New pages (true data only)
 - ROAD (`RoadScene`): a place of its own (the road of stars in the evening sky, swipe along it). STAR ROAD: the 14
   gifts of `ROAD` as stops, a small still of the hero at the star count; a gift opens a ticket (picture, name,
-  "AT 30" or "YOURS"; PUT IT ON dresses the hero in use, TRY IT ON only shows it, a map says PLAY ON IT). The end of the
+  "AT 30" or "YOURS"; WEAR IT dresses the hero in use, TRY IT ON only shows it, a map says PLAY HERE). The end of the
   road leads to the next gift of the levels; a hero stands there in its own colours. The line of the page says NEXT ON THE
   ROAD, NEXT FROM THE LEVELS or THE ROAD IS DONE: NEXT GIFT is the word of the nearest one, on Result and in the bubble. TODAY: the Daily Duel (map, twist,
   rival, its two rules ONE TRY A DAY and UPGRADES ARE OFF, PLAY DAILY with the stars and coins of a win, coins alone when
@@ -179,8 +179,8 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
   gifts and new cards stand under the hero and open their page. A new hero comes alive in its card as its picture stood,
   jumps out and lands beside the hero in use; the sign and the name of its power stay in the card. Without a gift: the
   nearest prize, by the rule of the bubble, in its ring and how far it is. The night lights are a gift like the others, in the large place right after a new hero, with the key TURN
-  ON. MAKE A TOY BIGGER is a key to the toys; with
-  five rows the words YOU GOT give them their place. PLAY ON IT under a new map starts a free duel on it. The main key works
+  ON. BIGGER TOY is a key to the toys; with
+  five rows the words YOU GOT give them their place. PLAY HERE under a new map starts a free duel on it. The main key works
   from the first frame after the input guard: REMATCH, NEXT LEVEL, TRY AGAIN, after a Daily SHARE (won) or PLAY (lost).
   After a friend's challenge the answer has a line of its own, YOU BEAT IT or NOT BEATEN YET, and the main key is
   CHALLENGE · SEND IT BACK or TRY AGAIN. After a lost match the hero shows no joy of its own.

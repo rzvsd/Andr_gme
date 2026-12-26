@@ -4,6 +4,7 @@
 import { EGGS, EGG_TOTAL, secretCount } from "../../tower/eggs.js";
 import { getMap } from "../../tower/towerMaps.js";
 import { ROSTER, kindled } from "../roster.js";
+import { HERO_PAGE } from "../../ui/words.js";
 
 export const FINISHES = Object.freeze(["plain", "gold", "glow"]);
 export const GOLD_WINS = 10; // wins with one creature: its card turns gold and its night lights open
@@ -52,7 +53,7 @@ const EARN = {
 };
 
 // A card row: { id, kind, title, finish, rule, target, count(state), prop, robot, look, creature, heroes, map, hints, ready }.
-// `rule` follows "TO GET IT: " on a card that is not won yet (see cardRule); count and target fill its bar. heroes: the
+// `rule` follows "HOW: " on a card that is not won yet (see cardRule); count and target fill its bar. heroes: the
 // ids a family card asks for. robot: the rank whose head stands in the window in place of a hero. `ready` is false while the creature
 // of the card has no def, so it cannot be drawn. A creature card has no fixed finish: see cardFinish().
 // The ids are saved: never rename one.
@@ -80,7 +81,7 @@ export function makeCards(roster = ROSTER) {
       return card({ id: `moment.shelf.${list[0].kin}`, kind: "moment", title: `${name} FAMILY`, finish: "glow", rule: `OPEN ALL HEROES OF THE ${name} FAMILY`, heroes: Object.freeze(list.map((c) => c.id)), target: list.length, count: (s) => kindled(s).filter((id) => list.some((c) => c.id === id)).length, prop: "lamp", ready: list.every((c) => c.ready) });
     }),
 
-    ...ROAD_CARDS.map((r) => card({ id: `road.${r.id}`, kind: "road", title: r.title, rule: `REACH ${r.stars} STARS`, target: r.stars, count: (s) => s.stars, prop: r.prop ?? null, look: r.prop ? null : lookOf(r.items) })),
+    ...ROAD_CARDS.map((r) => card({ id: `road.${r.id}`, kind: "road", title: r.title, rule: HERO_PAGE.getStars(r.stars), target: r.stars, count: (s) => s.stars, prop: r.prop ?? null, look: r.prop ? null : lookOf(r.items) })),
 
     duels(1, "plain", "DAILY DUEL"), duels(7, "gold", "7 DAILY DUELS"), duels(30, "glow", "30 DAILY DUELS"),
     goals(10, "plain"), goals(50, "gold"),

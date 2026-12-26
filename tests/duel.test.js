@@ -36,7 +36,7 @@ describe("the free duel page", () => {
     ["a new save", {}, "ROOKIE", ["0 / 2", "0 / 2", "0 / 2"], null, "WIN AND IT GETS STRONGER"],
     ["a save on its way", { botRank: 1, bestRank: 3, eggs: ["tower.mug", "spire.clock", "spire.cuckoo"] }, "SCOUT", ["1 / 2", "0 / 2", "2 / 2"], "RANGER", "WIN AND IT GETS STRONGER"],
     ["the last rank", { botRank: 5, bestRank: 5 }, "LEGEND", ["0 / 2", "0 / 2", "0 / 2"], null, "NO ROBOT IS STRONGER"],
-    ["REPLAY TUTORIAL", { botRank: 2, bestRank: 3, matches: 9, tutorialDone: false }, "HUNTER", ["0 / 2", "0 / 2", "0 / 2"], "RANGER", "THE TUTORIAL AGAIN", "ROOKIE"],
+    ["REPLAY TUTORIAL", { botRank: 2, bestRank: 3, matches: 9, tutorialDone: false }, "HUNTER", ["0 / 2", "0 / 2", "0 / 2"], "RANGER", "TUTORIAL", "ROOKIE"],
   ])("shows the rank now and the best one, and the secrets of each map: %s", (_name, state, now, secrets, best, line, rival = now) => {
     const { s, texts } = openScreen(new DuelScene(), { state: { tutorialDone: true, ...state } });
     const words = texts();

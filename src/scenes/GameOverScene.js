@@ -9,6 +9,7 @@ import { chevron } from "./WorkshopScene.js";
 import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
 import * as haptics from "../platform/haptics.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
+import * as WORDS from "../ui/words.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withArm, withDailyLink, withUpgrades } from "../config/challenge.js";
 import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
@@ -82,7 +83,7 @@ export function buildResultLayout({ card = false, guest = false, side = false, s
   };
 }
 // The panel YOU GOT is as tall as its rows. answer: it stands under the answer to a friend's challenge. key: its last row
-// is a key (MAKE A TOY BIGGER). { rect, pitch: from row to row, mid(i): the middle of a row, head: there is room for the
+// is a key (BIGGER TOY). { rect, pitch: from row to row, mid(i): the middle of a row, head: there is room for the
 // words YOU GOT, foot: the middle of its last line, and key: { touch, visual }, or null }.
 export function gotPanel(rows, { answer = false, key = false } = {}) {
   const down = answer ? ANSWER.room : 0;
@@ -104,7 +105,7 @@ export function gotPanel(rows, { answer = false, key = false } = {}) {
   };
 }
 
-const levelLine = (n) => `LEVEL ${n} · ${KINDS[levelFor(n).kind]}`;
+const levelLine = (n) => WORDS.RESULT.level(n, KINDS[levelFor(n).kind]);
 
 // ---------- the show ----------
 // All times are ms after the first frame of the page. First the page itself comes in: title, lights, panel, rows, count.
@@ -476,12 +477,12 @@ export class GameOverScene extends ScreenBase {
 
   headLine() {
     const { result, daily, dailyLate, ladder } = this;
-    if (dailyLate) return "DAILY ENDED AT MIDNIGHT";
+    if (dailyLate) return WORDS.RESULT.dailyOver;
     const map = result?.map ? itemName("map", result.map) : "";
     // The number of the Daily is the day it counted on (from recordMatch), not today after midnight.
-    if (daily) return `DAILY #${dailyFor(this.summary?.dailyDay ?? this.progress.daily.day ?? dayKey()).number} · ${map}`;
+    if (daily) return WORDS.RESULT.daily(dailyFor(this.summary?.dailyDay ?? this.progress.daily.day ?? dayKey()).number, map);
     if (ladder) return levelLine(ladder.n);
-    return [map, `VS ${BOT_RANKS[result?.botRank] ?? "ROBOT"}`].filter(Boolean).join(" · ");
+    return [map, WORDS.RESULT.vs(BOT_RANKS[result?.botRank])].filter(Boolean).join(" · ");
   }
 
   // Who won, the score, a light for every round and the flames of a level. After a friend's challenge the answer to it
@@ -490,7 +491,7 @@ export class GameOverScene extends ScreenBase {
     const { won, result, parts, px, answer } = this;
     const { x, width, lineY } = HEAD;
     const { titleY, scoreY } = answer ? ANSWER : HEAD;
-    const title = won ? "YOU WIN" : result?.botKeys?.length > 1 ? "ROBOTS WIN" : "ROBOT WINS";
+    const title = WORDS.RESULT.title(won, result?.botKeys?.length);
     ctx.save();
     ctx.globalAlpha *= this.part(0, MOTION.fadeMs);
     if (!answer) this.kitLabel(ctx, this.headLine(), x, lineY, { color: COLORS.mutedOn });
@@ -523,8 +524,7 @@ export class GameOverScene extends ScreenBase {
     at += LIGHTS.gap;
     if (this.ladder && won) pop(rounds.length, () => flames(ctx, at, scoreY, 3 - theirs, CARD_COLORS.edge, COLORS.dim, LIGHTS.flame));
     if (!answer) return;
-    const [a, b] = result.challenge.score;
-    this.kitLabel(ctx, `THEIRS ${a}\u2013${b}`, x + width, scoreY, { color: COLORS.mutedOn, align: "right", fit: x + width - at });
+    this.kitLabel(ctx, WORDS.RESULT.friendScore(result.challenge.score), x + width, scoreY, { color: COLORS.mutedOn, align: "right", fit: x + width - at });
   }
 
   // YOU GOT: a row for everything the match gave, and under a line the stars there are now with the road to the next gift.
@@ -537,7 +537,7 @@ export class GameOverScene extends ScreenBase {
     ctx.globalAlpha *= come;
     ctx.translate(0, MOTION.risePx * (1 - come));
     put(ctx, panelGlass(parts, px, box.width, box.height, [box.height - GOT.foot]), box.x, box.y);
-    if (head) this.kitLabel(ctx, "YOU GOT", left, box.y + GOT.headY, { color: COLORS.mutedOn, owner: box });
+    if (head) this.kitLabel(ctx, WORDS.RESULT.got, left, box.y + GOT.headY, { color: COLORS.mutedOn, owner: box });
     rows.forEach((row, i) => {
       ctx.save();
       ctx.globalAlpha *= this.part(ENTER.rows + i * MOTION.staggerMs * 2);
@@ -587,14 +587,14 @@ export class GameOverScene extends ScreenBase {
 
   drawTotal(ctx, left, right, y, owner) {
     if (this.notSaved) {
-      this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", left, y, { owner });
+      this.kitLabel(ctx, WORDS.NOT_SAVED, left, y, { owner });
       return;
     }
     const { count, filled } = this.starsNow();
     const at = left + this.kitLine(ctx, [{ glyph: "star", r: STAR_R.count, color: COLORS.accent }, { text: String(count), size: TYPE.t1, role: "display" }], left, y, { owner }) + SPACE.s3;
     const { next, fraction } = roadProgress(filled, this.progress);
     if (!next) {
-      this.kitLabel(ctx, "STAR ROAD DONE", right, y, { color: COLORS.mutedOn, align: "right", owner });
+      this.kitLabel(ctx, WORDS.RESULT.roadDone, right, y, { color: COLORS.mutedOn, align: "right", owner });
       return;
     }
     const seen = !this.card && !this.gift && nextPrize(this.progress).way.scene === "road"; // the same gift stands beside the panel: no second picture of it
@@ -679,7 +679,7 @@ export class GameOverScene extends ScreenBase {
     }
     ctx.globalAlpha *= this.part(SHOW_START_MS + WORDS_MS, MOTION.fadeMs);
     const [word, sub] = giftKey(gift);
-    this.kitLabel(ctx, `NEW ${KIND_NAMES[gift.kind]}`, x, PRIZE.kindY, { size: TYPE.t1, color: COLORS.accent, align: "center" });
+    this.kitLabel(ctx, WORDS.RESULT.newKind(KIND_NAMES[gift.kind]), x, PRIZE.kindY, { size: TYPE.t1, color: COLORS.accent, align: "center" });
     this.fitLabel(ctx, itemName(gift.kind, gift.id), x, PRIZE.nameY, this.box.prize.width, { size: TYPE.d1, role: "display", align: "center" });
     glass(ctx, key);
     this.highlight(ctx, key, pressed);
@@ -721,9 +721,9 @@ export class GameOverScene extends ScreenBase {
         ctx.restore();
         ctx.globalAlpha *= clamp01(open);
         const kind = gift ? KIND_NAMES[gift.kind] : "";
-        const name = gift ? itemName(gift.kind, gift.id) : cards ? `${cards.length} ${cards.length === 1 ? "CARD" : "CARDS"}` : "MORE";
+        const name = gift ? itemName(gift.kind, gift.id) : cards ? WORDS.RESULT.cards(cards.length) : WORDS.RESULT.more;
         const fits = (text) => this.measureLabel(ctx, text) <= width;
-        const fresh = cards ? "NEW" : gift ? `NEW ${kind}` : "";
+        const fresh = cards ? WORDS.NEW : gift ? WORDS.RESULT.newKind(kind) : "";
         // Two words that are too long for a small place, NIGHT LIGHTS, have both lines for them.
         const [over, under] = fits(name) || !name.includes(" ") ? [fits(fresh) ? fresh : kind, name] : name.split(" ");
         this.kitLabel(ctx, over, x, top + SLOT.kindY, { color: COLORS.accent, align: "center" });
@@ -772,7 +772,7 @@ export class GameOverScene extends ScreenBase {
       ctx.globalAlpha = this.fade * m.light;
       if (out > 0) this.drawPower(ctx, r, cardRig(ctx, card, state, r, { scale: this.transform.scale }), out);
       ctx.globalAlpha = this.fade * m.light * (1 - clamp01(out * STEP_MS / MOTION.fadeMs));
-      if (!seen) this.kitLabel(ctx, "NEW", r.x + r.width, r.y + 10, { color: COLORS.accent, align: "right" });
+      if (!seen) this.kitLabel(ctx, WORDS.NEW, r.x + r.width, r.y + 10, { color: COLORS.accent, align: "right" });
     });
     if (!this.guest) return null;
     // It comes alive where its picture stood, as large and in the same pose, jumps into the sign of its power, and lands
@@ -821,13 +821,14 @@ export class GameOverScene extends ScreenBase {
     ctx.stroke();
     powerGlyph(ctx, guest, x, y, disc * 0.62, COLORS.impact);
     ctx.globalAlpha *= words;
-    this.kitLabel(ctx, "NEW POWER", x, floor - word, { color: heroTint(guest), align: "center" });
+    this.kitLabel(ctx, WORDS.RESULT.newPower, x, floor - word, { color: heroTint(guest), align: "center" });
     this.fitLabel(ctx, powerOf(guest).name, x, floor - name, r.width - 32, { size: TYPE.d2, role: "display", align: "center" });
     ctx.restore();
   }
 
   drawKeys(ctx) {
     const { box, byId, won, ladder, guest, beaten, progress: p, summary: s } = this;
+    const W = WORDS.KEYS;
     const pair = []; // the keys beside each other
     const draw = (id, text, sub = "", shown = 1) => {
       const c = byId.get(id);
@@ -836,11 +837,11 @@ export class GameOverScene extends ScreenBase {
       else if (c.touch.y === RIGHT.y) pair.push({ c, text, sub, shown });
       else this.secondary(ctx, c, text, { sub });
     };
-    draw("share", "SHARE", won ? "SHOW A FRIEND" : "");
+    draw("share", W.share, won ? WORDS.RESULT.showFriend : "");
     const { level, word } = playStarts(p);
-    draw("play", "PLAY", level || byId.get("play")?.kind === "primary" ? word : "TUTORIAL"); // a small key has room for one word
-    if (this.result?.challenge) draw("rematch", "TRY AGAIN", beaten ? "" : "SAME CHALLENGE");
-    else if (ladder) draw("rematch", won ? "NEXT LEVEL" : "TRY AGAIN", levelLine(this.levelAfter()));
+    draw("play", W.play, level ? word : W.tutorial);
+    if (this.result?.challenge) draw("rematch", W.tryAgain, beaten ? "" : WORDS.RESULT.sameMatch);
+    else if (ladder) draw("rematch", won ? W.nextLevel : W.tryAgain, levelLine(this.levelAfter()));
     else {
       // REMATCH plays the saved rank (rankTo) on the equipped map; NEXT: when that is not the robot just played (rank
       // moved, replayed tutorial, a Daily after midnight), with the map's name when that differs too.
@@ -848,11 +849,12 @@ export class GameOverScene extends ScreenBase {
       const nextMap = p.equipped.map;
       const newMap = Boolean(this.result?.map) && this.result.map !== nextMap;
       const moved = newMap || (s && this.kept && s.rankTo !== s.rankFrom) || (Number.isFinite(this.result?.botRank) && this.result.botRank !== rank);
-      draw("rematch", "REMATCH", `${moved ? "NEXT: " : ""}${newMap ? `${itemName("map", nextMap)} · ` : ""}VS ${BOT_RANKS[rank]}`);
+      const who = `${newMap ? `${itemName("map", nextMap)} · ` : ""}${WORDS.RESULT.vs(BOT_RANKS[rank])}`;
+      draw("rematch", W.rematch, moved ? WORDS.RESULT.next(who) : who);
     }
-    draw("challenge", "CHALLENGE", beaten ? "SEND IT BACK" : "A FRIEND");
-    if (box.as) draw("as", "PLAY", `AS ${itemName("hero", guest)}`, this.fade * this.part(this.slotsAtMs, MOTION.fadeMs)); // when the new hero stands on the stage
-    draw("menu", ladder ? "MAP" : "HOME");
+    draw("challenge", W.challenge, beaten ? WORDS.RESULT.sendBack : WORDS.RESULT.aFriend);
+    if (box.as) draw("as", W.play, WORDS.AS(itemName("hero", guest)), this.fade * this.part(this.slotsAtMs, MOTION.fadeMs)); // when the new hero stands on the stage
+    draw("menu", ladder ? W.map : W.home);
     this.drawPair(ctx, pair);
   }
 

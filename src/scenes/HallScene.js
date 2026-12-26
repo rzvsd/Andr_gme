@@ -21,6 +21,7 @@ import { put } from "../ui/sprites.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { barParts } from "../ui/topBar.js";
 import { ScreenBase, glass, inRect, lockGlyph, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
+import * as WORDS from "../ui/words.js";
 import { COLORS, DESIGN_BOX, GRID, HIT, MOTION, RADII, TYPE } from "../theme/tokens.js";
 
 // The hero hall (harness/design/hero-hall.md): every hero stands in its own glass pod, with the sign of its superpower
@@ -41,7 +42,7 @@ const BIG = Object.freeze({ width: 158, height: 208, cap: 12, base: 42 });
 const GAP = HIT.touchGap;
 const UNDER_BAR = GRID.bandBottom + HIT.touchGap; // nothing of the page is higher
 const COUNT_GAP = 14; // between the last tab and the count
-const WINGS = Object.freeze([["heroes", "HEROES"], ["champions", "CHAMPIONS"], ["medals", "MEDALS"]]);
+const WINGS = Object.freeze(["heroes", "champions", "medals"].map((id) => [id, WORDS.TABS[id]]));
 const SHELF_PAD = 16; // inside the glass of the medal shelf
 const DOT = Object.freeze({ in: 7, down: 3 }); // the mint dot, from the corner of the name plate
 const GROW_RATE = 11; // per second
@@ -58,7 +59,7 @@ const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Da
 // The second line of PLAY in the hall and on the hero page: which match it starts (config/levels.js), and with which hero.
 export function playLine(p, hero) {
   const { level, word } = playStarts(p);
-  return level ? `${word} · AS ${itemName("hero", hero)}` : word;
+  return level ? `${word} · ${WORDS.AS(itemName("hero", hero))}` : word;
 }
 
 // The row of pods for how far each one has stepped forward (0..1).
@@ -510,8 +511,8 @@ export class HallScene extends ScreenBase {
     this.kitLabel(ctx, nameOf(id), x, y + (big ? 15 : 12), { size: big ? TYPE.t1 : TYPE.t2, role: big ? "display" : "caps", align: "center", color: open ? COLORS.text : COLORS.mutedOn, kind: "chip", owner: pod, fit: pod.width - 8 });
     const champ = championEntry(id);
     const row = open
-      ? this.marks.has(itemKey("hero", id)) ? [{ text: "NEW" }] : [{ glyph: flash, r: 5 }, { text: String(heroLevel(stepsOf(this.progress, id))) }]
-      : [{ text: champ ? `ISLAND ${champ.island}` : `LEVEL ${this.levelOf(id)}` }];
+      ? this.marks.has(itemKey("hero", id)) ? [{ text: WORDS.NEW }] : [{ glyph: flash, r: 5 }, { text: String(heroLevel(stepsOf(this.progress, id))) }]
+      : [{ text: champ ? WORDS.HALL.island(champ.island) : WORDS.LEVEL(this.levelOf(id)) }];
     this.kitLine(ctx, row, x, y + (big ? 32 : 26), { align: "center", color: open ? COLORS.accent : COLORS.text, kind: "chip", owner: pod });
     // The dot of night lights stays until their switch was seen, on the page of this hero.
     const lights = itemKey("night", id);
@@ -554,9 +555,9 @@ export class HallScene extends ScreenBase {
     const o = { owner: box.strip };
     const won = MEDALS.filter((m) => p.medals.includes(m.id));
     const coins = won.reduce((sum, m) => sum + m.coins, 0);
-    this.kitLabel(ctx, "MEDALS", box.strip.x + 20, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
-    this.kitLabel(ctx, won.length ? `${won.length} WON · ${coins} COINS FROM MEDALS` : "WIN, TRY AND GROW TO EARN THEM", box.strip.x + 20, box.text.ys[1], { ...o, fit: box.play.x - box.strip.x - 40 });
-    this.primary(ctx, this.byId.get("play"), "PLAY", { sub: playLine(p, p.equipped.hero) });
+    this.kitLabel(ctx, WORDS.HALL.medals, box.strip.x + 20, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, won.length ? WORDS.HALL.medalsWon(won.length, coins) : WORDS.HALL.noMedals, box.strip.x + 20, box.text.ys[1], { ...o, fit: box.play.x - box.strip.x - 40 });
+    this.primary(ctx, this.byId.get("play"), WORDS.KEYS.play, { sub: playLine(p, p.equipped.hero) });
   }
 
   drawStrip(ctx) {
@@ -581,27 +582,27 @@ export class HallScene extends ScreenBase {
     const o = { owner: box.strip };
     this.kitLabel(ctx, power.name, box.text.x, box.text.ys[0], { ...o, size: TYPE.d2, role: "display" });
     this.kitLabel(ctx, power.line, box.text.x, box.text.ys[1], o);
-    if (this.notSaved) this.kitLabel(ctx, "NOT SAVED ON THIS PHONE", box.text.x, box.text.ys[2], o);
+    if (this.notSaved) this.kitLabel(ctx, WORDS.NOT_SAVED, box.text.x, box.text.ys[2], o);
     else if (champ && !open) this.kitLabel(ctx, `${champ.kind} · ${power.gain.label} ${power.gain.steps[0]}${power.gain.unit}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
     else this.kitLabel(ctx, ["power", "charge"].map((u) => `${gainSays(id, u)} ${gainText(id, u, steps[u])}`).join(" · "), box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
 
     const s = box.side;
     if (open && !this.canWear) { // a champion beaten, that the save cannot hold in use yet (T-399)
-      this.kitLabel(ctx, "BEATEN", s.x + s.width / 2, s.y + 18, { align: "center", size: TYPE.t1, role: "display", color: COLORS.accent, owner: box.strip });
-      this.kitLabel(ctx, "READY SOON", s.x + s.width / 2, s.y + 40, { align: "center", color: COLORS.muted, owner: box.strip });
-      this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, p.equipped.hero) });
+      this.kitLabel(ctx, WORDS.HALL.beaten, s.x + s.width / 2, s.y + 18, { align: "center", size: TYPE.t1, role: "display", color: COLORS.accent, owner: box.strip });
+      this.kitLabel(ctx, WORDS.HALL.soon, s.x + s.width / 2, s.y + 40, { align: "center", color: COLORS.muted, owner: box.strip });
+      this.primary(ctx, c("play"), WORDS.KEYS.play, { sub: playLine(p, p.equipped.hero) });
       return;
     }
     if (open) {
-      this.secondary(ctx, c("upgrade"), "UPGRADE");
-      this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, this.notSaved ? p.equipped.hero : id) });
+      this.secondary(ctx, c("upgrade"), WORDS.KEYS.upgrade);
+      this.primary(ctx, c("play"), WORDS.KEYS.play, { sub: playLine(p, this.notSaved ? p.equipped.hero : id) });
       return;
     }
     const level = this.levelOf(id);
-    this.kitLine(ctx, [{ glyph: "lock" }, { text: champ ? `BEAT ISLAND ${champ.island}` : `BEAT LEVEL ${level}` }], s.x + s.width / 2, s.y + 14, { align: "center", owner: box.strip });
+    this.kitLine(ctx, [{ glyph: "lock" }, { text: champ ? WORDS.HALL.beatIsland(champ.island) : WORDS.HALL.beatLevel(level) }], s.x + s.width / 2, s.y + 14, { align: "center", owner: box.strip });
     this.progressBar(ctx, rect(s.x, s.y + 28, s.width, 8), p.levels.length / level);
     this.kitLabel(ctx, `${p.levels.length} / ${level}`, s.x + s.width / 2, s.y + 51, { align: "center", color: COLORS.muted, owner: box.strip });
-    this.primary(ctx, c("play"), "PLAY", { sub: playLine(p, p.equipped.hero) });
+    this.primary(ctx, c("play"), WORDS.KEYS.play, { sub: playLine(p, p.equipped.hero) });
   }
 }
 

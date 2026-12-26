@@ -28,6 +28,7 @@ import { glowUpCard } from "../hero/lantern/glowups.js";
 import { CHAMPION_EVERY, championsBeaten } from "../hero/dots/world.js";
 import { heroOrder } from "../hero/roster.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
+import { KEYS, NEXT, RESULT } from "../ui/words.js";
 import { LEVEL_GIFTS, nextLevelGift, pictureOf, wayTo } from "./gifts.js";
 import { levelFor, rivalCreatures } from "./levels.js";
 import { bookTabOf, idOf, kindOf, newLeaves } from "./marks.js";
@@ -47,7 +48,7 @@ function newHero(fresh) {
   const key = fresh.find((k) => kindOf(k) === "hero");
   if (!key) return null;
   const { id } = itemOf(key);
-  return answer(key, "hero", ["NEW HERO", itemName("hero", id)], { kind: "hero", id }, "hall", { hero: id });
+  return answer(key, "hero", [NEXT.newHero, itemName("hero", id)], { kind: "hero", id }, "hall", { hero: id });
 }
 
 // The gifts of the road first, in its order; then the night lights, then a design, which a champion gives.
@@ -56,7 +57,7 @@ function newGift(fresh) {
   if (!key) return null;
   const gift = itemOf(key);
   const { scene, payload } = wayTo(gift);
-  return answer(key, "gift", [`NEW ${KIND_NAMES[gift.kind]}`, itemName(gift.kind, gift.id)], pictureOf(gift), scene, payload);
+  return answer(key, "gift", [RESULT.newKind(KIND_NAMES[gift.kind]), itemName(gift.kind, gift.id)], pictureOf(gift), scene, payload);
 }
 
 // The cheapest step of a hero that the coins can pay, or null; first: only its first steps (powers.js). all: it has every
@@ -76,12 +77,12 @@ function upgradeReady(p) {
   if (p.matches % 2 === 0) return null;
   const { hero } = p.equipped;
   const mine = stepFor(p, hero);
-  const ask = (best) => answer(`upgrade:${best.id}`, "upgrade", ["UPGRADE", `${best.name} · ${best.price}`], { kind: "upgrade", id: best.id }, "workshop", { tab: "upgrades" });
+  const ask = (best) => answer(`upgrade:${best.id}`, "upgrade", [KEYS.upgrade, `${best.name} · ${best.price}`], { kind: "upgrade", id: best.id }, "workshop", { tab: "upgrades" });
   if (mine.best) return ask(mine.best);
   if (!mine.all) return null;
   for (const id of heroOrder()) {
     const { best } = id === hero || !isUnlocked(p, "hero", id) ? {} : stepFor(p, id);
-    if (best) return answer(`upgrade:${id}:${best.id}`, "upgrade", ["UPGRADE", `${itemName("hero", id)} · ${best.price}`], { kind: "hero", id }, "workshop", { hero: id, tab: "upgrades" });
+    if (best) return answer(`upgrade:${id}:${best.id}`, "upgrade", [KEYS.upgrade, `${itemName("hero", id)} · ${best.price}`], { kind: "hero", id }, "workshop", { hero: id, tab: "upgrades" });
   }
   const further = stepFor(p, hero, { first: false }).best;
   return further ? ask(further) : null;
@@ -92,20 +93,19 @@ function goalNear(p, today) {
   if (p.goals.day !== today) return null;
   const id = p.goals.ids.find((g) => GOALS[g] && !p.goals.done.includes(g) && (p.goals.counts[g] ?? 0) >= 1 && GOALS[g].target - (p.goals.counts[g] ?? 0) === 1);
   if (!id) return null;
-  return answer(`goal:${id}`, "goal", [GOALS[id].label, `${p.goals.counts[id]} OF ${GOALS[id].target}`], { kind: "goal", id }, "road", { tab: "today" });
+  return answer(`goal:${id}`, "goal", [GOALS[id].label, NEXT.goal(p.goals.counts[id], GOALS[id].target)], { kind: "goal", id }, "road", { tab: "today" });
 }
 
 // Of several the newest: the save keeps its cards in the order they were won.
 function newCard(p, fresh) {
   const id = p.cards.filter((card) => fresh.includes(`card:${card}`)).at(-1);
   if (!id) return null;
-  return answer(`card:${id}`, "card", ["NEW CARD", cardDef(id).title], { kind: "card", id }, "book", { card: id, tab: bookTabOf(id) });
+  return answer(`card:${id}`, "card", [NEXT.newCard, cardDef(id).title], { kind: "card", id }, "book", { card: id, tab: bookTabOf(id) });
 }
 
 // ---------- the nearest prize ----------
 // Each prize is { wins: about how many wins it takes, share: how far the way to it is done, 0 to 1 from the one before it
 // of its own kind, gift: the player gets a thing, thing: the answer }. "6 STARS TO GO" / "COLOUR · ICE".
-export const toGo = (n, what) => `${n} ${what}${n === 1 ? "" : "S"} TO GO`;
 const named = (kind, id) => `${KIND_NAMES[kind]} · ${itemName(kind, id)}`;
 
 // stars: what the count shows, while the stars of a match are counted up. How near it is comes from the save.
@@ -114,14 +114,14 @@ function nextGift(p, stars) {
   if (!next) return null;
   const { kind, id } = next;
   const left = next.stars - Math.floor(stars);
-  return { wins: (next.stars - p.stars) / STARS.win, share: fraction, gift: true, thing: answer(`road:${itemKey(kind, id)}`, "road", [toGo(left, "STAR"), named(kind, id)], { kind, id }, "road", { tab: "road" }) };
+  return { wins: (next.stars - p.stars) / STARS.win, share: fraction, gift: true, thing: answer(`road:${itemKey(kind, id)}`, "road", [NEXT.starsToGo(left), named(kind, id)], { kind, id }, "road", { tab: "road" }) };
 }
 
 // A prize that waits at a level. from: the level of the one before it.
 function atLevel(p, level, from, id, name, picture) {
   const beaten = p.levels.length;
   const left = level - beaten;
-  return { wins: left, share: (beaten - from) / (level - from), gift: true, thing: answer(`ahead:${id}`, "ahead", [toGo(left, "LEVEL"), name], picture, "levels", { level }) };
+  return { wins: left, share: (beaten - from) / (level - from), gift: true, thing: answer(`ahead:${id}`, "ahead", [NEXT.levelsToGo(left), name], picture, "levels", { level }) };
 }
 
 // The next hero, then the next design.
@@ -138,7 +138,7 @@ function nextChampion(p) {
   const from = championsBeaten(p) * CHAMPION_EVERY;
   const level = from + CHAMPION_EVERY;
   const [id] = rivalCreatures(levelFor(level), p.equipped.hero);
-  return { ...atLevel(p, level, from, `champion:${level}`, `CHAMPION · ${itemName("hero", id)}`, { kind: "hero", id }), gift: false };
+  return { ...atLevel(p, level, from, `champion:${level}`, NEXT.champion(itemName("hero", id)), { kind: "hero", id }), gift: false };
 }
 
 function nightLights(p) {
@@ -147,7 +147,7 @@ function nightLights(p) {
   if (!card) return null; // a champion has no night lights
   const { count, target } = card;
   const left = target - count(p);
-  return left > 0 ? { wins: left, share: count(p) / target, gift: true, thing: answer(`ahead:night:${hero}`, "ahead", [toGo(left, "WIN"), itemName("night", hero)], pictureOf({ kind: "night", id: hero }), "workshop", { tab: "palette" }) } : null;
+  return left > 0 ? { wins: left, share: count(p) / target, gift: true, thing: answer(`ahead:night:${hero}`, "ahead", [NEXT.winsToGo(left), itemName("night", hero)], pictureOf({ kind: "night", id: hero }), "workshop", { tab: "palette" }) } : null;
 }
 
 // The one rule for the bubble of Home and for Result. Of two that are as near, the first of this list.

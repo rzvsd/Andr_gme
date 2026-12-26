@@ -17,6 +17,7 @@ import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
 import { kitOf } from "./powers.js";
 import { armDamage } from "./armPower.js";
+import { KEYS, LEVEL, LEVELS, RESULT } from "../ui/words.js";
 import { championShort, gatedChampion, modelArm, modelSteps } from "./championGate.js";
 
 export const LEVEL_RULES = 4;
@@ -229,12 +230,11 @@ export function powerName(power) {
 export function levelNews(level) {
   const { kind, news, only, marks, arms, rivals } = level;
   const map = getMap(level.map).name;
-  if (kind === "arms") return only ? `ONLY ${weaponName(only, marks[only])}` : news.map((id) => weaponName(id, marks[id])).join(" · ");
+  if (kind === "arms") return only ? LEVELS.only(weaponName(only, marks[only])) : news.map((id) => weaponName(id, marks[id])).join(" · ");
   if (kind === "rival") return powerName(rivals[0].power);
-  if (kind === "more") return `${arms.length} BLASTERS`;
-  if (kind === "duo") return `2 X ${powerName(rivals[0].power)} · ${rivals[0].hp} ${rivals[0].hp === 1 ? "HEART" : "HEARTS"} EACH`;
-  const hearts = (hp) => `${hp} ${hp === 1 ? "HEART" : "HEARTS"}`;
-  if (kind === "champion") return rivals.length > 1 ? `2 CHAMPIONS · ${rivals.map((r) => r.hp).join(" + ")} HEARTS` : hearts(rivals[0].hp);
+  if (kind === "more") return LEVELS.blasters(arms.length);
+  if (kind === "duo") return `${LEVELS.pair(powerName(rivals[0].power))} · ${LEVELS.each(LEVELS.hearts(rivals[0].hp))}`;
+  if (kind === "champion") return rivals.length > 1 ? LEVELS.twoChampions(rivals.map((r) => r.hp).join(" + ")) : LEVELS.hearts(rivals[0].hp);
   return map;
 }
 
@@ -242,10 +242,10 @@ export function levelNews(level) {
 export function levelSetup(level) {
   const { kind, rivals } = level;
   // A champion that waits for the island's upgrades (config/championGate.js) says so in place of its map; upgrades take its `extra` hearts away.
-  if (level.extra) return "UPGRADE";
+  if (level.extra) return KEYS.upgrade;
   return [
     kind === "map" ? "" : getMap(level.map).name,
-    ["rival", "duo", "champion"].includes(kind) ? "" : `VS ${rivals.length > 1 ? `${rivals.length} X ` : ""}${powerName(rivals[0].power)}`,
+    ["rival", "duo", "champion"].includes(kind) ? "" : RESULT.vs(rivals.length > 1 ? LEVELS.pair(powerName(rivals[0].power)) : powerName(rivals[0].power)),
   ].filter(Boolean).join(" · ");
 }
 
@@ -261,7 +261,7 @@ const onLevels = (p) => ({ ...p, playMode: "levels" });
 export const nextMatch = () => playPayload(saveProgress(onLevels(loadProgress())));
 export function playStarts(p) {
   const level = playsLevel(onLevels(p)) ? nextLevel(p) : null;
-  return { level, word: level ? `LEVEL ${level}` : "THE TUTORIAL AGAIN" };
+  return { level, word: level ? LEVEL(level) : KEYS.tutorial };
 }
 // The level as this player gets it now: a champion waits while the player holds the island's coins (championGate.js).
 export const levelForPlayer = (p, n) => gatedChampion(easedLevel(n, levelEase(p, n)), championShort(p, n));

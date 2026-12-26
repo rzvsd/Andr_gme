@@ -1,0 +1,40 @@
+## sec 0
+BAD fresh-hall-medals: OUT OF ITS BOX label "CHAMPION DOWN" by 5
+states 11 labels 293 bad 1 pageerrors [] calls to the count host (routed) 0
+KEY WORDS back|HALL  back|HOME  primary|PLAY  primary|REMATCH  rail|BOOK  rail|HEROES  rail|MAP  rail|ROAD  secondary|CHALLENGE  secondary|HOME  secondary|UPGRADE  tab|CHAMPIONS  tab|COLOURS  tab|DESIGNS  tab|FREE DUEL  tab|HEROES  tab|ISLANDS  tab|MEDALS  tab|TOYS  tab|UPGRADES
+## sec 1
+BAD twelve-hall-medals: OUT OF ITS BOX label "CHAMPION DOWN" by 5
+states 41 labels 1093 bad 1 pageerrors [] calls to the count host (routed) 0
+KEY WORDS back|HALL  back|HOME  primary|NEXT LEVEL  primary|PLAY  primary|REMATCH  primary|TRY AGAIN  rail|BOOK  rail|HEROES  rail|MAP  rail|ROAD  secondary|CHALLENGE  secondary|HOME  secondary|MAP  secondary|MY LEVEL  secondary|PLAY  secondary|UPGRADE  tab|CHAMPIONS  tab|COLOURS  tab|DESIGNS  tab|FREE DUEL  tab|HEROES  tab|ISLANDS  tab|MEDALS  tab|TOYS  tab|UPGRADES
+## sec 2
+states 4 labels 83 bad 0 pageerrors [] calls to the count host (routed) 0
+KEY WORDS primary|PLAY  primary|SHARE  rail|BOOK  rail|HEROES  rail|MAP  rail|ROAD  secondary|HOME  secondary|PLAY  secondary|SHARE
+## sec 3
+BAD sixty-hall-medals: OUT OF ITS BOX label "CHAMPION DOWN" by 5
+states 37 labels 995 bad 1 pageerrors [] calls to the count host (routed) 0
+KEY WORDS back|HALL  back|HOME  primary|NEXT LEVEL  primary|PLAY  primary|REMATCH  primary|TRY AGAIN  rail|BOOK  rail|HEROES  rail|MAP  rail|ROAD  secondary|CHALLENGE  secondary|HOME  secondary|MAP  secondary|MY LEVEL  secondary|PLAY  secondary|UPGRADE  tab|CHAMPIONS  tab|COLOURS  tab|DESIGNS  tab|FREE DUEL  tab|HEROES  tab|ISLANDS  tab|MEDALS  tab|TOYS  tab|UPGRADES
+## sec 4
+states 8 labels 200 bad 0 pageerrors [] calls to the count host (routed) 0
+KEY WORDS back|HALL  back|HOME  primary|PLAY  primary|REMATCH  rail|BOOK  rail|HEROES  rail|MAP  rail|ROAD  secondary|CHALLENGE  secondary|HOME  secondary|SHARE  secondary|UPGRADE  tab|CHAMPIONS  tab|COLOURS  tab|DESIGNS  tab|FREE DUEL  tab|HEROES  tab|ISLANDS  tab|MEDALS  tab|TOYS  tab|UPGRADES
+## sec 5
+BAD challenge-l0-sheet: OVERLAP "UPGRADE" / "A FRIEND'S CHALLENGE" 42x13
+BAD challenge-l0-sheet: OVERLAP "POWER · 60" / "A FRIEND'S CHALLENGE" 42x10
+BAD challenge-l1-sheet: OVERLAP "UPGRADE" / "A FRIEND'S CHALLENGE" 42x13
+BAD challenge-l1-sheet: OVERLAP "POWER · 60" / "A FRIEND'S CHALLENGE" 42x10
+BAD challenge-l2-sheet: OVERLAP "UPGRADE" / "A FRIEND'S CHALLENGE" 42x13
+BAD challenge-l2-sheet: OVERLAP "POWER · 60" / "A FRIEND'S CHALLENGE" 42x10
+BAD challenge-s0-sheet: OVERLAP "UPGRADE" / "A FRIEND'S CHALLENGE" 42x13
+BAD challenge-s0-sheet: OVERLAP "POWER · 60" / "A FRIEND'S CHALLENGE" 42x10
+BAD challenge-s1-sheet: OVERLAP "UPGRADE" / "A FRIEND'S CHALLENGE" 42x13
+BAD challenge-s1-sheet: OVERLAP "POWER · 60" / "A FRIEND'S CHALLENGE" 42x10
+BAD challenge-s2-sheet: OVERLAP "UPGRADE" / "A FRIEND'S CHALLENGE" 42x13
+BAD challenge-s2-sheet: OVERLAP "POWER · 60" / "A FRIEND'S CHALLENGE" 42x10
+states 15 labels 365 bad 12 pageerrors [] calls to the count host (routed) 0
+KEY WORDS primary|CHALLENGE  primary|PLAY  primary|TRY AGAIN  rail|BOOK  rail|HEROES  rail|MAP  rail|ROAD  secondary|CHALLENGE  secondary|HOME  secondary|LATER  secondary|PLAY  secondary|TRY AGAIN
+## sec 6
+states 12 labels 332 bad 0 pageerrors [] calls to the count host (routed) 0
+KEY WORDS primary|NEXT LEVEL  secondary|CHALLENGE  secondary|MAP  secondary|PLAY
+## sec x
+BAD x-arms-huge-poor: OVERLAP "19.5" / "14800 MORE" 12x19
+states 31 labels 825 bad 1 pageerrors [] calls to the count host (routed) 0
+KEY WORDS back|HALL  back|HOME  primary|NEXT LEVEL  primary|PLAY  primary|REMATCH  secondary|CHALLENGE  secondary|HOME  secondary|MAP  secondary|UPGRADE  tab|CHAMPIONS  tab|COLOURS  tab|DESIGNS  tab|FREE DUEL  tab|HEROES  tab|ISLANDS  tab|MEDALS  tab|TOYS  tab|UPGRADES

@@ -1244,7 +1244,7 @@ describe("lobby words, keys and the day", () => {
     expect(level).toEqual(expect.arrayContaining(["PLAY", "LEVEL 4", `UP TO +${mostCoins(4)}`]));
     expect(plays).toMatchObject({ level: 4 });
     const [again, tutorial] = key({ tutorialDone: false, matches: 12, levels: "222" });
-    expect(again).toEqual(expect.arrayContaining(["PLAY", "THE TUTORIAL AGAIN"]));
+    expect(again).toEqual(expect.arrayContaining(["PLAY", "TUTORIAL"]));
     expect(again.join(" ")).not.toMatch(/LEVEL \d|UP TO/);
     expect(tutorial?.level).toBeUndefined();
   });
@@ -1255,8 +1255,8 @@ describe("lobby words, keys and the day", () => {
       s.offerChallenge(Object.assign(game, { challenge }));
       return s.dlg.spec.lines.map((l) => l.text);
     };
-    expect(sheet(CHALLENGE)).toEqual(["They won 3\u20131 on Tower.", "Robot: Scout Clunk.", "You play the same match, with no upgrades.", "Beat it: win 3\u20130."]);
-    expect(sheet({ ...CHALLENGE, upgrades: { power: 1, charge: 0, hearts: 0, speed: 0 } })[2]).toBe("Same match, and you get the same upgrades.");
+    expect(sheet(CHALLENGE)).toEqual(["They won 3\u20131 on Tower.", "Robot: Scout Clunk.", "Same match, with no upgrades.", "Beat it: win 3\u20130."]);
+    expect(sheet({ ...CHALLENGE, upgrades: { power: 1, charge: 0, hearts: 0, speed: 0 } })[2]).toBe("Same match, same upgrades for you.");
     const level = sheet({ ...CHALLENGE, score: [1, 3], level: 30, botHeroes: ["zip", "nova"], botHero: "zip" });
     expect(level.slice(0, 2)).toEqual(["They lost 1\u20133 on level 30.", "Tower, against Zip and Nova."]);
     for (const line of [...sheet(CHALLENGE), ...level]) expect(line).not.toMatch(/\bbots?\b/i);

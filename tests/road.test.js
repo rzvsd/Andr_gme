@@ -152,9 +152,9 @@ describe("the ticket of a gift", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    ["thing:moon", "YOURS", "PUT IT ON", ["workshop", { tab: "thing", item: "moon", notSaved: false }]],
+    ["thing:moon", "YOURS", "WEAR IT", ["workshop", { tab: "thing", item: "moon", notSaved: false }]],
     ["thing:mill", "AT 30", "TRY IT ON", ["workshop", { tab: "thing", item: "mill" }]],
-    ["palette:mint", "YOURS", "PUT IT ON", ["workshop", { tab: "palette", item: "mint", notSaved: false }]],
+    ["palette:mint", "YOURS", "WEAR IT", ["workshop", { tab: "palette", item: "mint", notSaved: false }]],
     ["palette:bone", "AT 210", "TRY IT ON", ["workshop", { tab: "palette", item: "bone" }]],
     ["map:spire", "AT 52", "SEE THE MAPS", ["duel", undefined]],
   ])("%s: %s, %s", (key, state, text, went) => {
@@ -165,7 +165,7 @@ describe("the ticket of a gift", () => {
     expect(o.went).toEqual([went]);
   });
 
-  it("PUT IT ON puts the gift on the hero in use, and its ticket says SEE IT then; TRY IT ON changes nothing", () => {
+  it("WEAR IT puts the gift on the hero in use, and its ticket says SEE IT then; TRY IT ON changes nothing", () => {
     const o = open(SAVES.mid);
     const world = () => worldOf(loadProgress(), "dot");
     ticketOf(o, "thing:mill");
@@ -186,7 +186,7 @@ describe("the ticket of a gift", () => {
     expect([world(), o.went.at(-1)]).toEqual([before, ["workshop", { tab: "palette", item: "mint" }]]);
   });
 
-  it("PUT IT ON on a phone that refuses the save: the hero page opens and says NOT SAVED", () => {
+  it("WEAR IT on a phone that refuses the save: the hero page opens and says NOT SAVED", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const o = open(SAVES.mid);
     ticketOf(o, "thing:moon");
@@ -237,7 +237,7 @@ describe("the ticket of a gift", () => {
 
   it("a map that is won is played on at once, as a free duel on it", () => {
     const o = open(SAVES.mid);
-    expect(ticketOf(o, "map:warehouse")).toEqual(expect.arrayContaining(["YOURS", "PLAY ON IT"]));
+    expect(ticketOf(o, "map:warehouse")).toEqual(expect.arrayContaining(["YOURS", "PLAY HERE"]));
     tapTicket(o, "ticket:go");
     expect(o.went[0][0]).toBe("versus");
     expect(o.travels[0].kind).toBe("iris");
@@ -273,7 +273,7 @@ describe("the ticket of a gift", () => {
     ticketOf(o, "thing:moon");
     tapTicket(o, "ticket:close");
     later(MOTION.fadeMs + 1);
-    expect(o.texts()).not.toContain("PUT IT ON");
+    expect(o.texts()).not.toContain("WEAR IT");
     ticketOf(o, "thing:moon");
     expect(o.s.onBack()).toBe(true);
     later(MOTION.fadeMs + 1);
@@ -337,9 +337,9 @@ describe("the bar, the tabs and the keys", () => {
 
   it("PLAY says what a win gives while stars open something, then which level it starts, and that the tutorial comes again", () => {
     const win = `A WIN GIVES ${STARS.win} STARS`;
-    for (const [save, word] of [[SAVES.first, win], [SAVES.mid, win], [SAVES.rich, "LEVEL 38"], [{ ...SAVES.mid, tutorialDone: false }, "THE TUTORIAL AGAIN"], [{ ...SAVES.rich, tutorialDone: false }, "THE TUTORIAL AGAIN"]]) {
+    for (const [save, word] of [[SAVES.first, win], [SAVES.mid, win], [SAVES.rich, "LEVEL 38"], [{ ...SAVES.mid, tutorialDone: false }, "TUTORIAL"], [{ ...SAVES.rich, tutorialDone: false }, "TUTORIAL"]]) {
       const said = open(save).texts();
-      expect([win, `LEVEL ${nextLevel({ ...createProgress(), ...save })}`, "THE TUTORIAL AGAIN"].filter((t) => said.includes(t))).toEqual([word]);
+      expect([win, `LEVEL ${nextLevel({ ...createProgress(), ...save })}`, "TUTORIAL"].filter((t) => said.includes(t))).toEqual([word]);
       vi.unstubAllGlobals();
     }
   });
@@ -588,7 +588,7 @@ describe("TODAY", () => {
   it("before the first duel: the Daily is shut and says so, and the key plays a level", () => {
     const o = open(SAVES.first, { tab: "today" });
     const said = o.texts();
-    expect(said).toEqual(expect.arrayContaining(["OPENS AFTER 1 MATCH", "PLAY", `DAILY DUEL #${d.number}`]));
+    expect(said).toEqual(expect.arrayContaining(["PLAY 1 MATCH", "PLAY", `DAILY DUEL #${d.number}`]));
     expect(said).not.toContain("PLAY DAILY");
     o.tap("play");
     expect(o.went[0][0]).toBe("versus");
@@ -604,7 +604,7 @@ describe("TODAY", () => {
       expect([o.went, loadProgress().playMode]).toEqual([[["versus", { level }]], "levels"]);
       vi.unstubAllGlobals();
       const again = open({ levels: "2", ...save, tutorialDone: false }, { tab: "today" }); // REPLAY TUTORIAL
-      expect(again.texts()).toEqual(expect.arrayContaining(["PLAY", "THE TUTORIAL AGAIN"]));
+      expect(again.texts()).toEqual(expect.arrayContaining(["PLAY", "TUTORIAL"]));
       vi.unstubAllGlobals();
     }
   });

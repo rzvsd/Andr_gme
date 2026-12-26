@@ -75,7 +75,7 @@ describe("hero hall", () => {
 
   it("says on PLAY that the tutorial comes again", () => {
     const { texts, tap, went } = openScreen(new HallScene(), { state: { levels: "2222", tutorialDone: false, seen: ["hero:zip"] } });
-    expect(texts()).toContain("THE TUTORIAL AGAIN");
+    expect(texts()).toContain("TUTORIAL");
     tap("play");
     expect(went[0][1].level).toBeUndefined();
   });
@@ -95,7 +95,7 @@ describe("hero hall", () => {
     const { s, texts, tap, went } = openScreen(new HallScene(), { state: { levels: "3", wins: 1, medals: ["firstWin"] } });
     tap("tab:medals");
     expect(s.wing).toBe("medals");
-    expect(texts()).toEqual(expect.arrayContaining(["MEDALS", "FIRST WIN", "1 / 12", "1 WON · 20 COINS FROM MEDALS"]));
+    expect(texts()).toEqual(expect.arrayContaining(["MEDALS", "FIRST WIN", "1 / 12", "1 WON · +20 COINS"]));
     expect(s.controls.some((c) => c.id.startsWith("pod:"))).toBe(false);
     expect(s.byId.has("upgrade")).toBe(false);
     tap("play");

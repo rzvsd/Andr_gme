@@ -1279,9 +1279,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-405
 - check: `npx vitest run tests/firstMinutes.test.js`
 ### T-406 Menu words for 8 to 12
-- status: todo
+- status: done (2026-12-26, try 2 pass: `harness/evidence/T-406/report.md`; try 1 failed on one long key and on phrases still in config/; one wide review)
 - depends: none
-- owns: `src/ui/words.js` (new), the words of `MenuScene.js`, `LevelsScene.js`, `HallScene.js`, `WorkshopScene.js`, `GameOverScene.js` (text only), `tests/words.test.js` (new)
+- owns: `src/ui/words.js` (new), the words of `MenuScene.js`, `LevelsScene.js`, `HallScene.js`, `WorkshopScene.js`, `GameOverScene.js` (text only); by the review also the same words in `RoadScene.js`, `DuelScene.js`, the Book, `src/config/{nextThing,challenge,levels}.js`, `tests/words.test.js` (new)
 - risk: wide (MenuScene hot spot, many screens)
 - proves: A-406
 - check: `npx vitest run tests/words.test.js`; screenshots at 844x390 of the five screens

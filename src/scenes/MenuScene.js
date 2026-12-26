@@ -14,6 +14,7 @@ import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/men
 import { podColor } from "../ui/hallWorld.js";
 import { UPGRADE_COLORS, coinGlyph } from "../ui/powerGlyphs.js";
 import { itemName } from "../ui/itemNames.js";
+import * as WORDS from "../ui/words.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
 import { nextMatch, playStarts } from "../config/levels.js";
@@ -165,7 +166,7 @@ export class MenuScene extends ScreenBase {
 
   // What was won since `before`, as a show (ui/lobbyParts.js planReward). Null when nothing was. thing: what the bubble
   // says until it turns, told: what it did not leave out then; marks: the dots of before. used: the gift of that line was
-  // already put to use on the way here (PUT IT ON on Result): then the bubble says from the start what it says now.
+  // already put to use on the way here (WEAR IT on Result): then the bubble says from the start what it says now.
   planRewards(before, told) {
     const p = this.progress;
     const run = planReward(before, p, this.today);
@@ -216,22 +217,23 @@ export class MenuScene extends ScreenBase {
     game.challenge = null; // offered once; the link opens it again
     this.wake(); // the sheet does not wait for the brand moment
     this.rivals = c.botHeroes ?? [c.botHero];
-    const [p, b] = c.score;
-    const names = this.rivals.map((id) => sentence(itemName("hero", id))).join(" and ");
-    const twist = c.twist ? `, ${DAILY_TWISTS[c.twist].label.toLowerCase()}` : "";
+    const W = WORDS.HOME;
+    const robots = W.friendRobots(this.rivals.map((id) => sentence(itemName("hero", id))));
+    const place = sentence(itemName("map", c.map));
+    const twist = c.twist ? DAILY_TWISTS[c.twist].label.toLowerCase() : "";
     this.openDialog({
-      title: "A FRIEND'S CHALLENGE",
+      title: W.friend,
       lines: [
-        { text: `They ${p > b ? "won" : "lost"} ${p}\u2013${b} on ${c.level ? `level ${c.level}` : sentence(itemName("map", c.map))}.` },
-        { text: c.level ? `${sentence(itemName("map", c.map))}, against ${names}.` : `Robot: ${sentence(BOT_RANKS[c.botRank])} ${names}${twist}.`, color: COLORS.muted },
+        { text: W.friendScore(c.score, c.level ? W.friendLevel(c.level) : place) },
+        { text: c.level ? W.friendOnMap(place, robots) : W.friendRobot(sentence(BOT_RANKS[c.botRank]), robots, twist), color: COLORS.muted },
         // The map, the robots, the twist and the upgrades come from the link; the hero is the player's own.
-        { text: c.upgrades || c.arm ? "Same match, and you get the same upgrades." : "You play the same match, with no upgrades.", color: COLORS.muted },
+        { text: c.upgrades || c.arm ? W.sameUpgrades : W.noUpgrades, color: COLORS.muted },
         { text: `${sentence(goalLine(c))}.` },
       ],
       ...CHALLENGE,
       buttons: [
-        { id: "challenge:later", text: "LATER", kind: "secondary" },
-        { id: "challenge:play", text: "PLAY", kind: "primary", onPress: (g) => { this.toMatch = true; this.go(g, "versus", { challenge: c }, { kind: "fade" }); } },
+        { id: "challenge:later", text: WORDS.KEYS.later, kind: "secondary" },
+        { id: "challenge:play", text: WORDS.KEYS.play, kind: "primary", onPress: (g) => { this.toMatch = true; this.go(g, "versus", { challenge: c }, { kind: "fade" }); } },
       ],
       safeId: "challenge:later",
     });
@@ -700,7 +702,7 @@ export class MenuScene extends ScreenBase {
     if (slot > 0) {
       ctx.save();
       ctx.globalAlpha *= slot;
-      this.kitLabel(ctx, "BLIND DUEL", box.wordmark.x, mid(box.wordmark), { size: TYPE.t1, role: "display", kind: "wordmark" });
+      this.kitLabel(ctx, WORDS.HOME.brand, box.wordmark.x, mid(box.wordmark), { size: TYPE.t1, role: "display", kind: "wordmark" });
       ctx.restore();
     }
     if (a <= 0) return;
@@ -842,13 +844,13 @@ export class MenuScene extends ScreenBase {
       this.highlight(ctx, r, st.pressed, LOBBY.radius.card);
       const o = { kind: "today", owner: r };
       const x = r.x + TODAY.textX;
-      this.kitLabel(ctx, lost ? "DAILY PLAYED" : "DAILY DUEL", x, r.y + TODAY.titleY, { ...o, color: COLORS.muted });
+      this.kitLabel(ctx, lost ? WORDS.HOME.dailyPlayed : WORDS.HOME.daily, x, r.y + TODAY.titleY, { ...o, color: COLORS.muted });
       const y = r.y + TODAY.lineY;
       if (locked) {
         const glyph = lock(this.parts, this.px);
-        this.kitLine(ctx, [{ glyph: (g, gx, gy) => put(g, glyph, gx - glyph.w / 2, gy - glyph.h / 2), r: glyph.w / 2 }, { text: "AFTER 1 MATCH" }], x, y, { ...o, color: COLORS.muted });
+        this.kitLine(ctx, [{ glyph: (g, gx, gy) => put(g, glyph, gx - glyph.w / 2, gy - glyph.h / 2), r: glyph.w / 2 }, { text: WORDS.HOME.dailyLocked }], x, y, { ...o, color: COLORS.muted });
       } else if (p.daily.played) {
-        this.kitLabel(ctx, lost ? "NEW TOMORROW" : `WON ${p.daily.score?.join("\u2013") ?? ""}`, x, y, { ...o, size: TYPE.t1, role: "display" });
+        this.kitLabel(ctx, lost ? WORDS.HOME.tomorrow : WORDS.HOME.won(p.daily.score), x, y, { ...o, size: TYPE.t1, role: "display" });
       } else this.kitLabel(ctx, DAILY_TWISTS[d.twist].label, x, y, { ...o, size: TYPE.t1, role: "display" });
       // The lights of the goals. A goal done in the match just played: its light pops on, one after the other.
       const L = TODAY.light;
@@ -954,7 +956,7 @@ export class MenuScene extends ScreenBase {
       this.highlight(ctx, face, st.pressed, keyRadius(r.height));
       const cx = face.x + face.width / 2;
       const cy = face.y + face.height / 2;
-      this.kitLabel(ctx, "PLAY", cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });
+      this.kitLabel(ctx, WORDS.KEYS.play, cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });
       const o = { align: "center", color: COLORS.accentInk, kind: "sub", owner: r };
       const { level, word } = this.starts;
       if (level) {
@@ -962,7 +964,7 @@ export class MenuScene extends ScreenBase {
         this.kitLine(ctx, [
           { text: word },
           { text: "·" },
-          { text: `UP TO +${mostCoins(level)}` },
+          { text: WORDS.HOME.upTo(mostCoins(level)) },
           { glyph: (g, gx, gy, gr) => put(g, gold, gx - gr, gy - gr), r: KEY.coin },
         ], cx, cy + KEY.subY, o);
       } else this.kitLabel(ctx, word, cx, cy + KEY.subY, o);
@@ -983,7 +985,7 @@ export class MenuScene extends ScreenBase {
       ctx.save();
       ctx.globalAlpha *= clamp01(word) * (1 - gone);
       ctx.translate(0, MOTION.risePx * (1 - word) + MOTION.risePx * gone);
-      this.kitLabel(ctx, "BLIND DUEL", (e[0].x + e[1].x) / 2, BRAND_WORD_Y, { size: TYPE.d0, role: "display", align: "center", kind: "brand" });
+      this.kitLabel(ctx, WORDS.HOME.brand, (e[0].x + e[1].x) / 2, BRAND_WORD_Y, { size: TYPE.d0, role: "display", align: "center", kind: "brand" });
       ctx.restore();
     }
     // A sheet took the place of the hero (a friend's challenge): it comes back whole, never as two eyes.

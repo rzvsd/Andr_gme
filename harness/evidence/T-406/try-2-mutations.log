@@ -1,0 +1,35 @@
+== clean copy
+      Tests  5 passed (5)
+
+== try-1 (1) Result key draw() takes a non-KEYS word (src/scenes/GameOverScene.js)
+> draw("challenge", WORDS.RESULT.dailyOver, beaten ? WORDS.RESULT.sendBack : WORDS.RESULT.aFriend);
+      Tests  1 failed | 4 passed (5)
+AssertionError: scenes/GameOverScene.js: expected 'WORDS.RESULT.dailyOver' to match /^(W|WORDS\.KEYS)\.\w+$|^text$/
+== try-1 (2) Home PLAY kitLabel primary (src/scenes/MenuScene.js)
+> this.kitLabel(ctx, WORDS.NOT_SAVED, cx, cy + KEY.mainY, { size: TYPE.d1, role: "display", color: COLORS.accentInk, align: "center", kind: "primary", owner: r });
+      Tests  1 failed | 4 passed (5)
+AssertionError: scenes/MenuScene.js: expected 'WORDS.NOT_SAVED' to match /^(W|WORDS\.KEYS)\.\w+$|^text$/
+== try-1 (3) small letters (src/scenes/HallScene.js)
+> this.secondary(ctx, c("upgrade"), "Go up");
+      Tests  1 failed | 4 passed (5)
+AssertionError: scenes/HallScene.js: expected [ 'Go up' ] to deeply equal []
+== toys key long again in KEYS (src/ui/words.js)
+> biggerToy: "MAKE A TOY BIGGER", // the key to the toys, a row of YOU GOT
+      Tests  1 failed | 4 passed (5)
+AssertionError: MAKE A TOY BIGGER: expected 4 to be less than or equal to 2
+== phrase back in nextThing.js (src/config/nextThing.js)
+> return answer(key, "hero", ["NEW HERO", itemName("hero", id)], { kind: "hero", id }, "hall", { hero: id });
+      Tests  1 failed | 4 passed (5)
+AssertionError: config/nextThing.js: expected [ 'NEW HERO' ] to deeply equal []
+== extra: toys row takes a RESULT word (resultParts.js) (src/ui/resultParts.js)
+> const toys = s.grows > 0 ? [{ label: WORDS.RESULT.dailyOver, grows: s.grows }] : [];
+      Tests  5 passed (5)
+
+== extra: phrase back in challenge.js (src/config/challenge.js)
+> return d > 0 ? "YOU BEAT IT" : d === 0 ? CHALLENGE.same : CHALLENGE.notBeaten;
+      Tests  5 passed (5)
+
+== extra: phrase back in levels.js (src/config/levels.js)
+> if (kind === "more") return `${arms.length} BLASTERS`;
+      Tests  5 passed (5)
+
