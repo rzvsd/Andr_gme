@@ -2,6 +2,7 @@
 
 import { dot, fade, line, oval, poly, puff, rect, round, shape, vertical, wave } from "../paint.js";
 import { decorSpots, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { drawPad, things } from "./things.js";
 
 const C = { stone: "#b9835f", dark: "#3a1a22", gold: "#ffc744", jade: "#35b89a", hot: "#ff7a2c", leaf: "#4f9a4f" };
@@ -222,6 +223,8 @@ export const volcano = {
       glyph(g, x, f.y - 0.67, 0.17, i % 4, "#5fbf9f");
     }
   },
+
+  ...sides({ wall: ["#a5605a", "#6a343c", "#38202a"], bar: "#e8b583", light: "#5fffc0" }),
 
   things: {
     ...things({ wood: "#a5664c", frame: "#e8b583", cap: C.jade, spots: "#ffe08a", metal: C.gold, blocks: ["#e8b583", "#c8906a", "#a06c58"] }),

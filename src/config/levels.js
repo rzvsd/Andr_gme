@@ -142,7 +142,7 @@ const MAP_HEARTS = {
   w1: { rival: -1, more: -1 },
   w4: { champion: 2 },
   w9: { duo: -1, champion: -1 },
-  w10: { rival: -1, more: -1, arms: -1, champion: -1 },
+  w10: { rival: -2, more: -1, arms: -1, champion: -2 },
 };
 // The fewest hearts an eased rival keeps.
 const usualHearts = (kind) => (isTwo(kind) ? 2 : 3);

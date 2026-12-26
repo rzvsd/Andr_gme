@@ -3,6 +3,7 @@
 import { createDice } from "../../utils/seeded.js";
 import { dot, fade, line, mix, oval, poly, puff, rect, shape, vertical, wave } from "../paint.js";
 import { decorSpots, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { drawPad, things } from "./things.js";
 
 const C = { bark: "#8a5f45", barkDark: "#3a2430", moss: "#7fc96a", leaf: "#3f9a6a", cap: "#e8503f", glow: "#ffd98a" };
@@ -216,6 +217,8 @@ export const wood = {
     }
     for (const r of map.hollows) for (const s of [-1, 1]) puff(g, (r.x0 + r.x1) / 2 + s * 2.6, (r.y0 + r.y1) / 2 + 0.5, 1.7, "#8fe6c4", 0.22);
   },
+
+  ...sides({ wall: ["#8a5f45", "#5f3f30", "#38241c"], bar: "#c18a5c", light: "#b6ff8a" }),
 
   things: {
     ...things({ wood: "#8a5f45", frame: "#c18a5c", metal: "#8f9a6a", blocks: ["#a37352", "#8f6146", "#b9855c"] }),

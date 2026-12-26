@@ -1,7 +1,7 @@
 // Rules: what a world map does. A rule takes the ground of a shape (shapes.js) and puts its toys on it: how one goes up
 // (every `link` of the shape becomes a ladder, a lift, a mushroom, a door or nothing) and what is special about the place.
 // It only writes numbers into the map; toys.js plays them. A map can have more than one rule.
-//   tip      what the player reads when the map is new (short, for a child of 8)
+//   tip      what the player reads when the map is new (short, for a child of 8); tips: other words in one world
 //   goUp     what a link becomes: "ladder" | "pad" | "lift" | "door" | "none"
 //   place(geo, d)   puts the toys on the left half of the ground: geo has the lists of shapes.js and the lists below
 //   floor(f, d)     says something about one floor (ice, a belt); called for a floor of the left half, its image gets the same
@@ -28,7 +28,7 @@ export const RULES = {
 
   // Mushrooms throw everybody up who lands on them.
   bounce: {
-    tip: "RED MUSHROOMS BOUNCE",
+    tip: "JUMP ON A MUSHROOM",
     goUp: "pad",
     env: {},
   },
@@ -66,7 +66,8 @@ export const RULES = {
 
   // The rooms are full of cake. Walk into it and it is eaten; a shot makes a hole.
   cake: {
-    tip: "RUN TO EAT THE CAKE",
+    tip: "RUN THROUGH THE BLOCKS",
+    tips: { candy: "RUN TO EAT THE CAKE" }, // in one world
     goUp: "ladder",
     env: {},
     place: (geo) => { geo.cake = true; },
@@ -75,7 +76,7 @@ export const RULES = {
   // Gusts push everybody in the air, and the shots too. Who falls out below comes in from above.
   wind: {
     tip: "THE WIND PUSHES YOU",
-    goUp: "none",
+    goUp: "ladder",
     env: {},
     place: (geo) => { geo.wind = { speed: 4.2, calm: 5.5, blow: 2.8 }; },
   },

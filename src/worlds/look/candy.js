@@ -2,6 +2,7 @@
 
 import { darker, dot, fade, lighter, line, mix, oval, poly, puff, rect, round, shape, vertical, wave } from "../paint.js";
 import { decorSpots, floatRock, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { drawPad, things } from "./things.js";
 
 const C = { choc: "#7a4334", chocDark: "#4a2528", cream: "#fff4e4", pink: "#ff8fb8", mint: "#7fe0c0", lemon: "#ffe07a", berry: "#e2405f", sponge: "#f2c27c" };
@@ -230,6 +231,8 @@ export const candy = {
       }
     }
   },
+
+  ...sides({ wall: ["#ff9fc6", "#d9689f", "#8a3f6a"], bar: "#fff3e6", light: "#fff27a" }),
 
   things: {
     ...things({ wood: "#8a4d3e", frame: C.cream, cap: "#ff6fa3", spots: "#ffffff", metal: "#d9a0b8", trim: "#ffe07a", blocks: ["#f6c684", "#ff9fc0", "#8a5040"] }),

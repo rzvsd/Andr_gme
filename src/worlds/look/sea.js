@@ -2,6 +2,7 @@
 
 import { darker, dot, fade, lighter, line, mix, oval, poly, puff, rect, round, shape, vertical, wave } from "../paint.js";
 import { decorSpots, floatRock, inPart, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { drawPad, things } from "./things.js";
 
 const C = { sand: "#f1d9a0", plank: "#a56f47", plankDark: "#4d2f2c", gold: "#ffcf5c", warm: "#ffc46b", kelp: "#3f9e6e" };
@@ -281,6 +282,8 @@ export const sea = {
     for (let i = 0; i < 4; i += 1) out.push({ thing: "school", variant: i % 3, x: -half + (2 * half * (i + d.next())) / 4, y: 4 + d.next() * (top - 8), z: -9.6, bob: 0.5, pace: 0.6, drift: [i % 2 ? 1.5 : -1.2, 0], flip: i % 2 === 0, night: [0.42, 0.5, 0.6] });
     return out;
   },
+
+  ...sides({ wall: ["#3f7f92", "#245a72", "#123a50"], bar: "#c9a26a", light: "#7fffe6" }),
 
   things: {
     ...things({ wood: "#a56f47", frame: "#c9a26a", cap: "#ff7ec8", metal: "#c9a26a", blocks: ["#ff9ab0", "#ffc07a", "#c79bff"] }),

@@ -4,6 +4,7 @@
 // on it, what cannot be reached is taken away, then the furniture takes free places far from each other.
 
 import { createDice, hashString } from "../utils/seeded.js";
+import { faultsOf } from "./check.js";
 import { both, bothOps, clearFloor, flip, roomOver, sculpt, topsOf, without } from "./geometry.js";
 import { GO_UP, RULES } from "./rules.js";
 import { SHAPES } from "./shapes.js";
@@ -63,7 +64,11 @@ function setDoors(floors, half, d, isFree) {
     taken.get(f).push(a);
     taken.get(image(f)).push(-a);
     const b = spot(g);
-    if (b === null) return false;
+    if (b === null) {
+      taken.get(f).pop();
+      taken.get(image(f)).pop();
+      return false;
+    }
     taken.get(g).push(b);
     taken.get(image(g)).push(-b);
     for (const s of [1, -1]) {
@@ -78,10 +83,11 @@ function setDoors(floors, half, d, isFree) {
   };
   // Neighbours in height first, so that a door is a way up or down; far jumps come after.
   const list = d.shuffle(rooms.filter((f) => f.x0 < 0.02));
-  for (let round = 0; round < 3; round += 1) {
+  const apart = () => new Set(rooms.map(root)).size > 1;
+  for (let round = 0; round < 3 || (round < 12 && apart()); round += 1) {
     for (const f of list) {
       const others = d.shuffle(rooms).filter((g) => root(g) !== root(f)).sort((a, b) => Math.abs(a.y - f.y) - Math.abs(b.y - f.y) + (Math.abs(a.y - f.y) < 0.1 ? 3 : 0) - (Math.abs(b.y - f.y) < 0.1 ? 3 : 0));
-      if (others.length) join(f, others[0]);
+      others.slice(0, 5).some((g) => join(f, g)); // the nearest that has a place for a door
     }
   }
   const more = d.shuffle(rooms.filter((f) => f.x0 < 0.02)).slice(0, 2);
@@ -154,7 +160,7 @@ function furnish(map, geo, d) {
     return [{ x, y, facing: 1 }, { x: -other.x, y: other.y, facing: -1 }];
   });
   const wide = (w) => (s) => s.f.x1 - s.f.x0 > w && s.x < -1.5;
-  map.lockers = at(spread(spots, map.half < 25 ? 2 : 3, taken, d, { fits: (s) => wide(4)(s) && !s.f.belt, gap: 2.6 }));
+  map.lockers = at(spread(spots, map.half < 25 ? 2 : 3, taken, d, { fits: (s) => wide(4)(s) && !s.f.belt && s.x > 2.4 - map.half, gap: 2.6 })); // not half in the wall
   // Lamps hang from what is above them, or stand on a post.
   const lampFits = (s) => s.f.x1 - s.f.x0 > 3.5 && s.x < -0.9 && (roomOver(map.solids, s.x, s.y) >= 3.4 || geo.closed);
   map.lamps = at(spread(spots, map.half < 25 ? 3 : 5, taken, d, { fits: lampFits }).map((s) => {
@@ -182,11 +188,11 @@ function fillCake(map, d) {
   const first = d.int(0, 2);
   let storey = 0;
   for (const f of map.floors) {
-    if (f.x1 - f.x0 < 20) continue;
+    if (f.x1 - f.x0 < 8 || f.x0 > -W) continue;
     // Every storey is a cake of its own: one taste, here and there a piece of another.
     const own = (first + storey) % 3, taste = () => (d.chance(0.1) ? d.int(0, 2) : own);
     storey += 1;
-    const n = Math.floor((-0.0001 - f.x0) / W);
+    const n = Math.floor((Math.min(f.x1, 0) - 0.0001 - f.x0) / W);
     for (let i = 0; i < n; i += 1) {
       const x0 = f.x0 + i * W;
       const hole = d.chance(0.05);
@@ -196,7 +202,7 @@ function fillCake(map, d) {
         const inside = map.floors.some((g) => g.y > f.y + 1 && g.y < f.y + 6 && g.x0 < r.x0 && g.x1 > r.x1);
         if (hole || (row === 1 && d.chance(inside ? 0.1 : 0.72))) continue;
         const image = { x0: -r.x1, x1: -r.x0, y0: r.y0, y1: r.y1 };
-        const free = (b) => !keep.some((k) => Math.abs(k.y - f.y) < 0.1 && k.x > b.x0 - k.by && k.x < b.x1 + k.by);
+        const free = (b) => roomOver(map.solids, (b.x0 + b.x1) / 2, f.y) > b.y1 - f.y && !keep.some((k) => Math.abs(k.y - f.y) < 0.1 && k.x > b.x0 - k.by && k.x < b.x1 + k.by);
         if (free(r) && free(image)) blocks.push({ ...r, taste: taste() }, { ...image, taste: taste() });
       }
     }
@@ -215,7 +221,7 @@ export function buildWorld(recipe) {
   const ops = bothOps(geo.ops);
   const solids = sculpt(ops);
   const map = {
-    id, name, world, shape, rules: ruleIds, seed, look: world, hue: 0, made: true, number: n, tip: rules[0].tip,
+    id, name, world, shape, rules: ruleIds, seed, look: world, hue: 0, made: true, number: n, tip: rules[0].tips?.[world] ?? rules[0].tip,
     half: geo.half, floorGap: FLOOR_GAP, levels: Math.round(geo.top / FLOOR_GAP), top: geo.top,
     solids, hollows: sculpt(ops, "cut"), floors: floorsOf(geo, solids),
     ladders: both(geo.ladders), pads: both(geo.pads), lifts: both(geo.lifts).map((l) => (l.loop && l.x > 0 ? { ...l } : l)), rides: both(geo.rides), doors: [],
@@ -229,20 +235,32 @@ export function buildWorld(recipe) {
   }
   if (!map.swim) {
     // Thin floors that nobody gets to, or away from, are taken out; solid ones make the seed useless.
-    for (let i = 0; i < 4; i += 1) {
+    let whole = false;
+    for (let i = 0; i < 5 && !whole; i += 1) {
       const ring = ringOf(findWays(map));
       const lost = map.floors.filter((f) => !ring.has(f));
-      if (!lost.length) break;
+      whole = !lost.length;
       if (lost.some((f) => !f.thin && f.x1 - f.x0 > 2.4)) return null;
       const out = new Set(lost.flatMap((f) => [f, map.floors.find((g) => mirrored(f, g))]));
+      if (whole) break;
       map.floors = map.floors.filter((f) => !out.has(f));
       map.ledges = [...(map.ledges ?? []), ...[...out].filter((f) => f && !f.thin)];
     }
-    if (ringOf(findWays(map)).size !== map.floors.length) return null;
+    if (!whole) return null;
   }
   if (!furnish(map, geo, d)) return null;
   if (geo.cake) map.blocks = fillCake(map, d);
   return map;
+}
+
+// The map of a recipe: the first seed whose map is fair and does what its rule says (check.js).
+const TRIES = 40;
+export function makeWorld(recipe) {
+  for (let i = 0; i < TRIES; i += 1) {
+    const map = buildWorld({ ...recipe, seed: recipe.seed + i });
+    if (map && !faultsOf(map, { reached: !map.crates.length }).length) return map;
+  }
+  return null;
 }
 
 export { flip, floorAtOf };

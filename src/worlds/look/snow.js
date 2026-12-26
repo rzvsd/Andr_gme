@@ -1,7 +1,8 @@
 // SNOW: a mountain at night under green northern lights. Moon-blue snow, clear ice, small warm windows far away.
 
 import { darker, dot, fade, lighter, line, mix, oval, poly, puff, rect, round, vertical, wave } from "../paint.js";
-import { decorSpots, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { decorSpots, iceTop, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { things } from "./things.js";
 
 const C = { rock: "#4a5f8c", deep: "#1b2747", light: "#a9c6f5", snow: "#eef5ff", shade: "#9db9e8", ice: "#7fe3ff", iceDeep: "#2f8fd0", wood: "#8a5a3a", warm: "#ffc46b", leaf: "#2c5f6e" };
@@ -73,6 +74,7 @@ function mountains(g, o, { y, amp, color, snow, seed, width, haze }) {
 }
 
 export const snow = {
+  ownIce: true,
   expose: [1.12, 1.12, 1.08],
   night: { sky: [0.62, 0.66, 0.8], far: [0.5, 0.55, 0.7], mid: [0.34, 0.39, 0.55], back: [0.17, 0.2, 0.3], play: [0.21, 0.25, 0.38], things: [0.2, 0.24, 0.34] },
   air: { count: 90, hue: [0.86, 0.93, 1], size: 0.24, drift: [-0.7, -1.7], sway: 0.6, opacity: 0.55 },
@@ -190,12 +192,10 @@ export const snow = {
   },
 
   glow(g, o) {
-    for (const f of o.map.floors) if (f.icy) {
-      g.fillStyle = vertical(g, f.y - 0.9, f.y, [fade(C.ice, 0.3), fade(C.ice, 0)]);
-      g.fillRect(f.x0, f.y - 0.9, f.x1 - f.x0, 0.9);
-    }
     for (const r of o.map.rides) line(g, [[r.ax, r.ay - 0.1], [r.bx, r.by - 0.1]], 0.35, fade(C.ice, 0.16));
   },
+
+  ...sides({ wall: ["#6f92cf", "#3f5fa6", "#223a78"], bar: "#dcebff", light: "#7fe3ff" }),
 
   things: {
     ...things({ wood: "#8a5a3a", frame: "#eef5ff", cap: "#7fe3ff", spots: "#ffffff", metal: "#5b78b8", blocks: ["#eef5ff", "#dbeaff", "#c3ddff"] }),
@@ -272,21 +272,6 @@ function lantern(g, y, hung) {
   for (const x of [-0.26, 0, 0.26]) line(g, [[x, y - 0.32], [x, y + 0.34]], 0.05, "#2a2f55");
   poly(g, [[-0.38, y + 0.32], [0, y + 0.64], [0.38, y + 0.32]], "#2a2f55");
   topping(g, -0.3, 0.3, y + 0.5, { depth: 0.12, drop: 0.05, color: C.snow, seed: 2, over: 0.02 });
-}
-
-function iceTop(g, f, map, d) {
-  const x0 = f.x0 <= -map.half ? f.x0 - 9 : f.x0 - 0.1, x1 = f.x1 >= map.half ? f.x1 + 9 : f.x1 + 0.1;
-  g.save();
-  g.beginPath();
-  g.roundRect(x0, f.y - 0.62, x1 - x0, 0.62, 0.16);
-  g.fillStyle = vertical(g, f.y - 0.62, f.y, ["#e4fcff", "#8fe4ff", "#3fa2df", "#2c6fb5"]);
-  g.fill();
-  g.clip();
-  for (let x = x0; x < x1; x += 0.8 + d.next() * 2) {
-    const w = 0.15 + d.next() * 0.5;
-    poly(g, [[x, f.y], [x + w, f.y], [x + w - 0.5, f.y - 0.62], [x - 0.5, f.y - 0.62]], fade("#ffffff", 0.35));
-  }
-  g.restore();
 }
 
 // The big slide: a chute of ice between two banks of snow.

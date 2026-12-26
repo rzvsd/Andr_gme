@@ -205,6 +205,11 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
       puff(x - dir * 0.35, y + 0.12, -dir * (skid ? -4 : 1.4), 0.8, skid ? 0.46 : 0.3, skid ? 0.32 : 0.26, self.dust, 0.55);
       if (skid) puff(x + dir * 0.1, y + 0.1, dir * 5, 0.4, 0.34, 0.26, self.dust, 0.5);
     },
+    // Through the clouds: where one falls out below, and where one comes in again above.
+    cloud(x, y, up) {
+      for (let i = 0; i < 7; i += 1) puff(x + between(-1, 1), y + between(-0.4, 0.4), between(-3.5, 3.5), up * between(1, 4), between(0.7, 1.2), between(0.45, 0.7), INK.white, 0.75);
+      if (up > 0) ring(x, y, INK.white, 2.6, 0.35);
+    },
     // Pieces of something that breaks (cake, a crate).
     debris: (x, y, colors, n = 9) => burst(x, y, colors, calm ? n / 2 : n, { speed: 6, up: 3.5, size: 0.34, life: 0.6 }),
     splash(x, y, color) {
@@ -217,9 +222,9 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
     },
     // The marks of one fighter for one tick, from what it did: the same in a match and in its replay.
     fighter(f, seen, dt) {
-      const s = (f.fx ??= { step: 0, vx: 0, vy: 0, ground: true });
+      const s = (f.fx ??= { step: 0, vx: 0, vy: 0, y: 0, ground: true, trail: 0 });
       const { ev } = f;
-      if (ev & EV.respawn) Object.assign(s, { step: 0, vx: 0, vy: 0, ground: true });
+      if (ev & EV.respawn) Object.assign(s, { step: 0, vx: 0, vy: 0, y: f.y, ground: true, trail: 0 });
       if (seen && !(ev & EV.respawn)) {
         if (ev & EV.ko) self.hit(f.x, f.y + 1, f.hitDir, team[f.team], { heavy: true });
         else if (ev & EV.hit) self.hit(f.x, f.y + 1, f.hitDir, team[f.team], { own: f.team === 0 });
@@ -235,12 +240,22 @@ export function createMatchFx(THREE, scene, { team, calm = false, random = Math.
           s.fast = false;
           self.foot(f.x, f.y, Math.sign(f.vx), true);
         }
+        if (f.y > s.y + 12) { // out below, in above
+          self.cloud(f.x, s.y + 6, 1);
+          self.cloud(f.x, f.y, -1);
+          s.trail = 0.5;
+        }
+        if (s.trail > 0) {
+          s.trail -= dt;
+          puff(f.x + between(-0.3, 0.3), f.y + 1.4, 0, 1.5, 0.55, 0.4, INK.white, 0.55);
+        }
         if (fast) s.fast = true;
         else if (Math.abs(f.vx) < 0.1) s.fast = false;
       }
       s.vx = f.vx;
       s.vy = f.vy;
       s.ground = f.onGround;
+      s.y = f.y;
     },
     step(dt) {
       shake.step(dt);

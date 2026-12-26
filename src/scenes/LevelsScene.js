@@ -519,7 +519,7 @@ export class LevelsScene extends ScreenBase {
       ctx.beginPath();
       ctx.rect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
       ctx.clip();
-      ctx.fillStyle = withAlpha(COLORS.structure, 0.32);
+      ctx.fillStyle = COLORS.structureSoft;
       for (const b of map.solids) ctx.fillRect(px(b.x0), py(b.y1), px(b.x1) - px(b.x0), py(b.y0) - py(b.y1));
       ctx.restore();
     }

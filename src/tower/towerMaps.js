@@ -5,7 +5,7 @@
 // Every other map ("m3", "m4", ...) comes from the map maker (mapMaker.js), by its number.
 // The worlds ("w1", "w2", ...) are maps of another kind: src/worlds, by their number too.
 
-import { buildWorld } from "../worlds/build.js";
+import { makeWorld } from "../worlds/build.js";
 import { recipeOf, worldNumber } from "../worlds/plan.js";
 import { FLOOR_GAP, makeMapDef } from "./mapMaker.js";
 
@@ -114,7 +114,7 @@ const atLevel = (items) => mirror(items).map(({ level, ...rest }) => ({ ...rest,
 const MADE = /^m[1-9]\d{0,6}$/;
 
 export function buildMap(id) {
-  const world = worldNumber(id) ? buildWorld(recipeOf(worldNumber(id))) : null;
+  const world = worldNumber(id) ? makeWorld(recipeOf(worldNumber(id))) : null;
   if (world) return Object.freeze(world);
   const made = MADE.test(id) ? makeMapDef(Number(id.slice(1))) : null;
   const key = made || Object.hasOwn(MAP_DEFS, id) ? id : "tower";

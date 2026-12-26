@@ -7,6 +7,7 @@
 
 import { createDice, hashString } from "../utils/seeded.js";
 import { designBoxTransform } from "../theme/tokens.js";
+import { glowIce, paintIce } from "./look/common.js";
 import { LOOKS } from "./look/index.js";
 import { board } from "./paint.js";
 import { TILE } from "./toys.js";
@@ -17,6 +18,7 @@ const BELOW = 5;
 const WIDE = 50; // the widest view, in units
 const VIEW_H = 22;
 const BEHIND = -0.75;
+const TILE_HUES = ["#35f0ff", "#ff4fae"]; // the tiles that the two teams light
 
 const VERTEX = `
 varying vec2 vUv; varying vec2 vW;
@@ -182,7 +184,10 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
     const ppu = Math.min(fine * scale, most / room.w, most / room.h);
     const b = board(left, bottom, room.w, room.h, ppu);
     if (name === "glow") glowLips(b.g);
-    const extra = look[name](b.g, { map, d: dice(name), hour, left, bottom, right: left + room.w, top: bottom + room.h, w: room.w, h: room.h, ppu });
+    const o = { map, d: dice(name), hour, left, bottom, right: left + room.w, top: bottom + room.h, w: room.w, h: room.h, ppu };
+    const extra = look[name](b.g, o);
+    if (name === "play" && !look.ownIce) paintIce(b.g, o);
+    if (name === "glow") glowIce(b.g, o);
     const mesh = picture(textureOf(b.canvas), room.w, room.h, kind, { z, ...options });
     const base = follow ? { x: 0, y: 0 } : { x: 0, y: span.bottom + span.h / 2 };
     mesh.position.set(base.x, base.y, z);
@@ -402,7 +407,7 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
       scene.add(mesh);
       return mesh;
     });
-    const hues = look.tileHues.map((c) => new THREE.Color(c));
+    const hues = TILE_HUES.map((c) => new THREE.Color(c));
     moving.push(() => {
       let i = 0;
       for (const k of toys.tiles.lit.values()) {

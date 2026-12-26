@@ -151,3 +151,33 @@ export function decorSpots(o, { every = 4, room = 2.6, from = 0.9, only = () => 
 }
 
 export { flip };
+
+// Blue ice on top of a floor: the same in every world, so a child knows it again.
+export function iceTop(g, f, map, d) {
+  const x0 = f.x0 <= -map.half ? f.x0 - 9 : f.x0 - 0.1, x1 = f.x1 >= map.half ? f.x1 + 9 : f.x1 + 0.1;
+  g.save();
+  g.beginPath();
+  g.roundRect(x0, f.y - 0.62, x1 - x0, 0.62, 0.16);
+  g.fillStyle = vertical(g, f.y - 0.62, f.y, ["#e4fcff", "#8fe4ff", "#3fa2df", "#2c6fb5"]);
+  g.fill();
+  g.clip();
+  for (let x = x0; x < x1; x += 0.8 + d.next() * 2) {
+    const w = 0.15 + d.next() * 0.5;
+    poly(g, [[x, f.y], [x + w, f.y], [x + w - 0.5, f.y - 0.62], [x - 0.5, f.y - 0.62]], fade("#ffffff", 0.35));
+  }
+  g.restore();
+}
+
+// The ice of a world that does not paint it by itself.
+export function paintIce(g, { map, d }) {
+  for (const f of map.floors) if (f.icy) {
+    iceTop(g, f, map, d);
+    line(g, [[f.x0 + 0.12, f.y - 0.06], [f.x1 - 0.12, f.y - 0.06]], 0.12, "#d8fbff");
+  }
+}
+export function glowIce(g, { map }) {
+  for (const f of map.floors) if (f.icy) {
+    g.fillStyle = vertical(g, f.y - 0.9, f.y, [fade("#7fe3ff", 0.3), fade("#7fe3ff", 0)]);
+    g.fillRect(f.x0, f.y - 0.9, f.x1 - f.x0, 0.9);
+  }
+}

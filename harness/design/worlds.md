@@ -36,12 +36,14 @@ A map number gives a **recipe**; a recipe gives the map. Three parts, each in it
   lava, walls that break, wind and falling round, edges that join.
 Adding one world, one shape or one rule gives a map with each of the others. That is how ten become a thousand.
 
-**Big changes, by rule:** a map and the one before it share no world, no shape and no rule. `distance()` in
-`src/worlds/check.js` measures how alike two maps are (world, shape, rule, size, floors, how one goes up); a map too near to
-one of the last ones is made again.
+**Big changes, by rule:** a map and the one before it share no world, no shape and no rule (`src/worlds/plan.js`). Maps are
+mixed ten at a time: each set has every world and every rule once, and in ten sets every rule meets every world once, so a
+pair comes back a hundred maps later at the earliest, and then in another shape. `distance()` in `src/worlds/check.js`
+measures how alike two maps are (world, shape, rule, size, floors); `node scripts/check-worlds.mjs` tries a thousand.
 
-**Fair, by rule:** both halves mirror each other. Every place can be reached from every place with what the map offers.
-Starts do not see each other. A robot plays every map to the end.
+**Fair, by rule:** both halves mirror each other. Every place can be reached from every place with what the map offers: a
+test fighter tries the jumps with the real movement (`ways.js`). Starts do not see each other. A map must do what its rule
+says (`faultsOf()`); the maker takes the next seed until it does. A robot plays every map of the first ten to the end.
 
 ## The first ten
 | No | Name | World | Shape | Rule | What a child says |
@@ -53,15 +55,19 @@ Starts do not see each other. A robot plays every map to the end.
 | 5 | GEAR WORKS | factory | shafts | lifts and belts | "Everything moves!" |
 | 6 | SPOOKY MANOR | manor | closed rooms | doors lead to other doors | "Where did it go?" |
 | 7 | LAVA TEMPLE | volcano | pillars and bridges | the lava rises | "Go up!" |
-| 8 | CAKE TOWN | candy | layers full of cake | eat and shoot through walls | "I ate the wall!" |
+| 8 | CAKE TOWN | candy | a feast cake in tiers, full of cake | eat and shoot through walls | "I ate the wall!" |
 | 9 | WINDY ISLES | sky | islands, no ground | wind; fall out below, drop in above | "I fell and came back!" |
 | 10 | NEON ARCADE | neon | one screen | left edge joins right edge, floors light under feet | "It is behind me!" |
 
 ## Light
-The dark stays the game: the rival, the weapons and the cover are seen only in the light of a shot, a lamp, a flare or a
-lit phase. New: the place itself is never black. Its painting stays at about a fifth of its light in play, as a night
-place, so a map can be told from the others at any moment. A shot lights the painting around it to full colour. No thing
-that glows by itself shows a fighter. Hazards cost light, not hearts: who touches lava glows and is seen.
+The dark stays the game: weapons aside, a rival is seen in the light of a shot, a lamp, a flare or a lit phase. New:
+- **The place is never black.** It is a dim night painting; every world is set (`expose`) so that its night has about a
+  quarter of the light on the screen, whatever its colours are. A shot lights the painting round it to full colour, falls
+  back fast to a glow, and the glow stays about two seconds, so the picture does not pump.
+- **Close by on the same floor a rival is seen** without a shot: dim up to about two bodies away, up to four as a dark shape
+  with eyes. Robots do not use this; it is for the player's eyes only.
+- **The hour turns while one climbs an island:** levels 1 to 3, 4 to 6 and 7 to 9 have another sky, the champion a red one.
+- Hazards cost light, not hearts: who touches lava glows and is seen.
 
 ## Look
 Painted night places in layers: a sky with one big light, two layers of far shapes in mist, then the place itself. The

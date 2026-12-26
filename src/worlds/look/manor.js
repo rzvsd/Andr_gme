@@ -2,6 +2,7 @@
 
 import { darker, dot, fade, level, line, oval, poly, puff, rect, shape, vertical, wave } from "../paint.js";
 import { decorSpots, floatRock, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { sign, things } from "./things.js";
 
 const C = { wood: "#7a4a3a", dark: "#2a1626", gold: "#f0be5c", candle: "#ffb84d", bone: "#f2e7d2" };
@@ -23,12 +24,14 @@ function roomsOf(map) {
   return out;
 }
 
+// The house has outer walls: nobody gets there, but one sees them.
+const solidsOf = (map) => (map.closed ? [...map.solids, ...[-1, 1].map((s) => ({ x0: Math.min(s * map.half, s * (map.half + 9)), x1: Math.max(s * map.half, s * (map.half + 9)), y0: 0, y1: map.top }))] : map.solids);
 const walls = {
   straight: true, base: ["#9a6350", "#7f4d42", "#633a38", "#47282f", "#301a26"],
   light: "#e8a87c", shade: "#170a16", grain: 0.7, edge: 0.6, edgeAlpha: 0.35,
   details(g, o) {
     const { map, d } = o;
-    for (const r of map.solids) {
+    for (const r of solidsOf(map)) {
       const x0 = Math.max(r.x0, o.left), x1 = Math.min(r.x1, o.right), y0 = Math.max(r.y0, o.bottom), y1 = Math.min(r.y1, o.top);
       if (y1 - y0 < 1.4) { // floor boards
         for (let x = x0 + d.next() * 2; x < x1; x += 1.8 + d.next() * 1.8) line(g, [[x, y0], [x, y1]], 0.06, fade("#1d0d18", 0.6));
@@ -235,7 +238,7 @@ export const manor = {
       } else pumpkin(g, x, y, 0.5 + d.next() * 0.25, true);
       if (f.y < -99) break;
     }
-    paintGround(g, o, walls);
+    paintGround(g, o, walls, solidsOf(map));
     paintLadders(g, o, { rail: "#8a5a48", rung: C.gold });
     for (const f of map.floors) {
       if (f.thin) floatRock(g, f, d, walls);
@@ -265,6 +268,8 @@ export const manor = {
     // Two shy ghosts that float through the rooms, behind everything.
     return roomsOf(map).filter((r) => r.x1 - r.x0 > 10).slice(0, 5).map((r, i) => ({ thing: "ghost", x: r.x0 + 3 + d.next() * (r.x1 - r.x0 - 6), y: (r.y0 + r.y1) / 2 + 0.3, z: -9.2, bob: 0.4, pace: 0.7 + i * 0.1, sway: 0.09, kind: "glow", scale: 0.75, flip: i % 2 === 1 }));
   },
+
+  ...sides({ wall: ["#6a4a78", "#46305a", "#281a38"], bar: "#c98f6a", light: "#b98aff" }),
 
   things: {
     ...things({ wood: "#7a4a3a", frame: "#5a3430", metal: C.gold, cap: "#9a3050", spots: "#ffd9a8", blocks: ["#8a5599", "#a5535f", "#3f847a"] }),

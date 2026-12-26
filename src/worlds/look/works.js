@@ -2,6 +2,7 @@
 
 import { darker, dot, fade, level, lighter, line, mix, oval, poly, puff, rect, round, vertical } from "../paint.js";
 import { decorSpots, paintGround, paintHollows, paintLadders, paintLips } from "./common.js";
+import { sides } from "./sides.js";
 import { drawPad, things } from "./things.js";
 
 const C = { brass: "#e2a24a", rust: "#a8553a", steel: "#4f7f8a", dark: "#16242e", warm: "#ffb35c", stripe: "#ffc93c" };
@@ -280,6 +281,8 @@ export const works = {
       }
     },
   },
+
+  ...sides({ wall: ["#5b7f86", "#35525c", "#1d333c"], bar: "#c98a3c", light: "#ffd24a" }),
 
   things: {
     ...things({ wood: "#a56f47", frame: C.brass, metal: "#7fa9ad", trim: C.stripe, blocks: ["#8fb8ba", "#c98a3c", "#a8553a"] }),

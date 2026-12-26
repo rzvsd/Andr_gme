@@ -232,3 +232,19 @@ export function rim(g, path, dx, dy, width, color, alpha = 1, soft = 3) {
 export function skin(g, path, width, color, alpha = 1, soft = 4) {
   rim(g, path, 0, 0, width, color, alpha, soft);
 }
+
+// A tube of light along a path.
+export function tube(g, path, color, w = 0.1) {
+  g.strokeStyle = fade(color, 0.16);
+  g.lineWidth = w * 7;
+  g.stroke(path);
+  g.strokeStyle = fade(color, 0.3);
+  g.lineWidth = w * 3.4;
+  g.stroke(path);
+  g.strokeStyle = color;
+  g.lineWidth = w * 1.5;
+  g.stroke(path);
+  g.strokeStyle = lighter(color, 0.75);
+  g.lineWidth = w * 0.6;
+  g.stroke(path);
+}

@@ -2,6 +2,7 @@
 
 import { dot, fade, lighter, line, oval, poly, puff, rect, round, shape, vertical } from "../paint.js";
 import { decorSpots, floatRock, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { things } from "./things.js";
 
 const C = { grass: "#9adf5a", grassLight: "#efffa8", earth: "#d8c8a4", leaf: "#4fa05f", sail: "#fff4dc" };
@@ -141,6 +142,8 @@ export const sky = {
     }
     return out;
   },
+
+  ...sides({ wall: ["#c9a27a", "#94705a", "#5f463c"], bar: "#fff4dc", light: "#ffe07a" }),
 
   things: {
     ...things({ wood: "#b0785a", frame: C.sail, cap: "#ff7a5c", metal: "#c98f6a", blocks: ["#8fd35a", "#c98f6a", "#fff4dc"] }),

@@ -2,6 +2,7 @@
 
 import { darker, dot, fade, lighter, line, oval, pathOf, poly, puff, rect, round, shape, vertical, wave } from "../paint.js";
 import { decorSpots, floatRock, paintGround, paintHollows, paintLadders, paintLips, topping } from "./common.js";
+import { sides } from "./sides.js";
 import { things } from "./things.js";
 
 const C = { dust: "#c9bfe6", rock: "#8d82b8", deep: "#2b2450", crystal: "#ff8ad8", crystal2: "#6ff0e0", metal: "#e9ecf7" };
@@ -189,6 +190,8 @@ export const moon = {
     puff(g, 0, eye, 2, "#7fe9ff", 0.35);
     dot(g, 0, eye, 0.85, fade("#7fe9ff", 0.35));
   },
+
+  ...sides({ wall: ["#8678bd", "#544685", "#2f2558"], bar: "#c9bdf0", light: "#ff8ad8" }),
 
   things: {
     ...things({ wood: "#8d82b8", frame: "#e9ecf7", cap: "#b86bff", spots: "#ffe9ff", metal: "#a9aed0", blocks: ["#cfc4ee", "#b5a8dd", "#9a8cc9"] }),

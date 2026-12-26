@@ -39,6 +39,10 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   |           +-- tower/powerMoves.js    the superpower of each hero (numbers: config/powers.js)
   |           +-- tower/movement.js, lamps.js, lightPool.js, mapThemes.js, mapArms.js, mapEvents.js, eggs.js,
   |               towerMaps.js, mapMaker.js (maps from a number), levelArms.js, towerData.js, botRanks.js, towerReplay.js
+  |           +-- tower/matchFx.js     dust, hits, bursts, the shake of the camera; scenes/versus/matchHud.js: hearts, bars, button pictures
+  |           +-- worlds/*             the painted maps w1, w2 ...: plan.js (which world, shape and rule a number has), shapes.js,
+  |                                    rules.js, build.js (recipe -> map), ways.js + nav.js (how a robot gets about), toys.js (lifts,
+  |                                    lava, wind ...), stage.js + look/ (the painting and its light), check.js (fair? different?)
   +-- scenes/HallScene.js        the hero hall: eight pods, superpowers, what opens a hero (ui/hallWorld.js, ui/powerShow.js)
   +-- scenes/WorkshopScene.js    upgrades, toys, colours, designs, the night lights switch (ui/workshopWorld.js)
   +-- scenes/LevelsScene.js      the level map: one island per ten levels, the ticket of a level (ui/islandWorld.js)
