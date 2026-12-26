@@ -246,32 +246,52 @@ export function createSfxBus(ctx, destination) {
 // ---------------------------------------------------------------------------
 // SFX SET. Layered: tone + noise + pitch envelope.
 // ---------------------------------------------------------------------------
+// A little higher or lower each time, so ten shots in a row do not sound like one recording.
+const vary = (by = 0.06) => 1 + (Math.random() * 2 - 1) * by;
+
+// A shot: a click, a short "pew" with a body under it, and a breath of air after it.
 export function playSfxShoot(ctx, dest) {
   const t = ctx.currentTime;
-  tone(ctx, dest, { t, dur: 0.09, type: "square", from: 1400, to: 320, gain: 0.16 });
-  tone(ctx, dest, { t, dur: 0.06, type: "sine", from: 2600, to: 900, gain: 0.08 });
-  noise(ctx, dest, { t, dur: 0.05, gain: 0.25, from: 2500 });
+  const v = vary();
+  noise(ctx, dest, { t, dur: 0.018, gain: 0.22, from: 4200 });
+  tone(ctx, dest, { t, dur: 0.1, type: "square", from: 1480 * v, to: 250 * v, gain: 0.1 });
+  tone(ctx, dest, { t, dur: 0.11, type: "triangle", from: 760 * v, to: 130 * v, gain: 0.26 });
+  tone(ctx, dest, { t, dur: 0.12, type: "sine", from: 190, to: 52, gain: 0.34 });
+  noise(ctx, dest, { t: t + 0.01, dur: 0.16, gain: 0.1, type: "bandpass", from: 2400, to: 500, q: 0.8 });
 }
 
-export function playSfxHit(ctx, dest) {
+// The player is hit: low, dull and rough.
+export function playSfxHurt(ctx, dest) {
   const t = ctx.currentTime;
   const crush = crusher(ctx, 40);
   crush.connect(dest);
-  tone(ctx, crush, { t, dur: 0.16, type: "sawtooth", from: 240, to: 48, gain: 0.3 });
-  tone(ctx, dest, { t, dur: 0.1, type: "sine", from: 120, to: 40, gain: 0.4 });
-  noise(ctx, dest, { t, dur: 0.14, gain: 0.3, type: "lowpass", from: 2200, to: 200 });
+  tone(ctx, crush, { t, dur: 0.18, type: "sawtooth", from: 230, to: 46, gain: 0.26 });
+  tone(ctx, dest, { t, dur: 0.2, type: "sine", from: 125, to: 36, gain: 0.5 });
+  noise(ctx, dest, { t, dur: 0.14, gain: 0.3, type: "lowpass", from: 1800, to: 160 });
 }
 
+// The player hits: a hard knock with a bright bell in it. This is the sound of "yes".
+export function playSfxHit(ctx, dest) {
+  const t = ctx.currentTime;
+  const v = vary(0.04);
+  noise(ctx, dest, { t, dur: 0.025, gain: 0.3, from: 3000 });
+  noise(ctx, dest, { t, dur: 0.1, gain: 0.28, type: "lowpass", from: 3200, to: 260 });
+  tone(ctx, dest, { t, dur: 0.13, type: "sine", from: 210, to: 52, gain: 0.45 });
+  tone(ctx, dest, { t, dur: 0.07, type: "square", from: 920 * v, to: 420 * v, gain: 0.09 });
+  tone(ctx, dest, { t: t + 0.012, dur: 0.2, type: "triangle", from: 1568 * v, to: 1550 * v, gain: 0.13 });
+  tone(ctx, dest, { t: t + 0.012, dur: 0.14, type: "sine", from: 2349 * v, to: 2330 * v, gain: 0.07 });
+}
+
+// A knockout: a deep boom that falls, a crackle, and pieces that rain down.
 export function playSfxKill(ctx, dest) {
   const t = ctx.currentTime;
-  tone(ctx, dest, { t, dur: 0.55, type: "sine", from: 95, to: 28, gain: 0.7 });
-  noise(ctx, dest, { t, dur: 0.6, gain: 0.45, type: "lowpass", from: 5000, to: 120 });
+  noise(ctx, dest, { t, dur: 0.03, gain: 0.4, from: 2500 });
+  tone(ctx, dest, { t, dur: 0.75, type: "sine", from: 120, to: 27, gain: 0.75, attack: 0.004 });
+  noise(ctx, dest, { t, dur: 0.6, gain: 0.42, type: "lowpass", from: 5200, to: 110 });
   const crush = crusher(ctx, 60);
   crush.connect(dest);
-  tone(ctx, crush, { t: t + 0.02, dur: 0.3, type: "sawtooth", from: 300, to: 40, gain: 0.2 });
-  for (let k = 0; k < 3; k++) {
-    tone(ctx, dest, { t: t + 0.08 + k * 0.07, dur: 0.12, type: "square", from: 660 - k * 180, to: 220 - k * 50, gain: 0.07 });
-  }
+  tone(ctx, crush, { t: t + 0.02, dur: 0.32, type: "sawtooth", from: 320, to: 38, gain: 0.18 });
+  for (let k = 0; k < 6; k += 1) tone(ctx, dest, { t: t + 0.16 + k * 0.055 + Math.random() * 0.02, dur: 0.08, type: "triangle", from: (1500 - k * 130) * vary(0.12), to: 420, gain: 0.07 });
 }
 
 export function playSfxDodge(ctx, dest) {
@@ -393,6 +413,115 @@ export function playSfxClock(ctx, dest) {
   noise(ctx, dest, { t, dur: 0.02, gain: 0.15, from: 3000 });
 }
 
+// The toys of the world maps (src/worlds/toys.js), and what the weapon says to the hand.
+export function playSfxBoing(ctx, dest) {
+  const t = ctx.currentTime;
+  const v = vary(0.05);
+  tone(ctx, dest, { t, dur: 0.09, type: "sine", from: 150 * v, to: 420 * v, gain: 0.34 });
+  tone(ctx, dest, { t: t + 0.05, dur: 0.34, type: "sine", from: 300 * v, to: 760 * v, gain: 0.24, attack: 0.02 });
+  tone(ctx, dest, { t: t + 0.05, dur: 0.26, type: "triangle", from: 600 * v, to: 1500 * v, gain: 0.06, attack: 0.02 });
+}
+export function playSfxDoor(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.22, type: "sawtooth", from: 190, to: 330, gain: 0.05, attack: 0.03, curve: "lin" });
+  noise(ctx, dest, { t: t + 0.05, dur: 0.24, gain: 0.16, type: "bandpass", from: 700, to: 2600, q: 1.4 });
+  for (const [k, f] of [880, 1175, 1568].entries()) tone(ctx, dest, { t: t + 0.12 + k * 0.05, dur: 0.18, from: f, gain: 0.06 });
+}
+export function playSfxMunch(ctx, dest) {
+  const t = ctx.currentTime;
+  for (const at of [0, 0.07]) {
+    noise(ctx, dest, { t: t + at, dur: 0.05, gain: 0.34, type: "lowpass", from: 2600 * vary(0.2), to: 500 });
+    tone(ctx, dest, { t: t + at, dur: 0.06, type: "sine", from: 330 * vary(0.1), to: 140, gain: 0.22 });
+  }
+}
+export function playSfxSizzle(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.6, gain: 0.26, type: "highpass", from: 3200, to: 6800 });
+  tone(ctx, dest, { t, dur: 0.3, type: "sine", from: 260, to: 1150, gain: 0.26, attack: 0.01 });
+  tone(ctx, dest, { t, dur: 0.16, type: "sine", from: 120, to: 50, gain: 0.34 });
+}
+export function playSfxGust(ctx, dest) {
+  const t = ctx.currentTime;
+  for (const [at, f] of [[0, 420], [0.25, 620]]) {
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 1.6;
+    bp.frequency.setValueAtTime(f, t + at);
+    bp.frequency.linearRampToValueAtTime(f * 2.2, t + at + 0.6);
+    bp.frequency.linearRampToValueAtTime(f, t + at + 1.3);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0005, t + at);
+    g.gain.linearRampToValueAtTime(0.24, t + at + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + at + 1.4);
+    src.connect(bp).connect(g).connect(dest);
+    src.start(t + at);
+    src.stop(t + at + 1.5);
+  }
+}
+export function playSfxSplash(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.18, gain: 0.2, type: "bandpass", from: 900, to: 300, q: 0.9 });
+  for (let k = 0; k < 3; k += 1) tone(ctx, dest, { t: t + 0.04 + k * 0.05, dur: 0.07, type: "sine", from: 380 * vary(0.3), to: 900 * vary(0.2), gain: 0.09 });
+}
+export function playSfxTile(ctx, dest) {
+  const t = ctx.currentTime;
+  const f = [523, 587, 659, 784, 880][Math.floor(Math.random() * 5)];
+  tone(ctx, dest, { t, dur: 0.09, type: "square", from: f, gain: 0.022 });
+  tone(ctx, dest, { t, dur: 0.12, type: "sine", from: f * 2, gain: 0.03 });
+}
+export function playSfxWhee(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.6, type: "sine", from: 1250, to: 420, gain: 0.14, attack: 0.04, curve: "lin" });
+  noise(ctx, dest, { t, dur: 0.7, gain: 0.12, type: "bandpass", from: 1200, to: 3400, q: 0.8 });
+}
+export function playSfxRumble(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 1.6, gain: 0.5, type: "lowpass", from: 90, to: 260 });
+  for (const at of [0, 0.42, 0.84]) tone(ctx, dest, { t: t + at, dur: 0.26, type: "triangle", from: 330, to: 440, gain: 0.13, attack: 0.02, curve: "lin" });
+}
+export function playSfxFall(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.5, type: "sine", from: 1400, to: 300, gain: 0.16, attack: 0.02 });
+  tone(ctx, dest, { t: t + 0.5, dur: 0.14, type: "sine", from: 300, to: 620, gain: 0.2 });
+}
+// A press on an empty clip, and the clip that is full again.
+export function playSfxDry(ctx, dest) {
+  const t = ctx.currentTime;
+  noise(ctx, dest, { t, dur: 0.015, gain: 0.2, from: 3500 });
+  tone(ctx, dest, { t, dur: 0.05, type: "square", from: 240, to: 170, gain: 0.07 });
+}
+export function playSfxReloaded(ctx, dest) {
+  const t = ctx.currentTime;
+  for (const [k, f] of [660, 880, 1320].entries()) {
+    noise(ctx, dest, { t: t + k * 0.055, dur: 0.012, gain: 0.14, from: 4000 });
+    tone(ctx, dest, { t: t + k * 0.055, dur: k === 2 ? 0.16 : 0.05, type: "triangle", from: f, gain: 0.14 });
+  }
+}
+export function playSfxGo(ctx, dest) {
+  const t = ctx.currentTime;
+  for (const [f, g] of [[523, 0.16], [784, 0.13], [1047, 0.1]]) tone(ctx, dest, { t, dur: 0.34, type: "triangle", from: f, gain: g, attack: 0.006 });
+  noise(ctx, dest, { t, dur: 0.12, gain: 0.12, from: 2600 });
+}
+export function playSfxPickup(ctx, dest) {
+  const t = ctx.currentTime;
+  for (const [k, f] of [587, 880, 1175].entries()) tone(ctx, dest, { t: t + k * 0.05, dur: 0.14, type: "triangle", from: f, gain: 0.17 });
+  noise(ctx, dest, { t: t + 0.02, dur: 0.05, gain: 0.16, type: "bandpass", from: 2400, q: 2 });
+}
+// After a knockout: three steps up for the player, two down for the robot.
+export function playSfxPoint(ctx, dest, wait = 0) {
+  const t = ctx.currentTime + wait;
+  for (const [k, f] of [659, 784, 1047].entries()) {
+    tone(ctx, dest, { t: t + k * 0.09, dur: k === 2 ? 0.45 : 0.14, type: "triangle", from: f, gain: 0.2 });
+    tone(ctx, dest, { t: t + k * 0.09, dur: k === 2 ? 0.35 : 0.1, type: "square", from: f, gain: 0.035 });
+  }
+}
+export function playSfxLostPoint(ctx, dest, wait = 0) {
+  const t = ctx.currentTime + wait;
+  for (const [k, f] of [392, 311].entries()) tone(ctx, dest, { t: t + k * 0.16, dur: 0.3, type: "triangle", from: f, to: f * 0.94, gain: 0.2 });
+}
+
 // Hero voices (DDC 6, names in dots/family `sounds`): short, and all at one peak gain, so a creature is never easier
 // to hear than another. The layers of a preset sound together and their gains add up to VOICE_PEAK. `boost` gives back
 // what the filter of a noise takes away, or what a short or soft tone lacks, so the loudest 50 ms of every voice lie
@@ -460,6 +589,7 @@ const POWER_SOUNDS = {
 export const SFX = Object.freeze({
   shoot: playSfxShoot,
   hit: playSfxHit,
+  hurt: playSfxHurt,
   kill: playSfxKill,
   dodge: playSfxDodge,
   jump: playSfxJump,
@@ -480,6 +610,22 @@ export const SFX = Object.freeze({
   mug: playSfxMug,
   chair: playSfxChair,
   clock: playSfxClock,
+  boing: playSfxBoing,
+  door: playSfxDoor,
+  munch: playSfxMunch,
+  sizzle: playSfxSizzle,
+  gust: playSfxGust,
+  splash: playSfxSplash,
+  tile: playSfxTile,
+  whee: playSfxWhee,
+  rumble: playSfxRumble,
+  fall: playSfxFall,
+  dry: playSfxDry,
+  reloaded: playSfxReloaded,
+  go: playSfxGo,
+  pickup: playSfxPickup,
+  point: playSfxPoint,
+  lost_point: playSfxLostPoint,
   ...POWER_SOUNDS,
   ...Object.fromEntries(Object.entries(VOICES).map(([name, play]) => [`voice_${name}`, play])),
 });

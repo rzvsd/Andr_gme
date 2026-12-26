@@ -2,8 +2,8 @@
 // rules below, and the same number gives the same level on every phone. So a challenge link needs only the number, and
 // a save needs only the best result of each level beaten. Design: harness/design/level-ladder.md.
 //
-// Ten levels are one chapter, and one chapter is one island with one map: TOWER, DEPOT and SPIRE first, then a made map
-// for every island. Each level changes one thing, and its `kind` says which one: the new map (level 1 of the island),
+// Ten levels are one chapter, and one chapter is one island with one map: TOWER first, then the painted worlds
+// (src/worlds), DEPOT, SPIRE and a made map for every island after them. Each level changes one thing, and its `kind` says which one: the new map (level 1 of the island),
 // better arms, a stronger rival, more arms, two rivals, and a champion at the end: one on odd islands, two on even ones.
 // A champion is the strongest robot of its island; a hero beats it by coming back with the upgrades the island paid for.
 // Changing a rule here, a made map (tower/mapMaker.js), a weapon mark (tower/towerData.js) or a rival's skill
@@ -20,7 +20,7 @@ import { armDamage } from "./armPower.js";
 import { KEYS, LEVEL, LEVELS, RESULT } from "../ui/words.js";
 import { championShort, gatedChampion, modelArm, modelSteps } from "./championGate.js";
 
-export const LEVEL_RULES = 4;
+export const LEVEL_RULES = 5;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -68,8 +68,14 @@ function chapterKinds(chapter) {
   }
 }
 
-// A map number: 0..2 the hand-made maps, from 3 the made ones. Island k (chapter k, from 0) is fought on map k.
-export const mapIdOf = (index) => MAP_IDS[index] ?? `m${index}`;
+// Island k (chapter k, from 0) is fought on map k: 0 TOWER, then WORLDS_IN_LADDER painted worlds, then the maps of before
+// (DEPOT, SPIRE and the made ones). A larger number gives more islands a world of their own.
+export const WORLDS_IN_LADDER = 10;
+export const mapIdOf = (index) => {
+  if (index >= 1 && index <= WORLDS_IN_LADDER) return `w${index}`;
+  const old = index > 0 ? index - WORLDS_IN_LADDER : 0;
+  return MAP_IDS[old] ?? `m${old}`;
+};
 export const islandMap = (chapter) => mapIdOf(chapter);
 
 // How many champions wait at the end of an island: one on odd islands (1, 3, 5 ...), two on even ones (2, 4, 6 ...).
@@ -129,6 +135,15 @@ function heartsOf(kind, chapter, at) {
   if (chapter === 1) return 4;
   return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75);
 }
+// Some maps are kinder to the rivals than others: on the moon a rival floats out of the way, the isles have little cover,
+// the arcade joins its sides. A few hearts more or less there keep the ladder as steep as it was with the maps before
+// (harness/evidence/T-452/fair.md).
+const MAP_HEARTS = {
+  w1: { rival: -1, more: -1 },
+  w4: { champion: 2 },
+  w9: { duo: -1, champion: -1 },
+  w10: { rival: -2, more: -1, arms: -1, champion: -2 },
+};
 // The fewest hearts an eased rival keeps.
 const usualHearts = (kind) => (isTwo(kind) ? 2 : 3);
 
@@ -156,7 +171,8 @@ function makeLevel(n) {
   const marks = Object.fromEntries([...new Set([...arms, ...ARMS_ORDER.slice(0, known(better))])].map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
 
   const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
-  const rivals = kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, rival] : [rival];
+  const extra = MAP_HEARTS[islandMap(chapter)]?.[kind] ?? 0;
+  const rivals = (kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, rival] : [rival]).map((r) => ({ ...r, hp: r.hp + extra }));
   return Object.freeze({
     n, ease: 0, chapter, kind, map: islandMap(chapter), arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.

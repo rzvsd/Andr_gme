@@ -13,6 +13,7 @@ export const COLORS = Object.freeze({
   mutedOn: "#b4bccb", // muted words on a picture or on lit glass (4.5:1 there)
   dim: "#5d6577",
   structure: "#8fa3bf", // platform outlines, keylines
+  structureSoft: "rgba(143, 163, 191, 0.32)", // solid ground on a small map
   accent: "#5ef0b8", // the one neon: primary button, selection, focus
   accentInk: "#06110d", // text on accent
   accentGlow: "rgba(94, 240, 184, 0.45)",

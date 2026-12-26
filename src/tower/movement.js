@@ -22,14 +22,21 @@ export const BODY_H = 1.9;
 const CRATE_HALF = 0.55, CRATE_H = 1.1, CRATE_PAD = 0.45, WALL_PAD = 0.6;
 
 // What a fighter meets on a map (towerMaps.js): `stand` = floors and crate tops, `crates` = solid boxes in map order.
+// A world map (src/worlds) has solid ground too, and `env`: what its rule does to the movement. Without env every number
+// below is the plain one.
+// env: { gravity, grip (0..1, how well feet hold on a floor that is `icy`), wind (units/s), wrap (the sides join) }.
+// A floor can be `icy`, have a `belt` (units/s that carry who stands on it) or a `bounce` (the speed it throws up with).
+// `py` is the height a moving floor had one tick ago.
 export function surfacesOf(map) {
   const crates = map.crates.map((c) => ({ x0: c.x - CRATE_HALF, x1: c.x + CRATE_HALF, y0: c.y, y1: c.y + c.stack * CRATE_H }));
-  return { half: map.half, crates, stand: [...map.floors, ...crates.map((c) => ({ y: c.y1, x0: c.x0, x1: c.x1 }))] };
+  const surfaces = { half: map.half, crates, stand: [...map.floors, ...crates.map((c) => ({ y: c.y1, x0: c.x0, x1: c.x1 }))] };
+  if (map.world) Object.assign(surfaces, { solids: map.solids, env: { gravity: 1, grip: 1, wind: 0, wrap: false } });
+  return surfaces;
 }
 
 const over = (s, x) => x >= s.x0 - EDGE_HELP && x <= s.x1 + EDGE_HELP;
 export const floorUnder = (surfaces, x, y) => surfaces.stand.find((s) => Math.abs(s.y - y) < 0.02 && over(s, x));
-export const landing = (surfaces, x, prevY, y) => surfaces.stand.find((s) => prevY >= s.y && y <= s.y && over(s, x));
+export const landing = (surfaces, x, prevY, y) => surfaces.stand.find((s) => prevY >= (s.py ?? s.y) && y <= s.y && over(s, x));
 
 // Crate sides are solid. The 0.05: a head at the top of a jump does not catch on a crate that stands on the floor above.
 function crateStop(f, prevX, crates) {
@@ -38,6 +45,21 @@ function crateStop(f, prevX, crates) {
   f.x = prevX < (c.x0 + c.x1) / 2 ? c.x0 - CRATE_PAD : c.x1 + CRATE_PAD;
   f.vx = 0;
   return true;
+}
+
+// A fighter that something else has moved (a power) does not end up inside solid ground.
+export const keepOut = (f, surfaces) => crateStop(f, f.prevX, surfaces.solids);
+
+// Solid ground: a head that meets it from below stops, or slips round a near corner.
+function headStop(f, prevY, solids) {
+  const c = solids.find((b) => prevY + BODY_H <= b.y0 + 0.01 && f.y + BODY_H > b.y0 && f.x > b.x0 - 0.3 && f.x < b.x1 + 0.3);
+  if (!c) return;
+  if (f.x < c.x0 + 0.15) f.x = c.x0 - CRATE_PAD;
+  else if (f.x > c.x1 - 0.15) f.x = c.x1 + CRATE_PAD;
+  else {
+    f.y = c.y0 - BODY_H;
+    f.vy = Math.min(0, f.vy);
+  }
 }
 
 // How fast vx goes to its target. f.turn holds the side of a ground turn until the new speed is reached.
@@ -63,7 +85,11 @@ export function stepMove(f, input, surfaces, dt) {
   const dir = Math.sign(input.moveX);
   const target = dir * (Math.abs(input.moveX) < 0.6 ? WALK : RUN) * (f.speed ?? 1); // speed: an upgrade of the workshop
   const oldVx = f.vx;
-  const change = speedRate(f, dir, target) * dt;
+  const { env } = surfaces;
+  const under = env && f.onGround ? floorUnder(surfaces, f.x, f.y) : null;
+  // On ice the feet hold badly: worst when they brake.
+  const hold = under?.icy ? (dir !== 0 && f.vx * dir >= 0 ? env.grip * 1.8 : env.grip) : 1;
+  const change = speedRate(f, dir, target) * hold * dt;
   f.vx += Math.max(-change, Math.min(change, target - f.vx));
   if (dir !== 0) f.facing = dir;
 
@@ -75,9 +101,13 @@ export function stepMove(f, input, surfaces, dt) {
   } else if (input.jumpEdge) f.coyote = -(JUMP_BUFFER_TICKS + 1);
   else if (f.coyote !== 0) f.coyote -= Math.sign(f.coyote);
 
-  const limit = surfaces.half - WALL_PAD;
-  f.x = Math.max(-limit, Math.min(limit, prevX + ((oldVx + f.vx) / 2) * dt));
+  // What carries a fighter besides its own feet: a belt, the wind (a third of it for who stands).
+  const drift = env ? (under?.belt ?? 0) + env.wind * (f.onGround ? 0.3 : 1) : 0;
+  const push = f.push ?? 0; // from a body it stands in (towerWorld.js)
+  const limit = env?.wrap ? Infinity : surfaces.half - WALL_PAD;
+  f.x = Math.max(-limit, Math.min(limit, prevX + ((oldVx + f.vx) / 2 + drift + push) * dt));
   f.blocked = crateStop(f, prevX, surfaces.crates);
+  if (surfaces.solids && crateStop(f, prevX, surfaces.solids)) f.blocked = true;
 
   let landVy = 0;
   if (f.onGround) {
@@ -88,16 +118,20 @@ export function stepMove(f, input, surfaces, dt) {
   } else {
     const oldVy = f.vy;
     // 1e-6: at the top of a jump the speed is 0 but for the rounding.
-    f.vy = Math.max(-MAX_FALL, oldVy - (oldVy > 1e-6 ? RISE_GRAVITY : FALL_GRAVITY) * dt);
+    const pull = (oldVy > 1e-6 ? RISE_GRAVITY : FALL_GRAVITY) * (env?.gravity ?? 1);
+    f.vy = Math.max(-MAX_FALL * (env ? Math.sqrt(env.gravity) : 1), oldVy - pull * dt);
     f.y += ((oldVy + f.vy) / 2) * dt;
+    if (surfaces.solids && f.vy > 0) headStop(f, prevY, surfaces.solids);
     const floor = f.vy <= 0 ? landing(surfaces, f.x, prevY, f.y) : null;
     if (floor) {
       landVy = f.vy;
       f.y = floor.y;
       jumped = f.coyote < 0;
       f.vy = jumped ? JUMP : 0;
-      f.onGround = !jumped;
+      if (floor.bounce) f.vy = floor.bounce; // it throws, jump or no jump
+      f.onGround = f.vy === 0;
       f.coyote = 0;
+      if (floor.bounce) return { jumped: false, landVy: 0, threw: floor };
     }
   }
   return { jumped, landVy };

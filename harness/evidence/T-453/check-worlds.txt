@@ -1,0 +1,4 @@
+maps 1 to 1000: 1000 good, 0 wrong
+kinds (world + shape + rule): 440; the same kind comes back after 91 maps at the earliest
+distance between two maps in a row: 0.89 on average, least 0.76 (map 211, HOT NEON PEAK); 0 is the same map, 1 nothing alike
+slowest map to make: 692 ms

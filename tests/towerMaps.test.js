@@ -883,7 +883,8 @@ const MOMENTS = [
 describe.each(MOMENTS)("shared muzzle %s", (_, moment) => {
   function shoot(weapon) {
     const at = moment.at();
-    const { world, starts, flashes, events } = muzzleWorld("tower");
+    const { world, starts, events } = muzzleWorld("tower");
+    const flashes = vi.spyOn(world.fx, "muzzle").mock.calls; // (x, y, the way it flies, colour)
     const { p1 } = world;
     if (weapon !== "base") Object.assign(p1, { weapon, uses: WEAPONS[weapon].uses });
     const fire = vi.spyOn(ARMS.plumb, "fire");
@@ -901,7 +902,7 @@ describe.each(MOMENTS)("shared muzzle %s", (_, moment) => {
         const calls = fire.mock.calls.filter(([, f]) => f === p1);
         fire.mockRestore();
         world.dispose();
-        return { mine, calls, p1, flash: flashes.slice(flashesBefore) };
+        return { mine, calls, p1, flash: flashes.slice(flashesBefore).filter(([, , , color]) => color === COLORS.p1).map(([x, y]) => ({ x, y })) };
       }
     }
     throw new Error("no shot");
@@ -1663,8 +1664,8 @@ describe("hero rig in the match", () => {
       const lights = new Set();
       for (let i = 0; i < 600; i += 1) {
         world.setLit(i < 200);
-        // Both stand close together twice, so shots hit and one of them goes down.
-        if (i === 60 || i === 320) Object.assign(world.p2, { x: world.p1.x + 2.5 * world.p1.facing, y: world.p1.y, vx: 0, hp: i === 320 ? 1 : 3 });
+        // Both stand close together, so shots hit and one of them goes down.
+        if (i === 60 || i === 320 || (i === 430 && world.p2.ko <= 0 && world.p1.ko <= 0)) Object.assign(world.p2, { x: world.p1.x + 2.5 * world.p1.facing, y: world.p1.y, vx: 0, hp: i === 60 ? 3 : 1 });
         if (i === 560) world.resetRound(1);
         world.step(DT, scriptedInput(i));
         log.push(world.fighters.map(({ x, y, vx, vy, facing, onGround, climbing, locker, coyote, hp, shots, cool, weapon, uses, reveal, ko, score, rig }) => ({
@@ -1778,7 +1779,10 @@ describe("hero rig in the match", () => {
     run(() => scene.phase === "ko");
     run(() => moment(p1) === "win");
     expect(p2.ko).toBeGreaterThan(1.6);
-    expect(run(() => moment(p1) !== "win") * DT).toBeLessThanOrEqual(1.6 + 2 * DT);
+    // In the time of the world, which runs slowly for a moment after a knockout.
+    const down = p2.ko;
+    run(() => moment(p1) !== "win");
+    expect(down - p2.ko).toBeLessThanOrEqual(1.6 + 2 * DT);
     expect(scene.phase).toBe("ko");
     expect(p2.ko).toBeGreaterThan(0.001); // the loser is still down
     // A win that is still on when the round ends must not go on in the next one.
@@ -1846,15 +1850,15 @@ describe("hero rig in the match", () => {
     world.dispose();
   });
 
-  it("draws the tell mark of a hero with the line and the alpha of a plain ripple", () => {
+  it("draws the steps of a rival with the tell mark of its hero, in the line of a plain ripple, and none for the own steps", () => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
-    const draw = (defs, kind) => {
+    const draw = (defs, kind, from = ["p1", "p2"], count = 1) => {
       const { world } = heroWorld({}, defs);
       const scene = new TowerScene();
       Object.assign(scene, { world, width: 891, height: 411, phase: "play" });
       scene.resetInput();
       world.events.length = 0;
-      for (const who of [world.p1, world.p2]) world.events.push({ x: 0, y: 0, kind, who, loud: false, t: 0.4 });
+      for (const who of from) world.events.push({ x: 0, y: 0, kind, who: world[who], loud: false, t: 0.4 });
       const marks = [];
       let shapes = [];
       const ctx = new Proxy({}, { get: (o, k) => {
@@ -1865,14 +1869,16 @@ describe("hero rig in the match", () => {
       } });
       scene.drawHud(ctx);
       world.dispose();
-      return marks.slice(0, 2);
+      return marks.slice(0, count);
     };
     const plain = draw(DUO.map((def) => ({ ...def, member: { ...def.member, tellMark: undefined } })), "step"); // a def with no mark draws a ring
     const own = draw([getHeroDef("clunk"), getHeroDef("zip")], "step");
-    expect(plain.map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
-    expect(own.map((m) => [...new Set(m.shapes)])).toEqual([["rect"], ["lineTo"]]);
+    expect(plain.map((m) => m.shapes)).toEqual([["ellipse"]]);
+    expect(own.map((m) => [...new Set(m.shapes)])).toEqual([["lineTo"]]);
     expect(own.map(({ color, width }) => ({ color, width }))).toEqual(plain.map(({ color, width }) => ({ color, width })));
-    expect(draw([getHeroDef("clunk"), getHeroDef("zip")], "shot").map((m) => m.shapes)).toEqual([["ellipse"], ["ellipse"]]);
+    expect(draw([getHeroDef("clunk"), getHeroDef("zip")], "shot").map((m) => m.shapes)).toEqual([["ellipse"]]);
+    const ripples = (from) => draw(DUO, "shot", from, 99).filter((m) => m.shapes.includes("ellipse")).length;
+    expect([ripples([]), ripples(["p1"]), ripples(["p2"])]).toEqual([0, 0, 1]);
   });
 
   it("lights: the own hero is dark but for its eyes until a light falls on it, the rival is not there; the outline is 2 px", () => {
@@ -1886,6 +1892,10 @@ describe("hero rig in the match", () => {
     p2.reveal = 0;
     Object.assign(p1, { x: 0, y: 0 }); // away from the lamps
     Object.assign(p2, { x: -15, y: 0 });
+    world.step(DT, IDLE);
+    expect(p2.rig.root.visible).toBe(true); // it leaves the eye a moment after the light does
+    for (let i = 0; i < 30; i += 1) world.step(DT, IDLE);
+    Object.assign(p2, { x: -15, y: 0, reveal: 0 });
     world.step(DT, IDLE);
     expect([dark(), p1.rig.root.visible, p2.rig.root.visible]).toEqual([[true, false], true, false]);
     faceOff(world);
@@ -2305,7 +2315,7 @@ describe("draw between ticks", () => {
         scene.render(ctx, alpha, loop);
         const { seen } = game;
         log.push({
-          phase: scene.phase, camera: seen.camera.position.x, fighter: world.p1.rig.root.position.x, dot: arcs.find((a) => a.r === 3)?.x,
+          phase: scene.phase, camera: seen.camera.position.x, fighter: world.p1.rig.root.position.x, dot: arcs.find((a) => a.r === 3.6)?.x,
           rival: world.p2.rig.root.position.x, shots: game.shots().map((m) => m.position.x),
         });
       },

@@ -494,3 +494,28 @@ the player keeps and upgrades). The merge of PR 20 is approved with it.
 
 Defaults: prices 200 x level, robots' hearts grow by 0.6 of what the model player's weapon gains (`ARM_SHARE`), each of two
 champions at 0.6 over the island's start (`PAIR_POWER`; level 20 was a wall). The Daily has no kept weapon: the same match for all.
+
+## Worlds and match feel (2026-12-26, T-450..T-459)
+Owner, 2026-12-26: "i want not all maps to be exactly the same. Or small changes. Big changes rather (!). Up to 1000 in a
+professional and easy to do way. BUT only after all ongoing threads are done and merged." And the quality pass (owner's
+"Yes"): make the first 10 levels feel as good as the best phone games to a 10-year-old; keep Dot's family, the menu style,
+the difficulty and all saves; a fresh critic, then another full pass; before and after clips on a private test page.
+Brief: `harness/design/worlds.md`.
+
+| Decision (2026-12-26) | Why |
+|---|---|
+| Ten maps first, on a private page; the 1000 after the owner has seen them and said yes | Order agreed with the owner |
+| A map = world x shape x rule, mixed by a plan; nobody draws a thousand maps by hand | "professional and easy"; one new part gives many maps |
+| `WORLDS_IN_LADDER = 10` in `src/config/levels.js` is the one number that opens more maps to players | So the 1000 cannot slip in without the yes |
+| The place is a dim night painting, never black. A rival close by on the same floor is seen: near in dim light, up to four bodies away as a dark shape with eyes. Everything else about the dark stays | Critics and films: black screens; the owner's rule "only shooting brings light" stays for the rest |
+| Robots step and run off while they reload, no harder than before | They stood like posts |
+| LEVEL_RULES 4 → 5: level links shared before open as an old link | Other maps on the levels |
+
+| ID | Check | How to prove | Status |
+|---|---|---|---|
+| A-450 | Islands 2 to 11 have ten maps that differ in world, shape and rule | `npx vitest run tests/worlds.test.js`, stills `harness/evidence/T-450/ten-maps.jpg` | pass |
+| A-451 | A thousand map numbers give a fair map each, no two in a row share a world, a shape or a rule; none of them past 10 is in the game | `node scripts/check-worlds.mjs`, log `harness/evidence/T-453/check-worlds.txt` | pass |
+| A-452 | The ladder is as hard as before | `harness/evidence/T-452/fair.md` | pass with automatic matches; children not measured |
+| A-453 | A hit, a shot, a landing, a win can be seen and heard in the first frames after them; two fresh critics, a full pass after each | `harness/evidence/T-451/report.md`, films | pass (critics: 5.5, then 6 of 10; the last pass was not judged by a third) |
+| A-454 | A match keeps its frame rate on the owner's phone on all ten maps | phone run | open (owner) |
+| A-455 | The owner played the private page and said yes or no to the merge and to the 1000 | owner | open |

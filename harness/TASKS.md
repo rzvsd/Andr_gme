@@ -1329,3 +1329,40 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: `src/config/armPower.js`, `src/config/armoury.js`, `src/config/challenge.js`, the files of T-420, `src/scenes/versus/versusHeroLayer.js` (weapon stills), `src/ui/itemPicture.js`, their tests, `harness/evidence/T-421/`
 - proves: A-424, A-425, A-426
 - check: `npm test`, `npm run build`, `harness/evidence/T-421/report.md`
+
+## Worlds and match feel (T-450..T-459)
+
+### T-450 Worlds: look x shape x rule, ten maps
+- status: done (PR into `main_2` waits for the owner's yes)
+- owns: `src/worlds/`, `src/tower/towerMaps.js` (w-maps, painted TOWER), `src/tower/movement.js` (gravity, ice, belts, bounce), `src/ui/islandWorld.js` (islands of the worlds)
+- proves: A-450
+- check: `npx vitest run tests/worlds.test.js tests/towerMaps.test.js`
+### T-451 Match feel
+- status: done
+- owns: `src/tower/matchFx.js`, `src/scenes/versus/matchHud.js`, `src/scenes/TowerScene.js`, `src/tower/towerWorld.js` (light, robots' feet, eyes in the dark), `src/tower/firstMinutes.js`
+- proves: A-453
+- check: films, two fresh critics, `harness/evidence/T-451/report.md`
+### T-452 Same difficulty
+- status: done
+- depends: T-450, T-451
+- owns: `MAP_HEARTS`, `WORLDS_IN_LADDER`, LEVEL_RULES in `src/config/levels.js`
+- proves: A-452
+- check: `harness/evidence/T-452/fair.md`
+### T-453 Plan and check for a thousand maps
+- status: done
+- depends: T-450
+- owns: `src/worlds/plan.js`, `src/worlds/check.js`, `scripts/check-worlds.mjs`, `tests/worlds.test.js`
+- proves: A-451
+- check: `node scripts/check-worlds.mjs`
+### T-454 Private test page with clips
+- status: done (the owner has not played it yet)
+- depends: T-450, T-451
+- owns: `harness/evidence/T-454/`
+- proves: A-455 (with the owner)
+- check: the page opens at 844x390, every map starts, nothing is sent to the count server
+### T-455 Open the thousand
+- status: blocked (needs the owner's yes after T-454)
+- depends: T-454
+- owns: `WORLDS_IN_LADDER`, tips and names of mixed maps, films of a sample
+- proves: A-455
+- check: `node scripts/check-worlds.mjs`, `harness/evidence/T-452/fair.md` for a sample of the new islands

@@ -3,7 +3,8 @@
 // intensity 0. So the number of lights never changes and no material program is rebuilt mid-match.
 // Imports nothing from towerWorld.js.
 
-export const PRIORITY = Object.freeze({ flash: 1, surprise: 2, lamp: 3, flare: 4 });
+// shot: the light a shot carries through the dark, the first one to give way.
+export const PRIORITY = Object.freeze({ shot: 0, flash: 1, surprise: 2, lamp: 3, flare: 4 });
 
 // Which slot a claim of `priority` takes: a free one, else the lowest lower priority (least time left first),
 // else the same priority with the least time left. -1 when every slot holds a higher priority.
@@ -39,7 +40,8 @@ export function createLightPool(THREE, scene, size = 4) {
   }
   function apply(slot) {
     const c = slot.claim;
-    const fade = c.fade > 0 ? Math.min(1, c.life / c.fade) : 1;
+    const left = c.fade > 0 ? Math.min(1, c.life / c.fade) : 1;
+    const fade = left * left * (3 - 2 * left);
     slot.light.intensity = c.intensity * fade * (c.flicker ? 0.85 + Math.random() * 0.3 : 1);
     if (c.follow) {
       c.follow.getWorldPosition(at);
@@ -89,6 +91,8 @@ export function createLightPool(THREE, scene, size = 4) {
   return {
     claim,
     update,
+    // True where one of the lights shines well: what stands there can be seen.
+    shinesOn: (x, y) => slots.some(({ light, claim: c }) => c && light.intensity > 5 && Math.hypot(light.position.x - x, light.position.y - y) < light.distance * 0.6),
     releaseAll: () => slots.forEach(free),
     used: () => slots.filter((s) => s.claim).length,
     size,

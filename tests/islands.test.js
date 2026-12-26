@@ -1,6 +1,6 @@
 // Stream L (T-371..T-373): one island is one map with ten levels, a champion at the top, and robots a bit easier below it.
 import { describe, expect, it } from "vitest";
-import { CHAMPION_EASE, CHAPTER, EASE_MAX, KINDS, championCount, easedLevel, islandMap, levelFor, levelRank, powerName } from "../src/config/levels.js";
+import { CHAMPION_EASE, CHAPTER, EASE_MAX, KINDS, WORLDS_IN_LADDER, championCount, easedLevel, islandMap, levelFor, levelRank, powerName } from "../src/config/levels.js";
 import { BOT_RANKS } from "../src/config/progress.js";
 import { POWER_MAX, POWER_MIN, botParams, powerParams } from "../src/tower/botRanks.js";
 import { MAP_IDS, getMap } from "../src/tower/towerMaps.js";
@@ -20,8 +20,10 @@ describe("islands", () => {
       maps.add(islandMap(chapter));
     }
     expect(maps.size).toBe(1000);
-    expect([0, 1, 2, 3].map(islandMap)).toEqual([...MAP_IDS, "m3"]);
-    expect(getMap(islandMap(999)).id).toBe("m999");
+    // TOWER, the painted worlds, then the maps of before.
+    expect([0, 1, 2, WORLDS_IN_LADDER, WORLDS_IN_LADDER + 1, WORLDS_IN_LADDER + 2, WORLDS_IN_LADDER + 3].map(islandMap))
+      .toEqual([MAP_IDS[0], "w1", "w2", `w${WORLDS_IN_LADDER}`, MAP_IDS[1], MAP_IDS[2], "m3"]);
+    expect(getMap(islandMap(999)).id).toBe(`m${999 - WORLDS_IN_LADDER}`);
   });
 
   it("ends every island with its champion: one on odd islands, two on even ones, for islands 1 to 1000", () => {
@@ -44,8 +46,8 @@ describe("islands", () => {
 
   it("grows the champions without end, and never past the robot's top power", () => {
     const hearts = (chapter) => levelFor((chapter + 1) * CHAPTER).rivals.reduce((sum, r) => sum + r.hp, 0);
-    expect([0, 2, 4, 8, 48].map(hearts)).toEqual([6, 6, 9, 10, 43]); // one champion: islands 1, 3, 5, 9, 49
-    expect([1, 3, 5, 9, 49].map(hearts)).toEqual([6, 6, 6, 8, 36]); // two champions: islands 2, 4, 6, 10, 50
+    expect([0, 2, 4, 8, 48].map(hearts)).toEqual([6, 6, 11, 10, 43]); // one champion: islands 1, 3, 5 (two hearts more in the ship, where a hero swims away from it), 9, 49
+    expect([1, 3, 5, 9, 49].map(hearts)).toEqual([6, 6, 6, 6, 36]); // two champions: islands 2, 4, 6, 10 (a heart less on the isles), 50
     expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([3, 3]);
     // Their hearts follow the player the economy expects (T-399, config/championGate.js), and that player never stops.
     expect([100, 300, 1000].map((island) => hearts(island - 1))).toEqual([104, 618, 6126]);
