@@ -12,6 +12,7 @@ import { buildFrame } from "./frame.js";
 import { ROOF } from "./menuWorld.js";
 import { Flights, Timeline, stagger } from "./motion.js";
 import { coinGlyph, powerGlyph } from "./powerGlyphs.js";
+import { wrappedBall } from "./resultParts.js";
 import { put, sprite, vertical } from "./sprites.js";
 import { checkGlyph, gearGlyph, lockGlyph, rect, star } from "./uiKit.js";
 
@@ -402,6 +403,11 @@ export function bubblePicture(cache, px, { kind, id, glowUp = false }, draw) {
       powerGlyph(c, id === "power" ? draw.hero : id, r, r, r * 0.58, COLORS.impact);
       return true;
     }
+    if (kind === "present") { // the daily gift: wrapped as a gift on Result, then open, with its coins in sight
+      if (id === "open") put(c, flyPicture(cache, px, "coin"), r - LOBBY.fly.coin, r - LOBBY.fly.coin);
+      else put(c, wrappedBall(cache, px, r * 0.66), r * 0.34, r * 0.48);
+      return true;
+    }
     if (kind === "goal") {
       checkGlyph(c, r, r, r * 0.62, COLORS.accent, true);
       return true;
@@ -590,6 +596,13 @@ class RewardRun {
     this.tickMs = -Infinity;
     this.paid = false;
     this.rang = false;
+  }
+
+  // The bubble holds its line until `ms`, so that it can be read, and the show ends after that.
+  wait(ms) {
+    const more = Math.max(0, ms - this.plan.turnMs);
+    this.plan = { ...this.plan, turnMs: this.plan.turnMs + more, endMs: this.plan.endMs + more };
+    return this.plan;
   }
 
   // What the bar counts `ms` after the first frame (VisitClock).

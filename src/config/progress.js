@@ -152,6 +152,7 @@ export function createProgress() {
     worlds: {}, // hero id -> the code of its world (hero/dots/world.js); no entry: the world it starts with
     goals: { day: null, ids: [], counts: {}, done: [] },
     daily: { day: null, played: false, won: false, score: null, rounds: [] },
+    gift: { day: null, taken: 0 }, // the daily gift: the day of the last one and how many were taken, ever (config/dailyGift.js)
     tutorialDone: false,
     seen: [], // keys of the heroes, night lights, toys, colours, designs, maps and cards the player has looked at (config/marks.js)
     seenVersion: SEEN_VERSION, // which kinds `seen` holds
@@ -199,6 +200,7 @@ const cardId = (id) => id.replace(/^(creature|moment\.glowup)\.(\w+)$/, (_, kind
 const cardList = (list) => [...new Set(idList(list).map(cardId))];
 const plain = (o) => (o && typeof o === "object" && !Array.isArray(o) ? o : {});
 const count = (n) => Math.max(0, Math.floor(Number(n)) || 0);
+const isDay = (key) => typeof key === "string" && /^\d{4}-\d\d-\d\d$/.test(key);
 const COUNTS = ["stars", "matches", "wins", "streak", "bestStreak", "lossRun", "flawless", "dailyPlays", "dailyWins", "goalsDone", "levelLosses"];
 
 // Counts per id, without zeros and garbage. `toId` maps an old id to its new one; their counts add up.
@@ -270,11 +272,12 @@ export function normalizeProgress(raw) {
     worlds: worldsOf(raw, hero),
     goals: { ...base.goals, ...plain(raw.goals) },
     daily: { ...base.daily, ...plain(raw.daily) },
+    gift: { day: isDay(raw.gift?.day) ? raw.gift.day : null, taken: count(raw.gift?.taken) },
     heroWins: countsById(raw.heroWins, creatureId),
     met: creatureList(raw.met),
     cards: cardList([...base.cards, ...idList(raw.cards)]),
     newCards: cardList(raw.newCards),
-    cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => /^\d{4}-\d\d-\d\d$/.test(day)).map(([id, day]) => [cardId(id), day])),
+    cardDates: Object.fromEntries(Object.entries(plain(raw.cardDates)).filter(([, day]) => isDay(day)).map(([id, day]) => [cardId(id), day])),
     mapMatches: countsById(raw.mapMatches),
     glowUps: creatureList(raw.glowUps),
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,

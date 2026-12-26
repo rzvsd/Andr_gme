@@ -1286,9 +1286,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-406
 - check: `npx vitest run tests/words.test.js`; screenshots at 844x390 of the five screens
 ### T-407 Daily gift
-- status: todo
+- status: done (2026-12-26, try 2 pass: `harness/evidence/T-407/report.md`; try 1 failed on a phone that refuses to save; one wide review found a double tap and a win pose that stayed, both fixed)
 - depends: none
-- owns: `src/config/dailyGift.js` (new), its save field in `src/config/progress.js`, `tests/dailyGift.test.js` (new)
+- owns: `src/config/dailyGift.js` (new), its save field in `src/config/progress.js`, its line in the bubble of Home (`src/scenes/MenuScene.js`, `src/ui/lobbyParts.js`), `tests/dailyGift.test.js` (new)
 - risk: wide (save format)
 - proves: A-407
 - check: `npx vitest run tests/dailyGift.test.js`

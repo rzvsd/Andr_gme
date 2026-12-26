@@ -64,6 +64,9 @@ The primary key of a page ends at 840,384.
   at their switch; the tab COLOURS lights only for those of the hero on that page. A parent (tab, rail disc) shows one mint dot while a leaf below shows. A leaf is
   seen when its own tile was on screen for `MOTION.seenMs`; a dot never clears by leaving a page unseen.
 - Only new things you own make dots. Things to do never do: they go to the bubble and the TODAY card.
+- The daily gift (T-407) comes before every other line of the bubble: DAILY GIFT 3/7, +30 COINS. The tap takes it there: its
+  coins fly to their count, the bubble says NEXT GIFT, TOMORROW, then the next thing. Every seventh gift taken is a big one.
+  A missed day takes nothing away, and no word speaks of it.
 - `src/config/nextThing.js`: `nextThing(progress, today, given)`, first hit: the new hero, then the new gift, that the last
   match gave (`given`) · an older new hero · an older new gift · an upgrade the coins can pay (after every second match; for the hero in use, or for another one when it is full) · a goal one step from done ·
   new card · else the nearest prize, counted in wins: a gift of the road, the next hero or design, the next champion, the

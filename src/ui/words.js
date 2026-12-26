@@ -100,6 +100,13 @@ export const NEXT = Object.freeze({
   starsToGo: (n) => `${count(n, "STAR")} TO GO`,
   winsToGo: (n) => `${count(n, "WIN")} TO GO`,
   goal: (n, all) => `${n} OF ${all}`,
+  // the daily gift (config/dailyGift.js)
+  dailyGift: (n, all) => `DAILY GIFT ${n}/${all}`,
+  bigGift: (n, all) => `BIG GIFT ${n}/${all}`,
+  coins: (n) => `+${n} COINS`,
+  nextOne: "NEXT GIFT",
+  bigOne: "BIG GIFT",
+  tomorrow: "TOMORROW",
 });
 
 // A friend's challenge: how the answer went, and what beats it (config/challenge.js).

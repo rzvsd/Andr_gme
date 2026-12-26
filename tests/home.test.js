@@ -452,6 +452,19 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     return open;
   }
 
+  // The daily gift (config/dailyGift.js) waits, and the player taps it while the hero still cheers for the match.
+  it.each([200, 500, 900, 1500])("lets the hero end its cheer when the daily gift is taken %d ms after a won match", (ms) => {
+    fakeLayer();
+    const open = after({ coins: 40, gift: { day: null, taken: 0 } }, (p) => ({ ...p, matches: 4, wins: p.wins + 1, streak: 1, stars: 3, coins: 80 }));
+    run(open.s, ms);
+    open.tap("bubble");
+    expect(loadProgress().coins).toBe(110);
+    run(open.s, 4000);
+    const { state } = heroLayer.actors.get([...heroLayer.actors.keys()][0]).motion;
+    expect([Boolean(state.won), open.s.won, open.s.step]).toEqual([false, false, null]);
+    expect(frame(open.s).texts).toContain("110");
+  });
+
   it("shows the final counts and lit goals at once on a tap during the count, and the tap counts", () => {
     const done = (p) => ({ ...p, stars: 39, coins: 90, goals: { ...p.goals, done: [p.goals.ids[0]] } });
     const { s, tap, went } = after({ stars: 27, coins: 40 }, done);
@@ -644,7 +657,7 @@ describe("lobby arrivals (harness/design/lobby.md 4)", () => {
     ["a toy, and the next line counts stars too", { stars: 28, levels: "3".repeat(20), wins: 20 }, { stars: 31, wins: 21 }, "thing:mill", /WINDMILL|^[12] STARS? TO GO$/],
   ])("%s that was put to use at the Result is no line either", (_name, before, change, key, old) => {
     const today = dayKey();
-    const base = { coins: 0, matches: 10, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
+    const base = { coins: 0, matches: 10, gift: { day: today, taken: 1 }, daily: { day: today, played: true, won: true, score: [3, 1], rounds: [] }, goals: { day: today, ids: [], counts: {}, done: [] } };
     const settle = (p) => { const now = normalizeProgress(p); return { ...now, seen: leaves(now) }; };
     const open = openScreen(new MenuScene(), { state: settle({ ...createProgress(), ...DONE, ...base, ...before }) });
     expect(open.s.thing.lines.some((line) => old.test(line))).toBe(true); // it was the next thing

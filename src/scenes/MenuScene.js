@@ -1,9 +1,10 @@
-import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, isUnlocked, loadProgress, mostCoins, nextLevel, openDay, roadProgress, saveProgress } from "../config/progress.js";
+import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, isUnlocked, loadProgress, mostCoins, nextLevel, openDay, progressSaved, roadProgress, saveProgress } from "../config/progress.js";
 import { TALL_RATE } from "../hero/dots/motion.js";
 import { getSettings } from "../config/settings.js";
 import { heroLevel, powerOf, stepsOf } from "../config/powers.js";
 import { cameSince, marks } from "../config/marks.js";
 import { nextThing } from "../config/nextThing.js";
+import { giftThing, takeGift, tomorrowThing } from "../config/dailyGift.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
 import { heroOrder } from "../hero/roster.js";
@@ -154,6 +155,7 @@ export class MenuScene extends ScreenBase {
     this.pokeNow = false;
     this.quirkNow = false;
     this.finger = null;
+    this.overGift = false;
     this.heroGone = false;
     this.heroBackAtMs = null;
     this.buildControls();
@@ -172,11 +174,47 @@ export class MenuScene extends ScreenBase {
     const run = planReward(before, p, this.today);
     if (!run) return null;
     const old = { ...before, seen: p.seen, equipped: p.equipped, upgrades: p.upgrades };
-    const was = nextThing(old, this.today, told);
+    const was = this.nextFor(old, told);
     const id = was.id.slice(was.id.indexOf(":") + 1); // "road:thing:mill", "ahead:night:dot", "ahead:zip"
     const used = ["road", "ahead"].includes(was.kind) && [id, `hero:${id}`].some((key) => p.seen.includes(key));
-    const thing = used ? nextThing(p, this.today, this.given) : was;
+    const thing = used ? this.nextFor(p, this.given) : was;
     return { run, plan: run.plan, goals: run.goals, old, marks: marks(old).sections, thing, used, thingFor: before.stars, levels: nextLevel(old) - 1 };
+  }
+
+  // What the bubble says for a save: the daily gift while it waits (config/dailyGift.js), then the one next thing.
+  nextFor(p, given) {
+    return giftThing(p, this.today) ?? nextThing(p, this.today, given);
+  }
+
+  // A tap on the daily gift: its coins fly out of the bubble to their count, the bubble says when the next one comes, and
+  // then the next thing. A phone that refuses the save keeps its coins as they were, and the bubble says so.
+  openGift() {
+    const before = loadProgress();
+    const got = takeGift(before, this.today);
+    if (!got) return;
+    saveProgress(got.state);
+    if (!progressSaved()) {
+      this.thing = { ...this.thing, id: "present:refused", lines: WORDS.HERO_PAGE.notSaved };
+      return;
+    }
+    this.guardTap(); // the second tap of a double tap opens nothing
+    this.progress = loadProgress();
+    this.buildControls();
+    this.pokeNow = true; // the hero is glad about it
+    this.sound("power_ready");
+    haptics.win();
+    if (calm()) return;
+    const step = this.planRewards(before, this.given);
+    if (!step) return;
+    this.cheer = false; // the friends on the roofs hop by the same clock
+    this.visit.restart();
+    this.step = { ...step, plan: step.run.wait(MOTION.showMs), thing: tomorrowThing(this.progress), used: true, from: this.giftSpot() };
+  }
+
+  // The middle of the picture in the bubble.
+  giftSpot() {
+    const { x, y } = this.layoutBox.bubble;
+    return { x: x + BUBBLE.picture.x, y: y + BUBBLE.picture.y };
   }
 
   // The next thing while the stars still come in: that of the save before. The stars to a gift of the road count down with
@@ -195,7 +233,7 @@ export class MenuScene extends ScreenBase {
   drawFlights(ctx) {
     if (!this.step || !this.starAt) return;
     this.step.run.draw(ctx, this.visit.ms, {
-      parts: this.parts, px: this.px, from: this.look.chest, starAt: this.starAt, coinAt: this.coinAt,
+      parts: this.parts, px: this.px, from: this.step.from ?? this.look.chest, starAt: this.starAt, coinAt: this.coinAt,
       cue: (name) => {
         this.sound(name);
         if (name === "power_ready") haptics.win();
@@ -278,13 +316,14 @@ export class MenuScene extends ScreenBase {
     const box = this.layoutBox;
     const p = this.progress;
     const to = (scene, payload) => (g) => this.go(g, scene, payload);
-    this.thing = nextThing(p, this.today, this.given); // what the bubble says
+    this.thing = this.nextFor(p, this.given); // what the bubble says
+    const { target } = this.thing;
     this.bubbleRects = new Map(); // the glass of the bubble, fitted to its words
     this.marks = marks(p);
     this.controls = [
       { id: "play", kind: "primary", touch: box.play, radius: LOBBY.radius.key, onPress: (g) => this.startMatch(g) },
       { id: "today", touch: box.today, radius: LOBBY.radius.card, sound: "pod_open", onPress: to("road", { tab: "today" }) },
-      ...(this.thing ? [{ id: "bubble", touch: box.bubble, radius: LOBBY.radius.bubble, sound: "pod_open", onPress: to(this.thing.target.scene, this.thing.target.payload) }] : []),
+      { id: "bubble", touch: box.bubble, radius: LOBBY.radius.bubble, sound: "pod_open", onPress: target ? (g) => { if (!this.overGift) to(target.scene, target.payload)(g); } : () => this.openGift() },
       ...box.rail.map((s) => ({ id: `rail:${s.id}`, touch: s.touch, visual: s.visual, radius: s.disc.r, sound: "pod_open", onPress: to(s.scene) })),
       { id: "name", touch: box.name, radius: RADII.panel, sound: "pod_open", onPress: to("workshop") },
       // A poke never leads anywhere; the hero answers with its own voice.
@@ -372,6 +411,7 @@ export class MenuScene extends ScreenBase {
 
   handlePointerDown(pointer, game) {
     const now = nowMs();
+    this.overGift = Boolean(this.step?.from); // the bubble still speaks of the daily gift: a tap on it ends that and leads nowhere
     if (!pointer.echo) this.wake(now);
     const out = super.handlePointerDown(pointer, game);
     if (this.kitPressed.get(pointer.id) === "hero") {
