@@ -1,3 +1,4 @@
+if (process.env.NOPOWER) globalThis.NOPOWER = true;
 // Levels 1..10 for both styles. npx vite-node scan.mjs -- '{"levels":[1,2],"seeds":20,"styles":["still","mover"],"player":-2.5}'
 import { loadMeshes, playMatch } from "./match.mjs";
 import { easedLevel } from "../../../../src/config/levels.js";
@@ -17,7 +18,7 @@ for (const n of spec.levels ?? [1,2,3,4,5,6,7,8,9,10]) {
   const newest = matchArm({ levels: "2".repeat(n - 1) }).id;
   const arm = newest ? armForWorld({ id: newest, level: spec.model ? modelArm(Math.ceil(n / 10), n % 10 === 0) : 1 }) : null;
   const out = [`${n}\t${level.kind.padEnd(8)}\t${level.map.padEnd(6)}\t${level.rivals.map((r) => r.power.toFixed(2) + "/" + r.hp).join(" ")}`];
-  for (const style of spec.styles ?? ["still", "mover"]) {
+  for (const style of spec.styles ?? ["still", "masher", "mover"]) {
     let won = 0, rw = 0, rl = 0, secs = [];
     for (let s = 0; s < spec.seeds; s++) {
       const r = playMatch({ level, hero, style, playerPower: spec.player ?? -2.5, kit, arm, seed: 1 + s * 7919 + n * 31 });

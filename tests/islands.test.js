@@ -95,7 +95,9 @@ describe("islands", () => {
   it("eases a champion after losses only a little: some power, never hearts", () => {
     for (const n of [10, 20, 50, 100, 500]) {
       const [level, eased, most] = [levelFor(n), easedLevel(n, 1), easedLevel(n, EASE_MAX)];
-      expect(eased.rivals[0].power).toBeLessThan(level.rivals[0].power);
+      // The first champion is at the lowest power already (T-461): it eases in hearts only.
+      if (n === 10) expect(eased.rivals[0].hp).toBeLessThan(level.rivals[0].hp);
+      else expect(eased.rivals[0].power).toBeLessThan(level.rivals[0].power);
       expect(most).toEqual(easedLevel(n, CHAMPION_EASE));
       // The first champion of all gives one heart too (T-460).
       expect(most.rivals.map((r) => r.hp)).toEqual(level.rivals.map((r) => r.hp - (n === 10 ? CHAMPION_EASE : 0)));

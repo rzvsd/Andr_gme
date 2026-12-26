@@ -37,6 +37,7 @@ export function playMatch({ level, hero = "dot", style = "mover", playerPower = 
   const score = [0, 0];
   let round = 0, time = 0, timeouts = 0;
   const lens = [];
+  const rnd = seededRandom(seed * 13 + 5), mash = { t: 0, x: 1 };
   while (score[0] < KILLS && score[1] < KILLS) {
     world.resetRound(round);
     world.p1.skill = { ...powerParams(playerPower), dodge: Math.max(powerParams(playerPower).dodge, kidDodge) };
@@ -49,7 +50,13 @@ export function playMatch({ level, hero = "dot", style = "mover", playerPower = 
       t += DT;
       if (t >= LIGHTS_ON && !world.isLit()) world.setLit(true);
       let input;
-      if (style === "still") {
+      if (style === "masher") {
+        // Random stick left and right, random jumps, SHOOT 4 times a second and POWER: the owner reviewer's script.
+        tap -= DT; mash.t -= DT;
+        if (mash.t <= 0) { mash.t = 0.3 + rnd() * 0.6; mash.x = rnd() < 0.5 ? -1 : 1; }
+        input = { ...EMPTY_INPUT, moveX: mash.x, jumpEdge: rnd() < DT * 1.2, shootEdge: tap <= 0, powerEdge: !globalThis.NOPOWER && rnd() < DT };
+        if (tap <= 0) tap = 0.25;
+      } else if (style === "still") {
         tap -= DT;
         input = { ...EMPTY_INPUT, shootEdge: tap <= 0 };
         if (tap <= 0) tap = 0.25;

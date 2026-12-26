@@ -1,0 +1,99 @@
+// The duel of T-461 (second owner verdict: random tapping won): a robot glows before it fires its clip, an aimed hit
+// breaks the glow, the TWIN fires two shots ahead, and a robot finds a hero who hides and waits.
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { EMPTY_INPUT, createTowerWorld } from "../src/tower/towerWorld.js";
+import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
+import { FAMILY } from "../src/hero/dots/family/index.js";
+import { loadMesh } from "../src/hero/dots/load.js";
+import { seededRandom } from "../src/config/progress.js";
+
+const stub = () => ({ domElement: {}, info: { render: { calls: 0, triangles: 0 }, programs: [] }, compile() {}, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {} });
+beforeAll(async () => {
+  vi.stubGlobal("fetch", async (url) => {
+    const file = readFileSync(new URL(`../src/hero/dots/baked/${String(url).split("/").at(-1)}`, import.meta.url));
+    return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) };
+  });
+  await Promise.all([...FAMILY.map((m) => m.id), "things", "arms"].map((id) => loadMesh(id, "small")));
+  vi.unstubAllGlobals();
+});
+
+function duel(options = {}) {
+  const events = [];
+  let t = 0;
+  const world = createTowerWorld([getHeroDef("dot"), getHeroDef("zip")], (kind, data) => events.push({ kind, t, ...data }), {
+    map: "tower", botPower: -3, random: seededRandom(5), makeRenderer: stub, ...options,
+  });
+  world.resize(844, 390, 1);
+  world.resetRound(0);
+  const run = (seconds, input = EMPTY_INPUT) => {
+    for (let i = 0; i < seconds * 60; i += 1) { world.step(1 / 60, typeof input === "function" ? input(t) : input, true); t += 1 / 60; }
+  };
+  return { world, events, run, now: () => t };
+}
+
+describe("the robot's glow (T-461)", () => {
+  it("glows for a moment before its first shot, then fires its clip", () => {
+    const { world, events, run } = duel();
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p1, { x: -6, y: 0, facing: 1 });
+    Object.assign(p2, { x: -2, y: 0, facing: -1 });
+    let glowAt = null;
+    for (let i = 0; i < 600 && !events.some((e) => e.kind === "shot" && e.team === 1); i += 1) {
+      run(1 / 60);
+      if (glowAt === null && p2.bot.aiming) glowAt = i;
+    }
+    const first = events.find((e) => e.kind === "shot" && e.team === 1);
+    expect(glowAt).not.toBeNull();
+    expect(first.t * 60 - glowAt).toBeGreaterThanOrEqual(0.3 * 60 - 1);
+    run(1.2);
+    expect(events.filter((e) => e.kind === "shot" && e.team === 1).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("drops its glow when an aimed shot hits it", () => {
+    const { world, run } = duel();
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p1, { x: -6, y: 0, facing: 1 });
+    Object.assign(p2, { x: -2, y: 0, facing: -1 });
+    p2.skill = { ...p2.skill, dodge: 0 }; // it takes the shot
+    for (let i = 0; i < 600 && !p2.bot.aiming; i += 1) run(1 / 60);
+    p1.x = p2.x + 2.5 * p2.facing; // near, in front of it: no far-shot jump either
+    expect(p2.bot.aiming).toBe(true);
+    const hp = p2.hp;
+    p1.facing = 1;
+    p1.stillT = 0; // a hero who just moved: an aimed shot
+    for (let i = 0; i < 40 && p2.hp === hp; i += 1) run(1 / 60, () => ({ ...EMPTY_INPUT, shootEdge: i === 0 }));
+    expect(p2.hp).toBeLessThan(hp);
+    expect([p2.bot.aiming, p2.bot.burst]).toEqual([false, false]);
+  });
+});
+
+describe("the TWIN (T-461)", () => {
+  it("fires two shots ahead, one after the other, and none behind", () => {
+    const { world, events, run } = duel({ arm: { id: "twin", damage: 1 } });
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p1, { x: 0, y: 0, facing: 1 });
+    Object.assign(p2, { x: -12, y: 0 }); // behind
+    expect(p1.weapon).toBe("twin");
+    run(1 / 60, { ...EMPTY_INPUT, shootEdge: true });
+    const shots = world.bullets ?? null;
+    run(0.3);
+    expect(events.filter((e) => e.kind === "shot" && e.team === 0).length).toBe(1);
+    if (shots) expect(shots.every((b) => b.vx > 0)).toBe(true);
+  });
+});
+
+describe("a hero who hides and waits (T-461)", () => {
+  it("is found in the dark: no round stands still", () => {
+    for (const seed of [2, 5]) {
+      const { world, events, run } = duel({ map: "w10", random: seededRandom(seed * 11) });
+      world.resetRound(2);
+      world.setLit(false);
+      run(30);
+      expect(events.some((e) => e.kind === "hit" && e.team === 0), `seed ${seed}`).toBe(true);
+    }
+  });
+});

@@ -52,3 +52,53 @@ Round = median round length of the mover. The champion over 100 matches: 24/100 
 - The mover is a robot brain, not a child. No phone, no sound, no real child played this.
 - NEON ARCADE rounds stay short (about 10 s for a still player, 18 s for the mover).
 - The lesson of level 1 (shoot the lamp) and the dark TOWER were checked in stills only.
+
+## Try 2 (T-461, after the second owner verdict: still remove, 5/10)
+The second fresh owner found that random tapping while moving won levels 3-9 3-0, fights happened face to face, the
+champion looked like a wall, and level 5 (NEON) never ended after the lights came on.
+
+### Why tapping won (reproduced, `sim/dbg2.mjs`, `sim/stats.mjs`)
+- The robot shot 1-2 times a round: each jump of the player hid it and gave it a fresh reaction time.
+- The TWIN, kept from level 3 on, shot both ways at once: a hero who never turned to the robot still hit it.
+- The robot fired its clip into Dot's shield, then stood empty.
+
+### What changed
+- **The robot's glow** (`towerWorld.js` `charge`, `bot.aiming`, `bot.burst`): on the ground it stops, glows (a light, so
+  it shows in the dark) and a "!" ring over its head fills (`TowerScene.drawGlowWarnings`), then it fires its clip one
+  shot at a time (`BURST_GAP` 0.42 s). It waits for a jumping hero to land (`HOLD`), fires only at a hero in line, never
+  into a shield. An aimed hit (not a spray, not from a hero who stands) breaks the glow. First glow shows the tip
+  "ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST".
+- **Seeing**: a hero in a jump is still seen (`JUMP_SEEN`), a hero out of sight for a moment stays known (`SAW_FOR`).
+- **Spray**: shots less than 0.45 s apart are jumped by robots at least 75% of the time (`SPRAY_DODGE`).
+- **TWIN**: two shots ahead, 0.15 s apart (`levelArms.js`), not one each way. Tip and weekly event line changed with it.
+- **Stalking**: a robot that has not seen a hero who also has not shot for 4 s creeps in (`keepFrom`); in the light and
+  after 60 s of play it keeps no distance, so every round ends (`sim/stall.mjs`: all hiding spots on NEON found in ≤ 7 s).
+- **Floaty maps**: on the moon a robot hops to meet a hero in the air.
+- **Wrap maps**: a robot sees a shot coming across the seam (dodges used the long way round before).
+- **First champion**: never waits for upgrades (`championShort` from island 2 on), power -3 with 6 hearts.
+
+### Automatic matches (20 per level and style, `round2-scan.txt` before the last fixes; final 20-seed values below)
+
+| Level | map | still | masher | mover | masher, no POWER |
+|---|---|---|---|---|---|
+| 1 | tower | 3/20 | 8/20 | 20/20 | |
+| 2 | tower | 5/20 | 8/20 | 20/20 | |
+| 3 | w2 moon | 5/20 | 12/20 | 20/20 | 10/20 |
+| 4 | w2 moon | 5/20 | 11/20 | 20/20 | |
+| 5 | w10 neon | 1/20 | 14/20 | 20/20 | 10/20 |
+| 6 | w10 neon (two) | 3/20 | 13/20 | 17/20 | |
+| 7 | w10 neon | 3/20 | 15/20 | 19/20 | 12/20 |
+| 8 | w6 lava | 0/20 | 6/20 | 18/20 | |
+| 9 | w6 lava | 0/20 | 4/20 | 20/20 | |
+| 10 | tower champion | 0/20 | 6/20 | 12/20 | |
+
+Before this try the masher won 20/20 on every level. "masher" = random stick, jumps 1.2/s, SHOOT 4/s, POWER when ready
+(the owner reviewer's play). Its rounds on the moon last about 50 s (the mover's 17 s).
+
+### Not as good
+- Tapping still wins about half on the MOON and NEON maps (levels 3-7). It loses on the tower and lava maps.
+- The robot's brain for the player (the "mover") was taught the glow rule: it shoots a glowing robot at once. A child
+  must learn it from the "!" and the tip.
+- Flanking (robots coming from the side) was left out.
+- TWIN changed from "both ways" to "two in a row": the owner has not seen it. The weekly event "DOUBLE SHOTS" now says
+  "TWO IN A ROW".

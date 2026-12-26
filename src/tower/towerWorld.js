@@ -57,6 +57,19 @@ const RUSH_WHILE = 1.7; // seconds of the rival's reload that must be left for a
 const FAR_SHOT = 3, FAR_DODGE = 0.8, FAR_SPAN = 5; // a shot fired from further than FAR_SHOT is jumped more often, up to FAR_DODGE at FAR_SPAN units more
 const STILL_AFTER = 0.9; // seconds without moving: the robots lock on, and they jump its shots more often (up to STILL_DODGE)
 const STILL_DODGE = 0.9;
+// T-461 (second owner verdict: random mashing won levels 3 to 9, the robot hardly shot). A robot shoots as a boss of a
+// children's game does: it stops, glows for CHARGE seconds (a light that also shows it in the dark), then fires its whole
+// clip in one burst along the floor. A jump at the end of the glow lets the burst pass; then it is empty and runs, and
+// that is the moment to hit it. Lower ranks glow longer.
+const charge = (skill, locked) => Math.min(0.8, Math.max(0.35, 0.3 + 0.45 * skill.reaction)) * (locked ? 0.6 : 1);
+const CHARGE_HUE = "#ff6a3d";
+// A rival in a jump is still seen up to JUMP_SEEN above its floor, and a rival lost from sight stays known for SAW_FOR s.
+// On a floaty map (gravity below 1) jumps go higher and last longer: JUMP_SEEN and HOLD grow with them.
+const JUMP_SEEN = 3, SAW_FOR = 1.2, HOLD = 1.2;
+// Shots fired less than SPRAY_GAP s apart are a spray: robots jump them with at least SPRAY_DODGE (tap, wait, tap wins).
+const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
+const LINE_WAIT = 0.6, BURST_GAP = 0.42;
+const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
 // Shared muzzle: every shot starts here, x in front of the feet and y above them, whatever the drawn hand does.
 const MUZZLE = RULES.muzzle;
 const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
@@ -215,7 +228,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   });
 
   // ---------- fighters ----------
-  const freshBot = () => ({ goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0, trackT: 0, dodged: 0, step: 0, stepT: 0, way: null, tx: null, leap: false, flight: null, next: null, from: null });
+  const freshBot = () => ({ lostT: 0, charge: 0, aiming: false, burst: false, chargeFx: 0, goal: null, goalT: 0, slow: false, shootT: 0, saw: false, climbDir: 0, aside: 0, trackT: 0, dodged: 0, step: 0, stepT: 0, way: null, tx: null, leap: false, flight: null, next: null, from: null });
   // The start of fighter `index` in a round: the player left, its rival at the mirror point, a second rival at the
   // right side of the next start.
   const spawnOf = (round, index) => SPAWNS[(round + Math.max(0, index - 1)) % SPAWNS.length][index === 0 ? 0 : 1];
@@ -330,6 +343,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       from: vx ? f.x : null, // the first step starts at the shooter's middle, so it also meets a rival inside the shooter
       sx: f.x, // where it was fired: a robot sees a shot from far coming (T-460)
       still: f.stillT > STILL_AFTER, // fired by one who stands still: a robot sees it coming (T-460)
+      spray: Boolean(f.spray), // fired hard after the shot before (T-461)
     };
     // A flare in flight never steals a lamp's light: only the burning flare gets PRIORITY.flare (DD 3).
     if (isFlare) b.light = pool.claim({ color: w.color, intensity: 14, range: 6, decay: 1.4, priority: PRIORITY.surprise, follow: mesh, z: 0.4 });
@@ -345,6 +359,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.refill = f.reloadSeconds;
     f.uses -= 1; // the base gun has no end of uses
     f.cool = 0.25;
+    // A shot hard after the last one is a spray: a robot hears it coming and jumps it more often (T-461).
+    f.spray = playT - (f.lastShot ?? -9) < SPRAY_GAP;
+    f.lastShot = playT;
     f.reveal = Math.max(f.reveal, w.revealMs / 1000);
     f.ev |= EV.shot;
     const muzzle = { x: muzzleX(f), y: f.y + MUZZLE.y };
@@ -375,10 +392,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let decidedBy = null; // the fighter whose knockout ended the round: after it, nobody is hurt
   // A hit of a robot takes one heart, a hit of the player as many as its weapon says; the SNARE takes one from everybody.
   const damage = options.arm?.damage ?? 1;
-  function hit(g, dir, weapon = "base") {
+  function hit(g, dir, weapon = "base", aimed = false) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
+    // An aimed shot (not a spray, not from one who stands) breaks a robot's glow: no burst (T-461).
+    if (aimed && g.bot?.aiming) Object.assign(g.bot, { aiming: false, charge: 0 });
     g.hp -= g === p1 || weapon === "trap" ? 1 : damage;
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
@@ -408,7 +427,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
@@ -548,13 +567,16 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // A shot of the rival that comes at the body of a bot on the ground: it jumps over some of them, chosen once per shot.
   function dodges(f) {
     if (!f.onGround) return false;
-    const b = bullets.find((k) => k.owner.team !== f.team && k.id > f.bot.dodged && !k.flare && (f.x - k.x) * k.vx > 0 &&
-      Math.abs(f.x - k.x) < Math.abs(k.vx) * 0.3 && k.y > f.y && k.y < f.y + BODY_H);
+    // On a map whose sides join, a shot from across the seam comes the short way (T-461).
+    const gap = (k) => (nav ? shortWay(f.x - k.x, map) : f.x - k.x);
+    const b = bullets.find((k) => k.owner.team !== f.team && k.id > f.bot.dodged && !k.flare && !(k.wait > 0) && gap(k) * k.vx > 0 &&
+      Math.abs(gap(k)) < Math.abs(k.vx) * 0.3 && k.y > f.y && k.y < f.y + BODY_H);
     if (!b) return false;
     f.bot.dodged = b.id;
     // A robot sees a shot from far coming: the further, the likelier it jumps it (T-460). Close shots: its own skill.
     const far = f === p1 ? 0 : Math.max(0, Math.min(1, (Math.abs((nav ? shortWay(f.x - b.sx, map) : f.x - b.sx)) - FAR_SHOT) / FAR_SPAN));
     const chance = Math.max(f.skill.dodge, f.skill.dodge + (FAR_DODGE - f.skill.dodge) * far);
+    if (f !== p1 && b.spray) return random() < Math.max(chance, SPRAY_DODGE);
     return random() < (f !== p1 && b.still ? Math.min(STILL_DODGE, chance + STILL_DODGE / 2) : chance);
   }
   function randomGoal(f, foe) {
@@ -570,6 +592,19 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // dances there until the clip is full. A shot flies level, so this makes a bot alive and no harder to hit.
   // A rival with an empty clip and time left before it is full: the moment for a robot to run in (T-460).
   const reloading = (g) => g.shots <= 0 && g.refill > RUSH_WHILE;
+  // A level shot of f would meet g: g's body is at f's muzzle height (a little more, a shot is not a point), in range.
+  const inLine = (f, g) => g.ko <= 0 && !g.locker && !g.door && Math.abs(g.y + BODY_H / 2 - (f.y + MUZZLE.y)) < BODY_H / 2 + 0.3 &&
+    Math.abs(nav ? shortWay(g.x - f.x, map) : g.x - f.x) < f.skill.range + 2;
+  // How far a robot keeps from a rival that has shots (T-460): KEEP in the dark. A rival it has not seen for STALK_AFTER s
+  // and has not shot for as long is stalked: it creeps in by STALK_SPEED a second, to its sight, so a hero who hides and
+  // waits is found (T-461). In
+  // the light, and after OVERTIME s of play, it keeps no distance: it comes to fight, and a round always ends.
+  function keepFrom(f) {
+    if (lit || playT > OVERTIME) return 0;
+    const foe = rival(f); // a rival that shoots is no hider: it is heard and waited for
+    const lost = Math.max(0, Math.min(f.bot.lostT ?? 0, playT - (foe.lastShot ?? -9)) - STALK_AFTER);
+    return Math.max(f.skill.sight - 1.5, Math.min(KEEP, f.skill.range - 1.5) - lost * STALK_SPEED);
+  }
   function footwork(f, far, dt) {
     const { bot, facing } = f;
     const empty = f.shots <= 0;
@@ -580,8 +615,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const free = (way) => !f.blocked && hasRoom(f, f.x + way * (0.4 + Math.abs(f.vx) * 0.08));
     if (robot && !empty) {
       if (reloading(foe)) near = PRESS; // in, while the rival cannot answer
-      else {
-        near = Math.min(KEEP, f.skill.range - 1.5);
+      else if (keepFrom(f) > 0) {
+        near = keepFrom(f);
         // Too near a rival that can shoot: a step back, unless that is off the floor or into a wall.
         if (far < near - 1.5 && free(-facing)) return -facing * 0.7;
       }
@@ -601,6 +636,30 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const input = { moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false };
     const foe = rival(f);
     const { bot, skill: BOT, rank } = f;
+    // T-461: a robot that glows stands and aims; then it fires its clip and runs.
+    if (bot.aiming || bot.burst) {
+      input.face = f.facing;
+      if (bot.aiming) {
+        input.jumpEdge = dodges(f) && (surfaces.env?.gravity ?? 1) >= 1; // it still hops over a shot (not where a hop floats)
+        bot.charge -= dt;
+        // A rival in the air is waited for: the glow holds (up to HOLD s more) until it comes down to the shot.
+        const high = !foe.onGround && !foe.climbing && foe.y > f.y + MUZZLE.y && bot.charge > -HOLD / (surfaces.env?.gravity ?? 1);
+        // At the end it fires if the rival is in line; a rival gone to another floor (or still in the air) is let go.
+        if (bot.charge <= 0 && !high) Object.assign(bot, { aiming: false, burst: inLine(f, foe), lineT: 0 });
+        if ((bot.chargeFx -= dt) <= 0) {
+          bot.chargeFx = 0.09;
+          fx.muzzle(muzzleX(f), f.y + MUZZLE.y, f.facing, CHARGE_HUE, 0.45);
+        }
+      }
+      if (bot.burst) {
+        // No shot into a shield, nor past a rival out of line: the burst waits, and ends after LINE_WAIT s out of line.
+        const line = inLine(f, foe);
+        bot.lineT = line ? 0 : bot.lineT + dt;
+        input.shootEdge = line && !(foe.safe > 0);
+        if (f.shots <= 0 || foe.ko > 0 || bot.lineT > LINE_WAIT) bot.burst = false;
+      }
+      return input;
+    }
     const ear = 1 << f.index;
     for (const e of events) {
       if (!e.who || e.who.team === f.team || e.heard & ear) continue;
@@ -639,7 +698,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const level = foe.y < muzzleY && muzzleY < foe.y + BODY_H;
     const sees = vertical
       ? column && Math.abs(colDx) < 0.4
-      : !f.climbing && Math.abs(dyFoe) < 1.5 && Math.abs(dx) < range && !foe.locker && !foe.door && foe.ko <= 0 && (level || !foe.climbing) &&
+      : !f.climbing && Math.abs(dyFoe) < (foe.onGround || foe.climbing ? 1.5 : JUMP_SEEN / (surfaces.env?.gravity ?? 1)) && Math.abs(dx) < range && !foe.locker && !foe.door && foe.ko <= 0 && (level || !foe.climbing) &&
         (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y));
     // With PLUMB, a known rival off the column draws the bot to stand under or over it (its own level, the rival's x).
     if (column && !sees) {
@@ -673,6 +732,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (sees && !cover) {
       if (!bot.saw) bot.shootT = Math.max(bot.shootT, BOT.reaction);
       bot.saw = true;
+      bot.lostT = 0;
       if (!vertical) f.facing = Math.sign(dx) || 1; // turning would swing the PLUMB muzzle off the column
       // From a crate top the shot flies over a rival on the floor, so the bot steps off on the rival's side first. It
       // shoots at every distance: a shot also meets a rival inside the shooter (spawnBullet `from`).
@@ -695,17 +755,39 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       // A rival that stands still is locked on (T-460): no wait, no doubt.
       const locked = f !== p1 && foe.stillT > STILL_AFTER;
       if (locked && bot.shootT > BOT.shootEvery * 0.5) bot.shootT = BOT.shootEvery * 0.5;
-      if (aimed && bot.shootT <= 0) {
+      // The player's own brain (autoplay, the sims' child) knows the robots' rule: a glowing robot is shot at once.
+      if (f === p1 && foe.bot?.aiming && bot.shootT > 0.1 && (f.lastShot ?? -9) < playT - SPRAY_GAP) bot.shootT = 0.1;
+      // T-461: a rival that jumps on its floor comes down again: a robot on the ground glows for it as well.
+      const landing = !vertical && f !== p1 && f.onGround && !foe.onGround && !foe.climbing && dyFoe > 0;
+      // Where a hop floats (gravity below 1) a rival in the air is met in the air: the robot hops up and shoots level.
+      if (landing && !aimed && (surfaces.env?.gravity ?? 1) < 1 && foe.y > f.y + 1.5 && bot.shootT <= BOT.shootEvery * 0.5) input.jumpEdge = true;
+      else if ((aimed || landing) && bot.shootT <= 0) {
         // A lower rank sometimes hesitates and lets the moment pass.
-        input.shootEdge = locked || random() >= BOT.hesitate;
+        const goes = locked || random() >= BOT.hesitate;
         bot.shootT = BOT.shootEvery;
+        if (goes && f !== p1 && f.onGround && f.shots > 0 && !vertical && f.weapon !== "trap" && !(foe.safe > 0)) {
+          // T-461: on the ground it glows, then fires the clip (see charge); in a jump it shoots at once (a rival on a crate
+          // top is level only in the jump). The glow is a light: the player sees it in the dark.
+          bot.charge = bot.chargeAll = charge(BOT, locked);
+          bot.aiming = true;
+          onEvent("glow", { team: f.team });
+          bot.chargeFx = 0;
+          pool.claim({ x: f.x, y: f.y + 1, z: 0.9, color: CHARGE_HUE, intensity: 9, range: 4, decay: 1.4, life: bot.charge + 0.3, fade: 0.2, priority: PRIORITY.shot });
+          for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, bot.charge + TAKE_TURNS);
+          input.face = f.facing;
+          input.moveX = 0;
+          return input;
+        }
+        input.shootEdge = goes && (f === p1 || !(foe.safe > 0)); // a robot keeps its clip while the rival is shielded
         if (input.shootEdge && f.shots > 0) for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, TAKE_TURNS);
       }
       bot.goal = { x: foe.x, y: foe.y };
       bot.goalT = 5;
       return input;
     }
-    bot.saw = false;
+    // T-461: a rival out of sight for a moment (a jump, a step into the dark) is not new: no fresh reaction time.
+    bot.lostT = (bot.lostT ?? 0) + dt;
+    if (bot.lostT > SAW_FOR) bot.saw = false;
     bot.aside = 0;
     if (f.weapon === "trap") input.shootEdge = true;
     // PLUMB hits nobody on its own floor: beside the rival the bot shoots it empty and goes on with the BLASTER.
@@ -725,7 +807,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // the rival, and runs in when the rival's clip is empty (T-460). Behind a crate it goes on, over it.
     if (f !== p1 && !goal.pickup && !foe.locker && !reloading(foe) && Math.abs(goal.y - f.y) < 0.6 && Math.abs(foe.y - f.y) < 1.5 && !covered(f, foe)) {
       const gap = Math.abs(nav ? shortWay(foe.x - f.x, map) : foe.x - f.x);
-      if (gap < Math.min(KEEP, f.skill.range - 1.5)) {
+      if (gap < keepFrom(f)) {
         input.moveX = footwork(f, gap, dt);
         return input;
       }
@@ -895,6 +977,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (input.shootEdge && f.cool <= 0) {
       if (f === p1 && f.shots <= 0) onEvent("dry", {}); // a press on an empty clip answers too
       fire(f);
+      if (f.bot?.burst) f.cool = BURST_GAP; // the shots of a robot's burst come one by one: each can be jumped
     }
     f.prevUp = input.up;
     f.prevDown = input.down;
@@ -974,7 +1057,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (target) {
       if (b.volley?.has(target)) return "hit";
       b.volley?.add(target);
-      hit(target, Math.sign(b.vx), b.weapon);
+      hit(target, Math.sign(b.vx), b.weapon, !b.spray && !b.still);
       return "hit";
     }
     if (rule === "keep") return false;
@@ -1031,6 +1114,16 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
     for (let i = bullets.length - 1; i >= 0; i -= 1) {
       const b = bullets[i];
+      if (b.wait > 0) {
+        // A shot that leaves a moment after the press (the second TWIN shot): it starts from the gun where the gun is then.
+        if ((b.wait -= dt) > 0) continue;
+        const o = b.owner;
+        Object.assign(b, { x: muzzleX(o), y: o.y + MUZZLE.y, from: o.x, sx: o.x });
+        Object.assign(b, { prevX: b.x, prevY: b.y });
+        b.mesh.position.set(b.x, b.y, b.mesh.position.z);
+        b.mesh.visible = true;
+        sound(o.x, o.y + 1, "shot", o, false);
+      }
       const end = stepBullet(b, dt);
       if (!end) continue;
       if (b.flare) igniteFlare(b.x, end.y ?? b.y);
@@ -1116,7 +1209,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     followCamera(cameraTarget(), dt);
     const frame = recorder.push(dt);
     for (const f of fighters) f.view.replayRow(f, frame.fighters[f.index]);
-    for (const b of bullets) addShot(frame, b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius, b.id);
+    for (const b of bullets) if (!(b.wait > 0)) addShot(frame, b.x, b.y, b.mesh.material.color.getHex(), b.mesh.scale.x, b.mesh.geometry.parameters.radius, b.id);
     frame.extra = mapEvents.replayState();
     frame.power = power?.replayState() ?? null;
     frame.toys = toys?.state() ?? null;
@@ -1252,7 +1345,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function endReplay() {
     power?.applyReplay(null);
     for (const g of ghostShots) g.mesh.visible = false;
-    for (const b of bullets) b.mesh.visible = true;
+    for (const b of bullets) b.mesh.visible = !(b.wait > 0);
     replay.frames = [];
   }
 

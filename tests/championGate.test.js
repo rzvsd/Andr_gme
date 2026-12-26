@@ -35,15 +35,22 @@ describe("the champion gate (T-399, A-372)", () => {
 
   // Review round 1, M2: coins in hand count, whatever hero they were spent on.
   it("makes a champion wait while the player holds its island's coins, on any hero", () => {
-    const save = (coins, hero = "dot") => ({ ...createProgress(), levels: "3".repeat(9), coins, equipped: { ...createProgress().equipped, hero } });
-    expect(championNeed(1)).toBe(islandCoins(0));
-    expect(championShort(save(islandCoins(0)), 10)).toBe(true);
-    expect(championShort(save(islandCoins(0) - 10), 10)).toBe(false);
-    expect(championShort(save(99999), 9)).toBe(false); // not a champion
-    expect(hearts(levelForPlayer(save(600), 10))).toEqual([9]);
-    expect(levelSetup(levelForPlayer(save(600), 10))).toBe("UPGRADE");
-    expect(hearts(levelForPlayer(save(40), 10))).toEqual([6]);
-    expect(hearts(levelForPlayer(save(40, "zip"), 10))).toEqual([6]); // another hero: the same champion
+    const save = (coins, hero = "dot") => ({ ...createProgress(), levels: "3".repeat(19), coins, equipped: { ...createProgress().equipped, hero } });
+    const need = islandCoins(1);
+    expect(championNeed(2)).toBe(need);
+    expect(championShort(save(need), 20)).toBe(true);
+    expect(championShort(save(need - 10), 20)).toBe(false);
+    expect(championShort(save(99999), 19)).toBe(false); // not a champion
+    const poor = hearts(levelForPlayer(save(40), 20));
+    expect(hearts(levelForPlayer(save(need), 20)).every((h, i) => h > poor[i])).toBe(true);
+    expect(levelSetup(levelForPlayer(save(need), 20))).toBe("UPGRADE");
+    expect(hearts(levelForPlayer(save(40, "zip"), 20))).toEqual(poor); // another hero: the same champion
+  });
+
+  it("never makes the first champion wait (T-461)", () => {
+    const save = { ...createProgress(), levels: "3".repeat(9), coins: 99999 };
+    expect(championShort(save, 10)).toBe(false);
+    expect(hearts(levelForPlayer(save, 10))).toEqual(hearts(levelForPlayer({ ...save, coins: 0 }, 10)));
   });
 
   it("carries a champion met short in a challenge link, so the friend meets the same one", () => {

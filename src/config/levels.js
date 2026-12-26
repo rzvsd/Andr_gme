@@ -120,7 +120,7 @@ const CHAMPION_POWER = 1.2;
 // T-460: the robots now play the clip and jump far shots, so the first champion has the reflexes of the tour's first
 // robots and is the top by hearts (6, one more than the hero). A loss takes one of them (easedLevel): a moving child won
 // it about 3 times in 10 at the first try, about 6 in 10 after one loss (harness/evidence/T-460/report.md).
-const TOUR_CHAMPION_POWER = 0.2;
+const TOUR_CHAMPION_POWER = 0;
 const PAIR_POWER = 0.6; // each of two, over any other pair of the island but not over its single robots: level 20 was the wall of the ladder (T-421)
 // T-421: a hit of the player takes more hearts as its weapon grows, so the robots have more, ARM_SHARE of what the model
 // player's weapon gains: whoever upgrades still needs fewer hits.

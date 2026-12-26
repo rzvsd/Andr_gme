@@ -77,11 +77,13 @@ const LAMP_DROP = 1.65; // from the ceiling to the bulb (tower/lamps.js)
 const POWER_LINE_SECONDS = 0.8;
 const ARM_NAME_SECONDS = 1.8; // the name of a weapon over the button, when it is new in the hand
 const WIN_INK = "#ffd23f", LOSS_INK = "#a9b8d8";
+const GLOW_INK = "#ff6a3d";
+const GLOW_TIP = "ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST"; // the first time a robot glows (T-461) // the colour of a robot about to fire (towerWorld.js CHARGE_HUE)
 const PRESS_SECONDS = 0.12;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
 const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
 const WEAPON_TIPS = {
-  bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN", twin: "TWIN: BOTH WAYS AT ONCE",
+  bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN", twin: "TWIN: TWO SHOTS IN A ROW",
   popper: "POPPER: HOPS, THEN BURSTS", lance: "LANCE: THROUGH ALL CRATES", firefly: "FIREFLY: FLIES AFTER THEM",
 };
 // After a lost round, once each (T-460): what the robots do, and what beats them.
@@ -391,6 +393,7 @@ export class TowerScene {
       this.hold = HOLD.down;
       this.downLine = { text: "ONE DOWN, ONE TO GO", t: TIP_SECONDS };
     } else if (kind === "round_end") this.roundEnded = true;
+    else if (kind === "glow") this.onTip({ id: "rule.glow", line: GLOW_TIP, seconds: RULE_TIP_SECONDS, urgent: true });
     else if (kind === "pickup" && data.team === 0) {
       bus?.emit("tower:sfx", { name: "pickup" });
       if (WEAPON_TIPS[data.weapon]) this.onTip({ id: `weapon.${data.weapon}`, line: WEAPON_TIPS[data.weapon] });
@@ -476,10 +479,11 @@ export class TowerScene {
   }
 
   // A tip shows once per player, ever: { id, line, seconds }.
-  onTip({ id, line, seconds = TIP_SECONDS }) {
+  onTip({ id, line, seconds = TIP_SECONDS, urgent = false }) {
     const saved = loadProgress();
-    // A tip still on screen is not cut short: the new one waits (unsaved) for a later chance.
-    if (!line || saved.seenTips.includes(id) || this.tipLine) return;
+    // A tip still on screen is not cut short: the new one waits (unsaved) for a later chance. An urgent one (a danger
+    // that comes once, like the first robot glow) takes its place.
+    if (!line || saved.seenTips.includes(id) || (this.tipLine && !urgent)) return;
     saveProgress(seenTip(saved, id));
     this.tipLine = { text: line, t: seconds };
   }
@@ -980,6 +984,7 @@ export class TowerScene {
 
     // Hearts over the heads, and the player's shots under its hearts.
     if (this.phase !== "replay") drawBars(ctx, this.bars, world, { scale, team: TEAM, still: this.phase === "intro" });
+    if (this.phase !== "replay") this.drawGlowWarnings(ctx, scale);
     if (this.hurt) drawHurt(ctx, this.width, this.height, this.hurt.t / HURT_SECONDS, this.hurt.dir, this.settings.reduceFlashing);
 
     ctx.translate(offsetX, offsetY);
@@ -1142,6 +1147,30 @@ export class TowerScene {
       this.drawHiddenPickups(ctx, { scale, offsetX, offsetY });
     }
     ctx.restore();
+  }
+
+  // A robot about to fire its clip (T-461): a "!" over its head in a ring that fills until the burst. JUMP or hit it.
+  drawGlowWarnings(ctx, scale) {
+    for (const f of this.world.bots) {
+      if (!f.bot?.aiming || f.ko > 0) continue;
+      const [sx, sy] = this.world.toScreen(f.drawX ?? f.x, (f.drawY ?? f.y) + 3.5);
+      const done = Math.min(1, 1 - Math.max(0, f.bot.charge) / (f.bot.chargeAll || 1));
+      const r = 11 * scale;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = withAlpha(COLORS.bg, 0.75);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, -Math.PI / 2, -Math.PI / 2 + done * Math.PI * 2);
+      ctx.strokeStyle = GLOW_INK;
+      ctx.lineWidth = 3 * scale;
+      ctx.stroke();
+      ctx.fillStyle = GLOW_INK;
+      ctx.font = displayFont(16 * scale);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("!", sx, sy + 1 * scale);
+    }
   }
 
   // A weapon that lies under a button shows through it (T-460: the owner reviewer found one under SHOOT): its picture

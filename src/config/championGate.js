@@ -71,8 +71,10 @@ export const championNeed = (island) => islandCoins(island - 1);
 
 // The player waits for the upgrades of the island of level n: it holds at least the island's coins.
 // A champion already beaten is played again as it is.
+// The first champion never waits (T-461): on island 1 a child has not learned the shop yet, and 3 more hearts there were
+// a wall to the owner reviewer.
 export function championShort(progress, n) {
-  return n % CHAMPION_EVERY === 0 && n > (progress?.levels?.length ?? 0) && (Number(progress?.coins) || 0) >= championNeed(n / CHAMPION_EVERY);
+  return n % CHAMPION_EVERY === 0 && n > CHAMPION_EVERY && n > (progress?.levels?.length ?? 0) && (Number(progress?.coins) || 0) >= championNeed(n / CHAMPION_EVERY);
 }
 
 // The level as a player meets it: a champion met short (championShort, or a link that says so) has SHORT_HEARTS more

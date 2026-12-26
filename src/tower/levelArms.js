@@ -37,13 +37,18 @@ function burst(ctx, b) {
   return "stop";
 }
 
+const TWIN_GAP = 0.15; // seconds between the two TWIN shots
+
 export const LEVEL_ARMS = {
-  // One shot to each side.
+  // Two shots ahead, one behind the other: a rival who jumps the first one may come down into the second. (It shot both
+  // ways before T-461: then a hero who never turned to the robot won by tapping, and aiming did not matter.)
   twin: {
     fire(ctx, f, w, muzzle) {
-      const ahead = muzzle.x - f.x;
       const volley = new Set(); // one shot is one hit on a fighter, also with two bullets
-      for (const s of [1, -1]) ctx.spawnBullet(f, s * f.facing * w.speed, 0, f.x + s * ahead, muzzle.y).volley = volley;
+      for (const wait of [0, TWIN_GAP]) {
+        const b = Object.assign(ctx.spawnBullet(f, f.facing * w.speed, 0, muzzle.x, muzzle.y), { volley, wait });
+        b.mesh.visible = !wait;
+      }
       return true;
     },
     bot: { mode: "aim", maxRange: 18, minRank: 0 },
