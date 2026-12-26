@@ -177,6 +177,32 @@ describe("settings hardening", () => {
     vi.doUnmock("@capacitor/core");
     vi.doUnmock("@capacitor/haptics");
   });
+
+  it("puts a change into the settings of the phone, so what another tab switched off stays off", async () => {
+    const { loadSettings, saveSettings, getSettings, savedSetting } = await import("../src/config/settings.js");
+    loadSettings();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ playCounts: false })); // the other tab
+    saveSettings({ soundEnabled: false });
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toMatchObject({ playCounts: false, soundEnabled: false });
+    expect([getSettings().playCounts, savedSetting("playCounts")]).toEqual([false, false]);
+  });
+
+  it("keeps the changes of this visit when the phone refuses to save them", async () => {
+    const { loadSettings, saveSettings, getSettings } = await import("../src/config/settings.js");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ soundEnabled: true, musicEnabled: true }));
+    loadSettings();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { setItem } = localStorage;
+    localStorage.setItem = () => { throw new Error("full"); };
+    saveSettings({ soundEnabled: false });
+    saveSettings({ musicEnabled: false });
+    expect(getSettings()).toMatchObject({ soundEnabled: false, musicEnabled: false });
+    expect(loadSettings()).toMatchObject({ soundEnabled: false, musicEnabled: false }); // the next match reads them again
+    localStorage.setItem = setItem;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ playCounts: false })); // another tab, once the phone saves again
+    saveSettings({ vibration: false });
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toMatchObject({ playCounts: false, soundEnabled: false, vibration: false });
+  });
 });
 
 // Settings screen (harness/DESIGN-DIRECTION.md 5.2, 5.3): the layout table, the dialogs and what each control does.

@@ -66,7 +66,7 @@ export function privacyDialogSpec({ server = COUNT_SERVER, on = false, onSwitch 
       bodyTop: 96,
       lines: [
         { text: "No ads, nothing to buy, no account." },
-        { text: "We count: level, win, loss or quit, time," },
+        { text: "Sent to us: level, win, loss or quit, time," },
         { text: "hero, version, app or web. Not who you are." },
         { text: "Share sends your match, score and a link." },
       ],

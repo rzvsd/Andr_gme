@@ -14,7 +14,7 @@ const WORDS = {
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(/\s+/g, " ");
 const policy = read("docs/PRIVACY.md");
 const store = read("docs/STORE.md");
-const counts = policy.slice(policy.indexOf("**Play counts"), policy.indexOf("- **", policy.indexOf("**Play counts") + 3));
+const counts = policy.slice(policy.indexOf("**Play counts"), policy.indexOf("- **No internet is needed"));
 
 describe("the privacy texts name what the game counts", () => {
   it("has words for every field", () => {
@@ -28,7 +28,7 @@ describe("the privacy texts name what the game counts", () => {
   it(`says ${COUNT_SERVER ? "that they are sent" : "that nothing is sent"}, as the game does`, () => {
     if (COUNT_SERVER) {
       for (const old of ["No data is collected", "No data leaves", "sends none of it"]) expect(policy).not.toContain(old);
-      expect(counts).toContain("internet address");
+      for (const word of ["the game sends us one line", "internet address", "Cloudflare", "turn the counts off", `last ${QUEUE_MAX}`]) expect(counts, word).toContain(word);
       expect(store).not.toContain("No data collected, no data shared");
     } else {
       expect(counts).toContain("This version sends none of it.");

@@ -6,12 +6,13 @@
 
 import { Capacitor } from "@capacitor/core";
 import { load, save } from "../utils/storage.js";
-import { getSettings } from "./settings.js";
+import { getSettings, savedSetting } from "./settings.js";
 import { LEVEL_MAX, LEVEL_RULES } from "./levels.js";
 
-// Where the counts go: the address of our server (T-401), "" while there is none. The privacy text of the game follows it
-// (SettingsScene.js). Set it only together with docs/PRIVACY.md and docs/STORE.md.
-export const COUNT_SERVER = "";
+// Where the counts go: the address of our server (T-401, server/play-counts/README.md), or "" for none: then all stays on
+// the phone. The privacy text of the game follows it (SettingsScene.js). Change it only together with docs/PRIVACY.md and
+// docs/STORE.md.
+export const COUNT_SERVER = "https://play-counts.blind-duel.workers.dev/add";
 
 export const COUNT_FIELDS = Object.freeze(["level", "result", "seconds", "hero", "version", "platform"]);
 export const COUNT_MATCHES = Object.freeze(["duel", "daily", "friend"]); // `level` of a match that is no level of the ladder
@@ -47,7 +48,7 @@ async function postCounts(server, counts) {
   return answer.ok;
 }
 
-export function createPlayCounts({ server = COUNT_SERVER, isOn = () => getSettings().playCounts, post = postCounts } = {}) {
+export function createPlayCounts({ server = COUNT_SERVER, isOn = () => getSettings().playCounts && savedSetting("playCounts"), post = postCounts } = {}) {
   let state = null; // { queue: [count], open: the match that runs, as a count, or null }
   let secondsNow = null; // the clock of the match that runs
   let sending = false;
@@ -137,7 +138,11 @@ export function createPlayCounts({ server = COUNT_SERVER, isOn = () => getSettin
     // The game opens: a match that was swiped away is a quit, and what waits goes out.
     open() {
       read();
-      if (state.open && counting()) {
+      if (!counting()) {
+        if (state.open || state.queue.length) clear();
+        return;
+      }
+      if (state.open) {
         add(state.open);
         state.open = null;
         write();

@@ -2,7 +2,7 @@ import { createTowerWorld } from "../tower/towerWorld.js";
 import { bufferShot } from "../tower/movement.js";
 import { getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
-import { loadSettings, saveSettings } from "../config/settings.js";
+import { getSettings, loadSettings, saveSettings } from "../config/settings.js";
 import { rivalWorld } from "../hero/dots/world.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { TELL_MARKS } from "../hero/lantern/voices.js";
@@ -598,11 +598,9 @@ export class TowerScene {
       this.exitRequested = true;
       this.fired = { id, touch: this.pauseOverlay.layout.quit }; // the tap that leaves the match (Game.tapNow)
     } else {
-      const { soundEnabled, musicEnabled } = this.settings;
-      this.settings = saveSettings({
-        soundEnabled: id === "sfx" ? !soundEnabled : soundEnabled,
-        musicEnabled: id === "music" ? !musicEnabled : musicEnabled,
-      });
+      const key = id === "sfx" ? "soundEnabled" : "musicEnabled";
+      saveSettings({ [key]: !this.settings[key] });
+      this.settings = getSettings(); // LESS FLASHING as the system asks for it, not only as saved
       game?.audioManager?.setEnabled?.(this.settings.soundEnabled);
       game?.musicManager?.setEnabled?.(this.settings.musicEnabled);
       game?.eventBus?.emit("ui_click", { source: `pause_${id}` });

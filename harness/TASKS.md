@@ -1239,10 +1239,11 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-400
 - check: `npx vitest run tests/playCounts.test.js`; `npm test`; `npm run build`. With no server set nothing is sent
 ### T-401 Count server
-- status: todo
-- note: the owner picked Cloudflare, free account (2026-12-26). Waits for the account and a key; api.cloudflare.com must be allowed in the cloud environment
+- status: done (2026-12-26: `harness/evidence/T-401/report.md`. A-401 passed in all 3 tries. What failed was the off switch in corners: two open tabs (fixed, try 3 pass) and a phone that refuses to save (fixed after try 3, unit tests only; the T-406 check runs those two scripts again))
+- live: `https://play-counts.blind-duel.workers.dev/add`, the owner's free Cloudflare account; `server/play-counts/README.md`
+- note: the published game sends only after the merge into `main_2`, which needs the owner's yes
 - depends: T-400 (the batch shape in playCounts.js)
-- owns: `server/play-counts/` (new), `scripts/play-counts-check.mjs` (new), the server address in `src/config/playCounts.js`
+- owns: `server/play-counts/` (new), `scripts/play-counts-check.mjs` (new), `src/config/playCounts.js`, `savedSetting` and `saveSettings` in `src/config/settings.js`, `docs/PRIVACY.md`, `docs/STORE.md`, `tests/countServer.test.js` (new)
 - risk: wide (outside service, public write)
 - proves: A-401
 - check: `node scripts/play-counts-check.mjs`

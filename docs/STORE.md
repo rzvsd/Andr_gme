@@ -13,7 +13,7 @@ What is left needs a person: build and sign on the owner's PC, the Play Console 
 | Orientation | landscape |
 | Category | Game › Action |
 | Price | Free. No ads, no in-app purchases |
-| Internet | not used |
+| Internet | only for the play counts (Settings > PRIVACY turns them off). The game works offline |
 
 ## Store text
 **Short description (80 max):**
@@ -62,19 +62,15 @@ You play against the computer.
 ## Content rating and policy answers (Play Console)
 - Violence: cartoon fighters with blasters, no blood, no death shown (a fighter falls over and stands up next round).
   Expected rating: PEGI 7 / ESRB Everyone 10+ (the questionnaire decides).
-- Data safety: **No data collected, no data shared.** No encryption question applies (nothing is sent).
-- Permissions: `VIBRATE` (merged from `@capacitor/haptics`, for the vibration setting). It reads and sends nothing, so Data safety stays "no data collected".
+- Data safety: collected, **App activity > Other actions** (Google's example for it is gameplay; check the wording in the
+  form), and nothing else. Not shared. Encrypted in transit. Optional (the player can turn it off in Settings > PRIVACY).
+  Purpose: Analytics. Deletion on request: no, a line cannot be traced to a player; the server deletes all once a year.
+- Permissions: `INTERNET` (for the play counts) and `VIBRATE` (merged from `@capacitor/haptics`, for the vibration setting).
 - Ads: **No.**
-- Play counts: today they stay on the phone, so the answers above are true. **When the count server goes on (T-401)**, change
-  in the same release: `COUNT_SERVER` in `src/config/playCounts.js`, `docs/PRIVACY.md` and these answers
-  (`tests/privacyText.test.js` fails until they agree):
-  - Data safety: collected, **App activity > App interactions**; not shared; encrypted in transit; optional (the player can
-    turn it off in Settings > PRIVACY); purpose Analytics. No other data type.
-  - Text for the policy: "To learn which levels are too hard, the game sends us one line for each match: the level (or
-    `duel`, `daily`, `friend`), the result (win, loss or quit), the seconds played, the hero, the game version, and app or
-    web. It holds no name, no account, no device number and no date, so we cannot tell who played. As with any internet
-    request, our server sees the internet address (IP) while the line arrives; we do not store it. Settings > PRIVACY has
-    a switch that turns the counts off." The parts that say nothing is collected or leaves the phone go.
+- Play counts, what the answers above are about: one line for each match with the level (or `duel`, `daily`, `friend`), the
+  result (win, loss or quit), the seconds played, the hero, the game version, and app or web. No name, account, device
+  number or date. The address of the server is `COUNT_SERVER` in `src/config/playCounts.js`; the server is
+  `server/play-counts/`. `tests/privacyText.test.js` fails when the game, `docs/PRIVACY.md` and this file disagree.
 - Target audience: the owner wants players of **8 to 12** (2026-12-26); the older advice here was 13 and over. Ticking an
   age group under 13 in Play Console puts the app under the
   [Families policy](https://support.google.com/googleplay/android-developer/answer/9893335) with its extra review. It asks to

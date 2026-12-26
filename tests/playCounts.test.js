@@ -32,9 +32,18 @@ async function counts(options = {}) {
 }
 
 describe("play counts", () => {
-  it("has no server yet, so nothing of the game is sent", async () => {
-    const { COUNT_SERVER } = await import("../src/config/playCounts.js");
-    expect(COUNT_SERVER).toBe("");
+  it("knows our server over https, and a development server or a test never sends there", async () => {
+    const { COUNT_SERVER, playCounts } = await import("../src/config/playCounts.js");
+    expect(COUNT_SERVER).toMatch(/^https:\/\/play-counts\.[a-z-]+\.workers\.dev\/add$/);
+    const sent = vi.fn();
+    vi.stubGlobal("fetch", sent);
+    playCounts.start({ level: 1, hero: "dot" });
+    playCounts.end("win");
+    await playCounts.flush();
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing without a server", async () => {
     const { c, post } = await counts({ server: "" });
     c.start({ level: 1, hero: "dot" });
     c.end("win");
@@ -200,6 +209,27 @@ describe("play counts", () => {
     c.end("win");
     await settle();
     expect(post.mock.calls.flatMap(([, batch]) => batch.map((x) => x.level))).toEqual([3]);
+  });
+
+  it("obeys a switch that is off on the phone: at the start, before the settings are read, and from another tab", async () => {
+    const off = () => localStorage.setItem("bullet-dodge-arena:settings", JSON.stringify({ playCounts: false }));
+    const { c, post, M } = await counts({ isOn: undefined, post: vi.fn(async () => false) });
+    c.start({ level: 1, hero: "dot" });
+    c.end("win");
+    await settle();
+    expect([post.mock.calls.length, c.waiting().length]).toEqual([1, 1]);
+    c.start({ level: 2, hero: "dot" });
+    await settle();
+    post.mockClear();
+    off();
+    c.end("win"); // the match of this tab, after the other tab switched off
+    await settle();
+    expect([post.mock.calls.length, c.waiting()]).toEqual([0, []]);
+    localStorage.setItem(KEY, JSON.stringify({ server: true, queue: [{ level: 3, result: "win", seconds: 9, hero: "dot", version: "1 r4", platform: "web" }], open: null }));
+    const later = M.createPlayCounts({ server: SERVER, post });
+    later.open();
+    await settle();
+    expect([post.mock.calls.length, saved().queue]).toEqual([0, []]);
   });
 
   it("survives a broken save and a full phone", async () => {
