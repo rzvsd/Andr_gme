@@ -20,6 +20,10 @@ export const COLOURS = Object.freeze({
   lemon: { name: "HONEY", pal: ["#ffd23f", "#ff9320", "#f2b705"] },
   lavender: { name: "GALAXY", pal: ["#7d63ff", "#39dcc6", "#5b41e0"] },
   bone: { name: "CANDY", pal: ["#ff8fc8", "#fff1bd", "#ee5ea6"] },
+  // the rewards of the weekly event (config/weeklyEvent.js)
+  neon: { name: "NEON", pal: ["#28305f", "#3dff8f", "#3a4590"] },
+  melon: { name: "MELON", pal: ["#ff5d73", "#2fbf62", "#e23f58"] },
+  silver: { name: "SILVER", pal: ["#dfe8f7", "#8aa0c8", "#b3c1dc"] },
 });
 const COLOUR_IDS = Object.keys(COLOURS);
 

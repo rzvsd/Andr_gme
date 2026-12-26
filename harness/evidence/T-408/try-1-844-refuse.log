@@ -1,0 +1,5 @@
+  match: {"duel":1,"week":"2026-12-21","twist":"bombs","map":"warehouse","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"hoop","power":[-2.52]}
+  won 1, refused: ["EVENT 1/3 · BOMB PARTY | YOU WIN | 3 – 1 | YOU GOT | +3 | WIN | NOT SAVED ON THIS PHONE | NEXT GIFT | 3 LEVELS TO GO | HERO · NOVA | NEXT DUEL | DUEL 1 OF 3 | EVENT",[],{"event":{"week":null,"wins":0,"losses":0},"coins":200,"pal":[]}]
+  then: {"duel":1,"week":"2026-12-21","twist":"bombs","map":"warehouse","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"hoop","power":[-2.52]}
+  room again: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · BOMB PARTY | YOU WIN | 3 – 1 | YOU GOT | +3 | WIN | +50 | EVENT COINS | +120 | 2 MEDALS | 43 | 8 CARDS | NEXT DUEL | DUEL 2 OF 3 | PLAY | AS ZIP | EVENT",{"event":{"week":"2026-12-21","wins":1,"losses":0},"coins":370,"pal":[]}]
+requests that left localhost (all stopped here): 0

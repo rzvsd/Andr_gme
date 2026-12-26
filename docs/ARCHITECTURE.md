@@ -26,7 +26,7 @@ Bullet Dodge Arena uses a **custom HTML5 Canvas engine** with an Entity-Componen
 
 ## The game build today (updated in T-366, 2026-12-24)
 
-The game no longer follows the first ECS design (see the history part below). `src/main.js` registers ten scenes on one
+The game no longer follows the first ECS design (see the history part below). `src/main.js` registers eleven scenes on one
 `Game` (fixed 60 Hz update, a draw between two ticks). Every fighter is a hero of the Dot family.
 
 ```
@@ -43,6 +43,7 @@ main.js -> core/Game.js (loop, scenes, input, camera, FPS overlay)
   +-- scenes/WorkshopScene.js    upgrades, toys, colours, designs, the night lights switch (ui/workshopWorld.js)
   +-- scenes/LevelsScene.js      the level map: one island per ten levels, the ticket of a level (ui/islandWorld.js)
   +-- scenes/DuelScene.js        the free duel: three maps and the six robots
+  +-- scenes/EventScene.js       the island of the weekly event (config/weeklyEvent.js, config/eventDuel.js)
   +-- scenes/GameOverScene.js    Result, the page of the rewards: YOU GOT, the gift that opens or the next one, the card moment (ui/resultParts.js)
   +-- scenes/RoadScene.js        STAR ROAD and TODAY (ui/roadWorld.js)
   +-- scenes/LanternBookScene.js every card, on the shelves of a bookcase (ui/bookWorld.js), and RECORDS (ui/recordsPage.js)

@@ -8,7 +8,7 @@ Blind Duel is a game you play on your phone or in your browser against a compute
 - **Your progress stays on your phone.** Stars, coins, unlocks, bot rank, days played, how far you are and your settings
   are stored only on your device. Uninstalling the game deletes them.
 - **Play counts.** To learn which levels are too hard, the game sends us one line for each match: the level (or `duel`,
-  `daily`, `friend`), the result (win, loss or quit), the seconds played, the hero, the game version, and app or web. It
+  `daily`, `friend`, `event`), the result (win, loss or quit), the seconds played, the hero, the game version, and app or web. It
   holds no name, no account, no device number and no date, so we cannot tell who played. Without internet the
   lines wait on your phone, at most the last 200.
 - **You can turn the counts off** in Settings > PRIVACY. Then nothing more is sent, and what waits on your phone is deleted.

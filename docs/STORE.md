@@ -67,7 +67,7 @@ You play against the computer.
   Purpose: Analytics. Deletion on request: no, a line cannot be traced to a player; the server deletes all once a year.
 - Permissions: `INTERNET` (for the play counts) and `VIBRATE` (merged from `@capacitor/haptics`, for the vibration setting).
 - Ads: **No.**
-- Play counts, what the answers above are about: one line for each match with the level (or `duel`, `daily`, `friend`), the
+- Play counts, what the answers above are about: one line for each match with the level (or `duel`, `daily`, `friend`, `event`), the
   result (win, loss or quit), the seconds played, the hero, the game version, and app or web. No name, account, device
   number or date. The address of the server is `COUNT_SERVER` in `src/config/playCounts.js`; the server is
   `server/play-counts/`. `tests/privacyText.test.js` fails when the game, `docs/PRIVACY.md` and this file disagree.

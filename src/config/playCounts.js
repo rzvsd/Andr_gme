@@ -15,7 +15,7 @@ import { LEVEL_MAX, LEVEL_RULES } from "./levels.js";
 export const COUNT_SERVER = "https://play-counts.blind-duel.workers.dev/add";
 
 export const COUNT_FIELDS = Object.freeze(["level", "result", "seconds", "hero", "version", "platform"]);
-export const COUNT_MATCHES = Object.freeze(["duel", "daily", "friend"]); // `level` of a match that is no level of the ladder
+export const COUNT_MATCHES = Object.freeze(["duel", "daily", "friend", "event"]); // `level` of a match that is no level of the ladder
 export const COUNT_RESULTS = Object.freeze(["win", "loss", "quit"]);
 export const QUEUE_MAX = 200; // a phone that never gets through keeps its last ones
 const SECONDS_MAX = 3600;

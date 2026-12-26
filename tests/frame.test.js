@@ -177,7 +177,7 @@ describe("buildFrame", () => {
       if (f.stars) expect(f.stars.target, name(page)).toEqual({ scene: "road", payload: { tab: "road" } });
       expect(f.coins.target, name(page)).toEqual({ scene: "workshop", payload: { tab: "upgrades" } });
     }
-    expect(buildFrame({ scene: "levels" }).controls.map((c) => [c.id, c.travel])).toEqual([["back", "close"], ["tab:duel", "slide"], ["stars", "open"], ["coins", "open"]]);
+    expect(buildFrame({ scene: "levels" }).controls.map((c) => [c.id, c.travel])).toEqual([["back", "close"], ["tab:event", "slide"], ["tab:duel", "slide"], ["stars", "open"], ["coins", "open"]]);
     expect(buildFrame({ scene: "hall" }).controls.map((c) => [c.id, c.travel])).toEqual([["back", "close"], ["stars", "open"], ["coins", "carry"]]);
   });
 
@@ -193,8 +193,8 @@ describe("buildFrame", () => {
 
   it("takes the tabs of the section, with the tab of the page lit", () => {
     const tabs = (page) => buildFrame(page).tabs.map((t) => [t.id, t.word, t.active]);
-    expect(tabs({ scene: "levels" })).toEqual([["islands", "ISLANDS", true], ["duel", "FREE DUEL", false]]);
-    expect(tabs({ scene: "duel" })).toEqual([["islands", "ISLANDS", false], ["duel", "FREE DUEL", true]]);
+    expect(tabs({ scene: "levels" })).toEqual([["islands", "ISLANDS", true], ["event", "EVENT", false], ["duel", "FREE DUEL", false]]);
+    expect(tabs({ scene: "duel" })).toEqual([["islands", "ISLANDS", false], ["event", "EVENT", false], ["duel", "FREE DUEL", true]]);
     expect(tabs({ scene: "road" })).toEqual([["road", "STAR ROAD", true], ["today", "TODAY", false]]);
     expect(tabs({ scene: "road", payload: { tab: "today" } })).toEqual([["road", "STAR ROAD", false], ["today", "TODAY", true]]);
     expect(tabs({ scene: "book" })).toEqual([["creatures", "HEROES", true], ["moments", "TROPHIES", false], ["records", "RECORDS", false]]);
@@ -205,8 +205,8 @@ describe("buildFrame", () => {
 
   it("makes a control of every tab but the lit one, with the place it leads to", () => {
     const levels = buildFrame({ scene: "levels" });
-    expect(levels.tabs.map((t) => t.target)).toEqual([{ scene: "levels", payload: undefined }, { scene: "duel", payload: undefined }]);
-    expect(levels.controls.filter((c) => c.id.startsWith("tab:"))).toEqual([{ id: "tab:duel", touch: levels.tabs[1].rect, target: { scene: "duel", payload: undefined }, travel: "slide" }]);
+    expect(levels.tabs.map((t) => t.target)).toEqual([{ scene: "levels", payload: undefined }, { scene: "event", payload: undefined }, { scene: "duel", payload: undefined }]);
+    expect(levels.controls.filter((c) => c.id.startsWith("tab:"))).toEqual([{ id: "tab:event", touch: levels.tabs[1].rect, target: { scene: "event", payload: undefined }, travel: "slide" }, { id: "tab:duel", touch: levels.tabs[2].rect, target: { scene: "duel", payload: undefined }, travel: "slide" }]);
     const road = buildFrame({ scene: "road", payload: { tab: "today" } });
     expect(road.controls.filter((c) => c.id.startsWith("tab:"))).toEqual([{ id: "tab:road", touch: road.tabs[0].rect, target: { scene: "road", payload: { tab: "road" } }, travel: "slide" }]);
     expect(road.tabs.map((t) => t.rect)).toEqual(tabRects(["STAR ROAD", "TODAY"]));
@@ -243,7 +243,7 @@ describe("buildFrame", () => {
     // only the book and Settings go back to a caller (core/nav.js)
     for (const p of payloads({ scene: "road", payload: { tab: "today", back: { scene: "hall" } } })) expect(p).not.toHaveProperty("back");
     for (const p of payloads({ scene: "workshop", payload: { tab: "thing", back: { scene: "menu" } }, tabs: HERO_PAGE })) expect(p).not.toHaveProperty("back");
-    expect(payloads({ scene: "levels", payload: { back: { scene: "hall" } } })).toEqual([undefined, undefined]);
+    expect(payloads({ scene: "levels", payload: { back: { scene: "hall" } } })).toEqual([undefined, undefined, undefined]);
     expect(payloads({ scene: "book" })).toEqual([{ tab: "creatures" }, { tab: "moments" }, { tab: "records" }]);
   });
 
@@ -342,14 +342,14 @@ describe("the bar of a page", () => {
 
   it("gives the controls of the frame with their sounds, and leads where the frame says", () => {
     const { s, tap, travels, clicks, texts } = open("levels", {}, { state: { stars: 27, coins: 240 } });
-    expect(texts()).toEqual(["HOME", "ISLANDS", "FREE DUEL", "27", "240"]);
-    expect(ids(s)).toEqual(["back", "tab:duel", "stars", "coins"]);
+    expect(texts()).toEqual(["HOME", "ISLANDS", "EVENT", "FREE DUEL", "27", "240"]);
+    expect(ids(s)).toEqual(["back", "tab:event", "tab:duel", "stars", "coins"]);
     checkBand(s.controls.map((c) => [c.id, c.touch]));
     for (const id of ids(s)) tap(id);
     expect(travels.map((t) => [t.name, t.payload, t.kind])).toEqual([
-      ["menu", undefined, "close"], ["duel", undefined, "slide"], ["road", { tab: "road" }, "open"], ["workshop", { tab: "upgrades" }, "open"],
+      ["menu", undefined, "close"], ["event", undefined, "slide"], ["duel", undefined, "slide"], ["road", { tab: "road" }, "open"], ["workshop", { tab: "upgrades" }, "open"],
     ]);
-    expect(clicks).toEqual([{ source: "back", sound: "back" }, { source: "tab:duel" }, { source: "stars", sound: "pod_open" }, { source: "coins", sound: "pod_open" }]);
+    expect(clicks).toEqual([{ source: "back", sound: "back" }, { source: "tab:event" }, { source: "tab:duel" }, { source: "stars", sound: "pod_open" }, { source: "coins", sound: "pod_open" }]);
   });
 
   it("draws a part whose scene is not registered and makes no control of it", () => {
@@ -357,7 +357,7 @@ describe("the bar of a page", () => {
     game.scenes = new Map([["menu", {}], ["levels", s], ["duel", {}]]); // no road, no hero page
     s.list();
     expect(ids(s)).toEqual(["back", "tab:duel"]);
-    expect(texts()).toEqual(["HOME", "ISLANDS", "FREE DUEL", "27", "0"]);
+    expect(texts()).toEqual(["HOME", "ISLANDS", "EVENT", "FREE DUEL", "27", "0"]);
     const at = (r) => ({ id: 1, x: r.x + r.width / 2, y: r.y + r.height / 2 });
     s.handlePointerDown(at(FRAME.stars), game);
     expect([s.kitPressed.size, s.pressAt.size]).toEqual([0, 0]); // no press either
@@ -461,8 +461,8 @@ describe("the bar of a page", () => {
           const got = text(page, word).at(-1);
           expect(text(onHome, word), `${word} at ${width}`).toContainEqual(got);
         }
-        // the star and the coin: the two pictures of the bar of a page
-        const glyphs = page.filter(([t, x]) => t === "image" && x > s.transform.offsetX + (FRAME.stars.x - 10) * s.transform.scale); // no dot of a tab
+        // the star and the coin: the two pictures of the bar of a page; the dot of the last tab is left of them
+        const glyphs = page.filter(([t, x]) => t === "image" && x > s.transform.offsetX + (FRAME.stars.x + 30) * s.transform.scale); // the dot may stand up to there
         expect(glyphs).toHaveLength(2);
         for (const g of done ? glyphs : glyphs.slice(1)) expect(onHome).toContainEqual(g);
         vi.unstubAllGlobals();
@@ -513,7 +513,7 @@ describe("the words of the tabs", () => {
   const BARS = [...SECTIONS.flatMap(({ id }) => tabsOf(id).map((t) => [t.word, t.scene, t.payload, {}])), ...HERO_PAGE.map(([id, word]) => [word, "workshop", { tab: id }, { tabs: HERO_PAGE, active: id }])];
 
   it.each([[800, 360], [844, 390], [891, 411]])("have the font and the size of the bar at %ix%i, inside their tabs and evenly apart", (width, height) => {
-    expect(BARS).toHaveLength(11);
+    expect(BARS).toHaveLength(12);
     for (const [word, scene, payload, spec] of BARS) {
       const { log, fonts, at, tabs } = barOf(scene, payload, spec, width, height);
       const back = log.find((e) => e.kind === "back");
@@ -563,7 +563,7 @@ describe("the mint line of the tabs", () => {
     return at.x + at.w / 2;
   };
   const middle = (r) => r.x + r.width / 2;
-  const [first, second] = tabRects(["ISLANDS", "FREE DUEL"]);
+  const [first, , second] = tabRects(["ISLANDS", "EVENT", "FREE DUEL"]);
 
   it("glides from scene to scene with a slide, in MOTION.slideMs, and starts where it was", () => {
     const { s, game } = open("levels");

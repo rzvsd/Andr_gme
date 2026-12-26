@@ -4,8 +4,8 @@ import { SECTIONS, tabsOf } from "../src/core/nav.js";
 import { giftKey } from "../src/ui/resultParts.js";
 import * as WORDS from "../src/ui/words.js";
 
-// A-406: the five screens take their words from ui/words.js, and the words on a key stay short.
-const FILES = ["scenes/MenuScene.js", "scenes/LevelsScene.js", "scenes/HallScene.js", "scenes/WorkshopScene.js", "scenes/GameOverScene.js", "ui/resultParts.js", "core/nav.js", "config/nextThing.js"];
+// A-406: the screens of the menu take their words from ui/words.js, and the words on a key stay short.
+const FILES = ["scenes/MenuScene.js", "scenes/LevelsScene.js", "scenes/EventScene.js", "scenes/HallScene.js", "scenes/WorkshopScene.js", "scenes/GameOverScene.js", "ui/resultParts.js", "core/nav.js", "config/nextThing.js"];
 const short = (word) => {
   expect(word.split(" ").length, word).toBeLessThanOrEqual(2);
   expect(word.length, word).toBeLessThanOrEqual(12);
@@ -25,7 +25,7 @@ describe("the words of the menu", () => {
   });
 
   it("stand in no other place: the code of the screens holds no words of its own", () => {
-    const labels = ["DAILY DUEL", "CHAMPION", "LEVEL "]; // rewards of recordMatch (config/progress.js) that resultParts.js looks for
+    const labels = ["DAILY DUEL", "CHAMPION", "LEVEL ", "EVENT"]; // rewards of recordMatch (config/progress.js) that resultParts.js looks for
     for (const file of FILES) {
       const code = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
       // A word is three capitals in a row in a text: "PLAY", `LEVEL ${n}`. Code inside ${} is not text.

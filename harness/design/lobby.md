@@ -29,7 +29,8 @@ LOBBY (the roof; Android Back leaves the app)
   bubble (0 or 1) . the one next thing, straight to it
   stars ........... ROAD, tab STAR ROAD      coins ... hero page, UPGRADES      gear ... SETTINGS
   RAIL, four sections:
-    MAP ..... tabs ISLANDS (level map) · FREE DUEL (maps, robot ranks, secrets)
+    MAP ..... tabs ISLANDS (level map) · EVENT (the island of this week) · FREE DUEL (maps, robot ranks, secrets)
+  EVENT door ...... the tab EVENT, from the third match on (T-408)
     HEROES .. HALL, then HERO PAGE (tabs UPGRADES · TOYS · COLOURS · DESIGNS; night lights; record line). It takes
               { hero, tab }: a look at a hero there changes nothing; buying, dressing or PLAY puts it in use. A hero with
               every upgrade says so and leads on, for a look, to the next hero that can be upgraded: the hero in use stays
@@ -88,6 +89,7 @@ World edge to edge, no right-half veil. Ledge at y 322 up to x 520; the big ligh
 | TODAY card | 576,200,264,72, glass | round window with the Daily's map; DAILY DUEL and its twist, WON 3-1, DAILY PLAYED / NEW TOMORROW after a loss, or the lock; three goal lights | 3 |
 | Bubble | 452,100,152,60, glass, tail to the hero | picture of the next thing, two short lines | 3 |
 | Rail | 48, 96 + 74 n, 64x64, n 0..3 | painted emblem on a glass disc and a 12 px word: MAP, HEROES, ROAD, BOOK; a dot when something new waits | 2 |
+| EVENT door | 776,94,64x88, a disc of the rail on the other side, over TODAY | a pink island with a gold cup; EVENT; under it NEW, 1/3 or WON. Not there before three matches; the bubble ends 10 px before it | 3 |
 | Name | touch 196,328,208,56, no box | name 24 px; superpower and level 12 px | 2 |
 | Stars, coins, gear, wordmark | frame rects | no boxes | 1 to 2 |
 About 16 strings, 10 controls and the hero. PLAY is 1.39 times the next box. Boxes cover about 15 %.
@@ -196,6 +198,14 @@ Picture, sound and vibration start in the same frame. Sound on release, as today
   goals done, robot rank now and best, wins per hero, flames, secrets found.
 - MAP tabs (round 2): ISLANDS and FREE DUEL share one band; a ticket with gifts says UP TO over its coins; the free duel page
   shows the six robot ranks (now, best; a tap says how to meet one) and the secrets found per map.
+- EVENT (T-408, `config/weeklyEvent.js`): PARTY ISLE, an island of its own look (orange, crystals, balloons) with three
+  stops on the way to the castle. Every Monday a new event, the same for everybody: one weapon in every hand (the ticket
+  says it in two or three words), three duels on the three handmade maps against three heroes. Three wins give a hero
+  colour nothing else gives, coins to who has it. The robot is as strong as on the island the player is on, and weaker
+  after each loss. The days left stand under the name; nothing is lost by missing a week, and each colour comes back
+  after three weeks (COLOURS says in how many days). The Result leads to the next duel or tries the same one again, its small key back to the island.
+  A shut stop can be looked at; PLAY then starts the open one. Before three matches the page says PLAY 3 MORE MATCHES and its
+  PLAY goes on with the levels.
 
 ## 9. Work packages
 Round 1 (foundation, to the phone):

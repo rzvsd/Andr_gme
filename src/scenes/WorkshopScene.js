@@ -1,9 +1,10 @@
 import { nextMatch } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
-import { buyUpgrade, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
+import { buyUpgrade, dayKey, dressWorld, equip, isUnlocked, itemKey, loadProgress, progressSaved, roadStep, saveProgress, switchGlowUp, worldOf } from "../config/progress.js";
 import { armInUse, armLevel, armOpensAt, buyArm, chooseArm, ownedArms } from "../config/armoury.js";
 import { KEPT_ARMS, armDamage, armName, armPrice } from "../config/armPower.js";
 import { bonusHearts } from "../config/heroStrength.js";
+import { EVENT_DUELS, daysUntil, eventOf, weekKey } from "../config/weeklyEvent.js";
 import { UPGRADES, firstSteps, gainSays, gainText, heroLevel, isFull, nextToUpgrade, powerOf, priceOf, stepsOf } from "../config/powers.js";
 import { dragThing, footOf, thingAt, turnToSee } from "../hero/dots/builder.js";
 import { WIN_MS } from "../hero/dots/motion.js";
@@ -873,8 +874,17 @@ export class WorkshopScene extends ScreenBase {
       const level = DESIGNS[id].champions * CHAMPION_EVERY;
       return [WORDS.HERO_PAGE.beatLevel(level), `${Math.min(p.levels.length, level)} / ${level}`];
     }
-    const { stars } = roadStep({ kind, id });
+    const step = roadStep({ kind, id });
+    if (!step) return this.eventRule(id);
+    const { stars } = step;
     return [WORDS.HERO_PAGE.getStars(stars), `${p.stars} / ${stars}`];
+  }
+
+  // A colour of the weekly event: how far the player is while it is the reward of this week, else when it comes back.
+  eventRule(id) {
+    const today = dayKey();
+    const days = daysUntil(id, today);
+    return days ? [WORDS.HERO_PAGE.eventColour, WORDS.EVENT.back(days)] : [WORDS.EVENT.winEvent, WORDS.EVENT.wins(eventOf(this.progress, weekKey(today)).wins, EVENT_DUELS)];
   }
 
   wears(kind, id) {
@@ -916,10 +926,11 @@ export class WorkshopScene extends ScreenBase {
     });
   }
 
-  // What a locked item needs: the level of a design, or the stars.
+  // What a locked item needs: the level of a design, the event, or the stars.
   price(kind, id) {
     if (kind === "design") return [{ text: WORDS.LEVEL(DESIGNS[id].champions * CHAMPION_EVERY) }];
-    return [{ text: String(roadStep({ kind, id }).stars) }, { glyph: "star" }];
+    const step = roadStep({ kind, id });
+    return step ? [{ text: String(step.stars) }, { glyph: "star" }] : [{ text: WORDS.KEYS.event }];
   }
 
   still(ctx, kind, id, at) {

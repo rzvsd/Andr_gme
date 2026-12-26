@@ -1,0 +1,5 @@
+  gap 40: ["event","PLAY duel 1",{"event":{"week":"2026-12-21","wins":1,"losses":0},"coins":370,"pal":[]},"NEXT duel 2","paused false"]
+  gap 120: ["event","PLAY duel 1",{"event":{"week":"2026-12-21","wins":1,"losses":0},"coins":370,"pal":[]},"NEXT duel 2","paused false"]
+  gap 250: ["event","PLAY duel 1",{"event":{"week":"2026-12-21","wins":1,"losses":0},"coins":370,"pal":[]},"NEXT duel 2","paused false"]
+  gap 400: ["event","PLAY duel 1",{"event":{"week":"2026-12-21","wins":1,"losses":0},"coins":370,"pal":[]},"NEXT duel 2","paused false"]
+requests that left localhost (all stopped here): 0

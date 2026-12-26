@@ -67,6 +67,7 @@ export function coinLabel(s) {
   const level = labels.find((l) => l.startsWith("LEVEL "));
   if (level) return WORDS.RESULT.levelCoins(level);
   if (labels.includes("DAILY DUEL")) return WORDS.RESULT.dailyCoins;
+  if (labels.includes("EVENT")) return WORDS.RESULT.eventCoins;
   return WORDS.RESULT.winCoins;
 }
 

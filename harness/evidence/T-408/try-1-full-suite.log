@@ -1,0 +1,412 @@
+
+ RUN  v2.1.9 /home/user/Andr_gme
+
+stderr | tests/progress.test.js > start over and replay (DESIGN-DIRECTION.md 5.2, 5.3) > reports a reset that storage refused
+[storage] Failed to remove key "bullet-dodge-arena:selected_character". (Error: refused)
+[storage] Failed to remove key "bullet-dodge-arena:selected_character_p2". (Error: refused)
+[storage] Failed to remove key "bullet-dodge-arena:versus_match_mode". (Error: refused)
+
+stderr | tests/progress.test.js > start over and replay (DESIGN-DIRECTION.md 5.2, 5.3) > reports a refused save on REPLAY TUTORIAL and on a match (progressSaved)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: refused)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: refused)
+
+stderr | tests/progress.test.js > start over and replay (DESIGN-DIRECTION.md 5.2, 5.3) > keeps the stars when storage refuses only a later key (progress goes last)
+[storage] Failed to remove key "bullet-dodge-arena:selected_character_p2". (Error: refused)
+
+stderr | tests/progress.test.js > save version 2 > falls back on garbage and can still record a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2))
+
+ ✓ tests/progress.test.js (196 tests) 1295ms
+   ✓ the level ladder > makes a whole level from any number 686ms
+ ✓ tests/result.test.js (167 tests) 851ms
+ ✓ tests/kitTouch.test.js (79 tests) 196ms
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > has a rail of the four sections, a hero, a bubble, a card, PLAY and a bar
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > keeps the touch rules: 56 x 56, 10 apart, inside x 48..840 and y 20..384 (principle 6)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > makes PLAY at least 1.3 times as large as any other control with a face
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby layout (harness/design/lobby.md 3) > lets the bubble grow to the right for a long line, clear of the card and of the bar
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > shows what the save says, in few words
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > leads from each control to its place, with its payload
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > starts the next level with one tap on PLAY, also after a free duel, and the iris closes on the hero
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > starts the tutorial of a new save with one tap, from the first frame of the cold start
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > says the one next thing in the bubble, and a tap on it leads there
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > shows a step of POWER with the sign of the superpower of the hero in use, as its page does, and the others with their own
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > shows a dot on a disc while marks() says so, and none on an old save
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby > answers a poke with the voice of the hero and never leaves, and plays the quirk on the third poke
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > plays the brand moment once per start: the eyes and the wordmark, then the lobby
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > keeps the lights off until the hero can be drawn, and then plays every part of the opening
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > goes on without a hero that takes longer than BRAND.waitMs: it lands later, on a lit roof
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > goes on after a stop of the picture where it was
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > ends the brand moment on any tap, and the tap counts
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > replays nothing when it is reached from a place
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > keeps its painted pictures for the way back from a place, and gives those of things back for a match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > counts the stars up after a match, and the hero hops once after a win
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > lets the hero end its cheer when the daily gift is taken 200 ms after a won match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > lets the hero end its cheer when the daily gift is taken 500 ms after a won match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > lets the hero end its cheer when the daily gift is taken 900 ms after a won match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > lets the hero end its cheer when the daily gift is taken 1500 ms after a won match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows the final counts and lit goals at once on a tap during the count, and the tap counts
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > starts the count with the first drawn frame, however late it comes
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows the end state at once after a match with REDUCE FLASHING
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > does not hop after a win that was followed by a lost rematch
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > pays coins alone: they fly at once, no star does, and the count runs up
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows only numbers between the old save and the new one, and ends at the true ones after 1.6 s
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > turns the bubble to the new gift when the road reaches it, and never names it before
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > names what the last match gave after a third match too, whichever way leads to Home, until the next match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > says until it turns what it said before the match, also when that was a gift of the match before
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > a gift that was put on at the Result is not a line of the bubble any more, not even while the stars still come in
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > the night lights that was put to use at the Result is no line either
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > a hero that was put to use at the Result is no line either
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > a design that was put to use at the Result is no line either
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > a toy, and the next line counts stars too that was put to use at the Result is no line either
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > a gift that was put to use gives its line to another gift of the same match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > ends on a tap at any moment of the show: all is at its end value, and no star flies on
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > waits for a picture that stops: no star is lost, the counts go on from there, and the hop and the goal lights with them
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > does not paint the still of the hero for a moment when a sheet closes
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows the hero full from the first frame after a match with REDUCE FLASHING, as a still or a shape until its rig is there
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > draws no eyes of the dark while a friend's challenge stands over a cold start, nor when it closes
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > measures the win from the save before the match, however late the lobby reads it, and pays it once
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > pays a match also when Home is reached by a way round (the Result, the book, Home), once and never twice
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > shows a match that is not paid yet at its end state with REDUCE FLASHING, and does not keep it for later
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > gives a win to the page that takes it first, with a show that ends at the save, and Home does not pay it again
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > never shows the hero with the eyes of the dark still open, and drops it on the wordmark
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby arrivals (harness/design/lobby.md 4) > opens a friend's challenge over the finished lobby on a cold start: LATER drops it, PLAY starts it as it is
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > holds the director back while a finger is down, and counts again from the touch
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > builds no gradient and no path of its parts in a frame at rest
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > counts the rest from the release of a long hold, not from the touch
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > shows the family on the roofs: eyes for a locked hero, and one window for each beaten level
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > shows a friend it has met at once on the way back, with no fade
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > lets the friends hop twice with the hero after a won match, and not after a lost one or with REDUCE FLASHING
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > keeps one painted light, that of the hero in use
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby at rest > gives each friend its own place: whole on the screen, apart, and clear of every control and of the hero's name
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > gives way within two frames of a touch, stays pressed under the finger, and follows it with its eyes
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > plays the quirk of the third poke and of the director at 60, 90 and 120 Hz
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > looks clearly at the bubble and at PLAY, with a small turn of its body, and turns back
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > keeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > the hero of the lobby acts (a real motion, no WebGL) > leaves while a sheet is up and comes back after it
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > changes the day over midnight when the app comes back: a new Daily and new goals
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > changes the day over midnight while it only stands there: it looks at the date once a minute
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > keeps the sheet of a friend's challenge over midnight
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > says on the TODAY card what happened today: a win with its score, a lost one with when it goes on
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > names on PLAY what it starts: the next level, or the tutorial when it was asked for again
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > says in the sheet of a challenge that it is the same match, with which upgrades, and what beats it
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > starts the match with Enter, and with Tab the focused control
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > leads to every page of the menu in two taps
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/home.test.js > lobby words, keys and the day > closes a place into the control that leads to it
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/home.test.js (80 tests) 4365ms
+   ✓ lobby layout (harness/design/lobby.md 3) > keeps every hero between y 24 and its feet, bare and with every toy at its largest 322ms
+   ✓ the hero of the lobby acts (a real motion, no WebGL) > plays the quirk of the third poke and of the director at 60, 90 and 120 Hz 1098ms
+   ✓ the hero of the lobby acts (a real motion, no WebGL) > keeps every hero on the screen when it wins, is poked and plays its habit, with its own world and with every toy 855ms
+ ✓ tests/gameCore.test.js (49 tests) 419ms
+ ✓ tests/versusHeroLayer.test.js (84 tests) 2006ms
+ ✓ tests/workshop.test.js (78 tests) 1088ms
+   ✓ the tiles of the hero page are ready before their tab opens > again after each change to the hero: a toy, a colour, a design, the night lights, the next hero 582ms
+ ✓ tests/road.test.js (75 tests) 803ms
+stderr | tests/frame.test.js > the bar of a page > keeps the coins of Home on their pixels, and its stars too when the road is done
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/frame.test.js (51 tests) 201ms
+ ✓ tests/starBook.test.js (42 tests) 882ms
+   ✓ star book > draws one picture per card that shows, makes one new picture a frame, and keeps 24 different ones at most 356ms
+ ✓ tests/levels.test.js (36 tests) 1868ms
+   ✓ level ladder screen > keeps every line of the ticket of the first 400 levels inside it at 800x360, and loses none 558ms
+   ✓ level ladder screen > keeps every line of the ticket of the first 400 levels inside it at 844x390, and loses none 461ms
+   ✓ level ladder screen > keeps every line of the ticket of the first 400 levels inside it at 891x411, and loses none 414ms
+ ✓ tests/nextThing.test.js (23 tests) 1736ms
+   ✓ four weeks with the bubble > no line stands for more than about a day, and none is false 1373ms
+ ✓ tests/hall.test.js (40 tests) 372ms
+ ✓ tests/versusDarkArena.test.js (20 tests) 34ms
+ ✓ tests/settings.test.js (20 tests) 824ms
+ ✓ tests/travel.test.js (37 tests) 36ms
+ ✓ tests/starCard.test.js (46 tests) 2647ms
+stderr | tests/nav.test.js > every place can be reached from the lobby > by the controls of the pages, without the bubble
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/nav.test.js (90 tests) 108ms
+stderr | tests/weeklyEvent.test.js > its door on Home > is not there before three matches, and leads to the island from then on
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > stands clear of the bubble with its longest line, of TODAY and of the bar at 800x360
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > stands clear of the bubble with its longest line, of TODAY and of the bar at 844x390
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > stands clear of the bubble with its longest line, of TODAY and of the bar at 891x411
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > says how far the player is: NEW, 1/3, WON, and NEW again for the next one
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/weeklyEvent.test.js (37 tests) 232ms
+ ✓ tests/marks.test.js (25 tests) 44ms
+ ✓ tests/audioMusic.test.js (17 tests) 44ms
+ ✓ tests/versusPause.test.js (12 tests) 27ms
+ ✓ tests/tokens.test.js (23 tests) 62ms
+ ✓ tests/motion.test.js (22 tests) 27ms
+stderr | tests/duel.test.js > the free duel page > keeps the map the phone has when the pick is not stored, says so, and PLAY starts on it
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: full)
+
+stderr | tests/duel.test.js > the free duel page > leaves the map as it is for a locked one, for a name it does not know and without a wish, and says so when the phone refuses it
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: full)
+
+ ✓ tests/duel.test.js (23 tests) 121ms
+ ✓ tests/playCounts.test.js (20 tests) 948ms
+ ✓ tests/records.test.js (15 tests) 119ms
+ ✓ tests/towerMaps.test.js (323 tests) 14769ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 0) 360ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 3) 315ms
+   ✓ bot on a crate top on warehouse > steps off and hits a still rival on the floor (rank 5) 389ms
+   ✓ bot at point blank on tower > does not freeze against a crate beside a still rival (base) 302ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (base) 382ms
+   ✓ bot at point blank on warehouse > does not freeze against a crate beside a still rival (quiet) 395ms
+   ✓ run jumps over the gaps of tower > the bot crosses each of them, both ways 358ms
+ ✓ tests/versusArena.test.js (9 tests) 36ms
+ ✓ tests/versusBotController.test.js (12 tests) 12ms
+stderr | tests/dailyGift.test.js > the gift on Home > stands in the bubble; a tap gives the coins, says when the next one comes, and then the next thing
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > gives it once for two fast taps
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > a tap on the bubble that still says TOMORROW only ends that; the next tap leads on
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > guards the tap: the second one of a double tap is an echo for the game
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > comes again over midnight while Home is open
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > is not there before the first match
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > with REDUCE FLASHING nothing flies: the coins are there at once
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > on a phone that refuses to save it says so and gives nothing
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: full)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+stderr | tests/dailyGift.test.js > the gift on Home > on a phone that refuses to save, the Daily Duel and the goals stay those of today
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: full)
+[storage] Failed to save key "bullet-dodge-arena:progress_v1". (Error: full)
+[storage] Failed to load key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+[storage] Failed to save key "bullet-dodge-arena:settings". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/dailyGift.test.js (16 tests) 214ms
+ ✓ tests/championPowers.test.js (23 tests) 959ms
+ ✓ tests/firstMinutes.test.js (12 tests) 777ms
+   ✓ the first match of a player > comes in the first round of a first match on TOWER, and nowhere else 318ms
+ ✓ tests/placeCache.test.js (13 tests) 6ms
+ ✓ tests/championHall.test.js (13 tests) 114ms
+ ✓ tests/powers.test.js (32 tests) 1677ms
+ ✓ tests/playerRoster.test.js (14 tests) 11ms
+ ✓ tests/awards.test.js (8 tests) 19ms
+ ✓ tests/share.test.js (17 tests) 89ms
+ ✓ tests/versusEffects.test.js (10 tests) 7ms
+ ✓ tests/armoury.test.js (6 tests) 178ms
+ ✓ tests/versusShots.test.js (8 tests) 5ms
+ ✓ tests/difficultyClimb.test.js (7 tests) 112ms
+ ✓ tests/versusInput.test.js (7 tests) 5ms
+ ✓ tests/countServer.test.js (7 tests) 16ms
+ ✓ tests/championEntrance.test.js (5 tests) 1551ms
+   ✓ champion entrance (T-395) > drops in from above, slams down, roars and ends in its time 1251ms
+ ✓ tests/islands.test.js (6 tests) 1081ms
+   ✓ islands > grows the champions without end, and never past the robot's top power 505ms
+ ✓ tests/versusCollisionSystem.test.js (4 tests) 5ms
+ ✓ tests/champions.test.js (8 tests) 163ms
+ ✓ tests/words.test.js (5 tests) 11ms
+ ✓ tests/joinedChampion.test.js (7 tests) 42ms
+ ✓ tests/championGate.test.js (4 tests) 57ms
+ ✓ tests/physicsSystem.test.js (2 tests) 3ms
+ ✓ tests/audioPools.test.js (5 tests) 5ms
+ ✓ tests/versusSceneSplit.test.js (3 tests) 25ms
+ ✓ tests/softScroll.test.js (4 tests) 3ms
+ ✓ tests/privacyText.test.js (2 tests) 3ms
+ ✓ tests/playReport.test.js (3 tests) 5ms
+ ✓ tests/storage.test.js (3 tests) 4ms
+ ✓ tests/versusMatchMode.test.js (3 tests) 2ms
+ ✓ tests/camera.test.js (2 tests) 3ms
+
+ Test Files  61 passed (61)
+      Tests  2010 passed (2010)
+   Start at  10:53:18
+   Duration  22.01s (transform 1.94s, setup 0ms, collect 12.64s, tests 43.33s, environment 12ms, prepare 2.66s)
+

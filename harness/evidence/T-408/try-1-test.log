@@ -1,0 +1,28 @@
+
+ RUN  v2.1.9 /home/user/Andr_gme
+
+stderr | tests/weeklyEvent.test.js > its door on Home > is not there before three matches, and leads to the island from then on
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > stands clear of the bubble with its longest line, of TODAY and of the bar at 800x360
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > stands clear of the bubble with its longest line, of TODAY and of the bar at 844x390
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > stands clear of the bubble with its longest line, of TODAY and of the bar at 891x411
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+stderr | tests/weeklyEvent.test.js > its door on Home > says how far the player is: NEW, 1/3, WON, and NEW again for the next one
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+[storage] Failed to load key "bullet-dodge-arena:progress_v1". (ReferenceError: localStorage is not defined)
+
+ ✓ tests/weeklyEvent.test.js (37 tests) 191ms
+
+ Test Files  1 passed (1)
+      Tests  37 passed (37)
+   Start at  10:53:16
+   Duration  1.19s (transform 469ms, setup 0ms, collect 807ms, tests 191ms, environment 0ms, prepare 39ms)
+

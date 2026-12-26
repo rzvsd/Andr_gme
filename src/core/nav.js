@@ -5,12 +5,12 @@
 
 import { PLACES, RAIL, TABS as TAB_WORDS } from "../ui/words.js";
 
-export const SCENES = Object.freeze(["menu", "levels", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
+export const SCENES = Object.freeze(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
 
 // The way up. The lobby is the roof (Android Back leaves the app there). A match has no way up: Back pauses it.
-const PARENT = Object.freeze({ levels: "menu", duel: "menu", hall: "menu", road: "menu", book: "menu", settings: "menu", workshop: "hall", game_over: "menu" });
+const PARENT = Object.freeze({ levels: "menu", event: "menu", duel: "menu", hall: "menu", road: "menu", book: "menu", settings: "menu", workshop: "hall", game_over: "menu" });
 // Lobby 0, section 1, page 2. The match and its result have no frame; they are one step from the lobby.
-const DEPTH = Object.freeze({ menu: 0, levels: 1, duel: 1, hall: 1, road: 1, book: 1, settings: 1, workshop: 2, game_over: 1, versus: 1 });
+const DEPTH = Object.freeze({ menu: 0, levels: 1, event: 1, duel: 1, hall: 1, road: 1, book: 1, settings: 1, workshop: 2, game_over: 1, versus: 1 });
 
 // The book and Settings go back to the place that opened them, when it says so: payload.back = { scene, payload },
 // as the book reads it. Never into a match (that would start a new one) and never to itself.
@@ -44,14 +44,14 @@ export const SECTIONS = Object.freeze([
   { id: "book", scene: "book", word: RAIL.book },
 ].map(Object.freeze));
 
-const SECTION_OF = Object.freeze({ levels: "map", duel: "map", hall: "heroes", workshop: "heroes", road: "road", book: "book" });
+const SECTION_OF = Object.freeze({ levels: "map", event: "map", duel: "map", hall: "heroes", workshop: "heroes", road: "road", book: "book" });
 export const sectionOf = (scene) => SECTION_OF[scene] ?? null;
 
 // The tabs of a section, in the order of the band: { id, word, scene, payload }. The hero page has its own four tabs
 // (UPGRADES, TOYS, COLOURS, DESIGNS); they change inside one scene and are not listed here.
 const tab = (id, scene, payload) => Object.freeze({ id, word: TAB_WORDS[id], scene, payload: payload && Object.freeze(payload) });
 const TABS = Object.freeze({
-  map: Object.freeze([tab("islands", "levels"), tab("duel", "duel")]),
+  map: Object.freeze([tab("islands", "levels"), tab("event", "event"), tab("duel", "duel")]),
   heroes: Object.freeze([]),
   road: Object.freeze([tab("road", "road", { tab: "road" }), tab("today", "road", { tab: "today" })]),
   book: Object.freeze([tab("creatures", "book", { tab: "creatures" }), tab("moments", "book", { tab: "moments" }), tab("records", "book", { tab: "records" })]),
@@ -71,7 +71,7 @@ export const TRAVEL_KINDS = Object.freeze(["open", "close", "slide", "carry", "i
 const MATCH = new Set(["versus", "game_over"]);
 // A PLAY key of these places closes with the iris. Settings starts the tutorial, and the Result a rematch, with the
 // plain fade.
-const PLAY_PLACES = new Set(["menu", "levels", "duel", "hall", "workshop", "road"]);
+const PLAY_PLACES = new Set(["menu", "levels", "event", "duel", "hall", "workshop", "road"]);
 const HERO_SPOTS = new Set(["menu", "hall"]); // the hero stands here and hops to the hero page
 const PAGE_TABS = new Set(["workshop"]); // a scene that changes its own tabs
 

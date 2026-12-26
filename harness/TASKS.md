@@ -1293,10 +1293,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-407
 - check: `npx vitest run tests/dailyGift.test.js`
 ### T-408 Weekly event island
-- status: todo
-- note: suggest `/harness:design weekly event` before building
+- status: done (2026-12-26, try 2 pass: `harness/evidence/T-408/report.md`; try 1 failed on a save whose event lies ahead because the clock was set forward once; one wide review found the same and two small ones, all fixed)
 - depends: T-407 (the save field pattern in progress.js), T-406 (the words module)
-- owns: `src/config/weeklyEvent.js` (new), its door on Home in `src/scenes/MenuScene.js`, `tests/weeklyEvent.test.js` (new)
+- owns: `src/config/weeklyEvent.js`, `src/config/eventDuel.js`, `src/scenes/EventScene.js` (new), its door on Home in `src/scenes/MenuScene.js` and `src/ui/lobbyParts.js`, its save field in `src/config/progress.js`, its tab in `src/core/nav.js`, its match and Result in `src/scenes/TowerScene.js` and `src/scenes/GameOverScene.js`, its island in `src/ui/islandWorld.js`, its colours in `src/hero/dots/world.js` and `src/scenes/WorkshopScene.js`, its words, `tests/weeklyEvent.test.js` (new)
 - risk: wide (MenuScene)
 - proves: A-408
 - check: `npx vitest run tests/weeklyEvent.test.js`; screenshot of Home at 844x390

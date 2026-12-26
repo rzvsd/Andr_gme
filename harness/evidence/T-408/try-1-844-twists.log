@@ -1,0 +1,29 @@
+  home 2026-12-21: []
+  2026-12-21: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 7 DAYS LEFT | BOMB PARTY | BOMBS FOR EVERYBODY | DEPOT · VS TRAINEE | WIN ALL 3 | COLOUR NEON | PLAY | DUEL 1 OF 3",[]]
+  match: {"duel":1,"week":"2026-12-21","twist":"bombs","map":"warehouse","hands":["popper","popper"],"lying":["popper"],"level":null,"rival":"hoop","power":[-2.52],"round2":["popper","popper"]}
+  result: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · BOMB PARTY | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | +120 | 2 MEDALS | 41 | TRY AGAIN | DUEL 1 OF 3 | EVENT",[]]
+  home 2026-12-28: []
+  2026-12-28: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 7 DAYS LEFT | FIREFLY NIGHT | YOUR SHOTS FOLLOW | SPIRE · VS TRAINEE | WIN ALL 3 | COLOUR MELON | PLAY | DUEL 1 OF 3",[]]
+  match: {"duel":1,"week":"2026-12-28","twist":"firefly","map":"spire","hands":["firefly","firefly"],"lying":["firefly"],"level":null,"rival":"nova","power":[-2.52],"round2":["firefly","firefly"]}
+  result: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · FIREFLY NIGHT | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | +120 | 2 MEDALS | 41 | 8 CARDS | TRY AGAIN | DUEL 1 OF 3 | PLAY | AS ZI",[]]
+  home 2027-01-04: []
+  2027-01-04: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 7 DAYS LEFT | BOUNCY SHOTS | OFF THE WALLS | TOWER · VS TRAINEE | WIN ALL 3 | COLOUR SILVER | PLAY | DUEL 1 OF 3",[]]
+  match: {"duel":1,"week":"2027-01-04","twist":"bouncy","map":"tower","hands":["bouncer","bouncer"],"lying":["bouncer"],"level":null,"rival":"clunk","power":[-2.52],"round2":["bouncer","bouncer"]}
+  result: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · BOUNCY SHOTS | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | +120 | 2 MEDALS | 41 | 8 CARDS | TRY AGAIN | DUEL 1 OF 3 | PLAY | AS ZIP",[]]
+  home 2027-01-11: []
+  2027-01-11: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 7 DAYS LEFT | DOUBLE SHOTS | FRONT AND BACK | DEPOT · VS TRAINEE | WIN ALL 3 | COLOUR NEON | PLAY | DUEL 1 OF 3",[]]
+  match: {"duel":1,"week":"2027-01-11","twist":"double","map":"warehouse","hands":["twin","twin"],"lying":["twin"],"level":null,"rival":"nova","power":[-2.52],"round2":["twin","twin"]}
+  result: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · DOUBLE SHOTS | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | +120 | 2 MEDALS | 41 | 8 CARDS | TRY AGAIN | DUEL 1 OF 3 | PLAY | AS ZIP",[]]
+  home 2027-01-18: []
+  2027-01-18: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 7 DAYS LEFT | LASER WEEK | SUPER FAST SHOTS | DEPOT · VS TRAINEE | WIN ALL 3 | COLOUR MELON | PLAY | DUEL 1 OF 3",[]]
+  match: {"duel":1,"week":"2027-01-18","twist":"laser","map":"warehouse","hands":["lance","lance"],"lying":["lance"],"level":null,"rival":"hoop","power":[-2.52],"round2":["lance","lance"]}
+  result: ["NEW | EVENT 1/3 · LASER WEEK | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | +120 | 2 MEDALS | 41 | TRY AGAIN | DUEL 1 OF 3 | EVENT",[]]
+  home 2027-01-25: []
+  2027-01-25: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 7 DAYS LEFT | SPY WEEK | QUIET, LAMPS GO OUT | SPIRE · VS TRAINEE | WIN ALL 3 | COLOUR SILVER | PLAY | DUEL 1 OF 3",[]]
+  match: {"duel":1,"week":"2027-01-25","twist":"spy","map":"spire","hands":["quiet","quiet"],"lying":["quiet"],"level":null,"rival":"nap","power":[-2.52],"round2":["quiet","quiet"]}
+  result: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · SPY WEEK | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | +120 | 2 MEDALS | 41 | 8 CARDS | TRY AGAIN | DUEL 1 OF 3 | PLAY | AS ZIP | E",[]]
+  home 2027-02-01: []
+  2027-02-01: ["1 | 2 | 3 | HOME | ISLANDS | EVENT | FREE DUEL | 40 | 200 | PARTY ISLE | 7 DAYS LEFT | PUNCH WEEK | SHOTS BREAK THROUGH | DEPOT · VS TRAINEE | WIN ALL 3 | COLOUR NEON | PLAY | DUEL 1 OF 3",[]]
+  match: {"duel":1,"week":"2027-02-01","twist":"punch","map":"warehouse","hands":["punch","punch"],"lying":["punch"],"level":null,"rival":"zip","power":[-2.52],"round2":["punch","punch"]}
+  result: ["NEW POWER | COMET DASH | NEW | EVENT 1/3 · PUNCH WEEK | ROBOT WINS | 1 – 3 | YOU GOT | +1 | PLAYED | +20 | COINS FOR TRYING | +120 | 2 MEDALS | 41 | 8 CARDS | TRY AGAIN | DUEL 1 OF 3 | PLAY | AS ZIP |",[]]
+requests that left localhost (all stopped here): 0

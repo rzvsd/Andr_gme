@@ -72,7 +72,7 @@ export function marks(progress) {
   const fresh = newLeaves(progress);
   const sections = { map: false, heroes: false, road: false, book: false };
   const tabs = {
-    map: { islands: false, duel: false },
+    map: { islands: false, event: false, duel: false }, // its door on Home says NEW
     heroes: { upgrades: false, thing: false, palette: false, design: false },
     road: { road: false, today: false },
     book: { creatures: false, moments: false, records: false },

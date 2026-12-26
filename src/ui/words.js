@@ -29,6 +29,8 @@ export const KEYS = Object.freeze({
   share: "SHARE",
   tutorial: "TUTORIAL", // also the line under PLAY
   tryAgain: "TRY AGAIN",
+  nextDuel: "NEXT DUEL", // of the weekly event
+  event: "EVENT", // back to its island
   nextLevel: "NEXT LEVEL",
   rematch: "REMATCH",
   challenge: "CHALLENGE",
@@ -43,10 +45,10 @@ export const KEYS = Object.freeze({
 });
 
 // The places of the menu, on BACK, the rail of Home and the tabs (core/nav.js).
-export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", game_over: "RESULT" });
-export const RAIL = Object.freeze({ map: "MAP", heroes: "HEROES", road: "ROAD", book: "BOOK" });
+export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", event: "EVENT", game_over: "RESULT" });
+export const RAIL = Object.freeze({ map: "MAP", heroes: "HEROES", road: "ROAD", book: "BOOK", event: "EVENT" }); // event: the door on the other side
 export const TABS = Object.freeze({
-  islands: "ISLANDS", duel: "FREE DUEL",
+  islands: "ISLANDS", event: "EVENT", duel: "FREE DUEL",
   heroes: "HEROES", champions: "CHAMPIONS", medals: "MEDALS",
   upgrades: "UPGRADES", thing: "TOYS", palette: "COLOURS", design: "DESIGNS",
   road: "STAR ROAD", today: "TODAY",
@@ -89,6 +91,25 @@ export const LEVELS = Object.freeze({
   each: (hearts) => `${hearts} EACH`,
   hearts: (n) => count(n, "HEART"),
   twoChampions: (hearts) => `2 CHAMPIONS${DOT}${hearts} HEARTS`,
+});
+
+// The weekly event: its page, its door on Home and its colours on the hero page (config/weeklyEvent.js has the names of its
+// twists).
+export const EVENT = Object.freeze({
+  island: "PARTY ISLE",
+  wins: (n, all) => `${n}/${all}`,
+  won: "WON",
+  daysLeft: (n) => (n === 1 ? "LAST DAY" : `${count(n, "DAY")} LEFT`),
+  newIn: (n) => (n === 1 ? "NEW ONE TOMORROW" : `NEW ONE IN ${count(n, "DAY")}`),
+  duel: (n, all) => `DUEL ${n} OF ${all}`,
+  winAll: (n) => `WIN ALL ${n}`,
+  colour: (name) => `COLOUR ${name}`,
+  yours: "YOU WON IT",
+  coins: (n) => `+${n} COINS`,
+  again: (coins) => `AGAIN${DOT}+${coins} COINS`,
+  opens: (n) => (n === 1 ? "PLAY 1 MORE MATCH" : `PLAY ${n} MORE MATCHES`),
+  winEvent: "WIN THE EVENT",
+  back: (days) => (days === 1 ? "COMES TOMORROW" : `COMES IN ${count(days, "DAY")}`),
 });
 
 // The bubble of Home and the prize Result shows (config/nextThing.js).
@@ -143,6 +164,7 @@ export const HERO_PAGE = Object.freeze({
   hit: "HEARTS PER HIT",
   beatLevel,
   getStars: (n) => `GET ${n} STARS`,
+  eventColour: "EVENT COLOUR",
   toyFirst: "PICK A TOY FIRST",
   winsOf: (text) => `${text} WINS`,
   wins: (n) => count(n, "WIN"),
@@ -151,6 +173,7 @@ export const HERO_PAGE = Object.freeze({
 export const RESULT = Object.freeze({
   dailyOver: "THIS DAILY IS OVER",
   daily: (n, map) => `DAILY #${n}${DOT}${map}`,
+  event: (n, all, twist) => `EVENT ${n}/${all}${DOT}${twist}`,
   level: (n, kind) => `LEVEL ${n}${DOT}${kind}`,
   vs: (rank) => `VS ${rank ?? "ROBOT"}`,
   title: (won, robots) => (won ? "YOU WIN" : robots > 1 ? "ROBOTS WIN" : "ROBOT WINS"),
@@ -181,5 +204,6 @@ export const RESULT = Object.freeze({
   championCoins: "CHAMPION COINS",
   levelCoins: (level) => `${level} COINS`,
   dailyCoins: "DAILY COINS",
+  eventCoins: "EVENT COINS",
   winCoins: "WIN COINS",
 });

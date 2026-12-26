@@ -6,11 +6,9 @@ import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
 import { lookOf } from "./versus/versusHeroLayer.js";
 import { ScreenBase, glass, inRect, panel, rect, registerPlace, registerRehearsal, registerWarm } from "../ui/uiKit.js";
-import { POD_COLORS } from "../ui/hallWorld.js";
-import { CASTLE, ISLAND, STOPS, STOP_INK, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, islandPicture, paintSea } from "../ui/islandWorld.js";
+import { CASTLE, ISLAND, STOPS, STOP_INK, WINDOW_R, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, drawTip, drawWindow, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
-import { drawItem } from "../ui/itemPicture.js";
 import { championsOf } from "../hero/champions.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
@@ -38,7 +36,7 @@ const RIG = 47; // of the hero on the map and of the rivals on the ticket
 const KEPT = 3; // painted islands
 const PX_MAX = 2;
 const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
-const WINDOW = Object.freeze({ r: 17, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
+const WINDOW = Object.freeze({ r: WINDOW_R, up: 43, champion: Object.freeze({ x: 66, up: 78 }) }); // the round window of a gift, from its stop
 const GIFT = Object.freeze({ r: 17, pair: 15, gap: 6, next: 94 }); // the gifts on the ticket: their pictures (of two), and from the first to the second
 const LINE = Object.freeze({ y: 227, pitch: 16 }); // the lines under the plan
 const LOCK = Object.freeze({ up: 16, line: 25, y: 13 }); // on the ticket of a locked level: how much less high its plan is, the room of its own line over the key, and how far over it the line stands
@@ -419,33 +417,8 @@ export class LevelsScene extends ScreenBase {
     const { r } = WINDOW;
     const { x, y: rest } = windowAt(n, this.at, i);
     const y = rest + Math.sin(ms / 500 + n) * 2;
-    ctx.beginPath();
-    ctx.moveTo(x - 6, y + r - 3);
-    ctx.lineTo(x, y + r + 7);
-    ctx.lineTo(x + 6, y + r - 3);
-    ctx.fillStyle = COLORS.impact;
-    ctx.fill();
-    this.drawRound(ctx, gift, x, y, r);
-  }
-
-  // The picture of a gift in a round window: a hero, or the hero in use with that design. One still serves every size.
-  drawRound(ctx, { kind, id }, x, y, r) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = kind === "hero" ? POD_COLORS[id] : COLORS.glass;
-    ctx.fill();
-    ctx.clip();
-    ctx.translate(x, y);
-    ctx.scale(r / WINDOW.r, r / WINDOW.r);
-    const [bottom, height] = kind === "hero" ? [0.95, 2.7] : [1.5, 4.2]; // a design is seen on the planet, not on what stands on it
-    drawItem(ctx, { stills: this.stills, progress: this.progress, kind, id, x: 0, bottom: WINDOW.r * bottom, height: WINDOW.r * height, px: this.px });
-    ctx.restore();
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.strokeStyle = COLORS.impact;
-    ctx.lineWidth = 2.6;
-    ctx.stroke();
+    drawTip(ctx, x, y, r);
+    drawWindow(ctx, this, gift, x, y, r);
   }
 
   // The ticket of the picked level.
@@ -514,7 +487,7 @@ export class LevelsScene extends ScreenBase {
     if (head) this.kitLabel(ctx, WORDS.LEVELS.gifts, x, y - 27, quiet);
     gifts.forEach((gift, i) => {
       const cx = x + r + i * GIFT.next;
-      this.drawRound(ctx, gift, cx, y, r);
+      drawWindow(ctx, this, gift, cx, y, r);
       const at = cx + r + GIFT.gap;
       this.kitLabel(ctx, two ? KIND_NAMES[gift.kind] : WORDS.LEVELS.gift(KIND_NAMES[gift.kind]), at, y - 8, quiet);
       this.kitLabel(ctx, itemName(gift.kind, gift.id), at, y + 8, { ...o, color: COLORS.accent });

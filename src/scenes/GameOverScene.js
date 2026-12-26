@@ -10,6 +10,7 @@ import { RESULT_INPUT_GUARD_SECONDS } from "../config/constants.js";
 import * as haptics from "../platform/haptics.js";
 import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
+import { EVENT_DUELS, eventNext, eventOf, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withArm, withDailyLink, withUpgrades } from "../config/challenge.js";
 import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
@@ -193,6 +194,8 @@ export class GameOverScene extends ScreenBase {
     this.dailyLate = Boolean(payload.daily) && !this.daily; // the head says why it is not the Daily any more
     this.won = Boolean(this.summary?.won ?? payload.versus?.winnerIndex === 0);
     this.ladder = this.summary?.level ?? null; // a match on the level ladder: recordMatch says what it changed there
+    this.event = this.summary?.event ? { ...payload.event, ...this.summary.event } : null; // a duel of the weekly event
+    this.eventNow = eventOf(this.progress, weekKey(dayKey())); // how it stands now: over midnight on Sunday a new one
     this.visit = {}; // a share that resolves after the player left this Result must not mark the next one
     // seen: back from the Star Book, so the screen opens as it ended. No finger is on SHOOT then.
     this.seen = Boolean(payload.seen);
@@ -216,7 +219,7 @@ export class GameOverScene extends ScreenBase {
     const score = [payload.stats?.p1Kills ?? 0, payload.stats?.p2Kills ?? 0];
     this.answer = theirs?.score ? verdict(theirs, ...score) : null;
     this.beaten = Boolean(this.answer) && compareToChallenge(theirs, ...score) > 0;
-    this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !theirs, max: this.answer ? ROWS_MAX - 1 : ROWS_MAX }) : [];
+    this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !this.event && !theirs, max: this.answer ? ROWS_MAX - 1 : ROWS_MAX }) : [];
     this.panel = gotPanel(this.rows.length, { answer: Boolean(this.answer), key: Boolean(this.rows.at(-1)?.grows) });
     this.planShow();
     this.playerLook = payload.playerLook ?? lookOf(this.progress);
@@ -224,8 +227,8 @@ export class GameOverScene extends ScreenBase {
     const place = this.guest ? PAIR : ALONE;
     this.rig = Math.min(place.rig, ...looks.map(getHeroDef).map(({ top, member }) => ((FEET_Y - place.top) * HERO_RIG_HEIGHT_UNITS) / (top + JUMP * member.size)));
     // The match just played as a challenge for a friend: its setup and this score. Not the Daily (SHARE carries its
-    // link), and only when there is a page for the link to open.
-    this.challengeOut = this.daily ? null : this.outgoingChallenge(payload);
+    // link) nor a duel of the event, whose twist is no part of a link, and only when there is a page for the link to open.
+    this.challengeOut = this.daily || this.event ? null : this.outgoingChallenge(payload);
     this.challengePage = challengePage({ native: Capacitor.isNativePlatform() });
     this.setKeys(Boolean(this.challengeOut && this.challengePage));
     if (this.won && !this.seen) haptics.win();
@@ -281,7 +284,7 @@ export class GameOverScene extends ScreenBase {
     const rematch = { id: "rematch", haptic: "medium", onPress: (g) => this.rematch(g) };
     const send = challenge ? { id: "challenge", haptic: "none", onPress: () => this.sendChallenge() } : null;
     const back = this.beaten ? send : null; // a friend's challenge that is beaten goes back to the friend
-    const main = daily ? (won ? share : level) : back ?? rematch;
+    const main = daily ? (won ? share : level) : this.eventOver ? level : back ?? rematch;
     // The key beside HOME. After a won Daily PLAY AS <HERO> starts the next level too, so PLAY makes room for it.
     const side = daily ? (won ? (guest ? null : level) : share) : back ? rematch : send;
     this.box = buildResultLayout({ card: Boolean(this.card), guest: Boolean(guest), side: Boolean(side), slots: this.slots.length });
@@ -298,8 +301,8 @@ export class GameOverScene extends ScreenBase {
       { ...main, touch: box.primary, kind: "primary" },
       ...(side ? [{ ...side, touch: box.side }] : []),
       ...(guest ? [{ id: "as", touch: box.as, haptic: "medium", onPress: (g) => this.playAs(g), get disabled() { return early(scene.slotsAtMs); } }] : []), // from the moment the hero stands there
-      // After a level this key goes to the level map, where the hero walks on.
-      { id: "menu", touch: box.home, onPress: (g) => (this.ladder && this.go(g, "levels")) || this.go(g, "menu") },
+      // After a level this key goes to the level map, where the hero walks on; after a duel of the event to its island.
+      { id: "menu", touch: box.home, onPress: (g) => (this.ladder && this.go(g, "levels")) || (this.event && this.go(g, "event")) || this.go(g, "menu") },
       large,
       ...this.slots.map((slot, i) => opens(`slot:${i}`, box.slots[i], (g) => this.openSlot(g, slot), this.slotsAtMs + slotStart(i))),
       ...(key ? [{ id: "toys", ...key, radius: key.visual.height / 2, sound: "pod_open", onPress: (g) => this.go(g, "workshop", { tab: "thing" }) }] : []),
@@ -334,12 +337,28 @@ export class GameOverScene extends ScreenBase {
       this.go(game, "versus", { challenge: this.result.challenge });
       return;
     }
+    if (this.event) {
+      if (weekKey(dayKey()) === this.eventNow.week) this.go(game, "versus", { event: { duel: this.duelAfter() } });
+      else this.go(game, "event"); // a new one came while this page was open: its island first
+      return;
+    }
     if (this.ladder) {
       this.go(game, "versus", { level: this.levelAfter() });
       return;
     }
     const p = loadProgress();
     this.go(game, "versus", { daily: false, map: p.equipped.map, botRank: p.botRank });
+  }
+
+  // The event is won: on with the levels.
+  get eventOver() {
+    return Boolean(this.event) && eventWon(this.eventNow);
+  }
+
+  // In the event: the duel that comes next, after a loss the one just played.
+  duelAfter() {
+    const next = eventNext(this.eventNow);
+    return this.won ? next : Math.min(this.event.duel, next);
   }
 
   // On the ladder: the level the main button starts, never one past the next level of the save. A phone that saves
@@ -362,7 +381,7 @@ export class GameOverScene extends ScreenBase {
     this.progress = loadProgress();
     this.notSaved = this.progress.equipped.hero !== id;
     if (this.notSaved) return;
-    if (this.daily) this.playLevel(game);
+    if (this.daily || this.eventOver) this.playLevel(game);
     else this.rematch(game);
   }
 
@@ -482,6 +501,7 @@ export class GameOverScene extends ScreenBase {
     // The number of the Daily is the day it counted on (from recordMatch), not today after midnight.
     if (daily) return WORDS.RESULT.daily(dailyFor(this.summary?.dailyDay ?? this.progress.daily.day ?? dayKey()).number, map);
     if (ladder) return levelLine(ladder.n);
+    if (this.event) return WORDS.RESULT.event(this.event.duel, EVENT_DUELS, this.event.label);
     return [map, WORDS.RESULT.vs(BOT_RANKS[result?.botRank])].filter(Boolean).join(" · ");
   }
 
@@ -842,6 +862,7 @@ export class GameOverScene extends ScreenBase {
     draw("play", W.play, level ? word : W.tutorial);
     if (this.result?.challenge) draw("rematch", W.tryAgain, beaten ? "" : WORDS.RESULT.sameMatch);
     else if (ladder) draw("rematch", won ? W.nextLevel : W.tryAgain, levelLine(this.levelAfter()));
+    else if (this.event) draw("rematch", won ? W.nextDuel : W.tryAgain, WORDS.EVENT.duel(this.duelAfter(), EVENT_DUELS));
     else {
       // REMATCH plays the saved rank (rankTo) on the equipped map; NEXT: when that is not the robot just played (rank
       // moved, replayed tutorial, a Daily after midnight), with the map's name when that differs too.
@@ -854,7 +875,8 @@ export class GameOverScene extends ScreenBase {
     }
     draw("challenge", W.challenge, beaten ? WORDS.RESULT.sendBack : WORDS.RESULT.aFriend);
     if (box.as) draw("as", W.play, WORDS.AS(itemName("hero", guest)), this.fade * this.part(this.slotsAtMs, MOTION.fadeMs)); // when the new hero stands on the stage
-    draw("menu", ladder ? W.map : W.home);
+    if (this.event) draw("menu", W.event);
+    else draw("menu", ladder ? W.map : W.home);
     this.drawPair(ctx, pair);
   }
 

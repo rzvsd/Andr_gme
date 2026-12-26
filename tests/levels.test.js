@@ -47,7 +47,7 @@ describe("level ladder screen", () => {
     const { s } = openLevels(beaten);
     const b = buildLevelsLayout();
     const tabs = s.controls.filter((c) => c.id.startsWith("tab:")).map((c) => [c.id, c.touch]);
-    expect(tabs.map(([id]) => id)).toEqual(["tab:duel"]); // the lit tab leads nowhere
+    expect(tabs.map(([id]) => id)).toEqual(["tab:event", "tab:duel"]); // the lit tab leads nowhere
     const bar = s.controls.filter((c) => ["back", "stars", "coins"].includes(c.id)).map((c) => [c.id, c.touch]);
     expect(bar).toHaveLength(3);
     const buttons = [...tabs, ...bar, ["prev", b.pager.prev], ["next", b.pager.next], ["now", b.now], ["play", b.play]];
@@ -78,7 +78,7 @@ describe("level ladder screen", () => {
     const dots = vi.spyOn(topBar, "paintDot").mockImplementation(() => {});
     expect(texts()).toEqual(expect.arrayContaining(["HOME", "ISLANDS", "FREE DUEL"]));
     expect(dots).toHaveBeenCalledTimes(1);
-    expect(dots.mock.calls[0][3]).toBe(s.bar.frame.tabs[1].rect);
+    expect(dots.mock.calls[0][3]).toBe(s.bar.frame.tabs[2].rect);
     dots.mockRestore();
     tap("tab:duel");
     expect(travels.map((t) => [t.name, t.kind, t.dir])).toEqual([["duel", "slide", 1]]);

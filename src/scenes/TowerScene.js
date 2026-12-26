@@ -16,6 +16,8 @@ import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, reco
 import { NO_STEPS, kitOf, powerOf } from "../config/powers.js";
 import { armForWorld, matchArm } from "../config/armoury.js";
 import { matchSteps } from "../config/heroStrength.js";
+import { eventDuel } from "../config/eventDuel.js";
+import { EVENT_DUELS } from "../config/weeklyEvent.js";
 import { gatedChampion } from "../config/championGate.js";
 import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -24,7 +26,8 @@ import { heroTint } from "../hero/championPowers.js";
 // The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
 // ends with a knockout; the first to KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the
 // round intro, after a knockout (with a replay of the last seconds), and when a round runs longer than LIGHTS_ON_AFTER
-// seconds. Payload from the Home screen: { level: n }, or { daily: true }, or { map, botRank } for a free duel.
+// seconds. Payload from the Home screen: { level: n }, or { daily: true }, or { event: { duel } } for the weekly event, or { map, botRank }
+// for a free duel.
 // The result goes into progress.js.
 
 const KILLS_TO_WIN = 3;
@@ -120,15 +123,17 @@ export class TowerScene {
     this.challenge = !payload.daily && payload.challenge ? payload.challenge : null;
     this.daily = payload.daily ? dailyFor(today) : null;
     const setup = this.daily ?? this.challenge;
+    // A duel of the weekly event is a level in the dress of its week (config/eventDuel.js), with the hero as it is.
+    this.event = !setup && payload.event ? eventDuel(progress, today, payload.event.duel) : null;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
     // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
-    this.level = !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
+    this.level = this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
-    this.twist = twistId ? DAILY_TWISTS[twistId] : null;
+    this.twist = this.event ? this.event.event.twist : twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
     this.mapId = this.level ? this.level.map : setup ? setup.map : payload.map ?? progress.equipped.map;
     this.botRank = this.daily ? this.daily.rank : this.challenge ? this.challenge.botRank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
-    this.tutorial = !progress.tutorialDone && !setup;
+    this.tutorial = !progress.tutorialDone && !setup && !this.event;
     if (this.level) this.botRank = levelRank(this.level);
     else if (this.tutorial) this.botRank = 0;
     // A friend who opens a challenge before any duel still gets the control hints.
@@ -194,7 +199,7 @@ export class TowerScene {
     this.fired = null;
     this.round = 0;
     this.elapsed = 0;
-    playCounts.start({ level: this.level && !this.challenge ? this.level.n : this.daily ? "daily" : this.challenge ? "friend" : "duel", hero: this.playerKey }, () => this.elapsed);
+    playCounts.start({ level: this.event ? "event" : this.level && !this.challenge ? this.level.n : this.daily ? "daily" : this.challenge ? "friend" : "duel", hero: this.playerKey }, () => this.elapsed);
     this.resetInput();
     this.startRound();
   }
@@ -458,7 +463,8 @@ export class TowerScene {
       flares: this.stats.flares,
       botHero: this.botKey,
       botHeroes: this.botKeys,
-      level: this.level && { n: this.level.n, rank: this.botRank },
+      level: this.level && !this.event && { n: this.level.n, rank: this.botRank },
+      event: this.event && { week: this.event.event.week, duel: this.event.duel },
       challenge: Boolean(this.challenge),
       map: this.mapId,
     });
@@ -471,7 +477,8 @@ export class TowerScene {
       // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.
       twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
-      level: this.level && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
+      event: this.event && { duel: this.event.duel, label: this.twist.label },
+      level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     game.switchScene("game_over", { ...result, versus });
@@ -852,13 +859,15 @@ export class TowerScene {
           ? `DAILY #${this.daily.number} · ${this.twist.label}`
           : this.challenge
             ? `CHALLENGE · ${goalLine(this.challenge)}`
-            : this.level
-              ? `LEVEL ${this.level.n} · ${KINDS[this.level.kind]}`
-              : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
+            : this.event
+              ? `EVENT ${this.event.duel}/${EVENT_DUELS} · ${this.twist.label}`
+              : this.level
+                ? `LEVEL ${this.level.n} · ${KINDS[this.level.kind]}`
+                : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         label(head, CENTER_X, 192, textFont(13, 600), COLORS.accent, "center", trackingPx(13));
         if (this.level && !this.hints) {
           // A champion level names its champions before their hearts: "KRAG · 6 HEARTS".
-          const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : levelNews(this.level);
+          const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : this.event ? this.twist.line : levelNews(this.level);
           [news, levelSetup(this.level)].forEach((text, i) => label(text, CENTER_X, 216 + i * 18, textFont(11, 600), i ? COLORS.muted : COLORS.text, "center", trackingPx(11)));
         }
         // The first match ever teaches the controls; later matches show no hints.

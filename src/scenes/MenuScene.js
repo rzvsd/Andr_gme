@@ -5,6 +5,7 @@ import { heroLevel, powerOf, stepsOf } from "../config/powers.js";
 import { cameSince, marks } from "../config/marks.js";
 import { nextThing } from "../config/nextThing.js";
 import { giftThing, takeGift, tomorrowThing } from "../config/dailyGift.js";
+import { EVENT_DUELS, eventOf, eventOpen, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
 import { heroOrder } from "../hero/roster.js";
@@ -19,9 +20,9 @@ import * as WORDS from "../ui/words.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
 import { nextMatch, playStarts } from "../config/levels.js";
-import { BRAND, COLORS, EASE, GRID, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
+import { BRAND, COLORS, EASE, GRID, HIT, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
-  BAR, BUBBLE, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
+  BAR, BUBBLE, EVENT_DOOR, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
   gear, giftRing, goalLight, dropOf, idleTurn, jumpRoom, lobbyRig, lock, nameShade, newDot, powerSign, RAIL, railGlass, railPicture, planReward,
   ringBurst, roadBar, stillOfLook, todayCard, winInTime,
 } from "../ui/lobbyParts.js";
@@ -320,11 +321,13 @@ export class MenuScene extends ScreenBase {
     const { target } = this.thing;
     this.bubbleRects = new Map(); // the glass of the bubble, fitted to its words
     this.marks = marks(p);
+    this.eventNow = eventOf(p, weekKey(this.today));
     this.controls = [
       { id: "play", kind: "primary", touch: box.play, radius: LOBBY.radius.key, onPress: (g) => this.startMatch(g) },
       { id: "today", touch: box.today, radius: LOBBY.radius.card, sound: "pod_open", onPress: to("road", { tab: "today" }) },
       { id: "bubble", touch: box.bubble, radius: LOBBY.radius.bubble, sound: "pod_open", onPress: target ? (g) => { if (!this.overGift) to(target.scene, target.payload)(g); } : () => this.openGift() },
       ...box.rail.map((s) => ({ id: `rail:${s.id}`, touch: s.touch, visual: s.visual, radius: s.disc.r, sound: "pod_open", onPress: to(s.scene) })),
+      ...(eventOpen(p) ? [{ id: "event", touch: box.event.touch, visual: box.event.visual, radius: box.event.disc.r, sound: "pod_open", onPress: to("event") }] : []),
       { id: "name", touch: box.name, radius: RADII.panel, sound: "pod_open", onPress: to("workshop") },
       // A poke never leads anywhere; the hero answers with its own voice.
       { id: "hero", touch: box.poke, radius: RADII.panel, sound: "none", haptic: "none", onPress: () => this.poke() },
@@ -378,7 +381,8 @@ export class MenuScene extends ScreenBase {
   originOf(from) {
     const box = this.layoutBox;
     const disc = (id) => box.rail.find((s) => s.id === id)?.visual ?? null;
-    if (from === "levels" || from === "duel") return disc("map");
+    if (from === "event" && this.byId.has("event")) return box.event.visual;
+    if (["levels", "duel", "event"].includes(from)) return disc("map");
     if (from === "hall" || from === "workshop") return disc("heroes");
     if (from === "road") return disc("road");
     if (from === "book") return disc("book");
@@ -510,6 +514,7 @@ export class MenuScene extends ScreenBase {
     this.drawRail(ctx, at, show);
     this.drawName(ctx, at("name"));
     this.drawToday(ctx, p, ms, at("card"));
+    this.drawEvent(ctx, at("card"));
     if (show) this.drawFlights(ctx); // behind the bubble: no word is crossed
     if (this.thing) this.drawNext(ctx, now, at("bubble"), turn?.actor === "breath" ? turn.ms / MOTION.breathMs : 0, show);
     this.drawPlay(ctx, at("play"), shineT);
@@ -804,40 +809,53 @@ export class MenuScene extends ScreenBase {
   // The rail: four glass discs with a small picture each, and a mint dot while something new waits behind one. A dot of
   // what was just won pops when the bubble turns.
   drawRail(ctx, at, show) {
-    this.layoutBox.rail.forEach((s, i) => {
-      const k = at(`rail${i}`);
-      if (k <= 0) return;
+    this.layoutBox.rail.forEach((s, i) => this.drawDoor(ctx, s, `rail:${s.id}`, at(`rail${i}`), show));
+  }
+
+  // The door of the weekly event, over TODAY, with how far the player is: NEW, 1/3, WON.
+  drawEvent(ctx, k) {
+    if (!this.byId.has("event")) return;
+    this.drawDoor(ctx, this.layoutBox.event, "event", k, null, (s) => {
+      const { week, wins } = this.eventNow;
+      const seen = this.progress.event.week === week;
+      this.kitLabel(ctx, !seen ? WORDS.NEW : eventWon(this.eventNow) ? WORDS.EVENT.won : WORDS.EVENT.wins(wins, EVENT_DUELS), s.wordAt.x, s.touch.y + EVENT_DOOR.stateY, { align: "center", kind: "event", owner: s.touch, color: COLORS.accent });
+    });
+  }
+
+  // One door: its disc, its picture, its mark and its word. more: what else stands under it.
+  drawDoor(ctx, s, id, k, show, more = null) {
+    if (k <= 0) return;
+    ctx.save();
+    if (k !== 1) { // it pops in
+      ctx.globalAlpha *= clamp01(k);
+      ctx.translate(s.disc.x, s.disc.y);
+      ctx.scale(k, k);
+      ctx.translate(-s.disc.x, -s.disc.y);
+    }
+    this.kitPress(ctx, this.byId.get(id), (r, st) => {
+      // A disc is small, so it squashes more than the kit does with a button; its word keeps its size. The veil lies
+      // under the picture, which keeps its colours.
       ctx.save();
-      if (k !== 1) { // it pops in
-        ctx.globalAlpha *= clamp01(k);
+      if (st.shape) {
+        const wide = (1 + (MOTION.railWide - 1) * st.shape) / (1 + (MOTION.tapWide - 1) * st.shape);
+        const tall = (1 - (1 - MOTION.railTall) * st.shape) / (1 - (1 - MOTION.tapScale) * st.shape);
         ctx.translate(s.disc.x, s.disc.y);
-        ctx.scale(k, k);
+        ctx.scale(wide, tall);
         ctx.translate(-s.disc.x, -s.disc.y);
       }
-      this.kitPress(ctx, this.byId.get(`rail:${s.id}`), (r, st) => {
-        // A disc is small, so it squashes more than the kit does with a button; its word keeps its size. The veil lies
-        // under the picture, which keeps its colours.
-        ctx.save();
-        if (st.shape) {
-          const wide = (1 + (MOTION.railWide - 1) * st.shape) / (1 + (MOTION.tapWide - 1) * st.shape);
-          const tall = (1 - (1 - MOTION.railTall) * st.shape) / (1 - (1 - MOTION.tapScale) * st.shape);
-          ctx.translate(s.disc.x, s.disc.y);
-          ctx.scale(wide, tall);
-          ctx.translate(-s.disc.x, -s.disc.y);
-        }
-        put(ctx, railGlass(this.parts, this.px), r.x, r.y);
-        if (st.pressed > 0) this.highlight(ctx, r, st.pressed, s.disc.r);
-        put(ctx, railPicture(this.parts, this.px, s.id, this.look.heroColor), r.x, r.y);
-        if (this.marks.sections[s.id]) {
-          const d = dotSpot(s.disc);
-          const size = show && !this.step.marks[s.id] ? EASE.settle(clamp01(show.turn / MOTION.popMs)) : 1;
-          if (size > 0) bumped(ctx, d.x + RAIL.dot, d.y + RAIL.dot, size, () => put(ctx, newDot(this.parts, this.px), d.x, d.y));
-        }
-        ctx.restore();
-        this.kitLabel(ctx, s.word, s.wordAt.x, s.wordAt.y, { align: "center", kind: "rail", owner: s.touch });
-      });
+      put(ctx, railGlass(this.parts, this.px), r.x, r.y);
+      if (st.pressed > 0) this.highlight(ctx, r, st.pressed, s.disc.r);
+      put(ctx, railPicture(this.parts, this.px, s.id, this.look.heroColor), r.x, r.y);
+      if (this.marks.sections[s.id]) {
+        const d = dotSpot(s.disc);
+        const size = show && !this.step.marks[s.id] ? EASE.settle(clamp01(show.turn / MOTION.popMs)) : 1;
+        if (size > 0) bumped(ctx, d.x + RAIL.dot, d.y + RAIL.dot, size, () => put(ctx, newDot(this.parts, this.px), d.x, d.y));
+      }
       ctx.restore();
+      this.kitLabel(ctx, s.word, s.wordAt.x, s.wordAt.y, { align: "center", kind: "rail", owner: s.touch });
+      more?.(s);
     });
+    ctx.restore();
   }
 
   // The hero in use: its name under its feet, its superpower and how strong it is. No box.
@@ -936,7 +954,7 @@ export class MenuScene extends ScreenBase {
     let r = this.bubbleRects.get(fit);
     if (!r) {
       const widest = Math.max(this.measureLabel(ctx, thing.lines[0]), this.measureLabel(ctx, thing.lines[1], BIG_LINE));
-      r = rect(base.x, base.y, Math.min(GRID.right - base.x, Math.max(base.width, Math.ceil(BUBBLE.textX + widest + BUBBLE.pad))), base.height);
+      r = rect(base.x, base.y, Math.min((this.byId.has("event") ? this.layoutBox.event.touch.x - HIT.touchGap : GRID.right) - base.x, Math.max(base.width, Math.ceil(BUBBLE.textX + widest + BUBBLE.pad))), base.height);
       this.bubbleRects.set(fit, r);
     }
     return r;

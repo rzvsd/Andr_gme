@@ -8,6 +8,7 @@ import { HallScene } from "./scenes/HallScene.js";
 import { WorkshopScene } from "./scenes/WorkshopScene.js";
 import { LanternBookScene } from "./scenes/LanternBookScene.js";
 import { LevelsScene } from "./scenes/LevelsScene.js";
+import { EventScene } from "./scenes/EventScene.js";
 import { RoadScene } from "./scenes/RoadScene.js";
 import { SettingsScene } from "./scenes/SettingsScene.js";
 import { AudioManager } from "./audio/AudioManager.js";
@@ -66,6 +67,7 @@ function boot() {
   game.registerScene("workshop", new WorkshopScene());
   game.registerScene("book", new LanternBookScene());
   game.registerScene("levels", new LevelsScene());
+  game.registerScene("event", new EventScene());
   game.registerScene("road", new RoadScene());
   game.registerScene("settings", new SettingsScene());
   bindAndroidBack(game);
