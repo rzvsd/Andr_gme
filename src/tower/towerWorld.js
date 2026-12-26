@@ -52,7 +52,7 @@ const BOT_STEP = { least: 0.3, more: 0.45 }; // seconds of one step of a bot tha
 // rival's clip is empty it runs in (PRESS) and fires, and it goes back before the clip is full again. A rival that
 // stands still is locked on: the robot shoots at once and never hesitates. So a player who stands and taps loses,
 // and a child who comes close, jumps the robot's shots and keeps a shot or two wins.
-const KEEP = 6.5, PRESS = 2.2;
+const KEEP = 6.5, PRESS = 3.6, MIN_GAP = 2.6;
 const RUSH_WHILE = 1.7; // seconds of the rival's reload that must be left for a run in: time to come, shoot and go
 const FAR_SHOT = 3, FAR_DODGE = 0.8, FAR_SPAN = 5; // a shot fired from further than FAR_SHOT is jumped more often, up to FAR_DODGE at FAR_SPAN units more
 const STILL_AFTER = 0.9; // seconds without moving: the robots lock on, and they jump its shots more often (up to STILL_DODGE)
@@ -70,6 +70,7 @@ const JUMP_SEEN = 3, SAW_FOR = 1.2, HOLD = 1.2;
 const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
+const CALM = [8, 4];
 // Shared muzzle: every shot starts here, x in front of the feet and y above them, whatever the drawn hand does.
 const MUZZLE = RULES.muzzle;
 const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
@@ -93,6 +94,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const { floors: FLOORS, ladders: LADDERS, lockers: LOCKERS, crates: CRATES, spawns: SPAWNS } = map;
   const LAMPS = map.world ? map.lamps : map.lamps.map((l) => ({ ...l, hang: map.floorGap })); // the hand-made maps have ceilings
   const { level, kit = null } = options;
+  // Seconds a round of the first levels stays calm (T-462): level 1, then level 2 a little.
+  const calmFor = level?.chapter === 0 ? CALM[level.n - 1] ?? 0 : 0;
   const WEAPONS = markedWeapons(level?.marks);
   const PICKUPS = level ? placeArms(map, level.arms, level.spots)
     : options.pickup ? map.pickups.map((p) => ({ ...p, weapon: options.pickup })) : map.pickups;
@@ -613,6 +616,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // Never so far that it loses the rival in the dark.
     let near = Math.min(BOT_NEAR, f.skill.sight - 1.5), away = Math.min(BOT_AWAY, f.skill.sight - 1);
     const free = (way) => !f.blocked && hasRoom(f, f.x + way * (0.4 + Math.abs(f.vx) * 0.08));
+    // A robot never fights touching (T-462, third owner verdict: "a scrum"): closer than MIN_GAP it steps back.
+    if (robot && far < MIN_GAP && free(-facing)) return -facing * 0.8;
     if (robot && !empty) {
       if (reloading(foe)) near = PRESS; // in, while the rival cannot answer
       else if (keepFrom(f) > 0) {
@@ -765,7 +770,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         // A lower rank sometimes hesitates and lets the moment pass.
         const goes = locked || random() >= BOT.hesitate;
         bot.shootT = BOT.shootEvery;
-        if (goes && f !== p1 && f.onGround && f.shots > 0 && !vertical && f.weapon !== "trap" && !(foe.safe > 0)) {
+        if (goes && f !== p1 && playT < calmFor && !(foe.lastShot >= 0)) {
+          // T-462: the first levels start calm: the robot shows itself but holds its fire until the hero has shot once,
+          // or CALM seconds of the round have gone (the third owner lost level 1 0-3 while it read the words).
+          input.face = f.facing;
+        } else if (goes && f !== p1 && f.onGround && f.shots > 0 && !vertical && f.weapon !== "trap" && !(foe.safe > 0)) {
           // T-461: on the ground it glows, then fires the clip (see charge); in a jump it shoots at once (a rival on a crate
           // top is level only in the jump). The glow is a light: the player sees it in the dark.
           bot.charge = bot.chargeAll = charge(BOT, locked);

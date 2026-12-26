@@ -107,7 +107,7 @@ const atLeast = (rgb, least) => rgb.map((v) => v * Math.max(1, least / Math.max(
 // T-460 (owner verdict 2026-12-26: "the first levels are fully lit, the lamps never matter"): the whole night painting
 // is this much darker, so a lamp, a shot and the light around the hero make the pools one plays in. The lips of the
 // floors (the glow layers) keep their light: they are what one steers by.
-const NIGHT_DIM = 0.35;
+const NIGHT_DIM = 0.5; // T-462: the third owner found the night too dark on a phone (was 0.35)
 
 // A light goes out in two steps: fast to a glow, and the glow stays for about two seconds. Shot after shot the room then
 // does not pump from dark to bright.

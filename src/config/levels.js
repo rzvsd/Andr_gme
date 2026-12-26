@@ -37,8 +37,10 @@ export const KINDS = Object.freeze({
 const FIRST_CHAPTER = ["map", "arms", "rival", "more", "duo", "rival", "more", "duo", "rival", "champion"];
 // T-460 (owner verdict 2026-12-26: "levels 1 to 5 are the same map"): the first island is a tour. A new map comes every
 // two or three levels, each with its own rule, and the champion waits back on TOWER. Its kinds say what is new.
+// T-462 (third owner verdict: "level 2 is the same tower"): a new map on levels 2, 3, 5, 7 and 8; NEON left out (random
+// tapping won there: its shots wrap round), MANOR, GEAR, LAVA, MOON and BOUNCY in (ICE and CAKE out: a hero who stands won there).
 const TOUR_KINDS = ["map", "arms", "map", "rival", "map", "duo", "more", "map", "rival", "champion"];
-const TOUR_MAPS = ["tower", "tower", "w2", "w2", "w10", "w10", "w10", "w6", "w6", "tower"];
+const TOUR_MAPS = ["tower", "w6", "w5", "w5", "w7", "w7", "w2", "w3", "w3", "tower"];
 
 // Arms come in this order, two with each NEW BLASTERS level; the first two are there from level 1. Later the same levels
 // raise marks, two at a time, round and round this list up to mark V.

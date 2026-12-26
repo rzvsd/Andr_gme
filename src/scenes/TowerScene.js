@@ -89,7 +89,7 @@ const WEAPON_TIPS = {
 // After a lost round, once each (T-460): what the robots do, and what beats them.
 const LOST_TIPS = {
   "lost.move": "KEEP MOVING: ROBOTS LOCK ON TO A HERO WHO STANDS",
-  "lost.close": "GET CLOSE: ROBOTS JUMP SHOTS FROM FAR",
+  "lost.close": "TAP, WAIT, TAP: ROBOTS JUMP A SPRAY OF SHOTS",
   "lost.reload": "EMPTY? RUN! ROBOTS COME WHILE YOU RELOAD",
 };
 // What the toys of a world map sound like (src/worlds/toys.js); the loud ones come as "sfx", with their place.

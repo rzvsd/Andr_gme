@@ -31,8 +31,13 @@ describe("islands", () => {
   it("makes island 1 a tour: a new map every two or three levels, the champion back on TOWER", () => {
     const levels = islandLevels(0);
     const maps = levels.map((l) => l.map);
-    expect(maps).toEqual(["tower", "tower", "w2", "w2", "w10", "w10", "w10", "w6", "w6", "tower"]);
-    levels.forEach((l, i) => expect(l.kind === "map", `level ${l.n}`).toBe(i < 9 && (i === 0 || maps[i] !== maps[i - 1])));
+    expect(maps).toEqual(["tower", "w6", "w5", "w5", "w7", "w7", "w2", "w3", "w3", "tower"]);
+    // A NEW MAP level brings a map; a new map can also come with new blasters or more (T-462: level 2 is no tower).
+    levels.forEach((l, i) => {
+      const fresh = i < 9 && (i === 0 || maps[i] !== maps[i - 1]);
+      if (l.kind === "map") expect(fresh, `level ${l.n}`).toBe(true);
+      if (fresh) expect(["map", "arms", "more"], `level ${l.n}`).toContain(l.kind);
+    });
     let run = 0;
     for (let i = 0; i < 9; i += 1) {
       run = i && maps[i] === maps[i - 1] ? run + 1 : 1;

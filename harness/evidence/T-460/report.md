@@ -110,3 +110,18 @@ ran at about 15 frames a second and it acted once a second, so it could not answ
 when the shot missed, fights still end face to face, level 2 is the same tower, too dark on a phone, falls through floor
 gaps. It would change its mind for: a gentle first match, a tutorial that waits, fights at a distance with dodging, a
 different map by level 2. Screens: /mnt/project-files/owner-review-3/.
+
+## Try 3 (T-462, after the third owner verdict: remove, 6/10)
+- **Calm start**: on levels 1 and 2 a robot holds its fire until the hero has shot once, or 8 s (level 1) / 4 s
+  (level 2) of the round have gone (`towerWorld.js` `CALM`).
+- **New map almost every level**: tower, MANOR, GEAR, GEAR, LAVA, LAVA, MOON, BOUNCY, BOUNCY, tower (`TOUR_MAPS`).
+  NEON, ICE and CAKE out of the tour: random tapping (NEON) or standing (ICE, CAKE) won there in the sims.
+- **Distance**: a robot steps back from a hero closer than `MIN_GAP` 2.6; it runs in to `PRESS` 3.6 (was 2.2).
+- **The BLASTER on island 1** unless the player chose another weapon (`armoury.js` `armInUse`): the TWIN in hand from
+  level 3 made random tapping win. The levels still put their new weapons in hand.
+- **Night** `NIGHT_DIM` 0.5 (was 0.35). Lost tip "GET CLOSE" now "TAP, WAIT, TAP: ROBOTS JUMP A SPRAY OF SHOTS".
+- **Owner kit** (`ownerkit/play.mjs`): the owner's browser now runs the game on Playwright's clock, so game time moves
+  only while it acts (the third owner ran at about 15 frames a second and acted once a second).
+
+Sims, 12 per level (`round3-scan.txt`): still 0-5/12, masher 2-6/12, mover 12/12 on levels 1-8, 7/12 level 9, 6/12
+champion. Stills of the ten maps: `stills3/`.
