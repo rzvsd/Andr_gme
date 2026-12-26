@@ -102,3 +102,11 @@ Before this try the masher won 20/20 on every level. "masher" = random stick, ju
 - Flanking (robots coming from the side) was left out.
 - TWIN changed from "both ways" to "two in a row": the owner has not seen it. The weekly event "DOUBLE SHOTS" now says
   "TWO IN A ROW".
+
+### Third fresh owner (Fable 5.2, Razvan's same request, played the plain build of commit 26226d5)
+Remove, 6/10 (was 5, 5). Presentation 8, play 5. Liked: the home screen, the idea of the dark tower, the replays,
+the mercy after losses, the rewards. Against: level 1 beat it 0-3 twice while it read the tutorial text (its browser
+ran at about 15 frames a second and it acted once a second, so it could not answer the "!"), "shoot the lamp" moved on
+when the shot missed, fights still end face to face, level 2 is the same tower, too dark on a phone, falls through floor
+gaps. It would change its mind for: a gentle first match, a tutorial that waits, fights at a distance with dodging, a
+different map by level 2. Screens: /mnt/project-files/owner-review-3/.
