@@ -1,0 +1,1 @@
+10	champion	tower 	-3.00/5	still 0/40 (1:120) med 15s	mover 27/40 (96:65) med 23s

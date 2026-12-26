@@ -1,0 +1,54 @@
+# T-460: the first ten levels, rebuilt after the owner verdict
+
+## Try 1
+
+Owner verdict of 2026-12-26 (a fresh Fable 5.2 played the public game as a Google Play owner): "it looks like a 7 and
+plays like a 3". Standing still and tapping SHOOT won levels 2 to 5; levels 1 to 5 were the same lit map; rounds of
+5 to 10 s; a walkover, then a wall in the Daily Duel. Razvan chose "Yes, fix the start first".
+
+### What changed
+- **Robots play the clip** (`src/tower/towerWorld.js`, T-460 block at the top). While the rival has shots a robot keeps
+  KEEP (6.5) units away, also in the dark when it only hunts; it jumps shots fired from far (FAR_SHOT, FAR_DODGE) and
+  shots of a rival who has stood still for 0.9 s (STILL_DODGE); a still rival is locked on: no wait, no doubt; when the
+  rival's clip is empty with 1.7 s of reload left it runs in to PRESS (2.2) and fires. The player's own auto brain
+  (`autoInput`) does none of this. Behind a crate it still goes over (tests).
+- **Island 1 is a tour** (`src/config/levels.js`, TOUR_KINDS, TOUR_MAPS): TOWER, TOWER, MOON HOP (w2) x2, NEON ARCADE
+  (w10) x3, SPOOKY MANOR (w6) x2, champion on TOWER. Every map change is a NEW MAP level. Maps were chosen by automatic
+  matches on all eleven (`sim/maps.mjs`): on ICE PEAK, SUNKEN SHIP and CAKE TOWN a still player still won.
+- **Smoother climb on the tour**: robots 4 hearts from level 1 (one more than a still player's clip takes at once), climb
+  at 0.38 of the usual step, STRONGER ROBOT half as much; two robots 3 + 2 hearts; MAP_HEARTS not on the tour; the
+  champion has 6 hearts at power -2.8 and gives one heart back with its one ease. LEVEL_RULES 6 (old level links stop).
+- **The dark is dark** (`src/worlds/stage.js` NIGHT_DIM 0.35): the night painting of every painted map is darker; the
+  lips of the floors keep their glow. Stills: `stills/level-*.jpg`.
+- **Teaching** (`TowerScene.js` LOST_TIPS): after a lost round, once each: keep moving / get close / run while empty.
+- **Weapon under a button** shows through it as a ring in its colour (`drawHiddenPickups`).
+- **Daily Duel**: its robot is at most 0.5 over the robot of the player's next level (`botPower`; map, hero, twist stay
+  the day's, so two players' Dailies can differ in strength).
+
+### Automatic matches (40 per level and style; `sim/scan.mjs`)
+"still": never touches the stick, taps SHOOT 4 times a second. "mover": the robot brain at skill -2.5 with a 35% dodge,
+no upgrades (a child who moves). Before = main_2 8e98295 (`before-tour.txt`), after = this branch (`after-tour.txt`).
+
+| Level | Before: map | still | mover | round | After: map | still | mover | round |
+|---|---|---|---|---|---|---|---|---|
+| 1 | tower | 40/40 | 40/40 | 11 s | tower | 1/40 | 38/40 | 20 s |
+| 2 | tower | 40/40 | 40/40 | 11 s | tower | 0/40 | 32/40 | 22 s |
+| 3 | tower | 40/40 | 40/40 | 11 s | w2 | 0/40 | 38/40 | 35 s |
+| 4 | tower | 40/40 | 40/40 | 15 s | w2 | 1/40 | 34/40 | 34 s |
+| 5 | tower | 40/40 | 40/40 | 13 s | w10 | 0/40 | 37/40 | 20 s |
+| 6 | tower | 40/40 | 38/40 | 17 s | w10 | 0/40 | 31/40 | 19 s |
+| 7 | tower | 40/40 | 36/40 | 16 s | w10 | 2/40 | 36/40 | 18 s |
+| 8 | tower | 40/40 | 33/40 | 14 s | w6 | 0/40 | 31/40 | 18 s |
+| 9 | tower | 40/40 | 35/40 | 16 s | w6 | 0/40 | 29/40 | 17 s |
+| 10 | tower | 36/40 | 12/40 | 20 s | tower | 0/40 | 11/40 | 25 s |
+| 10 after one loss | | | | | tower | 0/40 | 27/40 | 23 s |
+
+Round = median round length of the mover. The champion over 100 matches: 24/100 first try, 59/100 after a loss.
+
+### Not as good
+- **Later islands got harder** for the same automatic child with the model player's kit (`later-before.txt`,
+  `later-after.txt`, 12 per level): 77 of 192 before, 61 now, mostly the champions of islands 6 to 10. Retune them before
+  the 1000 maps.
+- The mover is a robot brain, not a child. No phone, no sound, no real child played this.
+- NEON ARCADE rounds stay short (about 10 s for a still player, 18 s for the mover).
+- The lesson of level 1 (shoot the lamp) and the dark TOWER were checked in stills only.

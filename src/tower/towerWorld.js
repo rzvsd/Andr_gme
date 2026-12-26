@@ -47,6 +47,16 @@ const DOWN_SECONDS = 0.8;
 const BOT_NEAR = 5; // the bot walks at a rival it shoots at until it is this near
 const BOT_AWAY = 6; // with an empty clip it goes this far away
 const BOT_STEP = { least: 0.3, more: 0.45 }; // seconds of one step of a bot that fights: nobody stands like a post
+// T-460: a robot plays the clip, as a good player does (owner verdict 2026-12-26: standing still and tapping SHOOT won
+// every level). While the rival has shots it keeps KEEP units away and jumps over shots that come from far; when the
+// rival's clip is empty it runs in (PRESS) and fires, and it goes back before the clip is full again. A rival that
+// stands still is locked on: the robot shoots at once and never hesitates. So a player who stands and taps loses,
+// and a child who comes close, jumps the robot's shots and keeps a shot or two wins.
+const KEEP = 6.5, PRESS = 2.2;
+const RUSH_WHILE = 1.7; // seconds of the rival's reload that must be left for a run in: time to come, shoot and go
+const FAR_SHOT = 3, FAR_DODGE = 0.8, FAR_SPAN = 5; // a shot fired from further than FAR_SHOT is jumped more often, up to FAR_DODGE at FAR_SPAN units more
+const STILL_AFTER = 0.9; // seconds without moving: the robots lock on, and they jump its shots more often (up to STILL_DODGE)
+const STILL_DODGE = 0.9;
 // Shared muzzle: every shot starts here, x in front of the feet and y above them, whatever the drawn hand does.
 const MUZZLE = RULES.muzzle;
 const muzzleX = (f) => f.x + f.facing * MUZZLE.x;
@@ -212,7 +222,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function makeFighter(def, index) {
     const team = index === 0 ? 0 : 1;
     const spawn = spawnOf(0, index);
-    const rank = level?.rivals[index - 1]?.power ?? options.botRank ?? 0;
+    // A level's rivals and a Daily (options.botPower, T-460) have a power (botRanks.powerParams); a free duel a rank.
+    const power = level?.rivals[index - 1]?.power ?? options.botPower ?? null;
+    const rank = power ?? options.botRank ?? 0;
     const f = {
       index, team, spawn, def, x: spawn.x, y: spawn.y, vx: 0, vy: 0, onGround: true, facing: spawn.facing, coyote: 0, turn: 0,
       climbing: null, locker: null, hp: FIGHTER.hp, shots: FIGHTER.shots, refill: 0, weapon: "base", uses: Infinity,
@@ -227,7 +239,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
       mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
-      rank, skill: level ? powerParams(rank) : botParams(rank), bot: freshBot(),
+      rank, skill: power !== null ? powerParams(power) : botParams(rank), bot: freshBot(),
       // The place one tick ago, and the one drawn now, between the two (DDC 4.5). The rules never read them.
       prevX: spawn.x, prevY: spawn.y, drawX: spawn.x, drawY: spawn.y,
     };
@@ -316,6 +328,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       mesh, id: (shotId += 1), owner: f, weapon: f.weapon, flare: isFlare, x, y, prevX: x, prevY: y, vx, vy,
       range: w.range, gone: 0, light: null, color: f.weapon === "base" ? TEAM[f.team] : w.color,
       from: vx ? f.x : null, // the first step starts at the shooter's middle, so it also meets a rival inside the shooter
+      sx: f.x, // where it was fired: a robot sees a shot from far coming (T-460)
+      still: f.stillT > STILL_AFTER, // fired by one who stands still: a robot sees it coming (T-460)
     };
     // A flare in flight never steals a lamp's light: only the burning flare gets PRIORITY.flare (DD 3).
     if (isFlare) b.light = pool.claim({ color: w.color, intensity: 14, range: 6, decay: 1.4, priority: PRIORITY.surprise, follow: mesh, z: 0.4 });
@@ -394,7 +408,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
@@ -538,7 +552,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       Math.abs(f.x - k.x) < Math.abs(k.vx) * 0.3 && k.y > f.y && k.y < f.y + BODY_H);
     if (!b) return false;
     f.bot.dodged = b.id;
-    return random() < f.skill.dodge;
+    // A robot sees a shot from far coming: the further, the likelier it jumps it (T-460). Close shots: its own skill.
+    const far = f === p1 ? 0 : Math.max(0, Math.min(1, (Math.abs((nav ? shortWay(f.x - b.sx, map) : f.x - b.sx)) - FAR_SHOT) / FAR_SPAN));
+    const chance = Math.max(f.skill.dodge, f.skill.dodge + (FAR_DODGE - f.skill.dodge) * far);
+    return random() < (f !== p1 && b.still ? Math.min(STILL_DODGE, chance + STILL_DODGE / 2) : chance);
   }
   function randomGoal(f, foe) {
     if (f.weapon === "base" && random() < f.skill.pickupChance) {
@@ -551,13 +568,25 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
   // The feet of a bot in a fight: it comes near, then steps to and fro; with an empty clip it runs from the rival, and
   // dances there until the clip is full. A shot flies level, so this makes a bot alive and no harder to hit.
+  // A rival with an empty clip and time left before it is full: the moment for a robot to run in (T-460).
+  const reloading = (g) => g.shots <= 0 && g.refill > RUSH_WHILE;
   function footwork(f, far, dt) {
     const { bot, facing } = f;
     const empty = f.shots <= 0;
+    const foe = rival(f);
+    const robot = f !== p1;
     // Never so far that it loses the rival in the dark.
-    const near = Math.min(BOT_NEAR, f.skill.sight - 1.5), away = Math.min(BOT_AWAY, f.skill.sight - 1);
+    let near = Math.min(BOT_NEAR, f.skill.sight - 1.5), away = Math.min(BOT_AWAY, f.skill.sight - 1);
     const free = (way) => !f.blocked && hasRoom(f, f.x + way * (0.4 + Math.abs(f.vx) * 0.08));
-    if (!empty && far > near + 1) return free(facing) ? facing * 0.8 : 0;
+    if (robot && !empty) {
+      if (reloading(foe)) near = PRESS; // in, while the rival cannot answer
+      else {
+        near = Math.min(KEEP, f.skill.range - 1.5);
+        // Too near a rival that can shoot: a step back, unless that is off the floor or into a wall.
+        if (far < near - 1.5 && free(-facing)) return -facing * 0.7;
+      }
+    }
+    if (!empty && far > near + 1) return free(facing) ? facing * (robot && near === PRESS ? 1 : 0.8) : 0;
     if (empty && far < away - 0.8 && f.refill > 0.7 && free(-facing)) return -facing;
     bot.stepT -= dt;
     if (bot.stepT <= 0 || !free(bot.step)) {
@@ -663,9 +692,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         input.up = dyFoe > 0.35;
         input.down = dyFoe < -0.35;
       } else if (nav && !f.onGround) input.moveX = nav.steer(f, { x: foe.x, y: foe.y }, { ...input }, dt).moveX;
+      // A rival that stands still is locked on (T-460): no wait, no doubt.
+      const locked = f !== p1 && foe.stillT > STILL_AFTER;
+      if (locked && bot.shootT > BOT.shootEvery * 0.5) bot.shootT = BOT.shootEvery * 0.5;
       if (aimed && bot.shootT <= 0) {
         // A lower rank sometimes hesitates and lets the moment pass.
-        input.shootEdge = random() >= BOT.hesitate;
+        input.shootEdge = locked || random() >= BOT.hesitate;
         bot.shootT = BOT.shootEvery;
         if (input.shootEdge && f.shots > 0) for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, TAKE_TURNS);
       }
@@ -689,6 +721,15 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       bot.slow = Boolean(foe.locker) && random() < 0.35;
     }
     const goal = bot.goal;
+    // In the dark it comes no nearer than KEEP to a rival that has shots: it waits there for a shot or a step to show
+    // the rival, and runs in when the rival's clip is empty (T-460). Behind a crate it goes on, over it.
+    if (f !== p1 && !goal.pickup && !foe.locker && !reloading(foe) && Math.abs(goal.y - f.y) < 0.6 && Math.abs(foe.y - f.y) < 1.5 && !covered(f, foe)) {
+      const gap = Math.abs(nav ? shortWay(foe.x - f.x, map) : foe.x - f.x);
+      if (gap < Math.min(KEEP, f.skill.range - 1.5)) {
+        input.moveX = footwork(f, gap, dt);
+        return input;
+      }
+    }
     if (nav) return nav.steer(f, goal, input, dt);
     const seg = floorUnder(surfaces, f.x, f.y);
     if (f.onGround) { // in the air it keeps its way
@@ -741,6 +782,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.vx = 0;
   }
   function updateFighter(f, input, dt) {
+    // How long it has stood on one spot (T-460: the robots lock on to a still rival).
+    f.stillT = Math.abs(input.moveX) < 0.15 && !input.jumpEdge && !input.up && !input.down && f.onGround ? (f.stillT ?? 0) + dt : 0;
     f.cool -= dt;
     f.reveal -= dt;
     if (f.shots < f.maxShots) {

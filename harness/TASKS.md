@@ -1366,3 +1366,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: `WORLDS_IN_LADDER`, tips and names of mixed maps, films of a sample
 - proves: A-455
 - check: `node scripts/check-worlds.mjs`, `harness/evidence/T-452/fair.md` for a sample of the new islands
+
+## T-460: rebuild the first ten levels after the owner verdict (2026-12-26)
+- status: done (checks passed; owner play and a fresh owner verdict pending)
+- owns: src/tower/towerWorld.js (bot), src/config/levels.js (island 1), src/worlds/stage.js (night), src/scenes/TowerScene.js (tips, hidden pickups, Daily power), tests that pinned the old numbers
+- check: `npm test`, `npm run build`, `npx vite-node harness/evidence/T-460/sim/scan.mjs -- '{"seeds":40}'` (still player wins ≤ 3 of 40 on every level, mover ≥ 70% on levels 1-9), stills in landscape
+- evidence: harness/evidence/T-460/report.md

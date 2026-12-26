@@ -12,7 +12,7 @@ import { championsOf } from "../hero/champions.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, rivalCreatures } from "../config/levels.js";
 import { createLesson, lampAhead, roundHint } from "../tower/firstMinutes.js";
 import { playCounts } from "../config/playCounts.js";
-import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
+import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, nextLevel, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { NO_STEPS, kitOf, powerOf } from "../config/powers.js";
 import { armForWorld, matchArm } from "../config/armoury.js";
 import { matchSteps } from "../config/heroStrength.js";
@@ -33,6 +33,7 @@ import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popI
 // The result goes into progress.js.
 
 const KILLS_TO_WIN = 3;
+const DAILY_OVER = 0.5; // how much stronger than the next level's robot the Daily robot may be
 const REPLAY_SPEED = 0.7;
 const INTRO_SECONDS = 1.6;
 const LIGHTS_ON_AFTER = 60;
@@ -82,6 +83,12 @@ const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT TH
 const WEAPON_TIPS = {
   bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN", twin: "TWIN: BOTH WAYS AT ONCE",
   popper: "POPPER: HOPS, THEN BURSTS", lance: "LANCE: THROUGH ALL CRATES", firefly: "FIREFLY: FLIES AFTER THEM",
+};
+// After a lost round, once each (T-460): what the robots do, and what beats them.
+const LOST_TIPS = {
+  "lost.move": "KEEP MOVING: ROBOTS LOCK ON TO A HERO WHO STANDS",
+  "lost.close": "GET CLOSE: ROBOTS JUMP SHOTS FROM FAR",
+  "lost.reload": "EMPTY? RUN! ROBOTS COME WHILE YOU RELOAD",
 };
 // What the toys of a world map sound like (src/worlds/toys.js); the loud ones come as "sfx", with their place.
 const TOY_SOUNDS = { lava: "rumble", gust: "gust", tile: "tile", loop: "whee" };
@@ -187,6 +194,10 @@ export class TowerScene {
     this.tutorial = !progress.tutorialDone && !setup && !this.event;
     if (this.level) this.botRank = levelRank(this.level);
     else if (this.tutorial) this.botRank = 0;
+    // T-460 (owner verdict 2026-12-26: the levels were a walkover, then the Daily Duel robot won 3 to 0): the Daily robot
+    // is never more than a little over the robots of the player's next level. Map, hero and twist stay the day's.
+    this.botPower = this.daily ? Math.min(this.daily.rank, levelForPlayer(progress, nextLevel(progress)).rivals[0].power + DAILY_OVER) : null;
+    this.pendingTip = null;
     // A friend who opens a challenge before any duel still gets the control hints.
     this.hints = this.tutorial || (Boolean(this.challenge) && progress.matches === 0);
     this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
@@ -236,6 +247,7 @@ export class TowerScene {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
       botRank: this.botRank,
+      botPower: this.botPower,
       kit: this.kit,
       arm: armForWorld(this.arm),
       level: this.level,
@@ -308,6 +320,8 @@ export class TowerScene {
       else if (MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
     }
     if (this.level?.start) this.onTip({ id: `weapon.${this.level.start}`, line: WEAPON_TIPS[this.level.start] });
+    if (this.pendingTip) this.onTip(this.pendingTip);
+    this.pendingTip = null;
     if (this.lesson) this.world.resetRound(this.lesson.start, { pickups: false });
     else this.world.resetRound(this.round);
     this.world.setLit(true);
@@ -322,6 +336,7 @@ export class TowerScene {
     this.setPhase("intro");
     this.phaseT = INTRO_SECONDS;
     this.roundT = 0;
+    this.stillT = 0;
     this.roundEnded = false;
     this.lastWinner = -1;
     this.playerHitThisRound = false;
@@ -365,6 +380,7 @@ export class TowerScene {
       this.setPhase("ko");
       this.tipLine = this.powerLine = null; // the knockout is what counts now
       this.lastWinner = data.winner;
+      if (data.winner !== 0) this.lostTip();
       this.stats.rounds.push(data.winner === 0);
       if (data.winner === 0 && data.weapon && !["base", "power", this.arm?.id].includes(data.weapon)) this.stats.pickupKos += 1;
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
@@ -438,6 +454,16 @@ export class TowerScene {
     if (this.lesson.holds) for (const b of this.world.bots) b.asleep = Math.max(b.asleep, 0.2);
   }
 
+  // A lost round says once what beats the robots (T-460), in the intro of the next round: who stood still most of the
+  // round hears to move; else, to shoot from close and to run while it reloads.
+  lostTip() {
+    if (this.lesson) return;
+    const stood = this.roundT > 2 && this.stillT > this.roundT * 0.5;
+    const seen = loadProgress().seenTips;
+    const id = stood || !seen.includes("lost.move") ? "lost.move" : !seen.includes("lost.close") ? "lost.close" : "lost.reload";
+    this.pendingTip = { id, line: LOST_TIPS[id], seconds: RULE_TIP_SECONDS };
+  }
+
   // A secret is saved at once. Only a first find shows the line; n counts the secrets of this map saved so far.
   onEgg({ id, total = 2 }) {
     this.game?.eventBus?.emit("tower:egg", { id });
@@ -506,6 +532,7 @@ export class TowerScene {
     } else if (this.phase === "play") {
       this.stepLesson(dt);
       if (!this.lesson?.holds) this.roundT += dt;
+      if (this.world.p1.stillT > 0.9) this.stillT += dt; // how much of the round the player stood (T-460)
       if (this.roundT >= this.lightsOnAfter && !this.world.isLit()) this.world.setLit(true);
     }
     // After a knockout time runs slowly for a moment, then it catches up.
@@ -1110,8 +1137,35 @@ export class TowerScene {
       popIn(ctx, CENTER_X, 116, this.phaseAge - SCORE_WAIT, () => over(won ? "YOU SCORE!" : "ROBOT SCORES", 0, 0, displayFont(won ? 38 : 28), won ? WIN_INK : LOSS_INK, "center", trackingPx(won ? 38 : 28)), won ? -0.04 : 0);
     }
 
-    if (this.phase !== "replay") this.drawControls(ctx, { circleButton, over, label });
+    if (this.phase !== "replay") {
+      this.drawControls(ctx, { circleButton, over, label });
+      this.drawHiddenPickups(ctx, { scale, offsetX, offsetY });
+    }
     ctx.restore();
+  }
+
+  // A weapon that lies under a button shows through it (T-460: the owner reviewer found one under SHOOT): its picture
+  // would be hidden, so a ring in its colour and a small ball stand over the button where it lies.
+  drawHiddenPickups(ctx, { scale, offsetX, offsetY }) {
+    const { pickups, weapons: WEAPONS } = this.world;
+    const buttons = [this.ctl.shoot, this.ctl.jump, this.ctl.power];
+    const beat = this.settings.reduceFlashing ? 0.5 : 0.5 - 0.5 * Math.cos(this.elapsed * 5);
+    for (const p of pickups) {
+      if (p.wait > 0 || !WEAPONS[p.weapon]) continue;
+      const [sx, sy] = this.world.toScreen(p.x, p.y + 1.15);
+      const at = { x: (sx - offsetX) / scale, y: (sy - offsetY) / scale };
+      if (!buttons.some((c) => inCircle(at, c, 10))) continue;
+      const color = WEAPONS[p.weapon].color;
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, 9 + beat * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = withAlpha(color, 0.9 - beat * 0.4);
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(at.x, at.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
   }
 
   drawControls(ctx, { circleButton, over, label }) {

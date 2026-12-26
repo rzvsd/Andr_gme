@@ -1,0 +1,63 @@
+<main id="maps">
+    <header><div class="in">
+      <h1>The first ten levels, rebuilt</h1>
+      <p>Private test, only you can see it. Turn your phone sideways. Nothing here is online.</p>
+      <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play the normal game</button></div>
+    </div></header>
+    <div class="in">
+      <h2>What changed</h2>
+      <ul>
+        <li><b>Standing still loses.</b> Robots lock on to a hero who stands, jump shots fired from far or by a hero who stands, and run in while your clip reloads. Move, get close, jump their shots.</li>
+        <li><b>A new map every two or three levels:</b> Tower, then Moon Hop, Neon Arcade, Spooky Manor, and the champion back on Tower.</li>
+        <li><b>The dark is dark.</b> You see the light around your hero, lamps you shoot and the flash of a shot.</li>
+        <li><b>A smoother climb:</b> robots with 4 hearts from level 1, a little stronger each level; the champion gives a heart back after a loss.</li>
+        <li>A lost round says once what beats the robots. A weapon under a button shows through it. The Daily Duel robot is never far above your next level.</li>
+      </ul>
+      <h2>Jump to a level</h2>
+      <p class="soft">Your save is set as if you had beaten the levels before it.</p>
+      <div class="grid" id="ten"></div>
+      <footer></footer>
+    </div>
+  </main>
+  <button id="back" hidden>All levels</button>
+  <script>
+  {
+    const TEN = [
+      [1, "Tower", "Lesson: shoot the lamp"], [2, "Tower", "New blasters"], [3, "Moon Hop", "New map: jump very high"], [4, "Moon Hop", "Stronger robot"], [5, "Neon Arcade", "New map: leave left, come back right"],
+      [6, "Neon Arcade", "Two robots"], [7, "Neon Arcade", "More blasters"], [8, "Spooky Manor", "New map: doors lead to doors"], [9, "Spooky Manor", "Stronger robot"], [10, "Tower", "Champion"],
+    ];
+    const $ = (id) => document.getElementById(id);
+    $("ten").innerHTML = TEN.map(([n, name, does]) => `<button class="card" data-level="${n}"><img src="img/level-${n}.jpg" alt="" loading="lazy"><span>Level ${n} · ${name}<small>${does}</small></span></button>`).join("");
+    const game = () => window.__game;
+    const show = (open) => {
+      $("maps").hidden = !open;
+      if (open) game()?.stop(); else game()?.start();
+    };
+    $("maps").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-level]");
+      if (!b || !game()) return;
+      const n = Number(b.dataset.level);
+      const P = window.__progress;
+      if (P) P.saveProgress(P.normalizeProgress({ ...P.loadProgress(), tutorialDone: true, playMode: "levels", levels: "2".repeat(n - 1), levelLosses: 0 }));
+      show(false);
+      game().switchScene("versus", { level: n });
+    });
+    $("normal").addEventListener("click", () => { show(false); game()?.switchScene("menu", { restart: true }); });
+    $("fresh").addEventListener("click", () => {
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith("bullet-dodge-arena:")) localStorage.removeItem(k); } catch { /* no storage here: every start is new */ }
+      sessionStorage.setItem("t460-fresh", "1");
+      location.reload();
+    });
+    $("back").addEventListener("click", () => { show(true); $("back").hidden = true; });
+    const ready = setInterval(() => {
+      if (!game()?.currentScene || !game().running) return;
+      clearInterval(ready);
+      if (sessionStorage.getItem("t460-fresh")) { sessionStorage.removeItem("t460-fresh"); show(false); }
+      else if (!$("maps").hidden) game().stop();
+      setInterval(() => {
+        const g = game(), open = !$("maps").hidden;
+        $("back").hidden = open || (g.currentSceneName === "versus" && !g.currentScene.paused);
+      }, 300);
+    }, 50);
+  }
+  </script>

@@ -1802,7 +1802,8 @@ describe("the level ladder", () => {
       return JSON.stringify([{ ...l, rivals }, weapons, floors, ladders, crates, lockers, lamps, spawns, placeArms(getMap(l.map), l.arms, l.spots)]);
     }).join();
     // T-399 changed the champions of rules 3 before any build with rules 3 was public (harness/evidence/T-399/tuning.md).
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([5, 3991110014]);
+    // T-460 (rules 6): the first island became a tour of maps, robots of 4 hearts, the first champion eases a heart.
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([6, 796237064]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
@@ -1858,7 +1859,7 @@ describe("the level ladder", () => {
   it("carries a level in a challenge link: the same map, rivals and weakness for the friend", () => {
     const played = { level: 24, ease: 2, botHeroes: rivalCreatures(levelFor(24), "dot"), score: [3, 1], rounds: [true, false, true, true] };
     const code = encodeChallenge(played);
-    expect(code).toBe(`2.5.24.2.${played.botHeroes.join("-")}.31.1011`);
+    expect(code).toBe(`2.6.24.2.${played.botHeroes.join("-")}.31.1011`);
     const c = challengeFromHash(new URL(challengeLink(played, "https://example.test/play/")).hash);
     expect(c).toMatchObject({ ...played, map: levelFor(24).map, twist: null });
     expect(easedLevel(c.level, c.ease)).toEqual(easedLevel(24, 2));

@@ -1680,7 +1680,8 @@ describe("hero rig in the match", () => {
 
     it.each([["hoop", "dot"], ["clunk", "zip"], ["ray", "gulp"]])("%s and %s give the same gameplay states as dot and zip", (a, b) => {
       const { log, lights, events } = play([getHeroDef(a), getHeroDef(b)]);
-      expect(old.events.map((e) => e.kind)).toEqual(expect.arrayContaining(["shot", "hit", "ko"]));
+      // T-460: the robot keeps away from a rival with shots, so on SPIRE this script ends with hits but no knockout.
+      expect(old.events.map((e) => e.kind)).toEqual(expect.arrayContaining(id === "spire" ? ["shot", "hit"] : ["shot", "hit", "ko"]));
       expect(log).toEqual(old.log);
       expect(events).toEqual(old.events);
       expect(lights).toEqual(old.lights);

@@ -1,0 +1,10 @@
+1	map     	tower 	-3.00/3	still 40/40 (120:3) med 9s	mover 40/40 (120:1) med 11s
+2	arms    	tower 	-2.99/3	still 40/40 (120:5) med 10s	mover 40/40 (120:1) med 11s
+3	rival   	tower 	-2.48/3	still 40/40 (120:0) med 13s	mover 40/40 (120:4) med 11s
+4	more    	tower 	-2.67/4	still 40/40 (120:0) med 13s	mover 40/40 (120:8) med 15s
+5	duo     	tower 	-3.00/2 -3.00/2	still 40/40 (120:0) med 13s	mover 40/40 (120:23) med 13s
+6	rival   	tower 	-2.15/4	still 40/40 (120:0) med 13s	mover 38/40 (116:31) med 17s
+7	more    	tower 	-2.34/4	still 40/40 (120:1) med 13s	mover 36/40 (115:40) med 16s
+8	duo     	tower 	-2.83/2 -2.83/2	still 40/40 (120:0) med 13s	mover 33/40 (111:42) med 14s
+9	rival   	tower 	-1.82/4	still 40/40 (120:1) med 13s	mover 35/40 (110:38) med 16s
+10	champion	tower 	-1.80/6	still 36/40 (114:29) med 17s	mover 12/40 (55:100) med 20s

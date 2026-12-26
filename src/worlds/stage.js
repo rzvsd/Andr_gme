@@ -104,6 +104,10 @@ export const hourOf = (n) => (n % 10 === 0 ? 3 : Math.floor(((n - 1) % 10) / 3))
 // By night the near layers keep at least this much light: a phone is played in the sun too.
 const NIGHT_FLOOR = { back: 0.34, play: 0.42, things: 0.42 };
 const atLeast = (rgb, least) => rgb.map((v) => v * Math.max(1, least / Math.max(...rgb)));
+// T-460 (owner verdict 2026-12-26: "the first levels are fully lit, the lamps never matter"): the whole night painting
+// is this much darker, so a lamp, a shot and the light around the hero make the pools one plays in. The lips of the
+// floors (the glow layers) keep their light: they are what one steers by.
+const NIGHT_DIM = 0.35;
 
 // A light goes out in two steps: fast to a glow, and the glow stays for about two seconds. Shot after shot the room then
 // does not pump from dark to bright.
@@ -170,7 +174,7 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
   // `expose` brings the night of every world to the same light on the screen (about a quarter), whatever its colours are.
   const exposed = (rgb) => rgb.map((v, i) => v * (look.expose?.[i] ?? 1));
   const tint = (rgb, part) => rgb.map((v, i) => v * (1 + (HOURS[hour][i] - 1) * part));
-  const night = Object.fromEntries(Object.entries(look.night).map(([name, rgb]) => [name, exposed(tint(NIGHT_FLOOR[name] ? atLeast(rgb, NIGHT_FLOOR[name]) : rgb, NIGHT_FLOOR[name] ? 0.3 : 1))]));
+  const night = Object.fromEntries(Object.entries(look.night).map(([name, rgb]) => [name, exposed(tint(NIGHT_FLOOR[name] ? atLeast(rgb, NIGHT_FLOOR[name]) : rgb, NIGHT_FLOOR[name] ? 0.3 : 1)).map((v) => v * NIGHT_DIM)]));
   const span = { left: -map.half - EXTRA, bottom: -BELOW, w: 2 * (map.half + EXTRA), h: map.top + BELOW + EXTRA };
   const day = { sky: [1, 1, 1], far: [0.95, 0.95, 0.95], mid: [0.86, 0.86, 0.88], back: [0.74, 0.74, 0.78], ...look.day }; // by day what is far stays quiet
   for (const name of ["sky", "far", "mid"]) day[name] = tint(day[name], 0.7);

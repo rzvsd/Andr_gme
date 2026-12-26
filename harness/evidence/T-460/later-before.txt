@@ -1,0 +1,17 @@
+12	more	w1	-2.41/3	won 12/12
+15	rival	w1	-1.78/3	won 12/12
+18	duo	w1	-2.35/2 -2.35/2	won 11/12
+20	champion	w1	-1.92/3 -1.92/3	won 2/12
+25	rival	w2	-1.34/5	won 2/12
+28	rival	w2	-1.01/5	won 5/12
+30	champion	w2	-0.88/6	won 0/12
+35	duo	w3	-1.83/3 -1.83/3	won 5/12
+40	champion	w3	-1.07/3 -1.07/3	won 0/12
+45	more	w4	-0.85/5	won 12/12
+50	champion	w4	-0.09/11	won 0/12
+60	champion	w5	-0.33/3 -0.33/3	won 8/12
+70	champion	w6	0.60/9	won 1/12
+80	champion	w7	0.31/3 0.31/3	won 4/12
+90	champion	w8	1.20/10	won 2/12
+100	champion	w9	0.87/3 0.87/3	won 1/12
+all 77/192
