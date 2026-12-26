@@ -10,6 +10,7 @@ import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
 import { championsOf } from "../hero/champions.js";
 import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, levelSetup, rivalCreatures } from "../config/levels.js";
+import { createLesson, roundHint } from "../tower/firstMinutes.js";
 import { playCounts } from "../config/playCounts.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, recordMatch, saveProgress, seenTip } from "../config/progress.js";
 import { NO_STEPS, kitOf, powerOf } from "../config/powers.js";
@@ -55,6 +56,7 @@ const SECRET_LINES = {
 };
 const SECRET_SECONDS = 1.5;
 const TIP_SECONDS = 2;
+const LAMP_DROP = 1.65; // from the ceiling to the bulb (tower/lamps.js)
 const POWER_LINE_SECONDS = 1.1;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
 const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
@@ -239,9 +241,13 @@ export class TowerScene {
     this.tipLine = null;
     this.downLine = null;
     this.powerLine = null;
-    if (this.round === 0 && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
+    // The first match ever starts with a lesson (tower/firstMinutes.js) that shows what the tip of TOWER only says.
+    this.lesson = null;
+    if (this.round === 0 && this.tutorial && this.mapId === "tower" && !this.champions) this.lesson = createLesson(this.world.map);
+    if (this.round === 0 && !this.lesson && MAP_TIPS[this.mapId]) this.onTip({ id: `map.${this.mapId}`, line: MAP_TIPS[this.mapId] });
     if (this.level?.start) this.onTip({ id: `weapon.${this.level.start}`, line: WEAPON_TIPS[this.level.start] });
-    this.world.resetRound(this.round);
+    if (this.lesson) this.world.resetRound(this.lesson.start, { pickups: false });
+    else this.world.resetRound(this.round);
     this.world.setLit(true);
     // The champions drop in and roar before the first round; the intro waits for them (T-395).
     if (this.round === 0 && this.champions) {
@@ -264,7 +270,9 @@ export class TowerScene {
 
   onWorldEvent(kind, data) {
     const bus = this.game?.eventBus;
+    if (kind === "hit" || kind === "down" || kind === "ko") this.lesson?.stop();
     if (kind === "shot") {
+      if (data.team === 0) this.lesson?.shot();
       bus?.emit("bullet_fired", data);
       if (data.weapon === "plumb") bus?.emit("tower:sfx", { name: "plumb" });
       if (data.team === 0 && data.weapon === "flare") this.stats.flares += 1;
@@ -304,12 +312,30 @@ export class TowerScene {
       this.powerLine = { text: powerOf(data.hero).name, t: POWER_LINE_SECONDS };
     } else if (kind === "power_ready") {
       bus?.emit("tower:sfx", { name: "power_ready" });
-      this.onTip({ id: "power", line: "POWER IS READY: TAP THE ROUND SIGN", seconds: 3 });
+      // Not over the words of the lesson: the tip then waits for the next time.
+      if (!this.lesson?.words) this.onTip({ id: "power", line: "POWER IS READY: TAP THE ROUND SIGN", seconds: 3 });
     }
-    else if (kind === "lamp" || kind === "bounce") bus?.emit("tower:sfx", { name: kind });
+    else if (kind === "lamp" || kind === "bounce") {
+      if (kind === "lamp") this.lessonLamp();
+      bus?.emit("tower:sfx", { name: kind });
+    }
     else if (kind === "egg") this.onEgg(data);
     else if (kind === "tip") this.onTip(data);
     else if (kind === "surprise") bus?.emit("tower:surprise", data); // its HUD line comes from world.hud()
+  }
+
+  // The lamp of the lesson burns: the tip of TOWER says the same, so it does not come again.
+  lessonLamp() {
+    if (this.lesson?.step !== "dark") return;
+    this.lesson.lampLit();
+    saveProgress(seenTip(loadProgress(), "map.tower"));
+  }
+
+  // One tick of the lesson: the robot sleeps while it runs, and wakes a moment after it.
+  stepLesson(dt) {
+    if (!this.lesson) return;
+    this.lesson.update(dt);
+    if (this.lesson.holds) for (const b of this.world.bots) b.asleep = Math.max(b.asleep, 0.2);
   }
 
   // A secret is saved at once. Only a first find shows the line; n counts the secrets of this map saved so far.
@@ -365,7 +391,8 @@ export class TowerScene {
         this.world.setLit(false);
       }
     } else if (this.phase === "play") {
-      this.roundT += dt;
+      this.stepLesson(dt);
+      if (!this.lesson?.holds) this.roundT += dt;
       if (this.roundT >= this.lightsOnAfter && !this.world.isLit()) this.world.setLit(true);
     }
     this.world.step(dt, this.readInput(dt), this.phase !== "intro");
@@ -595,6 +622,28 @@ export class TowerScene {
     if (this.paused) this.pauseOverlay.render(ctx, this.width, this.height, this.settings);
   }
 
+  // The lesson of the first match: large words, a ring around the lamp to light, and one around SHOOT.
+  drawLesson(ctx, label) {
+    const { lesson, world, ctl } = this;
+    const [head, line] = lesson.words;
+    label(head, CENTER_X, 130, displayFont(32), COLORS.text, "center", trackingPx(32));
+    label(line, CENTER_X, 157, textFont(14, 600), COLORS.accent, "center", trackingPx(14));
+    if (lesson.step !== "dark") return;
+    // 0 to 1, about once a second; it stands still with LESS FLASHING.
+    const beat = this.settings.reduceFlashing ? 0.5 : 0.5 - 0.5 * Math.cos(this.elapsed * 6);
+    const ring = (x, y, r) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r + 3 + beat * 5, 0, Math.PI * 2);
+      ctx.strokeStyle = withAlpha(COLORS.accent, 1 - beat * 0.6);
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    };
+    const { scale, offsetX, offsetY } = designBoxTransform(this.width, this.height);
+    const [sx, sy] = world.toScreen(lesson.lamp.x, lesson.lamp.y + world.map.floorGap - LAMP_DROP);
+    ring((sx - offsetX) / scale, (sy - offsetY) / scale, 11);
+    ring(ctl.shoot.x, ctl.shoot.y, ctl.shoot.r);
+  }
+
   drawHud(ctx) {
     const world = this.world;
     const { p1, p2, bots, events, pickups, cam, view, weapons: WEAPONS } = world;
@@ -778,7 +827,7 @@ export class TowerScene {
     if (this.phase === "play") {
       const left = Math.max(0, Math.ceil(this.lightsOnAfter - this.roundT));
       if (lit) label("LIGHTS ON", CENTER_X, 100, textFont(12, 600), COLORS.accent, "center", trackingPx(12));
-      else label(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, CENTER_X, 100, textFont(12, 600), COLORS.muted, "center");
+      else if (!this.lesson?.holds) label(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, CENTER_X, 100, textFont(12, 600), COLORS.muted, "center");
     }
     // Small lines under the clock in play and ko: who started a surprise, a secret found, a tip, a wet floor underfoot.
     if (this.phase === "play" || this.phase === "ko") {
@@ -794,6 +843,8 @@ export class TowerScene {
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
     ctx.fillRect(BTN_PAUSE.x + 1.5, BTN_PAUSE.y - 5, 3, 10);
+
+    if (this.phase === "play" && this.lesson?.words && !this.powerLine) this.drawLesson(ctx, label);
 
     // Banners.
     if (this.phase === "intro") {
@@ -813,11 +864,13 @@ export class TowerScene {
           [news, levelSetup(this.level)].forEach((text, i) => label(text, CENTER_X, 216 + i * 18, textFont(11, 600), i ? COLORS.muted : COLORS.text, "center", trackingPx(11)));
         }
         // The first match ever teaches the controls; later matches show no hints.
-        if (this.hints) {
+        if (this.lesson) label("FIND THE ROBOT IN THE DARK", CENTER_X, 226, textFont(13, 600), COLORS.text, "center", trackingPx(13));
+        else if (this.hints) {
           ["FIND THE ROBOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
             label(hint, CENTER_X, 226 + i * 18, textFont(11, 600), COLORS.muted, "center", trackingPx(11)));
         }
       }
+      else if (this.tutorial && roundHint(this.round)) label(roundHint(this.round), CENTER_X, 192, textFont(13, 600), COLORS.text, "center", trackingPx(13));
       if (this.tipLine) label(this.tipLine.text, CENTER_X, this.round === 0 && this.hints ? 288 : this.round === 0 && this.level ? 258 : 214, textFont(11, 600), COLORS.text, "center", trackingPx(11));
     } else if (this.phase === "replay") {
       label("REPLAY", CENTER_X, 128, displayFont(24), COLORS.text, "center", trackingPx(24));

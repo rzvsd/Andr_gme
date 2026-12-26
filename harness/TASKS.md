@@ -1262,10 +1262,10 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-403
 - check: `node scripts/play-report.mjs --file harness/evidence/T-403/sample.json`
 ### T-404 First minutes: shoot to see
-- status: todo
+- status: done (2026-12-26, try 3 pass: `harness/evidence/T-404/report.md`; not on a real phone yet)
 - note: narrowed 2026-12-26: the first win already gives a medal, coins, stars and shows the next toy (`harness/evidence/T-384/result-first-win-medal.png`), so no new reward screen. What is missing: the tutorial is three lines of small text, then a nearly black screen (`harness/evidence/T-405/tutorial-after-2s.png`)
 - depends: T-400 (TowerScene edits go one after the other)
-- owns: `src/tower/firstMinutes.js` (new), tutorial hints in `src/scenes/TowerScene.js`, `tests/firstMinutes.test.js` (new)
+- owns: `src/tower/firstMinutes.js` (new), tutorial hints in `src/scenes/TowerScene.js`, `resetRound` in `src/tower/towerWorld.js` (a round without pickups), `tests/firstMinutes.test.js` (new)
 - risk: wide (TowerScene)
 - proves: A-404
 - check: `npx vitest run tests/firstMinutes.test.js`; screenshots at 844x390
