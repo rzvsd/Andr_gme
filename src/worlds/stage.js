@@ -55,7 +55,7 @@ void main() {
     float net = pow(1.0 - n / 3.0, 3.0);
     light += ambient * net * water.x * smoothstep(water.y, water.z, vW.y);
   }` : ""}
-  vec3 c = t.rgb * min(light, vec3(1.55)) * gain + edge * t.a;
+  vec3 c = t.rgb * (light / (1.0 + max(max(light.r, max(light.g, light.b)) - 0.9, 0.0) * 0.75)) * gain + edge * t.a;
   gl_FragColor = vec4(c, t.a) * opacity;
 }`;
 
@@ -97,9 +97,13 @@ void main() {
 
 const nothing = Object.freeze({ addHide() {}, addCrate: () => [], addLamp() {}, attach() {}, step() {}, draw() {}, setLit() {} });
 
-export function createStage(THREE, scene, map, { renderer, reduceFlashing = false } = {}) {
+// A hand-made map has none of these: its picture is painted from its floors, ladders and things.
+const PLAIN = Object.freeze({ solids: [], hollows: [], pads: [], lifts: [], doors: [], rides: [], blocks: [], parts: [], links: [], seed: 0 });
+
+export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = false } = {}) {
   if (typeof document === "undefined" || typeof Path2D === "undefined") return nothing;
-  const look = LOOKS[map.world] ?? LOOKS.snow;
+  const map = theMap.world ? theMap : { ...PLAIN, ...theMap };
+  const look = LOOKS[map.world ?? map.paint] ?? LOOKS.snow;
   const dice = (name) => createDice(hashString(`${map.id}:${name}:${map.seed}`));
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const screenPx = 21 * designBoxTransform(window.innerWidth || 844, window.innerHeight || 390).scale * dpr;
@@ -160,6 +164,7 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     const left = follow ? -room.w / 2 : span.left, bottom = follow ? -room.h / 2 : span.bottom;
     const ppu = Math.min(fine * scale, most / room.w, most / room.h);
     const b = board(left, bottom, room.w, room.h, ppu);
+    if (name === "glow") glowLips(b.g);
     const extra = look[name](b.g, { map, d: dice(name), left, bottom, right: left + room.w, top: bottom + room.h, w: room.w, h: room.h, ppu });
     const mesh = picture(textureOf(b.canvas), room.w, room.h, kind, { z, ...options });
     const base = follow ? { x: 0, y: 0 } : { x: 0, y: span.bottom + span.h / 2 };
@@ -168,6 +173,17 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     const one = { name, mesh, follow, base, ...extra };
     layers.push(one);
     return one;
+  }
+  // By night the lip of every floor still shines a little: it is what one steers by.
+  function glowLips(g) {
+    g.strokeStyle = "rgba(190, 214, 255, 0.3)";
+    g.lineWidth = 0.11;
+    for (const f of map.floors) {
+      g.beginPath();
+      g.moveTo(f.x0 + 0.1, f.y - 0.05);
+      g.lineTo(f.x1 - 0.1, f.y - 0.05);
+      g.stroke();
+    }
   }
   layer("sky", "far", 0.97, -30, 0.45, { night: night.sky, day: day.sky });
   layer("far", "far", 0.82, -25, 0.55, { night: night.far, day: day.far });
@@ -253,6 +269,7 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
     ctx = context;
     toys = theToys;
     scene.traverse((node) => { if (node.isPointLight) lights.push(node); });
+    if (!toys) return;
     if (toys.lifts) {
       for (const m of toys.lifts.movers) {
         const mesh = put("lift", { z: -0.8 });
@@ -351,7 +368,7 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
         });
         mesh.instanceMatrix.needsUpdate = true;
       }
-      for (const { b } of crumbs.splice(0)) ctx.debris?.((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, look.things.block.crumbs[b.taste], 9);
+      for (const { b } of crumbs.splice(0)) ctx.debris?.((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, [look.things.block.crumbs[b.taste], "#ffffff"], 9);
     });
   }
 
@@ -420,7 +437,7 @@ export function createStage(THREE, scene, map, { renderer, reduceFlashing = fals
   return {
     look, TILE,
     addHide: (group) => put("hide", { parent: group, z: 0.3 }),
-    addCrate: (c) => [put("crate", { x: c.x, y: c.y, z: 0.3 })],
+    addCrate: (c) => Array.from({ length: c.stack ?? 1 }, (_, i) => put("crate", { x: c.x, y: c.y + i * 1.1, z: 0.3 })),
     // A lamp: its body, and its light when it burns. hang: how far the ceiling is; 0: it stands on a post.
     addLamp(pivot, lamp) {
       const body = put(lamp.hang ? "lamp" : "post", { parent: pivot, z: -0.5 });

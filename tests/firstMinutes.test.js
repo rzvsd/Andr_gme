@@ -94,7 +94,7 @@ describe("the first match of a player", () => {
   async function match(payload, progress = {}) {
     world = {
       p1: { score: 0 }, p2: { score: 0 }, bots: [{ asleep: 0 }], lit: false, starts: [], map: null,
-      resize() {}, dispose() {}, setWinner() {}, setCameraFocus() {}, toScreen: () => [100, 100],
+      resize() {}, dispose() {}, setWinner() {}, setCameraFocus() {}, hold() {}, toScreen: () => [100, 100],
       step(dt) { for (const b of world.bots) b.asleep = Math.max(0, b.asleep - dt); },
       resetRound(...how) { world.starts.push(how); }, setLit(on) { world.lit = on; }, isLit: () => world.lit,
     };
@@ -161,7 +161,7 @@ describe("the first match of a player", () => {
       play(1);
       scene.onWorldEvent(kind, { team: 1, winner: 0, voice: "dot" });
       expect(scene.lesson.done, kind).toBe(true);
-      play(0.5);
+      play(1); // the breath after a hit and the slow moment after a knockout are over
       expect(world.bots[0].asleep, kind).toBe(0);
       if (kind === "hit") expect(scene.roundT).toBeGreaterThan(0);
     }

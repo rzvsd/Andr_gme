@@ -883,7 +883,8 @@ const MOMENTS = [
 describe.each(MOMENTS)("shared muzzle %s", (_, moment) => {
   function shoot(weapon) {
     const at = moment.at();
-    const { world, starts, flashes, events } = muzzleWorld("tower");
+    const { world, starts, events } = muzzleWorld("tower");
+    const flashes = vi.spyOn(world.fx, "muzzle").mock.calls; // (x, y, the way it flies, colour)
     const { p1 } = world;
     if (weapon !== "base") Object.assign(p1, { weapon, uses: WEAPONS[weapon].uses });
     const fire = vi.spyOn(ARMS.plumb, "fire");
@@ -901,7 +902,7 @@ describe.each(MOMENTS)("shared muzzle %s", (_, moment) => {
         const calls = fire.mock.calls.filter(([, f]) => f === p1);
         fire.mockRestore();
         world.dispose();
-        return { mine, calls, p1, flash: flashes.slice(flashesBefore) };
+        return { mine, calls, p1, flash: flashes.slice(flashesBefore).filter(([, , , color]) => color === COLORS.p1).map(([x, y]) => ({ x, y })) };
       }
     }
     throw new Error("no shot");
@@ -1778,7 +1779,10 @@ describe("hero rig in the match", () => {
     run(() => scene.phase === "ko");
     run(() => moment(p1) === "win");
     expect(p2.ko).toBeGreaterThan(1.6);
-    expect(run(() => moment(p1) !== "win") * DT).toBeLessThanOrEqual(1.6 + 2 * DT);
+    // In the time of the world, which runs slowly for a moment after a knockout.
+    const down = p2.ko;
+    run(() => moment(p1) !== "win");
+    expect(down - p2.ko).toBeLessThanOrEqual(1.6 + 2 * DT);
     expect(scene.phase).toBe("ko");
     expect(p2.ko).toBeGreaterThan(0.001); // the loser is still down
     // A win that is still on when the round ends must not go on in the next one.

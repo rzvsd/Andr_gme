@@ -13,6 +13,7 @@ import { FLOOR_GAP, makeMapDef } from "./mapMaker.js";
 const MAP_DEFS = {
   tower: {
     name: "TOWER",
+    paint: "tower", // the painted picture it stands in (src/worlds/look); without one it is built of plain boxes
     half: 40,
     levels: 6,
     floors: [
@@ -127,6 +128,7 @@ export function buildMap(id) {
   return Object.freeze({
     id: key,
     name: def.name,
+    paint: def.paint ?? null,
     look: def.look ?? key, // the hand-made map whose theme and surprise it has
     hue: def.hue ?? 0, // degrees the colours of that look turn
     made: Boolean(made),

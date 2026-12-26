@@ -405,7 +405,8 @@ export function getTheme(mapId) {
     crate: ARENA_COLORS.crate,
     locker: ARENA_COLORS.locker,
     props: {},
-    build(ctx) {
+    // propsOnly: the place is painted (src/worlds/stage.js), so only what the secrets and surprises move is made here.
+    build(ctx, { propsOnly = false } = {}) {
       const { THREE, scene, map } = ctx;
       const material = new THREE.MeshToonMaterial({ vertexColors: true });
       const set = createKit(THREE, material);
@@ -417,9 +418,11 @@ export function getTheme(mapId) {
         else (props[name] ??= []).push(prop);
       };
       BUILD[id](set, part, map, P, { ...G, ...T }, add);
-      scene.add(set.mesh("static"));
+      const still = set.mesh("static");
+      if (propsOnly) still.geometry.dispose();
+      else scene.add(still);
       // Trim band: 0.12 high under each edge line, on the floor front.
-      for (const f of map.floors) {
+      for (const f of propsOnly ? [] : map.floors) {
         if (id !== "warehouse") {
           part.rect(f.x1 - f.x0, 0.12, (f.x0 + f.x1) / 2, f.y - 0.085, 0.806, trim(f.level, 0));
           continue;
@@ -429,7 +432,7 @@ export function getTheme(mapId) {
           if (x1 - x0 > 0.01) part.rect(x1 - x0, 0.12, (x0 + x1) / 2, f.y - 0.085, 0.806, trim(f.level, k * 0.8));
         }
       }
-      scene.add(part.mesh("trim"));
+      if (!propsOnly) scene.add(part.mesh("trim"));
       theme.props = props;
       ctx.theme = theme;
       let t = 0, amp = 0;

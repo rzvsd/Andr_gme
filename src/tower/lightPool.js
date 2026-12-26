@@ -3,7 +3,8 @@
 // intensity 0. So the number of lights never changes and no material program is rebuilt mid-match.
 // Imports nothing from towerWorld.js.
 
-export const PRIORITY = Object.freeze({ flash: 1, surprise: 2, lamp: 3, flare: 4 });
+// shot: the light a shot carries through the dark, the first one to give way.
+export const PRIORITY = Object.freeze({ shot: 0, flash: 1, surprise: 2, lamp: 3, flare: 4 });
 
 // Which slot a claim of `priority` takes: a free one, else the lowest lower priority (least time left first),
 // else the same priority with the least time left. -1 when every slot holds a higher priority.

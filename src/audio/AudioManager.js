@@ -104,7 +104,15 @@ export class AudioManager {
     const handlers = [
       // A creature (the `voice` of the payload) has its own sounds. A hit and a knockout keep the plain blow that all
       // fighters share, and the creature is heard right after it.
-      ["bullet_fired", (payload) => this.play(creatureSfx(payload?.voice, "shot") ?? this.eventSoundMap.bullet_fired)],
+      [
+        // The plain shot, and the voice of the hero over it. `pan` and `near`: where it comes from (TowerScene.heard).
+        "bullet_fired",
+        (payload) => {
+          const at = this.#place(payload);
+          this.play(this.eventSoundMap.bullet_fired, 0, at);
+          this.play(creatureSfx(payload?.voice, "shot"), 0, at);
+        },
+      ],
       ["player_hit", () => this.play(this.eventSoundMap.player_hit)],
       ["enemy_killed", () => this.play(this.eventSoundMap.enemy_killed)],
       ["bullet_dodged", () => this.play(this.eventSoundMap.bullet_dodged)],
@@ -114,8 +122,9 @@ export class AudioManager {
       [
         "versus:player_hit",
         (payload) => {
-          this.play(this.eventSoundMap.versus_player_hit);
-          this.play(creatureSfx(payload?.voice, "hit"), 0.08);
+          const at = this.#place(payload);
+          this.play(payload?.team === 0 ? "hurt" : this.eventSoundMap.versus_player_hit, 0, at);
+          this.play(creatureSfx(payload?.voice, "hit"), 0.08, at);
         },
       ],
       ["versus:dodge", () => this.play(this.eventSoundMap.versus_dodge)],
@@ -124,12 +133,13 @@ export class AudioManager {
         (payload) => {
           this.play(this.eventSoundMap.versus_kill);
           this.play(creatureSfx(payload?.voice, "ko"), 0.3);
+          if (Number.isFinite(payload?.winner)) this.play(payload.winner === 0 ? "point" : "lost_point", 0.55);
         },
       ],
       // A named sound, started in the call that asks for it: the map sounds of the tower match (Phase 8), and the
       // one way a menu scene plays a voice in the frame of a picture event (the kit's sound()). The payload names
       // the SFX; `wait` (s) starts it later.
-      ["tower:sfx", (payload) => this.play(payload?.name, Number(payload?.wait) || 0)],
+      ["tower:sfx", (payload) => this.play(payload?.name, Number(payload?.wait) || 0, this.#place(payload))],
       [
         "ui_click",
         (payload) => {
@@ -195,7 +205,24 @@ export class AudioManager {
     });
   }
 
-  play(name, wait = 0) {
+  // Where a sound comes from: { pan: -1 (left) to 1 (right), near: 0 to 1 }, or null for the middle.
+  #place(payload) {
+    return Number.isFinite(payload?.pan) ? { pan: payload.pan, near: payload.near ?? 1 } : null;
+  }
+
+  // The way of one sound to the bus. It is let go when the longest sound is over.
+  #way(ctx, at) {
+    if (!at || typeof ctx.createStereoPanner !== "function") return this.sfxBus;
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = at.pan;
+    const gain = ctx.createGain();
+    gain.gain.value = at.near;
+    gain.connect(pan).connect(this.sfxBus);
+    setTimeout(() => pan.disconnect(), 2500);
+    return gain;
+  }
+
+  play(name, wait = 0, at = null) {
     if (this.disposed || !this.enabled || !name || !this.unlocked) {
       return false;
     }
@@ -211,7 +238,7 @@ export class AudioManager {
     }
 
     try {
-      synth(ctx, this.sfxBus, wait);
+      synth(ctx, this.#way(ctx, at), wait);
     } catch {
       return false;
     }

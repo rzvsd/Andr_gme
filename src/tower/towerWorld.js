@@ -13,6 +13,7 @@ import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
 import { createFighterView } from "./fighterView.js";
 import { createPower } from "./powerMoves.js";
+import { createMatchFx } from "./matchFx.js";
 import { armModel } from "../hero/dots/armModel.js";
 import { letGo } from "../hero/dots/load.js";
 import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, keepOut, landing, stepMove, surfacesOf } from "./movement.js";
@@ -54,15 +55,16 @@ const TAKE_TURNS = 0.5; // seconds between the shots of two bots, so two never f
 // Guide lines (DD 2): the only unlit structure in the dark.
 const EDGE_OPACITY = 0.35, RAIL_OPACITY = 0.25, RUNG_OPACITY = 0.18;
 // Sound kinds that also play a map SFX (src/audio, "tower:sfx"); steps, shots and landings keep their own sounds.
-const MAP_SFX = new Set(["pierce", "sprinkler", "fizz", "pop", "bell", "honk", "squeak", "cuckoo", "mug", "chair", "clock"]);
+const MAP_SFX = new Set(["pierce", "sprinkler", "fizz", "pop", "bell", "honk", "squeak", "cuckoo", "mug", "chair", "clock", "boing", "door", "munch", "sizzle", "fall"]);
 
 export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false, powerEdge: false });
 
 export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const map = getMap(options.map ?? "tower");
-  const theme = map.world ? { bg: COLORS.bg, edge: "#8fa3bf", floorColor: () => COLORS.bg } : getTheme(map.id);
+  const theme = map.world ? { bg: COLORS.bg, edge: "#8fa3bf", crate: "#8a6a4a", locker: "#4a5a7a", wall: COLORS.bg, floorColor: () => COLORS.bg } : getTheme(map.id);
   const TOWER = { half: map.half, top: map.top, floorGap: map.floorGap };
-  const { floors: FLOORS, ladders: LADDERS, lockers: LOCKERS, crates: CRATES, spawns: SPAWNS, lamps: LAMPS } = map;
+  const { floors: FLOORS, ladders: LADDERS, lockers: LOCKERS, crates: CRATES, spawns: SPAWNS } = map;
+  const LAMPS = map.world ? map.lamps : map.lamps.map((l) => ({ ...l, hang: map.floorGap })); // the hand-made maps have ceilings
   const { level, kit = null } = options;
   const WEAPONS = markedWeapons(level?.marks);
   const PICKUPS = level ? placeArms(map, level.arms, level.spots)
@@ -75,7 +77,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const canvas = renderer.domElement;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(theme.bg);
-  const view = { w: 42, h: 20, px: UNIT_PX, width: 1, height: 1 };
+  const view = { w: 42, h: 20, px: UNIT_PX, width: 1, height: 1, zoom: 1 };
+  const zoomTick = { now: 1, prev: 1, goal: 1 };
   const camera = new THREE.OrthographicCamera(-21, 21, 10, -10, 0.1, 100);
   const cam = { x: 0, y: 6 }; // the camera drawn now, between its last two ticks
   const camTick = { x: 0, y: 6, prevX: 0, prevY: 6 };
@@ -89,6 +92,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   selfLight.userData.self = true;
   scene.add(hemi, sun, selfLight);
   const pool = createLightPool(THREE, scene, 4);
+  const fx = createMatchFx(THREE, scene, { team: TEAM, calm: Boolean(options.reduceFlashing) });
   let lit = false;
   let lamps = null;
   // The scene turns the lights on and off; SUNRISE (a power) keeps them on for its seconds.
@@ -97,8 +101,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function setLit(on) {
     litByScene = on;
     lit = on || sunT > 0;
-    hemi.intensity = lit ? 0.9 : 0;
-    sun.intensity = lit ? 1.2 : 0;
+    // In a painted place the dark is a dim night: what is not painted (weapons, props) keeps its form in it.
+    hemi.intensity = lit ? 0.9 : stage?.look ? 0.24 : 0;
+    sun.intensity = lit ? 1.2 : stage?.look ? 0.2 : 0;
     lamps?.setLitPhase(lit);
     stage?.setLit(lit);
   }
@@ -122,8 +127,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   // ---------- arena ----------
-  // A world map (src/worlds) has its own painted stage; the hand-made maps and the old made ones are built here.
-  const stage = map.world ? createStage(THREE, scene, map, { renderer, reduceFlashing: Boolean(options.reduceFlashing) }) : null;
+  // A world map (src/worlds) and a map with a `paint` have a painted stage; the others are built here of boxes.
+  const stage = map.world || map.paint ? createStage(THREE, scene, map, { renderer, reduceFlashing: Boolean(options.reduceFlashing) }) : null;
   const floorMat = (level) => sharedToon(theme.floorColor(level));
   const edgeMat = glow(theme.edge, EDGE_OPACITY);
   const railMat = glow(theme.edge, RAIL_OPACITY);
@@ -211,6 +216,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       // way the last shot that hit it flew.
       ev: 0, evNext: 0, hitDir: 0,
       speed: index === 0 ? kit?.speed ?? 1 : 1,
+      glimpse: 0, // seconds left that a passing shot shows it to the player
       safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
       mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
@@ -265,10 +271,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     flashes.push({ spark: mesh, t: life, life });
     return mesh;
   }
-  function flash(x, y, power) {
-    pool.claim({ x, y, z: 1.5, color: "#ffffff", intensity: power, range: 7, decay: 1.4, life: 0.11, priority: PRIORITY.flash });
-    spark(x, y);
+  // The light of a shot or a hit: bright at once, gone a moment later, but never cut off.
+  function flash(x, y, power, life = 0.2) {
+    pool.claim({ x, y, z: 1.5, color: "#fff3d6", intensity: power, range: 8, decay: 1.4, life, fade: life * 0.8, priority: PRIORITY.flash });
   }
+  // A shot lights the place it flies through. The rival it passes shows for a blink: for the player's eyes only, the
+  // robots learn nothing from it (their rules read f.reveal).
+  const SHOT_LIGHT = { intensity: 16, range: 6.5, decay: 1.3, z: 0.9 };
+  const GLIMPSE = 3; // units from a flying shot to a rival it shows
 
   // A bullet of the fighter's weapon at (x, y); map weapons (ARMS.fire) use it too.
   function spawnBullet(f, vx, vy, x, y) {
@@ -284,11 +294,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     scene.add(mesh);
     const b = {
       mesh, id: (shotId += 1), owner: f, weapon: f.weapon, flare: isFlare, x, y, prevX: x, prevY: y, vx, vy,
-      range: w.range, gone: 0, light: null,
+      range: w.range, gone: 0, light: null, color: f.weapon === "base" ? TEAM[f.team] : w.color,
       from: vx ? f.x : null, // the first step starts at the shooter's middle, so it also meets a rival inside the shooter
     };
     // A flare in flight never steals a lamp's light: only the burning flare gets PRIORITY.flare (DD 3).
     if (isFlare) b.light = pool.claim({ color: w.color, intensity: 14, range: 6, decay: 1.4, priority: PRIORITY.surprise, follow: mesh, z: 0.4 });
+    else if (!quiet) b.light = pool.claim({ ...SHOT_LIGHT, x, y, color: b.color, priority: PRIORITY.shot });
     bullets.push(b);
     return b;
   }
@@ -303,7 +314,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.reveal = Math.max(f.reveal, w.revealMs / 1000);
     f.ev |= EV.shot;
     const muzzle = { x: muzzleX(f), y: f.y + MUZZLE.y };
-    onEvent("shot", { team: f.team, weapon: f.weapon, voice: f.def.id });
+    onEvent("shot", { team: f.team, weapon: f.weapon, voice: f.def.id, x: f.x, y: f.y });
     if (f.weapon === "trap") {
       const mesh = buildWeapon("trap");
       mesh.rotation.x = -Math.PI / 2 + 0.25;
@@ -320,7 +331,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           Object.assign(spawnBullet(f, f.facing * w.speed, vy, muzzle.x, muzzle.y), { volley });
         }
       }
-      flash(muzzle.x, muzzle.y, w.revealMs >= 500 ? 60 : w.revealMs >= 200 ? 30 : 5);
+      flash(muzzle.x, muzzle.y, w.revealMs >= 500 ? 60 : w.revealMs >= 200 ? 34 : 5);
+      fx.muzzle(muzzle.x, muzzle.y, f.facing, f.weapon === "base" ? TEAM[f.team] : w.color, w.revealMs >= 500 ? 1.35 : w.revealMs >= 200 ? 1 : 0.5);
       sound(f.x, f.y + 1, "shot", f, w.revealMs >= 200);
     }
     if (f.weapon !== "base" && f.uses <= 0) equip(f, "base");
@@ -338,7 +350,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     g.vx += dir * 3;
     g.hitDir = dir;
     g.ev |= EV.hit;
-    flash(g.x, g.y + 1, 40);
+    flash(g.x, g.y + 1, g.hp <= 0 ? 70 : 44, g.hp <= 0 ? 0.5 : 0.24);
     sound(g.x, g.y + 1, "hit", g, true);
     if (g.locker) leaveLocker(g);
     if (g.hp <= 0) {
@@ -346,15 +358,15 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       g.ev |= EV.ko;
       g.climbing = null;
       if (g !== p1 && bots.some((b) => b.ko <= 0)) {
-        onEvent("down", { team: g.team, weapon, voice: g.def.id });
+        onEvent("down", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
         return;
       }
       decidedBy = g;
       const winner = g === p1 ? p2 : p1; // p2 keeps the score of all bots
       winner.score += 1;
-      onEvent("ko", { winner: winner.team, weapon, voice: g.def.id });
+      onEvent("ko", { winner: winner.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
     } else {
-      onEvent("hit", { team: g.team, voice: g.def.id });
+      onEvent("hit", { team: g.team, voice: g.def.id, x: g.x, y: g.y, dir });
     }
   }
   function respawn(f) {
@@ -406,6 +418,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     kick: (y) => {
       if (!options.reduceFlashing) camTick.y -= y;
     },
+    fx, debris: fx.debris,
     blast: (b, radius) => {
       for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon);
     },
@@ -414,7 +427,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     },
     clock: () => playT,
   };
-  const themeFx = stage ? { update() {} } : theme.build(ctx);
+  const themeFx = map.world ? { update() {} } : theme.build(ctx, { propsOnly: Boolean(stage) });
   lamps = createLamps(ctx, LAMPS, { burnSeconds: options.lampsOff ? 2 : 4, edge: theme.edge, stage });
   ctx.lamps = lamps;
   mapEvents = createMapEvents(map.look, ctx);
@@ -690,6 +703,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.refill -= dt;
       if (f.refill <= 0) {
         f.shots = f.maxShots;
+        if (f === p1) onEvent("reloaded", {});
         if (f.index === 0 && options.arm && (f.own || f.weapon === "base")) takeOwn(f); // its own weapon fills up too
       }
     }
@@ -789,18 +803,26 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       }
     }
     toys?.after(f, input, dt);
-    if (input.shootEdge && f.cool <= 0) fire(f);
+    if (input.shootEdge && f.cool <= 0) {
+      if (f === p1 && f.shots <= 0) onEvent("dry", {}); // a press on an empty clip answers too
+      fire(f);
+    }
     f.prevUp = input.up;
     f.prevDown = input.down;
   }
 
-  // The camera follows the player, or for a while another fighter (setCameraFocus: a champion on its entrance).
+  // The camera follows the player, or for a while another fighter (setCameraFocus: a champion on its entrance). It shows
+  // more of the side the player looks at and runs to: that is where the shots go.
   let camFocus = null;
+  let camSpot = null; // a place that the camera goes to instead: the middle of a knockout
+  let ahead = 0;
+  const AHEAD = 3.2;
   function cameraTarget() {
     const maxX = Math.max(0, TOWER.half + 1 - view.w / 2);
     const f = camFocus ?? p1;
+    if (camSpot) return [THREE.MathUtils.clamp(camSpot.x, -maxX, maxX), camSpot.y + view.h * 0.13];
     return [
-      THREE.MathUtils.clamp(f.x, -maxX, maxX),
+      THREE.MathUtils.clamp(f.x + (f === p1 ? ahead : 0), -maxX, maxX),
       THREE.MathUtils.clamp(f.y + view.h * 0.16, view.h / 2 - 1.2, Math.max(view.h / 2 - 1.2, TOWER.top + HUD_HEADROOM - view.h / 2)),
     ];
   }
@@ -809,6 +831,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function followCamera([x, y], dt) {
     camTick.prevX = camTick.x;
     camTick.prevY = camTick.y;
+    zoomTick.prev = zoomTick.now;
+    zoomTick.now += (zoomTick.goal - zoomTick.now) * Math.min(1, dt * (zoomTick.goal > zoomTick.now ? 9 : 4));
     camTick.x += (x - camTick.x) * Math.min(1, dt * 6);
     camTick.y += (y - camTick.y) * Math.min(1, dt * 6);
   }
@@ -849,10 +873,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 && !(g.safe > 0) && (arm?.hits ?? bodyHit)(b, g));
     b.from = null;
     if (target) {
-      if (b.volley?.has(target)) return true;
+      if (b.volley?.has(target)) return "hit";
       b.volley?.add(target);
       hit(target, Math.sign(b.vx), b.weapon);
-      return true;
+      return "hit";
     }
     if (rule === "keep") return false;
     const blocked = shotCrates.some((c) => b.x > c.x0 && b.x < c.x1 && b.y > c.y0 && b.y < c.y1);
@@ -887,7 +911,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       const b = bullets[i];
       const end = stepBullet(b, dt);
       if (!end) continue;
-      if (b.flare) igniteFlare(b.x, end === true ? b.y : end.y);
+      if (b.flare) igniteFlare(b.x, end.y ?? b.y);
+      else if (end !== "hit" && b.gone < b.range) fx.impact(THREE.MathUtils.lerp(b.prevX, b.x, 0.6), b.y, Math.sign(b.vx), b.color);
       endBullet(i);
     }
     for (let i = flares.length - 1; i >= 0; i -= 1) {
@@ -949,13 +974,18 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       events[i].t += dt;
       if (events[i].t > 2.5) events.splice(i, 1);
     }
-    // In the dark the rival shows only for a reason: a shot, a hit, a flare, a burning lamp overhead.
+    // In the dark the rival shows only for a reason: a shot, a hit, a flare, a burning lamp overhead, a shot that passes.
     for (const f of fighters) {
       f.lit = lamps.isLitAt(f.x, f.y);
-      f.view.setVisible(!f.locker && !f.door && !f.out && (lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit));
-      f.view.endStep(f, dt, f === p1 && !lit && !f.lit);
+      f.glimpse = bullets.some((b) => b.light && b.owner.team !== f.team && Math.abs(b.x - f.x) < GLIMPSE && Math.abs(b.y - f.y - 1) < 2) ? 0.1 : Math.max(0, f.glimpse - dt);
+      const seen = !f.locker && !f.door && !f.out && (lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit || f.glimpse > 0);
+      f.view.setVisible(seen);
+      f.view.endStep(f, dt, f === p1 && !stage?.look && !lit && !f.lit); // in a painted place the own hero keeps its colours
+      fx.fighter(f, seen, dt);
     }
+    fx.step(dt);
     selfLight.intensity = lit ? 0 : 10;
+    if (p1.ko <= 0) ahead += (THREE.MathUtils.clamp(p1.facing * 0.45 + p1.vx / RUN * 0.55, -1, 1) * AHEAD - ahead) * Math.min(1, dt * 2.2);
     followCamera(cameraTarget(), dt);
     const frame = recorder.push(dt);
     for (const f of fighters) f.view.replayRow(f, frame.fighters[f.index]);
@@ -992,7 +1022,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     replay.index = -1;
     for (const b of bullets) b.mesh.visible = false;
     for (const f of fighters) f.view.startReplay();
+    zoomTick.goal = 1;
+    camSpot = null;
     pool.releaseAll();
+    fx.clear();
     setLit(true);
     return recorder.duration();
   }
@@ -1005,7 +1038,16 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.y = row[ROW.y];
       f.facing = row[ROW.facing];
       f.view.applyReplayRow(row, frame.dt);
+      // The same marks as in the match (matchFx.js).
+      const past = pastRows[f.index];
+      Object.assign(past, { team: f.team, x: f.x, y: f.y, vx: row[ROW.vx], vy: row[ROW.vy], onGround: row[ROW.onGround] > 0, ev: row[ROW.ev], hitDir: row[ROW.hitDir] });
+      fx.fighter(past, !(row[ROW.locker] > 0), frame.dt);
+      if (past.ev & EV.shot) {
+        const mine = frame.shotCount ? recordedNear(frame, f.x + f.facing * MUZZLE.x, f.y + MUZZLE.y) : null;
+        fx.muzzle(f.x + f.facing * MUZZLE.x, f.y + MUZZLE.y, f.facing, mine ?? TEAM[f.team]);
+      }
     }
+    fx.step(frame.dt);
     for (let i = 0; i < frame.shotCount; i += 1) {
       const [x, y, color, stretch, radius, id] = frame.shots.subarray(i * SHOT_SIZE);
       if (!ghostShots[i]) {
@@ -1017,6 +1059,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       mesh.material.color.setHex(color);
       mesh.scale.set(radius * stretch, radius, radius);
       Object.assign(to, { x, y });
+      Object.assign(ghostShots[i], { r: radius, color: `#${color.toString(16).padStart(6, "0")}` });
       // A new shot has no place before this one: it comes from as far back as it flies on in the next frame.
       const before = recordedShot(replay.index - 1, id);
       const after = before ? null : recordedShot(replay.index + 1, id);
@@ -1027,6 +1070,15 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     mapEvents.applyReplay(frame.extra);
     power?.applyReplay(frame.power);
     toys?.apply(frame.toys);
+  }
+  const pastRows = fighters.map(() => ({}));
+  // The colour of the recorded shot that is at (x, y), or null.
+  function recordedNear(frame, x, y) {
+    for (let i = 0; i < frame.shotCount; i += 1) {
+      const [sx, sy, color] = frame.shots.subarray(i * SHOT_SIZE);
+      if (Math.abs(sx - x) < 1.5 && Math.abs(sy - y) < 1) return `#${color.toString(16).padStart(6, "0")}`;
+    }
+    return null;
   }
   // The row of shot `id` in recorded frame `index`, or null.
   function recordedShot(index, id) {
@@ -1111,6 +1163,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     mapEvents.resetRound();
     eggs.resetRound();
     toys?.reset();
+    fx.clear();
+    camSpot = null;
+    Object.assign(zoomTick, { now: 1, prev: 1, goal: 1 });
+    ahead = p1.facing * 0.45 * AHEAD;
     jumpCamera(cameraTarget());
     step(0.001, EMPTY_INPUT, false);
   }
@@ -1144,8 +1200,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(view, { px: UNIT_PX * scale, w: width / (UNIT_PX * scale), h: height / (UNIT_PX * scale), width, height });
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
-    Object.assign(camera, { left: -view.w / 2, right: view.w / 2, top: view.h / 2, bottom: -view.h / 2 });
-    camera.updateProjectionMatrix();
+    setZoom(view.zoom);
     jumpCamera(cameraTarget());
   }
 
@@ -1153,6 +1208,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // frames after the last tick are known, so a draw plays on from that tick instead.
   const blend = THREE.MathUtils.lerp;
   const bulbAt = new THREE.Vector3();
+  const shotsDrawn = []; // what matchFx.js draws of the shots
   function draw(alpha) {
     const replaying = replay.frames.length > 0;
     const k = replaying ? playTo(replay.t + alpha * replay.step) : alpha;
@@ -1177,12 +1233,33 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         l.light.move(bulbAt.x, bulbAt.y);
       }
     }
-    cam.x = blend(camTick.prevX, camTick.x, alpha);
-    cam.y = blend(camTick.prevY, camTick.y, alpha);
+    shotsDrawn.length = 0;
+    const list = replaying ? ghostShots : bullets;
+    for (const b of list) {
+      if (!b.mesh.visible || b.r === 0) continue;
+      const vx = replaying ? b.to.x - b.from.x : b.vx, vy = replaying ? b.to.y - b.from.y : b.vy;
+      const v = Math.hypot(vx, vy) || 1;
+      shotsDrawn.push({ x: b.mesh.position.x, y: b.mesh.position.y, dx: vx / v, dy: vy / v, color: b.color, r: b.r ?? b.mesh.geometry.parameters.radius, gone: replaying ? 3 : b.gone });
+    }
+    fx.draw(k, shotsDrawn, lit ? [] : finds());
+    const [shakeX, shakeY] = fx.shake.at(alpha);
+    const zoom = blend(zoomTick.prev, zoomTick.now, alpha);
+    if (zoom !== view.zoom) setZoom(zoom);
+    cam.x = blend(camTick.prevX, camTick.x, alpha) + shakeX;
+    cam.y = blend(camTick.prevY, camTick.y, alpha) + shakeY;
     camera.position.set(cam.x, cam.y, 20);
   }
   // World point -> view px, through the camera of the last draw.
-  const toScreen = (x, y) => [(x - cam.x) * view.px + view.width / 2, view.height / 2 - (y - cam.y) * view.px];
+  const toScreen = (x, y) => [(x - cam.x) * view.px * view.zoom + view.width / 2, view.height / 2 - (y - cam.y) * view.px * view.zoom];
+  // The weapons that lie about shine a little by night, in their own colour.
+  const finds = () => pickups.filter((p) => p.wait <= 0).map((p) => ({ x: p.x, y: p.y + 1.1, color: WEAPONS[p.weapon].color }));
+  // The camera comes closer for a big moment (zoomTo): the picture only, the view that the rules know stays.
+  function setZoom(zoom) {
+    view.zoom = zoom;
+    const [w, h] = [view.w / zoom / 2, view.h / zoom / 2];
+    Object.assign(camera, { left: -w, right: w, top: h, bottom: -h });
+    camera.updateProjectionMatrix();
+  }
 
   // Debug and measure data (probe.js): point lights in the scene, pool lights in use, draw calls.
   function info() {
@@ -1195,6 +1272,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   function dispose() {
+    fx.dispose();
     for (const f of fighters) f.view.dispose();
     const free = (resource) => resource?.userData.shared || resource?.dispose();
     scene.traverse((node) => {
@@ -1211,6 +1289,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power, toys, stage, nav, camera,
     // What a bot would do in the player's place (set p1.skill): to play a level without a person.
     autoInput: (dt) => botInput(p1, dt),
+    // 1: the usual picture. More: closer, for a knockout.
+    zoomTo(zoom, at = null) {
+      zoomTick.goal = zoom;
+      camSpot = at;
+    },
+    // The world holds its breath after a hit (the scene decides how long): only the pieces of the hit go on, slowly.
+    hold: (dt) => fx.step(dt * 0.35),
+    fx,
     step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
     // fighter: the camera shows it, null: the player again. jump: at once, else it eases there.
     setCameraFocus(fighter, { jump = false } = {}) {
@@ -1222,7 +1308,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     render(alpha = 1) {
       draw(alpha);
       stage?.draw(alpha, cam);
-      for (const f of fighters) f.view.setRim(view.px);
+      for (const f of fighters) f.view.setRim(view.px * view.zoom);
       renderer.render(scene, camera);
     },
   };

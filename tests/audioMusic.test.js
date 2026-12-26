@@ -369,11 +369,14 @@ describe("creature voices (T-206)", () => {
     };
     for (const def of FAMILY) {
       const voice = def.id;
-      expect(heard("bullet_fired", { voice })).toEqual([voiceSfx(def.sounds.shot)]);
+      expect(heard("bullet_fired", { voice })).toEqual(["shoot", voiceSfx(def.sounds.shot)]);
       expect(heard("land", { voice })).toEqual([voiceSfx(def.sounds.land)]);
       expect(heard("versus:player_hit", { voice })).toEqual(["hit", voiceSfx(def.sounds.hit)]);
       expect(heard("versus:kill", { voice })).toEqual(["kill", voiceSfx(def.sounds.ko)]);
     }
+    // A hit on the player sounds dull, a hit by the player bright; a point has its own tune.
+    expect([heard("versus:player_hit", { team: 0 }), heard("versus:player_hit", { team: 1 })]).toEqual([["hurt"], ["hit"]]);
+    expect([heard("versus:kill", { winner: 0 }), heard("versus:kill", { winner: 1 })]).toEqual([["kill", "point"], ["kill", "lost_point"]]);
     for (const payload of [undefined, {}, { voice: "pudd" }]) {
       expect(heard("bullet_fired", payload)).toEqual(["shoot"]);
       expect(heard("land", payload)).toEqual([]);

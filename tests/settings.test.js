@@ -135,7 +135,7 @@ describe("settings hardening", () => {
     expect(getSettings()).toMatchObject({ reduceFlashing: false, vibration: false, leftHanded: true });
   });
 
-  it("vibrates on the player's hit and on a knockout, only on native and only with VIBRATION on", async () => {
+  it("vibrates on a hit and on a knockout, only on native and only with VIBRATION on", async () => {
     const calls = [];
     let native = true;
     vi.doMock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native } }));
@@ -159,7 +159,7 @@ describe("settings hardening", () => {
     bus.emit("versus:kill", { winner: 1, weapon: "base" });
     await haptics.win();
     await settle();
-    expect(calls).toEqual(["impact:MEDIUM", "impact:HEAVY", "notification:SUCCESS"]);
+    expect(calls).toEqual(["impact:MEDIUM", "impact:LIGHT", "impact:HEAVY", "notification:SUCCESS"]); // hit, a hit of the player's own, knockout
 
     calls.length = 0;
     saveSettings({ vibration: false });

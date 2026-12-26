@@ -63,6 +63,7 @@ export function subscribe(eventBus) {
   const offs = [
     eventBus.on("versus:player_hit", (payload) => {
       if (payload?.team === PLAYER_TEAM) impactMedium();
+      else impactLight(); // the player's own shot has landed
     }),
     eventBus.on("versus:kill", () => impactHeavy()),
     eventBus.on("ui_down", (payload) => {
