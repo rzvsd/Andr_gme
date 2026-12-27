@@ -69,7 +69,9 @@ const JUMP_SEEN = 3, SAW_FOR = 1.2, HOLD = 1.2;
 // Shots fired less than SPRAY_GAP s apart are a spray: robots jump them with at least SPRAY_DODGE (tap, wait, tap wins).
 const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
 const HURT_GRACE = 0.2; // seconds after a hit when the player takes no other: longer than the TWIN gap, shorter than a robot's shot cool-down (T-464)
-const AIM_HELP = 12, AIM_STOPPED = 1.5; // a rival on the floor nearer than this turns the player when it shoots (T-464)
+const AIM_HELP = 12, AIM_STOPPED = 1.5;
+const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
+const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
 const CALM = [8, 4];
@@ -905,6 +907,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.vx = 0;
   }
   function updateFighter(f, input, dt) {
+    // A player who runs into a crate hops onto it, as the robots do (T-465, sixth owner: "small crates stop you dead").
+    // Only after a moment of pushing: a stick that turns back and forth does not hop.
+    f.pushT = f === p1 && f.blocked && f.onGround && !f.climbing && Math.abs(input.moveX) > 0.5 ? (f.pushT ?? 0) + dt : 0;
+    if (f.pushT > CRATE_HOP) {
+      input = { ...input, jumpEdge: true };
+      f.pushT = 0;
+    }
     // How long it has stood on one spot (T-460: the robots lock on to a still rival).
     f.stillT = Math.abs(input.moveX) < 0.15 && !input.jumpEdge && !input.up && !input.down && f.onGround ? (f.stillT ?? 0) + dt : 0;
     f.cool -= dt;
@@ -1040,7 +1049,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // the thumbs of the player.
   const overSide = stage?.look && !map.env?.wrap ? 6 : 1;
   function cameraTarget() {
-    const maxX = Math.max(0, TOWER.half + overSide - view.w / 2);
+    // At a side the camera goes a little further out, so the hero never stands under the stick or the buttons (T-465).
+    const maxX = Math.max(0, TOWER.half + overSide - view.w / 2 + view.w * EDGE_ROOM);
     const f = camFocus ?? p1;
     // Closer means a smaller picture, so it may go nearer to the sides.
     const nearX = Math.max(0, TOWER.half + overSide - view.w / 2 / zoomTick.now);

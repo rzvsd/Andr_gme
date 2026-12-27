@@ -160,3 +160,19 @@ Cause of the level 2 cliff (owner5 s100-s103): the robot held the TWIN, so each 
 - **Waits**: rounds 2 and 3 start after 1 s (round 1 keeps 1.6 s for its tips). KO time stays 1.7 s (the win pose needs it).
 
 Sims, 12 per level (`round5-scan.txt`): same as round 4: still 0-3/12, masher 1-6/12, mover 11-12/12.
+
+### Sixth owner (round 5 build, a3091c2): remove, 6/10
+Liked: lobby, the dark-lamp idea, short rounds with "YOU SCORE!", standing still is punished, losing eases the robot,
+level 2 really new. Against: point-blank hug and "shots did not land" (they were an empty clip), SHOOT grey most of the
+time, dark, minimap seems to show the robot (it shows only its shots), crates stop you dead, floor gaps, ladders hard,
+hero hidden under the joystick at the map side, tutorial rushes, one opponent doing the same chase. Screens:
+/mnt/project-files/owner-review-6/.
+
+## Try 6 (T-465)
+- **Camera room** (`EDGE_ROOM` 0.14 of the view past a side): the hero no longer stands under the joystick.
+- **Crate hop**: a player who pushes into a crate for `CRATE_HOP` 0.6 s hops onto it (0.35 s let the masher win level 2
+  11 of 12).
+- **RELOAD n** on the SHOOT button while the clip is empty, with the seconds left.
+- Tried and dropped: hero reload 2 s (robots 3 s): the still player won 12 of 12 on levels 4 and 8.
+
+Sims, 12 per level (`round6-scan.txt`): still 0-3/12, masher 2-8/12, mover 11-12/12.

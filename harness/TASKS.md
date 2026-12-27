@@ -1384,7 +1384,13 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-460/report.md "Try 3", "Try 4"
 
 ## T-464: fifth owner verdict (6/10): TWIN cliff, aim help, DODGED word, shorter waits (2026-12-27)
-- status: doing (sixth owner)
+- status: done (sixth owner: 6/10)
 - owns: src/tower/towerWorld.js, src/scenes/TowerScene.js, tests/robotGlow.test.js
 - check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'` (no worse than round 4), a fresh owner verdict ≥ 8
 - evidence: harness/evidence/T-460/report.md "Try 5"
+
+## T-465: sixth owner verdict (6/10): camera room, crate hop, RELOAD on the button (2026-12-27)
+- status: doing (seventh owner)
+- owns: src/tower/towerWorld.js, src/scenes/TowerScene.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'`, a fresh owner verdict ≥ 8
+- evidence: harness/evidence/T-460/report.md "Try 6"

@@ -1263,7 +1263,9 @@ export class TowerScene {
     const armInk = base ? COLORS.text : WEAPONS[p1.weapon].color;
     circleButton(shoot, touch.shoot, flash("shoot"), () => {
       blasterSign(ctx, 0, words ? -6 : base ? 0 : -4, 13, withAlpha(reloading ? COLORS.muted : armInk, reloading ? 0.7 : 1));
-      if (words) label("SHOOT", 0, 14, textFont(11, 700), COLORS.text, "center", trackingPx(11));
+      // An empty clip says so, with the seconds left (T-465, sixth owner: "most presses did nothing").
+      if (reloading) label(`RELOAD ${Math.ceil(Math.max(0, p1.refill))}`, 0, 14, textFont(11, 700), COLORS.accent, "center", trackingPx(11));
+      else if (words) label("SHOOT", 0, 14, textFont(11, 700), COLORS.text, "center", trackingPx(11));
       else if (!base) label(`×${p1.uses}`, 0, 16, textFont(12, 700), armInk, "center");
     });
     circleButton(jump, touch.jump, flash("jump"), () => {
