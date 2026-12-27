@@ -20,7 +20,7 @@ import { armDamage } from "./armPower.js";
 import { KEYS, LEVEL, LEVELS, RESULT } from "../ui/words.js";
 import { championShort, gatedChampion, modelArm, modelSteps } from "./championGate.js";
 
-export const LEVEL_RULES = 6;
+export const LEVEL_RULES = 7;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -32,6 +32,20 @@ export const KINDS = Object.freeze({
   duo: "TWO ROBOTS",
   champion: "CHAMPION",
 });
+
+// T-470 (eleventh owner: "every level is the same duel"): every second level of an island is about something else
+// (tower/matchGoals.js): STAR HUNT, LIGHT RACE, and where two robots wait, ROBOT RUSH. The new map (level 1 of an island),
+// level 9 and the champion stay duels, so no two goals follow each other and a child learns a map before its goals.
+export const GOALS = Object.freeze({
+  stars: Object.freeze({ name: "STAR HUNT", line: "FIRST TO 3 STARS WINS THE ROUND" }),
+  light: Object.freeze({ name: "LIGHT RACE", line: "STAND IN THE LIGHT FOR 8 SECONDS" }),
+  rush: Object.freeze({ name: "ROBOT RUSH", line: "BEAT THEM ALL WITH ONE LIFE" }),
+});
+function goalOf(chapter, at, kind) {
+  if (at % 2 === 0 || at === CHAPTER - 1) return null;
+  if (kind === "duo") return "rush";
+  return ((at - 1) / 2 + chapter) % 2 === 0 ? "stars" : "light";
+}
 
 // The first island has a fixed order. The next ones shuffle the middle; the new map is always first, the champion last.
 const FIRST_CHAPTER = ["map", "arms", "rival", "more", "duo", "rival", "more", "duo", "rival", "champion"];
@@ -203,6 +217,7 @@ function makeLevel(n) {
     // BETTER ARMS: everybody starts each round with a new weapon in hand.
     start: (kind === "arms" && [...news, only].find((id) => id && !NOT_IN_HAND.includes(id))) || null,
     rivals,
+    goal: goalOf(chapter, at, kind), // null: a duel
     champion: kind === "champion" ? { island: chapter, count: rivals.length } : null,
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
   });
@@ -273,8 +288,12 @@ export function powerName(power) {
   return p <= top ? BOT_RANKS[p] : `${BOT_RANKS[top]}${ROMAN[Math.min(ROMAN.length - 1, p - top)]}`;
 }
 
-// What is new in a level, in a few words, to go with the name of its kind.
+// The name of a level: its goal when it has one, else what is new in it.
+export const levelTitle = (level) => (level.goal ? GOALS[level.goal].name : KINDS[level.kind]);
+
+// What is new in a level, in a few words, to go with its name.
 export function levelNews(level) {
+  if (level.goal) return GOALS[level.goal].line;
   const { kind, news, only, marks, arms, rivals } = level;
   const map = getMap(level.map).name;
   if (kind === "arms") return only ? LEVELS.only(weaponName(only, marks[only])) : news.map((id) => weaponName(id, marks[id])).join(" · ");

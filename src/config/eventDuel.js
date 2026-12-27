@@ -25,6 +25,6 @@ export function eventDuel(progress, key, duel) {
   const { arm } = event.twist;
   return Object.freeze({
     event, duel: n,
-    level: Object.freeze({ ...base, kind: "event", map, creatures, arms: [arm], news: [], only: arm, marks: {}, start: arm, champion: null }),
+    level: Object.freeze({ ...base, kind: "event", goal: null, map, creatures, arms: [arm], news: [], only: arm, marks: {}, start: arm, champion: null }),
   });
 }

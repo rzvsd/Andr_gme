@@ -1,0 +1,182 @@
+// What a round is about, when it is more than a duel (T-470, eleventh owner: "every level is the same duel"). A level
+// names its goal (config/levels.js `goal`); a level without one is the duel: a knockout wins the round.
+//
+//   stars  A star shines somewhere in the dark. Who has STARS.wins of them wins the round. A knockout gives one too.
+//   light  One spot of light. LIGHT.wins seconds alone in it win the round; it moves on. A knockout gives LIGHT.knock.
+//   rush   More robots than two, two at a time: as soon as one falls, the next one drops in. The hero has one life.
+//
+// In stars and light nobody stays down: who is knocked out comes back at a start point. towerWorld.js owns the fighters
+// and asks this module: tick, fell (a knockout), errand (where a robot wants to go), lightsAt (who stands in the light).
+
+import { PRIORITY } from "./lightPool.js";
+
+export const STARS = { wins: 3, next: 0.9, stays: 15, reach: 1.15 };
+export const LIGHT = { wins: 8, knock: 2, stays: 10, half: 2.6 };
+export const BACK_SECONDS = 1.6; // from a knockout to the way back in, stars and light
+const RUSH_BACK = 0.9;
+const GOLD = "#ffd23f";
+const AWAY = 5; // units a new star or light is away from everybody, when the map has room
+const LONG_WAY = 2.5; // a unit up counts as this many along a floor
+
+// The seconds that a robot needs to see that a new star or light is there: a TRAINEE is slow, a LEGEND quick.
+const NOTICE = { least: 0.3, more: 2.2 };
+const noticeOf = (f, p1) => (f === p1 ? 0.4 : NOTICE.least + NOTICE.more * f.skill.reaction);
+
+export function rushSize(chapter) {
+  return Math.min(6, 4 + Math.floor(chapter / 4));
+}
+
+export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }) {
+  const { THREE, scene, map, fighters, p1, lights } = ctx;
+  const bots = fighters.slice(1);
+  const got = [0, 0]; // stars, or seconds in the light, of the two sides
+  let mark = null; // { x, y, age }: the star or the light that is there now
+  let gap = 0; // seconds until the next one
+  let winner = -1;
+  let holder = -1; // who is in the light: 0, 1, or -1 (nobody, or both)
+  let coming = 0, beaten = 0; // rush: robots that still wait outside, robots that are down
+  let light = null;
+
+  // Every place of the map where a weapon can lie: all of them can be reached.
+  const places = [...map.pickups, ...map.more].map(({ x, y }) => ({ x, y }));
+
+  const group = new THREE.Group();
+  const glow = (color, opacity, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, ...extra });
+  let star = null, disc = null, beam = null;
+  if (id !== "rush") {
+    const width = id === "light" ? LIGHT.half : 0.55;
+    // A beam from above, wide at the foot: it is seen from the next floor too.
+    const shape = new THREE.Shape([[-width, 0], [width, 0], [width * 0.45, 7], [-width * 0.45, 7]].map(([x, y]) => new THREE.Vector2(x, y)));
+    beam = new THREE.Mesh(new THREE.ShapeGeometry(shape), glow(GOLD, 0.13, { blending: THREE.AdditiveBlending }));
+    beam.position.z = 0.9;
+    group.add(beam);
+    disc = new THREE.Mesh(new THREE.PlaneGeometry(width * 2, 0.14), glow(GOLD, 0.95));
+    disc.position.set(0, 0.07, 0.95);
+    group.add(disc);
+    if (id === "stars") {
+      const points = Array.from({ length: 10 }, (_, i) => {
+        const r = i % 2 ? 0.34 : 0.78, a = Math.PI / 2 + (i * Math.PI) / 5;
+        return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r);
+      });
+      star = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: 0.2, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 }), new THREE.MeshToonMaterial({ color: GOLD, emissive: GOLD, emissiveIntensity: 0.75 }));
+      star.position.set(0, 1.5, 0.8);
+      group.add(star);
+    }
+    scene.add(group);
+  }
+
+  const wayTo = (f, p) => Math.abs(f.x - p.x) + Math.abs(f.y - p.y) * LONG_WAY;
+  // The next place: away from everybody and about as far for both sides, never where it was, never under lava.
+  function place(old) {
+    const rate = (p) => {
+      const [mine, theirs] = [wayTo(p1, p), Math.min(...bots.map((b) => wayTo(b, p)))];
+      return Math.abs(mine - theirs) + (Math.min(mine, theirs) < AWAY ? 30 : 0) + random() * 14;
+    };
+    const free = places.filter((p) => !wet(p.y) && !(old && Math.abs(p.x - old.x) < 3 && Math.abs(p.y - old.y) < 1));
+    const list = free.length ? free : places;
+    const best = list.map((p) => ({ p, r: rate(p) })).reduce((a, b) => (b.r < a.r ? b : a)).p;
+    mark = { ...best, age: 0 };
+    group.position.set(best.x, best.y, 0);
+    group.visible = true;
+    light?.release();
+    light = null;
+  }
+  function clear() {
+    mark = null;
+    group.visible = false;
+    light?.release();
+    light = null;
+  }
+  const standsIn = (f, reach) => mark && f.ko <= 0 && !f.locker && !f.door && Math.abs(f.x - mark.x) < reach && Math.abs(f.y - mark.y) < (map.swim ? 2.2 : 1.7);
+  function add(team, n) {
+    got[team] += n;
+    if (winner < 0 && got[team] >= (id === "stars" ? STARS.wins : LIGHT.wins)) winner = team;
+  }
+
+  return {
+    id, got, size,
+    mark: () => mark,
+    winner: () => winner,
+    // For the HUD: what each side has, who is in the light, how many robots are left.
+    hud: () => ({ id, got, wins: id === "stars" ? STARS.wins : LIGHT.wins, holder, left: size - beaten, size, mark }),
+    // Who stands at the star or in the light is seen.
+    lightsAt: (x, y) => Boolean(mark) && Math.abs(x - mark.x) < (id === "light" ? LIGHT.half + 0.4 : 2) && Math.abs(y - mark.y) < 2,
+    // Where a fighter goes for it: null when there is nothing, when it has not seen it yet, or when it is there.
+    errand(f) {
+      if (!mark || winner >= 0 || mark.age < noticeOf(f, p1)) return null;
+      if (id === "light" && standsIn(f, LIGHT.half * 0.7)) return null;
+      return mark;
+    },
+    // A fighter is knocked out. "back": it returns after `back` seconds. "out": it stays down, others fight on. "end":
+    // that decides the round.
+    fell(f) {
+      if (id === "rush") {
+        if (f === p1) return "end";
+        beaten += 1;
+        if (beaten >= size) return "end";
+        if (coming <= 0) return "out";
+        coming -= 1;
+        return "back";
+      }
+      add(f === p1 ? 1 : 0, id === "stars" ? 1 : LIGHT.knock);
+      return winner >= 0 ? "end" : "back";
+    },
+    back: id === "rush" ? RUSH_BACK : BACK_SECONDS,
+    tick(dt, active) {
+      if (id === "rush") return;
+      if (mark) {
+        mark.age += active ? dt : 0;
+        if (star) {
+          star.rotation.y = Math.sin(mark.age * 2.2) * 0.6;
+          star.position.y = 1.5 + Math.sin(mark.age * 3) * 0.12;
+        }
+        if (!light?.alive) light = lights.claim({ x: mark.x, y: mark.y + 2, z: 1.8, color: "#ffe9a8", intensity: id === "light" ? 46 : 30, range: id === "light" ? 9 : 7, decay: 1.2, priority: PRIORITY.surprise });
+      }
+      if (!active || winner >= 0) return;
+      if (!mark) {
+        if ((gap -= dt) <= 0) place(null);
+        return;
+      }
+      if (wet(mark.y)) return place(mark); // lava comes: it moves on
+      if (id === "stars") {
+        // Both at once: who is nearer has it.
+        const taker = fighters.filter((f) => standsIn(f, STARS.reach)).sort((a, b) => Math.abs(a.x - mark.x) - Math.abs(b.x - mark.x))[0];
+        if (taker) {
+          const at = { x: mark.x, y: mark.y };
+          ctx.fx.pick(at.x, at.y + 1.4, GOLD);
+          clear();
+          gap = STARS.next;
+          add(taker.team, 1);
+          ctx.onEvent("goal", { what: "star", team: taker.team, ...at });
+        } else if (mark.age > STARS.stays) place(mark);
+        return;
+      }
+      const inside = new Set(fighters.filter((f) => standsIn(f, LIGHT.half)).map((f) => f.team));
+      const was = holder;
+      holder = inside.size === 1 ? [...inside][0] : -1;
+      if (holder >= 0) add(holder, dt);
+      if (holder !== was && holder >= 0) ctx.onEvent("goal", { what: "light", team: holder, x: mark.x, y: mark.y });
+      const color = holder === 0 ? ctx.teamColors[0] : holder === 1 ? ctx.teamColors[1] : GOLD;
+      if (color !== disc.userData.color) {
+        disc.userData.color = color;
+        disc.material.color.set(color);
+        beam.material.color.set(color);
+      }
+      if (mark.age > LIGHT.stays) {
+        place(mark);
+        ctx.onEvent("goal", { what: "moved", team: -1, x: mark.x, y: mark.y });
+      }
+    },
+    reset() {
+      got[0] = got[1] = 0;
+      winner = holder = -1;
+      beaten = 0;
+      coming = size - bots.length;
+      gap = 0;
+      clear();
+      if (id !== "rush") place(null);
+    },
+    // The replay and the end of a round show no star.
+    hide: clear,
+  };
+}

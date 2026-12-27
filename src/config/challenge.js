@@ -12,7 +12,7 @@
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
 import { ARM_LEVEL_MAX, KEPT_ARMS } from "./armPower.js";
 import { NO_STEPS, UPGRADES, stepsMax } from "./powers.js";
-import { EASE_MAX, KINDS, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank } from "./levels.js";
+import { EASE_MAX, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank, levelTitle } from "./levels.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { itemName } from "../ui/itemNames.js";
@@ -158,7 +158,7 @@ export function goalLine(c) {
 // "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist), or "WON 3–1 · LEVEL 12 · TWO ROBOTS".
 export function challengeSummary(c) {
   const result = `${c.score[0] > c.score[1] ? "WON" : "LOST"} ${dash(c.score)}`;
-  if (c.level) return [result, `LEVEL ${c.level}`, KINDS[levelFor(c.level).kind]].join(" · ");
+  if (c.level) return [result, `LEVEL ${c.level}`, levelTitle(levelFor(c.level))].join(" · ");
   return [
     result,
     itemName("map", c.map),

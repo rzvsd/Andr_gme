@@ -13,7 +13,7 @@ import * as WORDS from "../ui/words.js";
 import { EVENT_DUELS, eventNext, eventOf, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { shareText as shareCard } from "../platform/share.js";
 import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withArm, withDailyLink, withUpgrades } from "../config/challenge.js";
-import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
+import { levelFor, levelTitle, nextMatch, playPayload, playStarts } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { flames } from "../ui/levelGlyphs.js";
 import { VisitClock, railPicture } from "../ui/lobbyParts.js";
@@ -106,7 +106,7 @@ export function gotPanel(rows, { answer = false, key = false } = {}) {
   };
 }
 
-const levelLine = (n) => WORDS.RESULT.level(n, KINDS[levelFor(n).kind]);
+const levelLine = (n) => WORDS.RESULT.level(n, levelTitle(levelFor(n)));
 
 // ---------- the show ----------
 // All times are ms after the first frame of the page. First the page itself comes in: title, lights, panel, rows, count.
@@ -659,7 +659,7 @@ export class GameOverScene extends ScreenBase {
     const halo = nextHalo(this.parts, this.px, r + 34);
     ctx.save();
     ctx.globalAlpha *= 1 - ROAD_LOOK.soft + ROAD_LOOK.soft * Math.sin(this.ms / 520) ** 2; // it breathes, as on the road
-    this.putMiddle(ctx, halo, x, at);
+    if (this.won) this.putMiddle(ctx, halo, x, at); // after a loss it does not shine as if it was won (T-470, eleventh owner)
     ctx.restore();
     this.putBall(ctx, prize, x, at, r, true);
     giftRing(ctx, x, at, r, fraction);

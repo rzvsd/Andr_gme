@@ -10,7 +10,7 @@ import { TELL_MARKS } from "../hero/lantern/voices.js";
 import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
 import { championsOf } from "../hero/champions.js";
-import { CHAPTER, KINDS, easedLevel, levelForPlayer, levelNews, levelRank, rivalCreatures } from "../config/levels.js";
+import { CHAPTER, GOALS, easedLevel, levelForPlayer, levelNews, levelRank, levelTitle, rivalCreatures } from "../config/levels.js";
 import { createLesson, lampAhead, roundHint } from "../tower/firstMinutes.js";
 import { playCounts } from "../config/playCounts.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, nextLevel, recordMatch, saveProgress, seenTip } from "../config/progress.js";
@@ -25,6 +25,7 @@ import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, t
 import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
+import { drawGoalPointer, drawGoalStrip, star } from "./versus/goalHud.js";
 
 // The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
 // ends with a knockout; the first to KILLS_TO_WIN rounds wins. The arena is dark during play. The lights are on for the
@@ -155,6 +156,7 @@ export class TowerScene {
     this.slow = 0; // seconds since a knockout in which time still runs slowly
     this.hurt = null; // the red edge after a hit on the player: { t, dir }
     this.pops = []; // DODGED words: { x, y, t } in world units
+    this.words = []; // other words at a place of the world: { text, x, y, t, color }
     this.goT = 0; // the GO! at the start of a round
     this.bars = new Map(); // the hearts and shots drawn over the heads (versus/matchHud.js)
     this.phaseAge = 0;
@@ -351,6 +353,7 @@ export class TowerScene {
     this.hold = this.slow = this.goT = 0;
     this.hurt = null;
     this.pops = [];
+    this.words = [];
     this.bars.clear();
     this.setPhase("intro");
     this.phaseT = this.round === 0 ? INTRO_SECONDS : NEXT_INTRO;
@@ -409,6 +412,22 @@ export class TowerScene {
       bus?.emit("versus:kill", this.heard(data));
       this.hold = HOLD.down;
       this.downLine = { text: "ONE DOWN, ONE TO GO", t: TIP_SECONDS };
+    } else if (kind === "fell") { // knocked out, but it comes back (T-470)
+      bus?.emit("versus:kill", this.heard(data));
+      this.hold = HOLD.down;
+      const { id, left } = this.world.goal.hud();
+      if (data.team === 0) {
+        this.playerHitThisRound = true;
+        this.hurt = { t: HURT_SECONDS, dir: data.dir ?? 0 };
+      }
+      const price = id === "stars" ? "1 STAR" : "2 SECONDS";
+      this.downLine = { text: id === "rush" ? `${left} TO GO` : data.team === 0 ? `KNOCKED OUT: ${price} FOR THE ROBOT` : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
+    } else if (kind === "goal") {
+      if (data.what === "star") {
+        bus?.emit("tower:sfx", { name: data.team === 0 ? "power_ready" : "dry" });
+        this.words.push({ text: data.team === 0 ? "+1 STAR" : "ROBOT GOT IT", x: data.x, y: data.y + 1, t: POP_SECONDS, color: data.team === 0 ? WIN_INK : TEAM[1] });
+      } else if (data.what === "moved") this.downLine = { text: "THE LIGHT MOVES ON!", t: 1.4 };
+      else if (data.team === 0) bus?.emit("tower:sfx", { name: "lamp" });
     } else if (kind === "round_end") this.roundEnded = true;
     else if (kind === "dodged") {
       // A robot jumps a spray of the player's shots: a word where it jumps, and once a lesson (T-464, fifth owner:
@@ -527,6 +546,7 @@ export class TowerScene {
     this.stepButtons(dt);
     if (this.hurt && (this.hurt.t -= dt) <= 0) this.hurt = null;
     this.pops = this.pops.filter((p) => (p.t -= dt) > 0);
+    this.words = this.words.filter((p) => (p.t -= dt) > 0);
     // The breath after a hit: no tick of the world. The presses of the player wait in their latches.
     if (this.hold > 0 && (this.phase === "play" || this.phase === "ko")) {
       this.hold -= dt;
@@ -576,7 +596,8 @@ export class TowerScene {
     if (this.roundEnded) {
       this.roundEnded = false;
       // A replay only of the player's own point (T-462, fourth owner: "a replay to skip after every point").
-      if (this.lastWinner === 0) {
+      // None of a match with a goal (T-470): what won it was the star, and the next round waits.
+      if (this.lastWinner === 0 && !this.world.goal) {
         this.setPhase("replay");
         this.world.startReplay(1.1, 0);
       } else this.endReplay(game);
@@ -881,7 +902,7 @@ export class TowerScene {
       ctx.scale(1 - 0.08 * Math.max(flash, held ? 0.6 : 0), 1 - 0.08 * Math.max(flash, held ? 0.6 : 0));
       ctx.beginPath();
       ctx.arc(0, 0, b.r, 0, Math.PI * 2);
-      ctx.fillStyle = withAlpha(COLORS.bg, held ? 0.78 : 0.6);
+      ctx.fillStyle = withAlpha(COLORS.bg, held ? 0.86 : 0.78); // T-470: arrows and weapons behind it do not shine through
       ctx.fill();
       if (flash > 0) {
         ctx.fillStyle = withAlpha(COLORS.text, 0.4 * flash);
@@ -960,8 +981,10 @@ export class TowerScene {
     // Two names on one place read as none: only the nearer one stays.
     const named = this.phase !== "play" ? [] : pickups.filter((p) => p.wait <= 0 && (lit || (Math.abs(p.x - p1.x) < 7 && Math.abs(p.y - p1.y) < 1.5)))
       .sort((a, b) => Math.abs(a.x - p1.x) - Math.abs(b.x - p1.x));
+    const underButton = (sx, sy) => Object.values(this.ctl).some((c) => Math.hypot((sx - offsetX) / scale - c.x, (sy - offsetY) / scale - c.y) < c.r + 26);
     for (const p of named.filter((q, i) => !named.slice(0, i).some((o) => Math.abs(o.y - q.y) < 1 && Math.abs(o.x - q.x) < 5))) {
       const [sx, sy] = world.toScreen(p.x, p.y + 2.2);
+      if (underButton(sx, sy)) continue; // T-470, eleventh owner: names under the buttons read as noise
       over(WEAPONS[p.weapon].name, sx, sy, textFont(12 * scale, 700), WEAPONS[p.weapon].color, "center", trackingPx(12) * scale);
     }
     // The name of a superpower, over the head of its hero.
@@ -1017,6 +1040,8 @@ export class TowerScene {
     if (this.phase !== "replay") drawBars(ctx, this.bars, world, { scale, team: TEAM, still: this.phase === "intro" });
     if (this.phase !== "replay") this.drawGlowWarnings(ctx, scale);
     if (this.phase === "play" && !this.paused) this.drawDoorHint(ctx, scale);
+    const goal = world.goal?.hud();
+    if (goal?.mark && this.phase === "play") drawGoalPointer(ctx, world, goal, { width: this.width, height: this.height, scale, t: this.settings.reduceFlashing ? 0 : this.elapsed, color: WIN_INK });
     if (this.hurt) drawHurt(ctx, this.width, this.height, this.hurt.t / HURT_SECONDS, this.hurt.dir, this.settings.reduceFlashing);
 
     ctx.translate(offsetX, offsetY);
@@ -1088,13 +1113,15 @@ export class TowerScene {
       ctx.arc(bx, by, 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, fx.bellT / 3));
       ctx.stroke();
     }
+    if (goal?.mark) star(ctx, mx(goal.mark.x), my(goal.mark.y) - 4, 6, WIN_INK, COLORS.bg);
     ctx.fillStyle = COLORS.p1;
     ctx.beginPath();
     ctx.arc(mx(p1.drawX), Math.min(MAP.y + MAP.h - 6, Math.max(MAP.y + 6, my(p1.drawY) - 2.5)), 3.6, 0, Math.PI * 2);
     ctx.fill();
 
     // Round clock: the time until the lights come on.
-    if (this.phase === "play") {
+    if (goal && !this.paused) drawGoalStrip(ctx, goal, CENTER_X, CLOCK_Y + 3, { team: TEAM, gold: WIN_INK });
+    else if (this.phase === "play") {
       const left = Math.max(0, Math.ceil(this.lightsOnAfter - this.roundT));
       if (lit) plate("LIGHTS ON", CLOCK_Y, COLORS.accent);
       else if (!this.lesson?.holds) plate(`${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`, CLOCK_Y, COLORS.text);
@@ -1103,7 +1130,7 @@ export class TowerScene {
     if (this.phase === "play" && !this.lesson?.words) {
       const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
       const line = [this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null].find(Boolean);
-      if (line && !this.paused) plate(line, LINE_Y + 3, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
+      if (line && !this.paused) plate(line, LINE_Y + (goal ? 9 : 3), this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
     }
 
     scorePill([p1], 28, "YOU");
@@ -1137,11 +1164,13 @@ export class TowerScene {
             : this.event
               ? `EVENT ${this.event.duel}/${EVENT_DUELS} · ${this.twist.label}`
               : this.level
-                ? `LEVEL ${this.level.n} · ${KINDS[this.level.kind]}`
+                ? `LEVEL ${this.level.n} · ${levelTitle(this.level)}`
                 : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         over(head, CENTER_X, INTRO_Y + 30, textFont(14, 700), COLORS.accent, "center", trackingPx(13));
         // One more line: what is special here, or what is new. A champion level names its champions and their hearts.
-        if (this.level && !this.hints) {
+        // T-470: what this match is about, large; a tip of the map waits for round 2.
+        if (this.level?.goal && !this.event) over(GOALS[this.level.goal].line, CENTER_X, INTRO_Y + 54, textFont(18, 700), COLORS.text, "center", trackingPx(15));
+        else if (this.level && !this.hints) {
           const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
           over(news, CENTER_X, INTRO_Y + 52, textFont(15, 700), COLORS.text, "center", trackingPx(14));
         }
@@ -1183,6 +1212,14 @@ export class TowerScene {
 
   // A robot about to fire its clip (T-461): a "!" over its head in a ring that fills until the burst. JUMP or hit it.
   drawGlowWarnings(ctx, scale) {
+    for (const w of this.words) {
+      const [sx, sy] = this.world.toScreen(w.x, w.y + 1.5 + (1 - w.t / POP_SECONDS) * 1.4);
+      ctx.globalAlpha = Math.min(1, w.t / 0.25);
+      inked(ctx, w.text, sx, sy, displayFont(19 * scale), "center", 0);
+      ctx.fillStyle = w.color;
+      ctx.fillText(w.text, sx, sy);
+      ctx.globalAlpha = 1;
+    }
     for (const p of this.pops) {
       const age = 1 - p.t / POP_SECONDS;
       const [sx, sy] = this.world.toScreen(p.x, p.y + 3 + age * 1.2);

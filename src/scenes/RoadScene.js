@@ -3,7 +3,7 @@ import {
 } from "../config/progress.js";
 import { challengePage, withDailyLink } from "../config/challenge.js";
 import { nextLevelGift, useGift, wayTo } from "../config/gifts.js";
-import { KINDS, levelFor, nextMatch, playPayload, playStarts } from "../config/levels.js";
+import { levelFor, levelTitle, nextMatch, playPayload, playStarts } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { shareText as shareCard } from "../platform/share.js";
@@ -731,7 +731,7 @@ export class RoadScene extends ScreenBase {
       if (st.pressed > 0) this.highlight(ctx, c.visual, st.pressed, b.r);
       put(ctx, bubbleFront(parts, px, "far", b.r), x - b.r, y - b.r);
     });
-    this.endTag(ctx, x, level ? `LEVEL ${ahead.level}` : itemName(ahead.kind, ahead.id), level ? KINDS[levelFor(ahead.level).kind] : `AT LEVEL ${ahead.level}`, "next");
+    this.endTag(ctx, x, level ? `LEVEL ${ahead.level}` : itemName(ahead.kind, ahead.id), level ? levelTitle(levelFor(ahead.level)) : `AT LEVEL ${ahead.level}`, "next");
     this.endTag(ctx, x + 112, "ROAD", "DONE", "won");
   }
 

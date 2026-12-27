@@ -49,6 +49,26 @@ export function kindGlyph(ctx, kind, x, y, s, color) {
       ctx.arc(dx, 7, 4, Math.PI, 0);
     }
     ctx.fill();
+  } else if (kind === "stars") {
+    for (let i = 0; i < 10; i += 1) {
+      const r = i % 2 ? 3.6 : 8.4, a = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === "light") { // a beam on the floor
+    ctx.moveTo(-2.5, -8);
+    ctx.lineTo(2.5, -8);
+    ctx.lineTo(7, 5);
+    ctx.lineTo(-7, 5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === "rush") { // three of them
+    for (const [dx, dy] of [[-5.5, 2], [5.5, 2], [0, -4.5]]) {
+      ctx.moveTo(dx + 3.4, dy);
+      ctx.arc(dx, dy, 3.4, 0, Math.PI * 2);
+    }
+    ctx.fill();
   } else { // champion: a crown
     ctx.moveTo(-8, 6);
     ctx.lineTo(-8, -5);

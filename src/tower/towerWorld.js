@@ -11,6 +11,7 @@ import { ARMS as MAP_ARMS, bodyHit } from "./mapArms.js";
 import { LEVEL_ARMS } from "./levelArms.js";
 import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
+import { createMatchGoal, rushSize } from "./matchGoals.js";
 import { createFighterView } from "./fighterView.js";
 import { createPower } from "./powerMoves.js";
 import { createMatchFx } from "./matchFx.js";
@@ -33,7 +34,7 @@ import { shortWay } from "../worlds/ways.js";
 //            reduceFlashing: bool (no flare flicker, no firework bursts or sweep),
 //            glowUp: bool (the player's creature wears its glow-up look; the look only, DDC 7.9),
 //            kit: what the player's hero brings (kitOf in config/powers.js): its superpower, more hearts, more speed,
-//            level: a level of the ladder (config/levels.js): { arms, spots, marks, rivals: [{ power, hp }], hp },
+//            level: a level of the ladder (config/levels.js): { arms, spots, marks, rivals: [{ power, hp }], hp, goal },
 //            makeRenderer: () -> a WebGLRenderer or a stub with the same calls (tests), random: () -> 0..1 for the bot }
 // The fighters' rigs live in fighterView.js; this file keeps their state and the rules.
 // The map modules (lamps, theme, map weapons, surprises, secrets) get one `ctx` object (DD 5).
@@ -44,6 +45,9 @@ const CLIMB = 5;
 const BODY_HALF = 0.55;
 const KO_SECONDS = 1.7;
 const DOWN_SECONDS = 0.8;
+const GOAL_SECONDS = 1.5; // the end of a round that a star or the light decided (T-470)
+const WON_BY_GOAL = Object.freeze({ goal: true }); // what `decidedBy` holds then
+const BACK_SAFE = { hero: 1.5, robot: 0.4 }; // seconds nothing hurts one who has just come back
 const BOT_NEAR = 5; // the bot walks at a rival it shoots at until it is this near
 const BOT_AWAY = 6; // with an empty clip it goes this far away
 const BOT_STEP = { least: 0.3, more: 0.45 }; // seconds of one step of a bot that fights: nobody stands like a post
@@ -458,23 +462,36 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       g.ko = KO_SECONDS;
       g.ev |= EV.ko;
       g.climbing = null;
+      const fate = goal?.fell(g); // T-470: in some matches who falls comes back
+      if (fate === "back") {
+        g.ko = goal.back;
+        g.back = true;
+        onEvent("fell", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
+        return;
+      }
+      if (fate === "end") return endRound(g === p1 ? 1 : 0, g, { weapon, voice: g.def.id, x: g.x, y: g.y, dir });
       if (g !== p1 && bots.some((b) => b.ko <= 0)) {
         g.ko = DOWN_SECONDS; // the other one fights on: this one makes room soon
         onEvent("down", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
         return;
       }
-      decidedBy = g;
-      const winner = g === p1 ? p2 : p1; // p2 keeps the score of all bots
-      winner.score += 1;
-      onEvent("ko", { winner: winner.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
+      endRound(g === p1 ? 1 : 0, g, { weapon, voice: g.def.id, x: g.x, y: g.y, dir });
     } else {
       onEvent("hit", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
     }
   }
+  // The round has a winner: `loser` lies there, or null when a star or the light decided it (T-470).
+  let endT = 0;
+  function endRound(team, loser, data) {
+    decidedBy = loser ?? WON_BY_GOAL;
+    if (!loser) endT = GOAL_SECONDS;
+    (team === 0 ? p1 : p2).score += 1; // p2 keeps the score of all bots
+    onEvent("ko", { winner: team, ...data });
+  }
   function respawn(f) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
-      hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, quick: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
+      hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, quick: 0, ko: 0, out: false, back: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
       ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, spotT: 0, spotX: f.spawn.x, spotY: f.spawn.y, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
@@ -514,11 +531,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     lights: pool, progress: options.progress ?? { eggs: [], seenTips: [] }, reduceFlashing: Boolean(options.reduceFlashing),
     sound, onEvent, toon, glow, box, spawnBullet, spark, flash, rivalsOf, hit, leaveLocker,
     // Light shows this fighter now: the lights are on, a lamp or a flash is on it, or it glows.
-    shows: (g) => lit || g.reveal > 0 || Boolean(g.bot?.aiming) || lamps.isLitAt(g.x, g.y),
+    shows: (g) => lit || g.reveal > 0 || Boolean(g.bot?.aiming) || litAt(g.x, g.y),
     sun: (s) => {
       sunT = s;
       setLit(litByScene);
     },
+    teamColors: TEAM,
     kick: (y) => {
       if (!options.reduceFlashing) camTick.y -= y;
     },
@@ -534,12 +552,16 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const themeFx = map.world ? { update() {} } : theme.build(ctx, { propsOnly: Boolean(stage) });
   lamps = createLamps(ctx, LAMPS, { burnSeconds: options.lampsOff ? 2 : 4, edge: theme.edge, stage });
   ctx.lamps = lamps;
+  // Lit by a lamp, by the star or by the light of a goal (T-470).
+  const litAt = (x, y) => lamps.isLitAt(x, y) || Boolean(goal?.lightsAt(x, y));
   mapEvents = createMapEvents(map.look, ctx);
   const eggs = createEggs(map.id, ctx);
   const power = kit ? createPower(ctx, p1, kit) : null; // the superpower of the player's hero
   const toys = map.world ? createToys(map, surfaces, ctx) : null; // lifts, lava, wind ... of a world map
   const nav = toys ? createNav(map, surfaces, toys, random) : null; // the robots' way through it
   stage?.attach(ctx, toys);
+  // What a round is about besides the duel (matchGoals.js).
+  const goal = level?.goal ? createMatchGoal(level.goal, ctx, { size: rushSize(level.chapter), random, wet: (y) => Boolean(toys?.lava?.floods(y, 3)) }) : null;
 
   // ---------- bot ----------
   // It hunts: it walks to the last sound of the player it heard or to about where the player is, and sometimes to a weapon.
@@ -718,9 +740,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const { bot } = f;
     if (!(Math.abs(f.x - bot.hereX) < 0.6 && Math.abs(f.y - bot.hereY) < 0.6)) Object.assign(bot, { hereX: f.x, hereY: f.y, hereT: 0 });
     bot.hereT += dt;
-    if (bot.aiming || bot.burst || (bot.saw && playT < OVERTIME && !map.swim && inLine(f, rival(f)))) bot.hereT = 0;
+    const wanted = goal?.mark(); // it waits in the light, or it is on its way to a star (T-470): not lost
+    if (bot.aiming || bot.burst || (wanted && !goal.errand(f)) || (bot.saw && playT < OVERTIME && !map.swim && inLine(f, rival(f)))) bot.hereT = 0;
     // One that goes round and round (a mushroom throws it back each time) has not seen the hero for LOST_AFTER s.
-    bot.roamT = bot.saw || bot.goT > 0 ? 0 : (bot.roamT ?? 0) + dt;
+    bot.roamT = bot.saw || wanted || bot.goT > 0 ? 0 : (bot.roamT ?? 0) + dt;
     const lost = bot.roamT > LOST_AFTER;
     if (!(bot.goT > 0) && (bot.hereT > STUCK_AFTER || lost)) Object.assign(bot, { goT: lost ? STUCK_GO * 2.5 : STUCK_GO, goX: random() < 0.5 ? -1 : 1, goUp: random() < 0.5, hereT: 0, goal: null, way: null, from: null });
     if (!(bot.goT > 0)) return input;
@@ -790,12 +813,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     input.jumpEdge = dodges(f) || (f.style?.hop > 0 && f.onGround && !f.climbing && random() < dt * f.style.hop);
     const dx = nav ? shortWay(foe.x - f.x, map) : foe.x - f.x;
     const dyFoe = foe.y - f.y;
+    const errand = goal?.errand(f) ?? null; // the star or the light it goes for (T-470)
     // Map weapon hints (mapArms.js `bot`): "aim" caps the range; "vertical" (PLUMB) fires at a rival straight above or
     // below, from its min rank up. Below that rank the bot treats it as a level weapon.
     const hint = ARMS[f.weapon]?.bot;
     const vertical = hint?.mode === "vertical" && rank >= hint.minRank;
     const range = hint?.mode === "aim" ? Math.min(BOT.range, hint.maxRange) : BOT.range;
-    const known = !foe.locker && !foe.door && foe.ko <= 0 && (lit || foe.reveal > 0 || lamps.isLitAt(foe.x, foe.y));
+    const known = !foe.locker && !foe.door && foe.ko <= 0 && (lit || foe.reveal > 0 || litAt(foe.x, foe.y));
     // A PLUMB target: a known rival above or below. The bot turns to it on the spot; closer than 0.4 no turn helps.
     const column = vertical && known && !f.climbing && Math.abs(dyFoe) > 1.5 && Math.abs(dyFoe) <= hint.maxRange;
     const tooClose = Math.abs(dx) < 0.4;
@@ -810,7 +834,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const sees = vertical
       ? column && Math.abs(colDx) < 0.4
       : !f.climbing && Math.abs(dyFoe) < (foe.onGround || foe.climbing ? 1.5 : JUMP_SEEN / (surfaces.env?.gravity ?? 1)) && Math.abs(dx) < range && !foe.locker && !foe.door && foe.ko <= 0 && (level || !foe.climbing) &&
-        (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || (f !== p1 && shootsStanding(foe)) || lamps.isLitAt(foe.x, foe.y));
+        (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || (f !== p1 && shootsStanding(foe)) || litAt(foe.x, foe.y));
     // With PLUMB, a known rival off the column draws the bot to stand under or over it (its own level, the rival's x).
     if (column && !sees) {
       if (tooClose || Math.abs(colDx) < 1) {
@@ -857,9 +881,15 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           if (Math.abs(input.moveX) < 1) input.face = f.facing; // small steps go sideways: it keeps its eyes on the rival
         }
       }
+      // T-470: a star or a light is worth more than the fight: it goes there, and shoots at the rival on its way.
+      if (errand && !bot.leap) {
+        Object.assign(bot, { goal: { x: errand.x, y: errand.y }, goalT: 1, slow: false });
+        const { moveX, up, down, jumpEdge } = travel(f, { moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false }, dt);
+        Object.assign(input, { moveX, up, down, jumpEdge: jumpEdge || input.jumpEdge, face: f.facing });
+      }
       if (bot.leap) input.moveX = Math.sign(bot.tx - f.x);
       // On a world map a jump goes on to where it leads, and a swimmer comes to the rival's height.
-      if (map.swim) {
+      if (errand) { /* its way is the way to the star */ } else if (map.swim) {
         input.up = dyFoe > 0.35;
         input.down = dyFoe < -0.35;
       } else if (nav && !f.onGround) input.moveX = nav.steer(f, { x: foe.x, y: foe.y }, { ...input }, dt).moveX;
@@ -896,8 +926,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         input.shootEdge = goes && (f === p1 || !(foe.safe > 0)); // a robot keeps its clip while the rival is shielded
         if (input.shootEdge && f.shots > 0) for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, TAKE_TURNS);
       }
-      bot.goal = { x: foe.x, y: foe.y };
-      bot.goalT = 5;
+      if (!errand) Object.assign(bot, { goal: { x: foe.x, y: foe.y }, goalT: 5 });
       return input;
     }
     // T-461: a rival out of sight for a moment (a jump, a step into the dark) is not new: no fresh reaction time.
@@ -912,29 +941,36 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       input.down = bot.climbDir < 0;
       return input;
     }
-    if (!bot.goal || bot.goalT <= 0) {
+    if (errand) Object.assign(bot, { goal: { x: errand.x, y: errand.y }, goalT: 1, slow: false });
+    else if (!bot.goal || bot.goalT <= 0) {
       bot.goal = randomGoal(f, foe);
       bot.goalT = 9;
       bot.slow = Boolean(foe.locker) && random() < 0.35;
     }
-    const goal = bot.goal;
+    const to = bot.goal;
     // In the dark it comes no nearer than KEEP to a rival that has shots: it waits there for a shot or a step to show
     // the rival, and runs in when the rival's clip is empty (T-460). Behind a crate it goes on, over it.
-    if (f !== p1 && !goal.pickup && !foe.locker && !reloading(foe) && Math.abs(goal.y - f.y) < 0.6 && Math.abs(foe.y - f.y) < 1.5 && !covered(f, foe)) {
+    if (f !== p1 && !errand && !to.pickup && !foe.locker && !reloading(foe) && Math.abs(to.y - f.y) < 0.6 && Math.abs(foe.y - f.y) < 1.5 && !covered(f, foe)) {
       const gap = Math.abs(nav ? shortWay(foe.x - f.x, map) : foe.x - f.x);
       if (gap < keepFrom(f)) {
         input.moveX = footwork(f, gap, dt);
         return input;
       }
     }
-    if (nav) return nav.steer(f, goal, input, dt);
+    return travel(f, input, dt);
+  }
+  // One step on the way to bot.goal: along the floors, up and down the ladders, over the holes.
+  function travel(f, input, dt) {
+    const { bot } = f;
+    const to = bot.goal;
+    if (nav) return nav.steer(f, to, input, dt);
     const seg = floorUnder(surfaces, f.x, f.y);
     if (f.onGround) { // in the air it keeps its way
       const from = floorAt(f.x, f.y);
-      const to = floorAt(goal.x, goal.y);
-      bot.way = from === to ? null : nextWay(from, to, f.x);
-      bot.tx = bot.way ? bot.way.x : goal.x;
-      if (!bot.way && (from !== to || Math.abs(goal.x - f.x) < 0.6)) {
+      const over = floorAt(to.x, to.y);
+      bot.way = from === over ? null : nextWay(from, over, f.x);
+      bot.tx = bot.way ? bot.way.x : to.x;
+      if (!bot.way && (from !== over || Math.abs(to.x - f.x) < 0.6)) {
         bot.goal = null;
         return input;
       }
@@ -946,7 +982,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         return input;
       }
     }
-    const tx = bot.tx ?? goal.x;
+    const tx = bot.tx ?? to.x;
     const dir = Math.sign(tx - f.x);
     input.moveX = dir * (bot.slow ? 0.5 : 1);
     // The last tick on the floor: a jump from further back falls short of a 6 u gap.
@@ -978,6 +1014,17 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.x = locker.x;
     f.vx = 0;
   }
+  // Back in (T-470): at the start point that is furthest from its rivals and dry, with a moment in which nothing hurts it.
+  function comeBack(f) {
+    const free = SPAWNS.flat().filter((p) => !toys?.lava?.floods(p.y, 3));
+    const far = (p) => Math.min(...rivalsOf(f).map((g) => Math.hypot(g.x - p.x, (g.y - p.y) * 2)), 99);
+    f.spawn = (free.length ? free : SPAWNS.flat()).reduce((a, b) => (far(b) > far(a) ? b : a));
+    respawn(f);
+    Object.assign(f, { prevX: f.x, prevY: f.y, safe: f === p1 ? BACK_SAFE.hero : BACK_SAFE.robot });
+    if (f.team === 1) Object.assign(f.bot, freshBot());
+    fx.pick(f.x, f.y + 0.9, TEAM[f.team]);
+    onEvent("back", { team: f.team, x: f.x, y: f.y });
+  }
   function updateFighter(f, input, dt) {
     // A player who runs into a crate hops onto it, as the robots do (T-465, sixth owner: "small crates stop you dead").
     // Only after a moment of pushing: a stick that turns back and forth does not hop.
@@ -1008,6 +1055,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (f.ko <= 0) {
         f.ko = 0.001; // stays down until the scene starts the next round
         if (f === decidedBy) roundOver = true;
+        else if (f.back && !decidedBy) comeBack(f);
         else if (!f.out) {
           f.out = true; // the others fight on: this one is gone
           fx.pick(f.x, f.y + 0.9, TEAM[f.team]);
@@ -1240,11 +1288,16 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     updateFighter(p1, active ? input : EMPTY_INPUT, dt);
     // A bot that knocked the player out stands still, so its win shows.
     for (const f of bots) {
-      const acts = active && p1.ko <= 0 && f.ko <= 0 && !(f.asleep > 0);
+      const acts = active && (p1.ko <= 0 || p1.back) && !decidedBy?.goal && f.ko <= 0 && !(f.asleep > 0);
       const does = acts ? unstick(f, botInput(f, dt), dt) : EMPTY_INPUT;
       updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
     }
     power?.tick(dt, active && !decidedBy);
+    if (goal && !decidedBy) {
+      goal.tick(dt, active);
+      if (goal.winner() >= 0) endRound(goal.winner(), null, { goal: goal.id, x: p1.x, y: p1.y });
+    }
+    if (endT > 0 && (endT -= dt) <= 0) roundOver = true;
 
     for (let i = bullets.length - 1; i >= 0; i -= 1) {
       const b = bullets[i];
@@ -1327,7 +1380,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     // In the dark the rival shows only for a reason: a shot, a hit, a flare, a burning lamp overhead, a shot that passes.
     for (const f of fighters) {
-      f.lit = lamps.isLitAt(f.x, f.y);
+      f.lit = litAt(f.x, f.y);
       f.glimpse = bullets.some((b) => b.light && b.owner.team !== f.team && Math.abs(b.x - f.x) < GLIMPSE && Math.abs(b.y - f.y - 1) < 2) ? 0.1 : Math.max(0, f.glimpse - dt);
       const found = lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit || f.glimpse > 0 || madeOut(f);
       f.linger = found ? LINGER : f.linger - dt;
@@ -1500,6 +1553,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     recorder.clear();
     decidedBy = null;
     roundOver = false;
+    endT = 0;
     sunT = 0;
     power?.reset();
     for (const f of fighters) {
@@ -1517,6 +1571,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     mapEvents.resetRound();
     eggs.resetRound();
     toys?.reset();
+    goal?.reset();
     fx.clear();
     camSpot = null;
     Object.assign(zoomTick, { now: 1, prev: 1, goal: 1 });
@@ -1640,7 +1695,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   return {
-    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power, toys, stage, nav, camera,
+    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power, goal, toys, stage, nav, camera,
     // What a bot would do in the player's place (set p1.skill): to play a level without a person.
     autoInput: (dt) => botInput(p1, dt),
     // 1: the usual picture. More: closer, for a knockout.
