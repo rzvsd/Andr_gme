@@ -2,7 +2,7 @@ import { ball, blend, ring, tube, wavy } from "../sdf.js";
 import { limbs } from "../limbs.js";
 import { grinGlsl, onRing } from "./shared.js";
 
-// LIGHTS OUT! mockup. Gulp, form 1 (Baby): a soft purple puff with a swept three-tuft crest, one big eye and one squinting
+// LIGHTS OUT! Gulp, form 1 (Baby): a soft purple puff with a swept three-tuft crest, one big eye and one squinting
 // eye, the chipped grin, and one thin orbit with an orange bead. Same rig, size and hit box as today's Gulp.
 const CENTRE = [0, 0.84, 0], R = 0.52;
 const L = limbs({ hip: [0.2, 0.36], shoulder: [0.4, 0.64, 0.1], hand: [0.7, 0.58, 0.2], thick: 0.95, foot: 1.15 });
@@ -33,7 +33,7 @@ export default {
     ...L.parts,
   ],
   paint: [
-    { on: "body", color: "#fff1cf", glow: 0.75, gloss: 0.5, mirror: false, glsl: grinGlsl(0.8, 0.45, 0.33, 0.95, 0.14, 0.05, 0.09) },
+    { on: "body", color: "#fff1cf", glow: 0.75, gloss: 0.5, mirror: false, sign: true, glsl: grinGlsl(0.8, 0.45, 0.33, 0.95, 0.14, 0.05, 0.09) },
   ],
   eyes: { at: [0.15, 1.06, 0.41], size: [0.13, 0.14, 0.08], odd: [0.78, 1.22], turn: [-14, 16, 0], white: "#fff1cf", glow: 0.6, pupilSize: 0.38, lidPal: 0, lids: [0.48, 0.04], slant: 0.25 },
   mouth: { on: ["body"], at: [0, 0.8], width: 0.01, rest: 0.5, minZ: 9 }, // the grin is paint; the mouth only feeds motion.js
@@ -46,5 +46,6 @@ export default {
   bio: ["WANTS: a snack", "SAYS: it was already broken", "ALWAYS: hungry"],
   sounds: { shot: "pop", hit: "pfft", land: "bloop", ko: "wheeze" },
   tellMark: "dot",
+  haunt: { tint: "#fff1cf", says: "A HUGE GRIN WITH A TOOTH MISSING" }, // in the dark: the big eye, the squint and the chipped grin (haunt.js)
   earn: { kind: "free" },
 };

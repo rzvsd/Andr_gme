@@ -2,7 +2,7 @@ import { ball, blade, blend, box, cut, egg, join, limb, meet, tube } from "../sd
 import { limbs } from "../limbs.js";
 import { starOutline } from "./shared.js";
 
-// LIGHTS OUT! mockup. Nap, form 4 (Cosmic): the crescent with its starry nightcap, pink bunny slippers, the pillow with a
+// LIGHTS OUT! Nap, form 4 (Cosmic): the crescent with its starry nightcap, pink bunny slippers, the pillow with a
 // gold star, a purple star cape with a white trim, and a ring of little gold stars over its head.
 const CENTRE = [-0.08, 0.95, 0];
 const L = limbs({ hip: [0.18, 0.36], shoulder: [0.16, 0.62, 0.1], hand: [0.3, 0.64, 0.4], thick: 0.95, foot: 1.2 });
@@ -61,5 +61,6 @@ export default {
   bio: ["WANTS: real night", "SAYS: I was awake", "ALWAYS: hugs the pillow"],
   sounds: { shot: "rustle", hit: "squelch", land: "pat", ko: "rustle" },
   tellMark: "leaf",
+  haunt: { tint: "#b8ccff", smile: 0.07, wide: 1.6, says: "TWO SLEEPY EYES THAT NEVER OPEN ALL THE WAY" }, // in the dark: half-shut eyes in moon blue, a crooked smile
   earn: { kind: "free" },
 };

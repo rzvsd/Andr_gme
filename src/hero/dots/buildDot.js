@@ -20,6 +20,8 @@ const LIGHT = {
 };
 const HULL_ORDER = 5; // after the arena: the outline writes no depth, so nothing may be drawn over it later
 const ARM_SIZE = 1.05;
+const HAUNT_TINT = "#fff1cf"; // the glow of eyes and grin in the dark, for a hero without its own (def.haunt.tint)
+const clamp01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
 
 // ---------- geometry ----------
 const geometries = new Map(); // mesh -> { all: BufferGeometry, cuts: Map(key -> geometry of some parts) }
@@ -78,6 +80,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     uFace: { value: new THREE.Vector4(0, 0, 0, 1) }, uMood: { value: new THREE.Vector4() }, uFlash: { value: 0 },
     uKeyCol: { value: L.key }, uSky: { value: L.sky }, uGround: { value: L.ground }, uRim: { value: L.rim },
     uRoot: { value: new Float32Array(9) }, uBody: { value: new THREE.Vector4(1, def.height, 0, 0) }, uLift: { value: new THREE.Vector2() },
+    uHaunt: { value: new THREE.Vector4() }, uHauntCol: { value: toLinear(def.haunt?.tint ?? HAUNT_TINT) },
   };
   const hullWidth = { value: 0.1 };
   const owned = [];
@@ -109,7 +112,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
   const arms = layer(ARMS_DEF, weapon);
   weapon.scale.setScalar(ARM_SIZE / def.size);
 
-  const state = { team: 0, dark: false, glowUp: false, world: null, arm: "base", disposed: false, ready: false, front: 0 }; // front: how far it stands before the others (z)
+  const state = { team: 0, dark: false, haunt: false, glowUp: false, world: null, arm: "base", disposed: false, ready: false, front: 0 }; // front: how far it stands before the others (z)
   const handBone = bonesOf(def).findIndex((b) => b.name === "armL");
 
   function showThings() {
@@ -171,6 +174,14 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     setGlowUp(on) {
       state.glowUp = Boolean(on);
       uniforms.uNight.value = on ? 1 : 0;
+    },
+    // In the dark (haunt.js): the body, the outline, the weapon and the things are not drawn, only the eyes (open by
+    // `eyes`, 0..1), the grin (open from its middle by `grin`, 0..1) and, for a hero whose sign they are, its lights.
+    // null draws the whole hero again. Only the look: never the fighter or its hit box.
+    setHaunt(h) {
+      const on = Boolean(h) && (h.eyes > 0 || h.grin > 0);
+      state.haunt = on;
+      uniforms.uHaunt.value.set(on ? 1 : 0, on ? clamp01(h.eyes) : 0, on ? clamp01(h.grin) : 0, def.haunt?.lights ? 1 : 0);
     },
     setDim(k) {
       uniforms.uDim.value = k;

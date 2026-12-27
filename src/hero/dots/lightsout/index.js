@@ -5,13 +5,23 @@ import nap4 from "./nap4.js";
 import dot1 from "./dot1.js";
 import dot4 from "./dot4.js";
 
-// LIGHTS OUT! mockup looks (branch codex, docs/lights-out): forms 1 (Baby) and 4 (Cosmic) of Gulp, Nap and Dot, drawn by
-// the game's own renderer. Mockup only: not in ROSTER, never a bot, never in a save. Shown with ?fighters=gulp1,nap4
-// on the dev server and on the private mockup page.
+// LIGHTS OUT! looks (branch codex, docs/lights-out): forms 1 (Baby) and 4 (Cosmic) of Gulp, Nap and Dot, drawn by the
+// game's own renderer, ready to play (T-483): each has its baked meshes, the same rig, hit box, speed and jump as its
+// base hero, a voice, a tell mark and its sign in the dark (def.haunt, src/hero/haunt.js). They stand apart from ROSTER
+// on purpose: Classic, its bots, cards and saves see no change. The Story mode (src/story/) chooses who wears which form.
 export const LO_LOOKS = [gulp1, gulp4, nap1, nap4, dot1, dot4];
 export const loLook = (id) => LO_LOOKS.find((d) => d.id === id) ?? null;
 
-// The worlds the mockups wear. Dot's Cosmic form is the village; the others wear nothing.
+// The forms of each Story hero, in order. form 1 is the first, form 4 the last of codex's four.
+export const FORMS = Object.freeze({ dot: Object.freeze([1, 4]), gulp: Object.freeze([1, 4]), nap: Object.freeze([1, 4]) });
+// The look id of a hero in a form ("gulp", 4 -> "gulp4"), or the hero itself when it has no such form.
+export const formLook = (hero, form) => (FORMS[hero]?.includes(form) ? `${hero}${form}` : hero);
+// The hero a look belongs to ("gulp4" -> "gulp"); any other id passes unchanged. Powers, tints and upgrades go by it.
+export const baseOf = (id) => loLook(id)?.base ?? id;
+// The form of a look (1 or 4), or null for a look that is no form.
+export const formOf = (id) => { const d = loLook(id); return d ? Number(d.id.slice(d.base.length)) : null; };
+
+// The worlds the looks wear. Dot's Cosmic form is the village; the others wear nothing.
 export const LO_WORLDS = {
   dot4: { colour: "default", design: 0, things: [
     { id: "light", size: 3, down: 0, round: 0 }, { id: "house", size: 2, down: 9, round: 14 }, { id: "mill", size: 2, down: 10, round: 50 },
