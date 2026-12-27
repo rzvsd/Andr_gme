@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_WINS, cardAt, formView, introAt } from "../src/ui/storyFlow.js";
 import { AFTER_WIN, INTRO_CAPTIONS, MEMORY_CARDS, afterWinLine, memoryCard } from "../src/ui/storyWords.js";
 import { INTRO } from "../src/theme/storyTokens.js";
-import { HIT } from "../src/theme/tokens.js";
+import { COLORS, HIT } from "../src/theme/tokens.js";
 import { INTRO_LAYOUT, StoryIntroScene } from "../src/scenes/StoryIntroScene.js";
 import { CARD_LAYOUT, StoryCardScene, speakerLook } from "../src/scenes/StoryCardScene.js";
 import { FORM_LAYOUT, FormScene, formLook, setFormSource } from "../src/scenes/FormScene.js";
@@ -59,10 +59,35 @@ describe("the intro (T-486)", () => {
     const s = (t) => introAt(t, { reduce: true });
     expect([s(1000).lights, s(4000).bitten, s(7000).eyes, s(10000).grin]).toEqual([1, true, 1, 1]);
     expect(s(3000).fade).toBe(0);
+    expect(s(3000).prev.beat).toBe(0); // under the new card the old one stands: never black between two beats
+    expect(s(9200).prev.beat).toBe(2);
+    expect(s(1000).prev).toBe(null);
     expect(s(3400).fade).toBe(1);
   });
 
-  it("SKIP, Back, Enter and the end all go on to `next`, once", () => {
+  it("paints no white frame with REDUCE FLASHING, and always paints a picture under a fading beat", () => {
+    const { s } = openScreen(new StoryIntroScene());
+    s.reduceFlashing = true;
+    const fills = [];
+    let style = null;
+    const ctx = new Proxy({}, {
+      get: (_o, k) => (k === "fillRect" ? () => fills.push(style) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : k === "getTransform" ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : k === "measureText" ? () => ({ width: 10 }) : () => {}),
+      set: (_o, k, v) => { if (k === "fillStyle") style = v; return true; },
+    });
+    for (let t = 0; t < 12000; t += 250) {
+      s.startMs = performance.now() - t;
+      s.render(ctx, 1, null);
+    }
+    expect(fills).not.toContain(COLORS.impact);
+    s.reduceFlashing = false; // the same frames without it do have the one soft flash: the check can fail
+    for (let t = 4600; t < 4900; t += 50) {
+      s.startMs = performance.now() - t;
+      s.render(ctx, 1, null);
+    }
+    expect(fills).toContain(COLORS.impact);
+  });
+
+  it("SKIP and Back go on to `next`, once", () => {
     for (const [w, h] of SIZES) {
       const { s, tap, went } = openScreen(new StoryIntroScene(), { payload: { next: { scene: "versus", payload: { story: 1 } } }, width: w, height: h });
       s.render(new Proxy({}, { get: () => () => ({ addColorStop() {}, a: 1, d: 1, e: 0, f: 0, width: 0 }) }), 1, null);
@@ -74,6 +99,18 @@ describe("the intro (T-486)", () => {
     texts();
     expect(s.onBack()).toBe(true);
     expect(went).toEqual([["menu", undefined]]);
+  });
+
+  it("Enter and Space skip; the key listener goes with the screen", () => {
+    const listeners = new Map();
+    const { s, went } = openScreen(new StoryIntroScene(), { payload: { next: { scene: "versus" } } });
+    vi.stubGlobal("window", { addEventListener: (n, f) => listeners.set(n, f), removeEventListener: (n, f) => listeners.get(n) === f && listeners.delete(n) });
+    s.onExit();
+    s.onEnter(s.game ?? { viewWidth: 891, viewHeight: 411, switchScene: (n, p) => went.push([n, p]), travel: (n, p) => { went.push([n, p]); return true; } }, { payload: { next: { scene: "versus" } } });
+    listeners.get("keydown")({ code: "Enter" });
+    expect(went.map(([n]) => n)).toEqual(["versus"]);
+    s.onExit();
+    expect(listeners.has("keydown")).toBe(false);
   });
 
   it("ends by itself at twelve seconds", () => {
@@ -148,6 +185,32 @@ describe("the memory cards and the line after a win (T-487)", () => {
     expect(speakerLook(memoryCard(20))).toBe("nap1");
     expect(speakerLook(memoryCard(20), "nap4")).toBe("nap4");
     expect(speakerLook(memoryCard(20), "nobody")).toBe("nap1");
+  });
+
+  it("fades its hero in with the hero canvas, never with the rig dim", () => {
+    const { s, texts } = openScreen(new StoryCardScene(), { payload: { level: 20 } });
+    texts();
+    expect(s.heroFade).toBeLessThan(0.1);
+    later(3000);
+    texts();
+    expect(s.heroFade).toBe(1);
+    s.onExit();
+    expect(s.heroFade).toBe(1);
+  });
+
+  it("Enter presses CONTINUE", () => {
+    const listeners = new Map();
+    const { s, went } = openScreen(new StoryCardScene(), { payload: { level: 10, next: { scene: "levels" } } });
+    const game = { viewWidth: 891, viewHeight: 411, switchScene: (n, p) => went.push([n, p]), travel: (n, p) => { went.push([n, p]); return true; }, eventBus: { emit() {} } };
+    s.onExit();
+    vi.stubGlobal("window", { addEventListener: (n, f) => listeners.set(n, f), removeEventListener: (n, f) => listeners.get(n) === f && listeners.delete(n) });
+    s.onEnter(game, { payload: { level: 10, next: { scene: "levels" } } });
+    listeners.get("keydown")({ code: "Enter" });
+    later(200);
+    s.update(1 / 60);
+    expect(went.map(([n]) => n)).toEqual(["levels"]);
+    s.onExit();
+    expect(listeners.has("keydown")).toBe(false);
   });
 
   it("Back does what CONTINUE does: the story never stops on a card", () => {
@@ -226,6 +289,25 @@ describe("the form screen (T-488)", () => {
     tap("form:4");
     expect(s.view.form).toBe(1);
     expect(texts()).toContain("NOT SAVED");
+  });
+
+  it("believes only what it reads back: a choice the logic says yes to but does not keep is NOT SAVED, and no cheer", () => {
+    setFormSource({ read: () => ({ form: 1, wins: 8, championBeaten: true }), choose: () => true });
+    const { s, tap, sounds, texts } = openScreen(new FormScene(), { payload: { hero: "gulp" } });
+    tap("form:4");
+    expect(s.view.form).toBe(1);
+    expect(sounds).not.toContain("upgrade");
+    expect(texts()).toContain("NOT SAVED");
+  });
+
+  it("opens on the payload's state, and says NOT SAVED, when the story logic throws", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    setFormSource({ read: () => { throw new Error("broken save"); }, choose: () => { throw new Error("broken save"); } });
+    const { s, tap, texts } = openScreen(new FormScene(), { payload: { hero: "gulp", state: { wins: 8, championBeaten: true } } });
+    expect(s.view.open4).toBe(true);
+    expect(texts()).toContain("NOT SAVED");
+    tap("form:4");
+    expect(s.view.form).toBe(1);
   });
 
   it("a locked form shakes, shows both counters, and the main key goes to the story", () => {

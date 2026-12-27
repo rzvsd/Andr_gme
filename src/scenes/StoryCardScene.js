@@ -58,11 +58,13 @@ export class StoryCardScene extends ScreenBase {
     this.look = speakerLook(this.card, payload?.look);
     this.next = payload?.next?.scene ? payload.next : { scene: "menu", payload: undefined };
     this.startMs = null;
+    this.heroFade = 0; // the hero canvas fades in with the quote (Game reads it); never the rig dim (DESIGN.md)
     this.controls = [{ id: "continue", kind: "primary", touch: CARD_LAYOUT.play, sound: "confirm", haptic: "none", onPress: (g) => this.go(g, this.next.scene, this.next.payload) }];
   }
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    this.heroFade = 1;
     this.exitBase();
   }
 
@@ -79,6 +81,7 @@ export class StoryCardScene extends ScreenBase {
   render(ctx, _alpha, game) {
     if (this.startMs == null) this.startMs = nowMs();
     const s = cardAt(nowMs() - this.startMs, { reduce: this.reduceFlashing });
+    this.heroFade = s.quote;
     this.beginScreen(ctx, { veil: 0.7 });
     const L = CARD_LAYOUT;
     const c = this.card;
@@ -114,6 +117,6 @@ export class StoryCardScene extends ScreenBase {
     this.primary(ctx, this.controls[0], CONTINUE);
     this.endBox(ctx);
     const H = L.hero;
-    this.renderHeroes(game, H.rig, s.quote > 0 ? [{ slot: "story-card", heroId: this.look, x: H.x, feetY: H.feetY, facing: -1, rim: COLORS.text, dim: s.quote, win: s.join >= 1 && !this.reduceFlashing }] : []);
+    this.renderHeroes(game, H.rig, s.quote > 0 ? [{ slot: "story-card", heroId: this.look, x: H.x, feetY: H.feetY, facing: -1, rim: COLORS.text, dim: 1, win: s.join >= 1 && !this.reduceFlashing }] : []);
   }
 }

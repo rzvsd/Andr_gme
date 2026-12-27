@@ -112,6 +112,7 @@ export class StoryIntroScene extends ScreenBase {
     ctx.scale(scale, scale);
     if (s.shake) ctx.translate(s.shake, 0);
     const v = this.view();
+    if (s.prev && s.fade < 1) this.drawStage(ctx, v, s.prev); // REDUCE FLASHING: the beat before, under the new one
     ctx.save();
     ctx.globalAlpha = s.fade;
     this.drawStage(ctx, v, s);

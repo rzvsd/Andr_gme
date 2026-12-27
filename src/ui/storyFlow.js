@@ -23,8 +23,10 @@ export function introAt(ms, { reduce = false } = {}) {
   const beatT = unit((t - beat * INTRO.beatMs) / INTRO.beatMs);
   const captionIn = reduce ? 1 : ramp(t, beat * INTRO.beatMs, INTRO.captionInMs);
   if (reduce) {
-    // One still per beat: the lit lighthouse, the bite, the eyes, the grin. Each holds, the next cross-fades in.
+    // One still per beat: the lit lighthouse, the bite, the eyes, the grin. Each holds, the next cross-fades in over
+    // the one before it (`prev`, drawn under it at full strength): never black between two beats.
     return {
+      prev: beat > 0 ? introAt((beat - 1) * INTRO.beatMs + 1, { reduce: true }) : null,
       t, done, beat, beatT, caption: beat, captionIn,
       lights: beat <= 1 ? 1 : 0,
       crack: beat >= 1 ? 1 : 0.4,

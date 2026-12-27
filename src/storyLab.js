@@ -1,4 +1,5 @@
 import { Game } from "./core/Game.js";
+import { loadSettings } from "./config/settings.js";
 import { MenuScene } from "./scenes/MenuScene.js";
 import { HallScene } from "./scenes/HallScene.js";
 import { StoryIntroScene } from "./scenes/StoryIntroScene.js";
@@ -32,6 +33,7 @@ class LineLab extends ScreenBase {
 //   /story-lab.html?scene=line             the twenty lines after a win
 // Not part of the build: vite builds index.html only.
 const q = new URLSearchParams(window.location.search);
+loadSettings(); // REDUCE FLASHING and the rest, as main.js reads them
 const game = new Game(document.getElementById("game-canvas"));
 game.audioManager = new AudioManager(game.eventBus, { enabled: true, volume: 0.6 });
 game.audioManager.subscribe();

@@ -18,7 +18,7 @@ read-only so the screens can draw forms 1 and 4). Hooks for the joining step: `.
   counters until 8 story wins AND a champion; the player chooses, the hero cheers; NOT SAVED when the phone refuses.
 
 ## Checks
-- `npm test`: 66 files, 2169 tests pass (24 new in `tests/storyScreens.test.js`).
+- `npm test`: 66 files, all pass (30 new in `tests/storyScreens.test.js`). Round 1 review (`../T-488/review.md`): revise; fixed in round 2 (card hero fades by heroFade, REDUCE intro cross-fades over the beat before, the form screen trusts only what it reads back and survives a failing story logic, locked key does not vibrate, hooks 10-13).
 - `npm run build`: passes.
 - Design lint on the four new screen files: 0 findings.
 - Looked at in Chromium at 844x390, 800x360 and 891x411 (pictures in T-486, T-487, T-488).

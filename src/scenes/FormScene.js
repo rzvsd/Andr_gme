@@ -15,7 +15,8 @@ import { glowOf } from "../theme/storyTokens.js";
 // The data comes from the story logic (src/story/, T-480..T-482) through setFormSource(); the joining step (T-489)
 // plugs it in. Until then the scene works on the state its payload carries, kept in memory only.
 // payload: { hero, state?: { form, wins, winsNeeded, championBeaten, open }, back?: { scene, payload, word },
-//            play?: { scene, payload } }. Registered as "story_form" in the joining step.
+//            play?: { scene, payload } }. Without `play` the locked main key goes `back` (the joining step sends the next
+// story level). Registered as "story_form" in the joining step.
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -72,14 +73,23 @@ export class FormScene extends ScreenBase {
     this.read();
   }
 
+  // What the phone keeps, through the story logic. A logic that fails shows the payload's state, and says NOT SAVED.
   read() {
-    const state = source ? source.read(this.hero) : this.memory;
+    let state = this.memory;
+    if (source) {
+      try {
+        state = source.read(this.hero) ?? this.memory;
+      } catch (e) {
+        console.error("[story_form] read failed", e);
+        this.notSaved = true;
+      }
+    }
     this.view = formView({ ...state, hero: this.hero });
     const L = FORM_LAYOUT;
     this.controls = [
       { id: "back", touch: L.back, radius: RADII.panel, sound: "back", onPress: (g) => this.leave(g) },
       ...this.view.forms.map((f, i) => ({ id: `form:${f.form}`, touch: L.stages[i], radius: RADII.panel, locked: !f.open, noKey: f.inUse, onPress: () => !f.inUse && this.choose(f.form) })),
-      { id: "key", kind: "primary", touch: L.play, sound: "confirm", haptic: this.view.key.act === "use" ? "none" : undefined, onPress: (g) => this.pressMain(g) },
+      { id: "key", kind: "primary", touch: L.play, sound: "confirm", haptic: "none", onPress: (g) => this.pressMain(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
@@ -110,10 +120,18 @@ export class FormScene extends ScreenBase {
   choose(form) {
     const v = this.view;
     if (!v.forms.find((f) => f.form === form)?.open || v.form === form) return false;
-    const kept = source ? source.choose(this.hero, form) !== false : true;
-    if (!source) this.memory = { ...this.memory, form };
+    let asked = true;
+    if (source) {
+      try {
+        asked = source.choose(this.hero, form) !== false;
+      } catch (e) {
+        console.error("[story_form] choose failed", e);
+        asked = false;
+      }
+    } else this.memory = { ...this.memory, form };
+    this.read(); // read back what the phone keeps: the screen shows that, never the wish
+    const kept = asked && this.view.form === form;
     this.notSaved = !kept;
-    this.read();
     if (kept) {
       this.cheer = { form, atMs: nowMs() };
       this.sound("upgrade");
