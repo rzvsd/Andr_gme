@@ -14,7 +14,7 @@ every map the map maker will make. A map that fails a check does not go into the
 | 6 | Rooms are dark and spooky (Razvan's own wish), but floor edges, ladders and shots shine | 3, 6, 9, 10 | stage.js `NIGHT_DIM`, `glowLips`; bullet size in `spawnBullet` | stills, by eye |
 | 7 | The dark matters: light shows who can be hit | 2, 8 | FIREFLY flies only to who is lit; the robot's glow | `tests/lessons.test.js` |
 | 8 | Fights at a distance, no scrum | 2, 3, 4, 5, 6, 7 | `KEEP`, `MIN_GAP`, `BODY_GAP`, `STAND_OFF` | `tests/robotGlow.test.js` |
-| 9 | A robot shows its shot before it fires (glow and "!"), on the ground and in water | 2, 3 | `charge` | `tests/robotGlow.test.js` |
+| 9 | A robot shows its shot before it fires (glow and "!"; in LIGHTS OUT! its eyes and its grin), on the ground and in water | 2, 3 | `charge` | `tests/robotGlow.test.js` |
 | 10 | Skill pays: an aimed hit breaks the glow and shortens the reload | 6, 7, 10 | `hit`, `QUICK` | `tests/lessons.test.js` |
 | 11 | Two maps in a row are very different | 1, 3 | worlds/check.js `distance` | `scripts/check-worlds.mjs` |
 | 12 | No weapon wins by itself | 2, 10 | levelArms.js | `tests/lessons.test.js`, `check-lessons.mjs` |

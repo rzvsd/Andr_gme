@@ -65,11 +65,20 @@ vin mai târziu" (card, 18:37 UTC), and come back later one by one with a creepy
 | Book | First page STORY: 20 clues, two memory cards to open again, WATCH INTRO, the three heroes, PLAY. Then HEROES, TROPHIES, RECORDS |
 | Result | The clue of a won level under YOU WIN; the first win of 10 and 20 shows its memory card first |
 | Challenge links | Carry the three heroes (`LINK_RULES` 8). A link of the game before opens Home with THIS LINK IS TOO OLD and PLAY |
-| Words | ROBOT reads RIVAL (`config/rivalWord.js`); rank pictures are dark faces, not robot heads |
-| Save | `progress_lights_out`, made once from `progress_v1` (`carryOver`): stars, coins, gifts, maps, records, settings and the three heroes' upgrades stay, coins spent on the other heroes come back, the ladder starts at level 1. `progress_v1` is only read, also by START OVER |
+| Words | ROBOT reads RIVAL (`config/rivalWord.js`), GULP SCORES, tips name the hero; rank pictures are dark faces, not robot heads. Home says LIGHTS OUT!; the store name, ABOUT and shared texts stay Blind Duel |
+| Save | `progress_lights_out`, made once from `progress_v1` (`carryOver`): stars, coins, gifts, maps, records, settings and the looks of the three heroes stay; every upgrade and weapon level starts anew and all coins spent on them come back; the ladder starts at level 1. `progress_v1` is only read, also by START OVER |
 
 `src/config/edition.js` `LIGHTS_OUT` is the one switch: true in the app, false under vitest, where it is the game of before with
 its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the new game; what fails there names the old cast.
+
+## In the dark (after the first check of the verifier)
+- A rival's body shows only in a light: a lit place, a shot's flash, a flare, a hit, a knockout, or close to the player as
+  before. In the dark three moments draw its face alone, larger (`HAUNT.size`, Nap `haunt.size`): eyes and grin for as long as it
+  aims, the grin after it hit the player (once the flash is gone), two eyes when the player stands still.
+- While the face shows there is no health bar, dust, charge light or "!". Sounds and their ripples stay.
+- The shadow of level 20 is a black shape with eyes wherever light falls on it, in the match, the knockout and the replay.
+- Dot, Gulp and Nap have the same hearts (`tierHearts` 0); form 4 gives one more.
+- Champions of levels 1-20 never wait for upgrades (`championShort`), and a loss takes one of their hearts (`easedLevel`).
 
 ## Checks of round 2 (builder)
 - `npm test` (the game of before), `npm run build`, `node scripts/design-lint.mjs` (0 findings) pass.
@@ -77,9 +86,12 @@ its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the 
   STORY, result, the menu tree) run on the new game.
 - `npx vite-node scripts/check-lessons.mjs -- levels 1 20` on the new game: standing still wins 0%, bouncing 7% on levels 1-10
   and 23% on 11-20, a moving automatic child wins 97% and 88%; levels 10 and 20 can be won (3 of 3, 2 of 3).
+- With nothing ever upgraded (`... levels 1 20 3 gulp bare`): Gulp and Nap standing still 0 of 60 on 1-20; Dot as a moving
+  child wins level 10 6 of 6, level 19 4 of 15 (4 of 10 after a loss), level 20 4 of 9 (11 of 12 after a loss).
+- Matches 1, 10, 12, 15, 20 counted tick by tick in Chromium: no body drawn in the dark during a moment.
 - 844x390 in Chromium, no page errors: every page of the menu as a new player, at level 8 and at level 24; matches 8, 10, 20,
   21, 23, 24, 30; results, both memory cards, the event, an old save, a new link and an old one.
 
 ## Open (for the verifier)
-- A whole run 1 to 20 by hand; the three dark moments with the rival on screen; a real phone.
+- A whole run 1 to 20 by hand; a real phone.
 - The new intro of thread C.
