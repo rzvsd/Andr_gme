@@ -1,4 +1,4 @@
-# Rules for every map and level (T-469)
+# Rules for every map and level (T-469, T-470)
 
 Razvan, 2026-12-27: "all requests from all the Fable owners up to no. 10: the rules must be applied to all the maps =
 lessons learned, or we work for nothing." These rules hold for the 110 levels of the ladder, the levels after them and
@@ -18,6 +18,8 @@ every map the map maker will make. A map that fails a check does not go into the
 | 10 | Skill pays: an aimed hit breaks the glow and shortens the reload | 6, 7, 10 | `hit`, `QUICK` | `tests/lessons.test.js` |
 | 11 | Two maps in a row are very different | 1, 3 | worlds/check.js `distance` | `scripts/check-worlds.mjs` |
 | 12 | No weapon wins by itself | 2, 10 | levelArms.js | `tests/lessons.test.js`, `check-lessons.mjs` |
+| 13 | Not every level is the same duel: every second level has a goal of its own (STAR HUNT, LIGHT RACE, ROBOT RUSH), on every island and every map to come. A robot plays for the goal too, so who ignores it loses | 10, 11 | levels.js `goalOf`; tower/matchGoals.js | `tests/matchGoals.test.js`, `check-lessons.mjs` |
+| 14 | Darkness stays (Razvan, 2026-12-27): owners are told so and judge the play and what brings players back | - | - | - |
 
 ## Before a new map or level goes in
     node scripts/check-worlds.mjs
@@ -28,5 +30,5 @@ every map the map maker will make. A map that fails a check does not go into the
 Split the long ones into four ranges and run them at the same time.
 
 ## Not done for all maps
-- Asked and not built: human opponents (10), more kinds of robot after island 1 (4, 10), other goals than the duel (10).
+- Asked and not built: human opponents (10), more kinds of robot after island 1 (4, 10).
 - The automatic players are not children. A child must still play this (A-409).

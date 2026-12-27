@@ -196,7 +196,7 @@ describe("the eighth owner's trick (T-467)", () => {
   });
 
   it("a robot in the forest gets past the big mushroom to the hero", () => {
-    const level = easedLevel(8);
+    const level = { ...easedLevel(8), goal: null }; // as a duel: in a LIGHT RACE it goes for the light
     for (const seed of [3, 7, 21]) {
       const { world, events, run } = duel({ map: level.map, level, random: seededRandom(seed) });
       world.resetRound(2); // the hero left, the robot right, the mushroom between them

@@ -422,6 +422,9 @@ export class TowerScene {
       }
       const price = id === "stars" ? "1 STAR" : "2 SECONDS";
       this.downLine = { text: id === "rush" ? `${left} TO GO` : data.team === 0 ? `KNOCKED OUT: ${price} FOR THE ROBOT` : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
+    } else if (kind === "heal") {
+      bus?.emit("tower:sfx", { name: "reloaded" });
+      this.words.push({ text: "+1 HEART", x: data.x, y: data.y + 1.6, t: POP_SECONDS, color: TEAM[0] });
     } else if (kind === "goal") {
       if (data.what === "star") {
         bus?.emit("tower:sfx", { name: data.team === 0 ? "power_ready" : "dry" });

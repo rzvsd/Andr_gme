@@ -2,11 +2,11 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { EMPTY_INPUT, createTowerWorld } from "../src/tower/towerWorld.js";
-import { LIGHT, STARS, rushSize } from "../src/tower/matchGoals.js";
+import { LIGHT, STARS } from "../src/tower/matchGoals.js";
 import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { loadMesh } from "../src/hero/dots/load.js";
-import { CHAPTER, GOALS, levelFor, levelNews, levelTitle } from "../src/config/levels.js";
+import { CHAPTER, GOALS, easedLevel, levelFor, levelNews, levelTitle } from "../src/config/levels.js";
 import { eventDuel } from "../src/config/eventDuel.js";
 import { createProgress, seededRandom } from "../src/config/progress.js";
 
@@ -137,9 +137,21 @@ describe("LIGHT RACE", () => {
 });
 
 describe("ROBOT RUSH", () => {
+  it("sends fewer robots after losses, and never tougher ones", () => {
+    for (let n = 1; n <= 300; n += 1) {
+      const level = levelFor(n);
+      if (level.goal !== "rush") continue;
+      for (const ease of [1, 2, 4, 6]) {
+        const eased = easedLevel(n, ease);
+        expect(eased.rush, `level ${n}`).toBeLessThan(level.rush);
+        expect(eased.rush).toBeGreaterThan(1);
+        eased.rivals.forEach((r, i) => expect(r.hp).toBeLessThanOrEqual(level.rivals[i].hp));
+      }
+    }
+  });
   it("sends the next robot in until all are beaten", () => {
-    const { world, run, sleep, knock, events } = play("rush");
-    const size = rushSize(0);
+    const { world, run, sleep, knock, events, level } = play("rush");
+    const size = level.rush;
     for (let i = 0; i < size; i += 1) {
       sleep();
       const up = world.bots.find((b) => b.ko <= 0);

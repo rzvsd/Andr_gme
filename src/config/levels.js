@@ -37,10 +37,14 @@ export const KINDS = Object.freeze({
 // (tower/matchGoals.js): STAR HUNT, LIGHT RACE, and where two robots wait, ROBOT RUSH. The new map (level 1 of an island),
 // level 9 and the champion stay duels, so no two goals follow each other and a child learns a map before its goals.
 export const GOALS = Object.freeze({
-  stars: Object.freeze({ name: "STAR HUNT", line: "FIRST TO 3 STARS WINS THE ROUND" }),
-  light: Object.freeze({ name: "LIGHT RACE", line: "STAND IN THE LIGHT FOR 8 SECONDS" }),
+  stars: Object.freeze({ name: "STAR HUNT", line: "CATCH 3 STARS TO WIN" }),
+  light: Object.freeze({ name: "LIGHT RACE", line: "HOLD THE LIGHT 8 SECONDS" }),
   rush: Object.freeze({ name: "ROBOT RUSH", line: "BEAT THEM ALL WITH ONE LIFE" }),
 });
+const RUSH_LEAST = 2;
+const RUSH_FEWER = { w6: 1 }; // through the doors of the manor they come from all sides: level 64 with 4 was won 6 times in 16
+const rushSize = (chapter) => Math.min(6, 4 + Math.floor(chapter / 8)); // how many robots come in a RUSH
+const RUSH_HEARTS = 0.5; // the robots of a RUSH come in numbers, so each has half the hearts of one of two
 function goalOf(chapter, at, kind) {
   if (at % 2 === 0 || at === CHAPTER - 1) return null;
   if (kind === "duo") return "rush";
@@ -209,15 +213,17 @@ function makeLevel(n) {
   const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
   const map = chapter === 0 ? TOUR_MAPS[at] : islandMap(chapter);
   const extra = chapter === 0 ? 0 : MAP_HEARTS[map]?.[kind] ?? 0; // the tour is tuned on its own maps
+  const goal = goalOf(chapter, at, kind); // null: a duel
   const styles = chapter === 0 ? [TOUR_STYLES[at]].flat() : [];
   const rivals = (kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
-    .map((r, i) => ({ ...r, hp: r.hp + extra, ...(styles[i] ? { style: styles[i] } : {}) }));
+    .map((r, i) => ({ ...r, hp: goal === "rush" ? Math.max(1, Math.ceil((r.hp + extra) * RUSH_HEARTS)) : r.hp + extra, ...(styles[i] ? { style: styles[i] } : {}) }));
   return Object.freeze({
     n, ease: 0, chapter, kind, map, arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.
     start: (kind === "arms" && [...news, only].find((id) => id && !NOT_IN_HAND.includes(id))) || null,
     rivals,
-    goal: goalOf(chapter, at, kind), // null: a duel
+    goal,
+    rush: goal === "rush" ? rushSize(chapter) - (RUSH_FEWER[map] ?? 0) : 0,
     champion: kind === "champion" ? { island: chapter, count: rivals.length } : null,
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
   });
@@ -254,6 +260,7 @@ export function easedLevel(n, ease = 0) {
   if (!steps) return level;
   return Object.freeze({
     ...level, ease: steps,
+    rush: level.rush && Math.max(RUSH_LEAST, level.rush - Math.ceil(steps / 2)), // a loss sends fewer of them
     rivals: level.rivals.map((r) => {
       const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
       const style = r.style ? { style: r.style } : {};
@@ -262,10 +269,10 @@ export function easedLevel(n, ease = 0) {
       // only stood and tapped won level 1 in 23 of 24 matches, and the seventh owner did it 3-0. T-466.)
       // Level 1 has a robot of two shots already (towerWorld.js FIRST_CLIP), so there the hearts go later and stop at 3 (T-469).
       if (n === 1) return { power, hp: Math.max(3, r.hp - (steps - 1)), ...style };
-      if (level.chapter === 0) return { power, hp: Math.max(2, r.hp - steps), ...style };
+      if (level.chapter === 0) return { power, hp: Math.min(r.hp, Math.max(2, r.hp - steps)), ...style };
       const spare = Math.max(0, steps - Math.ceil((r.power - POWER_MIN) / EASE_STEP)); // losses after the power was gone
       const hp = Math.max(usualHearts(level.kind), r.hp - steps) - Math.min(spare, isTwo(level.kind) ? 1 : 2);
-      return { power, hp, ...style };
+      return { power, hp: Math.min(r.hp, hp), ...style }; // the robots of a RUSH may have fewer than the usual fewest
     }),
   });
 }

@@ -11,7 +11,7 @@ import { ARMS as MAP_ARMS, bodyHit } from "./mapArms.js";
 import { LEVEL_ARMS } from "./levelArms.js";
 import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
-import { createMatchGoal, rushSize } from "./matchGoals.js";
+import { createMatchGoal } from "./matchGoals.js";
 import { createFighterView } from "./fighterView.js";
 import { createPower } from "./powerMoves.js";
 import { createMatchFx } from "./matchFx.js";
@@ -463,6 +463,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       g.ev |= EV.ko;
       g.climbing = null;
       const fate = goal?.fell(g); // T-470: in some matches who falls comes back
+      if (goal?.id === "rush" && g !== p1 && p1.ko <= 0 && p1.hp < p1.maxHp) { // a robot less gives a heart back
+        p1.hp = Math.min(p1.maxHp, p1.hp + 1);
+        onEvent("heal", { team: 0, x: p1.x, y: p1.y });
+      }
       if (fate === "back") {
         g.ko = goal.back;
         g.back = true;
@@ -561,7 +565,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const nav = toys ? createNav(map, surfaces, toys, random) : null; // the robots' way through it
   stage?.attach(ctx, toys);
   // What a round is about besides the duel (matchGoals.js).
-  const goal = level?.goal ? createMatchGoal(level.goal, ctx, { size: rushSize(level.chapter), random, wet: (y) => Boolean(toys?.lava?.floods(y, 3)) }) : null;
+  const goal = level?.goal ? createMatchGoal(level.goal, ctx, { size: level.rush, random, wet: (y) => Boolean(toys?.lava?.floods(y, 3)) }) : null;
 
   // ---------- bot ----------
   // It hunts: it walks to the last sound of the player it heard or to about where the player is, and sometimes to a weapon.
@@ -910,6 +914,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           // T-462: the first levels start calm: the robot shows itself but holds its fire until the hero has shot once,
           // or CALM seconds of the round have gone (the third owner lost level 1 0-3 while it read the words).
           input.face = f.facing;
+        } else if (errand && f !== p1 && goal.rushes(f)) {
+          bot.shootT = 0.3; // first the star
         } else if (goes && f !== p1 && planted(f) && f.shots > 0 && !vertical && f.weapon !== "trap" && !(foe.safe > 0)) {
           // T-461: on the ground it glows, then fires the clip (see charge); in a jump it shoots at once (a rival on a crate
           // top is level only in the jump). The glow is a light: the player sees it in the dark.
@@ -923,7 +929,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           input.moveX = 0;
           return input;
         }
-        input.shootEdge = goes && (f === p1 || !(foe.safe > 0)); // a robot keeps its clip while the rival is shielded
+        input.shootEdge = goes && !(errand && f !== p1 && goal.rushes(f)) && (f === p1 || !(foe.safe > 0)); // a robot keeps its clip while the rival is shielded
         if (input.shootEdge && f.shots > 0) for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, TAKE_TURNS);
       }
       if (!errand) Object.assign(bot, { goal: { x: foe.x, y: foe.y }, goalT: 5 });

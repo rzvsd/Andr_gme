@@ -13,12 +13,13 @@ import { modelArm, modelSteps } from "../src/config/championGate.js";
 
 const [what, from, to, seeds = "3"] = process.argv.slice(process.argv.findIndex((a) => a === "levels" || a === "maps"));
 const MOST = { still: 0.5, bouncer: 0.7 }, LEAST_CHILD = 0.34; // of all matches of one level
+const GOAL_TURN = [null, "stars", "light"]; // a new map is tried with every kind of match in turn (T-470)
 await loadMeshes();
 const sum = {}, wrong = [];
 for (let n = Number(from); n <= Number(to); n += 1) {
   const at = what === "maps" ? 31 : n;
   const island = Math.ceil(at / 10), after = at % 10 === 0 || at % 10 >= 5, won = "2".repeat(at - 1);
-  const level = what === "maps" ? { ...easedLevel(31, 0), map: `w${n}` } : easedLevel(n, 0);
+  const level = what === "maps" ? { ...easedLevel(31, 0), map: `w${n}`, goal: GOAL_TURN[n % GOAL_TURN.length] } : easedLevel(n, 0);
   const steps = at > 10 ? modelSteps(island, after) : {};
   const kit = kitOf(null, "dot", { steps: { ...steps, hearts: (steps.hearts ?? 0) + bonusHearts({ levels: won }, "dot") } });
   const arm = at > 10 ? armForWorld({ id: matchArm({ levels: won }).id, level: modelArm(island, after) }) : null;
@@ -41,7 +42,7 @@ for (let n = Number(from); n <= Number(to); n += 1) {
     if (style !== "child" && bad()) wrong.push(`${n} ${getMap(level.map).name}: ${style} wins ${wins}/${played}`);
   }
   if (got.child < LEAST_CHILD) wrong.push(`${n} ${getMap(level.map).name}: a moving child wins ${Math.round(got.child * 100)}%`);
-  console.log(`${n}\t${level.kind}\t${level.map}\t${line.join("\t")}`);
+  console.log(`${n}\t${level.goal ?? level.kind}\t${level.map}\t${line.join("\t")}`);
 }
 console.log(`ALL ${sum.levels}: still ${Math.round((100 * sum.still) / sum.levels)}%, bouncer ${Math.round((100 * sum.bouncer) / sum.levels)}%, child ${Math.round((100 * sum.child) / sum.levels)}%`);
 for (const line of wrong) console.log(`WRONG ${line}`);

@@ -14,17 +14,15 @@ export const STARS = { wins: 3, next: 0.9, stays: 15, reach: 1.15 };
 export const LIGHT = { wins: 8, knock: 2, stays: 10, half: 2.6 };
 export const BACK_SECONDS = 1.6; // from a knockout to the way back in, stars and light
 const RUSH_BACK = 0.9;
+const GRAB = 9; // units to a star or the light at which a robot runs for it and does not stop to shoot
 const GOLD = "#ffd23f";
 const AWAY = 5; // units a new star or light is away from everybody, when the map has room
 const LONG_WAY = 2.5; // a unit up counts as this many along a floor
 
 // The seconds that a robot needs to see that a new star or light is there: a TRAINEE is slow, a LEGEND quick.
-const NOTICE = { least: 0.3, more: 2.2 };
-const noticeOf = (f, p1) => (f === p1 ? 0.4 : NOTICE.least + NOTICE.more * f.skill.reaction);
-
-export function rushSize(chapter) {
-  return Math.min(6, 4 + Math.floor(chapter / 4));
-}
+const NOTICE = { least: 0, more: 1.5 };
+const HERO_NOTICE = 1; // the automatic player of the checks: a child needs a second to see where the star is
+const noticeOf = (f, p1) => (f === p1 ? HERO_NOTICE : NOTICE.least + NOTICE.more * f.skill.reaction);
 
 export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }) {
   const { THREE, scene, map, fighters, p1, lights } = ctx;
@@ -107,6 +105,8 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
       if (id === "light" && standsIn(f, LIGHT.half * 0.7)) return null;
       return mark;
     },
+    // So near that it runs for it and does not stop to glow and shoot.
+    rushes: (f) => Boolean(mark) && Math.abs(f.y - mark.y) < 2 && Math.abs(f.x - mark.x) < GRAB && (id === "stars" || !standsIn(f, LIGHT.half)),
     // A fighter is knocked out. "back": it returns after `back` seconds. "out": it stays down, others fight on. "end":
     // that decides the round.
     fell(f) {
