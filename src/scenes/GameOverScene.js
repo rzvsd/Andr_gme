@@ -34,6 +34,8 @@ import { heroTint } from "../hero/championPowers.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { formLook } from "../hero/dots/lightsout/index.js";
 import { afterWinLine } from "../ui/storyWords.js";
+import { glimOnResult, glimStage } from "../story/glim.js";
+import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 
 // Result, the page of the rewards: who won, what the match gave (YOU GOT), and the gift. A new hero steps out of its
 // card to the player's fighter; it is the "guest" below (DDC 7.8). Any other gift comes wrapped, lands on its pad and
@@ -69,6 +71,7 @@ const SENT = Object.freeze({ share: NOT_SENT, challenge: NOT_SENT }); // the lon
 const PICTURE_ALPHA = 0.92;
 
 const stageMiddle = (guest) => (guest ? (PAIR.x + PAIR.guestX) / 2 : ALONE.x);
+const GLIM_RESULT = Object.freeze({ x: 34, y: 40, width: 222, afterMs: 900 });
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const clamp01 = (k) => Math.min(1, Math.max(0, k));
 
@@ -227,6 +230,8 @@ export class GameOverScene extends ScreenBase {
     this.beaten = Boolean(this.answer) && compareToChallenge(theirs, ...score) > 0;
     // LIGHTS OUT!: the clue of a won level of the story has the line of the answer to a friend.
     this.clue = LIGHTS_OUT && !this.answer && this.won && this.ladder ? afterWinLine(this.ladder.n) : "";
+    // Glim cheers a won level of the story, comforts after a lost one, and has his quiet moments at 5, 10, 15, 20.
+    this.glim = LIGHTS_OUT && !this.answer && this.ladder?.n ? glimOnResult({ n: this.ladder.n, won: this.won }) : null;
     const second = Boolean(this.answer || this.clue); // the head has this second line
     this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !this.event && !theirs, max: second ? ROWS_MAX - 1 : ROWS_MAX }) : [];
     this.panel = gotPanel(this.rows.length, { answer: second, key: Boolean(this.rows.at(-1)?.grows) });
@@ -439,7 +444,7 @@ export class GameOverScene extends ScreenBase {
     const rounds = Array.isArray(payload.rounds) ? payload.rounds.map(Boolean) : [];
     if (!payload.map || !payload.botKey || !Number.isFinite(payload.botRank) || rounds.length !== score[0] + score[1] || Math.max(...score) !== 3) return null;
     const duel = { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds, ...withUpgrades(payload.upgrades), ...withArm(payload.arm) };
-    return payload.level ? { ...duel, level: payload.level.n, ease: payload.level.ease, short: Boolean(payload.level.short), botHeroes: payload.botKeys } : duel;
+    return payload.level ? { ...duel, level: payload.level.n, ease: payload.level.ease, short: Boolean(payload.level.short), ...(payload.level.links ? { links: payload.level.links } : {}), botHeroes: payload.botKeys } : duel;
   }
 
   async sendChallenge() {
@@ -484,12 +489,21 @@ export class GameOverScene extends ScreenBase {
     if (this.guest) this.drawAura(ctx, this.guest, PAIR.guestX, this.fade * this.part(this.slotsAtMs - STEP_MS / 2));
     const guest = this.card ? this.drawCardMoment(ctx) : null;
     this.drawHead(ctx);
+    if (this.glim) this.drawGlim(ctx, now);
     if (this.rows.length) this.drawGot(ctx);
     if (!this.card) this.kitPress(ctx, this.byId.get("prize"), (_r, st) => (this.gift ? this.drawGift(ctx, st) : this.drawNext(ctx)));
     this.slots.forEach((slot, i) => this.drawSlot(ctx, slot, i));
     this.drawKeys(ctx);
     this.drawHeroes(ctx, game, guest);
     this.endBox(ctx);
+  }
+
+  // Glim at the top left, over the hero's head, his line beside him (LIGHTS OUT!).
+  drawGlim(ctx, now) {
+    const t = this.clock.ms;
+    const at = glimFloat(GLIM_RESULT.x, GLIM_RESULT.y, this.quiet ? 0 : t, this.glim.mood);
+    drawGlim(ctx, at.x, at.y, { mood: this.glim.mood, t: this.quiet ? 0 : now, stage: glimStage(this.progress), reduce: this.quiet });
+    drawGlimSays(this, ctx, GLIM_RESULT.x + 18, GLIM_RESULT.y, this.glim.line, { width: GLIM_RESULT.width, alpha: this.reduceFlashing ? 1 : clamp01((t - GLIM_RESULT.afterMs) / 300) });
   }
 
   playCues() {

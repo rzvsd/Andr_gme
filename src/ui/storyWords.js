@@ -50,7 +50,7 @@ export const MEMORY_CARDS = Object.freeze({
     level: 10,
     kicker: "MEMORY 1",
     title: "A BITE MARK IN THE CLOCK",
-    story: "The clock stopped at the crunch. And the Gulp you beat melted into a blue grin.",
+    story: "The Gulp you beat melted into a blue grin.",
     hero: "gulp",
     who: "GULP",
     quote: "Okay. That part looks bad.",

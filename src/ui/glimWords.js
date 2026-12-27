@@ -1,0 +1,21 @@
+// Every word Glim says (story/glim.js decides when). English only for launch. Chapters 1-2: he is a shy, tiny spark with
+// few words (story plan, "How Glim grows"); later chapters give him more. Each line must still be true once the player
+// knows he is Hush: he never says anything false, never hurts Gulp, never mocks a loss.
+
+export const GLIM_NAME = "GLIM";
+
+export const GLIM_LINES = Object.freeze({
+  hello: "Hi. I'm Glim. I'll light the way.",
+  firstMap: "This way. I think.",
+  next: (n) => `Level ${n}? Together.`,
+  favourite: (hero) => `${hero} again? Good choice.`,
+  win: Object.freeze(["You did it!", "Wow. Again!", "So bright!", "That was brave."]),
+  loss: Object.freeze(["The dark is scary. You're not.", "Again? I'm right here.", "Almost. I saw it.", "It's okay. Breathe."]),
+  // The clue ladder of chapters 1 and 2 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
+  clues: Object.freeze({
+    5: Object.freeze({ mood: "happy", line: "The next shard is under the trees." }), // before anyone has found it: he has seen the lamp from inside
+    10: Object.freeze({ mood: "dim", line: "That smile... Let's go." }), // Dark Gulp's blue grin: he knows it
+    15: Object.freeze({ mood: "flat", line: "A voice? I... didn't hear it." }), // it was his voice; he did not hear it, he said it
+    20: Object.freeze({ mood: "hum", line: "Hm hm hm hmm." }), // the four notes of Boo's lost dream: he dreamed it
+  }),
+});

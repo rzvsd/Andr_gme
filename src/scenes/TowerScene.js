@@ -26,6 +26,7 @@ import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
 import { foeName } from "../story/foes.js";
+import { drawGlim } from "../ui/glim.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
@@ -934,6 +935,7 @@ export class TowerScene {
       const h = size + 8;
       pill(CENTER_X - w / 2, y - h / 2, w, h, withAlpha(COLORS.bg, 0.82), withAlpha(COLORS.line, 0));
       label(text, CENTER_X, y + 0.5, textFont(size, 700), color, "center", trackingPx(size));
+      return w;
     };
     // held: a finger is on it. flash: 1 at the moment of the press, then down to 0.
     const circleButton = (b, held, flash = 0, sign = null) => {
@@ -1170,7 +1172,12 @@ export class TowerScene {
     if (this.phase === "play" && !this.lesson?.words) {
       const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
       const line = [this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null].find(Boolean);
-      if (line && !this.paused) plate(line, LINE_Y + (goal ? 9 : 3), this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
+      if (line && !this.paused) {
+        const y = LINE_Y + (goal ? 9 : 3);
+        const w = plate(line, y, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
+        // LIGHTS OUT! A tip is Glim's: he floats at its left end.
+        if (LIGHTS_OUT && this.tipLine?.text === line) drawGlim(ctx, CENTER_X - w / 2 - 12, y + Math.sin(this.elapsed * 3) * 2, { mood: "happy", t: this.elapsed * 1000, r: 7, reduce: Boolean(this.settings.reduceFlashing) });
+      }
     }
 
     scorePill([p1], 28, "YOU");

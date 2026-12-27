@@ -20,6 +20,8 @@ import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE, 
 import { chevron } from "./WorkshopScene.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { chapterLine, chapterName } from "../ui/storyWords.js";
+import { glimOnMap, glimStage } from "../story/glim.js";
+import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 
 // The level map (harness/design/hero-hall.md, rules of the levels: harness/design/level-ladder.md). One island in the sea
 // per chapter of ten levels, with a way from the beach to the castle of the champion. A swipe or the arrows sail to the
@@ -304,6 +306,7 @@ export class LevelsScene extends ScreenBase {
     if (!c("now").disabled) this.secondary(ctx, c("now"), WORDS.KEYS.myLevel);
     if (show) this.drawReward(ctx, visitMs, show); // behind the ticket: no word is crossed
     this.drawTicket(ctx, level);
+    if (LIGHTS_OUT) this.drawGlim(ctx, visitMs);
     this.endBox(ctx);
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
@@ -319,6 +322,16 @@ export class LevelsScene extends ScreenBase {
     const me = this.walkSpot(visitMs);
     if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });
     this.renderHeroes(game, RIG, actors);
+  }
+
+  // LIGHTS OUT! Glim floats over the hero's shoulder on the map, the guide to the next level; the first time he says so.
+  drawGlim(ctx, ms) {
+    const me = this.walkSpot(ms);
+    if (!(me.x > 34 && me.x < 560)) return;
+    const say = glimOnMap(this.progress);
+    const at = glimFloat(me.x + 20, me.y - RIG - 4, this.reduceFlashing ? 0 : ms, say.mood);
+    drawGlim(ctx, at.x, at.y, { mood: say.mood, t: ms, stage: glimStage(this.progress), reduce: this.reduceFlashing, r: 7 });
+    drawGlimSays(this, ctx, me.x + 34, me.y - RIG - 4, say.line, { width: 140, alpha: this.reduceFlashing ? 1 : clamp((ms - 800) / 300, 0, 1) });
   }
 
   // What was won flies from the hero on its stop to the counts of the bar.

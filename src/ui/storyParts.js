@@ -427,10 +427,10 @@ function drawDreamMemory(ctx, cx, cy, rad, r) {
   ctx.strokeStyle = S.hush;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(dx, dy, rad * 0.2, 0, TAU);
+  ctx.arc(dx, dy, rad * 0.26, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  drawGrin(ctx, dx, dy + rad * 0.03, rad * 0.12, rad * 0.03, 1, S.hush);
+  drawGrin(ctx, dx, dy + rad * 0.04, rad * 0.16, rad * 0.04, 1, S.hush);
 }
 
 // The old level 20: the frozen lens. In its reflection the crack is already there, and Gulp's grin is still far away. At the
