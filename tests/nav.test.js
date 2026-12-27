@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { StoryScene } from "../src/scenes/StoryScene.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SCENES, SECTIONS, TRAVEL_KINDS, backLabel, backTarget, callerOf, depthOf, goTo, goUp, parentOf, sectionOf, tabOf, tabsOf, travelKind } from "../src/core/nav.js";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
@@ -20,7 +21,7 @@ const FROM_HALL = { back: { scene: "hall", payload: { hero: "zip" } } }; // the 
 
 describe("the menu tree", () => {
   it("knows the eleven scenes of the brief, and every scene the game registers", () => {
-    expect(SCENES).toEqual(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
+    expect(SCENES).toEqual(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus", "story", "story_form", "story_result", "story_intro", "story_card"]);
     const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
     const registered = [...main.matchAll(/registerScene\("(\w+)"/g)].map((m) => m[1]);
     expect(registered.length).toBeGreaterThanOrEqual(9);
@@ -255,7 +256,7 @@ describe("travel", () => {
   });
 
   it("fades with a match or a result on either side, but for a PLAY key of a menu place", () => {
-    const play = ["menu", "levels", "event", "duel", "hall", "workshop", "road"]; // Settings replays the tutorial with the fade
+    const play = ["menu", "levels", "event", "duel", "hall", "workshop", "road", "story"]; // Settings replays the tutorial with the fade
     for (const other of SCENES) {
       for (const match of ["versus", "game_over"]) {
         expect(travelKind(match, other), `${match} to ${other}`).toBe("fade");
@@ -364,7 +365,7 @@ describe("every place can be reached from the lobby", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("by the controls of the pages, without the bubble", () => {
-    const pages = { menu: MenuScene, levels: LevelsScene, duel: DuelScene, hall: HallScene, workshop: WorkshopScene, book: LanternBookScene, settings: SettingsScene };
+    const pages = { menu: MenuScene, levels: LevelsScene, duel: DuelScene, hall: HallScene, workshop: WorkshopScene, book: LanternBookScene, settings: SettingsScene, story: StoryScene };
     const state = { tutorialDone: true, levels: "222" };
     const reached = new Set(["menu"]);
     for (const name of reached) { // grows on the way
@@ -377,6 +378,7 @@ describe("every place can be reached from the lobby", () => {
         for (const [to] of went) reached.add(to);
       }
     }
-    expect([...reached].sort()).toEqual(SCENES.filter((n) => n !== "game_over").sort());
+    // The Result and the story's result and memory card come after a match.
+    expect([...reached].sort()).toEqual(SCENES.filter((n) => !["game_over", "story_result", "story_card"].includes(n)).sort());
   });
 });

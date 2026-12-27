@@ -24,7 +24,8 @@ import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
-import { loLook } from "../hero/dots/lightsout/index.js";
+import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
+import { formBonus, heroLook, isStoryLevel, loadStory, recordStoryMatch, saveStory, storyLevelFor, storyOpen } from "../story/index.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
 import { drawGoalPointer, drawGoalStrip, star } from "./versus/goalHud.js";
 
@@ -196,14 +197,18 @@ export class TowerScene {
     // A duel of the weekly event is a level in the dress of its week (config/eventDuel.js), with the hero as it is.
     this.event = !setup && payload.event ? eventDuel(progress, today, payload.event.duel) : null;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
+    // LIGHTS OUT Story (T-489): { story: n } plays story level n, which is Classic level n with the story's rivals,
+    // the story's hero and form, and the story's own save (src/story/). Classic's save is not written by it.
+    const story = !setup && !this.event && isStoryLevel(payload.story) ? loadStory() : null;
+    this.story = story && storyOpen(story, payload.story) ? { state: story, n: payload.story, level: storyLevelFor(story, payload.story) } : null;
     // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
-    this.level = this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
+    this.level = this.story ? this.story.level.level : this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = this.event ? this.event.event.twist : twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
     this.mapId = this.level ? this.level.map : setup ? setup.map : payload.map ?? progress.equipped.map;
     this.botRank = this.daily ? this.daily.rank : this.challenge ? this.challenge.botRank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
-    this.tutorial = !progress.tutorialDone && !setup && !this.event;
+    this.tutorial = !progress.tutorialDone && !setup && !this.event && !this.story;
     if (this.level) this.botRank = levelRank(this.level);
     else if (this.tutorial) this.botRank = 0;
     // T-460 (owner verdict 2026-12-26: the levels were a walkover, then the Daily Duel robot won 3 to 0): the Daily robot
@@ -211,11 +216,11 @@ export class TowerScene {
     this.botPower = this.daily ? Math.min(this.daily.rank, levelForPlayer(progress, nextLevel(progress)).rivals[0].power + DAILY_OVER) : null;
     this.pendingTip = null;
     // A friend who opens a challenge before any duel still gets the control hints.
-    this.hints = this.tutorial || (Boolean(this.challenge) && progress.matches === 0);
+    this.hints = this.tutorial || ((Boolean(this.challenge) || this.story?.n === 1) && progress.matches === 0);
     this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
-    const { hero } = progress.equipped;
+    const hero = this.story ? this.story.state.hero : progress.equipped.hero;
     this.playerKey = hero;
-    this.playerLook = lookOf(progress);
+    this.playerLook = this.story ? heroLook(this.story.state, hero) : lookOf(progress);
     this.botKeys = setup?.botHeroes ?? (this.level ? rivalCreatures(this.level, hero) : [setup ? setup.botHero : pickBotCreature(this.botRank, this.playerKey)]);
     [this.botKey] = this.botKeys;
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
@@ -245,19 +250,24 @@ export class TowerScene {
 
     // The robots of a champion level are its champions (stream B, hero/champions.js): drawn and named as them, while the
     // save, the cards and a challenge link keep the creature ids of the level (botKeys).
-    const champs = this.level?.champion ? championsOf(this.level.champion.island, this.level.champion.count) : null;
+    const champs = this.level?.champion && !this.story ? championsOf(this.level.champion.island, this.level.champion.count) : null;
     this.champions = champs;
-    const menuDefs = [this.playerLook, ...this.botKeys.map((id, i) => (champs?.[i] ? champs[i].look : heroLookId(id, this.rivalWorld(id, i))))].map(getHeroDef);
+    const rivalLooks = this.story ? this.story.level.foes.map((f) => f.look) : this.botKeys.map((id, i) => (champs?.[i] ? champs[i].look : heroLookId(id, this.rivalWorld(id, i))));
+    const menuDefs = [this.playerLook, ...rivalLooks].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
     // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: the Daily
     // without upgrades, a challenge with those of the hero that made its score.
     // Its own hearts (a later hero, the designs won: config/heroStrength.js) ride in the HEARTS steps, so a link carries them.
-    this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, defs[0].id);
+    const base = baseOf(defs[0].member?.base ?? defs[0].id); // a form ("gulp4") takes the powers and upgrades of its hero
+    this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, base);
     this.arm = setup ? setup.arm ?? null : matchArm(progress); // the weapon it keeps, by the same rule
-    this.kit = kitOf(progress, defs[0].member?.base ?? defs[0].id, { steps: this.upgrades });
+    this.kit = kitOf(progress, base, { steps: this.upgrades });
+    const bonus = this.story ? formBonus(this.story.state, hero) : null; // form 4: a heart more, a stronger power
+    if (bonus) this.kit = { ...this.kit, hearts: this.kit.hearts + bonus.hearts, value: this.kit.value * bonus.power };
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
-      glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
+      glowUp: wearsGlowUp(progress, base), // the save is read here, once, not in a game tick
+      haunt: this.story ? this.story.level.foes : undefined, // Story: the rivals show only eyes and grin in the dark
       botRank: this.botRank,
       botPower: this.botPower,
       kit: this.kit,
@@ -650,7 +660,10 @@ export class TowerScene {
       wave: KILLS_TO_WIN,
       highScore: 0,
     };
-    const { state, summary } = recordMatch(loadProgress(), {
+    // Story: its own save only. Classic's progress, coins and medals are not touched by a story match.
+    const told = this.story ? recordStoryMatch(this.story.state, this.story.n, { won: winnerIndex === 0, hero: this.playerKey }) : null;
+    if (told) saveStory(told.state);
+    const { state, summary } = told ? { state: null, summary: null } : recordMatch(loadProgress(), {
       won: winnerIndex === 0,
       playerScore: p1.score,
       botScore: p2.score,
@@ -668,7 +681,7 @@ export class TowerScene {
       challenge: Boolean(this.challenge),
       map: this.mapId,
     });
-    saveProgress(state);
+    if (state) saveProgress(state);
     playCounts.end(winnerIndex === 0 ? "win" : "loss");
     const result = {
       mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
@@ -678,10 +691,11 @@ export class TowerScene {
       twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       event: this.event && { duel: this.event.duel, label: this.twist.label },
-      level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
+      level: this.level && !this.event && !this.story && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
+      story: told && { n: this.story.n, won: winnerIndex === 0, first: told.first, joined: told.joined, card: told.card, formOpened: told.formOpened },
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
-    game.switchScene("game_over", { ...result, versus });
+    game.switchScene(told ? "story_result" : "game_over", { ...result, versus });
   }
 
   // ---------- input ----------
@@ -1167,7 +1181,9 @@ export class TowerScene {
             ? `CHALLENGE · ${goalLine(this.challenge)}`
             : this.event
               ? `EVENT ${this.event.duel}/${EVENT_DUELS} · ${this.twist.label}`
-              : this.level
+              : this.story
+                ? `STORY ${this.story.n} · ${levelTitle(this.level)}`
+                : this.level
                 ? `LEVEL ${this.level.n} · ${levelTitle(this.level)}`
                 : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         over(head, CENTER_X, INTRO_Y + 30, textFont(14, 700), COLORS.accent, "center", trackingPx(13));

@@ -45,7 +45,7 @@ export const KEYS = Object.freeze({
 });
 
 // The places of the menu, on BACK, the rail of Home and the tabs (core/nav.js).
-export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", event: "EVENT", game_over: "RESULT" });
+export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", event: "EVENT", game_over: "RESULT", story: "STORY", story_form: "FORMS", story_result: "RESULT", story_intro: "STORY", story_card: "STORY" });
 export const RAIL = Object.freeze({ map: "MAP", heroes: "HEROES", road: "ROAD", book: "BOOK", event: "EVENT" }); // event: the door on the other side
 export const TABS = Object.freeze({
   islands: "ISLANDS", event: "EVENT", duel: "FREE DUEL",

@@ -11,6 +11,12 @@ import { LevelsScene } from "./scenes/LevelsScene.js";
 import { EventScene } from "./scenes/EventScene.js";
 import { RoadScene } from "./scenes/RoadScene.js";
 import { SettingsScene } from "./scenes/SettingsScene.js";
+import { StoryScene } from "./scenes/StoryScene.js";
+import { StoryResultScene } from "./scenes/StoryResultScene.js";
+import { StoryIntroScene } from "./scenes/StoryIntroScene.js";
+import { StoryCardScene } from "./scenes/StoryCardScene.js";
+import { FormScene, setFormSource } from "./scenes/FormScene.js";
+import { storyFormSource } from "./story/formSource.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
@@ -70,6 +76,14 @@ function boot() {
   game.registerScene("event", new EventScene());
   game.registerScene("road", new RoadScene());
   game.registerScene("settings", new SettingsScene());
+  // LIGHTS OUT Story (T-489): its page, its result, and the screens of step 1C. The intro is one scene: a new
+  // trailer replaces StoryIntroScene and nothing else.
+  game.registerScene("story", new StoryScene());
+  game.registerScene("story_result", new StoryResultScene());
+  game.registerScene("story_intro", new StoryIntroScene());
+  game.registerScene("story_card", new StoryCardScene());
+  game.registerScene("story_form", new FormScene());
+  setFormSource(storyFormSource);
   bindAndroidBack(game);
   // Bounded wait for the bundled fonts so the first frame is not drawn in a fallback face.
   loadGameFonts(800).then(() => {

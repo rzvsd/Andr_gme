@@ -24,6 +24,7 @@ import { createToys } from "../worlds/toys.js";
 import { createNav } from "../worlds/nav.js";
 import { createStage, hourOf } from "../worlds/stage.js";
 import { shortWay } from "../worlds/ways.js";
+import { createHaunt, createStillWatch } from "../hero/haunt.js";
 
 // Tower world: the arena, the fighters, the weapons and the bots of one match, drawn with WebGL
 // on its own canvas. The scene (src/scenes/TowerScene.js) owns the match rules, the HUD and the
@@ -294,6 +295,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     if (f.rig.state) f.rig.state.front = index === 0 ? 0.5 : -0.4; // the player's hero stands before the others
     if (f.style?.range) f.skill = { ...f.skill, range: f.skill.range + f.style.range, sight: f.skill.sight + f.style.range / 2 };
+    // LIGHTS OUT Story (T-489): a rival in options.haunt shows only its eyes and grin in the dark, at three moments
+    // (hero/haunt.js); a shadow (the Hush hint at story level 20) never shows its body at all.
+    const dress = index > 0 ? options.haunt?.[index - 1] : null;
+    if (dress) {
+      f.haunt = createHaunt();
+      f.shadow = Boolean(dress.shadow);
+    }
     return f;
   }
   // own: the weapon the player keeps (options.arm, config/armoury.js), not a find of the map.
@@ -304,6 +312,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.uses = WEAPONS[id].uses;
   }
   const fighters = heroDefs.map(makeFighter);
+  const stillWatch = options.haunt ? createStillWatch() : null; // the player who stands too long meets the eyes
   const [p1, p2] = fighters;
   const bots = fighters.slice(1);
   const rivalsOf = (f) => fighters.filter((g) => g.team !== f.team && g.ko <= 0);
@@ -439,8 +448,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let decidedBy = null; // the fighter whose knockout ended the round: after it, nobody is hurt
   // A hit of a robot takes one heart, a hit of the player as many as its weapon says; the SNARE takes one from everybody.
   const damage = options.arm?.damage ?? 1;
-  function hit(g, dir, weapon = "base", aimed = false, camped = false) {
+  function hit(g, dir, weapon = "base", aimed = false, camped = false, by = null) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
+    if (g === p1) by?.haunt?.hit(); // only the grin of the one that hit stays a moment
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
     // An aimed shot (not a spray, not from one who stands) breaks a robot's glow: no burst (T-461).
@@ -546,7 +556,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     },
     fx, debris: fx.debris,
     blast: (b, radius) => {
-      for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon, false, b.camps);
+      for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon, false, b.camps, b.owner);
     },
     reveal: (f, s) => {
       f.reveal = Math.max(f.reveal, s);
@@ -922,6 +932,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           bot.charge = bot.chargeAll = charge(BOT, locked) * (f.style?.glow ?? 1);
           bot.aiming = true;
           onEvent("glow", { team: f.team });
+          f.haunt?.glow(bot.charge);
           bot.chargeFx = 0;
           pool.claim({ x: f.x, y: f.y + 1, z: 0.9, color: CHARGE_HUE, intensity: 9, range: 4, decay: 1.4, life: bot.charge + 0.3, fade: 0.2, priority: PRIORITY.shot });
           for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, bot.charge + TAKE_TURNS);
@@ -1245,7 +1256,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (target) {
       if (b.volley?.has(target)) return "hit";
       b.volley?.add(target);
-      hit(target, Math.sign(b.vx), b.weapon, !b.spray && !b.still, b.camps);
+      hit(target, Math.sign(b.vx), b.weapon, !b.spray && !b.still, b.camps, b.owner);
       return "hit";
     }
     if (rule === "keep") return false;
@@ -1384,14 +1395,24 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       events[i].t += dt;
       if (events[i].t > 2.5) events.splice(i, 1);
     }
+    if (stillWatch?.step(dt, p1.onGround && Math.abs(p1.vx) < 0.3 && p1.ko <= 0)) for (const f of fighters) f.haunt?.still();
     // In the dark the rival shows only for a reason: a shot, a hit, a flare, a burning lamp overhead, a shot that passes.
     for (const f of fighters) {
       f.lit = litAt(f.x, f.y);
       f.glimpse = bullets.some((b) => b.light && b.owner.team !== f.team && Math.abs(b.x - f.x) < GLIMPSE && Math.abs(b.y - f.y - 1) < 2) ? 0.1 : Math.max(0, f.glimpse - dt);
       const found = lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit || f.glimpse > 0 || madeOut(f);
       f.linger = found ? LINGER : f.linger - dt;
-      const eyes = f.linger <= 0 && f !== p1 && p1.ko <= 0 && nearer(f, EYES);
-      const seen = !f.locker && !f.door && !f.out && (f.linger > 0 || eyes);
+      const eyes = !f.haunt && f.linger <= 0 && f !== p1 && p1.ko <= 0 && nearer(f, EYES);
+      let seen = !f.locker && !f.door && !f.out && (f.linger > 0 || eyes);
+      if (f.haunt) {
+        // Story: hidden, only the face of a moment shows; a shadow that would be seen shows its eyes and nothing more.
+        let face = f.haunt.step(dt);
+        if (f.shadow && seen && f.ko <= 0) face = face ?? { eyes: 1, grin: 0 };
+        const show = Boolean(face) && (!seen || f.shadow) && f.ko <= 0 && !f.locker && !f.door && !f.out;
+        if (f.shadow) seen = seen && f.ko > 0;
+        f.view.rig.setHaunt?.(show ? face : null);
+        if (show) seen = true;
+      }
       f.view.setVisible(seen);
       f.view.endStep(f, dt, eyes || (f === p1 && !stage?.look && !lit && !f.lit)); // in a painted place the own hero keeps its colours
       fx.fighter(f, seen && !eyes, dt);
@@ -1433,6 +1454,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     replay.frames = frames;
     replay.t = replay.end = replay.step = 0;
     replay.index = -1;
+    for (const f of fighters) f.view.rig.setHaunt?.(null);
     for (const b of bullets) b.mesh.visible = false;
     for (const f of fighters) f.view.startReplay();
     zoomTick.goal = 1;
@@ -1566,7 +1588,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.spawn = spawnOf(index, f.index);
       respawn(f);
       Object.assign(f.bot, freshBot());
+      f.haunt?.clear();
+      f.view.rig.setHaunt?.(null);
     }
+    stillWatch?.reset();
     playT = 0;
     pool.releaseAll();
     lamps.reset();

@@ -123,7 +123,7 @@ describe("lobby layout (harness/design/lobby.md 3)", () => {
 
   it("has a rail of the four sections, a hero, a bubble, a card, PLAY and a bar", () => {
     expect(b.rail.map((r) => [r.id, r.scene, r.word])).toEqual(SECTIONS.map((s) => [s.id, s.scene, s.word]));
-    expect(touch().map(([id]) => id)).toEqual(["play", "today", "bubble", "rail:map", "rail:heroes", "rail:road", "rail:book", "name", "hero", "stars", "coins", "settings"]);
+    expect(touch().map(([id]) => id)).toEqual(["play", "today", "bubble", "rail:map", "rail:heroes", "rail:road", "rail:book", "story", "name", "hero", "stars", "coins", "settings"]);
     expect(b.hero).toEqual({ x: ROOF.x, feetY: ROOF.y });
     for (const r of b.rail) expect(gap(r.visual, r.touch), r.id).toBeLessThan(0); // the disc lies in its touch
   });
@@ -193,7 +193,7 @@ describe("lobby", () => {
     const { s } = openScreen(new MenuScene(), { state: { ...DONE, coins: 35, stars: 27, matches: 3 } });
     const { texts } = frame(s);
     expect(texts).toEqual(expect.arrayContaining(["BLIND DUEL", "27", "35", "MAP", "HEROES", "ROAD", "BOOK", "DOT", POWERS.dot.name, "DAILY DUEL", "PLAY", "LEVEL 1", ...s.thing.lines]));
-    expect(texts.length).toBeLessThanOrEqual(20); // about 16 strings; a line of two parts counts twice here
+    expect(texts.length).toBeLessThanOrEqual(22); // about 18 strings (the Story door adds STORY and NEW); a line of two parts counts twice here
     for (const text of texts) expect(text, text).toBe(text.toUpperCase()); // no sentence of help
   });
 
