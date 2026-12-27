@@ -2,6 +2,7 @@
 // and a second language needs one file. For players of 8 to 12: say what to do, in words a child uses.
 // The names of things stay with the things: heroes, maps and gifts (itemNames.js), weapons, kinds of level and ranks
 // (config/levels.js), upgrades (config/powers.js), rewards, goals and twists (config/progress.js), medals (config/awards.js).
+import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
 
 const DASH = "\u2013";
@@ -59,7 +60,7 @@ export const TABS = Object.freeze({
 });
 
 export const HOME = Object.freeze({
-  brand: "BLIND DUEL",
+  brand: LIGHTS_OUT ? "LIGHTS OUT!" : "BLIND DUEL", // the name in the store stays BLIND DUEL
   daily: "DAILY DUEL",
   dailyPlayed: "DAILY PLAYED",
   dailyLocked: "PLAY 1 MATCH",

@@ -70,7 +70,7 @@ export function stepBars(bars, world, dt) {
     if (f.shots > b.shots && b.shots === 0) b.ready = POP;
     b.shots = f.shots;
     b.ready = Math.max(0, b.ready - dt);
-    const show = f.rig.root.visible && !(f.ko > 0) && !(f.index > 0 && f.rig.state?.dark); // only its eyes: no hearts yet
+    const show = f.rig.root.visible && !(f.ko > 0) && !(f.index > 0 && (f.rig.state?.dark || f.face)); // only its eyes: no hearts yet
     b.seen = Math.max(0, Math.min(1, b.seen + dt * (show ? 12 : -20)));
   }
 }

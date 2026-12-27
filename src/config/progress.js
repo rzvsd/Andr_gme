@@ -12,7 +12,7 @@ import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
-import { KEPT_ARMS, cleanArms } from "./armPower.js";
+import { KEPT_ARMS, armPrice, cleanArms } from "./armPower.js";
 import { UPGRADES, heroLevel, ownSteps, priceAt, priceOf, stepsOf } from "./powers.js";
 import { MEDAL_IDS, grantMedals } from "./awards.js";
 import { EVENT_COINS, cleanEvent, recordEvent } from "./weeklyEvent.js";
@@ -330,17 +330,22 @@ const levelsIn = (raw) => (typeof raw.levels === "string" ? raw.levels.match(/^[
 const coinsOfLevels = (levels) => [...levels].reduce((sum, flames, i) => sum + levelCoins(i + 1, Number(flames)), 0);
 
 // The first save of LIGHTS OUT! from the save of the game before it (raw: as it lies in storage, or null). What a player
-// has stays: coins, stars and the gifts of the road, weapons, medals, star cards, the days, the look and the upgrades of
-// Dot, Gulp and Nap. The coins spent on heroes and champions that come later come back. The ladder starts at level 1 with
-// Dot, because it tells the story, and Gulp and Nap join on it.
+// has stays: coins, stars and the gifts of the road, medals, star cards, the days, the look of Dot, Gulp and Nap. The
+// ladder starts at level 1 with Dot, because it tells the story, and Gulp and Nap join on it. So that its first levels are
+// as hard as they are for everybody, the upgrades of the heroes and the levels of the weapons start anew too, and every
+// coin spent on them comes back.
 export function carryOver(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return createProgress();
   const plays = (id) => ROSTER.some((c) => c.id === creatureId(id));
   const mine = (o) => Object.fromEntries(Object.entries(plain(o)).filter(([id]) => plays(id)));
   const list = (ids) => creatureList(ids).filter(plays);
   const saved = plain(raw.upgrades);
-  const spent = Object.keys(saved).filter((id) => !plays(id)).map((id) => ownSteps({ upgrades: saved }, id))
-    .reduce((sum, steps) => sum + UPGRADES.reduce((n, u) => n + Array.from({ length: steps[u.id] }, (_, s) => priceAt(u.id, s) ?? 0).reduce((a, b) => a + b, 0), 0), 0);
+  let spent = 0;
+  for (const id of Object.keys(saved)) {
+    const steps = ownSteps({ upgrades: saved }, id);
+    for (const u of UPGRADES) for (let i = 0; i < steps[u.id]; i += 1) spent += priceAt(u.id, i) ?? 0;
+  }
+  for (const level of Object.values(cleanArms(raw.arms))) for (let l = 1; l < level; l += 1) spent += armPrice(l) ?? 0;
   const cards = cardList(raw.cards).filter((id) => cardDef(id) && !/^(creature|moment\.shelf)\./.test(id)); // these follow the heroes, who join again
   return normalizeProgress({
     ...raw,
@@ -349,7 +354,7 @@ export function carryOver(raw) {
     equipped: { ...plain(raw.equipped), hero: "dot" },
     unlocked: keyList(raw.unlocked).filter((key) => !key.startsWith("hero:")),
     seen: keyList(raw.seen).filter((key) => !/^(hero|night|card:creature)[:.]/.test(key)),
-    upgrades: mine(saved), worlds: mine(raw.worlds), heroWins: mine(raw.heroWins), met: list(raw.met), glowUps: list(raw.glowUps),
+    upgrades: {}, arms: {}, arm: undefined, worlds: mine(raw.worlds), heroWins: mine(raw.heroWins), met: list(raw.met), glowUps: list(raw.glowUps),
     cards, newCards: [],
     story: undefined,
   });

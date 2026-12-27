@@ -1,6 +1,9 @@
 // LIGHTS OUT! heroes (T-483) and their eyes and grin in the dark (T-484, T-485).
 import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { seededRandom } from "../src/config/progress.js";
+import { EMPTY_INPUT, createTowerWorld } from "../src/tower/towerWorld.js";
+import { useBakedMeshes } from "./helpers/menuScreens.js";
 import { FAMILY, getMember } from "../src/hero/dots/family/index.js";
 import { FORMS, LO_LOOKS, baseOf, formLook, formOf, loLook } from "../src/hero/dots/lightsout/index.js";
 import { buildDot } from "../src/hero/dots/buildDot.js";
@@ -100,6 +103,29 @@ describe("the eyes and grin in the dark: drawing (T-484)", () => {
     rig.dispose();
   });
 
+  it("draws the face larger, grown from its middle, and only for the face alone", () => {
+    const rig = buildDot(getMember("gulp1"), { size: "small", light: "match" });
+    const pose = new Float32Array(64);
+    rig.setHaunt({ eyes: 1, grin: 0, size: 2 });
+    rig.pose(pose, 0);
+    expect(rig.root.scale.y).toBe(2);
+    expect(rig.root.position.y).toBeLessThan(0);
+    rig.setHaunt(null);
+    rig.pose(pose, 0);
+    expect([rig.root.scale.y, rig.root.position.y]).toEqual([1, 0]);
+    rig.dispose();
+  });
+
+  it("a shadow stays a black shape with its eyes where light falls on it", () => {
+    const rig = buildDot(getMember("nap1"), { size: "small", light: "match" });
+    const u = rig.meshes[1].material.uniforms.uHaunt.value;
+    rig.setHaunt({ eyes: 1, grin: 0, shade: true, size: 2 });
+    expect([u.x, u.y, u.z]).toEqual([2, 1, 0]);
+    expect(rig.state).toMatchObject({ haunt: false, faceSize: 1 }); // its body is there
+    expect(fragmentShader(getMember("nap1"))).toContain("if(uHaunt.x<1.5)discard;");
+    rig.dispose();
+  });
+
   it("Dot's lights are its sign; the tint comes from the hero", () => {
     const dot = buildDot(getMember("dot4"), { size: "small", light: "match" });
     dot.setHaunt({ eyes: 1, grin: 0 });
@@ -124,6 +150,17 @@ describe("the eyes and grin in the dark: when (T-484)", () => {
     const end = faces.findIndex((f, i) => i > grinAt && f === null);
     expect(end / 60).toBeCloseTo(0.8 + HAUNT.shotHold + HAUNT.close, 1);
     expect(faces.slice(end).every((f) => f === null)).toBe(true);
+  });
+
+  it("the face waits, open, while it still aims, and closes after the shot", () => {
+    const h = createHaunt();
+    h.glow(0.4);
+    let f = null;
+    for (let t = 0; t < 3; t += 1 / 60) f = h.step(1 / 60, true);
+    expect(f).toMatchObject({ eyes: 1, grin: 1 });
+    const after = run(h, 1).filter(Boolean).length / 60;
+    expect(after).toBeGreaterThan(0.1);
+    expect(after).toBeLessThan(HAUNT.shotHold + HAUNT.close + 0.1);
   });
 
   it("a short glow still shows the whole face", () => {
@@ -196,5 +233,46 @@ describe("the eyes and grin in the dark: when (T-484)", () => {
     expect(new Set(signs).size).toBe(3);
     expect(hauntSign(getMember("gulp4"))).toBe(signs[0]);
     expect(hauntSign(getMember("clunk"))).toBe("EYES IN THE DARK");
+  });
+});
+
+describe("the match in the dark", () => {
+  useBakedMeshes(["dot1", "gulp1", "nap1", "nap4", "things", "arms"]);
+  const stub = () => ({ domElement: {}, info: { render: { calls: 0, triangles: 0 }, programs: [] }, compile() {}, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {} });
+  function match(rivals, haunt) {
+    const world = createTowerWorld(["dot1", ...rivals].map(getHeroDef), () => {}, { map: "tower", botPower: -2, haunt, random: seededRandom(5), makeRenderer: stub });
+    world.resize(844, 390, 1);
+    world.resetRound(0);
+    return world;
+  }
+
+  it("a rival aims and grins with its eyes and its grin alone; its body needs a light", () => {
+    const world = match(["gulp1"], [{}]);
+    const { p1, p2 } = world;
+    const { rig } = p2.view;
+    const faces = {};
+    for (let i = 0; i < 60 * 40; i += 1) {
+      p1.hp = 5; // nobody falls: the dark goes on
+      world.step(1 / 60, EMPTY_INPUT, true);
+      if (!p2.haunt.kind || world.isLit()) continue;
+      const light = p2.lit || p2.reveal > 0 || p2.glimpse > 0;
+      if (p2.face) faces[p2.haunt.kind] = (faces[p2.haunt.kind] ?? 0) + 1;
+      expect(p2.face, "the face alone is never in a light").toBe(p2.face && !light);
+      if (!light && rig.root.visible) expect(rig.state.haunt, p2.haunt.kind).toBe(true);
+    }
+    expect(Object.keys(faces).sort()).toEqual(["glow", "hit", "still"]);
+    world.dispose();
+  });
+
+  it("the shadow of level 20 stays a shadow with the lights on and in a replay", () => {
+    const world = match(["nap4", "nap1"], [{}, { shadow: true }]);
+    const shade = () => world.bots.map((f) => f.view.rig.meshes[1].material.uniforms.uHaunt.value.x);
+    world.setLit(true);
+    for (let i = 0; i < 120; i += 1) world.step(1 / 60, EMPTY_INPUT, true);
+    expect(shade()).toEqual([0, 2]);
+    world.startReplay(0.2, 0);
+    world.replayStep(1 / 60);
+    expect(shade()).toEqual([0, 2]);
+    world.dispose();
   });
 });

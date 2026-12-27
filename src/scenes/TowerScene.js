@@ -89,7 +89,8 @@ const POP_INK = "#ffe14d", POP_SECONDS = 0.8; // the DODGED word over a robot th
 const DOOR_HINT = 5; // a door this near on the floor shows its arrow (T-466)
 const SPRAY_TIP = "MASHED SHOTS GET JUMPED: TAP, WAIT, TAP";
 const QUICK_TIP = "AIMED HIT: FASTER RELOAD!"; // T-469
-const GLOW_TIP = rivals("ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST"); // the first time a robot glows (T-461) // the colour of a robot about to fire (towerWorld.js CHARGE_HUE)
+// The first time a robot glows (T-461).
+const GLOW_TIP = LIGHTS_OUT ? "EYES AND A GRIN: JUMP NOW, OR HIT IT FIRST" : "ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST";
 const PRESS_SECONDS = 0.12;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
 const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
@@ -300,6 +301,12 @@ export class TowerScene {
     return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
   }
 
+  // "GULP SCORES", "RIVALS SCORE"; Classic: "ROBOT SCORES".
+  scoresWord() {
+    const name = LIGHTS_OUT ? this.rivalName(this.world.bots) : "ROBOT";
+    return name === rivals("ROBOTS") ? `${name} SCORE` : `${name} SCORES`;
+  }
+
   // The world on a bot's head tells how strong it is. The champion of a level wears the design its fall gives away.
   rivalWorld(id, index) {
     const { level } = this;
@@ -357,9 +364,11 @@ export class TowerScene {
     // A robot of a new style says what it does, the first time it comes (T-462).
     // It waits for a tip on screen (the map's own rule comes first).
     this.laterTip = null;
-    for (const b of this.world.bots) {
+    for (const [i, b] of this.world.bots.entries()) {
       if (!b.style || this.lesson) continue;
-      const tip = { id: `style.${b.style.name}`, line: b.style.tip, seconds: RULE_TIP_SECONDS + 1 };
+      // "SNIPER: SHOOTS FROM FAR", or "GULP SHOOTS FROM FAR" in LIGHTS OUT!.
+      const line = LIGHTS_OUT ? b.style.tip.replace(`${b.style.name}:`, itemName("hero", this.botKeys[i])) : b.style.tip;
+      const tip = { id: `style.${b.style.name}`, line, seconds: RULE_TIP_SECONDS + 1 };
       if (this.tipLine) this.laterTip ??= tip;
       else this.onTip(tip);
     }
@@ -1227,7 +1236,7 @@ export class TowerScene {
       ctx.restore();
     } else if (this.phase === "ko" && this.phaseAge > SCORE_WAIT) {
       const won = this.lastWinner === 0;
-      popIn(ctx, CENTER_X, 116, this.phaseAge - SCORE_WAIT, () => over(won ? "YOU SCORE!" : rivals("ROBOT SCORES"), 0, 0, displayFont(won ? 38 : 28), won ? WIN_INK : LOSS_INK, "center", trackingPx(won ? 38 : 28)), won ? -0.04 : 0);
+      popIn(ctx, CENTER_X, 116, this.phaseAge - SCORE_WAIT, () => over(won ? "YOU SCORE!" : this.scoresWord(), 0, 0, displayFont(won ? 38 : 28), won ? WIN_INK : LOSS_INK, "center", trackingPx(won ? 38 : 28)), won ? -0.04 : 0);
     }
 
     if (this.phase !== "replay") {
@@ -1262,7 +1271,7 @@ export class TowerScene {
       ctx.globalAlpha = 1;
     }
     for (const f of this.world.bots) {
-      if (!f.bot?.aiming || f.ko > 0) continue;
+      if (!f.bot?.aiming || f.ko > 0 || (f.haunt && f.rig.state.haunt)) continue; // LIGHTS OUT!: its eyes and its grin are the sign
       const [sx, sy] = this.world.toScreen(f.drawX ?? f.x, (f.drawY ?? f.y) + 3.5);
       const done = Math.min(1, 1 - Math.max(0, f.bot.charge) / (f.bot.chargeAll || 1));
       const r = 11 * scale;

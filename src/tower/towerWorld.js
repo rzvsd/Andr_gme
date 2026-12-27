@@ -24,7 +24,7 @@ import { createToys } from "../worlds/toys.js";
 import { createNav } from "../worlds/nav.js";
 import { createStage, hourOf } from "../worlds/stage.js";
 import { shortWay } from "../worlds/ways.js";
-import { createHaunt, createStillWatch } from "../hero/haunt.js";
+import { HAUNT, createHaunt, createStillWatch } from "../hero/haunt.js";
 
 // Tower world: the arena, the fighters, the weapons and the bots of one match, drawn with WebGL
 // on its own canvas. The scene (src/scenes/TowerScene.js) owns the match rules, the HUD and the
@@ -295,11 +295,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     if (f.rig.state) f.rig.state.front = index === 0 ? 0.5 : -0.4; // the player's hero stands before the others
     if (f.style?.range) f.skill = { ...f.skill, range: f.skill.range + f.style.range, sight: f.skill.sight + f.style.range / 2 };
-    // LIGHTS OUT Story (T-489): a rival in options.haunt shows only its eyes and grin in the dark, at three moments
-    // (hero/haunt.js); a shadow (the Hush hint at story level 20) never shows its body at all.
+    // LIGHTS OUT! (T-489): a rival in options.haunt shows only its eyes and its grin in the dark, at three moments
+    // (hero/haunt.js), until light falls on it; a shadow (the Hush hint at level 20) is a black shape with eyes even then.
     const dress = index > 0 ? options.haunt?.[index - 1] : null;
     if (dress) {
       f.haunt = createHaunt();
+      f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
     }
     return f;
@@ -459,7 +460,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       p1.refill = Math.max(0.05, p1.refill - QUICK);
       onEvent("quick", {});
     }
-    if (aimed && g.bot?.aiming) Object.assign(g.bot, { aiming: false, charge: 0 });
+    if (aimed && g.bot?.aiming) {
+      Object.assign(g.bot, { aiming: false, charge: 0 });
+      g.haunt?.clear();
+    }
     g.hp -= g === p1 || weapon === "trap" || camped ? 1 : damage; // T-469: what a weapon was upgraded for goes to who moves
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
@@ -794,7 +798,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         if (bot.charge <= 0 && !high) Object.assign(bot, { aiming: false, burst: inLine(f, foe), lineT: 0 });
         if ((bot.chargeFx -= dt) <= 0) {
           bot.chargeFx = 0.09;
-          fx.muzzle(muzzleX(f), f.y + MUZZLE.y, f.facing, CHARGE_HUE, 0.45);
+          if (!f.haunt) fx.muzzle(muzzleX(f), f.y + MUZZLE.y, f.facing, CHARGE_HUE, 0.45);
         }
       }
       if (bot.burst) {
@@ -934,7 +938,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           onEvent("glow", { team: f.team });
           f.haunt?.glow(bot.charge);
           bot.chargeFx = 0;
-          pool.claim({ x: f.x, y: f.y + 1, z: 0.9, color: CHARGE_HUE, intensity: 9, range: 4, decay: 1.4, life: bot.charge + 0.3, fade: 0.2, priority: PRIORITY.shot });
+          if (!f.haunt) pool.claim({ x: f.x, y: f.y + 1, z: 0.9, color: CHARGE_HUE, intensity: 9, range: 4, decay: 1.4, life: bot.charge + 0.3, fade: 0.2, priority: PRIORITY.shot });
           for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, bot.charge + TAKE_TURNS);
           input.face = f.facing;
           input.moveX = 0;
@@ -1404,18 +1408,24 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.linger = found ? LINGER : f.linger - dt;
       const eyes = !f.haunt && f.linger <= 0 && f !== p1 && p1.ko <= 0 && nearer(f, EYES);
       let seen = !f.locker && !f.door && !f.out && (f.linger > 0 || eyes);
+      f.face = false; // only its eyes and its grin are in the picture
       if (f.haunt) {
-        // Story: hidden, only the face of a moment shows; a shadow that would be seen shows its eyes and nothing more.
-        let face = f.haunt.step(dt);
-        if (f.shadow && seen && f.ko <= 0) face = face ?? { eyes: 1, grin: 0 };
-        const show = Boolean(face) && (!seen || f.shadow) && f.ko <= 0 && !f.locker && !f.door && !f.out;
-        if (f.shadow) seen = seen && f.ko > 0;
-        f.view.rig.setHaunt?.(show ? face : null);
-        if (show) seen = true;
+        // Its body shows only in a light: a lit place, a shot (its own flash too), a hit. In the dark a moment shows the
+        // face alone, also near the player. The grin after a hit waits until the flash of the shot is gone.
+        const flashed = f.reveal > 0 || f.glimpse > 0;
+        const bare = lit || flashed || f.lit || f.ko > 0;
+        const moment = f.haunt.kind === "hit" && flashed ? null : f.haunt.step(dt, Boolean(f.bot.aiming));
+        const here = !f.locker && !f.door && !f.out;
+        if (moment && !bare && here) {
+          f.linger = 0;
+          f.face = seen = moment.eyes > 0.02 || moment.grin > 0.02;
+        }
+        Object.assign(f.look, { eyes: 1, grin: 0, shade: false }, f.face ? moment : { shade: f.shadow });
+        f.view.rig.setHaunt(f.face || f.shadow ? f.look : null);
       }
       f.view.setVisible(seen);
       f.view.endStep(f, dt, eyes || (f === p1 && !stage?.look && !lit && !f.lit)); // in a painted place the own hero keeps its colours
-      fx.fighter(f, seen && !eyes, dt);
+      fx.fighter(f, seen && !eyes && !f.face, dt);
     }
     fx.step(dt);
     selfLight.intensity = lit ? 0 : 10;
@@ -1454,7 +1464,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     replay.frames = frames;
     replay.t = replay.end = replay.step = 0;
     replay.index = -1;
-    for (const f of fighters) f.view.rig.setHaunt?.(null);
+    for (const f of fighters) f.view.rig.setHaunt?.(f.shadow ? { eyes: 1, grin: 0, shade: true } : null); // the lights are on: a shadow stays one
     for (const b of bullets) b.mesh.visible = false;
     for (const f of fighters) f.view.startReplay();
     zoomTick.goal = 1;
@@ -1589,6 +1599,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       respawn(f);
       Object.assign(f.bot, freshBot());
       f.haunt?.clear();
+      f.face = false;
       f.view.rig.setHaunt?.(null);
     }
     stillWatch?.reset();

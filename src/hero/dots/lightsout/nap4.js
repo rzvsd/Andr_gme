@@ -61,6 +61,6 @@ export default {
   bio: ["WANTS: real night", "SAYS: I was awake", "ALWAYS: hugs the pillow"],
   sounds: { shot: "rustle", hit: "squelch", land: "pat", ko: "rustle" },
   tellMark: "leaf",
-  haunt: { tint: "#b8ccff", smile: 0.07, wide: 1.6, says: "TWO SLEEPY EYES THAT NEVER OPEN ALL THE WAY" }, // in the dark: half-shut eyes in moon blue, a crooked smile
+  haunt: { tint: "#b8ccff", smile: 0.07, wide: 1.6, size: 2.3, says: "TWO SLEEPY EYES THAT NEVER OPEN ALL THE WAY" }, // in the dark: half-shut eyes in moon blue, a crooked smile
   earn: { kind: "free" },
 };

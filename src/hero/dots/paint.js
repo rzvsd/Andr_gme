@@ -182,7 +182,7 @@ void main(){
   o=vec4(pow(clamp(c*uDim,0.,1.),vec3(1./2.2)),1.);
   if(uHaunt.x>.5){ // HAUNT: the body is gone, only the eyes, the grin and the lights glow out of the dark
     float e=eyeOn*uHaunt.y,s=grinOn*uHaunt.z,li=lights*max(uHaunt.y,uHaunt.z),k=max(max(e,s),li);
-    if(k<.04)discard;
+    if(k<.04){if(uHaunt.x<1.5)discard;o=vec4(.012,.010,.030,1.);return;} // 2: a shadow, its body black before the light
     vec3 h=s>e&&s>=li?mix(col,uHauntCol,.7)*1.25:li>e?vec3(1.,.8,.42)*1.2:mix(col,col*uHauntCol,.5)*1.3; // the pupils stay dark
     o=vec4(pow(clamp(h*k*uDim,0.,1.),vec3(1./2.2)),1.);
   }

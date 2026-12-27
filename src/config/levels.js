@@ -15,7 +15,7 @@ import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { championsOf } from "../hero/champions.js";
 import { baseOf } from "../hero/dots/lightsout/index.js";
-import { foeName, foesOf } from "../story/foes.js";
+import { STORY_LEVELS, foeName, foesOf } from "../story/foes.js";
 import { LIGHTS_OUT } from "./edition.js";
 import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
@@ -274,7 +274,8 @@ export function easedLevel(n, ease = 0) {
     rivals: level.rivals.map((r) => {
       const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
       const style = r.style ? { style: r.style } : {};
-      if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp, ...style }; // the first champion gives a heart too
+      // The first champion gives a heart too; in LIGHTS OUT! every champion of the story does.
+      if (champion) return { power, hp: level.chapter === 0 || (LIGHTS_OUT && n <= STORY_LEVELS) ? r.hp - steps : r.hp, ...style };
       // The first island: one heart for each loss, never under two. (It took two at the first loss: then a hero who
       // only stood and tapped won level 1 in 23 of 24 matches, and the seventh owner did it 3-0. T-466.)
       // Level 1 has a robot of two shots already (towerWorld.js FIRST_CLIP), so there the hearts go later and stop at 3 (T-469).

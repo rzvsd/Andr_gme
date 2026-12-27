@@ -2,8 +2,8 @@
 // at three moments. Pure: no three.js, no DOM, no match. The match tells it what happened, and each tick hands what
 // step() gives to rig.setHaunt (buildDot.js), which draws only the eyes, the grin and the hero's lights.
 //
-//   1. glow(charge): just before it shoots (the robot's glow, the "!" of today): the eyes open, then the grin, and the
-//      player has a moment to jump. It shows no more than the glow and the "!" already show.
+//   1. glow(charge): just before it shoots (in place of the robot's glow and its "!"): the eyes open, then the grin, and
+//      the player has a moment to jump. They stay for as long as it aims (step's `hold`).
 //   2. still():      the player has stood still too long (stillWatch below): two eyes blink in the dark, then go.
 //   3. hit():        it has just hit the player: for a second only the grin stays.
 //
@@ -19,6 +19,7 @@ export const HAUNT = Object.freeze({
   stillFor: 1.3, // s of the blink in the dark
   stillAfter: 4, // s a player stands before the eyes come
   stillAgain: 6, // s of standing on before they come again
+  size: 1.75, // the face is this much larger than on the body, so it can be read on a phone
 });
 
 const RANK = { still: 1, hit: 2, glow: 3 };
@@ -55,12 +56,14 @@ export function createHaunt() {
     glow: (charge) => start("glow", Math.max(HAUNT.minGlow, Number(charge) || 0) + HAUNT.shotHold + HAUNT.close),
     hit: () => start("hit", HAUNT.hitFor),
     still: () => start("still", HAUNT.stillFor),
-    // A new round, a knockout, a replay: nothing shows.
+    // A new round, a knockout, a replay, a glow that a hit broke: nothing shows.
     clear() { act = null; },
     // { eyes, grin } for this tick, or null when nothing shows (then rig.setHaunt(null) draws the whole hero).
-    step(dt) {
+    // hold: it still aims, so the face of a glow waits, open, for the shot.
+    step(dt, hold = false) {
       if (!act) return null;
       act.t += dt;
+      if (hold && act.kind === "glow") act.t = Math.min(act.t, act.len - HAUNT.shotHold - HAUNT.close);
       if (act.t >= act.len) { act = null; return null; }
       Object.assign(face, faceAt(act.kind, act.t, act.len));
       return face;

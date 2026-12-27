@@ -5,9 +5,12 @@ vi.mock("../src/config/edition.js", () => ({ LIGHTS_OUT: true }));
 import { challengeFromHash, challengeLink, hasChallenge } from "../src/config/challenge.js";
 import { eventDuel } from "../src/config/eventDuel.js";
 import { formSource } from "../src/config/formSource.js";
-import { bonusHearts } from "../src/config/heroStrength.js";
+import { bonusHearts, tierHearts } from "../src/config/heroStrength.js";
+import { championNeed, championShort } from "../src/config/championGate.js";
+import { armPrice } from "../src/config/armPower.js";
+import { priceAt } from "../src/config/powers.js";
 import { introShown, introWaits } from "../src/config/introGate.js";
-import { LINK_RULES, championsAt, levelFor, rivalCreatures } from "../src/config/levels.js";
+import { LINK_RULES, championsAt, easedLevel, levelFor, rivalCreatures } from "../src/config/levels.js";
 import { CLASSIC_STORAGE_KEY, PROGRESS_STORAGE_KEY, carryOver, createProgress, dailyFor, loadProgress, normalizeProgress, recordMatch, resetProgress, saveProgress } from "../src/config/progress.js";
 import { getMember } from "../src/hero/dots/family/index.js";
 import { CHAMPION_ROSTER, LATER, ROSTER, heroOrder, kindled, ownedChampions } from "../src/hero/roster.js";
@@ -74,6 +77,19 @@ describe("the levels of the story", () => {
       }
     }
     expect([...seen].sort()).toEqual(["gulp4", "nap4"]); // both take their turn
+  });
+});
+
+describe("a story for players who never open the shop", () => {
+  it("its champions never wait for upgrades; those after it do", () => {
+    const save = (levels, coins) => ({ levels: "2".repeat(levels), coins });
+    expect(championShort(save(19, championNeed(2) * 9), 20)).toBe(false);
+    expect(championShort(save(29, championNeed(3)), 30)).toBe(true);
+  });
+
+  it("a loss to a champion takes one of its hearts", () => {
+    for (const n of [10, 20]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => r.hp - 1));
+    expect(easedLevel(30, 1).rivals.map((r) => r.hp)).toEqual(levelFor(30).rivals.map((r) => r.hp));
   });
 });
 
@@ -153,6 +169,12 @@ describe("form 4", () => {
     expect(formInUse(chooseForm(cosmic, "dot", 1), "dot")).toBe(1);
   });
 
+  it("is the only thing that sets the hearts of the three apart", () => {
+    const p = climb(20);
+    expect(["dot", "gulp", "nap"].map(tierHearts)).toEqual([0, 0, 0]);
+    expect(new Set(["dot", "gulp", "nap"].map((h) => bonusHearts(p, h))).size).toBe(1);
+  });
+
   it("stays shut for a hero that has not joined or not won enough, also in a save that says 4", () => {
     const p = climb(5);
     expect(chooseForm(p, "dot", 4)).toBe(p);
@@ -176,7 +198,7 @@ describe("the save", () => {
   });
 
   // A player of the game before: a new ladder, everything that still has a use, and the old save as it was.
-  const OLD = { version: 2, stars: 160, coins: 3000, matches: 200, tutorialDone: true, levels: "3".repeat(23), equipped: { hero: "zip", map: "spire" }, unlocked: ["hero:zip", "hero:gulp", "thing:moon"], upgrades: { zip: { hearts: 2 }, dot: { hearts: 1 } }, heroWins: { zip: 40, dot: 5 }, cards: { "creature.zip": "2026-12-01", "moment.firstWin": "2026-12-01" } };
+  const OLD = { version: 2, stars: 160, coins: 3000, matches: 200, tutorialDone: true, levels: "3".repeat(23), equipped: { hero: "zip", map: "spire" }, unlocked: ["hero:zip", "hero:gulp", "thing:moon"], upgrades: { zip: { hearts: 2 }, dot: { hearts: 1 } }, arms: { twin: 2 }, arm: "twin", heroWins: { zip: 40, dot: 5 }, cards: { "creature.zip": "2026-12-01", "moment.firstWin": "2026-12-01" } };
 
   it("is made once from the save of the game before, and never touches that one", () => {
     const text = JSON.stringify(OLD);
@@ -187,8 +209,12 @@ describe("the save", () => {
     expect(kindled(p)).toEqual(["dot"]);
     expect(p.equipped).toMatchObject({ hero: "dot", map: "spire" });
     expect(p.stars).toBe(160);
-    expect(p.coins).toBeGreaterThan(3000); // what Zip's upgrades cost comes back
-    expect(p.upgrades).toEqual({ dot: expect.objectContaining({ hearts: 1 }) });
+    // Upgrades and weapon levels start anew, and what they cost comes back.
+    expect(p.upgrades).toEqual({});
+    expect(p.arms).toEqual({});
+    const without = carryOver({ ...OLD, upgrades: {}, arms: {} }).coins;
+    expect(without).toBeGreaterThanOrEqual(3000);
+    expect(p.coins).toBe(without + 2 * priceAt("hearts", 0) + priceAt("hearts", 1) + armPrice(1));
     expect(p.unlocked).toContain("thing:moon");
     expect(p.tutorialDone).toBe(true);
     saveProgress(climb(3, p));

@@ -6,7 +6,7 @@
 // - Every two designs the champions gave (hero/dots/world.js DESIGNS) are one more heart for every hero (designHearts).
 // - Every hero starts each round with the newest blaster the ladder has given (config/levels.js `hand`); robots start
 //   with the plain BLASTER.
-// - In LIGHTS OUT! Gulp brings one heart and Nap two, and form 4 one more (story/storyRules.js).
+// - In LIGHTS OUT! the three heroes start alike, and form 4 brings one heart (story/storyRules.js).
 // - A new hero starts fair: at least FAIR_SHARE of the steps of the best hero (config/powers.js stepsOf).
 // These hearts go into the steps a match is played with (matchSteps), so a challenge link carries them and the friend
 // meets the same hero.
@@ -22,8 +22,8 @@ const STARTER_COUNT = 4;
 export function tierHearts(hero) {
   const champion = championEntry(String(hero ?? "").split("-")[0]);
   if (champion) return 2 + Math.floor((champion.island - 1) / 3);
+  if (LIGHTS_OUT) return 0; // the three start alike: with more hearts Gulp and Nap won island 1 and 2 standing still
   const at = heroOrder().indexOf(creatureId(hero));
-  if (LIGHTS_OUT) return Math.max(0, at); // Dot 0, Gulp 1, Nap 2: each comes a chapter later
   return at < STARTER_COUNT ? 0 : Math.floor((at - 2) / 2);
 }
 
