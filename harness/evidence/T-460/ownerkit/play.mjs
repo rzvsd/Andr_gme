@@ -19,6 +19,8 @@ export async function open(url = "http://localhost:8461/") {
   await page.route(/play-counts/, (r) => r.abort());
   await page.clock.install();
   await page.goto(url);
+  // install() alone lets the clock run in real time: without this the game goes on while the player looks.
+  await page.clock.pauseAt(Date.now() + 1000);
   const run = async (ms) => { for (let t = 0; t < ms; t += 50) await page.clock.runFor(50); };
   await run(3000);
   return {

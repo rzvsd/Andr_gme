@@ -148,7 +148,7 @@ Sims, 12 per level (`round4-scan.txt`): still 0-3/12, masher 1-6/12, mover 11-12
 Liked: home screen, one-tap start, rewards, island map, manor look. Against: level 1 won 3-2 by standing and mashing
 ("not earned"), level 2 a cliff (5 hearts gone in about a second), face-to-face trades, no aim help (fired the wrong
 way after a pickup), dark and busy level 2, waits between rounds, depth unproven. Screens: /mnt/project-files/owner-review-5/.
-Cause of the level 2 cliff (owner5 s100-s103): the robot held the TWIN, so each press of its burst took two hearts.
+Cause of the level 2 cliff: not found (see the correction below).
 
 ## Try 5 (T-464)
 - **One press, one heart**: the player takes no other hit for `HURT_GRACE` 0.2 s (longer than the TWIN gap 0.15,
@@ -163,7 +163,7 @@ Sims, 12 per level (`round5-scan.txt`): same as round 4: still 0-3/12, masher 1-
 
 ### Sixth owner (round 5 build, a3091c2): remove, 6/10
 Liked: lobby, the dark-lamp idea, short rounds with "YOU SCORE!", standing still is punished, losing eases the robot,
-level 2 really new. Against: point-blank hug and "shots did not land" (they were an empty clip), SHOOT grey most of the
+level 2 really new. Against: point-blank hug and "shots did not land" (in the saved screens the clip was empty; not tested further), SHOOT grey most of the
 time, dark, minimap seems to show the robot (it shows only its shots), crates stop you dead, floor gaps, ladders hard,
 hero hidden under the joystick at the map side, tutorial rushes, one opponent doing the same chase. Screens:
 /mnt/project-files/owner-review-6/.
@@ -176,3 +176,10 @@ hero hidden under the joystick at the map side, tutorial rushes, one opponent do
 - Tried and dropped: hero reload 2 s (robots 3 s): the still player won 12 of 12 on levels 4 and 8.
 
 Sims, 12 per level (`round6-scan.txt`): still 0-3/12, masher 2-8/12, mover 11-12/12.
+
+## Correction (2026-12-27, after the sixth owner)
+- **The owner kit did not freeze the game.** `clock.install()` alone runs in real time (5 s idle = 5 s of game). The
+  fourth and fifth owners played against a game that went on while they looked; the sixth noticed, froze it and judged
+  only the play after that. Fixed with `clock.pauseAt` (idle 5 s = 0 ms, two screenshots 6 s apart are identical).
+- **The TWIN never took two hearts per press**: its two bullets share one `volley`. The "one press, one heart" change
+  (`HURT_GRACE`) of Try 5 did nothing, also in the sims, and is removed. The cause of the level 2 cliff is not known.

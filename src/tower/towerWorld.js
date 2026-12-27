@@ -68,7 +68,6 @@ const CHARGE_HUE = "#ff6a3d";
 const JUMP_SEEN = 3, SAW_FOR = 1.2, HOLD = 1.2;
 // Shots fired less than SPRAY_GAP s apart are a spray: robots jump them with at least SPRAY_DODGE (tap, wait, tap wins).
 const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
-const HURT_GRACE = 0.2; // seconds after a hit when the player takes no other: longer than the TWIN gap, shorter than a robot's shot cool-down (T-464)
 const AIM_HELP = 12, AIM_STOPPED = 1.5;
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
@@ -264,7 +263,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       speed: index === 0 ? kit?.speed ?? 1 : 1,
       glimpse: 0, // seconds left that a passing shot shows it to the player
       linger: 0, // seconds left that it stays in the picture after it was seen
-      safe: 0, grace: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
+      safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
       mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
       rank, skill: power !== null ? powerParams(power) : botParams(rank), bot: freshBot(),
@@ -423,14 +422,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const damage = options.arm?.damage ?? 1;
   function hit(g, dir, weapon = "base", aimed = false) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
-    // The player blinks a moment after a hit: one press of a TWIN (two shots in a row) takes one heart (T-464, fifth owner).
-    if (g === p1 && g.grace > 0) return;
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
     // An aimed shot (not a spray, not from one who stands) breaks a robot's glow: no burst (T-461).
     if (aimed && g.bot?.aiming) Object.assign(g.bot, { aiming: false, charge: 0 });
     g.hp -= g === p1 || weapon === "trap" ? 1 : damage;
-    if (g === p1) g.grace = HURT_GRACE;
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
     g.hitDir = dir;
@@ -459,7 +455,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, lastShot: -9, spray: false, safe: 0, grace: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
@@ -1150,7 +1146,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.prevY = f.y;
       f.ev = f.evNext;
       f.evNext = 0;
-      for (const key of ["safe", "asleep", "blind", "grace"]) if (f[key] > 0) f[key] -= dt;
+      for (const key of ["safe", "asleep", "blind"]) if (f[key] > 0) f[key] -= dt;
     }
     if (sunT > 0 && (sunT -= dt) <= 0) setLit(litByScene);
     if (active) playT += dt;
