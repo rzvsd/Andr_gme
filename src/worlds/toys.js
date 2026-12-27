@@ -15,6 +15,7 @@ import { AIR_ACCEL, BODY_H, JUMP, RUN, WALK, floorUnder } from "../tower/movemen
 const HOT = 2.2; // seconds that a fighter glows after it touched lava
 const SLIDE_MAX = 17, SLIDE_PULL = 20;
 const DOOR_SECONDS = 0.34;
+export const DOOR_REACH = 1.3; // how near one stands to go through a door (0.95 before T-466: the seventh owner missed it twice)
 const SWIM = 6, SWIM_ACCEL = 26, SWIM_SINK = 0.9, STROKE = 10;
 export const EAT_SECONDS = 0.26;
 const BITE = 1.5; // how far a shot blows the cake away
@@ -165,7 +166,7 @@ function doors(map, surfaces, ctx) {
         return { jumped: false, landVy: 0, busy: true };
       }
       if (!input.up || f.prevUp || !f.onGround || f.climbing || f.locker) return null;
-      const door = list.find((d) => Math.abs(d.x - f.x) < 0.95 && Math.abs(d.y - f.y) < 0.1);
+      const door = list.find((d) => Math.abs(d.x - f.x) < DOOR_REACH && Math.abs(d.y - f.y) < 0.1);
       if (!door) return null;
       f.door = { door, t: 0, there: false };
       f.vx = 0;

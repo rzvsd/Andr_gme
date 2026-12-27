@@ -238,6 +238,9 @@ export function easedLevel(n, ease = 0) {
       const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
       const style = r.style ? { style: r.style } : {};
       if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp, ...style }; // the first champion gives a heart too
+      // The first island: one heart for each loss, never under two. (It took two at the first loss: then a hero who
+      // only stood and tapped won level 1 in 23 of 24 matches, and the seventh owner did it 3-0. T-466.)
+      if (level.chapter === 0) return { power, hp: Math.max(2, r.hp - steps), ...style };
       const spare = Math.max(0, steps - Math.ceil((r.power - POWER_MIN) / EASE_STEP)); // losses after the power was gone
       const hp = Math.max(usualHearts(level.kind), r.hp - steps) - Math.min(spare, isTwo(level.kind) ? 1 : 2);
       return { power, hp, ...style };

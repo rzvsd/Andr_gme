@@ -1,4 +1,5 @@
 import { createTowerWorld } from "../tower/towerWorld.js";
+import { DOOR_REACH } from "../worlds/toys.js";
 import { bufferShot } from "../tower/movement.js";
 import { getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { VersusPauseOverlay } from "../ui/VersusPauseOverlay.js";
@@ -80,6 +81,7 @@ const ARM_NAME_SECONDS = 1.8; // the name of a weapon over the button, when it i
 const WIN_INK = "#ffd23f", LOSS_INK = "#a9b8d8";
 const GLOW_INK = "#ff6a3d";
 const POP_INK = "#ffe14d", POP_SECONDS = 0.8; // the DODGED word over a robot that jumps a spray (T-464)
+const DOOR_HINT = 5; // a door this near on the floor shows its arrow (T-466)
 const SPRAY_TIP = "MASHED SHOTS GET JUMPED: TAP, WAIT, TAP";
 const GLOW_TIP = "ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST"; // the first time a robot glows (T-461) // the colour of a robot about to fire (towerWorld.js CHARGE_HUE)
 const PRESS_SECONDS = 0.12;
@@ -1012,6 +1014,7 @@ export class TowerScene {
     // Hearts over the heads, and the player's shots under its hearts.
     if (this.phase !== "replay") drawBars(ctx, this.bars, world, { scale, team: TEAM, still: this.phase === "intro" });
     if (this.phase !== "replay") this.drawGlowWarnings(ctx, scale);
+    if (this.phase === "play") this.drawDoorHint(ctx, scale);
     if (this.hurt) drawHurt(ctx, this.width, this.height, this.hurt.t / HURT_SECONDS, this.hurt.dir, this.settings.reduceFlashing);
 
     ctx.translate(offsetX, offsetY);
@@ -1212,6 +1215,43 @@ export class TowerScene {
       ctx.textBaseline = "middle";
       ctx.fillText("!", sx, sy + 1 * scale);
     }
+  }
+
+  // A door at hand (T-466: the seventh owner never got through one): an arrow up over the nearest door on the floor,
+  // bright with the word UP once one stands at it, and a ring round the door it leads to.
+  drawDoorHint(ctx, scale) {
+    const { p1, toys } = this.world;
+    if (!toys?.doors || p1.ko > 0 || !p1.onGround || p1.door) return;
+    let near = null;
+    for (const d of toys.doors.list) {
+      const away = Math.abs(d.x - p1.x);
+      if (Math.abs(d.y - p1.y) < 0.1 && away < DOOR_HINT && !(away >= near?.away)) near = { d, away };
+    }
+    if (!near) return;
+    const ready = near.away < DOOR_REACH;
+    const ink = withAlpha(COLORS.accent, ready ? 1 : 0.6);
+    const [x, y] = this.world.toScreen(near.d.x, near.d.y + (ready ? 4.3 : 3.6));
+    const r = (ready ? 8 : 6) * scale;
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y + r * 0.6);
+    ctx.lineTo(x - r, y + r * 0.6);
+    ctx.fill();
+    if (!ready) return;
+    ctx.font = displayFont(13 * scale);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.lineWidth = 4 * scale;
+    ctx.strokeStyle = COLORS.bg;
+    ctx.strokeText("UP", x, y - r - 2 * scale);
+    ctx.fillText("UP", x, y - r - 2 * scale);
+    const [ox, oy] = this.world.toScreen(near.d.other.x, near.d.other.y + 1.3);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 3 * scale;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 26 * scale, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   // A weapon that lies under a button shows through it (T-460: the owner reviewer found one under SHOOT): its picture

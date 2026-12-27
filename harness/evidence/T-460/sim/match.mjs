@@ -45,7 +45,7 @@ export function playMatch({ level, hero = "dot", style = "mover", playerPower = 
     for (let t = 0; t < INTRO; t += DT) world.step(DT, EMPTY_INPUT, false);
     world.setLit(false);
     lastKo = -1; ended = false;
-    let t = 0, tap = 0;
+    let t = 0, tap = rnd() * 0.25;
     while (!ended && t < ROUND_MAX) {
       t += DT;
       if (t >= LIGHTS_ON && !world.isLit()) world.setLit(true);
@@ -55,11 +55,11 @@ export function playMatch({ level, hero = "dot", style = "mover", playerPower = 
         tap -= DT; mash.t -= DT;
         if (mash.t <= 0) { mash.t = 0.3 + rnd() * 0.6; mash.x = rnd() < 0.5 ? -1 : 1; }
         input = { ...EMPTY_INPUT, moveX: mash.x, jumpEdge: rnd() < DT * 1.2, shootEdge: tap <= 0, powerEdge: !globalThis.NOPOWER && rnd() < DT };
-        if (tap <= 0) tap = 0.25;
+        if (tap <= 0) tap = 0.17 + rnd() * 0.18; // T-466: uneven, as a thumb: on a fixed beat one frame of phase decided the match
       } else if (style === "still") {
         tap -= DT;
         input = { ...EMPTY_INPUT, shootEdge: tap <= 0 };
-        if (tap <= 0) tap = 0.25;
+        if (tap <= 0) tap = 0.17 + rnd() * 0.18; // T-466: uneven, as a thumb: on a fixed beat one frame of phase decided the match
       } else input = { ...world.autoInput(DT) };
       world.step(DT, input, true);
     }

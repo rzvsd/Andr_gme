@@ -183,3 +183,25 @@ Sims, 12 per level (`round6-scan.txt`): still 0-3/12, masher 2-8/12, mover 11-12
   only the play after that. Fixed with `clock.pauseAt` (idle 5 s = 0 ms, two screenshots 6 s apart are identical).
 - **The TWIN never took two hearts per press**: its two bullets share one `volley`. The "one press, one heart" change
   (`HURT_GRACE`) of Try 5 did nothing, also in the sims, and is removed. The cause of the level 2 cliff is not known.
+
+### Seventh owner (T-465 build, 8e4d91b, first fully fair clock): remove, 6/10
+Liked: art, readable HUD with the reload countdown, result screen, reasons to come back, idling is punished, level 2
+new. Against: level 1 won 3-0 by only mashing SHOOT (its second match), point-blank trades, dead time (round intro,
+replay after every point), one opponent and one verb, never got through a door, bars overlap close up.
+Screens: /mnt/project-files/owner-review-7/.
+
+## Try 7 (T-466)
+- **Darker rooms** (Razvan, 2026-12-27: "make light even darker in the room, spooky"): `NIGHT_DIM` 0.14 (was 0.5),
+  night light on props 0.07 (was 0.24). Lamps, shots, candles and weapons keep their light. Owners 3 and 6 called the
+  earlier, lighter night too dark; Razvan's word wins.
+- **Mash-only win found**: after one lost match the robot of level 1 had 2 hearts instead of 4 (the loss counted twice).
+  Now one heart per loss on island 1, never under 2.
+- **No trade with a stander**: a robot keeps 7 away from a hero who stands and shoots, sees it by its flashes, and jumps
+  its shots with chance 0.97, also between the shots of its own burst.
+- **Doors**: arrow over the nearest door, UP when in reach, ring round the door it leads to; reach 1.3 (was 0.95).
+- **Sims corrected**: "still" and "masher" tapped on a fixed beat, and one tick of phase could turn 0 of 12 into 12 of 12
+  rounds. They tap unevenly now, so still and masher numbers from before Try 7 are not reliable.
+
+Sims, 12 per level (`round7-scan.txt`): still 0/12 everywhere, masher 2-8/12, mover 12/12 on most, 8/12 on level 9 and
+the champion (11/12 before). After one loss (24 per level): still 2 on level 1, 0 on 2, 4 on 3, 0 on 5, 11 on 8.
+Open: random running and tapping still wins about half on levels 1, 2 and 5, and most matches after a loss.

@@ -1390,7 +1390,13 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-460/report.md "Try 5"
 
 ## T-465: sixth owner verdict (6/10): camera room, crate hop, RELOAD on the button (2026-12-27)
-- status: doing (seventh owner)
+- status: done (seventh owner: 6/10)
 - owns: src/tower/towerWorld.js, src/scenes/TowerScene.js
 - check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'`, a fresh owner verdict ≥ 8
 - evidence: harness/evidence/T-460/report.md "Try 6"
+
+## T-466: seventh owner verdict (6/10) and Razvan's darker rooms (2026-12-27)
+- status: doing (eighth owner)
+- owns: src/tower/towerWorld.js, src/scenes/TowerScene.js, src/worlds/stage.js, src/worlds/toys.js, src/config/levels.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'` also with ease 1, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 7"

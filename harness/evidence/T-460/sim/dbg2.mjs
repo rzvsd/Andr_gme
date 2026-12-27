@@ -8,7 +8,7 @@ import { armForWorld } from "../../../../src/config/armoury.js";
 const arm = process.env.ARM ? armForWorld({ id: process.env.ARM, level: 1 }) : null;
 await loadMeshes();
 const n = Number(process.argv.at(-1));
-const level = easedLevel(n, 0);
+const level = easedLevel(n, Number(process.env.EASE ?? 0));
 const stub = () => ({ domElement: {}, info: { render: { calls: 0, triangles: 0 }, programs: [] }, compile() {}, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {} });
 let w; const log = [];
 let shots = [0, 0];

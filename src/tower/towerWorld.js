@@ -68,6 +68,9 @@ const CHARGE_HUE = "#ff6a3d";
 const JUMP_SEEN = 3, SAW_FOR = 1.2, HOLD = 1.2;
 // Shots fired less than SPRAY_GAP s apart are a spray: robots jump them with at least SPRAY_DODGE (tap, wait, tap wins).
 const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
+// One who stands still and sprays is read like a book: never moving must not win, also not after losses (T-466).
+const STILL_SPRAY_DODGE = 0.97;
+const STAND_OFF = 7, STAND_SEEN = 4; // how far a robot stays from such a hero, and for how long a flash gives it away
 const AIM_HELP = 12, AIM_STOPPED = 1.5;
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
@@ -143,8 +146,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     litByScene = on;
     lit = on || sunT > 0;
     // In a painted place the dark is a dim night: what is not painted (weapons, props) keeps its form in it.
-    hemi.intensity = lit ? 0.9 : stage?.look ? 0.24 : 0;
-    sun.intensity = lit ? 1.2 : stage?.look ? 0.2 : 0;
+    hemi.intensity = lit ? 0.9 : stage?.look ? 0.07 : 0;
+    sun.intensity = lit ? 1.2 : stage?.look ? 0.07 : 0;
     lamps?.setLitPhase(lit);
     stage?.setLit(lit);
   }
@@ -605,11 +608,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const far = f === p1 ? 0 : Math.max(0, Math.min(1, (Math.abs((nav ? shortWay(f.x - b.sx, map) : f.x - b.sx)) - FAR_SHOT) / FAR_SPAN));
     const chance = Math.max(f.skill.dodge, f.skill.dodge + (FAR_DODGE - f.skill.dodge) * far);
     if (f !== p1 && b.spray) {
-      const jumps = random() < Math.max(chance, SPRAY_DODGE);
+      const jumps = random() < Math.max(chance, b.still ? STILL_SPRAY_DODGE : SPRAY_DODGE);
       if (jumps) onEvent("dodged", { x: f.x, y: f.y }); // the player sees why a spray misses (T-464)
       return jumps;
     }
-    return random() < (f !== p1 && b.still ? Math.min(STILL_DODGE, chance + STILL_DODGE / 2) : chance);
+    return random() < (f !== p1 && b.still ? STILL_SPRAY_DODGE : chance);
   }
   function randomGoal(f, foe) {
     if (f.weapon === "base" && random() < f.skill.pickupChance) {
@@ -638,6 +641,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const lost = Math.max(0, Math.min(f.bot.lostT ?? 0, playT - (foe.lastShot ?? -9)) - STALK_AFTER);
     return Math.max(f.skill.sight - 1.5, Math.min(f.style?.keep ?? KEEP, f.skill.range - 1.5) - lost * STALK_SPEED);
   }
+  // A hero who stands on one spot and shoots: its flashes show it in the dark.
+  const shootsStanding = (foe) => foe.stillT > STILL_AFTER && playT - (foe.lastShot ?? -9) < STAND_SEEN;
   function footwork(f, far, dt) {
     const { bot, facing } = f;
     const empty = f.shots <= 0;
@@ -655,6 +660,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         // Too near a rival that can shoot: a step back, unless that is off the floor or into a wall.
         if (far < near - 1.5 && free(-facing)) return -facing * 0.7;
       }
+    }
+    // Who stands still is shot from where its own shots can be jumped, never face to face: there the hero with more
+    // hearts won by standing and tapping (T-466, seventh owner).
+    if (robot && shootsStanding(foe)) {
+      near = Math.min(STAND_OFF, f.skill.range - 1.5);
+      if (far < near - 0.5 && free(-facing)) return -facing;
+      if (far <= near + 1) return 0;
     }
     if (!empty && far > near + 1) return free(facing) ? facing * (robot && near === PRESS ? 1 : 0.8) : 0;
     if (empty && far < away - 0.8 && f.refill > 0.7 && free(-facing)) return -facing;
@@ -688,6 +700,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       }
       if (bot.burst) {
         // No shot into a shield, nor past a rival out of line: the burst waits, and ends after LINE_WAIT s out of line.
+        // A hero who stands and shoots does not get a trade: the robot jumps its shots also between its own (T-466).
+        if (shootsStanding(foe) && (surfaces.env?.gravity ?? 1) >= 1) input.jumpEdge = dodges(f);
         const line = inLine(f, foe);
         bot.lineT = line ? 0 : bot.lineT + dt;
         input.shootEdge = line && !(foe.safe > 0);
@@ -734,7 +748,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const sees = vertical
       ? column && Math.abs(colDx) < 0.4
       : !f.climbing && Math.abs(dyFoe) < (foe.onGround || foe.climbing ? 1.5 : JUMP_SEEN / (surfaces.env?.gravity ?? 1)) && Math.abs(dx) < range && !foe.locker && !foe.door && foe.ko <= 0 && (level || !foe.climbing) &&
-        (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || lamps.isLitAt(foe.x, foe.y));
+        (lit || foe.reveal > 0 || Math.abs(dx) < BOT.sight || (f !== p1 && shootsStanding(foe)) || lamps.isLitAt(foe.x, foe.y));
     // With PLUMB, a known rival off the column draws the bot to stand under or over it (its own level, the rival's x).
     if (column && !sees) {
       if (tooClose || Math.abs(colDx) < 1) {

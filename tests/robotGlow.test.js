@@ -6,6 +6,7 @@ import { EMPTY_INPUT, createTowerWorld } from "../src/tower/towerWorld.js";
 import { getHeroDef } from "../src/scenes/versus/versusHeroLayer.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { loadMesh } from "../src/hero/dots/load.js";
+import { easedLevel } from "../src/config/levels.js";
 import { seededRandom } from "../src/config/progress.js";
 
 const stub = () => ({ domElement: {}, info: { render: { calls: 0, triangles: 0 }, programs: [] }, compile() {}, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {} });
@@ -137,5 +138,32 @@ describe("aim help and the DODGED word (T-464, fifth owner)", () => {
     let t = 0;
     run(3, () => { t += 1; return t % 12 === 0 ? press : EMPTY_INPUT; }); // five shots a second
     expect(events.some((e) => e.kind === "dodged")).toBe(true);
+  });
+});
+
+describe("standing and tapping (T-466, seventh owner)", () => {
+  it("mostly loses level 1, also after one lost match: the robot stays back and jumps the shots", () => {
+    const level = easedLevel(1, 1);
+    expect(level.rivals[0].hp).toBe(3); // one heart for one loss, not two
+    let wins = 0, rounds = 0;
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const { world, events, run } = duel({ map: level.map, level, random: seededRandom(seed * 8) });
+      world.resetRound(seed % 4);
+      // An uneven thumb: on a fixed beat one tick of phase decided the round.
+      const thumb = seededRandom(seed * 13);
+      let wait = 0;
+      const tap = () => {
+        const press = (wait -= 1 / 60) <= 0;
+        if (press) wait = 0.17 + thumb() * 0.18;
+        return { ...EMPTY_INPUT, shootEdge: press };
+      };
+      for (let s = 0; s < 60 && !events.some((e) => e.kind === "ko"); s += 1) run(1, tap);
+      const ko = events.find((e) => e.kind === "ko");
+      if (ko) rounds += 1;
+      if (ko?.winner === 0) wins += 1;
+      world.dispose();
+    }
+    expect(rounds).toBe(16);
+    expect(wins).toBeLessThanOrEqual(7); // under half of the rounds, so seldom three of five
   });
 });
