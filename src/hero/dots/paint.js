@@ -42,11 +42,15 @@ function paintCode(def) {
       for (let i = 0; i < m.line.length - 1; i += 1) s += `k=min(k,seg(r,${V(m.line[i].slice(0, 3))},${V(m.line[i + 1].slice(0, 3))},${F(m.line[i][3] ?? m.width)},${F(m.line[i + 1][3] ?? m.width)}));`;
     } else s += `k=${m.glsl};`; // k < 1 is painted; q is the place at rest
     s += `e=clamp(fwidth(k),1e-4,1.2)*.75;float a=1.-smoothstep(1.-e-${F(m.soft ?? 0)},1.+e,k);${m.front === false ? "" : "a*=step(-.15,nr.z);"}`;
-    s += `col=mix(col,${P(m)},a*${F(m.alpha ?? 1)});${m.gloss != null ? `gloss=mix(gloss,${F(m.gloss)},a);` : ""}${m.glow != null ? `glow=mix(glow,${F(m.glow)},a);` : ""}}\n`;
+    s += `col=mix(col,${P(m)},a*${F(m.alpha ?? 1)});${m.gloss != null ? `gloss=mix(gloss,${F(m.gloss)},a);` : ""}${m.glow != null ? `glow=mix(glow,${F(m.glow)},a);` : ""}`;
+    // A grin painted on (Gulp's): in the dark it opens from its middle out (see HAUNT below).
+    if (m.sign) s += `grinOn=max(grinOn,a*(1.-smoothstep(uHaunt.z*${F(m.spread ?? 0.6)}-.06,uHaunt.z*${F(m.spread ?? 0.6)},abs(q.x-${F(m.middle ?? 0)}))));`;
+    s += "}\n";
   }
   if (ground.length) {
     s += `if(${on(ground)}){vec3 d=normalize(q-${V(def.centre)});float px=max(length(fwidth(d))*.7,1e-4);if(uDesign>0)col=mix(col,uPal[1],design(d,px));`;
-    s += "if(uNight>0.){col=mix(col,col*col*.35+vec3(.008,.012,.05),uNight*.85);night=uNight*lamps(d,px);}}\n";
+    s += "if(uNight>0.){col=mix(col,col*col*.35+vec3(.008,.012,.05),uNight*.85);night=uNight*lamps(d,px);}";
+    s += "if(uHaunt.x>.5&&uHaunt.w>0.)lights=max(lights,windows(d,px));}\n"; // Dot's sign: the lights of its village
   }
   const e = def.eyes;
   if (e) s += "vec2 ep=vec2(0.);float es=0.,ea=1.;vec3 em=vec3(0.);\n"; // both eyes share one call: a shader is quicker to build so
@@ -58,8 +62,11 @@ function paintCode(def) {
   });
   if (e) s += `if(es!=0.){eyeOn=1.;eye(col,gloss,ep,es,${C(e.pupil ?? "#1a1626")},${e.lidPal != null ? `uPal[${e.lidPal}]` : C(e.lid)},${F(e.pupilSize ?? 0.55)},ea,em);}\n`;
   for (const m of [].concat(def.mouth ?? [])) {
-    s += `if((${on(m.on)})&&q.z>${F(m.minZ ?? 0)}&&nr.z>-.1){mouth(col,gloss,vec2(q.x,q.y)-${V(m.at)},${F(m.width)},${F(m.smile ?? 0.06)},${F(m.open ?? 0.16)},${F(m.line ?? 0.018)},${C(m.ink ?? "#3a1420")},${C(m.inside ?? "#7a1f35")},${C(m.tongue ?? "#ff7f93")},${F(m.teeth ?? 0)},${F(m.tooth ?? 0.036)});}\n`;
+    s += `if((${on(m.on)})&&q.z>${F(m.minZ ?? 0)}&&nr.z>-.1){mouth(col,gloss,vec2(q.x,q.y)-${V(m.at)},${def.haunt?.wide ? `mix(${F(m.width)},${F(m.width * def.haunt.wide)},step(.5,uHaunt.x))` : F(m.width)},${def.haunt?.smile != null ? `mix(${F(m.smile ?? 0.06)},${F(def.haunt.smile)},step(.5,uHaunt.x))` : F(m.smile ?? 0.06)},${F(m.open ?? 0.16)},${F(m.line ?? 0.018)},${C(m.ink ?? "#3a1420")},${C(m.inside ?? "#7a1f35")},${C(m.tongue ?? "#ff7f93")},${F(m.teeth ?? 0)},${F(m.tooth ?? 0.036)});}\n`;
   }
+  // In the dark a hero without a painted grin shows its mouth as the grin; glowing parts of the things layer are lights.
+  if (!(def.paint ?? []).some((m) => m.sign)) s += "grinOn=max(grinOn,mouthOn);\n";
+  if (def.glowLights) s += "if(uHaunt.w>0.)lights=max(lights,step(.3,glow));\n";
   return s;
 }
 
@@ -96,6 +103,7 @@ export const fragmentShader = (def) => `${head(1)}
 in vec3 vQ,vN,vNr;in float vAo;flat in int vId;out vec4 o;
 uniform vec3 uPal[4];uniform vec3 uHullCol;uniform float uHull,uLit,uDim,uNight;uniform int uDesign;uniform vec4 uFace,uMood; // eyes, lid, open, smile | look x, y, wide, light
 uniform float uFlash; // to white
+uniform vec4 uHaunt;uniform vec3 uHauntCol; // in the dark: on, eyes open, grin open, lights | the colour the sign glows in
 uniform vec3 uKeyCol,uSky,uGround,uRim;
 float seg(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t)/mix(ra,rb,t);}
 float aa(float d){return clamp(.5-d/max(fwidth(d),1e-5),0.,1.);}
@@ -117,6 +125,7 @@ float design(vec3 d,float px){ // d: the way from the middle of the planet; px: 
   }
   return o;
 }
+float windows(vec3 d,float px){vec4 c=spotNear(d,5.,8.);float r=.07;return c.w>.72?1.-smoothstep(r,r+max(.03,px),length(d-c.xyz)):0.;} // a few lit windows, in the dark
 float lamps(vec3 d,float px){vec4 c=spotNear(d,8.,13.);float r=.065+.04*c.w;return c.w>.3?1.-smoothstep(r,r+max(.03,px),length(d-c.xyz)):0.;} // small lights
 void eye(inout vec3 c,inout float g,vec2 p,float side,vec3 pup,vec3 lid,float ps,float asp,vec3 md){ // md: lid at rest, slant (+ fierce), pupils to the nose
   float mode=uFace.x;vec2 q=p;q.x*=asp;
@@ -125,7 +134,7 @@ void eye(inout vec3 c,inout float g,vec2 p,float side,vec3 pup,vec3 lid,float ps
     c=mix(c,pup,aa(length(l/vec2(1.,1.08))-ps));
     c=mix(c,vec3(1.),aa(length(l-vec2(-.34,.40)*max(ps,.5)*1.05)-.30*max(ps,.45)));
     c=mix(c,vec3(1.),aa(length(l-vec2(.36,-.34)*max(ps,.5))-.13*max(ps,.5)));
-    float L=max(md.x*(1.-clamp(uMood.z*7.,0.,1.)),uFace.y),t=1.-L*1.6+md.y*p.x*side*min(1.,L*4.),k=aa(t-p.y);c=mix(c,lid,k);g=mix(g,.3,k);eyeOn*=1.-k;
+    float L=max(md.x*(1.-clamp(uMood.z*7.,0.,1.)),uHaunt.x>.5?1.-uHaunt.y:uFace.y),t=1.-L*1.6+md.y*p.x*side*min(1.,L*4.),k=aa(t-p.y);c=mix(c,lid,k);g=mix(g,.3,k);eyeOn*=1.-k;
     c=mix(c,lid*lid*.35,aa(abs(p.y-t)-.05)*step(.03,L));
   }else{
     float d;vec2 e=p;
@@ -139,7 +148,7 @@ void eye(inout vec3 c,inout float g,vec2 p,float side,vec3 pup,vec3 lid,float ps
 }
 void mouth(inout vec3 c,inout float g,vec2 p,float w,float smile,float open,float line,vec3 ink,vec3 ins,vec3 ton,float teeth,float ts){ // teeth: 1 zigzag rows, 2 one flat row
   float u=p.x/w;if(abs(u)>1.25)return;
-  float par=1.-u*u,cv=smile*uFace.w,op=open*uFace.z;
+  float hz=step(.5,uHaunt.x),par=1.-u*u,cv=smile*mix(uFace.w,1.5,hz),op=open*mix(uFace.z,.25,hz);
   float top=-cv*par,bot=-cv*par-op*sqrt(max(par,0.));
   float cap=length(vec2(max(abs(p.x)-w,0.),p.y-clamp(p.y,min(bot,top),max(top,bot))));
   float d=abs(u)<1.?max(p.y-top,bot-p.y):cap;
@@ -152,9 +161,10 @@ void mouth(inout vec3 c,inout float g,vec2 p,float w,float smile,float open,floa
     m=mix(m,vec3(1.),white*step(.03,op)*aa(d+line*.2));
   }
   c=mix(c,m,edge);g=mix(g,.25,edge);
+  mouthOn=max(mouthOn,edge*mix(1.,1.-smoothstep(uHaunt.z*1.3-.2,uHaunt.z*1.3,abs(u)),hz));
 }
 void main(){
-  if(uHull>0.){o=vec4(uHullCol*uDim,1.);return;}
+  if(uHull>0.){if(uHaunt.x>.5)discard;o=vec4(uHullCol*uDim,1.);return;}
   vec3 q=vQ,nr=vNr,col=vec3(1.);float gloss=.3,glow=0.,night=0.;int id=vId;
   ${paintCode(def)}
   vec3 n=normalize(vN),l=vec3(-.42,.7,.58);
@@ -170,4 +180,10 @@ void main(){
   c=mix(c,vec3(1.),uFlash);
   c=c/(1.+max(max(c.r,max(c.g,c.b))-1.,0.)*.55);
   o=vec4(pow(clamp(c*uDim,0.,1.),vec3(1./2.2)),1.);
-}`.replace("float seg(", "float eyeOn=0.;\nfloat seg(");
+  if(uHaunt.x>.5){ // HAUNT: the body is gone, only the eyes, the grin and the lights glow out of the dark
+    float e=eyeOn*uHaunt.y,s=grinOn*uHaunt.z,li=lights*max(uHaunt.y,uHaunt.z),k=max(max(e,s),li);
+    if(k<.04){if(uHaunt.x<1.5)discard;o=vec4(.012,.010,.030,1.);return;} // 2: a shadow, its body black before the light
+    vec3 h=s>e&&s>=li?mix(col,uHauntCol,.7)*1.25:li>e?vec3(1.,.8,.42)*1.2:mix(col,col*uHauntCol,.5)*1.3; // the pupils stay dark
+    o=vec4(pow(clamp(h*k*uDim,0.,1.),vec3(1./2.2)),1.);
+  }
+}`.replace("float seg(", "float eyeOn=0.,mouthOn=0.,grinOn=0.,lights=0.;\nfloat seg(");

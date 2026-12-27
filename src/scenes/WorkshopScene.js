@@ -13,7 +13,7 @@ import { CHAMPION_EVERY, COLOURS, DESIGNS, GROWS_MAX, addThing, championsBeaten,
 import { cardProgress } from "../hero/lantern/cards.js";
 import { glowUpCard, glowUpOpen, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { ROSTER, championEntry, heroOrder, ownedChampions } from "../hero/roster.js";
-import { HERO_RIG_HEIGHT_UNITS, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
+import { HERO_RIG_HEIGHT_UNITS, bodyOf, getHeroDef, heroLookId, lookOf } from "./versus/versusHeroLayer.js";
 import { tabRects } from "../ui/frame.js";
 import { tween } from "../ui/motion.js";
 import { TileMarks } from "../ui/tileMarks.js";
@@ -409,7 +409,7 @@ export class WorkshopScene extends ScreenBase {
       this.toy = id;
       this.dress(addThing(this.world, id));
       if (!this.placed) this.toy = toy; // it was not stored
-      this.turnTo = this.placed && turnToSee(getHeroDef(this.hero).member, this.placed, this.turn);
+      this.turnTo = this.placed && turnToSee(getHeroDef(bodyOf(this.progress)).member, this.placed, this.turn);
     } else this.dress({ ...this.world, [kind === "palette" ? "colour" : "design"]: id });
   }
 
@@ -498,7 +498,7 @@ export class WorkshopScene extends ScreenBase {
     if (!d.moved) return true;
     if (d.toy) {
       const [x, y] = this.toRig(p);
-      this.dress(dragThing(getHeroDef(this.hero).member, this.world, d.toy, this.turn, x + d.dx, y + d.dy), false);
+      this.dress(dragThing(getHeroDef(bodyOf(this.progress)).member, this.world, d.toy, this.turn, x + d.dx, y + d.dy), false);
     } else this.turn = d.turn + (p.x - d.x) * TURN_PER_PX;
     return true;
   }
@@ -543,7 +543,7 @@ export class WorkshopScene extends ScreenBase {
   look() {
     const { preview, tab, world, hero } = this;
     if (preview === null) return lookOf(this.progress);
-    return heroLookId(hero, tab === "thing" ? sizeThing(addThing(world, preview), preview, 2) : { ...world, [tab === "palette" ? "colour" : "design"]: preview });
+    return heroLookId(bodyOf(this.progress, hero), tab === "thing" ? sizeThing(addThing(world, preview), preview, 2) : { ...world, [tab === "palette" ? "colour" : "design"]: preview });
   }
 
   render(ctx, _alpha, game) {
@@ -949,7 +949,7 @@ export class WorkshopScene extends ScreenBase {
     if (!unlocked) ctx.globalAlpha *= LOCKED_ALPHA;
     const bottom = r.y + at.bottom;
     fadeInStill(ctx, this.waits, `${this.hero}|${kind}|${id}`, nowMs(), () => {
-      if (kind === "thing" || !drawShade(ctx, getHeroDef(this.hero), x, bottom, at.height)) disc(ctx, x, bottom - 22, 14, COLORS.dialog);
+      if (kind === "thing" || !drawShade(ctx, getHeroDef(bodyOf(this.progress, this.hero)), x, bottom, at.height)) disc(ctx, x, bottom - 22, 14, COLORS.dialog);
     }, () => this.still(ctx, kind, id, { x, bottom, ready: () => this.turnOf === id }));
     ctx.restore();
   }

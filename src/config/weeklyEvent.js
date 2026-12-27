@@ -53,8 +53,8 @@ export function eventFor(key) {
   const heroes = dice.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id));
   return Object.freeze({
     week, number: n + 1, twist: turn(EVENT_TWISTS, n), colour: turn(EVENT_COLOURS, n),
-    // creatures: who waits there, and who comes when that is the hero of the player
-    duels: Object.freeze(dice.shuffle(EVENT_MAPS).map((map, i) => Object.freeze({ map, creatures: Object.freeze([heroes[i], heroes[i + EVENT_DUELS]]) }))),
+    // creatures: who waits there, and who comes when that is the hero of the player (a cast of three: the next one)
+    duels: Object.freeze(dice.shuffle(EVENT_MAPS).map((map, i) => Object.freeze({ map, creatures: Object.freeze([heroes[i], heroes[i + EVENT_DUELS] ?? heroes[(i + 1) % heroes.length]]) }))),
   });
 }
 

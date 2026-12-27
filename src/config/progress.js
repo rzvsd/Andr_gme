@@ -12,14 +12,19 @@ import { load, remove, save } from "../utils/storage.js";
 import { PLAYER2_CHARACTER_STORAGE_KEY, PLAYER_CHARACTER_STORAGE_KEY } from "../theme/playerRoster.js";
 import { VERSUS_MATCH_MODE_STORAGE_KEY } from "./versusMatchMode.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
-import { KEPT_ARMS, cleanArms } from "./armPower.js";
-import { heroLevel, ownSteps, priceOf, stepsOf } from "./powers.js";
+import { KEPT_ARMS, armPrice, cleanArms } from "./armPower.js";
+import { UPGRADES, heroLevel, ownSteps, priceAt, priceOf, stepsOf } from "./powers.js";
 import { MEDAL_IDS, grantMedals } from "./awards.js";
 import { EVENT_COINS, cleanEvent, recordEvent } from "./weeklyEvent.js";
+import { cleanStory, freshStory, recordStory } from "../story/storyRules.js";
+import { LIGHTS_OUT } from "./edition.js";
 
 export { hashString, seededRandom };
 
-export const PROGRESS_STORAGE_KEY = "progress_v1";
+// LIGHTS OUT! (config/edition.js) has a save of its own, made once from the one of before (carryOver). That one is only
+// read, never written and never removed: with the edition switched back a player finds everything as it was.
+export const CLASSIC_STORAGE_KEY = "progress_v1";
+export const PROGRESS_STORAGE_KEY = LIGHTS_OUT ? "progress_lights_out" : CLASSIC_STORAGE_KEY;
 export const PROGRESS_BACKUP_KEY = "progress_v1_backup"; // the last version 1 save, written once
 export const PROGRESS_VERSION = 2;
 
@@ -92,7 +97,7 @@ export const DAILY_TWISTS = Object.freeze({
 const TWIST_IDS = Object.keys(DAILY_TWISTS);
 const DAILY_MAPS = Object.freeze(["tower", "warehouse", "spire"]);
 // The order is part of the daily seed: never reorder. A longer list also changes the pick of past dates.
-export const DAILY_HEROES = Object.freeze(["dot", "clunk", "zip", "hoop"]);
+export const DAILY_HEROES = Object.freeze(LIGHTS_OUT ? ["gulp", "nap"] : ["dot", "clunk", "zip", "hoop"]);
 // A new player has the cards of the free creatures from the start: they are never shown as new.
 export const FREE_CARDS = Object.freeze(CARDS.filter((c) => c.kind === "creature" && FREE.hero.includes(c.creature)).map((c) => c.id));
 // The marks (config/marks.js) read `seen`. Maps ("map:") and cards ("card:") are in it from version 1 of the list, the
@@ -182,6 +187,7 @@ export function createProgress() {
     arms: {}, // the bought levels of the weapons the player keeps, by id (config/armoury.js); no entry: level 1
     arm: null, // the weapon in use; null: the newest
     medals: [], // the medals won, by id (config/awards.js); each paid its coins once
+    ...(LIGHTS_OUT ? { story: freshStory() } : {}), // the intro, the memory cards, the forms (story/storyRules.js)
   };
 }
 
@@ -284,15 +290,16 @@ export function normalizeProgress(raw) {
     mapMatches: countsById(raw.mapMatches),
     glowUps: creatureList(raw.glowUps),
     playMode: raw.playMode === "duel" ? "duel" : base.playMode,
-    levels: typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "",
+    levels: levelsIn(raw),
     upgrades: upgradesOf(raw.upgrades),
     arms: cleanArms(raw.arms),
     arm: KEPT_ARMS.includes(raw.arm) ? raw.arm : null,
     medals: idList(raw.medals).filter((id) => MEDAL_IDS.includes(id)),
+    ...(LIGHTS_OUT ? { story: cleanStory(raw.story) } : {}),
   };
   state.coins = count(raw.coins);
   if (raw.coins === undefined) { // from before there were coins: it gets what its beaten levels give today
-    state.coins = [...state.levels].reduce((sum, flames, i) => sum + levelCoins(i + 1, Number(flames)), 0);
+    state.coins = coinsOfLevels(state.levels);
     const kept = Object.keys(OLD_HERO_RULES).filter((id) => OLD_HERO_RULES[id](state)).map((id) => itemKey("hero", id));
     state.unlocked = [...new Set([...state.unlocked, ...kept])];
   }
@@ -319,8 +326,43 @@ export function normalizeProgress(raw) {
   return state;
 }
 
+const levelsIn = (raw) => (typeof raw.levels === "string" ? raw.levels.match(/^[1-3]*/)[0] : "");
+const coinsOfLevels = (levels) => [...levels].reduce((sum, flames, i) => sum + levelCoins(i + 1, Number(flames)), 0);
+
+// The first save of LIGHTS OUT! from the save of the game before it (raw: as it lies in storage, or null). What a player
+// has stays: coins, stars and the gifts of the road, medals, star cards, the days, the look of Dot, Gulp and Nap. The
+// ladder starts at level 1 with Dot, because it tells the story, and Gulp and Nap join on it. So that its first levels are
+// as hard as they are for everybody, the upgrades of the heroes and the levels of the weapons start anew too, and every
+// coin spent on them comes back.
+export function carryOver(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return createProgress();
+  const plays = (id) => ROSTER.some((c) => c.id === creatureId(id));
+  const mine = (o) => Object.fromEntries(Object.entries(plain(o)).filter(([id]) => plays(id)));
+  const list = (ids) => creatureList(ids).filter(plays);
+  const saved = plain(raw.upgrades);
+  let spent = 0;
+  for (const id of Object.keys(saved)) {
+    const steps = ownSteps({ upgrades: saved }, id);
+    for (const u of UPGRADES) for (let i = 0; i < steps[u.id]; i += 1) spent += priceAt(u.id, i) ?? 0;
+  }
+  for (const level of Object.values(cleanArms(raw.arms))) for (let l = 1; l < level; l += 1) spent += armPrice(l) ?? 0;
+  const cards = cardList(raw.cards).filter((id) => cardDef(id) && !/^(creature|moment\.shelf)\./.test(id)); // these follow the heroes, who join again
+  return normalizeProgress({
+    ...raw,
+    coins: (raw.coins === undefined ? coinsOfLevels(levelsIn(raw)) : count(raw.coins)) + spent,
+    levels: "", levelLosses: 0, playMode: "levels",
+    equipped: { ...plain(raw.equipped), hero: "dot" },
+    unlocked: keyList(raw.unlocked).filter((key) => !key.startsWith("hero:")),
+    seen: keyList(raw.seen).filter((key) => !/^(hero|night|card:creature)[:.]/.test(key)),
+    upgrades: {}, arms: {}, arm: undefined, worlds: mine(raw.worlds), heroWins: mine(raw.heroWins), met: list(raw.met), glowUps: list(raw.glowUps),
+    cards, newCards: [],
+    story: undefined,
+  });
+}
+
 export function loadProgress() {
-  return normalizeProgress(load(PROGRESS_STORAGE_KEY, null));
+  const saved = load(PROGRESS_STORAGE_KEY, null);
+  return LIGHTS_OUT && saved === null ? carryOver(load(CLASSIC_STORAGE_KEY, null)) : normalizeProgress(saved);
 }
 
 // Returns the state (callers keep using it); progressSaved() then says whether storage took it.
@@ -360,7 +402,9 @@ export const RESET_STORAGE_KEYS = Object.freeze([
 
 // True when every key went; false when storage refused one (Settings then stays and says so). The progress key goes
 // last and only when the others went, so a false always means the stars are still there.
+// LIGHTS OUT! writes a new save in place of its own: an empty place would take over the save of before once more.
 export function resetProgress() {
+  if (LIGHTS_OUT) return save(PROGRESS_STORAGE_KEY, createProgress());
   const [progress, ...rest] = RESET_STORAGE_KEYS;
   return rest.map((key) => remove(key)).every(Boolean) && remove(progress);
 }
@@ -534,11 +578,12 @@ export function islandCoins(island, { flames = 2, losses = 1 } = {}) {
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
 // Returns a new state and a summary for the result screen. summary.cards: the ids of the cards earned in this match,
 // from its result, its road steps and the secrets found in it (foundEgg). summary.unlocked: its gifts, { kind, id }, the
-// night lights of the hero in use last.
+// night lights of the hero in use last. summary.story: { card, formOpened } of a level of LIGHTS OUT! (story/storyRules.js).
 export function recordMatch(prev, result, key = dayKey()) {
   const state = normalizeProgress(JSON.parse(JSON.stringify(prev)));
   openDay(state, key);
   markDayPlayed(state, key);
+  const before = { levels: state.levels, story: state.story }; // for the forms of the heroes
   const won = Boolean(result.won);
   const growsFrom = growsOf(state);
   const breakdown = [];
@@ -590,6 +635,8 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   const ladder = level ? recordLevel(state, level.n, won, result.botScore) : null;
   const event = played ? recordEvent(state, played, won) : null;
+  // LIGHTS OUT!: a memory card, a form 4 that opens (story/storyRules.js).
+  const story = LIGHTS_OUT && ladder ? recordStory(state, before, { n: ladder.n, won, first: ladder.first, hero }) : null;
 
   let dailyCounted = false;
   if (result.daily && (result.dailyDay ?? key) === key && !state.daily.played) {
@@ -645,7 +692,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   return {
     state,
-    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, event, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines }, medals },
+    summary: { won, earned, breakdown, starsFrom, starsTo: state.stars, unlocked, cards, goalsDone, rankFrom, rankTo: state.botRank, dailyCounted, dailyDay: dailyCounted ? key : null, dailyResult: dailyCounted ? { ...state.daily } : null, level: ladder, event, story, grows: growsOf(state) - growsFrom, coins: { from: coinsFrom, to: state.coins, lines: coinLines }, medals },
   };
 }
 

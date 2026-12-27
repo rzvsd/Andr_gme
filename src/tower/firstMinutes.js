@@ -1,6 +1,7 @@
 // The first round of a player's first match (T-404, A-404): the tower goes dark, the robot sleeps and the round clock
 // stands until a shot of the player has lit a lamp. So the main idea of the game, a shot makes light, is something the
 // player does and not a line to read. Pure: no drawing, no storage; TowerScene.js runs and draws it.
+import { rivals } from "../config/rivalWord.js";
 
 const LIGHT_SECONDS = 2.4; // the lamp burns 4 s: time to look at it, and light left to go on
 const FIND_SECONDS = 2.2;
@@ -12,7 +13,7 @@ const WORDS = {
   dark: ["SHOOT THE LAMP", "SEE WHO IS THERE"],
   missed: ["SHOOT THE LAMP", "TURN TO IT FIRST"], // two shots gone, and no light: the player turned or left the floor
   light: ["LIGHT!", "LAMPS SHOW WHO IS NEAR"],
-  find: ["FIND THE ROBOT", "IT SHINES WHEN IT SHOOTS"],
+  find: [rivals("FIND THE ROBOT"), "IT SHINES WHEN IT SHOOTS"],
 };
 // One more thing to know before each of the next rounds of that match, where the first round had them all.
 const ROUND_HINTS = ["", "LADDER: STICK UP OR DOWN", "LOCKER: STICK DOWN TO HIDE", "SMALL PUSH: QUIET WALK", "RIPPLES: SOMEBODY WALKS THERE"];

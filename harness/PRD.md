@@ -519,3 +519,30 @@ Brief: `harness/design/worlds.md`.
 | A-453 | A hit, a shot, a landing, a win can be seen and heard in the first frames after them; two fresh critics, a full pass after each | `harness/evidence/T-451/report.md`, films | pass (critics: 5.5, then 6 of 10; the last pass was not judged by a third) |
 | A-454 | A match keeps its frame rate on the owner's phone on all ten maps | phone run | open (owner) |
 | A-455 | The owner played the private page and said yes or no to the merge and to the 1000 | owner | merge: yes (2026-12-26); the 1000: open |
+
+## LIGHTS OUT! Story pilot (2026-12-27, T-480..T-489, swarm of three threads)
+Owner, 2026-12-27 (approved the whole plan, its proposals included, and typed `/harness:swarm`): a new Story mode of 20
+levels on today's maps, Dot, Gulp and Nap in forms 1 and 4, eyes and grin in the dark, story cards, the first clue at 20.
+Plan: Claude Doc https://claude.ai/artifact/JPHK1yh2GksjZtpz7P3DV7. Contract: `harness/design/story-contract.md`.
+Codex background: `docs/lights-out/`. Not a yes to any merge: a merge into `main_2` is public and needs the owner's yes.
+
+| Decision (2026-12-27) | Why |
+|---|---|
+| The story is levels 1-20 of the one ladder, in the one save `progress_lights_out`, made once from `progress_v1`, which stays untouched | Owner, 2026-12-27 18:34 UTC: all of the old game visible, "dar integrate pe noul plan"; no save is ever lost. Replaces the separate mode with its own save |
+| Story level n = Classic level n (map, goal, rivals' strength); only the rivals' looks change | One set of live rules; the map rules keep holding |
+| Gulp f1 on 1-9, Gulp f4 champion at 10 (then joins); Nap f1 on 11-19, Nap f4 + a shadow at 20 (then joins) | Plan, owner-approved |
+| Form 4: 8 story wins with the hero AND a beaten story champion; the player chooses; +1 heart, power x1.2 | Plan, owner-approved (the champion counts per phone: default) |
+| Darkness, 3 s reload, four match kinds stay | Owner rules |
+| Only Dot, Gulp and Nap are played and met; the old heroes and champions stand dark and locked, COMES LATER, and return later each with a creepy smile, weapons, traits and a story of its own | Owner, 2026-12-27 18:08, 18:37 and 18:38 UTC |
+| Ladder, coins, stars, Star Road, daily gift, Daily Duel, weekly event, book and challenge links are visible and work with the three (table in the contract, "round 2"); `src/config/edition.js` still holds the game of before | Owner, 2026-12-27 18:34 UTC |
+
+| ID | Check | How to prove | Status |
+|---|---|---|---|
+| A-480 | Base branch with codex docs and hero drawings; levels 1-20 match the plan's table | `harness/evidence/T-480/levels-1-20.tsv`, `tests/storyLogic.test.js` | pass (builder; verifier in step 3) |
+| A-481 | 20 story levels on the ladder, Gulp joins at 10 and Nap at 20 once, cards once, an old save carried over and left untouched | `npx vitest run tests/storyLogic.test.js` | open |
+| A-482 | Form 4 opens only by the rule, is chosen, never forged by a save | `tests/storyLogic.test.js` | open |
+| A-483 | Forms 1 and 4 of Dot, Gulp, Nap play in a match | `tests/lightsOutHeroes.test.js`, stills | open (B built) |
+| A-484 | Only eyes and grin show in the dark, at the three moments, a sign per hero | B's stills, step 3 frame check | open |
+| A-486 | Intro, memory cards at 10 and 20, a line after each win, the form screen | `tests/storyScreens.test.js`, `tests/storyFilm.test.js`, stills | pass (tests; verifier pass 2 for the cards, lines and forms; the film run at 844x390 when joined) |
+| A-489 | PLAY leads intro -> levels 1-20 with story rivals -> clues and cards -> on up the ladder; every old part is reachable from Home and shows only the three heroes; old heroes and champions dark | `tests/storyEdition.test.js`, verifier, 844x390 run | pass on 333bdfd (verifier pass 2); the short check of the version with the film is open |
+| A-490 | Owner played it on the private page and the phone | owner | open |

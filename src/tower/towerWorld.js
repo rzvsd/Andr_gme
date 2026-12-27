@@ -24,6 +24,7 @@ import { createToys } from "../worlds/toys.js";
 import { createNav } from "../worlds/nav.js";
 import { createStage, hourOf } from "../worlds/stage.js";
 import { shortWay } from "../worlds/ways.js";
+import { HAUNT, createHaunt, createStillWatch } from "../hero/haunt.js";
 
 // Tower world: the arena, the fighters, the weapons and the bots of one match, drawn with WebGL
 // on its own canvas. The scene (src/scenes/TowerScene.js) owns the match rules, the HUD and the
@@ -79,7 +80,7 @@ const STILL_SPRAY_DODGE = 0.97;
 const STAND_OFF = 7, STAND_SEEN = 4; // how far a robot stays from such a hero, and for how long a flash gives it away
 const LANCE_SEEN = 0.16, SWIM_LOOK = 0.55, FIREFLY_SEEN = 3, FIREFLY_LOST = 0.6, SLOW_JUMP = 0.22, LATE_JUMP = 0.16; // T-469: seconds of a LANCE's glow a robot has to jump it; how far ahead a swimmer looks
 const AIM_HELP = 12, AIM_STOPPED = 1.5;
-const STUCK_AFTER = 4, STUCK_GO = 0.9, LOST_AFTER = 14;
+const STUCK_AFTER = 4, STUCK_GO = 0.9, LOST_AFTER = 14, ROAM = { x: 5, y: 8 };
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
 const HUD_BAND = 7.1; // T-469: units from the feet of the hero to the top of the view, at least: 2.5 for the body and its hearts, the rest for the minimap and the clock
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
@@ -294,6 +295,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.rig = f.view.rig; // TowerScene reads f.rig.root.visible
     if (f.rig.state) f.rig.state.front = index === 0 ? 0.5 : -0.4; // the player's hero stands before the others
     if (f.style?.range) f.skill = { ...f.skill, range: f.skill.range + f.style.range, sight: f.skill.sight + f.style.range / 2 };
+    // LIGHTS OUT! (T-489): a rival in options.haunt shows only its eyes and its grin in the dark, at three moments
+    // (hero/haunt.js), until light falls on it; a shadow (the Hush hint at level 20) is a black shape with eyes even then.
+    const dress = index > 0 ? options.haunt?.[index - 1] : null;
+    if (dress) {
+      f.haunt = createHaunt();
+      f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size }; // what rig.setHaunt gets
+      f.shadow = Boolean(dress.shadow);
+    }
     return f;
   }
   // own: the weapon the player keeps (options.arm, config/armoury.js), not a find of the map.
@@ -304,6 +313,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.uses = WEAPONS[id].uses;
   }
   const fighters = heroDefs.map(makeFighter);
+  const stillWatch = options.haunt ? createStillWatch() : null; // the player who stands too long meets the eyes
   const [p1, p2] = fighters;
   const bots = fighters.slice(1);
   const rivalsOf = (f) => fighters.filter((g) => g.team !== f.team && g.ko <= 0);
@@ -439,8 +449,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let decidedBy = null; // the fighter whose knockout ended the round: after it, nobody is hurt
   // A hit of a robot takes one heart, a hit of the player as many as its weapon says; the SNARE takes one from everybody.
   const damage = options.arm?.damage ?? 1;
-  function hit(g, dir, weapon = "base", aimed = false, camped = false) {
+  function hit(g, dir, weapon = "base", aimed = false, camped = false, by = null) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
+    if (g === p1) by?.haunt?.hit(); // only the grin of the one that hit stays a moment
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
     // An aimed shot (not a spray, not from one who stands) breaks a robot's glow: no burst (T-461).
@@ -449,7 +460,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       p1.refill = Math.max(0.05, p1.refill - QUICK);
       onEvent("quick", {});
     }
-    if (aimed && g.bot?.aiming) Object.assign(g.bot, { aiming: false, charge: 0 });
+    if (aimed && g.bot?.aiming) {
+      Object.assign(g.bot, { aiming: false, charge: 0 });
+      g.haunt?.clear();
+    }
     g.hp -= g === p1 || weapon === "trap" || camped ? 1 : damage; // T-469: what a weapon was upgraded for goes to who moves
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
@@ -546,7 +560,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     },
     fx, debris: fx.debris,
     blast: (b, radius) => {
-      for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon, false, b.camps);
+      for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon, false, b.camps, b.owner);
     },
     reveal: (f, s) => {
       f.reveal = Math.max(f.reveal, s);
@@ -746,8 +760,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     bot.hereT += dt;
     const wanted = goal?.mark(); // it waits in the light, or it is on its way to a star (T-470): not lost
     if (bot.aiming || bot.burst || (wanted && !goal.errand(f)) || (bot.saw && playT < OVERTIME && !map.swim && inLine(f, rival(f)))) bot.hereT = 0;
-    // One that goes round and round (a mushroom throws it back each time) has not seen the hero for LOST_AFTER s.
-    bot.roamT = bot.saw || wanted || bot.goT > 0 ? 0 : (bot.roamT ?? 0) + dt;
+    // One that goes round and round (a mushroom throws it back each time) has not seen the hero for LOST_AFTER s, or has
+    // come no nearer to the star or the light it goes for: it is still in the corner where it was.
+    const far = !(Math.abs(f.x - bot.roamX) < ROAM.x && Math.abs(f.y - bot.roamY) < ROAM.y);
+    if (far) Object.assign(bot, { roamX: f.x, roamY: f.y });
+    const race = goal && goal.id !== "rush";
+    const round = race ? !far && !goal.lightsAt(f.x, f.y) && !bot.aiming && !bot.burst : !bot.saw;
+    bot.roamT = !round || bot.goT > 0 ? 0 : (bot.roamT ?? 0) + dt;
     const lost = bot.roamT > LOST_AFTER;
     if (!(bot.goT > 0) && (bot.hereT > STUCK_AFTER || lost)) Object.assign(bot, { goT: lost ? STUCK_GO * 2.5 : STUCK_GO, goX: random() < 0.5 ? -1 : 1, goUp: random() < 0.5, hereT: 0, goal: null, way: null, from: null });
     if (!(bot.goT > 0)) return input;
@@ -784,7 +803,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         if (bot.charge <= 0 && !high) Object.assign(bot, { aiming: false, burst: inLine(f, foe), lineT: 0 });
         if ((bot.chargeFx -= dt) <= 0) {
           bot.chargeFx = 0.09;
-          fx.muzzle(muzzleX(f), f.y + MUZZLE.y, f.facing, CHARGE_HUE, 0.45);
+          if (!f.haunt) fx.muzzle(muzzleX(f), f.y + MUZZLE.y, f.facing, CHARGE_HUE, 0.45);
         }
       }
       if (bot.burst) {
@@ -922,8 +941,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           bot.charge = bot.chargeAll = charge(BOT, locked) * (f.style?.glow ?? 1);
           bot.aiming = true;
           onEvent("glow", { team: f.team });
+          f.haunt?.glow(bot.charge);
           bot.chargeFx = 0;
-          pool.claim({ x: f.x, y: f.y + 1, z: 0.9, color: CHARGE_HUE, intensity: 9, range: 4, decay: 1.4, life: bot.charge + 0.3, fade: 0.2, priority: PRIORITY.shot });
+          if (!f.haunt) pool.claim({ x: f.x, y: f.y + 1, z: 0.9, color: CHARGE_HUE, intensity: 9, range: 4, decay: 1.4, life: bot.charge + 0.3, fade: 0.2, priority: PRIORITY.shot });
           for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, bot.charge + TAKE_TURNS);
           input.face = f.facing;
           input.moveX = 0;
@@ -1245,7 +1265,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (target) {
       if (b.volley?.has(target)) return "hit";
       b.volley?.add(target);
-      hit(target, Math.sign(b.vx), b.weapon, !b.spray && !b.still, b.camps);
+      hit(target, Math.sign(b.vx), b.weapon, !b.spray && !b.still, b.camps, b.owner);
       return "hit";
     }
     if (rule === "keep") return false;
@@ -1384,17 +1404,33 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       events[i].t += dt;
       if (events[i].t > 2.5) events.splice(i, 1);
     }
+    if (stillWatch?.step(dt, p1.onGround && Math.abs(p1.vx) < 0.3 && p1.ko <= 0)) for (const f of fighters) f.haunt?.still();
     // In the dark the rival shows only for a reason: a shot, a hit, a flare, a burning lamp overhead, a shot that passes.
     for (const f of fighters) {
       f.lit = litAt(f.x, f.y);
       f.glimpse = bullets.some((b) => b.light && b.owner.team !== f.team && Math.abs(b.x - f.x) < GLIMPSE && Math.abs(b.y - f.y - 1) < 2) ? 0.1 : Math.max(0, f.glimpse - dt);
       const found = lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit || f.glimpse > 0 || madeOut(f);
       f.linger = found ? LINGER : f.linger - dt;
-      const eyes = f.linger <= 0 && f !== p1 && p1.ko <= 0 && nearer(f, EYES);
-      const seen = !f.locker && !f.door && !f.out && (f.linger > 0 || eyes);
+      const eyes = !f.haunt && f.linger <= 0 && f !== p1 && p1.ko <= 0 && nearer(f, EYES);
+      let seen = !f.locker && !f.door && !f.out && (f.linger > 0 || eyes);
+      f.face = false; // only its eyes and its grin are in the picture
+      if (f.haunt) {
+        // Its body shows only in a light: a lit place, a shot (its own flash too), a hit. In the dark a moment shows the
+        // face alone, also near the player. The grin after a hit waits until the flash of the shot is gone.
+        const flashed = f.reveal > 0 || f.glimpse > 0;
+        const bare = lit || flashed || f.lit || f.ko > 0;
+        const moment = f.haunt.kind === "hit" && flashed ? null : f.haunt.step(dt, Boolean(f.bot.aiming));
+        const here = !f.locker && !f.door && !f.out;
+        if (moment && !bare && here) {
+          f.linger = 0;
+          f.face = seen = moment.eyes > 0.02 || moment.grin > 0.02;
+        }
+        Object.assign(f.look, { eyes: 1, grin: 0, shade: false }, f.face ? moment : { shade: f.shadow });
+        f.view.rig.setHaunt(f.face || f.shadow ? f.look : null);
+      }
       f.view.setVisible(seen);
       f.view.endStep(f, dt, eyes || (f === p1 && !stage?.look && !lit && !f.lit)); // in a painted place the own hero keeps its colours
-      fx.fighter(f, seen && !eyes, dt);
+      fx.fighter(f, seen && !eyes && !f.face, dt);
     }
     fx.step(dt);
     selfLight.intensity = lit ? 0 : 10;
@@ -1433,6 +1469,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     replay.frames = frames;
     replay.t = replay.end = replay.step = 0;
     replay.index = -1;
+    for (const f of fighters) f.view.rig.setHaunt?.(f.shadow ? { eyes: 1, grin: 0, shade: true } : null); // the lights are on: a shadow stays one
     for (const b of bullets) b.mesh.visible = false;
     for (const f of fighters) f.view.startReplay();
     zoomTick.goal = 1;
@@ -1566,7 +1603,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.spawn = spawnOf(index, f.index);
       respawn(f);
       Object.assign(f.bot, freshBot());
+      f.haunt?.clear();
+      f.face = false;
+      f.view.rig.setHaunt?.(null);
     }
+    stillWatch?.reset();
     playT = 0;
     pool.releaseAll();
     lamps.reset();

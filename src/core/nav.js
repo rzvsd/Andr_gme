@@ -3,18 +3,21 @@
 // DOM; the words come from ui/words.js. Game.travel, platform/back.js, ui/frame.js and the kit (ScreenBase.go, goBack)
 // read it; the scenes keep their own controls.
 
+import { LIGHTS_OUT } from "../config/edition.js";
 import { PLACES, RAIL, TABS as TAB_WORDS } from "../ui/words.js";
 
-export const SCENES = Object.freeze(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
+export const SCENES = Object.freeze(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus",
+  // LIGHTS OUT!: the page STORY of the book, the forms of a hero under the hall, and what the story shows by itself.
+  ...(LIGHTS_OUT ? ["story", "story_form", "story_intro", "story_card"] : [])]);
 
 // The way up. The lobby is the roof (Android Back leaves the app there). A match has no way up: Back pauses it.
-const PARENT = Object.freeze({ levels: "menu", event: "menu", duel: "menu", hall: "menu", road: "menu", book: "menu", settings: "menu", workshop: "hall", game_over: "menu" });
+const PARENT = Object.freeze({ levels: "menu", event: "menu", duel: "menu", hall: "menu", road: "menu", book: "menu", settings: "menu", workshop: "hall", game_over: "menu", story: "menu", story_form: "hall", story_intro: "menu", story_card: "menu" });
 // Lobby 0, section 1, page 2. The match and its result have no frame; they are one step from the lobby.
-const DEPTH = Object.freeze({ menu: 0, levels: 1, event: 1, duel: 1, hall: 1, road: 1, book: 1, settings: 1, workshop: 2, game_over: 1, versus: 1 });
+const DEPTH = Object.freeze({ menu: 0, levels: 1, event: 1, duel: 1, hall: 1, road: 1, book: 1, settings: 1, workshop: 2, game_over: 1, versus: 1, story: 1, story_form: 2, story_intro: 1, story_card: 1 });
 
 // The book and Settings go back to the place that opened them, when it says so: payload.back = { scene, payload },
 // as the book reads it. Never into a match (that would start a new one) and never to itself.
-const KEEPS_CALLER = new Set(["book", "settings"]);
+const KEEPS_CALLER = new Set(["book", "story", "settings"]);
 // The caller `name` goes back to: its payload.back as it is, or null. A page that changes its tab by a new payload has
 // to hand it on, or BACK leads to the lobby from then on (ui/frame.js does).
 export function callerOf(name, payload) {
@@ -41,10 +44,10 @@ export const SECTIONS = Object.freeze([
   { id: "map", scene: "levels", word: RAIL.map },
   { id: "heroes", scene: "hall", word: RAIL.heroes },
   { id: "road", scene: "road", word: RAIL.road },
-  { id: "book", scene: "book", word: RAIL.book },
+  { id: "book", scene: LIGHTS_OUT ? "story" : "book", word: RAIL.book }, // the story is the first page of the book
 ].map(Object.freeze));
 
-const SECTION_OF = Object.freeze({ levels: "map", event: "map", duel: "map", hall: "heroes", workshop: "heroes", road: "road", book: "book" });
+const SECTION_OF = Object.freeze({ levels: "map", event: "map", duel: "map", hall: "heroes", workshop: "heroes", road: "road", book: "book", story: "book" });
 export const sectionOf = (scene) => SECTION_OF[scene] ?? null;
 
 // The tabs of a section, in the order of the band: { id, word, scene, payload }. The hero page has its own four tabs
@@ -54,7 +57,7 @@ const TABS = Object.freeze({
   map: Object.freeze([tab("islands", "levels"), tab("event", "event"), tab("duel", "duel")]),
   heroes: Object.freeze([]),
   road: Object.freeze([tab("road", "road", { tab: "road" }), tab("today", "road", { tab: "today" })]),
-  book: Object.freeze([tab("creatures", "book", { tab: "creatures" }), tab("moments", "book", { tab: "moments" }), tab("records", "book", { tab: "records" })]),
+  book: Object.freeze([...(LIGHTS_OUT ? [tab("story", "story")] : []), tab("creatures", "book", { tab: "creatures" }), tab("moments", "book", { tab: "moments" }), tab("records", "book", { tab: "records" })]),
 });
 const NO_TABS = Object.freeze([]);
 export const tabsOf = (section) => TABS[section] ?? NO_TABS;
@@ -71,7 +74,7 @@ export const TRAVEL_KINDS = Object.freeze(["open", "close", "slide", "carry", "i
 const MATCH = new Set(["versus", "game_over"]);
 // A PLAY key of these places closes with the iris. Settings starts the tutorial, and the Result a rematch, with the
 // plain fade.
-const PLAY_PLACES = new Set(["menu", "levels", "event", "duel", "hall", "workshop", "road"]);
+const PLAY_PLACES = new Set(["menu", "levels", "event", "duel", "hall", "workshop", "road", "story", "story_form"]);
 const HERO_SPOTS = new Set(["menu", "hall"]); // the hero stands here and hops to the hero page
 const PAGE_TABS = new Set(["workshop"]); // a scene that changes its own tabs
 

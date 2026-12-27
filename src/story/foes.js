@@ -1,0 +1,33 @@
+// LIGHTS OUT! Who waits on each level of the ladder (branch codex, docs/lights-out/08-FIRST-20.md, cut to the pilot the
+// owner approved): Gulp the suspect on island 1, Nap the witness on Ice Peak, a shadow beside Nap at 20 (the first sign of
+// Hush). The levels themselves are the ladder's (config/levels.js: map, goal, strength), so its rules hold for the story.
+// After the story the ladder goes on with the same three heroes: its champions are Gulp and Nap in their form 4.
+// Pure data, with no import of the ladder: levels.js reads it.
+
+import { baseOf, formOf } from "../hero/dots/lightsout/index.js";
+
+export const STORY_LEVELS = 20; // the levels that tell the story; later chapters go on from here
+// The levels whose first win brings a hero (hero/roster.js) and opens its memory card (ui/storyWords.js MEMORY_CARDS).
+export const CARD_LEVELS = Object.freeze([10, 20]);
+
+const foe = (look, more) => Object.freeze({ look, ...more });
+const GULP = foe("gulp1"), NAP = foe("nap1");
+const GULP4 = foe("gulp4"), NAP4 = foe("nap4");
+const SHADOW = foe("nap1", { shadow: true }); // the match shows its eyes, never its body
+const STORY = [
+  [GULP], [GULP], [GULP], [GULP], [GULP], [GULP, GULP], [GULP], [GULP], [GULP], [GULP4],
+  [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP4, SHADOW],
+].map(Object.freeze);
+const PAIR = Object.freeze([GULP4, NAP4]);
+const ALONE = Object.freeze([Object.freeze([NAP4]), Object.freeze([GULP4])]);
+
+// The rivals the story or a champion level sets, one { look, shadow? } per rival, or null where the ladder deals them out
+// (levels.js rivalCreatures: any hero but the player's own). island: from 0. count: the rivals of the level.
+export function foesOf(n, { island, champion, count }) {
+  if (n <= STORY_LEVELS) return STORY[n - 1];
+  if (!champion) return null;
+  return count > 1 ? PAIR : ALONE[Math.floor(island / 2) % 2]; // one champion waits on islands 3, 5, 7 ...: they take turns
+}
+
+// The name of a rival by its look: "GULP", "COSMIC GULP", and "???" for the shadow.
+export const foeName = ({ look, shadow }) => (shadow ? "???" : `${formOf(look) === 4 ? "COSMIC " : ""}${baseOf(look).toUpperCase()}`);

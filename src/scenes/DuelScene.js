@@ -11,6 +11,7 @@ import { rankCell, rankLine } from "../ui/robotRanks.js";
 import { TileMarks } from "../ui/tileMarks.js";
 import { EGG_TOTAL, secretCount } from "../tower/eggs.js";
 import { CARD_COLORS, COLORS, GRID, MOTION, RADII, TYPE, span, colX } from "../theme/tokens.js";
+import { rivals } from "../config/rivalWord.js";
 
 // The free duel: three maps as three large pictures, each with the secrets found on it. A tap picks one, PLAY starts a
 // match on it against a robot of the player's own rank: the panel shows the six ranks, the one now and the best one. A
@@ -124,7 +125,7 @@ export class DuelScene extends ScreenBase {
     const told = again ? "" : this.toldWords(botRank);
     const words = this.notSaved ? "NOT SAVED ON THIS PHONE"
       : again ? WORDS.KEYS.tutorial
-        : told || (botRank === BOT_RANKS.length - 1 ? "NO ROBOT IS STRONGER" : "WIN AND IT GETS STRONGER");
+        : told || (botRank === BOT_RANKS.length - 1 ? rivals("NO ROBOT IS STRONGER") : "WIN AND IT GETS STRONGER");
     return { rank: tutorialDone ? botRank : 0, words, told: Boolean(told) };
   }
 

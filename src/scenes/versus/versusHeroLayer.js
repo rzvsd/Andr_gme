@@ -12,6 +12,9 @@ import { RULES } from "../../hero/lantern/rules.js";
 import { championEntry, creatureId } from "../../hero/roster.js";
 import { COLORS } from "../../theme/tokens.js";
 import { heroTint } from "../../hero/championPowers.js";
+import { LIGHTS_OUT } from "../../config/edition.js";
+import { baseOf } from "../../hero/dots/lightsout/index.js";
+import { heroForm } from "../../story/storyRules.js";
 
 // Draws the heroes (src/hero/dots) on a transparent WebGL canvas that sits over the 2D game canvas (DDC 8.2).
 // Scenes hand it a list of actors in screen pixels every frame; nothing here knows about game entities. Without WebGL
@@ -25,15 +28,25 @@ export const HERO_RIG_HEIGHT_UNITS = RULES.hitH;
 // hero with the world it starts with.
 export const heroLookId = (hero, world = null) => (world ? `${hero}~${encodeWorld(world)}` : hero);
 
-// The look of one hero of the player: the one in use, or another one.
-export const lookOf = (progress, hero = progress.equipped.hero) => heroLookId(hero, worldOf(progress, hero));
+// The body a hero of the player has: in LIGHTS OUT! its form ("gulp4"), in Classic the hero.
+export const bodyOf = (progress, hero = progress.equipped.hero) => (LIGHTS_OUT ? heroForm(progress, hero) : hero);
 
-// The hero in use with one more thing: a palette or a design on its world, or another hero in its own world.
+// The world the player put on a hero. Null in LIGHTS OUT! when nobody has dressed it yet: each form then wears its own
+// world (Dot's Cosmic form its village).
+const dressOf = (progress, hero) => (LIGHTS_OUT && !progress.worlds[creatureId(hero)] ? null : worldOf(progress, hero));
+
+// The look of one hero of the player: the one in use, or another one.
+export const lookOf = (progress, hero = progress.equipped.hero) => heroLookId(bodyOf(progress, hero), dressOf(progress, hero));
+
+// The hero in use with one more thing: a palette or a design on its world, or another hero in its own world, or a form of
+// a hero ("gulp4") as the player dressed that hero. A foe is a form too, and wears what it wears in the match.
 export function lookWith(progress, kind, id) {
   if (kind === "hero") return lookOf(progress, id);
+  if (kind === "form") return heroLookId(id, dressOf(progress, baseOf(id)));
+  if (kind === "foe") return id;
   const worn = progress.equipped.hero;
   const hero = championEntry(worn) ? "dot" : worn; // a gift for the look goes on Dot when a champion is in use (gifts.js)
-  return heroLookId(hero, { ...worldOf(progress, hero), ...(kind === "palette" ? { colour: id } : { design: id }) });
+  return heroLookId(bodyOf(progress, hero), { ...worldOf(progress, hero), ...(kind === "palette" ? { colour: id } : { design: id }) });
 }
 
 // Hero id or look id in; out: the fields a screen reads, `member` (the def the rig is made of) and `world`. Old hero ids

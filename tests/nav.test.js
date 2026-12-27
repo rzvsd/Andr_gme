@@ -18,13 +18,16 @@ const RESULT = { won: true, stats: { p1Kills: 3, p2Kills: 1 } };
 const FROM_RESULT = { card: "moment.firstWin", back: { scene: "game_over", payload: { ...RESULT, seen: true } } }; // GameOverScene.openBook
 const FROM_HALL = { back: { scene: "hall", payload: { hero: "zip" } } }; // the BOOK key of the hall
 
+const STORY_SCENES = ["story", "story_form", "story_intro", "story_card"];
+
 describe("the menu tree", () => {
   it("knows the eleven scenes of the brief, and every scene the game registers", () => {
     expect(SCENES).toEqual(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
     const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
     const registered = [...main.matchAll(/registerScene\("(\w+)"/g)].map((m) => m[1]);
     expect(registered.length).toBeGreaterThanOrEqual(9);
-    for (const name of registered) expect(SCENES, name).toContain(name);
+    // The scenes of LIGHTS OUT! are in its tree only (tests/storyEdition.test.js).
+    for (const name of registered.filter((n) => !STORY_SCENES.includes(n))) expect(SCENES, name).toContain(name);
   });
 
   it("puts the sections and Settings under the lobby and the hero page under the hall", () => {
@@ -237,7 +240,7 @@ describe("travel", () => {
       const src = readFileSync(new URL(`../src/scenes/${file}.js`, import.meta.url), "utf8");
       const named = [...src.matchAll(/(?:switchScene\??\.?\(\s*|\bgo\(\s*[\w.?]+\s*,\s*)"(\w+)"/g)].map((m) => m[1]);
       expect(named.length, `${file} names a scene`).toBeGreaterThanOrEqual(1); // the pattern still finds the calls
-      for (const to of named) expect(WAYS.some(([a, b]) => a === from && b === to), `${from} to ${to}`).toBe(true);
+      for (const to of named.filter((n) => !STORY_SCENES.includes(n))) expect(WAYS.some(([a, b]) => a === from && b === to), `${from} to ${to}`).toBe(true);
     }
   });
 

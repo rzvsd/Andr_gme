@@ -73,7 +73,7 @@ export function coinLabel(s) {
 
 // The gifts of a match, the one for the large place first. guest: the new hero that steps out of its card. The night lights
 // come right after a hero: the large place counted down the wins to them.
-const LARGE_FIRST = ["hero", "night", "map", "thing", "design", "palette"];
+const LARGE_FIRST = ["hero", "form", "night", "map", "thing", "design", "palette"];
 export function giftsOf(unlocked, guest = null) {
   return unlocked
     .filter((u) => !(u.kind === "hero" && u.id === guest))
@@ -92,7 +92,7 @@ export function slotsOf(gifts, cards) {
 }
 
 // The key under the large gift: [word, line under it]. A new hero is there only when an old save has its card already.
-export const giftKey = ({ kind }) => (kind === "map" ? [WORDS.KEYS.playHere, WORDS.RESULT.freeDuel] : [kind === "hero" ? WORDS.KEYS.seeHero : kind === "night" ? WORDS.KEYS.turnOn : WORDS.KEYS.wearIt]);
+export const giftKey = ({ kind }) => (kind === "map" ? [WORDS.KEYS.playHere, WORDS.RESULT.freeDuel] : [kind === "hero" ? WORDS.KEYS.seeHero : kind === "form" ? WORDS.KEYS.seeIt : kind === "night" ? WORDS.KEYS.turnOn : WORDS.KEYS.wearIt]);
 
 // ---------- what comes next ----------
 // What a match without a gift shows: the nearest prize, by the rule and in the words of the bubble of Home

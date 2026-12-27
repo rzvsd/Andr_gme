@@ -11,7 +11,7 @@
 import { PRIORITY } from "./lightPool.js";
 
 export const STARS = { wins: 3, next: 0.9, stays: 15, reach: 1.15 };
-export const LIGHT = { wins: 8, knock: 2, stays: 10, half: 2.6 };
+export const LIGHT = { wins: 8, knock: 2, stays: 10, half: 2.6, late: 60 }; // late: after so long in a round it moves no more
 export const BACK_SECONDS = 1.6; // from a knockout to the way back in, stars and light
 const RUSH_BACK = 0.9;
 const GRAB = 9; // units to a star or the light at which a robot runs for it and does not stop to shoot
@@ -30,6 +30,7 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
   const got = [0, 0]; // stars, or seconds in the light, of the two sides
   let mark = null; // { x, y, age }: the star or the light that is there now
   let gap = 0; // seconds until the next one
+  let played = 0; // seconds of this round
   let winner = -1;
   let holder = -1; // who is in the light: 0, 1, or -1 (nobody, or both)
   let coming = 0, beaten = 0; // rush: robots that still wait outside, robots that are down
@@ -133,6 +134,7 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
         if (!light?.alive) light = lights.claim({ x: mark.x, y: mark.y + 2, z: 1.8, color: "#ffe9a8", intensity: id === "light" ? 46 : 30, range: id === "light" ? 9 : 7, decay: 1.2, priority: PRIORITY.surprise });
       }
       if (!active || winner >= 0) return;
+      played += dt;
       if (!mark) {
         if ((gap -= dt) <= 0) place(null);
         return;
@@ -162,7 +164,8 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
         disc.material.color.set(color);
         beam.material.color.set(color);
       }
-      if (mark.age > LIGHT.stays) {
+      // Two who run after a light that always moves far away made a round without an end: the last one stays.
+      if (mark.age > LIGHT.stays && played < LIGHT.late) {
         place(mark);
         ctx.onEvent("goal", { what: "moved", team: -1, x: mark.x, y: mark.y });
       }
@@ -170,6 +173,7 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
     reset() {
       got[0] = got[1] = 0;
       winner = holder = -1;
+      played = 0;
       beaten = 0;
       coming = size - bots.length;
       gap = 0;

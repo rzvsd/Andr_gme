@@ -1424,3 +1424,68 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/tower/matchGoals.js, src/scenes/versus/goalHud.js, src/tower/towerWorld.js, src/scenes/TowerScene.js, src/config/levels.js, tests/matchGoals.test.js
 - check: `npm test`, `npm run build`, `scripts/check-worlds.mjs`, `scripts/check-lessons.mjs` on levels 1 to 110, a fresh owner verdict >= 8
 - evidence: harness/evidence/T-460/report.md "Try 11", harness/evidence/T-470/stills
+
+## T-480: LIGHTS OUT step 0: base branch, contract, check of levels 1-20
+- status: done
+- depends: —
+- owns: harness/PRD.md, harness/TASKS.md, harness/design/story-contract.md, harness/evidence/T-480
+- proves: A-480
+- check: `npx vitest run tests/storyLogic.test.js` (table test); `levels-1-20.tsv`
+- evidence: harness/evidence/T-480/build-notes.md
+
+## T-481: Story levels and the story save
+- status: done
+- depends: T-480
+- owns: src/story/foes.js, src/story/index.js, tests/storyLogic.test.js (since T-489 round 2 on the one ladder and save)
+- proves: A-481
+- check: `npx vitest run tests/storyLogic.test.js`, `npm test`, `npm run build`
+
+## T-482: Gulp and Nap join, the form 4 rule
+- status: done
+- depends: T-481
+- owns: src/story/storyRules.js, tests/storyLogic.test.js
+- proves: A-481, A-482
+- check: `npx vitest run tests/storyLogic.test.js`
+
+## T-483: Forms 1 and 4 ready to play (thread B)
+- status: done
+- owns: src/hero/dots/lightsout/, tests/lightsOutHeroes.test.js
+- proves: A-483
+- evidence: harness/evidence/T-485/report.md
+
+## T-484: Eyes and grin in the dark (thread B)
+- status: done
+- owns: src/hero/haunt.js, src/hero/dots/buildDot.js, src/hero/dots/paint.js
+- proves: A-484
+- evidence: harness/evidence/T-485/report.md
+
+## T-485: A sign per hero in the dark (thread B)
+- status: done
+- owns: src/hero/dots/lightsout/
+- proves: A-484
+- evidence: harness/evidence/T-485/report.md
+
+## T-486: Story intro (thread C; Razvan asked for a longer one, about 30 s, 2026-12-27)
+- status: done (a film of 47 s in the game, 17cd4e8; nobody has listened to its sound yet)
+- owns: src/scenes/StoryIntroScene.js, src/ui/storyParts.js, src/ui/storyWords.js, src/theme/storyTokens.js
+- proves: A-486
+- evidence: harness/evidence/T-486/report.md
+
+## T-487: Memory cards and the line after a win (thread C)
+- status: done
+- owns: src/scenes/StoryCardScene.js, src/ui/storyFlow.js
+- proves: A-486
+- evidence: harness/evidence/T-488/report.md
+
+## T-488: Form screen (thread C)
+- status: done
+- owns: src/scenes/FormScene.js, tests/storyScreens.test.js, story-lab.html, src/storyLab.js
+- proves: A-486
+- evidence: harness/evidence/T-488/report.md
+
+## T-489: Joining: one game, the story on levels 1-20, everything of before visible and tied to the three heroes (thread A)
+- status: doing (round 1 at 970e1d6; round 2, Razvan 2026-12-27 18:34 UTC, built with the fixes of the verifier's first pass; passed its second on 333bdfd; then softer levels 19 and 20 and the film joined, waits for the last short check and the merge; notes harness/evidence/T-489/build-notes.md)
+- depends: T-481, T-482, T-483, T-484, T-485, T-487, T-488
+- owns: src/main.js, src/core/nav.js, src/scenes/MenuScene.js and the menu pages, src/scenes/GameOverScene.js, src/scenes/TowerScene.js, src/tower/towerWorld.js, src/config/ (edition, progress, levels and what reads them), scripts/design-lint.mjs, tests/storyEdition.test.js
+- proves: A-489
+- check: `npm test`, `npm run build`, design lint, 844x390 run Home -> intro -> level 1 -> win -> clue; level 10 win -> card; every rail and tab; an old save; an old link

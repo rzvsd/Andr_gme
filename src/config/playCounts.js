@@ -7,7 +7,7 @@
 import { Capacitor } from "@capacitor/core";
 import { load, save } from "../utils/storage.js";
 import { getSettings, savedSetting } from "./settings.js";
-import { LEVEL_MAX, LEVEL_RULES } from "./levels.js";
+import { LEVEL_MAX, LINK_RULES } from "./levels.js";
 
 // Where the counts go: the address of our server (T-401, server/play-counts/README.md), or "" for none: then all stays on
 // the phone. The privacy text of the game follows it (SettingsScene.js). Change it only together with docs/PRIVACY.md and
@@ -24,7 +24,7 @@ const SEND_TIMEOUT_MS = 10000;
 const MATCH_LOCK = "blind-duel-match"; // a page of the game holds it while a match runs; it goes with the page
 
 // The game version and the rules of its levels: a level is only comparable under the same rules.
-const VERSION = `${typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev"} r${LEVEL_RULES}`;
+const VERSION = `${typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "dev"} r${LINK_RULES}`;
 
 const wholeSeconds = (s) => Math.min(SECONDS_MAX, Math.max(0, Math.round(Number(s) || 0)));
 

@@ -20,7 +20,7 @@
 // The Daily Duel and the next level have no rung: the TODAY card and PLAY say them on the same screen.
 // It returns { id, kind, lines: [first, second], picture: { kind, id }, target: { scene, payload } }. The lines are in
 // capitals, LINE_MAX letters at most, and say only what the save says. picture.kind is a kind of thing ("hero",
-// "thing", "palette", "design", "map", "card"), or "upgrade" (id: its track) or "goal" (id: the goal). A thing that is
+// "thing", "palette", "design", "map", "card"), or "foe" (id: the form a champion fights in), "upgrade" (id: its track) or "goal" (id: the goal). A thing that is
 // still ahead shows as it will look: that is what the player wants. A hero with `glowUp` has its night lights on.
 
 import { cardDef } from "../hero/lantern/cards.js";
@@ -73,11 +73,11 @@ function stepFor(p, hero, { first = true } = {}) {
 // every first step, the first other open hero that can have one does, and when they all have theirs, the hero in use asks
 // for a step further (they never end). A child may keep its coins: after every second match the bubble leaves the upgrade
 // out and says what else there is.
+const ask = (best) => answer(`upgrade:${best.id}`, "upgrade", [KEYS.upgrade, `${best.name} · ${best.price}`], { kind: "upgrade", id: best.id }, "workshop", { tab: "upgrades" });
 function upgradeReady(p) {
   if (p.matches % 2 === 0) return null;
   const { hero } = p.equipped;
   const mine = stepFor(p, hero);
-  const ask = (best) => answer(`upgrade:${best.id}`, "upgrade", [KEYS.upgrade, `${best.name} · ${best.price}`], { kind: "upgrade", id: best.id }, "workshop", { tab: "upgrades" });
   if (mine.best) return ask(mine.best);
   if (!mine.all) return null;
   for (const id of heroOrder()) {
@@ -86,6 +86,13 @@ function upgradeReady(p) {
   }
   const further = stepFor(p, hero, { first: false }).best;
   return further ? ask(further) : null;
+}
+
+// After a lost level (Result): the step for the hero in use that the coins can pay, a first one before a further one, or null.
+export function upgradeAfterLoss(p) {
+  const { hero } = p.equipped;
+  const best = stepFor(p, hero).best ?? stepFor(p, hero, { first: false }).best;
+  return best ? ask(best) : null;
 }
 
 // A goal the player has begun and that one more step finishes. A goal of one step is not "nearly done" all day.
@@ -137,8 +144,11 @@ function levelGift(p) {
 function nextChampion(p) {
   const from = championsBeaten(p) * CHAMPION_EVERY;
   const level = from + CHAMPION_EVERY;
+  // Of the story's champions the look is known: the form it fights in (COSMIC GULP).
+  const foe = levelFor(level).foes?.[0];
   const [id] = rivalCreatures(levelFor(level), p.equipped.hero);
-  return { ...atLevel(p, level, from, `champion:${level}`, NEXT.champion(itemName("hero", id)), { kind: "hero", id }), gift: false };
+  const [name, picture] = foe ? [itemName("form", foe.look), { kind: "foe", id: foe.look }] : [NEXT.champion(itemName("hero", id)), { kind: "hero", id }];
+  return { ...atLevel(p, level, from, `champion:${level}`, name, picture), gift: false };
 }
 
 function nightLights(p) {

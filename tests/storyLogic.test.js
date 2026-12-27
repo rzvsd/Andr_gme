@@ -1,0 +1,281 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/config/edition.js", () => ({ LIGHTS_OUT: true }));
+
+import { challengeFromHash, challengeLink, hasChallenge } from "../src/config/challenge.js";
+import { eventDuel } from "../src/config/eventDuel.js";
+import { formSource } from "../src/config/formSource.js";
+import { bonusHearts, tierHearts } from "../src/config/heroStrength.js";
+import { championNeed, championShort } from "../src/config/championGate.js";
+import { armPrice } from "../src/config/armPower.js";
+import { priceAt } from "../src/config/powers.js";
+import { introShown, introWaits } from "../src/config/introGate.js";
+import { LINK_RULES, championsAt, easedLevel, levelFor, rivalCreatures } from "../src/config/levels.js";
+import { CLASSIC_STORAGE_KEY, PROGRESS_STORAGE_KEY, carryOver, createProgress, dailyFor, loadProgress, normalizeProgress, recordMatch, resetProgress, saveProgress } from "../src/config/progress.js";
+import { getMember } from "../src/hero/dots/family/index.js";
+import { CHAMPION_ROSTER, LATER, ROSTER, heroOrder, kindled, ownedChampions } from "../src/hero/roster.js";
+import { CARD_LEVELS, FORM4_BONUS, FORM_WINS, STORY_LEVELS, chooseForm, cleanStory, foeName, formBonus, formInUse, formOpen, formState, freshStory, heroForm, introSeen } from "../src/story/index.js";
+import { getMap } from "../src/tower/towerMaps.js";
+
+// LIGHTS OUT!: one ladder, one save, three heroes (Razvan, 2026-12-27; harness/design/story-contract.md).
+const KEY = (k) => `bullet-dodge-arena:${k}`;
+const HEROES = ["dot", "gulp", "nap"];
+
+// The plan's table (branch codex, 08-FIRST-20.md): map name and match kind of levels 1-20.
+const TABLE = [
+  ["TOWER", null], ["SPOOKY MANOR", "stars"], ["GEAR WORKS", null], ["GEAR WORKS", "light"], ["LAVA TEMPLE", null],
+  ["LAVA TEMPLE", "rush"], ["MOON HOP", null], ["BOUNCY WOOD", "light"], ["BOUNCY WOOD", null], ["TOWER", null],
+  ["ICE PEAK", null], ["ICE PEAK", "light"], ["ICE PEAK", null], ["ICE PEAK", "stars"], ["ICE PEAK", null],
+  ["ICE PEAK", "light"], ["ICE PEAK", null], ["ICE PEAK", "stars"], ["ICE PEAK", null], ["ICE PEAK", null],
+];
+
+// One match on the ladder, as TowerScene records it.
+const play = (p, n, { won = true, hero = "dot" } = {}) => recordMatch({ ...p, equipped: { ...p.equipped, hero } }, { won, playerScore: won ? 3 : 1, botScore: won ? 1 : 3, rounds: [true], level: { n, rank: levelFor(n).rank }, map: levelFor(n).map });
+const climb = (upTo, p = createProgress(), hero = "dot") => { for (let n = p.levels.length + 1; n <= upTo; n += 1) p = play(p, n, { hero }).state; return p; };
+
+beforeEach(() => {
+  const store = new Map();
+  vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() });
+});
+
+describe("the levels of the story", () => {
+  it("levels 1-20 are played on the maps and with the match kinds of the plan", () => {
+    TABLE.forEach(([map, goal], i) => {
+      const level = levelFor(i + 1);
+      expect(getMap(level.map).name, `level ${i + 1}`).toBe(map);
+      expect(level.goal ?? null, `level ${i + 1}`).toBe(goal);
+    });
+  });
+
+  it("Gulp waits on 1-9, Nap on 11-19, their form 4 at 10 and 20, with a shadow beside Nap", () => {
+    for (let n = 1; n <= STORY_LEVELS; n += 1) {
+      const { foes, rivals } = levelFor(n);
+      expect(foes.length, `level ${n}`).toBe(rivals.length);
+      for (const f of foes) expect(getMember(f.look)?.id).toBe(f.look); // each can be drawn
+      if (!CARD_LEVELS.includes(n)) expect(foes.every((f) => f.look === (n < 10 ? "gulp1" : "nap1")), `level ${n}`).toBe(true);
+    }
+    expect(levelFor(10).foes).toEqual([{ look: "gulp4" }]);
+    expect(levelFor(20).foes).toEqual([{ look: "nap4" }, { look: "nap1", shadow: true }]);
+    expect(levelFor(20).foes.map(foeName)).toEqual(["COSMIC NAP", "???"]);
+  });
+
+  it("after the story the ladder goes on with the same three: never the player's own hero, and never one that comes later", () => {
+    const seen = new Set();
+    for (let n = 21; n <= 200; n += 1) {
+      const level = levelFor(n);
+      if (n % 10 === 0) {
+        const looks = championsAt(level).map((c) => c.look);
+        expect(looks.length, `level ${n}`).toBe(level.rivals.length);
+        for (const look of looks) expect(["gulp4", "nap4"]).toContain(look);
+        looks.forEach((look) => seen.add(look));
+      } else {
+        for (const own of HEROES) {
+          const rivals = rivalCreatures(level, own);
+          expect(rivals.length).toBe(level.rivals.length);
+          for (const id of rivals) { expect(HEROES).toContain(id); expect(id, `level ${n} as ${own}`).not.toBe(own); }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual(["gulp4", "nap4"]); // both take their turn
+  });
+});
+
+describe("a story for players who never open the shop", () => {
+  it("its champions never wait for upgrades; those after it do", () => {
+    const save = (levels, coins) => ({ levels: "2".repeat(levels), coins });
+    expect(championShort(save(19, championNeed(2) * 9), 20)).toBe(false);
+    expect(championShort(save(29, championNeed(3)), 30)).toBe(true);
+  });
+
+  it("its last two levels have a heart less, and at 20 it is the shadow's", () => {
+    expect(levelFor(19).rivals.map((r) => r.hp)).toEqual([4]);
+    expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([3, 2]);
+    expect(levelFor(20).foes[1].shadow).toBe(true);
+  });
+
+  it("a loss to a champion takes one of its hearts", () => {
+    for (const n of [10, 20]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
+    expect(easedLevel(30, 1).rivals.map((r) => r.hp)).toEqual(levelFor(30).rivals.map((r) => r.hp));
+  });
+});
+
+describe("the cast", () => {
+  it("has Dot from the start, Gulp with level 10, Nap with level 20, and nobody else at any level", () => {
+    expect(ROSTER.map((c) => c.id).sort()).toEqual([...HEROES].sort());
+    expect(heroOrder()).toEqual(HEROES);
+    expect(kindled(climb(9))).toEqual(["dot"]);
+    expect(kindled(climb(10)).sort()).toEqual(["dot", "gulp"]);
+    const far = { ...createProgress(), levels: "3".repeat(300) };
+    expect(kindled(far).sort()).toEqual([...HEROES].sort());
+    expect(ownedChampions({ ...far, unlocked: CHAMPION_ROSTER.map((c) => `hero:${c.id}`) })).toEqual([]);
+    expect([...LATER].sort()).toEqual(["clunk", "hoop", "nova", "ray", "zip"]);
+  });
+
+  it("is all the Daily Duel and the weekly event deal from, never the hero in use", () => {
+    for (let d = 0; d < 150; d += 1) {
+      const day = new Date(Date.UTC(2026, 11, 20 + d)).toISOString().slice(0, 10);
+      expect(HEROES, day).toContain(dailyFor(day).botHero);
+      if (d % 7) continue;
+      for (const duel of [1, 2, 3]) {
+        const { level } = eventDuel(climb(3), day, duel);
+        for (const own of HEROES) for (const id of rivalCreatures(level, own)) { expect(HEROES).toContain(id); expect(id, `${day} as ${own}`).not.toBe(own); }
+      }
+    }
+  });
+});
+
+describe("what a win of the story gives", () => {
+  it("Gulp and his memory card at 10, Nap and his at 20, each once", () => {
+    const at10 = play(climb(9), 10);
+    expect(at10.summary.story).toMatchObject({ card: 10 });
+    expect(at10.summary.unlocked).toContainEqual({ kind: "hero", id: "gulp" });
+    const again = play(at10.state, 10, { hero: "gulp" });
+    expect(again.summary.story.card).toBeNull();
+    expect(again.state.story.wins).toEqual({ dot: 10, gulp: 1 }); // a level won again still counts for the hero
+    const at20 = play(climb(19, again.state), 20);
+    expect(at20.summary.story).toMatchObject({ card: 20 });
+    expect(at20.summary.unlocked).toContainEqual({ kind: "hero", id: "nap" });
+    expect(at20.state.story.cards).toEqual([10, 20]);
+  });
+
+  it("still pays stars and coins, and a loss gives no clue, no win of a form and no card", () => {
+    const won = play(createProgress(), 1), lost = play(climb(9), 10, { won: false });
+    expect(won.state.coins).toBeGreaterThan(0);
+    expect(won.state.stars).toBeGreaterThan(0);
+    expect(lost.summary.story).toEqual({ card: null, formOpened: null });
+    expect(lost.state.story.wins).toEqual({ dot: 9 });
+    expect(lost.state.coins).toBeGreaterThan(climb(9).coins);
+  });
+
+  it("a match off the ladder (a free duel, a challenge) tells no story", () => {
+    const { state, summary } = recordMatch(climb(9), { won: true, playerScore: 3, botScore: 0, rounds: [true], botHero: "gulp" });
+    expect(summary.story).toBeNull();
+    expect(state.story.wins).toEqual({ dot: 9 });
+  });
+});
+
+describe("form 4", () => {
+  it(`opens after ${FORM_WINS} levels won with the hero AND a beaten champion`, () => {
+    const eight = climb(8);
+    expect(eight.story.wins.dot).toBe(FORM_WINS);
+    expect(formOpen(eight, "dot")).toBe(false); // no champion yet
+    const { state, summary } = play(climb(9), 10);
+    expect(summary.story.formOpened).toBe("dot");
+    expect(formOpen(state, "dot")).toBe(true);
+    expect(formState(state, "gulp")).toEqual({ hero: "gulp", form: 1, wins: 0, winsNeeded: FORM_WINS, championBeaten: true, open: false });
+  });
+
+  it("is the player's choice, both ways, and gives a heart and a stronger power", () => {
+    const p = climb(10);
+    expect(heroForm(p, "dot")).toBe("dot1"); // never alone
+    const cosmic = chooseForm(p, "dot", 4);
+    expect(heroForm(cosmic, "dot")).toBe("dot4");
+    expect(formBonus(cosmic, "dot")).toEqual(FORM4_BONUS);
+    expect(bonusHearts(cosmic, "dot") - bonusHearts(p, "dot")).toBe(FORM4_BONUS.hearts);
+    expect(formInUse(chooseForm(cosmic, "dot", 1), "dot")).toBe(1);
+  });
+
+  it("is the only thing that sets the hearts of the three apart", () => {
+    const p = climb(20);
+    expect(["dot", "gulp", "nap"].map(tierHearts)).toEqual([0, 0, 0]);
+    expect(new Set(["dot", "gulp", "nap"].map((h) => bonusHearts(p, h))).size).toBe(1);
+  });
+
+  it("stays shut for a hero that has not joined or not won enough, also in a save that says 4", () => {
+    const p = climb(5);
+    expect(chooseForm(p, "dot", 4)).toBe(p);
+    expect(chooseForm(p, "nap", 4)).toBe(p);
+    expect(formInUse({ ...p, story: { ...p.story, forms: { dot: 4 } } }, "dot")).toBe(1);
+  });
+
+  it("is read and kept through the save by the form screen", () => {
+    saveProgress(climb(10));
+    expect(formSource.read("dot")).toMatchObject({ form: 1, open: true });
+    expect(formSource.choose("dot", 4)).toBe(true);
+    expect(formSource.read("dot").form).toBe(4);
+    expect(loadProgress().story.forms).toEqual({ dot: 4 });
+  });
+});
+
+describe("the save", () => {
+  it("cleans a broken story and drops what it does not know", () => {
+    for (const raw of [null, 5, "x", [], { intro: "yes", cards: [3, "10"], wins: { zip: 4, gulp: -2, dot: "a" }, forms: { dot: 7, zip: 4 } }]) expect(cleanStory(raw)).toEqual(freshStory());
+    expect(normalizeProgress({ version: 2, story: { intro: true, cards: [20, 10], wins: { dot: 3.7 }, forms: { nap: 4 } } }).story).toEqual({ intro: true, cards: [10, 20], wins: { dot: 3 }, forms: { nap: 4 } });
+  });
+
+  // A player of the game before: a new ladder, everything that still has a use, and the old save as it was.
+  const OLD = { version: 2, stars: 160, coins: 3000, matches: 200, tutorialDone: true, levels: "3".repeat(23), equipped: { hero: "zip", map: "spire" }, unlocked: ["hero:zip", "hero:gulp", "thing:moon"], upgrades: { zip: { hearts: 2 }, dot: { hearts: 1 } }, arms: { twin: 2 }, arm: "twin", heroWins: { zip: 40, dot: 5 }, cards: { "creature.zip": "2026-12-01", "moment.firstWin": "2026-12-01" } };
+
+  it("is made once from the save of the game before, and never touches that one", () => {
+    const text = JSON.stringify(OLD);
+    localStorage.setItem(KEY(CLASSIC_STORAGE_KEY), text);
+    const p = loadProgress();
+    expect(PROGRESS_STORAGE_KEY).not.toBe(CLASSIC_STORAGE_KEY);
+    expect(p.levels).toBe(""); // the story starts at level 1
+    expect(kindled(p)).toEqual(["dot"]);
+    expect(p.equipped).toMatchObject({ hero: "dot", map: "spire" });
+    expect(p.stars).toBe(160);
+    // Upgrades and weapon levels start anew, and what they cost comes back.
+    expect(p.upgrades).toEqual({});
+    expect(p.arms).toEqual({});
+    const without = carryOver({ ...OLD, upgrades: {}, arms: {} }).coins;
+    expect(without).toBeGreaterThanOrEqual(3000);
+    expect(p.coins).toBe(without + 2 * priceAt("hearts", 0) + priceAt("hearts", 1) + armPrice(1));
+    expect(p.unlocked).toContain("thing:moon");
+    expect(p.tutorialDone).toBe(true);
+    saveProgress(climb(3, p));
+    resetProgress();
+    expect(localStorage.getItem(KEY(CLASSIC_STORAGE_KEY))).toBe(text);
+    expect(loadProgress()).toMatchObject({ levels: "", stars: 0, coins: 0 }); // START OVER does not bring the old one back
+  });
+
+  it("a new player starts with nothing carried over", () => {
+    expect(loadProgress()).toEqual(createProgress());
+    expect(carryOver("{broken")).toEqual(createProgress());
+  });
+});
+
+describe("the film before level 1", () => {
+  it("waits once, only for a player who has won nothing", () => {
+    saveProgress(createProgress());
+    expect(introWaits("versus", { level: 1 })).toBe(true);
+    expect(introWaits("versus", { level: 2 })).toBe(false);
+    expect(introWaits("versus", undefined)).toBe(false);
+    expect(introWaits("hall", { level: 1 })).toBe(false);
+    introShown();
+    expect(introWaits("versus", { level: 1 })).toBe(false);
+    saveProgress(climb(1));
+    expect(introWaits("versus", { level: 1 })).toBe(false);
+    const seen = introSeen(createProgress());
+    expect(introSeen(seen)).toBe(seen);
+  });
+});
+
+describe("challenge links", () => {
+  const hash = (c) => { const url = challengeLink(c, "https://game.test/"); return url.slice(url.indexOf("#")); };
+  const DUEL = { map: "tower", botHero: "gulp", botRank: 1, twist: null, score: [3, 1], rounds: [true, false, true, true] };
+  const { rivals } = levelFor(24);
+  const LEVEL = { ...DUEL, level: 24, ease: 0, botHeroes: rivals.map(() => "nap") };
+
+  it("carry the three heroes, in a free duel and on a level", () => {
+    expect(challengeFromHash(hash(DUEL))).toMatchObject({ map: "tower", botHero: "gulp", score: [3, 1] });
+    expect(challengeFromHash(hash(LEVEL))).toMatchObject({ level: 24, botHero: "nap", map: levelFor(24).map });
+  });
+
+  it("name on a level of the story only the rivals the story sets there", () => {
+    const at = (n, botHeroes) => challengeFromHash(hash({ ...DUEL, level: n, ease: 0, botHeroes }));
+    expect(at(7, ["gulp"])).toMatchObject({ level: 7, botHeroes: ["gulp"] });
+    expect(at(20, ["nap", "nap"])).toMatchObject({ level: 20, botHeroes: ["nap", "nap"] });
+    expect(at(7, ["nap"])).toBeNull();
+  });
+
+  it("of the game before are known as links that cannot be opened: another cast, another ladder", () => {
+    const old = [hash({ ...DUEL, botHero: "zip" }), hash(LEVEL).replace(`2.${LINK_RULES}.`, `2.${LINK_RULES - 1}.`)];
+    for (const h of old) {
+      expect(hasChallenge(h), h).toBe(true);
+      expect(challengeFromHash(h), h).toBeNull();
+    }
+    expect(hasChallenge("")).toBe(false);
+    expect(hasChallenge("#other=1")).toBe(false);
+  });
+});

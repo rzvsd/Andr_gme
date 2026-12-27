@@ -7,7 +7,7 @@ import { nextThing } from "../config/nextThing.js";
 import { giftThing, takeGift, tomorrowThing } from "../config/dailyGift.js";
 import { EVENT_DUELS, eventOf, eventOpen, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
-import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
+import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, bodyOf, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
 import { heroOrder } from "../hero/roster.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
@@ -19,7 +19,8 @@ import { itemName } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
-import { nextMatch, playStarts } from "../config/levels.js";
+import { championsAt, levelFor, nextMatch, playStarts } from "../config/levels.js";
+import { LIGHTS_OUT } from "../config/edition.js";
 import { BRAND, COLORS, EASE, GRID, HIT, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, EVENT_DOOR, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
@@ -247,17 +248,19 @@ export class MenuScene extends ScreenBase {
   makeReady() {
     if (this.prepared) return;
     this.prepared = true;
-    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...heroOrder()])]);
+    const champions = championsAt(levelFor(nextLevel(this.progress)))?.map((c) => c.look) ?? [];
+    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...(LIGHTS_OUT ? champions : []), ...heroOrder().map((id) => bodyOf(this.progress, id))])]);
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
   offerChallenge(game) {
     const c = game.challenge;
     game.challenge = null; // offered once; the link opens it again
+    if (c.unreadable) return this.sayOldLink();
     this.wake(); // the sheet does not wait for the brand moment
     this.rivals = c.botHeroes ?? [c.botHero];
     const W = WORDS.HOME;
-    const robots = W.friendRobots(this.rivals.map((id) => sentence(itemName("hero", id))));
+    const robots = W.friendRobots([...new Set(this.rivals)].map((id) => sentence(itemName("hero", id)))); // the story may send the same hero twice
     const place = sentence(itemName("map", c.map));
     const twist = c.twist ? DAILY_TWISTS[c.twist].label.toLowerCase() : "";
     this.openDialog({
@@ -275,6 +278,20 @@ export class MenuScene extends ScreenBase {
         { id: "challenge:play", text: WORDS.KEYS.play, kind: "primary", onPress: (g) => { this.toMatch = true; this.go(g, "versus", { challenge: c }, { kind: "fade" }); } },
       ],
       safeId: "challenge:later",
+    });
+  }
+
+  // A link the game cannot read (main.js): a friendly word, and PLAY goes on with the player's own level.
+  sayOldLink() {
+    this.wake();
+    this.openDialog({
+      title: WORDS.HOME.oldLink,
+      lines: WORDS.HOME.oldLinkLines.map((text, i) => ({ text, ...(i ? { color: COLORS.muted } : {}) })),
+      buttons: [
+        { id: "link:later", text: WORDS.KEYS.later, kind: "secondary" },
+        { id: "link:play", text: WORDS.KEYS.play, kind: "primary", onPress: (g) => this.startMatch(g) },
+      ],
+      safeId: "link:later",
     });
   }
 
@@ -586,7 +603,7 @@ export class MenuScene extends ScreenBase {
       if (f.picture) f.alpha = calm() ? 1 : clamp01((now - f.atMs) / MOTION.baseMs);
     }
     const f = this.friends.find((x) => x.open && !x.picture);
-    if (!f || !heroLayer.kept?.get(f.hero)?.ready) return;
+    if (!f || !heroLayer.kept?.get(getHeroDef(f.look).id)?.ready) return;
     const made = this.waiting(`friend:${f.look}`, () => sprite(this.parts, `friend:${f.look}`, this.px, FRIEND.w, FRIEND.h, 0, (k) => drawItem(k, {
       stills: this.stills, progress: this.progress, kind: "hero", id: f.hero, x: FRIEND.w / 2, bottom: FRIEND.h, height: FRIEND.h, px: this.px * 2,
     })));
@@ -700,7 +717,7 @@ export class MenuScene extends ScreenBase {
     if (this.heroGone) return;
     if (this.heroBuilt() && this.landAtMs === null && !brand) return;
     const back = this.heroBackAtMs;
-    if (calm() && heroLayer.kept?.get(this.look.hero)?.warm) return;
+    if (calm() && heroLayer.kept?.get(this.look.def.id)?.warm) return;
     const late = calm() ? 1 : brand && back === null ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - (back ?? this.firstMs) - MOTION.pressMs) / MOTION.dropMs);
     const gone = this.landAtMs === null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
     if (!(late > gone)) return;

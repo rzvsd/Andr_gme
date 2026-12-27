@@ -75,7 +75,8 @@ export function buildFrame({ scene, payload, tabs, active } = {}) {
   const stay = (tabPayload) => (caller ? { back: caller, ...tabPayload } : tabPayload); // a tab of this scene: BACK still leads to the caller
   const tabParts = list.map((t, i) => ({
     id: t.id, word: t.word, rect: rects[i], active: t.id === lit,
-    target: t.scene ? { scene: t.scene, payload: t.scene === scene ? stay(t.payload) : t.payload } : { scene, payload: stay({ tab: t.id }) },
+    // The pages of one book keep the caller too: from the hall to HEROES to STORY, BACK still says HALL.
+    target: t.scene ? { scene: t.scene, payload: t.scene === scene || callerOf(t.scene, { back: caller }) ? stay(t.payload) : t.payload } : { scene, payload: stay({ tab: t.id }) },
   }));
 
   const up = backTarget(scene, payload);

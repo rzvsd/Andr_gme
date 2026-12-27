@@ -1,0 +1,229 @@
+import { CHAPTER, GOALS, levelFor, levelTitle, nextMatch, playStarts } from "../config/levels.js";
+import { isUnlocked, loadProgress, nextLevel } from "../config/progress.js";
+import { heroOrder, ROSTER } from "../hero/roster.js";
+import { CARD_LEVELS, STORY_LEVELS, foeName } from "../story/index.js";
+import { paintBook } from "../ui/bookWorld.js";
+import { itemName } from "../ui/itemNames.js";
+import { drawShade } from "../ui/lanternCard.js";
+import { drawMemoryPicture, drawPaper } from "../ui/storyParts.js";
+import { STORY_COLORS } from "../theme/storyTokens.js";
+import { afterWinLine, memoryCard } from "../ui/storyWords.js";
+import { ScreenBase, glass, lockGlyph, rect } from "../ui/uiKit.js";
+import * as WORDS from "../ui/words.js";
+import { COLORS, GRID, HIT, RADII, TINTS, TYPE } from "../theme/tokens.js";
+import { getMap } from "../tower/towerMaps.js";
+import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
+
+// LIGHTS OUT! The first page of the star book, STORY: who ate the light? Every won level of the story (1 to 20) gave a
+// clue; here they lie in two rows, one per island, and each row ends in its memory card (level 10: Gulp's bite, level 20:
+// Nap's reflection), which opens again. A tap on a clue reads it. Under them the film to watch again, the three heroes of
+// the story (a tap leads to the hall) and PLAY: the level that is picked, else the next one of the ladder.
+// It reads the one save of the player (config/progress.js) and writes nothing.
+
+const W = WORDS.STORY;
+const STONE_R = 18;
+const ROW = CHAPTER; // clues in a row, the last one a memory card
+const FEET_Y = 366;
+const RIG = 60;
+
+// A line of the panel, cut at the space nearest its middle when it is too long for one row.
+function inTwo(text) {
+  if (text.length <= 22) return [text];
+  const spaces = [...text].flatMap((c, i) => (c === " " ? [i] : []));
+  const at = spaces.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
+  return [text.slice(0, at), text.slice(at + 1)];
+}
+
+export function buildStoryLayout() {
+  const pitch = HIT.min + HIT.gap;
+  const x0 = GRID.left + HIT.min / 2;
+  const stones = Array.from({ length: STORY_LEVELS }, (_, i) => {
+    const n = i + 1;
+    const cy = 166 + Math.floor(i / ROW) * 88;
+    if (CARD_LEVELS.includes(n)) return { n, card: true, touch: rect(GRID.left + 9 * pitch, cy - 40, 88, 80) };
+    const cx = x0 + (i % ROW) * pitch;
+    return { n, cx, cy, touch: rect(cx - HIT.min / 2, cy - HIT.min / 2, HIT.min, HIT.min) };
+  });
+  const right = rect(648, 0, GRID.right - 648, 0);
+  return {
+    title: { x: GRID.left, y: 104 },
+    rows: [{ x: GRID.left, y: 134 }, { x: GRID.left, y: 222 }],
+    stones,
+    panel: rect(right.x, 92, right.width, 192),
+    intro: rect(GRID.left, 318, 168, HIT.primary),
+    heroes: heroOrder().map((id, i) => ({ id, x: 296 + i * 100, touch: rect(296 + i * 100 - 44, 300, 88, 84) })),
+    play: rect(right.x, 304, right.width, 80),
+  };
+}
+
+export class StoryScene extends ScreenBase {
+  sceneName = "story";
+
+  constructor() {
+    super();
+    this.box = buildStoryLayout();
+    this.onKeyDown = (event) => {
+      if (event.repeat) return;
+      if (event.code === "Tab" || event.code.startsWith("Arrow")) this.moveFocus((event.code === "Tab" && event.shiftKey) || event.code === "ArrowLeft" || event.code === "ArrowUp" ? -1 : 1);
+      else if (event.code === "Enter" || event.code === "Space") {
+        if (!this.pressFocused(this.game)) this.play(this.game);
+      } else return;
+      event.preventDefault?.();
+    };
+  }
+
+  // payload: { level: the clue that is picked, back: { scene, payload } } (the caller of the book, core/nav.js).
+  onEnter(game, transition) {
+    this.enterBase(game, transition);
+    this.setUp(transition?.payload);
+    globalThis.window?.addEventListener("keydown", this.onKeyDown);
+  }
+
+  onExit() {
+    globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    this.exitBase();
+  }
+
+  setUp(payload) {
+    this.progress = loadProgress();
+    this.found = Math.min(STORY_LEVELS, this.progress.levels.length);
+    const asked = Number(payload?.level);
+    const next = nextLevel(this.progress);
+    this.picked = this.isOpen(asked) ? asked : next <= STORY_LEVELS ? next : null; // null: the story is read, PLAY goes on up the ladder
+    this.layout();
+  }
+
+  // Found, or the one that waits.
+  isOpen(n) {
+    return Number.isInteger(n) && n >= 1 && n <= Math.min(STORY_LEVELS, this.found + 1);
+  }
+
+  layout() {
+    const { box } = this;
+    this.controls = [
+      ...this.frameControls({ active: "story" }),
+      ...box.stones.map((s) => ({
+        id: `clue:${s.n}`, touch: s.touch, radius: s.card ? RADII.control : HIT.min / 2, locked: !this.isOpen(s.n),
+        onPress: (g) => (s.card && s.n <= this.found ? this.openCard(g, s.n) : this.pick(s.n)),
+      })),
+      { id: "intro", touch: box.intro, onPress: (g) => this.go(g, "story_intro", { next: this.here() }) },
+      ...box.heroes.map((h) => ({ id: `hero:${h.id}`, touch: h.touch, radius: RADII.panel, onPress: (g) => this.go(g, "hall", { hero: h.id }) })),
+      { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.play(g) },
+    ];
+    this.byId = new Map(this.controls.map((c) => [c.id, c]));
+  }
+
+  // This page as it stands, for a scene that comes back to it.
+  here() {
+    return { scene: "story", payload: { ...(this.picked ? { level: this.picked } : {}), ...(this.payload?.back ? { back: this.payload.back } : {}) } };
+  }
+
+  pick(n) {
+    if (this.isOpen(n)) this.picked = n;
+  }
+
+  openCard(game, n) {
+    this.picked = n;
+    return this.go(game, "story_card", { level: n, next: this.here() });
+  }
+
+  play(game) {
+    const next = nextMatch();
+    // A picked clue plays its level; the one that waits is what PLAY starts on every page (also the tutorial again).
+    return this.go(game, "versus", this.picked && this.picked <= this.found ? { level: this.picked } : next);
+  }
+
+  update(dt) {
+    this.tickPress(dt);
+  }
+
+  render(ctx, _alpha, game) {
+    const { box, progress: p } = this;
+    this.beginPlace(ctx, "book", paintBook);
+    this.drawFrame(ctx);
+    const at = box.title.x + this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" }) + 14;
+    this.kitLabel(ctx, W.found(this.found, STORY_LEVELS), at, box.title.y + 1, { size: TYPE.t1, color: COLORS.muted });
+    box.rows.forEach((r, i) => this.kitLabel(ctx, W.rows[i], r.x, r.y, { color: COLORS.muted }));
+    for (const s of box.stones) (s.card ? this.drawMemory : this.drawStone).call(this, ctx, s);
+    this.drawPanel(ctx);
+    this.secondary(ctx, this.byId.get("intro"), W.intro);
+    for (const h of box.heroes) this.drawHero(ctx, h);
+    const again = this.picked && this.picked <= this.found;
+    this.primary(ctx, this.byId.get("play"), again ? W.again : WORDS.KEYS.play, { sub: again ? WORDS.LEVEL(this.picked) : playStarts(p).word });
+    this.endBox(ctx);
+    const here = box.heroes.filter((h) => isUnlocked(p, "hero", h.id));
+    this.renderHeroes(game, RIG, here.map((h) => ({
+      slot: `story-${h.id}`, heroId: lookOf(p, h.id), x: h.x, feetY: FEET_Y, facing: 1, arm: null, rim: h.id === p.equipped.hero ? COLORS.accent : COLORS.text,
+    })));
+  }
+
+  drawStone(ctx, s) {
+    const c = this.byId.get(`clue:${s.n}`);
+    const found = s.n <= this.found;
+    const picked = s.n === this.picked;
+    this.kitPress(ctx, c, (r, st) => {
+      ctx.beginPath();
+      ctx.arc(s.cx, s.cy, STONE_R + (picked ? 2 : 0), 0, Math.PI * 2);
+      ctx.fillStyle = found ? COLORS.accent : this.isOpen(s.n) ? COLORS.surface3 : COLORS.surface;
+      ctx.fill();
+      ctx.lineWidth = picked ? 3 : 1;
+      ctx.strokeStyle = picked ? COLORS.text : this.isOpen(s.n) && !found ? COLORS.accent : COLORS.line;
+      ctx.stroke();
+      if (st.pressed > 0) this.highlight(ctx, r, st.pressed, HIT.min / 2);
+      this.kitLabel(ctx, String(s.n), s.cx, s.cy + 1, { size: TYPE.t1, role: "display", align: "center", color: found ? COLORS.accentInk : this.isOpen(s.n) ? COLORS.text : COLORS.dim, owner: r });
+    });
+  }
+
+  // A memory card at the end of its row: its picture on paper once it is found, a dark card with its level before.
+  drawMemory(ctx, s) {
+    const c = this.byId.get(`clue:${s.n}`);
+    const found = s.n <= this.found;
+    const picked = s.n === this.picked;
+    this.kitPress(ctx, c, (r, st) => {
+      if (found) {
+        drawPaper(ctx, r);
+        drawMemoryPicture(ctx, rect(r.x + 7, r.y + 7, r.width - 14, r.height - 28), memoryCard(s.n).picture, 1);
+        this.kitLabel(ctx, W.memory(s.n / CHAPTER), r.x + r.width / 2, r.y + r.height - 11, { align: "center", color: STORY_COLORS.ink, owner: r });
+      } else {
+        glass(ctx, r, { stroke: picked ? COLORS.text : this.isOpen(s.n) ? COLORS.accent : COLORS.lineStrong, width: picked ? 3 : 1 });
+        lockGlyph(ctx, r.x + r.width / 2, r.y + 28, this.isOpen(s.n) ? COLORS.text : COLORS.mutedOn);
+        this.kitLabel(ctx, WORDS.LEVEL(s.n), r.x + r.width / 2, r.y + 58, { align: "center", color: this.isOpen(s.n) ? COLORS.text : COLORS.mutedOn, owner: r });
+      }
+      this.highlight(ctx, r, st.pressed, RADII.control);
+    });
+  }
+
+  // What the picked clue says: where it was, who waited there, and what the win told.
+  drawPanel(ctx) {
+    const { panel } = this.box;
+    const o = { owner: panel, fit: panel.width - 32 };
+    const x = panel.x + 16;
+    glass(ctx, panel);
+    if (!this.picked) {
+      this.kitLabel(ctx, W.all[0], x, panel.y + 30, { ...o, size: TYPE.t1, role: "display", color: COLORS.accent });
+      inTwo(W.all[1]).forEach((line, i) => this.kitLabel(ctx, line, x, panel.y + 62 + i * 20, { ...o, role: "body" }));
+      inTwo(W.all[2]).forEach((line, i) => this.kitLabel(ctx, line, x, panel.y + 114 + i * 20, { ...o, role: "body", color: COLORS.muted }));
+      return;
+    }
+    const level = levelFor(this.picked);
+    const found = this.picked <= this.found;
+    this.kitLabel(ctx, WORDS.LEVEL(this.picked), x, panel.y + 26, { ...o, color: COLORS.accent });
+    this.kitLabel(ctx, getMap(level.map).name, x, panel.y + 56, { ...o, size: TYPE.d2, role: "display", kind: "title" });
+    this.kitLabel(ctx, level.goal ? GOALS[level.goal].name : levelTitle(level), x, panel.y + 88, o);
+    this.kitLabel(ctx, WORDS.RESULT.vs([...new Set(level.foes.map(foeName))].join(" + ")), x, panel.y + 110, { ...o, color: COLORS.mutedOn });
+    ctx.fillStyle = COLORS.line;
+    ctx.fillRect(x, panel.y + 128, panel.width - 32, 1);
+    inTwo(found ? afterWinLine(this.picked) : W.clue).forEach((line, i, all) => this.kitLabel(ctx, line, x, panel.y + (all.length > 1 ? 150 : 160) + i * 20, { ...o, role: "body", color: found ? COLORS.text : COLORS.muted }));
+  }
+
+  drawHero(ctx, h) {
+    const c = this.byId.get(`hero:${h.id}`);
+    const open = isUnlocked(this.progress, "hero", h.id);
+    this.kitPress(ctx, c, (r, st) => {
+      this.highlight(ctx, r, st.pressed, RADII.panel);
+      if (!open) drawShade(ctx, getHeroDef(lookOf(this.progress, h.id)), h.x, FEET_Y, RIG * 1.35, { dark: true });
+      const { value } = ROSTER.find((x) => x.id === h.id).earn;
+      this.kitLabel(ctx, open ? itemName("hero", h.id) : WORDS.LEVEL(value), h.x, FEET_Y + 14, { align: "center", color: open ? TINTS[h.id] : COLORS.muted, owner: r });
+    });
+  }
+}

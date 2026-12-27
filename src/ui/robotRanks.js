@@ -1,8 +1,10 @@
 // The six ranks of the robot of the free duel as six painted heads on one line, ROOKIE to LEGEND: the one it plays at now
 // has a mint ring, the best one the player reached has a star, and a rank not reached yet stands in the dark. Shown on
 // the free duel page and on RECORDS of the Star Book. Drawing only: the ranks come from the save.
+// LIGHTS OUT! has no robots: there each rank is a face in the dark, odd eyes and a grin that grows with the rank.
 import { COLORS, LOBBY, ROBOTS, TROPHY, TYPE } from "../theme/tokens.js";
 import { BOT_RANKS } from "../config/progress.js";
+import { LIGHTS_OUT } from "../config/edition.js";
 import { put, sprite } from "./sprites.js";
 import { star } from "./uiKit.js";
 
@@ -65,6 +67,29 @@ function head(c, rank, look) {
   }
 }
 
+// The face in the dark of a rank, round 0,0 as head(): a dark ball in the light of its rank.
+function darkFace(c, rank, look) {
+  if (rank === 5) shape(c, [[-7, -5], [-8, -12], [-3.6, -8.6], [0, -13], [3.6, -8.6], [8, -12], [7, -5]], TROPHY.gold);
+  else for (let i = 0; i <= rank; i += 1) { // a tuft of hair more each rank
+    const x = (i - rank / 2) * 3.6;
+    shape(c, [[x - 2, -6.5], [x * 1.25 + 1.4, -12.5 + Math.abs(x) * 0.35], [x + 2, -6.5]], look.deep);
+  }
+  oval(c, 0, 0, 9.4, 9.2, look.body);
+  oval(c, 0, 0.2, 8.3, 8.1, LOBBY.paint.ink);
+  for (const [x, r] of [[-3.4, 2], [3, 2.9]]) { // one eye is always bigger
+    oval(c, x, -2, r, rank < 3 ? r : r * 0.8, look.eye);
+    oval(c, x + 0.5, -1.7, r * 0.42, r * 0.42, LOBBY.paint.ink);
+  }
+  const [w, deep] = [3.4 + rank * 0.45, 3.4 + rank * 0.55];
+  c.beginPath();
+  c.moveTo(-w, 2.2);
+  c.quadraticCurveTo(0, 2.2 + deep * 1.6, w, 1.8);
+  c.quadraticCurveTo(0, 2.2 + deep * 0.5, -w, 2.2);
+  c.closePath();
+  c.fillStyle = look.eye;
+  c.fill();
+}
+
 // The head of a robot. wait: the colour that lies over one the player has not reached yet, null for none.
 const HEAD_AT = 0.58; // its middle, of the height of its picture
 export function robotHead(cache, px, rank, r, wait = null) {
@@ -75,7 +100,7 @@ export function robotHead(cache, px, rank, r, wait = null) {
     c.save();
     c.translate(w / 2, h * HEAD_AT);
     c.scale(k, k);
-    head(c, rank, ROBOTS[rank]);
+    (LIGHTS_OUT ? darkFace : head)(c, rank, ROBOTS[rank]);
     c.restore();
     if (wait) darken(c, w, h, wait);
   });

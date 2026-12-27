@@ -15,3 +15,6 @@ The run ended on 2026-12-22 (21 of 21 tasks, PR 6 merged); its state line still 
 
 <!-- moved from PROGRESS 2026-12-26 -->
 - **Phone test 2026-11-02 (T-11 run 3):** first frame 1.43 s after launch (A-08 first-frame pass); 6 min of bot matches at avg 119.7 fps, no crash or ANR; the run was stopped at the owner's request before 10 min. Owner feedback became Phase 3 (A-18..A-20) in `harness/PRD.md`.
+
+<!-- moved from PROGRESS 2026-12-27 -->
+- **T-28 cleanup (2026-11-03):** removed the retired single-player mode (12 modules), 2 unused HUD modules, 3 tests, the unused sprites folder and the merged hero-lab worktree; tests 22 files / 158 pass, build passes, every remaining module is used. Report: `harness/evidence/T-28/report.md`.

@@ -7,7 +7,8 @@ import { EMPTY_WORLD, addThing, sizeThing } from "../hero/dots/world.js";
 import { glowUpOfCard, wearsGlowUp } from "../hero/lantern/glowups.js";
 import { RULES } from "../hero/lantern/rules.js";
 import { kindled } from "../hero/roster.js";
-import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, heroLookId, lookOf } from "../scenes/versus/versusHeroLayer.js";
+import { baseOf } from "../hero/dots/lightsout/index.js";
+import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, bodyOf, getHeroDef, heroLayer, heroLookId, lookOf } from "../scenes/versus/versusHeroLayer.js";
 import { loadMesh, readyMesh } from "../hero/dots/load.js";
 import { rootTurn, yawOf } from "../hero/dots/motion.js";
 import { CARD_COLORS, COLORS, LOBBY, MOTION, RADII, ROAD_LOOK, TINTS, TROPHY, TYPE, displayFont, fontPx, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
@@ -139,10 +140,12 @@ whenMenusEnd(() => {
 // a place travels. It is never black: a black shape says "not yours" (the hero that waits in the bubble).
 const SHADE_PX = 160; // height of the picture
 const SHADE_ALPHA = 0.35;
-const shades = new Map(); // hero id -> canvas
-function shadeOf(def) {
+const DARK_ALPHA = 0.85; // of the black shape of a hero that comes later
+const shades = new Map(); // hero id -> canvas, "<id>|dark" for a hero that comes later
+function shadeOf(def, dark) {
   const { member } = def;
-  if (shades.has(member.id)) return shades.get(member.id);
+  const key = dark ? `${member.id}|dark` : member.id;
+  if (shades.has(key)) return shades.get(key);
   if (typeof document === "undefined") return null;
   const mesh = readyMesh(member.id, "big");
   if (!mesh) loadMesh(member.id, "big"); // for a later frame
@@ -170,23 +173,23 @@ function shadeOf(def) {
     c.lineTo(at[b], at[b + 1]);
     c.lineTo(at[d], at[d + 1]);
   }
-  c.fillStyle = TINTS[member.id];
+  if (!dark) c.fillStyle = TINTS[baseOf(member.id)];
   c.fill();
-  c.strokeStyle = TINTS[member.id]; // closes the hairlines between the triangles
+  if (!dark) c.strokeStyle = TINTS[baseOf(member.id)]; // closes the hairlines between the triangles
   c.lineWidth = 1;
   c.stroke();
-  shades.set(member.id, canvas);
+  shades.set(key, canvas);
   return canvas;
 }
 
 // Draws the shape in the place of a still of the hero: x is its middle, bottom its feet, height of the whole picture.
-// False when it is not loaded yet.
-export function drawShade(ctx, def, x, bottom, height) {
-  const shade = shadeOf(def);
+// dark: a black shape, for a hero nobody has met yet. False when it is not loaded yet.
+export function drawShade(ctx, def, x, bottom, height, { dark = false } = {}) {
+  const shade = shadeOf(def, dark);
   if (!shade) return false;
   const width = (height * STILL_BOX.w) / STILL_BOX.h;
   const alpha = ctx.globalAlpha;
-  ctx.globalAlpha = alpha * SHADE_ALPHA;
+  ctx.globalAlpha = alpha * (dark ? DARK_ALPHA : SHADE_ALPHA);
   ctx.drawImage(shade, x - width / 2, bottom - height + (STILL_BOX.floor * height) / STILL_BOX.h, width, height);
   ctx.globalAlpha = alpha;
   return true;
@@ -486,7 +489,7 @@ function drawRank(ctx, card, r, { floor }, cx, lit, px, dim) {
 
 // The hero in use with the toys and the colour a road card gives.
 const giftLook = (state, { things, colour }) =>
-  heroLookId(state.equipped.hero, things.reduce((world, id) => sizeThing(addThing(world, id), id, 2), { ...EMPTY_WORLD, colour }));
+  heroLookId(bodyOf(state), things.reduce((world, id) => sizeThing(addThing(world, id), id, 2), { ...EMPTY_WORLD, colour }));
 
 // The still a card shows in its box: what it shows, its size, and its cache key. A card "AT NIGHT" shows its hero with
 // its night lights on (DDC 7.9). A card without a hero shows the player's own, in its world, and a family card one of that

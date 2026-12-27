@@ -13,13 +13,14 @@ import { cardsEarned } from "../../src/hero/lantern/cards.js";
 import { readFileSync } from "node:fs";
 
 // The baked meshes, from the disk in place of the network. A test file calls this once, at its top.
-export function useBakedMeshes() {
+// more: ids past the family, as the forms of LIGHTS OUT! ("dot4").
+export function useBakedMeshes(more = []) {
   beforeAll(async () => {
     vi.stubGlobal("fetch", async (url) => {
       const file = readFileSync(new URL(`../../src/hero/dots/baked/${String(url).split("/").at(-1)}`, import.meta.url));
       return { ok: true, arrayBuffer: async () => file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) };
     });
-    await Promise.all(FAMILY.map((m) => loadMesh(m.id, "small")));
+    await Promise.all([...FAMILY.map((m) => m.id), ...more].map((id) => loadMesh(id, "small")));
     vi.unstubAllGlobals();
   });
 }

@@ -12,7 +12,8 @@
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
 import { ARM_LEVEL_MAX, KEPT_ARMS } from "./armPower.js";
 import { NO_STEPS, UPGRADES, stepsMax } from "./powers.js";
-import { EASE_MAX, LEVEL_RULES, easedLevel, isLevel, levelFor, levelRank, levelTitle } from "./levels.js";
+import { EASE_MAX, LINK_RULES, easedLevel, isLevel, levelFor, levelRank, levelTitle } from "./levels.js";
+import { baseOf } from "../hero/dots/lightsout/index.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { itemName } from "../ui/itemNames.js";
@@ -36,7 +37,7 @@ export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
   const score = `${c.score[0]}${c.score[1]}`;
   const upgrades = [...(c.upgrades || c.arm ? [encodeUpgrades(c.upgrades ?? NO_STEPS)] : []), ...(c.arm ? [`${c.arm.id}${c.arm.level}`] : [])];
-  if (c.level) return [LEVEL_CHALLENGE_VERSION, LEVEL_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
+  if (c.level) return [LEVEL_CHALLENGE_VERSION, LINK_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
   return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds, ...upgrades].join(".");
 }
 
@@ -89,15 +90,16 @@ export function decodeChallenge(code) {
   return played && Object.freeze({ map, botHero, botRank: Number(rankText), twist, ...played });
 }
 
-// Another LEVEL_RULES would make another duel from the same number, so such a link is not read.
+// Another LINK_RULES would make another duel from the same number, so such a link is not read.
 function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText, upgradesText, armText]) {
-  if (rules !== String(LEVEL_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
+  if (rules !== String(LINK_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
   if (!/^\ds?$/.test(easeText) || Number(easeText[0]) > EASE_MAX) return null;
   const level = easedLevel(Number(levelText), Number(easeText[0]));
   const short = easeText.endsWith("s");
   if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
   const botHeroes = heroesText.split("-").map(heroIn);
   if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
+  if (level.foes?.some((f, i) => baseOf(f.look) !== botHeroes[i])) return null; // LIGHTS OUT!: the story says who waits there
   const played = decodeResult(scoreText, roundsText, upgradesText, armText);
   return played && Object.freeze({
     level: level.n, ease: level.ease, ...(short ? { short } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
@@ -122,6 +124,9 @@ export function challengeFromHash(hash) {
   const params = new URLSearchParams(String(hash ?? "").replace(/^#/, ""));
   return decodeChallenge(params.get(HASH_KEY));
 }
+
+// True when a page address holds a challenge, one that can be read or not.
+export const hasChallenge = (hash) => new URLSearchParams(String(hash ?? "").replace(/^#/, "")).has(HASH_KEY);
 
 // The page a link opens: the public game page, else this page on the web, else none (the app).
 export function challengePage({ page = CHALLENGE_PAGE, native = false, location = globalThis.location } = {}) {
