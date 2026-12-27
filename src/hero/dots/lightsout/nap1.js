@@ -1,7 +1,7 @@
 import { ball, blend, box, cut, meet } from "../sdf.js";
 import { limbs } from "../limbs.js";
 
-// LIGHTS OUT! mockup. Nap, form 1 (Baby): a sleepy cheese-yellow crescent with drooping lids, hugging a pillow. No cap and
+// LIGHTS OUT! Nap, form 1 (Baby): a sleepy cheese-yellow crescent with drooping lids, hugging a pillow. No cap and
 // no slippers yet: those come with the later forms. Same rig and hit box as today's Nap.
 const CENTRE = [-0.08, 0.95, 0];
 const L = limbs({ hip: [0.18, 0.36], shoulder: [0.16, 0.62, 0.1], hand: [0.3, 0.64, 0.4], thick: 0.9 });
@@ -31,5 +31,6 @@ export default {
   bio: ["WANTS: real night", "SAYS: I was awake", "ALWAYS: hugs the pillow"],
   sounds: { shot: "rustle", hit: "squelch", land: "pat", ko: "rustle" },
   tellMark: "leaf",
+  haunt: { tint: "#b8ccff", smile: 0.07, wide: 1.6, says: "TWO SLEEPY EYES THAT NEVER OPEN ALL THE WAY" }, // in the dark: half-shut eyes in moon blue, a crooked smile
   earn: { kind: "free" },
 };

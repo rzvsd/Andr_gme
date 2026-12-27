@@ -2,7 +2,7 @@ import { ball, join, ring } from "../sdf.js";
 import { limbs } from "../limbs.js";
 import { onRing } from "./shared.js";
 
-// LIGHTS OUT! mockup. Dot, form 4 (Cosmic): the planet grown into a little village (its world: lighthouse, houses,
+// LIGHTS OUT! Dot, form 4 (Cosmic): the planet grown into a little village (its world: lighthouse, houses,
 // windmill, tree, moon, see FIRST_WORLDS) with a glowing orbit round it. The village is the game's own world things.
 const CENTRE = [0, 0.78, 0], R = 0.6;
 const L = limbs({});
@@ -34,5 +34,6 @@ export default {
   bio: ["WANTS: a dawn for the village", "SAYS: everyone home?", "ALWAYS: counts the lights"],
   sounds: { shot: "tink", hit: "buzz", land: "bong", ko: "buzz" },
   tellMark: "ring",
+  haunt: { tint: "#ffe9a8", lights: true, says: "THE LITTLE LIGHTS OF ITS VILLAGE" }, // in the dark: its eyes and the lit windows of its world
   earn: { kind: "free" },
 };
