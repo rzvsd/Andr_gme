@@ -1418,3 +1418,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: harness/design/map-rules.md, scripts/check-lessons.mjs, tests/lessons.test.js, src/tower/towerWorld.js, src/tower/levelArms.js, src/worlds/nav.js, src/config/levels.js
 - check: `npm test`, `npm run build`, `scripts/check-worlds.mjs`, `scripts/check-lessons.mjs` on levels 1 to 110, a fresh owner verdict >= 8
 - evidence: harness/evidence/T-460/report.md "Try 10"
+
+## T-470: not every level is the same duel (eleventh owner; Razvan's pick on the card, 2026-12-27)
+- status: doing (built; a twelfth owner plays it)
+- owns: src/tower/matchGoals.js, src/scenes/versus/goalHud.js, src/tower/towerWorld.js, src/scenes/TowerScene.js, src/config/levels.js, tests/matchGoals.test.js
+- check: `npm test`, `npm run build`, `scripts/check-worlds.mjs`, `scripts/check-lessons.mjs` on levels 1 to 110, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 11", harness/evidence/T-470/stills

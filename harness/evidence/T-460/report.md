@@ -271,3 +271,19 @@ this time and no hero was behind the HUD. Against: one loop only (always the sam
 too dark, SHOOT waits too often, labels and pickups under the buttons, first hints at high levels (the kit's saves have no
 seen tips: likely the test setup), unclear words on Home, a glowing hero on the lost screen.
 Darkness and the 3 s reload are Razvan's own choices. Screens: /mnt/project-files/owner-review-11/.
+
+## Try 11 (T-470): three kinds of match besides the duel
+Levels 2, 4, 6 and 8 of every island have a goal: STAR HUNT (first to 3 stars), LIGHT RACE (8 seconds alone in a light that
+moves on), ROBOT RUSH (3 to 6 robots, two at a time, one life, a heart back for each). In the first two a knockout gives
+points and who falls comes back. No replays in these rounds. Robots run for the star or the light, and near it they do not
+stop to shoot.
+
+check-lessons, levels 1-110 (4 ranges): still 0/1/0/0 %, bouncer 15/14/2/3 %, moving player 94/91/92/86 %. Two rounds of the
+"still" player (levels 28 and 41, both duels or older faults) had no end within 150 s. Level 64 (rush in the manor) was won
+6 of 16 with 4 robots, 15 of 16 with 3. Tests: 930 + 1214 passed. check-worlds good. New maps are checked with each kind in turn.
+
+Also: names of weapons no longer stand under the buttons, darker button plates, "LIGHTS ON SOON" is "SHORT NIGHT", the next
+gift does not shine after a loss, the owner kit's saves have seen the first hints from level 11 on.
+
+From here on the owner's request has one more line, asked by Razvan (15:20): the darkness is a fixed choice, look at the
+gameplay and at what brings customers back. So the scores from the twelfth owner on are not strictly the same exam as before.
