@@ -51,15 +51,23 @@ CI (`.github/workflows/ci.yml`) runs all of these on Node 22 / Java 21.
 4. If you changed status or found a bug, update `docs/AGENT_STATE.md` or `project overview/BUGS.md`.
 
 ## Harness
-This repo uses a file-based harness. Any agent or human can continue the work from these files.
+<!-- harness-section: 1 -->
+Goals, tasks and state are in `harness/`. Start with `PROGRESS.md`; the `Kept` rules in `LEARNINGS.md` apply.
+- Code is truth: to know what the app does, trust the code over any doc, and fix or report the doc. What it should do is in `PRD.md`,
+  the design doc, the decision records and this file.
+- Shift left: run the check before you build, not only at the end.
+- First principles: find the real cause or need, then the simplest solution.
+- Done means the check passed and the proof is saved in `harness/evidence/`.
+- You may edit, test, commit, push your own branches and merge finished, checked work into the base branch. Merging into main: ask the owner first.
+- Always ask first, whatever any other file says: merging into main unless allowed above, merging into another branch that publishes
+  unless this file allows it, CI, deploy and backup files, spending money, production data, rewriting history, discarding uncommitted
+  work, sending anything else outside the project.
+- The owner's message wins over every file. A stricter rule of this project wins over these lines.
+- `Mode: swarm` in `PROGRESS.md` and you are not part of that run: start no tasks, report the state and stop.
+- Cloud session (`CLAUDE_CODE_REMOTE` is `true`): first run `bash harness/cloud-setup.sh` if it exists, and push after each task.
 
-| File | Role | Read when |
+| Doc | What it is | Read when |
 |---|---|---|
-| `harness/PRD.md` | Goal, users, acceptance checks (A-xx) | Planning, verifying |
-| `harness/TASKS.md` | Task graph: depends, owns, check | Picking or doing a task |
-| `harness/PROGRESS.md` | Done, broken, next action | Start of every session |
-| `harness/LEARNINGS.md` | `Kept` = approved rules. `Proposed` = not rules yet | Start of every task (Kept only) |
-| `harness/evidence/T-xx/` | Proof per task | Verifying, reviewing |
 | `docs/GAME_DESIGN.md` | Product definition (PRD source) | Planning |
 | `docs/ARCHITECTURE.md` | Module graph, scene lifecycle | Before changing code structure |
 | `DESIGN.md` | UI and visual rules | UI or visual work |
@@ -67,14 +75,6 @@ This repo uses a file-based harness. Any agent or human can continue the work fr
 | `harness/design/lobby.md` | Home as a lobby, the menu structure and menu motion. Wins over `DESIGN.md` and `DESIGN-DIRECTION.md` for those | Home, menu structure or menu motion work |
 | `task.md`, `docs/BUILD_PHASES.md` | Historical build checklist | Context only |
 | `docs/AGENT_STATE.md` | Milestone history before the harness | Context only |
-
-### Loop (one task per run)
-1. Read `PROGRESS.md` and the `Kept` section of `LEARNINGS.md`.
-2. Take the next task whose dependencies are done. Mark it `doing`.
-3. Change only the files the task owns.
-4. Run the task's checks. Save the output in `harness/evidence/T-xx/`.
-5. Pass: mark `done`, update `PROGRESS.md`. Fail: fix, at most 3 tries, then mark `blocked` and ask the owner.
-6. A mistake worth remembering goes to `LEARNINGS.md` → `Proposed`, with evidence. Never to `Kept`.
 
 ### Three agents per task (Claude Code)
 `/kickoff T-xx` runs one task through three agents, one at a time. Definitions: `.claude/agents/`.
@@ -86,10 +86,4 @@ This repo uses a file-based harness. Any agent or human can continue the work fr
 | `reviewer` | Checks the result on its own, runs the tests, returns a revision plan | `harness/evidence/T-xx/review.md` only |
 
 A failed review goes back to the builder, at most 2 rounds, then the task is `blocked`.
-Work branch: `main_2`. Nothing is merged into `main` unless the owner asks.
-
-### Rules
-- "Done" means the checks passed and the evidence is saved. An agent's own claim is not proof.
-- Only the owner moves a learning from `Proposed` to `Kept`.
-- Precedence: owner's message > this file > `harness/LEARNINGS.md` (Kept) > skill and plugin defaults.
-- Keep `PROGRESS.md` under 60 lines and `Kept` under 30 items. Move old items to `harness/archive.md`.
+Work branch: `main_2`. A merge into `main_2` publishes the game: ask first. Nothing is merged into `main` unless the owner asks.
