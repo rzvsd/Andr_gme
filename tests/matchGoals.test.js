@@ -149,6 +149,23 @@ describe("ROBOT RUSH", () => {
       }
     }
   });
+  it("goes on while the last robot is still on its way in", () => {
+    const { world, run, sleep, knock, kinds, level } = play("rush");
+    // All but one are beaten, both that are left stand outside: one comes back, falls, and the other is still coming.
+    const beat = (b) => { sleep(); knock(b); world.step(DT, shoot, true); run(0.1); };
+    const [a, b] = world.bots;
+    for (let i = 0; i < level.rush - 3; i += 1) { beat(a); sleep(); run(1.5); }
+    beat(b);
+    for (let t = 0; t < 1.5 && a.ko > 0; t += DT) run(DT);
+    b.ko = 5; // b takes longer to come back
+    beat(a);
+    expect(world.goal.hud().left).toBe(1);
+    expect(kinds()).not.toContain("ko");
+    b.ko = 0.01;
+    run(0.5);
+    beat(b);
+    expect(kinds()).toContain("ko");
+  });
   it("sends the next robot in until all are beaten", () => {
     const { world, run, sleep, knock, events, level } = play("rush");
     const size = level.rush;

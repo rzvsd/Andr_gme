@@ -474,7 +474,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         return;
       }
       if (fate === "end") return endRound(g === p1 ? 1 : 0, g, { weapon, voice: g.def.id, x: g.x, y: g.y, dir });
-      if (g !== p1 && bots.some((b) => b.ko <= 0)) {
+      if (g !== p1 && (fate === "out" || bots.some((b) => b.ko <= 0))) { // in a RUSH the last one may still be on its way in
         g.ko = DOWN_SECONDS; // the other one fights on: this one makes room soon
         onEvent("down", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
         return;
