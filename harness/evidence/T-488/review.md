@@ -125,3 +125,93 @@ are minor.
 6. hooks.md: add items 10a to 10d.
 7. Retake form-gulp-locked and form-nap-cosmic-in-use from the current code, and add one REDUCE FLASHING frame of
    the intro and one of a card.
+
+---
+
+# Review round 2: T-486, T-487, T-488 (LIGHTS OUT story screens, step 1C)
+
+Reviewer: independent reviewer agent. Branch claude/project-thread-ztd9y6, commit 04d0d42. Round 1 was at cfd8111.
+I changed no project file. This file is the only thing I wrote. Note that .gitignore keeps only report.md, plan.md
+and review.md in the evidence folders, so this file and hooks.md stay local unless someone renames or force-adds them.
+
+## Verdict: PASS
+
+Both major issues from round 1 are fixed, and so are the form screen issues (5, 6, 12). The documentation items
+(3, 4, 7, 10) are now in hooks.md and the code comments. The tests and screenshots asked for are there. No blocking
+or major issue is open. Four minor points remain and none of them stops the merge.
+
+## Checks I ran
+- `npx vitest run tests/storyScreens.test.js`: pass, 30 of 30 (24 before, 6 new).
+- `npm test`: pass, 66 files, 2175 tests.
+- `npm run build`: pass. Only the usual warning that a chunk is larger than 500 kB.
+- `node scripts/design-lint.mjs` on the three scenes and storyParts.js: 0 findings.
+- Scope: `git diff cfd8111 04d0d42` touches only files that cfd8111 created (FormScene.js, StoryCardScene.js,
+  StoryIntroScene.js, storyFlow.js, storyLab.js, tests/storyScreens.test.js), plus T-486/report.md and the round 1
+  review.md. No existing menu, match scene, src/hero/, src/story/, PRD.md or TASKS.md is touched. No generated folder,
+  secret or owner-only file is touched. The working tree is clean.
+
+## Round 1 findings, checked against the code
+1. Major, card hero dim ramp: fixed. StoryCardScene now passes `dim: 1` to the rig and sets `this.heroFade = s.quote`
+   on every render. It starts at 0 in setUp and goes back to 1 in onExit. Game.renderSceneFade (Game.js:636) reads
+   `currentScene.heroFade` and multiplies it into the CSS opacity of the fighter canvas, which is the mechanism
+   DESIGN.md asks for. A test checks for less than 0.1 at the start, 1 at 3 s and 1 after exit.
+2. Major, REDUCE intro cut to black: fixed. introAt (reduce) now returns `prev`, the still of the beat before, and
+   StoryIntroScene.render draws it at full strength under the new beat while `fade < 1`. The 3 s beat change
+   (lighthouse to bite) is now a real cross-fade (see intro-reduce-crossfade-3200ms.jpg). The 6 s change goes to the
+   dark eyes over 400 ms, which is the story's blackout made gradual, not a cut. The new render test runs 48 REDUCE
+   frames, confirms COLORS.impact is never painted, and confirms the same frames without REDUCE do paint it, so the
+   test is able to fail.
+3. Minor, no menu frame on the form screen: deferred and documented. hooks.md item 10 tells the joining step to switch
+   to `frameControls({ title: "FORMS" })` and `drawFrame` once `story_form` is in nav.js. Per the task, this is judged
+   as documented, and it is.
+4. Minor, choice shown as saved without a source: documented. hooks.md item 12 says `setFormSource()` is required in
+   the game. The memory-only path stays for the lab.
+5. Minor, cheer trusted choose(): fixed. FormScene.choose reads the state back first, then sets
+   `kept = asked && this.view.form === form`. The cheer and the upgrade sound happen only when kept. Tested.
+6. Minor, read() throwing crashed the scene: fixed. read() and choose() are wrapped in try/catch, log the error, fall
+   back to the payload state and show NOT SAVED. Tested.
+7. Minor, locked key without `play`: documented in the FormScene header comment and in hooks.md item 6.
+8. Minor, test gaps: mostly closed. There are now tests for Enter on the intro and on the card, for removing the
+   keydown listener on exit, for a REDUCE render, for a read-back mismatch, for a throwing logic, and for the card
+   hero fade. Still open: Space is never sent (see the remaining items below).
+9. Minor, old screenshots: fixed. form-gulp-locked shows "FORMS" and form-nap-cosmic-in-use no longer shows the COSMIC
+   line while form 4 is open. New REDUCE pictures: intro-reduce-crossfade-3200ms, intro-reduce-beat2-4600ms,
+   intro-reduce-crossfade-9200ms and card-10-reduce.
+10. Minor, hooks.md additions: done as items 10 to 13 (frame, one effective form rule, source required and its
+    failure behaviour, the screens keep nothing in the save).
+11. Minor, no CRUNCH caption: not changed. This is the owner's decision and stays open as a question.
+12. Minor, haptic on the locked key: fixed. The main key always has `haptic: "none"`, because it never starts a match.
+
+## New bugs from the fixes
+I found none that changes behaviour. One small point is latent (item 3 below).
+- The extra `loadSettings()` in storyLab.js is correct (it is exported at settings.js:123) and is only in the lab,
+  which is not built.
+- `prev` recurses at most three levels and only the first level is drawn. The cost is trivial.
+- When read() throws inside choose(), notSaved is set and then set again to `!kept`, which is true. That is
+  consistent.
+
+## Remaining items
+### Minor
+1. The test name says too much. tests/storyScreens.test.js, the test "Enter and Space skip; the key listener goes with
+   the screen", sends only Enter. Either add a Space keydown on a fresh enter or rename the test.
+2. hooks.md is stale in one place. harness/evidence/T-488/hooks.md, the file table, still says
+   `tests/storyScreens.test.js | 24 tests`. It is 30 now.
+3. drawNight sets alpha without the outer fade. In src/ui/storyParts.js:35, 40 and 47, `ctx.globalAlpha = lights * ...`
+   replaces the caller's alpha instead of multiplying it, so the stars and the sea ignore the intro's REDUCE fade.
+   This is harmless today because beat 0 and beat 1 share the same sky and sea. It would show as a pop if a future
+   beat changed them. Saving the base alpha (`const base = ctx.globalAlpha`) and multiplying it in fixes it.
+4. The CRUNCH sound caption (round 1 item 11) is still open for the owner to decide.
+
+## Not verified
+- The owner's phone: how the intro and the REDUCE cross-fade feel, whether they are readable, and whether the hand
+  reads as a hand.
+- The owner's eye on the screenshots.
+- On a device: whether the grin's flight lines up with the real SHOOT key, and whether the card hero fade looks right
+  on the real fighter canvas.
+- The live echo guard between the Result key and CONTINUE. This cannot be checked until T-489 joins the screens.
+
+## Revision plan (optional, minor only)
+1. tests/storyScreens.test.js: send `{ code: "Space" }` on a second enter of the intro, or rename the test to
+   "Enter skips".
+2. harness/evidence/T-488/hooks.md: change "24 tests" to "30 tests".
+3. src/ui/storyParts.js drawNight: multiply the star, sea and wave alphas by the alpha the caller passed in.

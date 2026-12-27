@@ -26,25 +26,26 @@ export function drawNight(ctx, v, lights = 1) {
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   if (lights <= 0) return;
+  const base = ctx.globalAlpha; // the fade the caller draws under (a REDUCE cross-fade)
   ctx.save();
   ctx.globalAlpha *= lights;
   ctx.fillStyle = g;
   ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   ctx.fillStyle = COLORS.text;
   for (const s of STARS) {
-    ctx.globalAlpha = lights * 0.7;
+    ctx.globalAlpha = base * lights * 0.7;
     ctx.beginPath();
     ctx.arc(v.left + s.x * (v.right - v.left), v.top + s.y * (v.bottom - v.top), s.r, 0, TAU);
     ctx.fill();
   }
-  ctx.globalAlpha = lights;
+  ctx.globalAlpha = base * lights;
   ctx.fillStyle = S.sea;
   ctx.fillRect(v.left, TOWER.base, v.right - v.left, v.bottom - TOWER.base);
   ctx.strokeStyle = S.seaLine;
   ctx.lineWidth = 1.5;
   for (let i = 0; i < 4; i++) {
     const y = TOWER.base + 14 + i * 16;
-    ctx.globalAlpha = lights * (0.6 - i * 0.12);
+    ctx.globalAlpha = base * lights * (0.6 - i * 0.12);
     ctx.beginPath();
     ctx.moveTo(v.left, y);
     for (let x = v.left; x <= v.right; x += 24) ctx.lineTo(x, y + Math.sin(x * 0.05 + i) * 2);

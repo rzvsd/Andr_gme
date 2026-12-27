@@ -2,7 +2,7 @@
 
 Owner approved the pilot plan 2026-12-27 (Claude Doc JPHK1yh2GksjZtpz7P3DV7) and typed /harness:swarm. Thread C.
 Branch `claude/project-thread-ztd9y6`, from `main_2` plus thread B's looks (`claude/project-thread-1p06sq`, merged
-read-only so the screens can draw forms 1 and 4). Hooks for the joining step: `../T-488/hooks.md`.
+read-only so the screens can draw forms 1 and 4). Hooks for the joining step: `../T-488/report.md`.
 
 ## What was built
 - **T-486 intro**: 12 s, four beats (lighthouse with six family windows and a hairline crack; violet hand, crunch,

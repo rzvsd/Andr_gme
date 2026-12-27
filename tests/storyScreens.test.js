@@ -107,7 +107,8 @@ describe("the intro (T-486)", () => {
     vi.stubGlobal("window", { addEventListener: (n, f) => listeners.set(n, f), removeEventListener: (n, f) => listeners.get(n) === f && listeners.delete(n) });
     s.onExit();
     s.onEnter(s.game ?? { viewWidth: 891, viewHeight: 411, switchScene: (n, p) => went.push([n, p]), travel: (n, p) => { went.push([n, p]); return true; } }, { payload: { next: { scene: "versus" } } });
-    listeners.get("keydown")({ code: "Enter" });
+    listeners.get("keydown")({ code: "Space" });
+    listeners.get("keydown")({ code: "Enter" }); // a second key does not travel twice
     expect(went.map(([n]) => n)).toEqual(["versus"]);
     s.onExit();
     expect(listeners.has("keydown")).toBe(false);
