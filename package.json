@@ -28,7 +28,7 @@
     "three": "^0.186.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^7.6.11",
+    "@capacitor/cli": "^9.2.1",
     "vite": "^5.4.0",
     "vitest": "^2.1.8"
   }
