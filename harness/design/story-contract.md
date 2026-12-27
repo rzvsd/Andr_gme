@@ -86,7 +86,7 @@ its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the 
   STORY, result, the menu tree) run on the new game.
 - `npx vite-node scripts/check-lessons.mjs -- levels 1 20` on the new game: standing still wins 0%, bouncing 7% on levels 1-10
   and 23% on 11-20, a moving automatic child wins 97% and 88%; levels 10 and 20 can be won (3 of 3, 2 of 3).
-- With nothing ever upgraded (`... levels 1 20 3 gulp bare`): Gulp and Nap standing still 0 of 60 on 1-20; Dot as a moving
+- With nothing ever upgraded (`... levels 1 20 3 gulp bare`): standing still Gulp wins 0 of 60 matches and Nap 1 of 66 on 1-20; Dot as a moving
   child wins level 10 6 of 6, level 19 4 of 15 (4 of 10 after a loss), level 20 4 of 9 (11 of 12 after a loss).
 - Matches 1, 10, 12, 15, 20 counted tick by tick in Chromium: no body drawn in the dark during a moment.
 - 844x390 in Chromium, no page errors: every page of the menu as a new player, at level 8 and at level 24; matches 8, 10, 20,
