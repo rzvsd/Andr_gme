@@ -1,5 +1,6 @@
 import { hashString, seededRandom } from "../../utils/seeded.js";
 import { SIZES, THINGS } from "./things.js";
+import { LO_WORLDS } from "./lightsout/index.js";
 
 // A world: what a player builds on a planet. Small plain data, so it is saved per character and fits in a link:
 // { colour: a COLOURS id, design: 0..6, things: [{ id, size: 1..3, down, round }] }.
@@ -37,7 +38,7 @@ const freeze = (w) => Object.freeze({ ...w, things: Object.freeze(w.things.map(O
 export const EMPTY_WORLD = freeze({ colour: "default", design: 0, things: [] });
 const FIRST = { dot: freeze({ colour: "default", design: 0, things: [{ id: "house", size: 2, down: 4, round: 16 }, { id: "tree", size: 1, down: 13, round: 57 }] }) };
 // The world a character has before the player changes it.
-export const firstWorld = (heroId) => FIRST[heroId] ?? EMPTY_WORLD;
+export const firstWorld = (heroId) => FIRST[heroId] ?? (LO_WORLDS[heroId] ? freeze(LO_WORLDS[heroId]) : EMPTY_WORLD);
 
 // ---------- what a player has ----------
 export const FREE_THINGS = Object.freeze(["tree", "house", "shroom"]);
