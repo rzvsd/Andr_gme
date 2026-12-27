@@ -1402,7 +1402,13 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-460/report.md "Try 7"
 
 ## T-467: eighth owner verdict (6.5/10): the on-the-spot trick, the stuck forest robot (2026-12-27)
-- status: doing (ninth owner)
+- status: done (ninth owner: 7/10, approve with conditions)
 - owns: src/tower/towerWorld.js, src/worlds/nav.js, tests/robotGlow.test.js
 - check: `npm test`, `npm run build`, `sim/scan.mjs` with styles still, bouncer, mover, a fresh owner verdict >= 8
 - evidence: harness/evidence/T-460/report.md "Try 8"
+
+## T-468: ninth owner verdict (7/10, approve with conditions), any level for the owner (2026-12-27)
+- status: doing (tenth owner)
+- owns: src/worlds/stage.js, src/tower/towerWorld.js, src/config/levels.js, harness/evidence/T-460/ownerkit
+- check: `npm test`, `npm run build`, `sim/scan.mjs`, `sim/later.mjs` (no level at 0), a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 9"

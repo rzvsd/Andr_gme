@@ -201,14 +201,28 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
     return one;
   }
   // By night the lip of every floor still shines a little: it is what one steers by.
+  // T-468: the rooms are nearly black (Razvan's wish), so the ways through them shine: the lips, a warm end where a floor
+  // stops over a hole (the ninth owner walked off edges it could not see), and the ladders.
   function glowLips(g) {
-    g.strokeStyle = "rgba(190, 214, 255, 0.4)";
-    g.lineWidth = 0.11;
-    for (const f of map.floors) {
+    const line = (x0, y0, x1, y1, ink, width) => {
+      g.strokeStyle = ink;
+      g.lineWidth = width;
       g.beginPath();
-      g.moveTo(f.x0 + 0.1, f.y - 0.05);
-      g.lineTo(f.x1 - 0.1, f.y - 0.05);
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
       g.stroke();
+    };
+    for (const l of map.ladders ?? []) {
+      for (const side of [-0.42, 0.42]) line(l.x + side, l.y0, l.x + side, l.y1, "rgba(255, 196, 120, 0.3)", 0.08);
+      for (let y = l.y0 + 0.4; y < l.y1; y += 0.6) line(l.x - 0.42, y, l.x + 0.42, y, "rgba(255, 196, 120, 0.22)", 0.07);
+    }
+    for (const f of map.floors) {
+      line(f.x0 + 0.1, f.y - 0.05, f.x1 - 0.1, f.y - 0.05, "rgba(190, 214, 255, 0.55)", 0.11);
+      const end = Math.min(1.1, (f.x1 - f.x0) / 4);
+      for (const [x, way] of [[f.x0, 1], [f.x1, -1]]) {
+        const goesOn = map.floors.some((o) => o !== f && Math.abs(o.y - f.y) < 0.05 && o.x0 - 0.05 <= x && o.x1 + 0.05 >= x);
+        if (Math.abs(x) < map.half - 1 && !goesOn) line(x + way * 0.05, f.y - 0.05, x + way * end, f.y - 0.05, "rgba(255, 170, 70, 0.95)", 0.17);
+      }
     }
   }
   layer("sky", "far", 0.97, -30, 0.45, { night: night.sky, day: day.sky });

@@ -77,6 +77,7 @@ const AIM_HELP = 12, AIM_STOPPED = 1.5;
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
+const FIRST_BURST_GAP = 0.8; // on level 1 there is time to jump each shot: the ninth owner lost 3 hearts in 2 s and its first match 0-3 (T-468)
 const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
 const CALM = [8, 4];
 // Robot styles (T-462, levels.js TOUR_STYLES): how far it keeps from a hero with shots (in the light too, for a SNIPER),
@@ -1045,7 +1046,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       // Aim help only for one who has just stopped to shoot: not for a spray, a run or one who stands all round.
       if (f === p1 && f.shots > 0 && !input.moveX && f.stillT < AIM_STOPPED && playT - (f.lastShot ?? -9) >= SPRAY_GAP) faceFoe(f);
       fire(f);
-      if (f.bot?.burst) f.cool = BURST_GAP; // the shots of a robot's burst come one by one: each can be jumped
+      if (f.bot?.burst) f.cool = level?.n === 1 ? FIRST_BURST_GAP : BURST_GAP; // the shots of a robot's burst come one by one: each can be jumped
     }
     f.prevUp = input.up;
     f.prevDown = input.down;

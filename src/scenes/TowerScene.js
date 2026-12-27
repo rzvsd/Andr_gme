@@ -1014,7 +1014,7 @@ export class TowerScene {
     // Hearts over the heads, and the player's shots under its hearts.
     if (this.phase !== "replay") drawBars(ctx, this.bars, world, { scale, team: TEAM, still: this.phase === "intro" });
     if (this.phase !== "replay") this.drawGlowWarnings(ctx, scale);
-    if (this.phase === "play") this.drawDoorHint(ctx, scale);
+    if (this.phase === "play" && !this.paused) this.drawDoorHint(ctx, scale);
     if (this.hurt) drawHurt(ctx, this.width, this.height, this.hurt.t / HURT_SECONDS, this.hurt.dir, this.settings.reduceFlashing);
 
     ctx.translate(offsetX, offsetY);
@@ -1101,7 +1101,7 @@ export class TowerScene {
     if (this.phase === "play" && !this.lesson?.words) {
       const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
       const line = [this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null].find(Boolean);
-      if (line) plate(line, LINE_Y + 3, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
+      if (line && !this.paused) plate(line, LINE_Y + 3, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
     }
 
     scorePill([p1], 28, "YOU");

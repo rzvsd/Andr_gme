@@ -223,3 +223,20 @@ browser, which cannot share. Screens: /mnt/project-files/owner-review-8/.
 
 Sims, 12 per level (`round8-scan.txt`): still 0-1/12, bouncer 0-2/12 but 6/12 on level 7 (moon), mover 11-12/12, 7/12
 at the champion. Open: level 7 on the spot, level 2 rounds are short, the dark still matters little.
+
+### Ninth owner (T-467 build, 754d119): APPROVE with conditions, 7/10
+The first approval. Liked: store-quality look, "a real idea", the coaching (the TAP, WAIT, TAP tip won it a round),
+lazy play punished fairly, soft losses, rewards. Against: too dark, walked off edges it could not see; first match lost
+0-3, 3 hearts gone in 2 s; stiff shooting; 10 to 25 s of waiting in the dark; "new map" on a replay; the tip behind
+PAUSED. Screens: /mnt/project-files/owner-review-9/.
+
+## Try 9 (T-468)
+- **Any level for the owner** (Razvan's idea): the kit opens levels 1 to 110 with a save made by `make-saves.mjs` (the
+  model player's hearts, upgrades and weapon). Only the kit has it; nothing of it is in the game.
+- **Edges glow, rooms stay black** (Razvan wants them dark): floor lips brighter, a warm end where a floor stops over a
+  hole, ladders shine.
+- **Level 1**: 0.8 s between the robot's shots (0.42 elsewhere). 24 matches: still 0, bouncer 4, masher 12, mover 24.
+  3 hearts there was dropped: the on-the-spot trick won 7 of 12 again.
+- **Walls**: level 50 could not be won (0 of 8), level 90 seldom (2 of 8). Champions there have fewer hearts: 7 of 16 and
+  14 of 16. 21 levels from 13 to 110 were sampled with the moving child; the others are won in at least half.
+- Tips and door arrows are away in a pause.

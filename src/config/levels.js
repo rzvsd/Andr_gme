@@ -156,7 +156,8 @@ function heartsOf(kind, chapter, at) {
 // (harness/evidence/T-452/fair.md).
 const MAP_HEARTS = {
   w1: { rival: -1, more: -1 },
-  w4: { champion: 2 },
+  w4: { champion: -2 }, // T-468: with the robots of T-460 level 50 could not be won (0 of 8 at +2, 7 of 16 now)
+  w8: { champion: -2 }, // level 90: 2 of 8 before, 14 of 16 now
   w9: { duo: -1, champion: -1 },
   w10: { rival: -2, more: -1, arms: -1, champion: -2 },
 };

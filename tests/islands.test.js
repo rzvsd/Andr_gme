@@ -68,7 +68,7 @@ describe("islands", () => {
 
   it("grows the champions without end, and never past the robot's top power", () => {
     const hearts = (chapter) => levelFor((chapter + 1) * CHAPTER).rivals.reduce((sum, r) => sum + r.hp, 0);
-    expect([0, 2, 4, 8, 48].map(hearts)).toEqual([6, 6, 11, 10, 43]); // one champion: islands 1, 3, 5 (two hearts more in the ship, where a hero swims away from it), 9, 49
+    expect([0, 2, 4, 8, 48].map(hearts)).toEqual([6, 6, 7, 8, 43]); // one champion: islands 1, 3, 5 and 9 (two hearts fewer each: walls before T-468), 49
     expect([1, 3, 5, 9, 49].map(hearts)).toEqual([6, 6, 6, 6, 36]); // two champions: islands 2, 4, 6, 10 (a heart less on the isles), 50
     expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([3, 3]);
     // Their hearts follow the player the economy expects (T-399, config/championGate.js), and that player never stops.
