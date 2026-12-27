@@ -168,6 +168,27 @@ describe("the result", () => {
   });
 });
 
+describe("a lost level", () => {
+  const lose = (coins) => {
+    const level = levelFor(19), before = { ...climb(18), coins };
+    const { state, summary } = recordMatch(before, { won: false, playerScore: 1, botScore: 3, rounds: [true, false, false, false], level: { n: 19, rank: level.rank }, map: level.map });
+    const botKeys = rivalCreatures(level, "dot");
+    return openScreen(new GameOverScene(), { state: { ...state, coins }, payload: { progress: summary, map: level.map, botRank: levelRank(level), botKey: botKeys[0], botKeys, rounds: [true, false, false, false], stats: { p1Kills: 1, p2Kills: 3 }, playerLook: "dot1", level } });
+  };
+
+  it("shows the way to an upgrade the coins can pay, beside TRY AGAIN", () => {
+    const r = lose(900);
+    expect(ids(r.s)).toEqual(expect.arrayContaining(["rematch", "upgrade", "menu"]));
+    expect(ids(r.s)).not.toContain("challenge");
+    press(r, "upgrade");
+    expect(r.went.at(-1)).toEqual(["workshop", { tab: "upgrades" }]);
+  });
+
+  it("keeps CHALLENGE there while there is nothing to buy", () => {
+    expect(ids(lose(5).s)).not.toContain("upgrade");
+  });
+});
+
 describe("the menu tree", () => {
   it("reaches every place from Home by the keys of the pages", () => {
     const pages = { menu: MenuScene, levels: LevelsScene, duel: DuelScene, hall: HallScene, workshop: WorkshopScene, book: LanternBookScene, road: RoadScene, settings: SettingsScene, story: StoryScene, story_form: FormScene };

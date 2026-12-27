@@ -87,8 +87,14 @@ describe("a story for players who never open the shop", () => {
     expect(championShort(save(29, championNeed(3)), 30)).toBe(true);
   });
 
+  it("its last two levels have a heart less, and at 20 it is the shadow's", () => {
+    expect(levelFor(19).rivals.map((r) => r.hp)).toEqual([4]);
+    expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([3, 2]);
+    expect(levelFor(20).foes[1].shadow).toBe(true);
+  });
+
   it("a loss to a champion takes one of its hearts", () => {
-    for (const n of [10, 20]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => r.hp - 1));
+    for (const n of [10, 20]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
     expect(easedLevel(30, 1).rivals.map((r) => r.hp)).toEqual(levelFor(30).rivals.map((r) => r.hp));
   });
 });

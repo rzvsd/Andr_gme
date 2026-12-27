@@ -73,11 +73,11 @@ function stepFor(p, hero, { first = true } = {}) {
 // every first step, the first other open hero that can have one does, and when they all have theirs, the hero in use asks
 // for a step further (they never end). A child may keep its coins: after every second match the bubble leaves the upgrade
 // out and says what else there is.
+const ask = (best) => answer(`upgrade:${best.id}`, "upgrade", [KEYS.upgrade, `${best.name} · ${best.price}`], { kind: "upgrade", id: best.id }, "workshop", { tab: "upgrades" });
 function upgradeReady(p) {
   if (p.matches % 2 === 0) return null;
   const { hero } = p.equipped;
   const mine = stepFor(p, hero);
-  const ask = (best) => answer(`upgrade:${best.id}`, "upgrade", [KEYS.upgrade, `${best.name} · ${best.price}`], { kind: "upgrade", id: best.id }, "workshop", { tab: "upgrades" });
   if (mine.best) return ask(mine.best);
   if (!mine.all) return null;
   for (const id of heroOrder()) {
@@ -86,6 +86,13 @@ function upgradeReady(p) {
   }
   const further = stepFor(p, hero, { first: false }).best;
   return further ? ask(further) : null;
+}
+
+// After a lost level (Result): the step for the hero in use that the coins can pay, a first one before a further one, or null.
+export function upgradeAfterLoss(p) {
+  const { hero } = p.equipped;
+  const best = stepFor(p, hero).best ?? stepFor(p, hero, { first: false }).best;
+  return best ? ask(best) : null;
 }
 
 // A goal the player has begun and that one more step finishes. A goal of one step is not "nearly done" all day.

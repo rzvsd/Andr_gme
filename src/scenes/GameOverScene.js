@@ -1,5 +1,6 @@
 import { BOT_RANKS, dailyFor, dayKey, equip, itemKey, loadProgress, nextLevel, progressSaved, roadProgress, saveProgress, shareText } from "../config/progress.js";
 import { useGift, wayTo } from "../config/gifts.js";
+import { upgradeAfterLoss } from "../config/nextThing.js";
 import { cardDef } from "../hero/lantern/cards.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { cardPath, cardRect, cardRig, cardStills, drawCard, menuStills } from "../ui/lanternCard.js";
@@ -292,9 +293,12 @@ export class GameOverScene extends ScreenBase {
     const rematch = { id: "rematch", haptic: "medium", onPress: (g) => this.rematch(g) };
     const send = challenge ? { id: "challenge", haptic: "none", onPress: () => this.sendChallenge() } : null;
     const back = this.beaten ? send : null; // a friend's challenge that is beaten goes back to the friend
+    // LIGHTS OUT!: after a lost level the key beside TRY AGAIN shows the way to a stronger hero, when the coins can pay a step.
+    this.stronger = LIGHTS_OUT && this.ladder && !won && !this.result?.challenge ? upgradeAfterLoss(this.progress) : null;
+    const help = this.stronger ? { id: "upgrade", sound: "pod_open", onPress: (g) => this.go(g, this.stronger.target.scene, this.stronger.target.payload) } : null;
     const main = daily ? (won ? share : level) : this.eventOver ? level : back ?? rematch;
     // The key beside HOME. After a won Daily PLAY AS <HERO> starts the next level too, so PLAY makes room for it.
-    const side = daily ? (won ? (guest ? null : level) : share) : back ? rematch : send;
+    const side = daily ? (won ? (guest ? null : level) : share) : back ? rematch : help ?? send;
     this.box = buildResultLayout({ card: Boolean(this.card), guest: Boolean(guest), side: Boolean(side), slots: this.slots.length });
     const { box } = this;
     const scene = this;
@@ -887,6 +891,7 @@ export class GameOverScene extends ScreenBase {
       const who = `${newMap ? `${itemName("map", nextMap)} · ` : ""}${WORDS.RESULT.vs(BOT_RANKS[rank])}`;
       draw("rematch", W.rematch, moved ? WORDS.RESULT.next(who) : who);
     }
+    if (this.stronger) draw("upgrade", W.upgrade, this.stronger.lines[1]);
     draw("challenge", W.challenge, beaten ? WORDS.RESULT.sendBack : WORDS.RESULT.aFriend);
     if (box.as) draw("as", W.play, WORDS.AS(itemName("hero", guest)), this.fade * this.part(this.slotsAtMs, MOTION.fadeMs)); // when the new hero stands on the stage
     if (this.event) draw("menu", W.event);

@@ -79,6 +79,10 @@ its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the 
 - The shadow of level 20 is a black shape with eyes wherever light falls on it, in the match, the knockout and the replay.
 - Dot, Gulp and Nap have the same hearts (`tierHearts` 0); form 4 gives one more.
 - Champions of levels 1-20 never wait for upgrades (`championShort`), and a loss takes one of their hearts (`easedLevel`).
+- Levels 19 and 20 are softer on the first try (`STORY_SOFT`): a heart less, at 20 the shadow's, and a little less power at 19.
+- After a lost level the key beside TRY AGAIN is UPGRADE when the coins can pay a step (`upgradeAfterLoss`), else CHALLENGE.
+- LIGHT RACE: after 60 s of a round the light moves no more, and a robot that goes round in one corner while the light or the star
+  is elsewhere takes another way (both editions). Before, a few rounds in a hundred had no end.
 
 ## Checks of round 2 (builder)
 - `npm test` (the game of before), `npm run build`, `node scripts/design-lint.mjs` (0 findings) pass.
@@ -86,8 +90,11 @@ its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the 
   STORY, result, the menu tree) run on the new game.
 - `npx vite-node scripts/check-lessons.mjs -- levels 1 20` on the new game: standing still wins 0%, bouncing 7% on levels 1-10
   and 23% on 11-20, a moving automatic child wins 97% and 88%; levels 10 and 20 can be won (3 of 3, 2 of 3).
-- With nothing ever upgraded (`... levels 1 20 3 gulp bare`): standing still Gulp wins 0 of 60 matches and Nap 1 of 66 on 1-20; Dot as a moving
-  child wins level 10 6 of 6, level 19 4 of 15 (4 of 10 after a loss), level 20 4 of 9 (11 of 12 after a loss).
+- With nothing ever upgraded (`... levels 1 20 3 gulp bare`): standing still Gulp wins 0 of 60 matches and Nap 1 of 66 on 1-20.
+  A moving child wins level 10 6 of 6; level 19 on the first try 8 of 18 (Dot), 5 of 9 (Gulp), 7 of 18 (Nap), and 8 of 9 after a
+  loss; level 20 5 of 12 (Dot), 3 of 6 (Gulp and Nap), and 6 of 6 after a loss.
+- LIGHT RACE and STAR HUNT: 216 matches on levels 2-56 found one round without an end (level 26), fixed after it; then none in 168
+  matches on levels 4, 26, 28 and 34.
 - Matches 1, 10, 12, 15, 20 counted tick by tick in Chromium: no body drawn in the dark during a moment.
 - 844x390 in Chromium, no page errors: every page of the menu as a new player, at level 8 and at level 24; matches 8, 10, 20,
   21, 23, 24, 30; results, both memory cards, the event, an old save, a new link and an old one.

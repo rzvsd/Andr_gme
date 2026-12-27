@@ -134,6 +134,36 @@ describe("LIGHT RACE", () => {
     run(LIGHT.stays + 0.2);
     expect(events.some((e) => e.kind === "goal" && e.what === "moved")).toBe(true);
   });
+  it("stays late in a round, so that a round has an end", () => {
+    const { world, run, put, sleep, events } = play("light");
+    sleep();
+    const away = () => world.p1.x > 0 ? { x: -20, y: 0 } : { x: 20, y: 0 };
+    const moved = () => events.filter((e) => e.kind === "goal" && e.what === "moved").length;
+    for (let t = 0; t < LIGHT.late + 1; t += 1) { put(world.p1, away()); run(1); }
+    const before = moved(), at = { ...world.goal.mark() };
+    expect(before).toBeGreaterThan(3);
+    for (let t = 0; t < LIGHT.stays * 2; t += 1) { put(world.p1, away()); run(1); }
+    expect(moved()).toBe(before);
+    expect(world.goal.mark()).toMatchObject({ x: at.x, y: at.y });
+  });
+  it("does not leave a robot going round in a corner while the light is elsewhere", () => {
+    // Level 28 on MOON HOP: from this ledge the way over the mushroom threw it back, each time, for the whole round.
+    const level = levelFor(28);
+    expect([level.goal, level.map]).toEqual(["light", "w2"]);
+    const world = createTowerWorld(["dot", "zip"].map(getHeroDef), () => {}, { map: level.map, level, random: seededRandom(5), makeRenderer: stub });
+    world.resize(844, 390, 1);
+    world.resetRound(0);
+    const { p1, p2 } = world;
+    Object.assign(p1, { x: -13.5, y: 16.8 });
+    Object.assign(p2, { x: -27.6, y: 6.5, vx: 0, vy: 0, onGround: true, climbing: null });
+    let left = null;
+    for (let t = 0; t < 50 && left === null; t += DT) {
+      Object.assign(p1, { x: -13.5, y: 16.8, hp: 5 });
+      world.step(DT, EMPTY_INPUT, true);
+      if (p2.x > -18) left = t;
+    }
+    expect(left).not.toBeNull();
+  });
 });
 
 describe("ROBOT RUSH", () => {

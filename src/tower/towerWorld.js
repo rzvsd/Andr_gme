@@ -80,7 +80,7 @@ const STILL_SPRAY_DODGE = 0.97;
 const STAND_OFF = 7, STAND_SEEN = 4; // how far a robot stays from such a hero, and for how long a flash gives it away
 const LANCE_SEEN = 0.16, SWIM_LOOK = 0.55, FIREFLY_SEEN = 3, FIREFLY_LOST = 0.6, SLOW_JUMP = 0.22, LATE_JUMP = 0.16; // T-469: seconds of a LANCE's glow a robot has to jump it; how far ahead a swimmer looks
 const AIM_HELP = 12, AIM_STOPPED = 1.5;
-const STUCK_AFTER = 4, STUCK_GO = 0.9, LOST_AFTER = 14;
+const STUCK_AFTER = 4, STUCK_GO = 0.9, LOST_AFTER = 14, ROAM = { x: 5, y: 8 };
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
 const HUD_BAND = 7.1; // T-469: units from the feet of the hero to the top of the view, at least: 2.5 for the body and its hearts, the rest for the minimap and the clock
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
@@ -760,8 +760,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     bot.hereT += dt;
     const wanted = goal?.mark(); // it waits in the light, or it is on its way to a star (T-470): not lost
     if (bot.aiming || bot.burst || (wanted && !goal.errand(f)) || (bot.saw && playT < OVERTIME && !map.swim && inLine(f, rival(f)))) bot.hereT = 0;
-    // One that goes round and round (a mushroom throws it back each time) has not seen the hero for LOST_AFTER s.
-    bot.roamT = bot.saw || wanted || bot.goT > 0 ? 0 : (bot.roamT ?? 0) + dt;
+    // One that goes round and round (a mushroom throws it back each time) has not seen the hero for LOST_AFTER s, or has
+    // come no nearer to the star or the light it goes for: it is still in the corner where it was.
+    const far = !(Math.abs(f.x - bot.roamX) < ROAM.x && Math.abs(f.y - bot.roamY) < ROAM.y);
+    if (far) Object.assign(bot, { roamX: f.x, roamY: f.y });
+    const race = goal && goal.id !== "rush";
+    const round = race ? !far && !goal.lightsAt(f.x, f.y) && !bot.aiming && !bot.burst : !bot.saw;
+    bot.roamT = !round || bot.goT > 0 ? 0 : (bot.roamT ?? 0) + dt;
     const lost = bot.roamT > LOST_AFTER;
     if (!(bot.goT > 0) && (bot.hereT > STUCK_AFTER || lost)) Object.assign(bot, { goT: lost ? STUCK_GO * 2.5 : STUCK_GO, goX: random() < 0.5 ? -1 : 1, goUp: random() < 0.5, hereT: 0, goal: null, way: null, from: null });
     if (!(bot.goT > 0)) return input;
