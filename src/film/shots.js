@@ -168,13 +168,25 @@ const SHOT_LIST = [
     },
   },
   {
-    // 4. The crack: one night a thin crack runs across the lamp's glass. Something dark moves behind it.
-    name: "crack", len: 3.5,
+    // 4. Then, one night: the lamp flickers once, all by itself. A small round shape is on the gallery, walking up to the glass.
+    name: "night", len: 3.5,
+    enter(stage) {
+      stand(stage, "gulp", 0, 11.37, 0, 0);
+      stage.actors.gulp.rig.setArm(null);
+    },
     view(stage, t, u) {
-      const lamp = tower(stage, { turn: 0.6 + t * 0.4, lamp: 1 - 0.35 * Math.max(0, Math.sin(t * 9)) * ramp(t, 1.2, 3) });
-      shoot(stage, [3.2 - u, LAMP_Y - 0.6, 9.5 - 1.5 * ease(u)], [0, LAMP_Y + 0.15, 0], 24);
-      Object.assign(stage.look, { rays: 0.4, raysFrom: screenOf(stage, lamp), bloom: 0.7, focus: 8, focusRange: 6, blur: 6 });
-      stage.titles.push({ text: "THEN, ONE NIGHT…", y: 0.8, size: 30, alpha: card(t, 0.3, 3.1) });
+      const dip = ease(ramp(t, 1.3, 1.5)) * (1 - ease(ramp(t, 1.75, 2.0)));
+      const lamp = tower(stage, { turn: -0.78 + t * 0.16, lamp: 1 - 0.6 * dip, worlds: false, glare: 0.12, beam: 0.5 });
+      const g = stage.actors.gulp;
+      const a = mix(-1.95, -0.82, ease(ramp(t, 0.1, 3.4)));
+      g.group.position.set(2.2 * Math.sin(a), 11.37 + 0.07 * Math.abs(Math.sin(t * 7.5)), 2.2 * Math.cos(a));
+      face(g, a + 1.25);
+      g.rig.setDark(true);
+      g.light({ key: lamp, keyCol: [0, 0, 0], sky: [0.004, 0.004, 0.014], ground: [0, 0, 0], rim: [0, 0, 0], back: lamp, backCol: [2.4, 1.3, 0.5], backTight: 2.0, glow: 0.01, shade: 0 });
+      shoot(stage, [-6.4 + 0.9 * ease(u), 6.8, 16.5 - 1.5 * ease(u)], [1.9, LAMP_Y - 0.35, 0], 20, -0.02);
+      Object.assign(stage.look, { rays: 0.2 * (1 - 0.5 * dip), raysFrom: screenOf(stage, lamp), raysAt: 2.2, bloom: 0.32, bloomAt: 1.4, focus: 17, focusRange: 9, blur: 6, vignette: 0.66, exposure: 0.9 });
+      stage.sky.uniforms.uNebula.value = 0.7;
+      stage.titles.push({ text: "THEN, ONE NIGHT…", x: 0.71, y: 0.62, size: 30, alpha: card(t, 0.3, 3.2) });
     },
   },
   {
