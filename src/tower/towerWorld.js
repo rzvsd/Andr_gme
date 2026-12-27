@@ -435,7 +435,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let decidedBy = null; // the fighter whose knockout ended the round: after it, nobody is hurt
   // A hit of a robot takes one heart, a hit of the player as many as its weapon says; the SNARE takes one from everybody.
   const damage = options.arm?.damage ?? 1;
-  function hit(g, dir, weapon = "base", aimed = false) {
+  function hit(g, dir, weapon = "base", aimed = false, camped = false) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
@@ -446,7 +446,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       onEvent("quick", {});
     }
     if (aimed && g.bot?.aiming) Object.assign(g.bot, { aiming: false, charge: 0 });
-    g.hp -= g === p1 || weapon === "trap" ? 1 : damage;
+    g.hp -= g === p1 || weapon === "trap" || camped ? 1 : damage; // T-469: what a weapon was upgraded for goes to who moves
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
     g.hitDir = dir;
@@ -524,7 +524,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     },
     fx, debris: fx.debris,
     blast: (b, radius) => {
-      for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon);
+      for (const g of rivalsOf(b.owner)) if (Math.hypot(g.x - b.x, g.y + BODY_H / 2 - b.y) < radius) hit(g, Math.sign(g.x - b.x), b.weapon, false, b.camps);
     },
     reveal: (f, s) => {
       f.reveal = Math.max(f.reveal, s);
@@ -1191,7 +1191,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (target) {
       if (b.volley?.has(target)) return "hit";
       b.volley?.add(target);
-      hit(target, Math.sign(b.vx), b.weapon, !b.spray && !b.still);
+      hit(target, Math.sign(b.vx), b.weapon, !b.spray && !b.still, b.camps);
       return "hit";
     }
     if (rule === "keep") return false;
