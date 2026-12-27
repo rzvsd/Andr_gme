@@ -7,9 +7,10 @@ import { ARMS_DEF } from "../src/hero/dots/arms.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { CHAMPION_LOOKS } from "../src/hero/dots/champions/index.js";
 import { THINGS_DEF } from "../src/hero/dots/things.js";
+import { LO_LOOKS } from "../src/hero/dots/lightsout/index.js";
 import { buildMesh, packMesh } from "../src/hero/dots/body.js";
 
-const DEFS = [...FAMILY, ...CHAMPION_LOOKS, THINGS_DEF, ARMS_DEF];
+const DEFS = [...FAMILY, ...CHAMPION_LOOKS, ...LO_LOOKS, THINGS_DEF, ARMS_DEF];
 const QUALITY = { big: 0.85, small: 0.45 };
 const out = new URL("../src/hero/dots/baked/", import.meta.url);
 
