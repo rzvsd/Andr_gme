@@ -4,6 +4,9 @@ import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
 import { getSettings, saveSettings, settingsStored } from "../config/settings.js";
 import { COUNT_SERVER, playCounts } from "../config/playCounts.js";
 import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
+import { storyOnly } from "../config/edition.js";
+import { STORY_STORAGE_KEY, loadStory } from "../story/index.js";
+import { remove } from "../utils/storage.js";
 import * as haptics from "../platform/haptics.js";
 
 // Settings (harness/DESIGN-DIRECTION.md 5.2, 5.3): one page, two 6-column columns of rows, the rare and
@@ -136,7 +139,7 @@ export class SettingsScene extends ScreenBase {
     const L = buildSettingsLayout();
     this.rows = [
       ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
-      { id: "reset", touch: L.reset, disabled: isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
+      { id: "reset", touch: L.reset, disabled: storyOnly() ? !loadStory().won.length && !loadStory().introSeen : isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
       { id: "privacy", touch: L.privacy, onPress: () => this.openPrivacy() },
       { id: "about", touch: L.about, onPress: () => this.openDialog(aboutDialogSpec()) },
     ];
@@ -176,7 +179,9 @@ export class SettingsScene extends ScreenBase {
   }
 
   // Storage refused the save: stay here and say so; else TowerScene would start a ranked match, not the tutorial.
+  // The story edition (config/edition.js) has the intro in place of Classic's tutorial: it plays again, then comes back.
   startTutorial(game) {
+    if (storyOnly()) return this.go(game, "story_intro", { next: { scene: "settings", payload: undefined } });
     if (replayTutorial()) {
       this.go(game, "versus"); // TowerScene takes the map and rank from the save, and sees tutorialDone false
       return;
@@ -191,7 +196,7 @@ export class SettingsScene extends ScreenBase {
 
   // Storage refused a key: stay here and say so in one line; the player must not think the reset happened.
   startOver(game) {
-    if (resetProgress()) {
+    if (storyOnly() ? remove(STORY_STORAGE_KEY) : resetProgress()) { // the story edition starts its story over; Classic's save stays archived
       this.go(game, "menu");
       return;
     }

@@ -167,6 +167,12 @@ const WAYS = [
   ["menu", "workshop", { tab: "upgrades" }, undefined, "carry"], // name, coins, bubble
   ["menu", "versus", { level: 4 }, undefined, "iris"], // PLAY
   ["menu", "versus", { challenge: {} }, undefined, "iris"], // a friend's challenge
+  // the story (T-489)
+  ["menu", "story", undefined, undefined, "open"], // rail MAP of the story edition, the Story door
+  ["menu", "story_form", { hero: "dot" }, undefined, "open"], // rail HEROES and the name in the story edition
+  ["menu", "story_intro", { next: { scene: "versus" } }, undefined, "open"], // the first PLAY of the story
+  ["versus", "story_result", { story: { n: 1 } }, undefined, "fade"], // a story match ends
+  ["settings", "story_intro", { next: { scene: "settings" } }, undefined, "open"], // REPLAY TUTORIAL in the story edition: the intro
   // the map
   ["levels", "menu", undefined, undefined, "close"],
   ["levels", "duel", undefined, undefined, "slide"],

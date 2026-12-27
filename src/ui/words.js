@@ -55,6 +55,9 @@ export const TABS = Object.freeze({
   creatures: "HEROES", moments: "TROPHIES", records: "RECORDS",
 });
 
+// The story edition's Home (config/edition.js).
+export const STORY_HOME = Object.freeze({ level: (n) => `STORY ${n}` });
+
 export const HOME = Object.freeze({
   brand: "BLIND DUEL",
   daily: "DAILY DUEL",
