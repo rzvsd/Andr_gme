@@ -240,3 +240,27 @@ PAUSED. Screens: /mnt/project-files/owner-review-9/.
 - **Walls**: level 50 could not be won (0 of 8), level 90 seldom (2 of 8). Champions there have fewer hearts: 7 of 16 and
   14 of 16. 21 levels from 13 to 110 were sampled with the moving child; the others are won in at least half.
 - Tips and door arrows are away in a pause.
+
+### Tenth owner (T-468 build, 504fb5e, any level open to it): APPROVE with conditions, 7/10
+Played levels 1 (lost 1-3), 23, 58 (won a round without losing a heart), 97 (ahead). Liked: look, the dark duel, the
+coaching, the variety, rewards. Against: "difficulty runs backwards", hero behind the minimap on MOON and ISLES, long
+reload, small hero and thin bullets in the dark, only one-robot duels. Screens: /mnt/project-files/owner-review-10/.
+
+## Try 10 (T-469): the lessons on every level
+Razvan, 2026-12-27: all requests of all owners must become rules for all maps. Rules: `harness/design/map-rules.md`.
+- **Found**: the fixes of tries 1 to 9 were tuned on island 1. From level 35 on, a hero who stood and tapped won nearly
+  every match (lava island apart). Causes, shown with `sim/why.mjs`: FIREFLY homed on its own, LANCE could not be jumped,
+  robots did not dodge or glow in water, jumps under low roofs came too early, robots too weak for the hero's kit.
+- **Changed**: FIREFLY flies only to a rival in the light and only after an aimed shot; LANCE loads 0.25 s; robots dive in
+  water; a shot from one spot takes one heart whatever the weapon; steeper `islandBase`, `ARM_SHARE` 0.9, `MAP_HEARTS`.
+- **No round without an end**: robots went in and out of a hiding place for ever, or hung on corners. `unstick`.
+- **Start**: the first robot has two shots; its hearts drop from the second loss on (after one loss at 3 hearts the
+  on-the-spot trick won 17 of 24).
+- **Reload**: still 3 s; each aimed hit takes 0.6 s off.
+- **Camera**: the hero stays under the score, minimap and clock (`underHud`), tested on 45 maps, 30 of them not in the game.
+- Bullets are half as big again.
+
+`scripts/check-lessons.mjs`, 3 matches or more per level and style (`lessons-levels.txt`, before the last heart changes
+on islands 2 to 4): still 0-5%, bouncer 2-33%, moving child 94-96%. Before: still 100% on most levels from 35 on.
+Open: the on-the-spot hop still wins often on level 16 (10 of 12); one round in the water map passed 150 s (level 41);
+maps 13, 19 and 46, not in the game, have rounds without an end for a hero who stands.

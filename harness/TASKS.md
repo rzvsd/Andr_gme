@@ -1408,7 +1408,13 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-460/report.md "Try 8"
 
 ## T-468: ninth owner verdict (7/10, approve with conditions), any level for the owner (2026-12-27)
-- status: doing (tenth owner)
+- status: done (tenth owner: 7/10, approve with conditions)
 - owns: src/worlds/stage.js, src/tower/towerWorld.js, src/config/levels.js, harness/evidence/T-460/ownerkit
 - check: `npm test`, `npm run build`, `sim/scan.mjs`, `sim/later.mjs` (no level at 0), a fresh owner verdict >= 8
 - evidence: harness/evidence/T-460/report.md "Try 9"
+
+## T-469: the lessons of ten owners on every level and map (Razvan, 2026-12-27)
+- status: doing (eleventh owner)
+- owns: harness/design/map-rules.md, scripts/check-lessons.mjs, tests/lessons.test.js, src/tower/towerWorld.js, src/tower/levelArms.js, src/worlds/nav.js, src/config/levels.js
+- check: `npm test`, `npm run build`, `scripts/check-worlds.mjs`, `scripts/check-lessons.mjs` on levels 1 to 110, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 10"
