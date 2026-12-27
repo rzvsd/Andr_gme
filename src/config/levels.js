@@ -95,8 +95,8 @@ export const championCount = (chapter) => (chapter % 2 === 1 ? 2 : 1);
 // aim does not, so now:
 // - Each island climbs: its level 1 (the new map) is the dip, every level after it a little stronger (CLIMB), the
 //   champion on top. So a new island never starts harder than the island before ended.
-// - From island to island the start rises slowly (islandBase): TRAINEE on island 1, NOVICE about island 5, ROOKIE about
-//   island 10, HUNTER about island 20.
+// - From island to island the start rises slowly (islandBase): TRAINEE on island 1, NOVICE about island 4, ROOKIE about
+//   island 7, RANGER about island 12.
 // - Reflexes stop at RANGER on levels (LEVEL_CAP) and at LEGEND for champions (CHAMPION_CAP). Past that the robots grow
 //   in hearts (rivalHearts), always a little slower than the player the economy expects (modelSteps), so the hero gains.
 // - A STRONGER ROBOT is a bit over its neighbours, NEW BLASTERS a bit under, and two rivals are weaker one by one.
@@ -104,7 +104,9 @@ const CLIMB = 0.11;
 const KIND_POWER = { rival: 0.3, duo: -0.6, arms: -0.1 };
 export const LEVEL_CAP = 3;
 export const CHAMPION_CAP = 5;
-export const islandBase = (chapter) => POWER_MIN + (26 * chapter) / (chapter + 38);
+// T-469: island 2 starts as softly as before, then the climb is steeper: ROOKIE at island 6, RANGER at island 11. (With the
+// slow curve of T-420 a hero with the island's upgrades won everything from island 5 on by tapping anyhow.)
+export const islandBase = (chapter) => (chapter ? POWER_MIN + ((26 * chapter) / (chapter + 38)) * (chapter / (chapter + 0.4)) : POWER_MIN);
 const clampPower = (p, cap = POWER_MAX) => Math.min(cap, POWER_MAX, Math.max(POWER_MIN, p));
 // T-460: on the tour every level has a new map or a new robot already, so its robots climb at TOUR_CLIMB of the step
 // (its last robot is as strong as the first of island 2), and a STRONGER ROBOT is half as much stronger.
@@ -149,14 +151,15 @@ function heartsOf(kind, chapter, at) {
   if (isTwo(kind)) return (chapter === 0 ? 3 : 2) + (chapter >= 3 ? 1 : 0) + Math.floor(boughtHearts(chapter) * 0.375);
   if (chapter === 0) return at === 1 ? 3 : 4; // T-462: level 2 with 3 (the fourth owner lost it at 4; it brings a new map)
   if (chapter === 1) return 4;
-  return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75) + Math.floor(chapter / 8); // T-469: the hearts a hero gets for its looks grow too
+  return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75) + (chapter >= 8 ? 1 : 0); // T-469: the hearts a hero gets for its looks grow too
 }
 // Some maps are kinder to the rivals than others: on the moon a rival floats out of the way, the isles have little cover,
 // the arcade joins its sides. A few hearts more or less there keep the ladder as steep as it was with the maps before
 // (harness/evidence/T-452/fair.md).
 const MAP_HEARTS = {
-  w1: { map: 1, more: 1, arms: 1, duo: 1, champion: -1 }, // T-469: +1 where a hero who stands and taps still won
-  w3: { map: -1, rival: -1, more: -1, arms: -1 }, // T-469: the hard dip of the ladder
+  w1: { map: 1, more: 1, arms: 1, duo: 1, rival: 1 }, // T-469: +1 where a hero who stands and taps still won
+  w2: { duo: 1, more: 1 },
+  w3: { map: -1, rival: -1, more: -1 }, // T-469: the hard dip of the ladder
   w4: { champion: -2, duo: 1 }, // T-468: with the robots of T-460 level 50 could not be won (0 of 8 at +2, 7 of 16 now)
   w8: { champion: -2 }, // level 90: 2 of 8 before, 14 of 16 now
   w9: { duo: -1, champion: -1 },
@@ -242,6 +245,8 @@ export function easedLevel(n, ease = 0) {
       if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp, ...style }; // the first champion gives a heart too
       // The first island: one heart for each loss, never under two. (It took two at the first loss: then a hero who
       // only stood and tapped won level 1 in 23 of 24 matches, and the seventh owner did it 3-0. T-466.)
+      // Level 1 has a robot of two shots already (towerWorld.js FIRST_CLIP), so there the hearts go later and stop at 3 (T-469).
+      if (n === 1) return { power, hp: Math.max(3, r.hp - (steps - 1)), ...style };
       if (level.chapter === 0) return { power, hp: Math.max(2, r.hp - steps), ...style };
       const spare = Math.max(0, steps - Math.ceil((r.power - POWER_MIN) / EASE_STEP)); // losses after the power was gone
       const hp = Math.max(usualHearts(level.kind), r.hp - steps) - Math.min(spare, isTwo(level.kind) ? 1 : 2);

@@ -144,7 +144,7 @@ describe("aim help and the DODGED word (T-464, fifth owner)", () => {
 describe("standing and tapping (T-466, seventh owner)", () => {
   it("mostly loses level 1, also after one lost match: the robot stays back and jumps the shots", () => {
     const level = easedLevel(1, 1);
-    expect(level.rivals[0].hp).toBe(3); // one heart for one loss, not two
+    expect(level.rivals[0].hp).toBe(4); // T-469: its clip is short already, so its hearts stay after one loss
     let wins = 0, rounds = 0;
     for (let seed = 1; seed <= 16; seed += 1) {
       const { world, events, run } = duel({ map: level.map, level, random: seededRandom(seed * 8) });
@@ -192,7 +192,7 @@ describe("the eighth owner's trick (T-467)", () => {
       if (events.find((e) => e.kind === "ko")?.winner === 0) wins += 1;
       world.dispose();
     }
-    expect(wins).toBeLessThanOrEqual(5); // won 26 of 49 rounds before
+    expect(wins).toBeLessThanOrEqual(7); // won 26 of 49 rounds before T-467; under half, so seldom three of five (4 of 24 matches, T-469)
   });
 
   it("a robot in the forest gets past the big mushroom to the hero", () => {

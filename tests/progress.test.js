@@ -1803,7 +1803,7 @@ describe("the level ladder", () => {
     }).join();
     // T-399 changed the champions of rules 3 before any build with rules 3 was public (harness/evidence/T-399/tuning.md).
     // T-460 (rules 6): the first island became a tour of maps, robots of 4 hearts, the first champion eases a heart.
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([6, 4130993768]);
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([6, 1862181233]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {
