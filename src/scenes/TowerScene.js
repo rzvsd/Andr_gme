@@ -24,6 +24,7 @@ import { powerGlyph } from "../ui/powerGlyphs.js";
 import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
+import { loLook } from "../hero/dots/lightsout/index.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
 import { drawGoalPointer, drawGoalStrip, star } from "./versus/goalHud.js";
 
@@ -137,7 +138,7 @@ function awaySign(ctx, x, y, way, scale, t) {
 // for the fighter of the menu. A missing or unknown id keeps that fighter.
 export function fighterDefs(search, defs) {
   const ids = new URLSearchParams(search).get("fighters")?.split(",") ?? [];
-  return defs.map((def, i) => (ROSTER.some((c) => c.id === ids[i]) ? getHeroDef(ids[i]) : def));
+  return defs.map((def, i) => (ROSTER.some((c) => c.id === ids[i]) || loLook(ids[i]) ? getHeroDef(ids[i]) : def));
 }
 
 export class TowerScene {
@@ -253,7 +254,7 @@ export class TowerScene {
     // Its own hearts (a later hero, the designs won: config/heroStrength.js) ride in the HEARTS steps, so a link carries them.
     this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, defs[0].id);
     this.arm = setup ? setup.arm ?? null : matchArm(progress); // the weapon it keeps, by the same rule
-    this.kit = kitOf(progress, defs[0].id, { steps: this.upgrades });
+    this.kit = kitOf(progress, defs[0].member?.base ?? defs[0].id, { steps: this.upgrades });
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, defs[0].id), // the save is read here, once, not in a game tick
