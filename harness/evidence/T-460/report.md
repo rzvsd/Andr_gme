@@ -143,3 +143,20 @@ Screens: /mnt/project-files/owner-review-4/.
 - **Words**: tips 17 px in yellow (were 14 px); JUMP, SHOOT and POWER labels on all of island 1.
 
 Sims, 12 per level (`round4-scan.txt`): still 0-3/12, masher 1-6/12, mover 11-12/12 on every level.
+
+### Fifth owner (round 4 build, 18dc792): remove, 6/10
+Liked: home screen, one-tap start, rewards, island map, manor look. Against: level 1 won 3-2 by standing and mashing
+("not earned"), level 2 a cliff (5 hearts gone in about a second), face-to-face trades, no aim help (fired the wrong
+way after a pickup), dark and busy level 2, waits between rounds, depth unproven. Screens: /mnt/project-files/owner-review-5/.
+Cause of the level 2 cliff (owner5 s100-s103): the robot held the TWIN, so each press of its burst took two hearts.
+
+## Try 5 (T-464)
+- **One press, one heart**: the player takes no other hit for `HURT_GRACE` 0.2 s (longer than the TWIN gap 0.15,
+  shorter than any robot cool-down 0.25), so the TWIN no longer doubles a robot's burst.
+- **Aim help**: a SHOOT press turns the player to a rival on its floor within 12, but only for one who has just
+  stopped (stick still, stood < 1.5 s) and not in a spray. First try (help on every non-spray shot) let the masher win
+  7-12 of 12; with these limits the scan equals round 4.
+- **DODGED** word over a robot that jumps a spray, and once the tip "MASHED SHOTS GET JUMPED: TAP, WAIT, TAP".
+- **Waits**: rounds 2 and 3 start after 1 s (round 1 keeps 1.6 s for its tips). KO time stays 1.7 s (the win pose needs it).
+
+Sims, 12 per level (`round5-scan.txt`): same as round 4: still 0-3/12, masher 1-6/12, mover 11-12/12.

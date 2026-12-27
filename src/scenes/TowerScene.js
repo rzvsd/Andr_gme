@@ -36,6 +36,7 @@ const KILLS_TO_WIN = 3;
 const DAILY_OVER = 0.5; // how much stronger than the next level's robot the Daily robot may be
 const REPLAY_SPEED = 0.85;
 const INTRO_SECONDS = 1.6;
+const NEXT_INTRO = 1; // rounds after the first: the player knows the map (T-464, fifth owner: too much waiting)
 const LIGHTS_ON_AFTER = 60;
 const BOT_MODE = "human-vs-bot";
 const TEAM = [COLORS.p1, COLORS.p2];
@@ -78,6 +79,8 @@ const POWER_LINE_SECONDS = 0.8;
 const ARM_NAME_SECONDS = 1.8; // the name of a weapon over the button, when it is new in the hand
 const WIN_INK = "#ffd23f", LOSS_INK = "#a9b8d8";
 const GLOW_INK = "#ff6a3d";
+const POP_INK = "#ffe14d", POP_SECONDS = 0.8; // the DODGED word over a robot that jumps a spray (T-464)
+const SPRAY_TIP = "MASHED SHOTS GET JUMPED: TAP, WAIT, TAP";
 const GLOW_TIP = "ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST"; // the first time a robot glows (T-461) // the colour of a robot about to fire (towerWorld.js CHARGE_HUE)
 const PRESS_SECONDS = 0.12;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
@@ -148,6 +151,7 @@ export class TowerScene {
     this.hold = 0; // seconds that the world still holds its breath
     this.slow = 0; // seconds since a knockout in which time still runs slowly
     this.hurt = null; // the red edge after a hit on the player: { t, dir }
+    this.pops = []; // DODGED words: { x, y, t } in world units
     this.goT = 0; // the GO! at the start of a round
     this.bars = new Map(); // the hearts and shots drawn over the heads (versus/matchHud.js)
     this.phaseAge = 0;
@@ -343,9 +347,10 @@ export class TowerScene {
     }
     this.hold = this.slow = this.goT = 0;
     this.hurt = null;
+    this.pops = [];
     this.bars.clear();
     this.setPhase("intro");
-    this.phaseT = INTRO_SECONDS;
+    this.phaseT = this.round === 0 ? INTRO_SECONDS : NEXT_INTRO;
     this.roundT = 0;
     this.stillT = 0;
     this.roundEnded = false;
@@ -402,6 +407,12 @@ export class TowerScene {
       this.hold = HOLD.down;
       this.downLine = { text: "ONE DOWN, ONE TO GO", t: TIP_SECONDS };
     } else if (kind === "round_end") this.roundEnded = true;
+    else if (kind === "dodged") {
+      // A robot jumps a spray of the player's shots: a word where it jumps, and once a lesson (T-464, fifth owner:
+      // level 1 won by standing and mashing, "the win is not earned").
+      this.pops.push({ x: data.x, y: data.y, t: POP_SECONDS });
+      if ((this.sprayDodges = (this.sprayDodges ?? 0) + 1) === 2) this.onTip({ id: "rule.spray", line: SPRAY_TIP, seconds: RULE_TIP_SECONDS });
+    }
     else if (kind === "glow") this.onTip({ id: "rule.glow", line: GLOW_TIP, seconds: RULE_TIP_SECONDS, urgent: true });
     else if (kind === "pickup" && data.team === 0) {
       bus?.emit("tower:sfx", { name: "pickup" });
@@ -511,6 +522,7 @@ export class TowerScene {
     if (this.goT > 0) this.goT -= dt;
     this.stepButtons(dt);
     if (this.hurt && (this.hurt.t -= dt) <= 0) this.hurt = null;
+    this.pops = this.pops.filter((p) => (p.t -= dt) > 0);
     // The breath after a hit: no tick of the world. The presses of the player wait in their latches.
     if (this.hold > 0 && (this.phase === "play" || this.phase === "ko")) {
       this.hold -= dt;
@@ -1166,6 +1178,20 @@ export class TowerScene {
 
   // A robot about to fire its clip (T-461): a "!" over its head in a ring that fills until the burst. JUMP or hit it.
   drawGlowWarnings(ctx, scale) {
+    for (const p of this.pops) {
+      const age = 1 - p.t / POP_SECONDS;
+      const [sx, sy] = this.world.toScreen(p.x, p.y + 3 + age * 1.2);
+      ctx.globalAlpha = Math.min(1, p.t / 0.25);
+      ctx.font = displayFont(15 * scale);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 4 * scale;
+      ctx.strokeStyle = COLORS.bg;
+      ctx.strokeText("DODGED", sx, sy);
+      ctx.fillStyle = POP_INK;
+      ctx.fillText("DODGED", sx, sy);
+      ctx.globalAlpha = 1;
+    }
     for (const f of this.world.bots) {
       if (!f.bot?.aiming || f.ko > 0) continue;
       const [sx, sy] = this.world.toScreen(f.drawX ?? f.x, (f.drawY ?? f.y) + 3.5);

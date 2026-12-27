@@ -97,3 +97,45 @@ describe("a hero who hides and waits (T-461)", () => {
     }
   });
 });
+
+describe("aim help and the DODGED word (T-464, fifth owner)", () => {
+  const press = { ...EMPTY_INPUT, shootEdge: true };
+  it("a player who has just stopped turns to a robot on its floor when it shoots", () => {
+    const { world, events, run } = duel();
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p1, { x: -6, y: 0, facing: -1 });
+    Object.assign(p2, { x: -2, y: 0, facing: -1, asleep: 5 });
+    run(1 / 60, press);
+    expect(p1.facing).toBe(1);
+    expect(events.some((e) => e.kind === "shot" && e.team === 0)).toBe(true);
+  });
+
+  it("a spray and a run keep the way the player faces", () => {
+    const { world, run } = duel();
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p2, { x: -2, y: 0, facing: -1, asleep: 5 });
+    Object.assign(p1, { x: -6, y: 0, facing: 1 });
+    run(1 / 60, press);
+    p1.facing = -1;
+    p1.cool = 0;
+    run(1 / 60, press); // a moment after the last shot: a spray
+    expect(p1.facing).toBe(-1);
+    Object.assign(p1, { x: -6, y: 0, facing: -1, lastShot: -9, cool: 0 });
+    run(1 / 60, { ...press, moveX: -1 });
+    expect(p1.facing).toBe(-1);
+  });
+
+  it("a robot that jumps a spray tells the scene", () => {
+    const { world, events, run } = duel();
+    const { p1, p2 } = world;
+    world.setLit(true);
+    Object.assign(p1, { x: -8, y: 0, facing: 1 });
+    Object.assign(p2, { x: -2, y: 0, facing: -1 });
+    p2.skill = { ...p2.skill, dodge: 1 };
+    let t = 0;
+    run(3, () => { t += 1; return t % 12 === 0 ? press : EMPTY_INPUT; }); // five shots a second
+    expect(events.some((e) => e.kind === "dodged")).toBe(true);
+  });
+});

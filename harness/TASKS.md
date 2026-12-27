@@ -1378,3 +1378,13 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/tower/towerWorld.js, src/tower/levelArms.js, src/config/levels.js, src/config/championGate.js, src/scenes/TowerScene.js (glow ring, tip), src/config/weeklyEvent.js (TWIN line), tests/robotGlow.test.js
 - check: `npm test`, `npm run build`, `npx vite-node harness/evidence/T-460/sim/scan.mjs -- '{"seeds":20}'` (still ≤ 25%, mover ≥ 85% on levels 1-9), `sim/stall.mjs` (every hiding hero found)
 - evidence: harness/evidence/T-460/report.md "Try 2"
+
+## T-462/T-463: third and fourth owner verdicts (6, 6.5): clock kit, styles, firmer bodies (2026-12-27)
+- status: done
+- evidence: harness/evidence/T-460/report.md "Try 3", "Try 4"
+
+## T-464: fifth owner verdict (6/10): TWIN cliff, aim help, DODGED word, shorter waits (2026-12-27)
+- status: doing (sixth owner)
+- owns: src/tower/towerWorld.js, src/scenes/TowerScene.js, tests/robotGlow.test.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'` (no worse than round 4), a fresh owner verdict ≥ 8
+- evidence: harness/evidence/T-460/report.md "Try 5"

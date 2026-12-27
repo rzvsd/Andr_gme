@@ -68,6 +68,8 @@ const CHARGE_HUE = "#ff6a3d";
 const JUMP_SEEN = 3, SAW_FOR = 1.2, HOLD = 1.2;
 // Shots fired less than SPRAY_GAP s apart are a spray: robots jump them with at least SPRAY_DODGE (tap, wait, tap wins).
 const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
+const HURT_GRACE = 0.2; // seconds after a hit when the player takes no other: longer than the TWIN gap, shorter than a robot's shot cool-down (T-464)
+const AIM_HELP = 12, AIM_STOPPED = 1.5; // a rival on the floor nearer than this turns the player when it shoots (T-464)
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
 const CALM = [8, 4];
@@ -260,7 +262,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       speed: index === 0 ? kit?.speed ?? 1 : 1,
       glimpse: 0, // seconds left that a passing shot shows it to the player
       linger: 0, // seconds left that it stays in the picture after it was seen
-      safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
+      safe: 0, grace: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
       mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
       rank, skill: power !== null ? powerParams(power) : botParams(rank), bot: freshBot(),
@@ -365,6 +367,18 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     return b;
   }
 
+  // Aim help (T-464, fifth owner: "fired the wrong way"): a press of SHOOT turns the player to a rival on its floor nearby.
+  function faceFoe(f) {
+    let best = AIM_HELP;
+    for (const g of fighters) {
+      if (g.team === f.team || g.ko > 0 || g.locker || Math.abs(g.y - f.y) > 1.2) continue;
+      const dx = nav ? shortWay(g.x - f.x, map) : g.x - f.x;
+      if (Math.abs(dx) < best && Math.abs(dx) > 0.3) {
+        best = Math.abs(dx);
+        f.facing = Math.sign(dx);
+      }
+    }
+  }
   function fire(f) {
     const w = WEAPONS[f.weapon];
     if (f.shots <= 0) return;
@@ -407,11 +421,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const damage = options.arm?.damage ?? 1;
   function hit(g, dir, weapon = "base", aimed = false) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
+    // The player blinks a moment after a hit: one press of a TWIN (two shots in a row) takes one heart (T-464, fifth owner).
+    if (g === p1 && g.grace > 0) return;
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
     // An aimed shot (not a spray, not from one who stands) breaks a robot's glow: no burst (T-461).
     if (aimed && g.bot?.aiming) Object.assign(g.bot, { aiming: false, charge: 0 });
     g.hp -= g === p1 || weapon === "trap" ? 1 : damage;
+    if (g === p1) g.grace = HURT_GRACE;
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
     g.hitDir = dir;
@@ -440,7 +457,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, lastShot: -9, spray: false, safe: 0, grace: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
@@ -589,7 +606,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // A robot sees a shot from far coming: the further, the likelier it jumps it (T-460). Close shots: its own skill.
     const far = f === p1 ? 0 : Math.max(0, Math.min(1, (Math.abs((nav ? shortWay(f.x - b.sx, map) : f.x - b.sx)) - FAR_SHOT) / FAR_SPAN));
     const chance = Math.max(f.skill.dodge, f.skill.dodge + (FAR_DODGE - f.skill.dodge) * far);
-    if (f !== p1 && b.spray) return random() < Math.max(chance, SPRAY_DODGE);
+    if (f !== p1 && b.spray) {
+      const jumps = random() < Math.max(chance, SPRAY_DODGE);
+      if (jumps) onEvent("dodged", { x: f.x, y: f.y }); // the player sees why a spray misses (T-464)
+      return jumps;
+    }
     return random() < (f !== p1 && b.still ? Math.min(STILL_DODGE, chance + STILL_DODGE / 2) : chance);
   }
   function randomGoal(f, foe) {
@@ -996,6 +1017,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     toys?.after(f, input, dt);
     if (input.shootEdge && f.cool <= 0) {
       if (f === p1 && f.shots <= 0) onEvent("dry", {}); // a press on an empty clip answers too
+      // Aim help only for one who has just stopped to shoot: not for a spray, a run or one who stands all round.
+      if (f === p1 && f.shots > 0 && !input.moveX && f.stillT < AIM_STOPPED && playT - (f.lastShot ?? -9) >= SPRAY_GAP) faceFoe(f);
       fire(f);
       if (f.bot?.burst) f.cool = BURST_GAP; // the shots of a robot's burst come one by one: each can be jumped
     }
@@ -1117,7 +1140,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.prevY = f.y;
       f.ev = f.evNext;
       f.evNext = 0;
-      for (const key of ["safe", "asleep", "blind"]) if (f[key] > 0) f[key] -= dt;
+      for (const key of ["safe", "asleep", "blind", "grace"]) if (f[key] > 0) f[key] -= dt;
     }
     if (sunT > 0 && (sunT -= dt) <= 0) setLit(litByScene);
     if (active) playT += dt;
