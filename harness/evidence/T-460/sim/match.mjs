@@ -56,6 +56,12 @@ export function playMatch({ level, hero = "dot", style = "mover", playerPower = 
         if (mash.t <= 0) { mash.t = 0.3 + rnd() * 0.6; mash.x = rnd() < 0.5 ? -1 : 1; }
         input = { ...EMPTY_INPUT, moveX: mash.x, jumpEdge: rnd() < DT * 1.2, shootEdge: tap <= 0, powerEdge: !globalThis.NOPOWER && rnd() < DT };
         if (tap <= 0) tap = 0.17 + rnd() * 0.18; // T-466: uneven, as a thumb: on a fixed beat one frame of phase decided the match
+      } else if (style === "bouncer") {
+        // T-467, the eighth owner's trick: on one spot, SHOOT and JUMP tapped in a loop.
+        tap -= DT; mash.t -= DT;
+        input = { ...EMPTY_INPUT, shootEdge: tap <= 0, jumpEdge: mash.t <= 0 };
+        if (tap <= 0) tap = 0.17 + rnd() * 0.18;
+        if (mash.t <= 0) mash.t = 0.5 + rnd() * 0.5;
       } else if (style === "still") {
         tap -= DT;
         input = { ...EMPTY_INPUT, shootEdge: tap <= 0 };

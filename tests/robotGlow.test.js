@@ -167,3 +167,43 @@ describe("standing and tapping (T-466, seventh owner)", () => {
     expect(wins).toBeLessThanOrEqual(7); // under half of the rounds, so seldom three of five
   });
 });
+
+describe("the eighth owner's trick (T-467)", () => {
+  // SHOOT and JUMP tapped unevenly on one spot.
+  const trick = (seed) => {
+    const thumb = seededRandom(seed * 13);
+    let shoot = 0, jump = 0;
+    return () => {
+      const input = { ...EMPTY_INPUT, shootEdge: (shoot -= 1 / 60) <= 0, jumpEdge: (jump -= 1 / 60) <= 0 };
+      if (input.shootEdge) shoot = 0.17 + thumb() * 0.18;
+      if (input.jumpEdge) jump = 0.5 + thumb() * 0.5;
+      return input;
+    };
+  };
+
+  it("jumping and tapping on one spot mostly loses level 1", () => {
+    const level = easedLevel(1);
+    let wins = 0;
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const { world, events, run } = duel({ map: level.map, level, random: seededRandom(seed * 8) });
+      world.resetRound(seed % 4);
+      const tap = trick(seed);
+      for (let s = 0; s < 60 && !events.some((e) => e.kind === "ko"); s += 1) run(1, tap);
+      if (events.find((e) => e.kind === "ko")?.winner === 0) wins += 1;
+      world.dispose();
+    }
+    expect(wins).toBeLessThanOrEqual(5); // won 26 of 49 rounds before
+  });
+
+  it("a robot in the forest gets past the big mushroom to the hero", () => {
+    const level = easedLevel(8);
+    for (const seed of [3, 7, 21]) {
+      const { world, events, run } = duel({ map: level.map, level, random: seededRandom(seed) });
+      world.resetRound(2); // the hero left, the robot right, the mushroom between them
+      world.setLit(false);
+      run(45, trick(seed));
+      expect(events.some((e) => e.kind === "shot" && e.team === 1)).toBe(true);
+      world.dispose();
+    }
+  });
+});

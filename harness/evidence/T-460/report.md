@@ -205,3 +205,21 @@ Screens: /mnt/project-files/owner-review-7/.
 Sims, 12 per level (`round7-scan.txt`): still 0/12 everywhere, masher 2-8/12, mover 12/12 on most, 8/12 on level 9 and
 the champion (11/12 before). After one loss (24 per level): still 2 on level 1, 0 on 2, 4 on 3, 0 on 5, 11 on 8.
 Open: random running and tapping still wins about half on levels 1, 2 and 5, and most matches after a loss.
+
+### Eighth owner (T-466 build, 9f8ee33): remove, 6.5/10
+Liked: first impression, the original hook (lamps, glow), the teaching, real variety per level, rewards. Against:
+standing on one spot and tapping SHOOT and JUMP won rounds on levels 1 to 3; "the enemy walks into your gun", so the
+dark never matters; level 2 round 1 over in 5 s; waiting for the reload. "NOT SENT" on the win screen is the test
+browser, which cannot share. Screens: /mnt/project-files/owner-review-8/.
+
+## Try 8 (T-467)
+- **The trick** (new sim style "bouncer"): won level 1 in 8 of 12. A jump counted as moving. Now whoever stays within
+  `SPOT` 0.8 for `SPOT_AFTER` 2.5 s stands too, and its sprays are jumped: 0 of 12. Wider (1.6, 2 s) it also hit the
+  moving child (8 of 12 on level 1).
+- **Robot stuck in the forest** (world w3, levels 8 and 9): a mushroom threw it onto a branch and it came down on the
+  near side again, for ever. The route now counts the walk from the landing to the goal (nav.js). Bouncer rounds on
+  level 8: median 115 s to 25 s.
+- Tried and dropped: 4 hearts for the robot of level 2 (moving child 9 of 12).
+
+Sims, 12 per level (`round8-scan.txt`): still 0-1/12, bouncer 0-2/12 but 6/12 on level 7 (moon), mover 11-12/12, 7/12
+at the champion. Open: level 7 on the spot, level 2 rounds are short, the dark still matters little.

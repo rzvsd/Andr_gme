@@ -1396,7 +1396,13 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-460/report.md "Try 6"
 
 ## T-466: seventh owner verdict (6/10) and Razvan's darker rooms (2026-12-27)
-- status: doing (eighth owner)
+- status: done (eighth owner: 6.5/10)
 - owns: src/tower/towerWorld.js, src/scenes/TowerScene.js, src/worlds/stage.js, src/worlds/toys.js, src/config/levels.js
 - check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'` also with ease 1, a fresh owner verdict >= 8
 - evidence: harness/evidence/T-460/report.md "Try 7"
+
+## T-467: eighth owner verdict (6.5/10): the on-the-spot trick, the stuck forest robot (2026-12-27)
+- status: doing (ninth owner)
+- owns: src/tower/towerWorld.js, src/worlds/nav.js, tests/robotGlow.test.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs` with styles still, bouncer, mover, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 8"

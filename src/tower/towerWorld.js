@@ -55,8 +55,10 @@ const BOT_STEP = { least: 0.3, more: 0.45 }; // seconds of one step of a bot tha
 const KEEP = 6.5, PRESS = 3.6, MIN_GAP = 2.6;
 const RUSH_WHILE = 1.7; // seconds of the rival's reload that must be left for a run in: time to come, shoot and go
 const FAR_SHOT = 3, FAR_DODGE = 0.8, FAR_SPAN = 5; // a shot fired from further than FAR_SHOT is jumped more often, up to FAR_DODGE at FAR_SPAN units more
-const STILL_AFTER = 0.9; // seconds without moving: the robots lock on, and they jump its shots more often (up to STILL_DODGE)
-const STILL_DODGE = 0.9;
+const STILL_AFTER = 0.9; // seconds without moving: the robots lock on, and they jump its shots (STILL_SPRAY_DODGE)
+// Who jumps and taps on one spot stands as well (T-467: the eighth owner won three levels so): SPOT units, SPOT_AFTER seconds.
+const SPOT = 0.8, SPOT_AFTER = 2.5;
+const stays = (f) => f.stillT > STILL_AFTER || f.spotT > SPOT_AFTER;
 // T-461 (second owner verdict: random mashing won levels 3 to 9, the robot hardly shot). A robot shoots as a boss of a
 // children's game does: it stops, glows for CHARGE seconds (a light that also shows it in the dark), then fires its whole
 // clip in one burst along the floor. A jump at the end of the glow lets the burst pass; then it is empty and runs, and
@@ -361,6 +363,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       range: w.range, gone: 0, light: null, color: f.weapon === "base" ? TEAM[f.team] : w.color,
       from: vx ? f.x : null, // the first step starts at the shooter's middle, so it also meets a rival inside the shooter
       sx: f.x, // where it was fired: a robot sees a shot from far coming (T-460)
+      camps: stays(f), // T-467: also with jumps on the spot; its sprays are read
       still: f.stillT > STILL_AFTER, // fired by one who stands still: a robot sees it coming (T-460)
       spray: Boolean(f.spray), // fired hard after the shot before (T-461)
     };
@@ -458,7 +461,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, spotT: 0, spotX: f.spawn.x, spotY: f.spawn.y, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
@@ -608,7 +611,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const far = f === p1 ? 0 : Math.max(0, Math.min(1, (Math.abs((nav ? shortWay(f.x - b.sx, map) : f.x - b.sx)) - FAR_SHOT) / FAR_SPAN));
     const chance = Math.max(f.skill.dodge, f.skill.dodge + (FAR_DODGE - f.skill.dodge) * far);
     if (f !== p1 && b.spray) {
-      const jumps = random() < Math.max(chance, b.still ? STILL_SPRAY_DODGE : SPRAY_DODGE);
+      const jumps = random() < Math.max(chance, b.camps ? STILL_SPRAY_DODGE : SPRAY_DODGE);
       if (jumps) onEvent("dodged", { x: f.x, y: f.y }); // the player sees why a spray misses (T-464)
       return jumps;
     }
@@ -642,7 +645,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     return Math.max(f.skill.sight - 1.5, Math.min(f.style?.keep ?? KEEP, f.skill.range - 1.5) - lost * STALK_SPEED);
   }
   // A hero who stands on one spot and shoots: its flashes show it in the dark.
-  const shootsStanding = (foe) => foe.stillT > STILL_AFTER && playT - (foe.lastShot ?? -9) < STAND_SEEN;
+  const shootsStanding = (foe) => stays(foe) && playT - (foe.lastShot ?? -9) < STAND_SEEN;
   function footwork(f, far, dt) {
     const { bot, facing } = f;
     const empty = f.shots <= 0;
@@ -663,7 +666,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     // Who stands still is shot from where its own shots can be jumped, never face to face: there the hero with more
     // hearts won by standing and tapping (T-466, seventh owner).
-    if (robot && shootsStanding(foe)) {
+    if (robot && shootsStanding(foe) && !lit && playT < OVERTIME) {
       near = Math.min(STAND_OFF, f.skill.range - 1.5);
       if (far < near - 0.5 && free(-facing)) return -facing;
       if (far <= near + 1) return 0;
@@ -802,7 +805,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         input.down = dyFoe < -0.35;
       } else if (nav && !f.onGround) input.moveX = nav.steer(f, { x: foe.x, y: foe.y }, { ...input }, dt).moveX;
       // A rival that stands still is locked on (T-460): no wait, no doubt.
-      const locked = f !== p1 && foe.stillT > STILL_AFTER;
+      const locked = f !== p1 && stays(foe);
       if (locked && bot.shootT > BOT.shootEvery * 0.5) bot.shootT = BOT.shootEvery * 0.5;
       // The player's own brain (autoplay, the sims' child) knows the robots' rule: a glowing robot is shot at once.
       if (f === p1 && foe.bot?.aiming && bot.shootT > 0.1 && (f.lastShot ?? -9) < playT - SPRAY_GAP) bot.shootT = 0.1;
@@ -925,6 +928,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.pushT = 0;
     }
     // How long it has stood on one spot (T-460: the robots lock on to a still rival).
+    // How long it has not left one spot, jumps and small steps included (T-467).
+    if (!(Math.abs(f.x - f.spotX) < SPOT) || !(Math.abs(f.y - f.spotY) < 4)) Object.assign(f, { spotX: f.x, spotY: f.y, spotT: 0 });
+    f.spotT += dt;
     f.stillT = Math.abs(input.moveX) < 0.15 && !input.jumpEdge && !input.up && !input.down && f.onGround ? (f.stillT ?? 0) + dt : 0;
     f.cool -= dt;
     f.reveal -= dt;

@@ -21,12 +21,12 @@ let t = 0;
 const rnd = seededRandom(9), mash = { t: 0, x: 1 }; let tap = 0;
 for (let r = 0; r < 3; r++) {
   w.resetRound(r); w.setLit(false); t = 0;
-  for (; t < 60 && !log.some((l) => l.includes("ko")); t += 1 / 60) {
+  for (; t < Number(process.env.MAX ?? 60) && !log.some((l) => l.includes("ko")); t += 1 / 60) {
     tap -= 1 / 60; mash.t -= 1 / 60;
     if (mash.t <= 0) { mash.t = 0.3 + rnd() * 0.6; mash.x = rnd() < 0.5 ? -1 : 1; }
-    w.step(1 / 60, { ...EMPTY_INPUT, jumpEdge: !process.env.STILL && rnd() < 0.02, moveX: process.env.STILL ? 0 : mash.x, shootEdge: tap <= 0 }, true);
+    w.step(1 / 60, { ...EMPTY_INPUT, jumpEdge: !process.env.STILL && rnd() < 0.02, moveX: process.env.STILL || process.env.BOUNCE ? 0 : mash.x, shootEdge: tap <= 0 }, true);
     if (tap <= 0) tap = 0.25;
-    if (process.env.TRACE && r === 0 && Math.round(t * 60) % 15 === 0 && t < 36) log.push(`${t.toFixed(2)} trace dx=${(w.p1.x - w.p2.x).toFixed(1)} dy=${(w.p1.y - w.p2.y).toFixed(1)} saw=${w.p2.bot.saw} aim=${w.p2.bot.aiming} burst=${w.p2.bot.burst} rs=${w.p2.shots} p2air=${!w.p2.onGround} shootT=${w.p2.bot.shootT?.toFixed(2)} rev=${(w.p1.reveal ?? 0).toFixed(2)} p1shots=${w.p1.shots} goal=${w.p2.bot.goal ? w.p2.bot.goal.x.toFixed(1) : '-'} still=${(w.p1.stillT??0).toFixed(1)}`);
+    if (process.env.TRACE && r === Number(process.env.R ?? 0) && Math.round(t * 60) % Number(process.env.EVERY ?? 15) === 0 && t < Number(process.env.UNTIL ?? 36)) log.push(`${t.toFixed(2)} trace p2=${w.p2.x.toFixed(1)},${w.p2.y.toFixed(1)} v=${w.p2.vx.toFixed(1)} gy=${w.p2.bot.goal?.y?.toFixed(1)} lost=${w.p2.bot.lostT?.toFixed(1)} spot=${w.p1.spotT?.toFixed(1)} dx=${(w.p1.x - w.p2.x).toFixed(1)} dy=${(w.p1.y - w.p2.y).toFixed(1)} saw=${w.p2.bot.saw} aim=${w.p2.bot.aiming} burst=${w.p2.bot.burst} rs=${w.p2.shots} p2air=${!w.p2.onGround} shootT=${w.p2.bot.shootT?.toFixed(2)} rev=${(w.p1.reveal ?? 0).toFixed(2)} p1shots=${w.p1.shots} goal=${w.p2.bot.goal ? w.p2.bot.goal.x.toFixed(1) : '-'} still=${(w.p1.stillT??0).toFixed(1)}`);
   }
   console.log("round", r, "shots", shots.join("/"), "\n " + log.join("\n "));
   log.length = 0; shots = [0, 0];
