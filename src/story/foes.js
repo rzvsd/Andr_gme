@@ -4,7 +4,7 @@
 // After the story the ladder goes on with the same three heroes: its champions are Gulp and Nap in their form 4.
 // Pure data, with no import of the ladder: levels.js reads it.
 
-import { baseOf, formOf } from "../hero/dots/lightsout/index.js";
+import { baseOf, formOf, loLook } from "../hero/dots/lightsout/index.js";
 
 export const STORY_LEVELS = 20; // the levels that tell the story; later chapters go on from here
 // The levels whose first win brings a hero (hero/roster.js) and opens its memory card (ui/storyWords.js MEMORY_CARDS).
@@ -13,9 +13,10 @@ export const CARD_LEVELS = Object.freeze([10, 20]);
 const foe = (look, more) => Object.freeze({ look, ...more });
 const GULP = foe("gulp1"), NAP = foe("nap1");
 const GULP4 = foe("gulp4"), NAP4 = foe("nap4");
+const DARK_GULP = foe("gulpdark"); // the boss of chapter 1: a copy of Gulp, not Gulp (the ten-chapter story)
 const SHADOW = foe("nap1", { shadow: true }); // the match shows its eyes, never its body
 const STORY = [
-  [GULP], [GULP], [GULP], [GULP], [GULP], [GULP, GULP], [GULP], [GULP], [GULP], [GULP4],
+  [GULP], [GULP], [GULP], [GULP], [GULP], [GULP, GULP], [GULP], [GULP], [GULP], [DARK_GULP],
   [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP4, SHADOW],
 ].map(Object.freeze);
 const PAIR = Object.freeze([GULP4, NAP4]);
@@ -29,5 +30,5 @@ export function foesOf(n, { island, champion, count }) {
   return count > 1 ? PAIR : ALONE[Math.floor(island / 2) % 2]; // one champion waits on islands 3, 5, 7 ...: they take turns
 }
 
-// The name of a rival by its look: "GULP", "COSMIC GULP", and "???" for the shadow.
-export const foeName = ({ look, shadow }) => (shadow ? "???" : `${formOf(look) === 4 ? "COSMIC " : ""}${baseOf(look).toUpperCase()}`);
+// The name of a rival by its look: "GULP", "COSMIC GULP", a boss by its own name ("DARK GULP"), and "???" for the shadow.
+export const foeName = ({ look, shadow }) => (shadow ? "???" : loLook(look)?.foeName ?? `${formOf(look) === 4 ? "COSMIC " : ""}${baseOf(look).toUpperCase()}`);

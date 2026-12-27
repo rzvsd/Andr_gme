@@ -18,6 +18,8 @@ import * as haptics from "../platform/haptics.js";
 import { flames, kindGlyph } from "../ui/levelGlyphs.js";
 import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE, withAlpha } from "../theme/tokens.js";
 import { chevron } from "./WorkshopScene.js";
+import { LIGHTS_OUT } from "../config/edition.js";
+import { chapterLine, chapterName } from "../ui/storyWords.js";
 
 // The level map (harness/design/hero-hall.md, rules of the levels: harness/design/level-ladder.md). One island in the sea
 // per chapter of ten levels, with a way from the beach to the castle of the champion. A swipe or the arrows sail to the
@@ -294,8 +296,10 @@ export class LevelsScene extends ScreenBase {
     const show = this.reward?.show(visitMs) ?? null;
     this.drawFrame(ctx, { show });
     const start = this.goal * CHAPTER + 1;
-    this.kitLabel(ctx, biomeOf(this.goal).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" });
-    this.kitLabel(ctx, WORDS.LEVELS.range(start, start + CHAPTER - 1), box.name.x, box.name.line);
+    // LIGHTS OUT! The islands of the story carry the names of its ten chapters.
+    const chapter = LIGHTS_OUT ? chapterName(this.goal) : null;
+    this.kitLabel(ctx, chapter ?? biomeOf(this.goal).name, box.name.x, box.name.y, { size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, chapter ? chapterLine(this.goal, start, start + CHAPTER - 1) : WORDS.LEVELS.range(start, start + CHAPTER - 1), box.name.x, box.name.line);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) if (!c(id).disabled) this.drawArrow(ctx, c(id), dir);
     if (!c("now").disabled) this.secondary(ctx, c("now"), WORDS.KEYS.myLevel);
     if (show) this.drawReward(ctx, visitMs, show); // behind the ticket: no word is crossed

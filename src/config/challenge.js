@@ -12,7 +12,7 @@
 import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
 import { ARM_LEVEL_MAX, KEPT_ARMS } from "./armPower.js";
 import { NO_STEPS, UPGRADES, stepsMax } from "./powers.js";
-import { EASE_MAX, LINK_RULES, easedLevel, isLevel, levelFor, levelRank, levelTitle } from "./levels.js";
+import { EASE_MAX, LINK_RULES, READ_RULES, easedLevel, isLevel, levelFor, levelRank, levelTitle } from "./levels.js";
 import { baseOf } from "../hero/dots/lightsout/index.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
@@ -37,7 +37,7 @@ export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
   const score = `${c.score[0]}${c.score[1]}`;
   const upgrades = [...(c.upgrades || c.arm ? [encodeUpgrades(c.upgrades ?? NO_STEPS)] : []), ...(c.arm ? [`${c.arm.id}${c.arm.level}`] : [])];
-  if (c.level) return [LEVEL_CHALLENGE_VERSION, LINK_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
+  if (c.level) return [LEVEL_CHALLENGE_VERSION, c.links ?? LINK_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
   return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds, ...upgrades].join(".");
 }
 
@@ -90,11 +90,13 @@ export function decodeChallenge(code) {
   return played && Object.freeze({ map, botHero, botRank: Number(rankText), twist, ...played });
 }
 
-// Another LINK_RULES would make another duel from the same number, so such a link is not read.
-function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, roundsText, upgradesText, armText]) {
-  if (rules !== String(LINK_RULES) || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
+// Rules a build cannot make again would give another duel from the same number, so such a link is not read. Rules it can
+// make (READ_RULES) give the duel of then, and an answer to the link keeps them (links).
+function decodeLevel([, rulesText, levelText, easeText, heroesText, scoreText, roundsText, upgradesText, armText]) {
+  const rules = READ_RULES.find((r) => String(r) === rulesText);
+  if (!rules || !/^[1-9]\d{0,5}$/.test(levelText) || !isLevel(Number(levelText))) return null;
   if (!/^\ds?$/.test(easeText) || Number(easeText[0]) > EASE_MAX) return null;
-  const level = easedLevel(Number(levelText), Number(easeText[0]));
+  const level = easedLevel(Number(levelText), Number(easeText[0]), rules);
   const short = easeText.endsWith("s");
   if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
   const botHeroes = heroesText.split("-").map(heroIn);
@@ -102,7 +104,7 @@ function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, round
   if (level.foes?.some((f, i) => baseOf(f.look) !== botHeroes[i])) return null; // LIGHTS OUT!: the story says who waits there
   const played = decodeResult(scoreText, roundsText, upgradesText, armText);
   return played && Object.freeze({
-    level: level.n, ease: level.ease, ...(short ? { short } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
+    level: level.n, ease: level.ease, ...(short ? { short } : {}), ...(level.links ? { links: level.links } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,
   });
 }
 
@@ -163,7 +165,7 @@ export function goalLine(c) {
 // "WON 3–1 · TOWER · VS HUNTER LUG" (and the twist), or "WON 3–1 · LEVEL 12 · TWO ROBOTS".
 export function challengeSummary(c) {
   const result = `${c.score[0] > c.score[1] ? "WON" : "LOST"} ${dash(c.score)}`;
-  if (c.level) return [result, `LEVEL ${c.level}`, levelTitle(levelFor(c.level))].join(" · ");
+  if (c.level) return [result, `LEVEL ${c.level}`, levelTitle(levelFor(c.level, c.links))].join(" · ");
   return [
     result,
     itemName("map", c.map),

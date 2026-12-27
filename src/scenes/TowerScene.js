@@ -25,6 +25,7 @@ import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
+import { foeName } from "../story/foes.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
@@ -201,7 +202,7 @@ export class TowerScene {
     this.event = !setup && payload.event ? eventDuel(progress, today, payload.event.duel) : null;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
     // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
-    this.level = this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
+    this.level = this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease, this.challenge.links), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = this.event ? this.event.event.twist : twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
@@ -296,6 +297,9 @@ export class TowerScene {
   rivalName(bots) {
     if (LIGHTS_OUT) {
       const names = [...new Set(this.botKeys)];
+      // A boss of the story by its own name ("DARK GULP"); a shadow stays unsaid.
+      const bosses = this.level?.champion && this.level.foes ? [...new Set(this.level.foes.filter((f) => !f.shadow).map(foeName))] : [];
+      if (bosses.length) return bosses.join(" + ");
       return this.level?.foes || names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
     }
     return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
@@ -707,7 +711,7 @@ export class TowerScene {
       twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       event: this.event && { duel: this.event.duel, label: this.twist.label },
-      level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
+      level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra), ...(this.level.links ? { links: this.level.links } : {}) }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     // LIGHTS OUT!: a memory card comes before the Result (story/storyRules.js).

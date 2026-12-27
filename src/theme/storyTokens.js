@@ -27,6 +27,8 @@ export const STORY_COLORS = Object.freeze({
   clock: "#e9dcb4", // the face of the Tower clock
   clockEdge: "#8a6a32",
   shadow: "#0b0716", // the shadow at level 20, a first hint of Hush
+  hush: "#7fd0ff", // the cold blue of the smile in the film: Hush, and every copy he makes (Dark Gulp, Boo's copy)
+  dream: "#d9c8ff", // a dream bubble of Pillow Kingdom
   filmBlack: "#000000", // the black of the intro film: what stands beside it on a wider or taller screen is the same black
 });
 
