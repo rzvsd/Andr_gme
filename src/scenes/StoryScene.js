@@ -122,7 +122,7 @@ export class StoryScene extends ScreenBase {
   render(ctx, _alpha, game) {
     const { box, story } = this;
     this.beginScreen(ctx, { map: "tower", veil: 0.62 });
-    this.drawFrame(ctx, { progress: { stars: 0, coins: 0 } });
+    this.drawFrame(ctx, { progress: { stars: 0, coins: 0 } }); // no counts in the story edition (ui/frame.js)
     box.rowLabels.forEach((l, i) => this.kitLabel(ctx, STORY_WORDS.rows[i], l.x, l.y, { color: COLORS.muted }));
     const next = nextStoryLevel(story);
     for (const s of box.stones) this.drawStone(ctx, s, story.won.includes(s.n), s.n === next && !story.won.includes(s.n), storyOpen(story, s.n));
@@ -151,7 +151,13 @@ export class StoryScene extends ScreenBase {
       if (st.pressed > 0) this.highlight(ctx, r, st.pressed, HIT.touch / 2);
       if (!open) lockGlyph(ctx, s.cx, s.cy + 2, COLORS.dim);
       else this.kitLabel(ctx, String(s.n), s.cx, s.cy, { size: TYPE.t1, role: "display", align: "center", color: won ? COLORS.accentInk : COLORS.text, owner: r });
-      if (storyLevel(s.n).champion) this.kitLabel(ctx, STORY_WORDS.champion, s.cx, s.cy + STONE_R + 14, { align: "center", color: COLORS.accent, owner: rect(s.cx - 40, s.cy, 80, 40) });
+      if (storyLevel(s.n).champion) { // a champion's stone wears a ring of the accent
+        ctx.beginPath();
+        ctx.arc(s.cx, s.cy, STONE_R + 6, 0, Math.PI * 2);
+        ctx.strokeStyle = COLORS.accent;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     });
   }
 

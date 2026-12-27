@@ -23,10 +23,10 @@ export const RESULT_WORDS = Object.freeze({
 
 export function buildResultLayout() {
   return {
-    head: { x: GRID.left, y: 140 },
-    line: rect(GRID.left, 228, 420, 34),
-    extra: { x: GRID.left, y: 296 },
-    hero: { x: 470, feetY: 330 },
+    head: { x: GRID.left, y: 128 },
+    line: rect(GRID.left, 200, 420, 34),
+    extra: { x: GRID.left, y: 256 },
+    hero: { x: 200, feetY: 372 },
     side: rect(384, 312, 168, HIT.primary),
     main: rect(576, 284, 264, 100),
   };

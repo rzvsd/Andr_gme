@@ -46,3 +46,37 @@ Scenes `story_intro` `{ next }`, `story_card` `{ level, next }`, `story_form` `{
 - "A beaten champion" for form 4 = any story champion level won on this phone (not per hero), so Gulp can open form 4 by replays.
 - Levels 6, 13 and 17 have two robots (Classic): all wear the level's look (Gulp f1 or Nap f1).
 - The shadow at 20 is the second of Classic's two champions, wearing Nap f1 and always in haunt mode.
+
+## Joining (T-489), as built
+Branch `claude/project-thread-cjnfpp`. B (`c2azru` up to 9529bfb) and C (`ztd9y6` 5ebe68a) merged as they are.
+
+## What is wired
+- Story logic (`src/story/`) -> match: `versus { story: n }` plays Classic level n with the story's rivals (`foes` looks),
+  the story hero in its form (`heroLook`), form 4's bonus (+1 heart, power x1.2), and writes only `story_v1`.
+- Eyes and grin (B): `options.haunt` in `towerWorld.js`: glow before a shot, the grin of the robot that hit, the eyes
+  after 4 s standing still; rivals in haunt mode never show the dim "eyes when near" body; the shadow of level 20 shows
+  eyes only; cleared each round and in replays. The score pill names the rival (GULP, NAP).
+- Screens (C): `story_intro` (one scene, swap it for the new trailer), `story_card`, `story_form` with
+  `setFormSource(storyFormSource)`. New: `StoryScene` (`story`, the 20 levels, team, FORMS, PLAY) and
+  `StoryResultScene` (`story_result`: the line after a win, the card on the first win of 10 and 20, FORMS when form 4 opens).
+- Story edition (Razvan 2026-12-27: only the new heroes, the old game to the archive): `src/config/edition.js`
+  `storyOnly` true in the app, false under vitest (Classic's tests keep running). Home: PLAY (intro first time, then the
+  next story level), MAP -> story page, HEROES and the name -> forms, Settings. REPLAY TUTORIAL plays the intro;
+  RESET PROGRESS starts the story over (Classic's save untouched).
+
+## Hidden in the story edition (code and saves kept, `storyOnly = false` brings all back)
+Classic level ladder and island map, old heroes' hall and workshop (upgrades for coins), old champions, stars and coins
+in the top bar, Star Road and TODAY card, daily gift and bubble, Daily Duel, weekly event, Lantern Book, free duel,
+challenge links (a link is read and dropped), Classic Result screen, the Story door (PLAY is the story now).
+
+## Checks
+- `npm test`: 69 files, 2237 tests pass (new: `tests/storyLogic.test.js` 16, `tests/storyEdition.test.js` 7).
+- `npm run build`: passes. `node scripts/design-lint.mjs`: 0 findings (story scenes added to its list).
+- Browser 844x390 (SwiftShader): `run/1-home.jpg`, `2-story.jpg`, `3-intro.jpg`, `4-match.jpg`, `5-result.jpg`,
+  `haunt-still-*.jpg` (the still moment fires; the rival was off camera). No page errors.
+
+## Open (for step 3, the verifier)
+- Frame-by-frame look at the three moments with the rival on screen; the shadow at 20; level 6 ROBOT RUSH looks.
+- A whole run 1 -> 20 by hand or sim; whether 10 and 20 can be won without Classic's upgrades (story uses the hero's
+  Classic upgrades if the phone has any, else none).
+- Tips and eggs found in a story match still go to Classic's save (harmless); play counts send the level number as before.

@@ -14,7 +14,7 @@ import { formInUse, heroLook, loadStory, nextStoryLevel, introSeen as markIntro,
 import { storyOnly } from "../config/edition.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 
-const STORY_GRIN = STORY_COLORS.grin ?? "#fff1cf";
+const STORY_GRIN = STORY_COLORS.grin;
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import * as haptics from "../platform/haptics.js";
 import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/menuWorld.js";

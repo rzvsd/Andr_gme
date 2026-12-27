@@ -533,6 +533,7 @@ Codex background: `docs/lights-out/`. Not a yes to any merge: a merge into `main
 | Gulp f1 on 1-9, Gulp f4 champion at 10 (then joins); Nap f1 on 11-19, Nap f4 + a shadow at 20 (then joins) | Plan, owner-approved |
 | Form 4: 8 story wins with the hero AND a beaten story champion; the player chooses; +1 heart, power x1.2 | Plan, owner-approved (the champion counts per phone: default) |
 | Darkness, 3 s reload, four match kinds stay | Owner rules |
+| Story edition: the app shows only the story and its heroes; Classic is archived (hidden, code and saves kept, `src/config/edition.js`) | Owner, 2026-12-27 18:08 UTC: "doar acesti eroi ... vechiul la arhiva" |
 
 | ID | Check | How to prove | Status |
 |---|---|---|---|

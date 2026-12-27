@@ -463,7 +463,7 @@ export class ScreenBase {
       const place = starsPlace(this, ctx, r, { progress, show });
       part("stars", r, veilRect(r, place.x, place.width), () => paintStars(this, ctx, r, place, { ...o, stars }));
     }
-    part("coins", frame.coins.rect, frame.coins.rect, () => paintCoins(this, ctx, frame.coins.rect, { ...o, coins }));
+    if (frame.coins) part("coins", frame.coins.rect, frame.coins.rect, () => paintCoins(this, ctx, frame.coins.rect, { ...o, coins }));
     if (frame.tool || tool) {
       const r = FRAME.tool;
       part(tool?.id ?? "home", r, r, () => (tool?.draw ?? homeGlyph)(ctx, r.x + r.width / 2, r.y + r.height / 2, COLORS.text));

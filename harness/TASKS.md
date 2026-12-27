@@ -1484,7 +1484,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-488/report.md
 
 ## T-489: Joining: Story on Home, hero pick, story match, cards and forms wired (thread A)
-- status: doing
+- status: doing (built, waits for the step 3 verifier; notes harness/evidence/T-489/build-notes.md)
 - depends: T-481, T-482, T-483, T-484, T-485, T-487, T-488
 - owns: src/main.js, src/core/nav.js, src/scenes/MenuScene.js and the menu pages, src/scenes/GameOverScene.js, src/scenes/TowerScene.js, src/tower/towerWorld.js, scripts/design-lint.mjs, tests/storyJoin.test.js
 - proves: A-489

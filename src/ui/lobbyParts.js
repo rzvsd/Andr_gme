@@ -68,8 +68,8 @@ export function buildLobbyLayout() {
   return {
     frame,
     wordmark: frame.wordmark,
-    stars: frame.stars.rect,
-    coins: frame.coins.rect,
+    stars: frame.stars?.rect ?? null,
+    coins: frame.coins?.rect ?? null,
     gear: frame.tool.rect,
     hero: { x: ROOF.x, feetY: ROOF.y },
     poke: rect(176, 64, 248, 248),

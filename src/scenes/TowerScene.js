@@ -201,6 +201,8 @@ export class TowerScene {
     // the story's hero and form, and the story's own save (src/story/). Classic's save is not written by it.
     const story = !setup && !this.event && isStoryLevel(payload.story) ? loadStory() : null;
     this.story = story && storyOpen(story, payload.story) ? { state: story, n: payload.story, level: storyLevelFor(story, payload.story) } : null;
+    // The story's rival by name on the score pill: GULP, NAP (the shadow of level 20 has none).
+    this.storyRival = this.story ? baseOf(this.story.level.foes[0].look).toUpperCase() : null;
     // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
     this.level = this.story ? this.story.level.level : this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
@@ -1152,7 +1154,7 @@ export class TowerScene {
     }
 
     scorePill([p1], 28, "YOU");
-    scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT");
+    scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, this.story ? this.storyRival : bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT");
     circleButton(BTN_PAUSE, false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
