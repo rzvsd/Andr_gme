@@ -7,53 +7,77 @@ import { FORM_WORDS } from "./storyWords.js";
 const unit = (t) => Math.min(1, Math.max(0, t));
 const ramp = (ms, from, len) => unit((ms - from) / len);
 
-// What the intro shows `ms` after its first frame. reduce (REDUCE FLASHING): the four beats are still cards that
-// cross-fade, with no white flash, no shake and no flight.
-//   beat 0..3, beatT 0..1 inside it, done at INTRO.totalMs
-//   lights: the night world, 1 until the blackout, then 0
-//   crack 0..1: how far the hairline crack has run; hand 0..1: how far the hand has reached; bitten after the crunch
-//   flash 0..1: the white of the crunch (always 0 with reduce); shake: design px of the screen shake
-//   eyes 0..1: the two odd eyes in the dark (beat 2); grin 0..1: how much of the grin is drawn (beat 3)
-//   fly 0..1: the grin on its way to where SHOOT stands in the match
-//   caption: the index into INTRO_CAPTIONS, captionIn 0..1 its fade
+// What the intro shows `ms` after its first frame: ten beats of INTRO.beatMs (storyTokens.js names them).
+// reduce (REDUCE FLASHING): each beat is a still card that cross-fades over the one before (`prev`); no white flash, no
+// shake, no flight, nothing blinks.
+//   beat 0..9, beatT 0..1 inside it, done at INTRO.totalMs, caption: the index into INTRO_CAPTIONS, captionIn 0..1
+//   lights 0..1: the night world (1 before the blackout, a dim 0.3 in the quest beat, else 0)
+//   lamp: the great lamp burns; windows 0..6: how many family windows are lit, one after another
+//   game 0..1: the keeper's game in the lit sky (two players on the rocks, shots that fly), gameT its clock in ms
+//   crack 0..1, hand 0..1, bitten: the crack, the hand and the bite; flash 0..1 and shake px: the crunch
+//   eyes 0..1: Gulp's two odd eyes in the dark
+//   shot: null, or { t 0..1 } while the one shot of beat 6 flies and lights its shooter
+//   memories 0..1: the two memory pictures of the quest beat
+//   grin 0..1: how much of the grin is drawn; hush 0..1: the other eyes; title 0..1; fly 0..1: the grin to SHOOT
 export function introAt(ms, { reduce = false } = {}) {
+  const B = INTRO.beat;
   const t = Math.max(0, Number(ms) || 0);
   const done = t >= INTRO.totalMs;
-  const beat = Math.min(3, Math.floor(t / INTRO.beatMs));
-  const beatT = unit((t - beat * INTRO.beatMs) / INTRO.beatMs);
-  const captionIn = reduce ? 1 : ramp(t, beat * INTRO.beatMs, INTRO.captionInMs);
+  const beat = Math.min(INTRO.beats - 1, Math.floor(t / INTRO.beatMs));
+  const at = beat * INTRO.beatMs; // when this beat began
+  const beatT = unit((t - at) / INTRO.beatMs);
+  const base = { t, done, beat, beatT, caption: beat };
   if (reduce) {
-    // One still per beat: the lit lighthouse, the bite, the eyes, the grin. Each holds, the next cross-fades in over
-    // the one before it (`prev`, drawn under it at full strength): never black between two beats.
+    // One still per beat, as it stands when the beat is told.
     return {
-      prev: beat > 0 ? introAt((beat - 1) * INTRO.beatMs + 1, { reduce: true }) : null,
-      t, done, beat, beatT, caption: beat, captionIn,
-      lights: beat <= 1 ? 1 : 0,
-      crack: beat >= 1 ? 1 : 0.4,
-      hand: beat === 1 ? 1 : 0,
-      bitten: beat >= 1,
+      ...base, captionIn: 1,
+      prev: beat > 0 ? introAt(at - 1, { reduce: true }) : null,
+      fade: beat > 0 ? ramp(t, at, INTRO.stillFadeMs) : 1,
+      lights: beat <= B.bite ? 1 : beat === B.quest ? 0.3 : 0,
+      lamp: beat < B.bite,
+      windows: beat === B.light ? 0 : beat <= B.bite ? 6 : beat === B.quest ? 2 : 0,
+      game: beat === B.game ? 1 : 0, gameT: 700,
+      crack: beat === B.crack || beat === B.bite ? 1 : 0,
+      hand: beat === B.bite ? 1 : 0,
+      bitten: beat >= B.bite,
       flash: 0, shake: 0,
-      eyes: beat === 2 ? 1 : 0,
-      grin: beat === 3 ? 1 : 0,
+      eyes: beat === B.gulp ? 1 : 0,
+      shot: beat === B.dark ? { t: 0.5 } : null,
+      memories: beat === B.quest ? 1 : 0,
+      grin: beat >= B.shadow ? 1 : 0,
+      hush: beat >= B.shadow ? 1 : 0,
+      title: beat === B.title ? 1 : 0,
       fly: 0,
-      fade: beat > 0 ? ramp(t, beat * INTRO.beatMs, INTRO.stillFadeMs) : 1,
     };
   }
   const bitten = t >= INTRO.crunchAtMs;
   const sinceCrunch = t - INTRO.crunchAtMs;
+  const biteAt = B.bite * INTRO.beatMs;
+  const questAt = B.quest * INTRO.beatMs;
+  const shadowAt = B.shadow * INTRO.beatMs;
+  const titleAt = B.title * INTRO.beatMs;
+  const sinceShot = t - INTRO.shotAtMs;
   return {
-    t, done, beat, beatT, caption: beat, captionIn,
-    lights: 1 - ramp(t, INTRO.blackAtMs, 300),
-    crack: ramp(t, INTRO.crackFromMs, INTRO.crunchAtMs - INTRO.crackFromMs) * (bitten ? 1 : 0.85),
-    hand: t < INTRO.crunchAtMs ? ramp(t, INTRO.handFromMs, INTRO.crunchAtMs - INTRO.handFromMs) : 1 - ramp(t, INTRO.crunchAtMs, 500),
+    ...base, captionIn: ramp(t, at, INTRO.captionInMs), prev: null, fade: 1,
+    lights: t < questAt ? 1 - ramp(t, INTRO.blackAtMs, 300) : beat === B.quest ? 0.3 * Math.min(ramp(t, questAt, 600), 1 - ramp(t, shadowAt - 500, 400)) : 0,
+    lamp: !bitten,
+    // The six windows come on one after another in the families beat; in the quest two are won back.
+    windows: t < questAt ? (t < INTRO.blackAtMs ? 6 * ramp(t, B.families * INTRO.beatMs + 300, 2700) : 0) : beat === B.quest ? 2 * ramp(t, questAt + 1200, 1800) : 0,
+    game: beat === B.game ? Math.min(ramp(t, at, 400), 1 - ramp(t, at + INTRO.beatMs - 400, 400)) : 0,
+    gameT: t - B.game * INTRO.beatMs,
+    crack: ramp(t, B.crack * INTRO.beatMs + 600, 2600),
+    hand: t < INTRO.crunchAtMs ? ramp(t, biteAt + 300, INTRO.crunchAtMs - biteAt - 300) : 1 - ramp(t, INTRO.crunchAtMs, 500),
     bitten,
-    // One soft white frame at the bite, under the three-changes-a-second rule: it rises and falls once in 300 ms.
+    // One soft white frame at the bite: it rises and falls once in 300 ms (under three light changes a second).
     flash: bitten && sinceCrunch < 300 ? 0.55 * Math.sin((sinceCrunch / 300) * Math.PI) : 0,
     shake: bitten && sinceCrunch < 360 ? 4 * (1 - sinceCrunch / 360) * Math.sin(sinceCrunch / 18) : 0,
-    eyes: beat === 2 ? Math.min(ramp(t, 6000, 500), 1 - ramp(t, 8600, 400)) : 0,
-    grin: ramp(t, INTRO.grinFromMs, 900),
-    fly: ramp(t, INTRO.flyFromMs, INTRO.totalMs - INTRO.flyFromMs - 200),
-    fade: 1,
+    eyes: beat === B.gulp ? Math.min(ramp(t, at, 500), 1 - ramp(t, at + INTRO.beatMs - 500, 400)) : 0,
+    shot: beat === B.dark && sinceShot >= 0 && sinceShot < 1400 ? { t: sinceShot / 1400 } : null,
+    memories: beat === B.quest ? Math.min(ramp(t, questAt + 500, 500), 1 - ramp(t, shadowAt - 500, 400)) : 0,
+    grin: ramp(t, shadowAt + 300, 1100),
+    hush: t < titleAt ? ramp(t, INTRO.hushAtMs, 500) : 1 - ramp(t, INTRO.totalMs - 500, 300),
+    title: ramp(t, titleAt + 200, 500) * (1 - ramp(t, INTRO.flyFromMs, 400)),
+    fly: ramp(t, INTRO.flyFromMs, INTRO.totalMs - INTRO.flyFromMs - 300),
   };
 }
 

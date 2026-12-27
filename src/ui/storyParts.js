@@ -56,7 +56,8 @@ export function drawNight(ctx, v, lights = 1) {
 
 // The lighthouse: tower, six family windows, the lamp room with its great lamp and two beams. ms turns the beams
 // (0 holds them still). crack 0..1 runs a hairline crack down the lamp glass; bitten takes a bite out of the lamp room.
-export function drawLighthouse(ctx, { lights = 1, crack = 0, bitten = false, ms = 0 } = {}) {
+// windows 0..6: how many family windows are lit, in order; the next one is coming on by the fraction.
+export function drawLighthouse(ctx, { lights = 1, crack = 0, bitten = false, ms = 0, windows = 6 } = {}) {
   if (lights <= 0) return;
   const T = TOWER;
   ctx.save();
@@ -104,6 +105,14 @@ export function drawLighthouse(ctx, { lights = 1, crack = 0, bitten = false, ms 
     const halfW = (T.wBase / 2) + ((T.wTop - T.wBase) / 2) * ((T.base - y) / (T.base - T.top));
     const x = T.x + (i % 2 ? 1 : -1) * halfW * 0.42;
     const c = LENS_COLORS[i];
+    const on = unit(windows - i);
+    ctx.fillStyle = LIGHT.windowOff; // the window itself, with no light in it
+    ctx.beginPath();
+    ctx.roundRect(x - 7, y - 11, 14, 22, [7, 7, 2, 2]);
+    ctx.fill();
+    if (on <= 0) continue;
+    ctx.save();
+    ctx.globalAlpha *= on;
     const glow = ctx.createRadialGradient(x, y, 1, x, y, 22);
     glow.addColorStop(0, glowOf(c).core);
     glow.addColorStop(1, glowOf(c).edge);
@@ -113,6 +122,7 @@ export function drawLighthouse(ctx, { lights = 1, crack = 0, bitten = false, ms 
     ctx.beginPath();
     ctx.roundRect(x - 7, y - 11, 14, 22, [7, 7, 2, 2]);
     ctx.fill();
+    ctx.restore();
   }
   // The gallery and the lamp room.
   ctx.fillStyle = S.stoneEdge;
@@ -183,6 +193,107 @@ export function drawBite(ctx, x, y, r) {
   ctx.beginPath();
   for (let i = 0; i < 3; i++) ctx.arc(x - r + 1, y - r * 0.55 + i * r * 0.55, r * 0.26, 0, TAU);
   ctx.fill();
+  ctx.restore();
+}
+
+// The keeper's game in the lit sky: two small players on two rocks, left and right of the lighthouse, who shoot in
+// turn; the one shot at hops over it. ms: the clock of the game; a holds it still when 0 moves are wanted (REDUCE).
+const ROCKS = Object.freeze([{ x: 170, y: 322, c: 3 }, { x: 716, y: 322, c: 2 }]);
+const SHOT_EVERY = 1000;
+const SHOT_FLIES = 520;
+export function drawKeeperGame(ctx, alpha = 1, ms = 0, still = false) {
+  if (alpha <= 0) return;
+  const turn = Math.floor(ms / SHOT_EVERY);
+  const fly = still ? 0.5 : (ms - turn * SHOT_EVERY) / SHOT_FLIES; // 0..1 while a shot is on its way
+  const from = turn % 2;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ROCKS.forEach((p, i) => {
+    ctx.fillStyle = S.stone;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 14, 46, 14, 0, 0, TAU);
+    ctx.fill();
+    // The one shot at hops as the shot arrives.
+    const hop = !still && i !== from && fly > 0.45 && fly < 1.25 ? Math.sin(((fly - 0.45) / 0.8) * Math.PI) * 26 : 0;
+    drawPlayer(ctx, p.x, p.y - hop, LENS_COLORS[p.c], i ? -1 : 1);
+  });
+  if (fly >= 0 && fly <= 1) {
+    const a = ROCKS[from];
+    const b = ROCKS[1 - from];
+    const x = a.x + (b.x - a.x) * fly;
+    const y = a.y - 12;
+    const dir = Math.sign(b.x - a.x);
+    const g = ctx.createLinearGradient(x - dir * 70, 0, x, 0);
+    g.addColorStop(0, glowOf(S.lamp).edge);
+    g.addColorStop(1, LIGHT.tracer);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - dir * 70, y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// A small round player with two eyes, standing on (x, feet y), looking to `dir`.
+function drawPlayer(ctx, x, y, color, dir) {
+  const glow = ctx.createRadialGradient(x, y - 14, 2, x, y - 14, 34);
+  glow.addColorStop(0, glowOf(color).soft);
+  glow.addColorStop(1, glowOf(color).edge);
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - 34, y - 48, 68, 68);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y - 14, 14, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = S.ink;
+  for (const dx of [2, 8]) {
+    ctx.beginPath();
+    ctx.arc(x + dir * dx, y - 17, 2, 0, TAU);
+    ctx.fill();
+  }
+}
+
+// One shot in the dark (beat "dark"): the shot lights its shooter for a moment, flies, and where it goes two eyes open.
+// t 0..1. Nothing else shows: this is how every match looks.
+export function drawDarkShot(ctx, t) {
+  const a = { x: 210, y: 236 };
+  const b = { x: 680, y: 236 };
+  const lit = 1 - unit((t - 0.25) / 0.6);
+  if (lit > 0) {
+    ctx.save();
+    ctx.globalAlpha *= lit;
+    drawPlayer(ctx, a.x, a.y, LENS_COLORS[3], 1);
+    ctx.restore();
+  }
+  const x = a.x + 20 + (b.x - a.x - 60) * unit(t / 0.7);
+  if (t < 0.7) {
+    const g = ctx.createLinearGradient(x - 110, 0, x, 0);
+    g.addColorStop(0, glowOf(S.lamp).edge);
+    g.addColorStop(1, LIGHT.tracer);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x - 110, a.y - 12);
+    ctx.lineTo(x, a.y - 12);
+    ctx.stroke();
+  }
+  drawOddEyes(ctx, b.x, b.y - 16, 9, Math.min(unit((t - 0.35) / 0.2), 1 - unit((t - 0.85) / 0.15)));
+}
+
+// The other eyes (beat "shadow"): two thin slits that belong to no hero. open 0..1.
+export function drawHushEyes(ctx, x, y, open = 1) {
+  if (open <= 0) return;
+  ctx.save();
+  ctx.fillStyle = LIGHT.shadowEyes;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(x + side * 13, y, 9, Math.max(0.4, 2.6 * unit(open)), side * 0.28, 0, TAU);
+    ctx.fill();
+  }
   ctx.restore();
 }
 

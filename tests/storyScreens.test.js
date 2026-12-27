@@ -17,52 +17,57 @@ const touch = 56; // the 48/56/10 rule of the menu pages (DESIGN.md)
 describe("the intro (T-486)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("lasts twelve seconds in four beats of three, one caption per beat", () => {
-    expect(INTRO.totalMs).toBe(12000);
-    expect([0, 2999, 3000, 6000, 9000, 11999].map((t) => introAt(t).beat)).toEqual([0, 0, 1, 2, 3, 3]);
-    expect(introAt(11999).done).toBe(false);
-    expect(introAt(12000).done).toBe(true);
-    expect(INTRO_CAPTIONS).toHaveLength(4);
-    for (let b = 0; b < 4; b += 1) expect(introAt(b * 3000 + 1500).caption).toBe(b);
+  it("lasts forty seconds in ten beats of four, one caption per beat", () => {
+    expect([INTRO.totalMs, INTRO.beatMs, INTRO.beats]).toEqual([40000, 4000, 10]);
+    expect([0, 3999, 4000, 20000, 36000, 39999].map((t) => introAt(t).beat)).toEqual([0, 0, 1, 5, 9, 9]);
+    expect(introAt(39999).done).toBe(false);
+    expect(introAt(40000).done).toBe(true);
+    expect(INTRO_CAPTIONS).toHaveLength(10);
+    for (let b = 0; b < 10; b += 1) expect(introAt(b * 4000 + 2000).caption).toBe(b);
+    for (const c of INTRO_CAPTIONS) expect(c.text.length).toBeLessThanOrEqual(64); // one line on a phone
   });
 
-  it("tells the story in order: crack, hand, bite, black, eyes, grin, then the grin flies to SHOOT", () => {
-    expect(introAt(1000).crack).toBe(0);
-    expect(introAt(3000).crack).toBeGreaterThan(0);
-    expect(introAt(4000).hand).toBeGreaterThan(0.5);
-    expect(introAt(4500).bitten).toBe(false);
-    expect(introAt(4700).bitten).toBe(true);
-    expect(introAt(5000).lights).toBe(1);
-    expect(introAt(5600).lights).toBe(0);
-    expect(introAt(7000).eyes).toBe(1);
-    expect(introAt(9500).eyes).toBe(0);
-    expect(introAt(8900).grin).toBe(0);
-    expect(introAt(10000).grin).toBe(1);
-    expect(introAt(10700).fly).toBe(0);
-    expect(introAt(11800).fly).toBe(1);
+  it("tells the story in order: light, windows, the game, crack, bite, black, eyes, a shot in the dark, the quest, grin, the other eyes, title", () => {
+    const at = (t) => introAt(t);
+    expect([at(2000).lights, at(2000).lamp, at(2000).windows]).toEqual([1, true, 0]);
+    expect(at(5500).windows).toBeGreaterThan(1);
+    expect(at(7500).windows).toBe(6);
+    expect([at(6000).game, at(10000).game, at(13000).game]).toEqual([0, 1, 0]);
+    expect([at(12000).crack, at(15900).crack]).toEqual([0, 1]);
+    expect(at(17500).hand).toBeGreaterThan(0.5);
+    expect([at(18100).bitten, at(18300).bitten]).toEqual([false, true]);
+    expect([at(18700).lights, at(19200).lights, at(19200).windows]).toEqual([1, 0, 0]);
+    expect([at(22000).eyes, at(24500).eyes]).toEqual([1, 0]);
+    expect([at(25000).shot, at(27000).shot]).toEqual([null, null]);
+    expect(at(25900).shot.t).toBeCloseTo(0.5);
+    expect(at(30500).lights).toBeCloseTo(0.3);
+    expect([at(31500).windows, at(30500).memories]).toEqual([2, 1]);
+    expect([at(32000).grin, at(33500).grin]).toEqual([0, 1]);
+    expect([at(34000).hush, at(35500).hush]).toEqual([0, 1]);
+    expect([at(35900).title, at(37500).title]).toEqual([0, 1]);
+    expect([at(38000).fly, at(39800).fly]).toEqual([0, 1]);
   });
 
   it("flashes white once, softly, under three light changes a second, and never with REDUCE FLASHING", () => {
-    const flashes = Array.from({ length: 1200 }, (_, i) => introAt(i * 10).flash);
+    const flashes = Array.from({ length: 4000 }, (_, i) => introAt(i * 10).flash);
     const lit = flashes.map((f) => f > 0);
-    const starts = lit.filter((on, i) => on && !lit[i - 1]).length;
-    expect(starts).toBe(1);
+    expect(lit.filter((on, i) => on && !lit[i - 1]).length).toBe(1);
     expect(Math.max(...flashes)).toBeLessThanOrEqual(0.6);
     expect(lit.filter(Boolean).length * 10).toBeLessThanOrEqual(300);
-    for (let t = 0; t <= 12000; t += 50) {
+    for (let t = 0; t <= 40000; t += 50) {
       const s = introAt(t, { reduce: true });
       expect([s.flash, s.shake, s.fly], `at ${t}`).toEqual([0, 0, 0]);
     }
   });
 
-  it("REDUCE FLASHING shows four still cards that cross-fade", () => {
+  it("REDUCE FLASHING shows ten still cards that cross-fade", () => {
     const s = (t) => introAt(t, { reduce: true });
-    expect([s(1000).lights, s(4000).bitten, s(7000).eyes, s(10000).grin]).toEqual([1, true, 1, 1]);
-    expect(s(3000).fade).toBe(0);
-    expect(s(3000).prev.beat).toBe(0); // under the new card the old one stands: never black between two beats
-    expect(s(9200).prev.beat).toBe(2);
+    expect([s(1000).lights, s(9000).game, s(17000).bitten, s(21000).eyes, s(29000).memories, s(33000).grin, s(37000).title]).toEqual([1, 1, true, 1, 1, 1, 1]);
+    expect(s(4000).fade).toBe(0);
+    expect(s(4000).prev.beat).toBe(0); // under the new card the old one stands: never black between two beats
+    expect(s(36200).prev.beat).toBe(8);
     expect(s(1000).prev).toBe(null);
-    expect(s(3400).fade).toBe(1);
+    expect(s(4400).fade).toBe(1);
   });
 
   it("paints no white frame with REDUCE FLASHING, and always paints a picture under a fading beat", () => {
@@ -74,13 +79,13 @@ describe("the intro (T-486)", () => {
       get: (_o, k) => (k === "fillRect" ? () => fills.push(style) : /Gradient$/.test(String(k)) ? () => ({ addColorStop() {} }) : k === "getTransform" ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : k === "measureText" ? () => ({ width: 10 }) : () => {}),
       set: (_o, k, v) => { if (k === "fillStyle") style = v; return true; },
     });
-    for (let t = 0; t < 12000; t += 250) {
+    for (let t = 0; t < 40000; t += 250) {
       s.startMs = performance.now() - t;
       s.render(ctx, 1, null);
     }
     expect(fills).not.toContain(COLORS.impact);
     s.reduceFlashing = false; // the same frames without it do have the one soft flash: the check can fail
-    for (let t = 4600; t < 4900; t += 50) {
+    for (let t = INTRO.crunchAtMs; t < INTRO.crunchAtMs + 300; t += 50) {
       s.startMs = performance.now() - t;
       s.render(ctx, 1, null);
     }
@@ -114,12 +119,12 @@ describe("the intro (T-486)", () => {
     expect(listeners.has("keydown")).toBe(false);
   });
 
-  it("ends by itself at twelve seconds", () => {
+  it("ends by itself at forty seconds", () => {
     const { s, went, texts } = openScreen(new StoryIntroScene(), { payload: { next: { scene: "versus" } } });
     texts();
     s.update(1 / 60);
     expect(went).toEqual([]);
-    later(12100);
+    later(40100);
     s.update(1 / 60);
     expect(went.map(([n]) => n)).toEqual(["versus"]);
   });

@@ -3,11 +3,18 @@
 // 20 levels, Gulp the suspect on levels 1-10, Nap the witness on 11-20, a first clue at 20.
 // Which level shows what is the story logic's (src/story/, T-480..T-482); these are only the words.
 
-// The intro, beat by beat. Each beat holds for INTRO.beatMs; `who` names a speaker, shown before the words.
+// The intro, beat by beat (ten beats, INTRO.beatMs each), in the voice of a film trailer: short lines, and more
+// questions than answers (owner, 2026-12-27). `who` names a speaker, shown above the words.
 export const INTRO_CAPTIONS = Object.freeze([
-  Object.freeze({ text: "One lighthouse lit the whole sky." }),
-  Object.freeze({ text: "Then something took a bite." }),
+  Object.freeze({ text: "At the edge of the universe, one lighthouse lit every world." }),
+  Object.freeze({ text: "Six families kept its light." }),
+  Object.freeze({ text: "They had one game. And one rule: play in the light." }),
+  Object.freeze({ text: "Then, one night... a crack." }),
+  Object.freeze({ text: "And a bite." }),
   Object.freeze({ who: "EVERYONE", text: "GULP!", who2: "GULP", text2: "It was already broken!" }),
+  Object.freeze({ text: "Now they duel in the dark. One shot. One flash. Then nothing." }),
+  Object.freeze({ text: "Was it really Gulp? What did he swallow?" }),
+  Object.freeze({ text: "And who else is smiling in the dark?" }),
   Object.freeze({ text: "Who ate the light?" }),
 ]);
 export const INTRO_TITLE = "LIGHTS OUT!";
