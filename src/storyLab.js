@@ -28,6 +28,7 @@ class LineLab extends ScreenBase {
 
 // Dev page for the LIGHTS OUT! story screens (T-486..T-488), before the joining step puts them in the game (T-489).
 //   /story-lab.html?scene=intro            the intro (it ends on the lobby)
+//   /story-lab.html?scene=intro&film=off   the drawn intro, which plays where the film cannot
 //   /story-lab.html?scene=card&level=20    a memory card (10 or 20)
 //   /story-lab.html?scene=form&hero=gulp&wins=5&champion=1&form=1
 //   /story-lab.html?scene=line             the twenty lines after a win
@@ -41,7 +42,7 @@ game.sceneData = {};
 window.__game = game;
 game.registerScene("menu", new MenuScene());
 game.registerScene("hall", new HallScene());
-game.registerScene("story_intro", new StoryIntroScene());
+game.registerScene("story_intro", new StoryIntroScene(q.get("film") === "off" ? { film: () => null } : undefined));
 game.registerScene("story_card", new StoryCardScene());
 game.registerScene("story_form", new FormScene());
 game.registerScene("story_line", new LineLab());

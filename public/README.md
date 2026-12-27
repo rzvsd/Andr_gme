@@ -7,6 +7,7 @@ All static files served directly to the browser. Organized by asset type.
 ```
 public/
 ├── audio/      # Sound effects and music (WEBM + MP3 fallback)
+├── film/       # The intro film, one MP4 (made with scripts/film/intro-game.sh)
 ├── fonts/      # Custom game font files (WOFF2)
 └── levels/     # Level configuration JSON files
 ```

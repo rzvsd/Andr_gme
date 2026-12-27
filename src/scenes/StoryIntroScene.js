@@ -1,11 +1,17 @@
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { introAt } from "../ui/storyFlow.js";
+import { openFilm } from "../ui/storyFilm.js";
 import { TOWER, drawGrin, drawHand, drawLighthouse, drawNight, drawOddEyes } from "../ui/storyParts.js";
-import { INTRO_CAPTIONS, INTRO_TITLE, SKIP } from "../ui/storyWords.js";
+import { INTRO_CAPTIONS, INTRO_TITLE, SKIP, TAP_FOR_SOUND } from "../ui/storyWords.js";
 import { COLORS, GRID, HIT, TYPE } from "../theme/tokens.js";
-import { STORY_COLORS } from "../theme/storyTokens.js";
+import { FILM, STORY_COLORS } from "../theme/storyTokens.js";
 
-// LIGHTS OUT! intro (T-486, docs/lights-out/03-STORY.md "First minute"): twelve seconds, four beats, captions always on.
+// LIGHTS OUT! intro. It is a film (ui/storyFilm.js, 47 seconds, the owner's storyboard of 2026-12-27): its pictures are
+// drawn into this canvas, with SKIP over them. With REDUCE FLASHING the film shows as still pictures that fade into
+// each other. Where a browser starts it without sound, TAP FOR SOUND shows and the first touch or key turns it on.
+// The film cannot play, or shows no picture in time: the drawn intro below plays instead, as it did before the film.
+//
+// The drawn intro (T-486, docs/lights-out/03-STORY.md "First minute"): twelve seconds, four beats, captions always on.
 //   0-3 s  the lighthouse lights the sky, six family windows glow, a hairline crack runs down the lamp
 //   3-6 s  a violet hand reaches out of the dark, CRUNCH, black
 //   6-9 s  two odd eyes in the dark: "GULP!" / GULP: "It was already broken!"
@@ -32,21 +38,31 @@ export const INTRO_LAYOUT = Object.freeze({
 export class StoryIntroScene extends ScreenBase {
   sceneName = "story_intro";
 
-  constructor() {
+  // film: what opens the film for one visit (ui/storyFilm.js openFilm); it gives null where no film can play.
+  constructor({ film = openFilm } = {}) {
     super();
+    this.openFilm = film;
+    this.film = null;
     this.onKeyDown = (event) => {
       if (event.repeat) return;
+      this.film?.gesture();
       if (event.code === "Enter" || event.code === "Space") {
         this.finish(this.game);
         event.preventDefault?.();
       }
     };
+    // In the touch itself, before the game hears of it: only there may a browser turn the sound of a film on.
+    this.onTouch = () => this.film?.gesture();
+    this.onPage = () => this.film?.hide(Boolean(globalThis.document?.hidden));
   }
 
   onEnter(game, transition) {
     this.enterBase(game, transition);
     this.setUp(transition?.payload);
+    this.film = this.openFilm({ calm: this.reduceFlashing }) ?? null; // it loads now and starts with the first frame
     globalThis.window?.addEventListener("keydown", this.onKeyDown);
+    globalThis.window?.addEventListener("pointerdown", this.onTouch, true);
+    globalThis.document?.addEventListener?.("visibilitychange", this.onPage);
   }
 
   setUp(payload) {
@@ -54,12 +70,24 @@ export class StoryIntroScene extends ScreenBase {
     this.startMs = null; // the clock starts at the first drawn frame (lobby.md 4)
     this.left = false;
     this.cues = new Set(); // sounds already played
+    this.dropFilm();
     this.controls = [{ id: "skip", touch: INTRO_LAYOUT.skip, sound: "click", haptic: "none", onPress: (g) => this.finish(g) }];
   }
 
   onExit() {
     globalThis.window?.removeEventListener("keydown", this.onKeyDown);
+    globalThis.window?.removeEventListener("pointerdown", this.onTouch, true);
+    globalThis.document?.removeEventListener?.("visibilitychange", this.onPage);
+    this.dropFilm();
     this.exitBase();
+  }
+
+  // The film is over for this visit: it stops, and what is drawn from here on is the drawn intro, from its start.
+  dropFilm() {
+    this.film?.close();
+    this.film = null;
+    this.filmOn = false;
+    this.startMs = null;
   }
 
   // Android Back and Escape skip it, as SKIP does.
@@ -82,6 +110,16 @@ export class StoryIntroScene extends ScreenBase {
 
   update(dt) {
     this.tickPress(dt);
+    if (this.film) {
+      const state = this.film.tick();
+      if (state === "failed") this.dropFilm();
+      else if (state === "ended") this.finish(this.game);
+      else if (state === "play" && !this.filmOn) {
+        this.filmOn = true;
+        this.game?.musicManager?.stop?.(); // the film has its own music; the next place starts the game's again
+      }
+      return;
+    }
     if (this.startMs != null && this.elapsed() >= 12000 && !this.left) this.finish(this.game);
   }
 
@@ -98,7 +136,29 @@ export class StoryIntroScene extends ScreenBase {
     return { left: -offsetX / scale, right: (this.width - offsetX) / scale, top: -offsetY / scale, bottom: (this.height - offsetY) / scale };
   }
 
+  // The film: black, its picture, then the design box with SKIP. Until it shows its first picture the view is black,
+  // as the film's own first frames are.
+  renderFilm(ctx, game) {
+    this.startFrame(ctx);
+    const film = this.film;
+    film.play();
+    const { scale, offsetX, offsetY } = this.transform;
+    ctx.save();
+    ctx.fillStyle = STORY_COLORS.filmBlack;
+    ctx.fillRect(0, 0, this.width, this.height);
+    film.draw(ctx, this.width, this.height);
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+    if (film.needsTap && film.playMs != null && nowMs() - film.playMs < FILM.hintMs) {
+      this.kitLabel(ctx, TAP_FOR_SOUND, GRID.left, GRID.bandTop + HIT.touch / 2, { color: COLORS.mutedOn, kind: "caption" });
+    }
+    this.secondary(ctx, this.controls[0], SKIP);
+    ctx.restore();
+    this.renderHeroes(game, 100, []);
+  }
+
   render(ctx, _alpha, game) {
+    if (this.film) return this.renderFilm(ctx, game);
     this.startFrame(ctx);
     if (this.startMs == null) this.startMs = nowMs();
     const s = introAt(this.elapsed(), { reduce: this.reduceFlashing });
