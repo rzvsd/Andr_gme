@@ -1,6 +1,6 @@
 // Films the intro film (film-lab.html) by stepping its clock, one picture at a time, and hands the pictures to ffmpeg.
 // With the dev server running:
-//   node scripts/film/intro-record.cjs out.mp4 [--w 1688] [--h 780] [--fps 30] [--from 0] [--to <end>] [--crf 17]
+//   node scripts/film/intro-record.cjs out.mp4 [--w 1688] [--h 780] [--fps 30] [--from 0] [--to <end>] [--crf 17] [--port 5173]
 // The film has no clock of its own: every picture is drawn from its time alone, so the result is the same on any machine.
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -16,7 +16,7 @@ if (!out) { console.error('usage: node scripts/film/intro-record.cjs out.mp4 [--
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 600)));
-  await page.goto(`http://localhost:5173/film-lab.html?w=${w}&h=${h}&t=0`);
+  await page.goto(`http://localhost:${opt('port', 5173)}/film-lab.html?w=${w}&h=${h}&t=0`);
   await page.waitForFunction(() => window.film && (window.film.done || window.film.error), null, { timeout: 180000 });
   const state = await page.evaluate(() => ({ error: window.film.error ?? null, duration: window.film.duration }));
   if (state.error) { console.error(state.error); await browser.close(); process.exit(1); }

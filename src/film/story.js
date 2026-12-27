@@ -60,11 +60,32 @@ const words = (stage, text, alpha, more = {}) => stage.titles.push({ text, y: 0.
 // Panel 1: the lamp, its two beams, the six worlds (each: where, how big).
 const LAMP1 = [0.503, 0.375];
 const WORLDS = [[0.325, 0.16, 0.2], [0.76, 0.2, 0.2], [0.17, 0.38, 0.2], [0.85, 0.5, 0.21], [0.19, 0.68, 0.21], [0.73, 0.7, 0.21]];
+// The clue nobody explains: a seventh light, small and cold, where the ring of worlds has an empty place. It is faintly
+// there in the first picture and it stays on when the six go dark. No caption, no sound. It has the colour of the
+// smile under the title. `light(power, time)` before each picture, after film().
+const SEVENTH = [0.56, 0.15];
+function seventhLight(stage) {
+  const core = glow(), halo = glow();
+  stage.extra.add(halo.mesh, core.mesh);
+  core.uniforms.uCol.value.set(0.3, 0.8, 1.3);
+  halo.uniforms.uCol.value.set(0.2, 0.6, 1.2);
+  return (power, time) => {
+    const breath = 1 + 0.22 * Math.sin(time * 2.6 + 1); // it breathes, which no star does
+    const at = stage.sheet.at(...SEVENTH);
+    core.mesh.position.copy(at);
+    core.mesh.scale.setScalar(0.05);
+    halo.mesh.position.copy(at);
+    halo.mesh.scale.setScalar(0.22);
+    core.uniforms.uPower.value = 2.4 * power * breath;
+    halo.uniforms.uPower.value = 0.18 * power * breath;
+  };
+}
 
 const SHOT_LIST = [
   {
     // 1. One lighthouse kept six worlds bright. We start close on the lamp, out of focus, and pull back: six worlds.
     name: "worlds", len: 6,
+    enter(stage) { stage.memo = { seventh: seventhLight(stage) }; },
     view(stage, t, u) {
       const back = ease(ramp(t, 0.2, 4.6));
       film(stage, 1, { ix: mix(LAMP1[0], 0.5, back), iy: mix(LAMP1[1] + 0.06, 0.5, back), zoom: mix(1.5, 1.0, back), dx: mix(-0.2, 0.18, ease(u)), dy: mix(0.05, -0.02, u), relief: 0.5, pivot: 0.18, shimmer: 0.25, time: t });
@@ -72,6 +93,7 @@ const SHOT_LIST = [
       const breath = 1 + 0.1 * Math.sin(t * 1.7);
       stage.sheet.spot(LAMP1[0], LAMP1[1], 0.16, 0.16, { mul: breath });
       Object.assign(stage.look, { fade: ease(ramp(t, 0, 1.1)), rays: 0.12 * breath, raysFrom: screenOf(stage, stage.sheet.at(...LAMP1)), raysAt: 2.3, raysDecay: 0.95, bloom: 0.09, blur: 7 * (1 - ease(ramp(t, 0.3, 2.4))), focus: 0.5, focusRange: 3, vignette: 0.36 });
+      stage.memo.seventh(0.17 * ease(ramp(t, 1.6, 4.2)), t); // already there, for who looks twice
       words(stage, "ONE LIGHTHOUSE KEPT SIX WORLDS BRIGHT.", card(t, 2.0, 5.8));
     },
   },
@@ -137,6 +159,7 @@ const SHOT_LIST = [
   {
     // 6. Six worlds went dark. The first picture again, the lamp out: the worlds go out one after the other.
     name: "blackout", len: 3.6,
+    enter(stage) { stage.memo = { seventh: seventhLight(stage) }; },
     view(stage, t, u) {
       film(stage, 1, { zoom: mix(1.0, 1.06, u), dx: mix(0.12, -0.08, u), relief: 0.5, pivot: 0.18, night: 1, gain: mix(1, 0.55, ease(ramp(t, 2.4, 3.3))) });
       stage.sheet.unbeam(LAMP1[0], LAMP1[1] - 0.012, 0.56, 0.97);
@@ -146,6 +169,7 @@ const SHOT_LIST = [
         stage.sheet.spot(ix, iy, r * 0.92, r * 0.92, { keep: 1.25 * (1 - out), mul: 1 + 0.25 * (1 - out) });
       });
       Object.assign(stage.look, { fade: ease(ramp(t, 0, 0.35)) * (1 - ease(ramp(t, 3.15, 3.55))), bloom: 0.1, vignette: 0.5 });
+      stage.memo.seventh(0.6, t + 20); // the seventh does not go out
       words(stage, "SIX WORLDS WENT DARK.", card(t, 0.5, 3.3));
     },
   },
