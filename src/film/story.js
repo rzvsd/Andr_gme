@@ -166,7 +166,8 @@ const SHOT_LIST = [
       stage.sheet.spot(LAMP1[0], LAMP1[1], 0.1, 0.1, { mul: 0.12 }); // the lamp is out
       WORLDS.forEach(([ix, iy, r], i) => { // the worlds still shine, then go out one after the other
         const out = ease(ramp(t, 0.45 + i * 0.36, 0.62 + i * 0.36));
-        stage.sheet.spot(ix, iy, r * 0.92, r * 0.92, { keep: 1.25 * (1 - out), mul: 1 + 0.25 * (1 - out) });
+        // out means dark: a pale world (the ice one is the last) would still look lit by night, so it is dimmed as well
+        stage.sheet.spot(ix, iy, r * 0.92, r * 0.92, { keep: 1.25 * (1 - out), mul: mix(1.25, i === 5 ? 0.24 : 0.55, out) });
       });
       Object.assign(stage.look, { fade: ease(ramp(t, 0, 0.35)) * (1 - ease(ramp(t, 3.15, 3.55))), bloom: 0.1, vignette: 0.5 });
       stage.memo.seventh(0.6, t + 20); // the seventh does not go out
