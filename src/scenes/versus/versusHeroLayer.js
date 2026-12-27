@@ -31,16 +31,19 @@ export const heroLookId = (hero, world = null) => (world ? `${hero}~${encodeWorl
 // The body a hero of the player has: in LIGHTS OUT! its form ("gulp4"), in Classic the hero.
 export const bodyOf = (progress, hero = progress.equipped.hero) => (LIGHTS_OUT ? heroForm(progress, hero) : hero);
 
-// The look of one hero of the player: the one in use, or another one. A form nobody has dressed yet wears its own world
-// (Dot's Cosmic form its village).
-export const lookOf = (progress, hero = progress.equipped.hero) =>
-  heroLookId(bodyOf(progress, hero), LIGHTS_OUT && !progress.worlds[creatureId(hero)] ? null : worldOf(progress, hero));
+// The world the player put on a hero. Null in LIGHTS OUT! when nobody has dressed it yet: each form then wears its own
+// world (Dot's Cosmic form its village).
+const dressOf = (progress, hero) => (LIGHTS_OUT && !progress.worlds[creatureId(hero)] ? null : worldOf(progress, hero));
+
+// The look of one hero of the player: the one in use, or another one.
+export const lookOf = (progress, hero = progress.equipped.hero) => heroLookId(bodyOf(progress, hero), dressOf(progress, hero));
 
 // The hero in use with one more thing: a palette or a design on its world, or another hero in its own world, or a form of
-// a hero ("gulp4").
+// a hero ("gulp4") as the player dressed that hero. A foe is a form too, and wears what it wears in the match.
 export function lookWith(progress, kind, id) {
   if (kind === "hero") return lookOf(progress, id);
-  if (kind === "form") return heroLookId(id, progress.worlds[baseOf(id)] ?? null);
+  if (kind === "form") return heroLookId(id, dressOf(progress, baseOf(id)));
+  if (kind === "foe") return id;
   const worn = progress.equipped.hero;
   const hero = championEntry(worn) ? "dot" : worn; // a gift for the look goes on Dot when a champion is in use (gifts.js)
   return heroLookId(bodyOf(progress, hero), { ...worldOf(progress, hero), ...(kind === "palette" ? { colour: id } : { design: id }) });

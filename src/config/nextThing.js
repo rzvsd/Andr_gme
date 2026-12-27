@@ -20,7 +20,7 @@
 // The Daily Duel and the next level have no rung: the TODAY card and PLAY say them on the same screen.
 // It returns { id, kind, lines: [first, second], picture: { kind, id }, target: { scene, payload } }. The lines are in
 // capitals, LINE_MAX letters at most, and say only what the save says. picture.kind is a kind of thing ("hero",
-// "thing", "palette", "design", "map", "card"), or "upgrade" (id: its track) or "goal" (id: the goal). A thing that is
+// "thing", "palette", "design", "map", "card"), or "foe" (id: the form a champion fights in), "upgrade" (id: its track) or "goal" (id: the goal). A thing that is
 // still ahead shows as it will look: that is what the player wants. A hero with `glowUp` has its night lights on.
 
 import { cardDef } from "../hero/lantern/cards.js";
@@ -147,7 +147,7 @@ function nextChampion(p) {
   // Of the story's champions the look is known: the form it fights in (COSMIC GULP).
   const foe = levelFor(level).foes?.[0];
   const [id] = rivalCreatures(levelFor(level), p.equipped.hero);
-  const [name, picture] = foe ? [itemName("form", foe.look), { kind: "form", id: foe.look }] : [NEXT.champion(itemName("hero", id)), { kind: "hero", id }];
+  const [name, picture] = foe ? [itemName("form", foe.look), { kind: "foe", id: foe.look }] : [NEXT.champion(itemName("hero", id)), { kind: "hero", id }];
   return { ...atLevel(p, level, from, `champion:${level}`, name, picture), gift: false };
 }
 

@@ -106,12 +106,16 @@ export class FilmPlayer {
     return true;
   }
 
-  // The page went to the background (true) or came back: the film waits there, sound and all.
+  // The page went to the background (true) or came back: the film waits there, sound and all. The game draws no frame
+  // while it is hidden, so tick() never saw that time pass: both waits (first picture, watchdog) count anew from here.
   hide(hidden) {
     this.hidden = Boolean(hidden);
     if (this.closed || this.askedMs == null) return;
     if (this.hidden) this.video.pause();
-    else if (!this.video.ended) this.ask();
+    else if (!this.video.ended) {
+      this.askedMs = this.movedMs = this.now();
+      this.ask();
+    }
   }
 
   // Once a frame: "wait", "play", "ended" or "failed". A film that breaks or stands still after it has shown a picture

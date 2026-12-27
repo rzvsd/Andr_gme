@@ -7,6 +7,8 @@ import { formSource } from "../src/config/formSource.js";
 import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
 import { createProgress, loadProgress, recordMatch, saveProgress } from "../src/config/progress.js";
 import { SCENES } from "../src/core/nav.js";
+import { nearestPrize } from "../src/config/nextThing.js";
+import { EMPTY_WORLD, encodeWorld } from "../src/hero/dots/world.js";
 import { LATER } from "../src/hero/roster.js";
 import { DuelScene } from "../src/scenes/DuelScene.js";
 import { FormScene, setFormSource } from "../src/scenes/FormScene.js";
@@ -18,6 +20,7 @@ import { MenuScene } from "../src/scenes/MenuScene.js";
 import { RoadScene } from "../src/scenes/RoadScene.js";
 import { SettingsScene } from "../src/scenes/SettingsScene.js";
 import { StoryScene } from "../src/scenes/StoryScene.js";
+import { lookOf, lookWith } from "../src/scenes/versus/versusHeroLayer.js";
 import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
 import { afterWinLine } from "../src/ui/storyWords.js";
 import { HALL, STORY } from "../src/ui/words.js";
@@ -133,6 +136,33 @@ describe("the page STORY of the book", () => {
     expect(story.s.picked).toBeNull();
     press(story, "play");
     expect(story.went.at(-1)).toEqual(["versus", { level: 24 }]);
+  });
+});
+
+// A save keeps the world on a hero as a code (progress.worlds). An old player may have dressed Gulp long before the story.
+describe("a hero the player has dressed", () => {
+  const code = encodeWorld({ ...EMPTY_WORLD, colour: "mint" });
+  const dressed = (n) => { const p = climb(n); return { ...p, worlds: { ...p.worlds, gulp: code, dot: code } }; };
+
+  it("wears its world in each of its forms, and the champion of the story wears its own", () => {
+    const p = dressed(8);
+    expect(lookWith(p, "form", "gulp4")).toBe(`gulp4~${code}`);
+    expect(lookWith(p, "form", "gulp1")).toBe(lookOf(p, "gulp"));
+    expect(lookWith(p, "form", "nap4")).toBe("nap4"); // nobody dressed Nap
+    const { picture } = nearestPrize(dressed(37)).thing; // the champion of level 40 is near
+    expect([picture, lookWith(p, picture.kind, picture.id)]).toEqual([{ kind: "foe", id: "gulp4" }, "gulp4"]);
+  });
+
+  it("stands on Home, on the result and beside the next champion without a stop", () => {
+    for (const n of [0, 9, 10, 20, 37]) {
+      const home = openScreen(new MenuScene(), { state: dressed(n) });
+      later(1500);
+      expect(home.texts().join(" "), `after level ${n}`).not.toMatch(/undefined|NaN/);
+    }
+    const { state, summary } = play(dressed(9), 10); // Dot's Cosmic form opens
+    const r = openScreen(new GameOverScene(), { state, payload: { progress: summary, map: levelFor(10).map, botRank: 0, stats: { p1Kills: 3, p2Kills: 1 }, playerLook: "dot1", level: levelFor(10) } });
+    later(4000);
+    expect(r.texts().join(" ")).not.toMatch(/undefined|NaN/);
   });
 });
 

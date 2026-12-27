@@ -94,6 +94,8 @@ its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the 
 - With nothing ever upgraded (`... levels 1 20 3 gulp bare`): standing still Gulp wins 0 of 60 matches and Nap 1 of 66 on 1-20.
   A moving child wins level 10 6 of 6; level 19 on the first try 8 of 18 (Dot), 5 of 9 (Gulp), 7 of 18 (Nap), and 8 of 9 after a
   loss; level 20 5 of 12 (Dot), 3 of 6 (Gulp and Nap), and 6 of 6 after a loss.
+- A hero dressed by the player in both forms (found by the review of PR 35: the result after level 10 stopped): `tests/storyEdition.test.js`,
+  and the result of level 10 in Chromium. The film goes on after 7.5 s in the background with no frame drawn there.
 - LIGHT RACE and STAR HUNT: 216 matches on levels 2-56 found one round without an end (level 26), fixed after it; then none in 168
   matches on levels 4, 26, 28 and 34.
 - Matches 1, 10, 12, 15, 20 counted tick by tick in Chromium: no body drawn in the dark during a moment.

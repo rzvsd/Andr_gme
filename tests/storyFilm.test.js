@@ -184,6 +184,30 @@ describe("the film player", () => {
     expect(film.tick()).toBe("play");
   });
 
+  it("does not count the time in the background when no frame was drawn there (a phone draws none)", async () => {
+    const { film, show, clock } = player();
+    film.play();
+    show(5);
+    film.tick();
+    film.hide(true);
+    clock.ms += FILM.stallMs * 3;
+    film.hide(false);
+    await settle();
+    expect(film.tick()).toBe("play");
+    clock.ms += FILM.stallMs + 1; // it really stands still now
+    expect(film.tick()).toBe("ended");
+    const early = player(); // gone before the first picture
+    early.film.play();
+    early.film.tick();
+    early.film.hide(true);
+    early.clock.ms += FILM.waitMs * 3;
+    early.film.hide(false);
+    await settle();
+    expect(early.film.tick()).toBe("wait");
+    early.clock.ms += FILM.waitMs + 1;
+    expect(early.film.tick()).toBe("failed");
+  });
+
   it("draws the film's picture where the film stands, and nothing before there is one", () => {
     const { video, film, show } = player();
     const { ctx, calls } = drawn();
