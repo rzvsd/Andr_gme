@@ -234,7 +234,7 @@ function makeLevel(n) {
     goal,
     rush: goal === "rush" ? rushSize(chapter) - (RUSH_FEWER[map] ?? 0) : 0,
     champion,
-    foes: LIGHTS_OUT ? foesOf(n, { island: chapter, champion, count: rivals.length }) : null, // who the story sets here, by look
+    ...(LIGHTS_OUT ? { foes: foesOf(n, { island: chapter, champion, count: rivals.length }) } : {}), // who the story sets here, by look
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
   });
 }

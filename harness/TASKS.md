@@ -1436,7 +1436,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 ## T-481: Story levels and the story save
 - status: done
 - depends: T-480
-- owns: src/story/storyLevels.js, src/story/storySave.js, src/story/index.js, tests/storyLogic.test.js
+- owns: src/story/foes.js, src/story/index.js, tests/storyLogic.test.js (since T-489 round 2 on the one ladder and save)
 - proves: A-481
 - check: `npx vitest run tests/storyLogic.test.js`, `npm test`, `npm run build`
 
@@ -1483,9 +1483,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - proves: A-486
 - evidence: harness/evidence/T-488/report.md
 
-## T-489: Joining: Story on Home, hero pick, story match, cards and forms wired (thread A)
-- status: doing (built, waits for the step 3 verifier; notes harness/evidence/T-489/build-notes.md)
+## T-489: Joining: one game, the story on levels 1-20, everything of before visible and tied to the three heroes (thread A)
+- status: doing (round 1 at 970e1d6; round 2, Razvan 2026-12-27 18:34 UTC, built, waits for the verifier; notes harness/evidence/T-489/build-notes.md)
 - depends: T-481, T-482, T-483, T-484, T-485, T-487, T-488
-- owns: src/main.js, src/core/nav.js, src/scenes/MenuScene.js and the menu pages, src/scenes/GameOverScene.js, src/scenes/TowerScene.js, src/tower/towerWorld.js, scripts/design-lint.mjs, tests/storyJoin.test.js
+- owns: src/main.js, src/core/nav.js, src/scenes/MenuScene.js and the menu pages, src/scenes/GameOverScene.js, src/scenes/TowerScene.js, src/tower/towerWorld.js, src/config/ (edition, progress, levels and what reads them), scripts/design-lint.mjs, tests/storyEdition.test.js
 - proves: A-489
-- check: `npm test`, `npm run build`, design lint, 844x390 run Home -> Story -> level 1 -> win -> line; level 10 win -> card; Classic PLAY unchanged
+- check: `npm test`, `npm run build`, design lint, 844x390 run Home -> intro -> level 1 -> win -> clue; level 10 win -> card; every rail and tab; an old save; an old link

@@ -13,6 +13,7 @@ import { BOT_RANKS, DAILY_TWISTS } from "./progress.js";
 import { ARM_LEVEL_MAX, KEPT_ARMS } from "./armPower.js";
 import { NO_STEPS, UPGRADES, stepsMax } from "./powers.js";
 import { EASE_MAX, LINK_RULES, easedLevel, isLevel, levelFor, levelRank, levelTitle } from "./levels.js";
+import { baseOf } from "../hero/dots/lightsout/index.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { itemName } from "../ui/itemNames.js";
@@ -98,6 +99,7 @@ function decodeLevel([, rules, levelText, easeText, heroesText, scoreText, round
   if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
   const botHeroes = heroesText.split("-").map(heroIn);
   if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
+  if (level.foes?.some((f, i) => baseOf(f.look) !== botHeroes[i])) return null; // LIGHTS OUT!: the story says who waits there
   const played = decodeResult(scoreText, roundsText, upgradesText, armText);
   return played && Object.freeze({
     level: level.n, ease: level.ease, ...(short ? { short } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,

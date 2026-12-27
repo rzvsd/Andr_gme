@@ -1,93 +1,189 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { EDITION } from "../src/config/edition.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../src/config/edition.js", () => ({ LIGHTS_OUT: true }));
+
+import { decodeChallenge, encodeChallenge } from "../src/config/challenge.js";
+import { formSource } from "../src/config/formSource.js";
+import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
+import { createProgress, loadProgress, recordMatch, saveProgress } from "../src/config/progress.js";
+import { SCENES } from "../src/core/nav.js";
+import { LATER } from "../src/hero/roster.js";
+import { DuelScene } from "../src/scenes/DuelScene.js";
+import { FormScene, setFormSource } from "../src/scenes/FormScene.js";
+import { GameOverScene } from "../src/scenes/GameOverScene.js";
+import { HallScene } from "../src/scenes/HallScene.js";
+import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
+import { LevelsScene } from "../src/scenes/LevelsScene.js";
 import { MenuScene } from "../src/scenes/MenuScene.js";
+import { RoadScene } from "../src/scenes/RoadScene.js";
+import { SettingsScene } from "../src/scenes/SettingsScene.js";
 import { StoryScene } from "../src/scenes/StoryScene.js";
-import { StoryResultScene } from "../src/scenes/StoryResultScene.js";
-import { STORY_STORAGE_KEY, emptyStory, loadStory, recordStoryMatch, saveStory } from "../src/story/index.js";
-import { storyFormSource } from "../src/story/formSource.js";
-import { openScreen } from "./helpers/menuScreens.js";
+import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
+import { afterWinLine } from "../src/ui/storyWords.js";
+import { HALL, STORY } from "../src/ui/words.js";
+import { checkTargets, later, openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
-// The story edition (Razvan 2026-12-27: only the LIGHTS OUT heroes, Classic archived): Home leads into the story only.
-const winAll = (s, upTo, hero = "dot") => { for (let n = 1; n <= upTo; n += 1) s = recordStoryMatch(s, n, { won: true, hero }).state; return s; };
+// LIGHTS OUT! on the screens (Razvan, 2026-12-27): everything of the game stands on Home as before, tied to the story and
+// its three heroes. The rules behind it: tests/storyLogic.test.js.
+useBakedMeshes(["dot1", "dot4", "gulp1", "gulp4", "nap1", "nap4"]);
+setFormSource(formSource);
 
-describe("story edition (T-489)", () => {
-  let store;
-  beforeEach(() => {
-    EDITION.storyOnly = true;
-    store = new Map();
-    vi.stubGlobal("localStorage", { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() });
+const play = (p, n) => recordMatch(p, { won: true, playerScore: 3, botScore: 1, rounds: [true], level: { n, rank: levelFor(n).rank }, map: levelFor(n).map });
+const climb = (upTo) => { let p = { ...createProgress(), tutorialDone: true }; for (let n = 1; n <= upTo; n += 1) p = play(p, n).state; return { ...p, story: { ...p.story, intro: true } }; };
+const press = ({ s, game }, id) => s.controls.find((c) => c.id === id).onPress(game);
+const ids = (s) => s.controls.map((c) => c.id);
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Home", () => {
+  it("has every way of the game, and starts the next level with PLAY", () => {
+    const home = openScreen(new MenuScene(), { state: climb(4) });
+    for (const id of ["play", "rail:map", "rail:heroes", "rail:road", "rail:book", "settings", "today", "coins", "stars", "bubble", "hero"]) expect(ids(home.s), id).toContain(id);
+    press(home, "play");
+    expect(home.went.at(-1)).toEqual(["versus", { level: 5 }]);
+    press(home, "rail:book");
+    expect(home.went.at(-1)[0]).toBe("story");
   });
-  afterEach(() => {
-    EDITION.storyOnly = false;
-    vi.unstubAllGlobals();
+
+  it("shows a new player the film first, then plays level 1", () => {
+    const home = openScreen(new MenuScene(), { state: { tutorialDone: true } });
+    press(home, "play");
+    expect(home.went.at(-1)).toEqual(["story_intro", { next: { scene: "versus", payload: { level: 1 } } }]);
+    press(home, "play"); // it has been on the screen
+    expect(home.went.at(-1)).toEqual(["versus", { level: 1 }]);
   });
 
-  it("Home has no door to Classic: PLAY, MAP, HEROES, the name, the hero and Settings", () => {
-    const { s } = openScreen(new MenuScene(), { state: { tutorialDone: true } });
-    expect(s.controls.map((c) => c.id).sort()).toEqual(["hero", "name", "play", "rail:heroes", "rail:map", "settings"]);
-    expect(s.look.lookId).toBe("dot1");
+  it("tells a player with a link of the game before that it is too old, and leads on", () => {
+    const { s, texts, went, game } = openScreen(new MenuScene(), { state: climb(2) });
+    game.challenge = { unreadable: true }; // as main.js reads the address
+    s.offerChallenge(game);
+    later(1000);
+    const said = texts().join(" ");
+    expect(said).toContain("THIS LINK IS TOO OLD");
+    expect(said).not.toMatch(/undefined|NaN/);
+    s.hitList().find((c) => c.id === "link:play").onPress(game);
+    expect(went).toEqual([["versus", { level: 3 }]]);
+  });
+});
+
+describe("the hall", () => {
+  it("lets Dot, Gulp and Nap be played, and shows those that come later as dark pods with no level", () => {
+    const { s } = openScreen(new HallScene(), { state: climb(3), payload: { hero: "clunk" } });
+    expect(s.heroes).toEqual(["dot", "gulp", "nap", ...LATER]);
+    expect(ids(s)).toContain("play");
+    for (const id of ["upgrade", "forms"]) expect(ids(s)).not.toContain(id);
   });
 
-  it("the first PLAY opens the intro, then PLAY goes straight to the next story level", () => {
-    let { s, game, went } = openScreen(new MenuScene(), { state: { tutorialDone: true } });
+  it.each(LATER)("says that %s comes later, and never puts it in use", (hero) => {
+    const { s, texts, game, went } = openScreen(new HallScene(), { state: climb(23), payload: { hero } });
+    later(2000);
+    const said = texts().join(" ");
+    expect(said).toContain(HALL.comesLater);
+    expect(said).not.toMatch(/LEVEL \d+ OPENS|undefined|NaN/);
+    s.controls.find((c) => c.id === `pod:${hero}`).onPress(game);
     s.controls.find((c) => c.id === "play").onPress(game);
-    expect(went.at(-1)[0]).toBe("story_intro");
-    expect(went.at(-1)[1].next).toEqual({ scene: "versus", payload: { story: 1 } });
-    expect(loadStory().introSeen).toBe(true);
-    saveStory(winAll(loadStory(), 3));
-    s.buildControls();
-    s.controls.find((c) => c.id === "play").onPress(game);
-    expect(went.at(-1)[0]).toBe("versus");
-    expect(went.at(-1)[1]).toEqual({ story: 4 });
+    expect(loadProgress().equipped.hero).toBe("dot");
+    expect(went.at(-1)).toEqual(["versus", { level: 24 }]);
   });
 
-  it("MAP opens the story page, HEROES the forms of the hero", () => {
-    const { s, game, went } = openScreen(new MenuScene(), { state: { tutorialDone: true } });
-    s.controls.find((c) => c.id === "rail:map").onPress(game);
-    s.controls.find((c) => c.id === "rail:heroes").onPress(game);
-    expect(went.map(([to]) => to)).toEqual(["story", "story_form"]);
-    expect(went[1][1].hero).toBe("dot");
+  it("has FORMS and UPGRADE side by side for an open hero, by the touch rules", () => {
+    const hall = openScreen(new HallScene(), { state: climb(10), payload: { hero: "gulp" } });
+    const pair = ["forms", "upgrade", "play"].map((id) => [id, hall.s.controls.find((c) => c.id === id).touch]);
+    checkTargets(pair);
+    press(hall, "forms");
+    expect(hall.went.at(-1)).toEqual(["story_form", expect.objectContaining({ hero: "gulp" })]);
+    expect(loadProgress().equipped.hero).toBe("gulp");
+  });
+});
+
+describe("the page STORY of the book", () => {
+  it.each([[891, 411], [844, 390], [800, 360]])("keeps the touch rules at %i x %i, with every word in place", (width, height) => {
+    for (const n of [0, 7, 23]) {
+      const { s, texts } = openScreen(new StoryScene(), { state: climb(n), width, height });
+      later(2000);
+      checkTargets(s.controls.map((c) => [c.id, c.touch]));
+      expect(texts().join(" "), `after ${n}`).not.toMatch(/undefined|NaN|\[object/);
+    }
   });
 
-  it("the story page opens only won levels and the next; Gulp is picked once he joined", () => {
-    const { s, game, went } = openScreen(new StoryScene(), { state: { tutorialDone: true } });
-    saveStory(winAll(emptyStory(), 10));
-    s.setUp();
-    expect(s.picked).toBe(11);
-    expect(s.controls.find((c) => c.id === "level:12").disabled).toBe(true);
-    expect(s.controls.find((c) => c.id === "level:5").disabled).toBe(false);
-    s.controls.find((c) => c.id === "hero:gulp").onPress(game);
-    expect(loadStory().hero).toBe("gulp");
-    expect(s.controls.find((c) => c.id === "hero:nap").disabled).toBe(true);
-    s.controls.find((c) => c.id === "play").onPress(game);
-    expect(went.at(-1)[0]).toBe("story_intro"); // the intro was never seen
+  it("shows the clue of a won level, plays it again, and keeps the levels ahead shut", () => {
+    const story = openScreen(new StoryScene(), { state: climb(7) });
+    expect(story.s.picked).toBe(8);
+    press(story, "clue:12");
+    expect(story.s.picked).toBe(8);
+    press(story, "clue:3");
+    expect(story.texts().join(" ")).toContain(STORY.again);
+    press(story, "play");
+    expect(story.went.at(-1)).toEqual(["versus", { level: 3 }]);
   });
 
-  it("the result of the first win of 10 goes through the memory card, then on to 11", () => {
-    const told = recordStoryMatch(winAll(emptyStory(), 9), 10, { won: true, hero: "dot" });
-    const payload = { story: { n: 10, won: true, card: told.card, joined: told.joined, formOpened: told.formOpened }, stats: { p1Kills: 3, p2Kills: 1 } };
-    const { s, game, went } = openScreen(new StoryResultScene(), { state: {}, payload });
-    saveStory(told.state);
-    s.setUp(payload);
-    s.controls.find((c) => c.id === "main").onPress(game);
-    expect(went.at(-1)).toEqual(["story_card", { level: 10, next: { scene: "versus", payload: { story: 11 } } }]);
-    expect(told.formOpened).toBe("dot"); // 10 wins and a champion: the side key leads to FORMS
-    expect(s.controls.find((c) => c.id === "side")).toBeTruthy();
+  it("opens a found memory card again, and comes back to its place and to the caller of the book", () => {
+    const back = { scene: "hall", payload: { hero: "gulp" } };
+    const story = openScreen(new StoryScene(), { state: climb(12), payload: { back } });
+    press(story, "clue:10");
+    expect(story.went.at(-1)).toEqual(["story_card", { level: 10, next: { scene: "story", payload: { level: 10, back } } }]);
+    press(story, "tab:moments");
+    expect(story.went.at(-1)).toEqual(["book", expect.objectContaining({ tab: "moments", back })]);
+    press(story, "back");
+    expect(story.went.at(-1)).toEqual(["hall", { hero: "gulp" }]);
   });
 
-  it("a lost story level is tried again; the story save is its own key", () => {
-    const { s, game, went } = openScreen(new StoryResultScene(), { state: {}, payload: { story: { n: 3, won: false }, stats: { p1Kills: 1, p2Kills: 3 } } });
-    s.controls.find((c) => c.id === "main").onPress(game);
-    expect(went.at(-1)[1]).toEqual({ story: 3 });
-    expect(STORY_STORAGE_KEY).toBe("story_v1");
+  it("goes on up the ladder with PLAY once the story is read", () => {
+    const story = openScreen(new StoryScene(), { state: climb(23) });
+    expect(story.s.picked).toBeNull();
+    press(story, "play");
+    expect(story.went.at(-1)).toEqual(["versus", { level: 24 }]);
+  });
+});
+
+describe("the result", () => {
+  const result = (n) => {
+    const before = climb(n - 1);
+    const { state, summary } = play(before, n);
+    const r = openScreen(new GameOverScene(), { state, payload: { progress: summary, map: levelFor(n).map, botRank: 0, stats: { p1Kills: 3, p2Kills: 1 }, playerLook: "dot1", level: levelFor(n) } });
+    r.s.done = true;
+    return { ...r, said: r.texts() };
+  };
+
+  it("tells the clue of a won level of the story, and none after it", () => {
+    expect(result(3).said).toContain(afterWinLine(3));
+    expect(afterWinLine(23)).toBe("");
+    expect(result(23).s.clue).toBe("");
   });
 
-  it("the form screen's plug keeps form 4 only by the rule", () => {
-    saveStory(winAll(emptyStory(), 5));
-    expect(storyFormSource.choose("dot", 4)).toBe(true);
-    expect(storyFormSource.read("dot")).toMatchObject({ form: 1, open: false });
-    saveStory(winAll(loadStory(), 10));
-    storyFormSource.choose("dot", 4);
-    expect(storyFormSource.read("dot")).toMatchObject({ form: 4, open: true });
+  it("makes a challenge link that a friend can open, on a level of the story and after it", () => {
+    for (const n of [7, 10, 20, 23, 30]) {
+      const level = levelFor(n);
+      const botKeys = rivalCreatures(level, "dot");
+      const { s } = openScreen(new GameOverScene(), { state: climb(1), payload: { progress: null, map: level.map, botRank: levelRank(level), botKey: botKeys[0], botKeys, rounds: [true, true, true], stats: { p1Kills: 3, p2Kills: 0 }, playerLook: "dot1", level } });
+      expect(decodeChallenge(encodeChallenge(s.challengeOut)), `level ${n}`).toMatchObject({ level: n, botHeroes: botKeys, score: [3, 0] });
+    }
+  });
+
+  it("gives a form that opens as a gift that leads to the forms", () => {
+    const r = result(10);
+    const all = [r.s.gift, ...r.s.slots].filter(Boolean);
+    expect(JSON.stringify(all)).toContain('"dot4"');
+    expect(r.said.join(" ")).not.toMatch(/undefined|NaN/);
+  });
+});
+
+describe("the menu tree", () => {
+  it("reaches every place from Home by the keys of the pages", () => {
+    const pages = { menu: MenuScene, levels: LevelsScene, duel: DuelScene, hall: HallScene, workshop: WorkshopScene, book: LanternBookScene, road: RoadScene, settings: SettingsScene, story: StoryScene, story_form: FormScene };
+    const state = climb(11);
+    const reached = new Set(["menu"]);
+    for (const name of reached) { // grows on the way
+      if (!pages[name]) continue;
+      const open = () => openScreen(new pages[name](), { state: { ...state } });
+      for (const id of ids(open().s)) {
+        const page = open();
+        const c = page.s.controls.find((k) => k.id === id);
+        if (!c || c.disabled || !c.onPress || id === "bubble") continue;
+        c.onPress(page.game);
+        for (const [to] of page.went) reached.add(to);
+      }
+    }
+    expect([...reached].sort()).toEqual(SCENES.filter((n) => n !== "game_over").sort());
   });
 });

@@ -26,17 +26,25 @@ const ROW = CHAPTER; // clues in a row, the last one a memory card
 const FEET_Y = 366;
 const RIG = 60;
 
+// A line of the panel, cut at the space nearest its middle when it is too long for one row.
+function inTwo(text) {
+  if (text.length <= 22) return [text];
+  const spaces = [...text].flatMap((c, i) => (c === " " ? [i] : []));
+  const at = spaces.reduce((a, b) => (Math.abs(b - text.length / 2) < Math.abs(a - text.length / 2) ? b : a));
+  return [text.slice(0, at), text.slice(at + 1)];
+}
+
 export function buildStoryLayout() {
-  const pitch = 48;
-  const x0 = GRID.left + HIT.touch / 2;
+  const pitch = HIT.min + HIT.gap;
+  const x0 = GRID.left + HIT.min / 2;
   const stones = Array.from({ length: STORY_LEVELS }, (_, i) => {
     const n = i + 1;
     const cy = 166 + Math.floor(i / ROW) * 88;
-    if (CARD_LEVELS.includes(n)) return { n, card: true, touch: rect(x0 + 9 * pitch - 14, cy - 40, 100, 80) };
+    if (CARD_LEVELS.includes(n)) return { n, card: true, touch: rect(GRID.left + 9 * pitch, cy - 40, 88, 80) };
     const cx = x0 + (i % ROW) * pitch;
-    return { n, cx, cy, touch: rect(cx - HIT.touch / 2, cy - HIT.touch / 2, HIT.touch, HIT.touch) };
+    return { n, cx, cy, touch: rect(cx - HIT.min / 2, cy - HIT.min / 2, HIT.min, HIT.min) };
   });
-  const right = rect(608, 0, GRID.right - 608, 0);
+  const right = rect(648, 0, GRID.right - 648, 0);
   return {
     title: { x: GRID.left, y: 104 },
     rows: [{ x: GRID.left, y: 134 }, { x: GRID.left, y: 222 }],
@@ -95,7 +103,7 @@ export class StoryScene extends ScreenBase {
     this.controls = [
       ...this.frameControls({ active: "story" }),
       ...box.stones.map((s) => ({
-        id: `clue:${s.n}`, touch: s.touch, radius: s.card ? RADII.control : HIT.touch / 2, locked: !this.isOpen(s.n),
+        id: `clue:${s.n}`, touch: s.touch, radius: s.card ? RADII.control : HIT.min / 2, locked: !this.isOpen(s.n),
         onPress: (g) => (s.card && s.n <= this.found ? this.openCard(g, s.n) : this.pick(s.n)),
       })),
       { id: "intro", touch: box.intro, onPress: (g) => this.go(g, "story_intro", { next: this.here() }) },
@@ -161,7 +169,7 @@ export class StoryScene extends ScreenBase {
       ctx.lineWidth = picked ? 3 : 1;
       ctx.strokeStyle = picked ? COLORS.text : this.isOpen(s.n) && !found ? COLORS.accent : COLORS.line;
       ctx.stroke();
-      if (st.pressed > 0) this.highlight(ctx, r, st.pressed, HIT.touch / 2);
+      if (st.pressed > 0) this.highlight(ctx, r, st.pressed, HIT.min / 2);
       this.kitLabel(ctx, String(s.n), s.cx, s.cy + 1, { size: TYPE.t1, role: "display", align: "center", color: found ? COLORS.accentInk : this.isOpen(s.n) ? COLORS.text : COLORS.dim, owner: r });
     });
   }
@@ -193,8 +201,8 @@ export class StoryScene extends ScreenBase {
     glass(ctx, panel);
     if (!this.picked) {
       this.kitLabel(ctx, W.all[0], x, panel.y + 30, { ...o, size: TYPE.t1, role: "display", color: COLORS.accent });
-      this.kitLabel(ctx, W.all[1], x, panel.y + 60, { ...o, role: "body" });
-      this.kitLabel(ctx, W.all[2], x, panel.y + 82, { ...o, role: "body", color: COLORS.muted });
+      inTwo(W.all[1]).forEach((line, i) => this.kitLabel(ctx, line, x, panel.y + 62 + i * 20, { ...o, role: "body" }));
+      inTwo(W.all[2]).forEach((line, i) => this.kitLabel(ctx, line, x, panel.y + 114 + i * 20, { ...o, role: "body", color: COLORS.muted }));
       return;
     }
     const level = levelFor(this.picked);
@@ -205,7 +213,7 @@ export class StoryScene extends ScreenBase {
     this.kitLabel(ctx, WORDS.RESULT.vs([...new Set(level.foes.map(foeName))].join(" + ")), x, panel.y + 110, { ...o, color: COLORS.mutedOn });
     ctx.fillStyle = COLORS.line;
     ctx.fillRect(x, panel.y + 128, panel.width - 32, 1);
-    this.kitLabel(ctx, found ? afterWinLine(this.picked) : W.clue, x, panel.y + 156, { ...o, role: "body", color: found ? COLORS.text : COLORS.muted });
+    inTwo(found ? afterWinLine(this.picked) : W.clue).forEach((line, i, all) => this.kitLabel(ctx, line, x, panel.y + (all.length > 1 ? 150 : 160) + i * 20, { ...o, role: "body", color: found ? COLORS.text : COLORS.muted }));
   }
 
   drawHero(ctx, h) {

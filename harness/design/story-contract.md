@@ -2,7 +2,7 @@
 
 Plan (approved by Razvan 2026-12-27): Claude Doc https://claude.ai/artifact/JPHK1yh2GksjZtpz7P3DV7. Codex background:
 `docs/lights-out/` (read only, an authoring snapshot; no game code loads it). Base branch `claude/project-thread-cjnfpp`.
-Classic (today's game) and its save `progress_v1` stay as they are. Darkness, the 3 s reload and the four match kinds stay.
+The game of before (Classic) keeps its save `progress_v1`, which is only read. Darkness, the 3 s reload and the four match kinds stay.
 
 ## Who owns what
 | Step | Thread | Owns |
@@ -21,21 +21,18 @@ B and C finished before this file existed; their branches are merged as they are
 - Dark sign: `createHaunt()` per rival with `glow(charge)`, `hit()`, `still()`, `clear()`, `step(dt)` -> `{ eyes, grin }`
   or null, passed to `rig.setHaunt(face)`. `createStillWatch()` for the player standing 4 s.
 
-## Story logic (A, `src/story/index.js`)
-Save `story_v1` (own key): `{ version, introSeen, won: [n], losses: { n: count }, cards: [n], team: [hero], hero, heroes: { id: { wins, form } } }`.
-- `loadStory()`, `saveStory(s)` (returns the normalized state), `storySaved()`, `emptyStory()`, `normalizeStory(raw)`.
-- `storyLevel(n, ease)` -> `{ n, level (Classic level n, eased), map, goal, champion, foes: [{ look, shadow? }], joins, card }`.
-  Level n of the story is Classic level n (same map, goal, rivals' power and hearts). `foes[i]` dresses rival i.
-  `shadow: true` (the second champion at 20): the match keeps it in the dark, eyes only.
-- `storyLevelFor(s, n)` (eased by the story's own losses), `nextStoryLevel(s)`, `storyOpen(s, n)`, `storyDone(s)`.
-- `recordStoryMatch(s, n, { won, hero })` -> `{ state, first, joined, card, formOpened }`. `hero` is a base id.
-  First win of 10: Gulp joins, card 10. First win of 20: Nap joins, card 20. A card shows until `cardSeen(s, n)`.
-- `introSeen(s)`, `pickHero(s, hero)`.
-- Form 4 rule: `FORM_WINS` = 8 story wins with the hero AND any story champion beaten (10 or 20). `formOpen`,
-  `formInUse` (4 only while open), `heroLook(s, hero)` (the look the match draws), `formState(s, hero)` (what
-  `FormScene` `setFormSource().read` returns), `chooseForm(s, hero, form)`, `formBonus(s, hero)` -> `FORM4_BONUS`
-  `{ hearts: 1, power: 1.2 }` or null.
-- All rules are pure (state in, new state out); only `loadStory`/`saveStory` touch storage.
+## One ladder, one save (A, `src/story/`, since the second round of T-489)
+Story and Classic are one game now (see "Joining, round 2"): levels 1-20 of the ladder tell the story, the ladder goes on
+after it. There is no `story_v1` save and no story level type any more.
+- `foes.js`: `STORY_LEVELS` 20, `CARD_LEVELS` [10, 20], `foesOf(n, ...)` (the rivals the story sets on a level, by look),
+  `foeName(foe)` ("GULP", "COSMIC GULP", "???"). `levelFor(n).foes` holds them; `championsAt(level)` and
+  `rivalCreatures(level, hero)` in `config/levels.js` read them. `shadow: true` (the second champion at 20): eyes only.
+- `storyRules.js`, pure rules over the progress state (`config/progress.js`), whose field `story` is
+  `{ intro, cards: [n], wins: { hero: n }, forms: { hero: 4 } }`: `formOpen`, `formInUse` (4 only while open), `heroForm`
+  (the look a match draws), `formState`, `chooseForm`, `formBonus` -> `FORM4_BONUS` `{ hearts: 1, power: 1.2 }` or null,
+  `recordStory` (called by `recordMatch`; its answer is `summary.story` `{ card, formOpened }`), `introSeen`.
+- Form 4: `FORM_WINS` = 8 levels won with the hero AND a beaten champion (level 10 or later, by any hero).
+- `config/formSource.js` is the plug of the form screen; `config/introGate.js` leads the first way into level 1 over the intro.
 
 ## Screens (C) as the joiner uses them
 Scenes `story_intro` `{ next }`, `story_card` `{ level, next }`, `story_form` `{ hero, back, play }`;
@@ -43,40 +40,46 @@ Scenes `story_intro` `{ next }`, `story_card` `{ level, next }`, `story_form` `{
 `harness/evidence/T-488/report.md`. The intro is being lengthened by C (Razvan, 2026-12-27): it stays one scene, easy to swap.
 
 ## Defaults taken (Razvan can overrule)
-- "A beaten champion" for form 4 = any story champion level won on this phone (not per hero), so Gulp can open form 4 by replays.
+- "A beaten champion" for form 4 = any champion level won on this phone (not per hero), so Gulp can open form 4 by replays.
 - Levels 6, 13 and 17 have two robots (Classic): all wear the level's look (Gulp f1 or Nap f1).
 - The shadow at 20 is the second of Classic's two champions, wearing Nap f1 and always in haunt mode.
 
-## Joining (T-489), as built
-Branch `claude/project-thread-cjnfpp`. B (`c2azru` up to 9529bfb) and C (`ztd9y6` 5ebe68a) merged as they are.
+## Joining (T-489), round 1 (970e1d6)
+Branch `claude/project-thread-cjnfpp`; B (`c2azru` up to 9529bfb) and C (`ztd9y6` 5ebe68a) merged as they are. The story was
+a mode of its own with the old game hidden. Still true of it: the eyes and grin (`options.haunt` in `towerWorld.js`: glow
+before a shot, the grin of the rival that hit, the eyes after 4 s standing still, cleared each round and in replays) and the
+scenes `story_intro` (one scene, swap it for the new trailer), `story_card`, `story_form`.
 
-## What is wired
-- Story logic (`src/story/`) -> match: `versus { story: n }` plays Classic level n with the story's rivals (`foes` looks),
-  the story hero in its form (`heroLook`), form 4's bonus (+1 heart, power x1.2), and writes only `story_v1`.
-- Eyes and grin (B): `options.haunt` in `towerWorld.js`: glow before a shot, the grin of the robot that hit, the eyes
-  after 4 s standing still; rivals in haunt mode never show the dim "eyes when near" body; the shadow of level 20 shows
-  eyes only; cleared each round and in replays. The score pill names the rival (GULP, NAP).
-- Screens (C): `story_intro` (one scene, swap it for the new trailer), `story_card`, `story_form` with
-  `setFormSource(storyFormSource)`. New: `StoryScene` (`story`, the 20 levels, team, FORMS, PLAY) and
-  `StoryResultScene` (`story_result`: the line after a win, the card on the first win of 10 and 20, FORMS when form 4 opens).
-- Story edition (Razvan 2026-12-27: only the new heroes, the old game to the archive): `src/config/edition.js`
-  `storyOnly` true in the app, false under vitest (Classic's tests keep running). Home: PLAY (intro first time, then the
-  next story level), MAP -> story page, HEROES and the name -> forms, Settings. REPLAY TUTORIAL plays the intro;
-  RESET PROGRESS starts the story over (Classic's save untouched).
+## Joining, round 2: everything visible, tied to the story (Razvan, 2026-12-27 18:34 UTC)
+Razvan: all that was hidden must be "vizibile dar integrate pe noul plan"; the old heroes and champions "vizibili, încuiați,
+vin mai târziu" (card, 18:37 UTC), and come back later one by one with a creepy smile, weapons, traits and a story of their own
+(later work). The rest of the table is how the thread read it.
 
-## Hidden in the story edition (code and saves kept, `storyOnly = false` brings all back)
-Classic level ladder and island map, old heroes' hall and workshop (upgrades for coins), old champions, stars and coins
-in the top bar, Star Road and TODAY card, daily gift and bubble, Daily Duel, weekly event, Lantern Book, free duel,
-challenge links (a link is read and dropped), Classic Result screen, the Story door (PLAY is the story now).
+| Part | How it stands now |
+|---|---|
+| Ladder and island map | Levels 1-20 are the story (Gulp 1-9, cosmic Gulp 10, Nap 11-19, cosmic Nap and the shadow 20). From 21 on the ladder goes on without end: rivals from the three, champions cosmic Gulp and cosmic Nap in turn |
+| Heroes | Dot from the start, Gulp with level 10, Nap with level 20 (`hero/roster.js` JOINS). HEROES shows Clunk, Zip, Hoop, Nova and Ray as dark shapes, LATER; so do all eight champions in CHAMPIONS. None is played, met or dealt anywhere |
+| Forms | FORMS beside UPGRADE in HEROES; a form that opens is a gift of the result (SEE IT) |
+| Coins, stars, upgrades, weapons, toys, colours, designs, night lights, medals, records | As before, for the three |
+| Star Road, daily gift, Daily Duel, weekly event, free duel | As before; rivals are only the three |
+| Book | First page STORY: 20 clues, two memory cards to open again, WATCH INTRO, the three heroes, PLAY. Then HEROES, TROPHIES, RECORDS |
+| Result | The clue of a won level under YOU WIN; the first win of 10 and 20 shows its memory card first |
+| Challenge links | Carry the three heroes (`LINK_RULES` 8). A link of the game before opens Home with THIS LINK IS TOO OLD and PLAY |
+| Words | ROBOT reads RIVAL (`config/rivalWord.js`); rank pictures are dark faces, not robot heads |
+| Save | `progress_lights_out`, made once from `progress_v1` (`carryOver`): stars, coins, gifts, maps, records, settings and the three heroes' upgrades stay, coins spent on the other heroes come back, the ladder starts at level 1. `progress_v1` is only read, also by START OVER |
 
-## Checks
-- `npm test`: 69 files, 2237 tests pass (new: `tests/storyLogic.test.js` 16, `tests/storyEdition.test.js` 7).
-- `npm run build`: passes. `node scripts/design-lint.mjs`: 0 findings (story scenes added to its list).
-- Browser 844x390 (SwiftShader): `run/1-home.jpg`, `2-story.jpg`, `3-intro.jpg`, `4-match.jpg`, `5-result.jpg`,
-  `haunt-still-*.jpg` (the still moment fires; the rival was off camera). No page errors.
+`src/config/edition.js` `LIGHTS_OUT` is the one switch: true in the app, false under vitest, where it is the game of before with
+its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the new game; what fails there names the old cast.
 
-## Open (for step 3, the verifier)
-- Frame-by-frame look at the three moments with the rival on screen; the shadow at 20; level 6 ROBOT RUSH looks.
-- A whole run 1 -> 20 by hand or sim; whether 10 and 20 can be won without Classic's upgrades (story uses the hero's
-  Classic upgrades if the phone has any, else none).
-- Tips and eggs found in a story match still go to Classic's save (harmless); play counts send the level number as before.
+## Checks of round 2 (builder)
+- `npm test` (the game of before), `npm run build`, `node scripts/design-lint.mjs` (0 findings) pass.
+- `tests/storyLogic.test.js` (levels, cast, wins, forms, save, intro gate, links) and `tests/storyEdition.test.js` (Home, hall,
+  STORY, result, the menu tree) run on the new game.
+- `npx vite-node scripts/check-lessons.mjs -- levels 1 20` on the new game: standing still wins 0%, bouncing 7% on levels 1-10
+  and 23% on 11-20, a moving automatic child wins 97% and 88%; levels 10 and 20 can be won (3 of 3, 2 of 3).
+- 844x390 in Chromium, no page errors: every page of the menu as a new player, at level 8 and at level 24; matches 8, 10, 20,
+  21, 23, 24, 30; results, both memory cards, the event, an old save, a new link and an old one.
+
+## Open (for the verifier)
+- A whole run 1 to 20 by hand; the three dark moments with the rival on screen; a real phone.
+- The new intro of thread C.

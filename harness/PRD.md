@@ -528,20 +528,21 @@ Codex background: `docs/lights-out/`. Not a yes to any merge: a merge into `main
 
 | Decision (2026-12-27) | Why |
 |---|---|
-| Story is a separate mode with its own save `story_v1`; Classic and `progress_v1` untouched | Plan; no save is ever lost |
+| The story is levels 1-20 of the one ladder, in the one save `progress_lights_out`, made once from `progress_v1`, which stays untouched | Owner, 2026-12-27 18:34 UTC: all of the old game visible, "dar integrate pe noul plan"; no save is ever lost. Replaces the separate mode with its own save |
 | Story level n = Classic level n (map, goal, rivals' strength); only the rivals' looks change | One set of live rules; the map rules keep holding |
 | Gulp f1 on 1-9, Gulp f4 champion at 10 (then joins); Nap f1 on 11-19, Nap f4 + a shadow at 20 (then joins) | Plan, owner-approved |
 | Form 4: 8 story wins with the hero AND a beaten story champion; the player chooses; +1 heart, power x1.2 | Plan, owner-approved (the champion counts per phone: default) |
 | Darkness, 3 s reload, four match kinds stay | Owner rules |
-| Story edition: the app shows only the story and its heroes; Classic is archived (hidden, code and saves kept, `src/config/edition.js`) | Owner, 2026-12-27 18:08 UTC: "doar acesti eroi ... vechiul la arhiva" |
+| Only Dot, Gulp and Nap are played and met; the old heroes and champions stand dark and locked, COMES LATER, and return later each with a creepy smile, weapons, traits and a story of its own | Owner, 2026-12-27 18:08, 18:37 and 18:38 UTC |
+| Ladder, coins, stars, Star Road, daily gift, Daily Duel, weekly event, book and challenge links are visible and work with the three (table in the contract, "round 2"); `src/config/edition.js` still holds the game of before | Owner, 2026-12-27 18:34 UTC |
 
 | ID | Check | How to prove | Status |
 |---|---|---|---|
 | A-480 | Base branch with codex docs and hero drawings; levels 1-20 match the plan's table | `harness/evidence/T-480/levels-1-20.tsv`, `tests/storyLogic.test.js` | pass (builder; verifier in step 3) |
-| A-481 | 20 story levels, own save, Gulp joins at 10 and Nap at 20 once, cards once | `npx vitest run tests/storyLogic.test.js` | open |
+| A-481 | 20 story levels on the ladder, Gulp joins at 10 and Nap at 20 once, cards once, an old save carried over and left untouched | `npx vitest run tests/storyLogic.test.js` | open |
 | A-482 | Form 4 opens only by the rule, is chosen, never forged by a save | `tests/storyLogic.test.js` | open |
 | A-483 | Forms 1 and 4 of Dot, Gulp, Nap play in a match | `tests/lightsOutHeroes.test.js`, stills | open (B built) |
 | A-484 | Only eyes and grin show in the dark, at the three moments, a sign per hero | B's stills, step 3 frame check | open |
 | A-486 | Intro, memory cards at 10 and 20, a line after each win, the form screen | `tests/storyScreens.test.js`, stills | open (C built) |
-| A-489 | Story button on Home leads intro -> levels 1-20 with story rivals -> cards; Classic plays as before | step 3 verifier, 844x390 run | open |
+| A-489 | PLAY leads intro -> levels 1-20 with story rivals -> clues and cards -> on up the ladder; every old part is reachable from Home and shows only the three heroes; old heroes and champions dark | `tests/storyEdition.test.js`, verifier, 844x390 run | open (built) |
 | A-490 | Owner played it on the private page and the phone | owner | open |
