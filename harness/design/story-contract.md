@@ -37,7 +37,8 @@ after it. There is no `story_v1` save and no story level type any more.
 ## Screens (C) as the joiner uses them
 Scenes `story_intro` `{ next }`, `story_card` `{ level, next }`, `story_form` `{ hero, back, play }`;
 `setFormSource({ read, choose })`; `afterWinLine(n)`, `memoryCard(n)`, `drawStoryLine(...)`. Details:
-`harness/evidence/T-488/report.md`. The intro is being lengthened by C (Razvan, 2026-12-27): it stays one scene, easy to swap.
+`harness/evidence/T-488/report.md`. The intro is C's film of 47 s (`ui/storyFilm.js`, `public/film/lights-out-intro.mp4`, joined
+from 17cd4e8): a new player's first PLAY and WATCH INTRO in the book open it; the drawn 12 s intro stands in where no film plays.
 
 ## Defaults taken (Razvan can overrule)
 - "A beaten champion" for form 4 = any champion level won on this phone (not per hero), so Gulp can open form 4 by replays.
@@ -48,7 +49,7 @@ Scenes `story_intro` `{ next }`, `story_card` `{ level, next }`, `story_form` `{
 Branch `claude/project-thread-cjnfpp`; B (`c2azru` up to 9529bfb) and C (`ztd9y6` 5ebe68a) merged as they are. The story was
 a mode of its own with the old game hidden. Still true of it: the eyes and grin (`options.haunt` in `towerWorld.js`: glow
 before a shot, the grin of the rival that hit, the eyes after 4 s standing still, cleared each round and in replays) and the
-scenes `story_intro` (one scene, swap it for the new trailer), `story_card`, `story_form`.
+scenes `story_intro` (now with the film), `story_card`, `story_form`.
 
 ## Joining, round 2: everything visible, tied to the story (Razvan, 2026-12-27 18:34 UTC)
 Razvan: all that was hidden must be "vizibile dar integrate pe noul plan"; the old heroes and champions "vizibili, încuiați,
@@ -98,7 +99,9 @@ its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the 
 - Matches 1, 10, 12, 15, 20 counted tick by tick in Chromium: no body drawn in the dark during a moment.
 - 844x390 in Chromium, no page errors: every page of the menu as a new player, at level 8 and at level 24; matches 8, 10, 20,
   21, 23, 24, 30; results, both memory cards, the event, an old save, a new link and an old one.
+- The film from Home as a new player: PLAY (touch), all 47 s with sound, then level 1 by itself with the music of the match;
+  SKIP; the second PLAY goes straight to the match; WATCH INTRO and Back; reduced motion (stills); the file refused (drawn intro).
 
 ## Open (for the verifier)
 - A whole run 1 to 20 by hand; a real phone.
-- The new intro of thread C.
+- Nobody has listened to the film's sound; the film on Android's WebView, Safari and Firefox.

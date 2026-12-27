@@ -1466,7 +1466,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-485/report.md
 
 ## T-486: Story intro (thread C; Razvan asked for a longer one, about 30 s, 2026-12-27)
-- status: doing
+- status: done (a film of 47 s in the game, 17cd4e8; nobody has listened to its sound yet)
 - owns: src/scenes/StoryIntroScene.js, src/ui/storyParts.js, src/ui/storyWords.js, src/theme/storyTokens.js
 - proves: A-486
 - evidence: harness/evidence/T-486/report.md
@@ -1484,7 +1484,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-488/report.md
 
 ## T-489: Joining: one game, the story on levels 1-20, everything of before visible and tied to the three heroes (thread A)
-- status: doing (round 1 at 970e1d6; round 2, Razvan 2026-12-27 18:34 UTC, built with the fixes of the verifier's first pass, waits for its second; notes harness/evidence/T-489/build-notes.md)
+- status: doing (round 1 at 970e1d6; round 2, Razvan 2026-12-27 18:34 UTC, built with the fixes of the verifier's first pass; passed its second on 333bdfd; then softer levels 19 and 20 and the film joined, waits for the last short check and the merge; notes harness/evidence/T-489/build-notes.md)
 - depends: T-481, T-482, T-483, T-484, T-485, T-487, T-488
 - owns: src/main.js, src/core/nav.js, src/scenes/MenuScene.js and the menu pages, src/scenes/GameOverScene.js, src/scenes/TowerScene.js, src/tower/towerWorld.js, src/config/ (edition, progress, levels and what reads them), scripts/design-lint.mjs, tests/storyEdition.test.js
 - proves: A-489

@@ -27,6 +27,7 @@ export const STORY_COLORS = Object.freeze({
   clock: "#e9dcb4", // the face of the Tower clock
   clockEdge: "#8a6a32",
   shadow: "#0b0716", // the shadow at level 20, a first hint of Hush
+  filmBlack: "#000000", // the black of the intro film: what stands beside it on a wider or taller screen is the same black
 });
 
 // The six windows of the lighthouse, one per family (docs/lights-out/02-CAST.md, codex): Voids, Dreamers, Embers,
@@ -45,6 +46,22 @@ export const INTRO = Object.freeze({
   flyFromMs: 10800,
   captionInMs: 220, // a caption fades in this fast
   stillFadeMs: 400, // REDUCE FLASHING: the beats are still cards that cross-fade
+});
+
+// The intro as a film (ui/storyFilm.js). The file is in public/film/ and is made with scripts/film/.
+// stills: REDUCE FLASHING shows the film as still pictures, each the film's own picture at that second, one fading
+// into the next over stillFadeMs. None is a bright one and two are never less than a second and a half apart. They
+// are the only numbers that follow the film's timing: a new cut with other timing needs new ones.
+export const FILM = Object.freeze({
+  file: "film/lights-out-intro.mp4",
+  width: 1280, // of the file, until the file itself says so
+  height: 592,
+  aspect: 1280 / 592,
+  waitMs: 5000, // no picture this long after it was started: the drawn intro plays instead
+  stallMs: 6000, // a film that stands still this long has ended
+  stillFadeMs: 700,
+  hintMs: 6000, // TAP FOR SOUND shows this long
+  stills: Object.freeze([2.4, 5.0, 8.6, 12.9, 15.9, 17.6, 19.3, 21.2, 22.95, 24.5, 27.8, 33.3, 38.8, 40.8, 44.6, 46.3]),
 });
 
 // A memory card (levels 10 and 20).

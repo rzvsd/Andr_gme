@@ -543,6 +543,6 @@ Codex background: `docs/lights-out/`. Not a yes to any merge: a merge into `main
 | A-482 | Form 4 opens only by the rule, is chosen, never forged by a save | `tests/storyLogic.test.js` | open |
 | A-483 | Forms 1 and 4 of Dot, Gulp, Nap play in a match | `tests/lightsOutHeroes.test.js`, stills | open (B built) |
 | A-484 | Only eyes and grin show in the dark, at the three moments, a sign per hero | B's stills, step 3 frame check | open |
-| A-486 | Intro, memory cards at 10 and 20, a line after each win, the form screen | `tests/storyScreens.test.js`, stills | open (C built) |
-| A-489 | PLAY leads intro -> levels 1-20 with story rivals -> clues and cards -> on up the ladder; every old part is reachable from Home and shows only the three heroes; old heroes and champions dark | `tests/storyEdition.test.js`, verifier, 844x390 run | open (built) |
+| A-486 | Intro, memory cards at 10 and 20, a line after each win, the form screen | `tests/storyScreens.test.js`, `tests/storyFilm.test.js`, stills | pass (tests; verifier pass 2 for the cards, lines and forms; the film run at 844x390 when joined) |
+| A-489 | PLAY leads intro -> levels 1-20 with story rivals -> clues and cards -> on up the ladder; every old part is reachable from Home and shows only the three heroes; old heroes and champions dark | `tests/storyEdition.test.js`, verifier, 844x390 run | pass on 333bdfd (verifier pass 2); the short check of the version with the film is open |
 | A-490 | Owner played it on the private page and the phone | owner | open |

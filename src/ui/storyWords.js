@@ -12,6 +12,7 @@ export const INTRO_CAPTIONS = Object.freeze([
 ]);
 export const INTRO_TITLE = "LIGHTS OUT!";
 export const SKIP = "SKIP";
+export const TAP_FOR_SOUND = "TAP FOR SOUND"; // the film started without sound: this browser wants a touch first
 
 // The line after a won story level: one small picture-sentence on the result screen (08-FIRST-20.md). Levels 10 and 20
 // open a memory card as well.
