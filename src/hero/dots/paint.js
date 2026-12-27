@@ -62,7 +62,7 @@ function paintCode(def) {
   });
   if (e) s += `if(es!=0.){eyeOn=1.;eye(col,gloss,ep,es,${C(e.pupil ?? "#1a1626")},${e.lidPal != null ? `uPal[${e.lidPal}]` : C(e.lid)},${F(e.pupilSize ?? 0.55)},ea,em);}\n`;
   for (const m of [].concat(def.mouth ?? [])) {
-    s += `if((${on(m.on)})&&q.z>${F(m.minZ ?? 0)}&&nr.z>-.1){mouth(col,gloss,vec2(q.x,q.y)-${V(m.at)},${F(m.width)},${def.haunt?.smile != null ? `mix(${F(m.smile ?? 0.06)},${F(def.haunt.smile)},step(.5,uHaunt.x))` : F(m.smile ?? 0.06)},${F(m.open ?? 0.16)},${F(m.line ?? 0.018)},${C(m.ink ?? "#3a1420")},${C(m.inside ?? "#7a1f35")},${C(m.tongue ?? "#ff7f93")},${F(m.teeth ?? 0)},${F(m.tooth ?? 0.036)});}\n`;
+    s += `if((${on(m.on)})&&q.z>${F(m.minZ ?? 0)}&&nr.z>-.1){mouth(col,gloss,vec2(q.x,q.y)-${V(m.at)},${def.haunt?.wide ? `mix(${F(m.width)},${F(m.width * def.haunt.wide)},step(.5,uHaunt.x))` : F(m.width)},${def.haunt?.smile != null ? `mix(${F(m.smile ?? 0.06)},${F(def.haunt.smile)},step(.5,uHaunt.x))` : F(m.smile ?? 0.06)},${F(m.open ?? 0.16)},${F(m.line ?? 0.018)},${C(m.ink ?? "#3a1420")},${C(m.inside ?? "#7a1f35")},${C(m.tongue ?? "#ff7f93")},${F(m.teeth ?? 0)},${F(m.tooth ?? 0.036)});}\n`;
   }
   // In the dark a hero without a painted grin shows its mouth as the grin; glowing parts of the things layer are lights.
   if (!(def.paint ?? []).some((m) => m.sign)) s += "grinOn=max(grinOn,mouthOn);\n";
@@ -183,7 +183,7 @@ void main(){
   if(uHaunt.x>.5){ // HAUNT: the body is gone, only the eyes, the grin and the lights glow out of the dark
     float e=eyeOn*uHaunt.y,s=grinOn*uHaunt.z,li=lights*max(uHaunt.y,uHaunt.z),k=max(max(e,s),li);
     if(k<.04)discard;
-    vec3 h=s>e&&s>=li?mix(col,uHauntCol,.35)*1.25:li>e?vec3(1.,.8,.42)*1.2:mix(col,col*uHauntCol,.5)*1.3; // the pupils stay dark
+    vec3 h=s>e&&s>=li?mix(col,uHauntCol,.7)*1.25:li>e?vec3(1.,.8,.42)*1.2:mix(col,col*uHauntCol,.5)*1.3; // the pupils stay dark
     o=vec4(pow(clamp(h*k*uDim,0.,1.),vec3(1./2.2)),1.);
   }
 }`.replace("float seg(", "float eyeOn=0.,mouthOn=0.,grinOn=0.,lights=0.;\nfloat seg(");
