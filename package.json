@@ -29,7 +29,10 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
-    "vite": "^5.4.0",
-    "vitest": "^2.1.8"
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }
