@@ -137,8 +137,11 @@ function levelGift(p) {
 function nextChampion(p) {
   const from = championsBeaten(p) * CHAMPION_EVERY;
   const level = from + CHAMPION_EVERY;
+  // Of the story's champions the look is known: the form it fights in (COSMIC GULP).
+  const foe = levelFor(level).foes?.[0];
   const [id] = rivalCreatures(levelFor(level), p.equipped.hero);
-  return { ...atLevel(p, level, from, `champion:${level}`, NEXT.champion(itemName("hero", id)), { kind: "hero", id }), gift: false };
+  const [name, picture] = foe ? [itemName("form", foe.look), { kind: "form", id: foe.look }] : [NEXT.champion(itemName("hero", id)), { kind: "hero", id }];
+  return { ...atLevel(p, level, from, `champion:${level}`, name, picture), gift: false };
 }
 
 function nightLights(p) {

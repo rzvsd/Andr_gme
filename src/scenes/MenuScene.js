@@ -7,14 +7,9 @@ import { nextThing } from "../config/nextThing.js";
 import { giftThing, takeGift, tomorrowThing } from "../config/dailyGift.js";
 import { EVENT_DUELS, eventOf, eventOpen, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
-import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
+import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, bodyOf, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
 import { heroOrder } from "../hero/roster.js";
-import { ScreenBase, glass, rect } from "../ui/uiKit.js";
-import { formInUse, heroLook, loadStory, nextStoryLevel, introSeen as markIntro, saveStory } from "../story/index.js";
-import { storyOnly } from "../config/edition.js";
-import { STORY_COLORS } from "../theme/storyTokens.js";
-
-const STORY_GRIN = STORY_COLORS.grin;
+import { ScreenBase, rect } from "../ui/uiKit.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import * as haptics from "../platform/haptics.js";
 import { ROOF, ROOF_LIGHT, lightPicture, mapPicture, menuWorld } from "../ui/menuWorld.js";
@@ -24,7 +19,8 @@ import { itemName } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
 import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
-import { nextMatch, playStarts } from "../config/levels.js";
+import { championsAt, levelFor, nextMatch, playStarts } from "../config/levels.js";
+import { LIGHTS_OUT } from "../config/edition.js";
 import { BRAND, COLORS, EASE, GRID, HIT, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, EVENT_DOOR, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
@@ -42,22 +38,6 @@ import { bumped, coinsPlace, paintCoins, paintStars, starsPlace } from "../ui/to
 // (main.js puts it in game.challenge).
 // The parts are painted once (ui/lobbyParts.js) and every move is read from time in render.
 
-export const STORY_DOOR = rect(616, 112, 148, 64); // between the bubble and the event door
-// The grin of the dark on the Story door: two odd eyes and a wide crescent with a chipped tooth, flat colour.
-function storyGrin(c, x, y) {
-  c.fillStyle = STORY_GRIN;
-  c.beginPath();
-  c.ellipse(x - 8, y - 10, 4.5, 4.5, 0, 0, Math.PI * 2);
-  c.ellipse(x + 9, y - 9, 3, 2, 0, 0, Math.PI * 2);
-  c.fill();
-  c.beginPath();
-  c.moveTo(x - 18, y);
-  c.quadraticCurveTo(x, y + 6, x + 18, y - 1);
-  c.quadraticCurveTo(x, y + 18, x - 18, y);
-  c.fill();
-  c.fillStyle = COLORS.bg;
-  c.fillRect(x + 2, y + 2, 4, 4); // the chipped tooth
-}
 const SLOT = "home-p1";
 const TURN = -0.34; // radians: the hero turns a little more to the player than on other menu pages
 const LOOKS = Object.freeze({ ahead: [0.16, 0.03], bubble: [0.55, 0.32], play: [0.5, -0.34], finger: [0.55, 0.36] }); // where its eyes go
@@ -268,18 +248,19 @@ export class MenuScene extends ScreenBase {
   makeReady() {
     if (this.prepared) return;
     this.prepared = true;
-    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...heroOrder()])]);
+    const champions = championsAt(levelFor(nextLevel(this.progress)))?.map((c) => c.look) ?? [];
+    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...(LIGHTS_OUT ? champions : []), ...heroOrder().map((id) => bodyOf(this.progress, id))])]);
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
   offerChallenge(game) {
     const c = game.challenge;
     game.challenge = null; // offered once; the link opens it again
-    if (storyOnly()) return; // a challenge carries Classic's heroes and levels: the story edition drops it (config/edition.js)
+    if (c.unreadable) return this.sayOldLink();
     this.wake(); // the sheet does not wait for the brand moment
     this.rivals = c.botHeroes ?? [c.botHero];
     const W = WORDS.HOME;
-    const robots = W.friendRobots(this.rivals.map((id) => sentence(itemName("hero", id))));
+    const robots = W.friendRobots([...new Set(this.rivals)].map((id) => sentence(itemName("hero", id)))); // the story may send the same hero twice
     const place = sentence(itemName("map", c.map));
     const twist = c.twist ? DAILY_TWISTS[c.twist].label.toLowerCase() : "";
     this.openDialog({
@@ -297,6 +278,20 @@ export class MenuScene extends ScreenBase {
         { id: "challenge:play", text: WORDS.KEYS.play, kind: "primary", onPress: (g) => { this.toMatch = true; this.go(g, "versus", { challenge: c }, { kind: "fade" }); } },
       ],
       safeId: "challenge:later",
+    });
+  }
+
+  // A link the game cannot read (main.js): a friendly word, and PLAY goes on with the player's own level.
+  sayOldLink() {
+    this.wake();
+    this.openDialog({
+      title: WORDS.HOME.oldLink,
+      lines: WORDS.HOME.oldLinkLines.map((text, i) => ({ text, ...(i ? { color: COLORS.muted } : {}) })),
+      buttons: [
+        { id: "link:later", text: WORDS.KEYS.later, kind: "secondary" },
+        { id: "link:play", text: WORDS.KEYS.play, kind: "primary", onPress: (g) => this.startMatch(g) },
+      ],
+      safeId: "link:later",
     });
   }
 
@@ -339,33 +334,27 @@ export class MenuScene extends ScreenBase {
     const box = this.layoutBox;
     const p = this.progress;
     const to = (scene, payload) => (g) => this.go(g, scene, payload);
-    this.storyMode = storyOnly(); // the story edition: Classic's doors are archived (config/edition.js)
-    this.story = loadStory();
-    this.thing = this.storyMode ? null : this.nextFor(p, this.given); // what the bubble says
-    const { target } = this.thing ?? {};
+    this.thing = this.nextFor(p, this.given); // what the bubble says
+    const { target } = this.thing;
     this.bubbleRects = new Map(); // the glass of the bubble, fitted to its words
-    this.marks = this.storyMode ? { sections: {} } : marks(p);
+    this.marks = marks(p);
     this.eventNow = eventOf(p, weekKey(this.today));
     this.controls = [
       { id: "play", kind: "primary", touch: box.play, radius: LOBBY.radius.key, onPress: (g) => this.startMatch(g) },
       { id: "today", touch: box.today, radius: LOBBY.radius.card, sound: "pod_open", onPress: to("road", { tab: "today" }) },
       { id: "bubble", touch: box.bubble, radius: LOBBY.radius.bubble, sound: "pod_open", onPress: target ? (g) => { if (!this.overGift) to(target.scene, target.payload)(g); } : () => this.openGift() },
       ...box.rail.map((s) => ({ id: `rail:${s.id}`, touch: s.touch, visual: s.visual, radius: s.disc.r, sound: "pod_open", onPress: to(s.scene) })),
-      // LIGHTS OUT Story (T-489): its own door, between the bubble and the event; Classic's PLAY stays as it is.
-      { id: "story", touch: STORY_DOOR, radius: RADII.control, sound: "pod_open", onPress: to("story") },
       ...(eventOpen(p) ? [{ id: "event", touch: box.event.touch, visual: box.event.visual, radius: box.event.disc.r, sound: "pod_open", onPress: to("event") }] : []),
       { id: "name", touch: box.name, radius: RADII.panel, sound: "pod_open", onPress: to("workshop") },
       // A poke never leads anywhere; the hero answers with its own voice.
       { id: "hero", touch: box.poke, radius: RADII.panel, sound: "none", haptic: "none", onPress: () => this.poke() },
       ...box.frame.controls.map((c) => ({ id: c.id, touch: c.touch, radius: RADII.panel, sound: "pod_open", onPress: to(c.target.scene, c.target.payload) })),
     ];
-    if (this.storyMode) this.controls = this.storyControls(box);
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
-    this.storySeen = this.story.introSeen;
-    this.starts = this.storyMode ? { level: null, word: WORDS.STORY_HOME.level(nextStoryLevel(this.story)) } : playStarts(p); // what PLAY starts
+    this.starts = playStarts(p); // what PLAY starts
     // The look changes only with the progress, which is reloaded here.
-    const hero = this.storyMode ? this.story.hero : p.equipped.hero;
-    const lookId = this.storyMode ? heroLook(this.story, hero) : lookOf(p);
+    const { hero } = p.equipped;
+    const lookId = lookOf(p);
     const def = getHeroDef(lookId);
     const rig = lobbyRig(def);
     this.look = {
@@ -374,10 +363,10 @@ export class MenuScene extends ScreenBase {
       member: def.member,
       name: itemName("hero", hero),
       power: powerOf(hero).name,
-      level: this.storyMode ? formInUse(this.story, hero) : heroLevel(stepsOf(p, hero)),
+      level: heroLevel(stepsOf(p, hero)),
       heroColor: def.colors.body,
       tint: def.colors.tint,
-      glowUp: !this.storyMode && wearsGlowUp(p, hero),
+      glowUp: wearsGlowUp(p, hero),
       eyes: eyeSpots(def, rig, TURN),
       chest: { x: ROOF.x, y: ROOF.y - (def.member.centre[1] * def.member.size * rig) / HERO_RIG_HEIGHT_UNITS },
     };
@@ -425,30 +414,11 @@ export class MenuScene extends ScreenBase {
     return { x: offsetX + x * scale, y: offsetY + y * scale };
   }
 
-  // The story edition's Home: PLAY, the rail's MAP (the story page) and HEROES (the forms of the hero), the hero's name
-  // (its forms too), the hero to poke and Settings. Today, the bubble, the event, ROAD, BOOK, stars and coins are Classic's.
-  storyControls(box) {
-    const to = (scene, payload) => (g) => this.go(g, scene, payload);
-    const forms = () => ({ hero: this.story.hero, back: { scene: "menu", payload: undefined, word: WORDS.PLACES.menu }, play: { scene: "versus", payload: { story: nextStoryLevel(this.story) } } });
-    const keep = new Set(["play", "hero"]);
-    const rail = { map: to("story"), heroes: (g) => this.go(g, "story_form", forms()) };
-    return [
-      ...this.controls.filter((c) => keep.has(c.id)),
-      ...box.rail.filter((s) => rail[s.id]).map((s) => ({ id: `rail:${s.id}`, touch: s.touch, visual: s.visual, radius: s.disc.r, sound: "pod_open", onPress: rail[s.id] })),
-      { id: "name", touch: box.name, radius: RADII.panel, sound: "pod_open", onPress: (g) => this.go(g, "story_form", forms()) },
-      ...box.frame.controls.filter((c) => c.id === "settings").map((c) => ({ id: c.id, touch: c.touch, radius: RADII.panel, sound: "pod_open", onPress: to(c.target.scene, c.target.payload) })),
-    ];
-  }
-
-  // The iris closes on the hero. In the story edition the first PLAY of all opens the intro, which goes on into the match.
+  // The iris closes on the hero.
   startMatch(game) {
     if (!game) return;
     this.toMatch = true;
-    if (!this.storyMode) return this.go(game, "versus", nextMatch(), { origin: this.heroSpot() });
-    const match = { story: nextStoryLevel(this.story) };
-    if (this.story.introSeen) return this.go(game, "versus", match, { origin: this.heroSpot() });
-    this.story = saveStory(markIntro(this.story));
-    return this.go(game, "story_intro", { next: { scene: "versus", payload: match } });
+    this.go(game, "versus", nextMatch(), { origin: this.heroSpot() });
   }
 
   // ---------- touch ----------
@@ -560,11 +530,8 @@ export class MenuScene extends ScreenBase {
     this.drawBar(ctx, p, show, at);
     this.drawRail(ctx, at, show);
     this.drawName(ctx, at("name"));
-    if (!this.storyMode) {
-      this.drawToday(ctx, p, ms, at("card"));
-      this.drawEvent(ctx, at("card"));
-      this.drawStoryDoor(ctx, at("card"));
-    }
+    this.drawToday(ctx, p, ms, at("card"));
+    this.drawEvent(ctx, at("card"));
     if (show) this.drawFlights(ctx); // behind the bubble: no word is crossed
     if (this.thing) this.drawNext(ctx, now, at("bubble"), turn?.actor === "breath" ? turn.ms / MOTION.breathMs : 0, show);
     this.drawPlay(ctx, at("play"), shineT);
@@ -636,7 +603,7 @@ export class MenuScene extends ScreenBase {
       if (f.picture) f.alpha = calm() ? 1 : clamp01((now - f.atMs) / MOTION.baseMs);
     }
     const f = this.friends.find((x) => x.open && !x.picture);
-    if (!f || !heroLayer.kept?.get(f.hero)?.ready) return;
+    if (!f || !heroLayer.kept?.get(getHeroDef(f.look).id)?.ready) return;
     const made = this.waiting(`friend:${f.look}`, () => sprite(this.parts, `friend:${f.look}`, this.px, FRIEND.w, FRIEND.h, 0, (k) => drawItem(k, {
       stills: this.stills, progress: this.progress, kind: "hero", id: f.hero, x: FRIEND.w / 2, bottom: FRIEND.h, height: FRIEND.h, px: this.px * 2,
     })));
@@ -750,7 +717,7 @@ export class MenuScene extends ScreenBase {
     if (this.heroGone) return;
     if (this.heroBuilt() && this.landAtMs === null && !brand) return;
     const back = this.heroBackAtMs;
-    if (calm() && heroLayer.kept?.get(this.look.hero)?.warm) return;
+    if (calm() && heroLayer.kept?.get(this.look.def.id)?.warm) return;
     const late = calm() ? 1 : brand && back === null ? (brand.began("hero", now) ? brand.at("hero", now) : 0) : clamp01((now - (back ?? this.firstMs) - MOTION.pressMs) / MOTION.dropMs);
     const gone = this.landAtMs === null ? 0 : clamp01(1 + (now - this.landAtMs) / MOTION.tapInMs);
     if (!(late > gone)) return;
@@ -806,7 +773,7 @@ export class MenuScene extends ScreenBase {
     const bar = { parts: this.parts, px: this.px, show }; // the counts are drawn as on every page (ui/topBar.js)
     const veil = (r, st) => this.highlight(ctx, r, st.pressed, RADII.panel);
 
-    if (this.byId.has("stars")) this.kitPress(ctx, this.byId.get("stars"), (r, st) => {
+    this.kitPress(ctx, this.byId.get("stars"), (r, st) => {
       veil(r, st);
       const over = show ? EASE.outQuad(show.next) : 1; // the next step of the road takes the place of the reached one
       const place = starsPlace(this, ctx, r, { progress: p, show });
@@ -842,7 +809,7 @@ export class MenuScene extends ScreenBase {
       if (show) ringBurst(ctx, r.x + r.width - BAR.ring - 3, y, show.burst);
     });
 
-    if (this.byId.has("coins")) this.kitPress(ctx, this.byId.get("coins"), (r, st) => {
+    this.kitPress(ctx, this.byId.get("coins"), (r, st) => {
       veil(r, st);
       paintCoins(this, ctx, r, { ...bar, coins: p.coins });
       if (show) this.coinAt = coinsPlace(this, ctx, r, p.coins);
@@ -859,27 +826,7 @@ export class MenuScene extends ScreenBase {
   // The rail: four glass discs with a small picture each, and a mint dot while something new waits behind one. A dot of
   // what was just won pops when the bubble turns.
   drawRail(ctx, at, show) {
-    this.layoutBox.rail.forEach((s, i) => this.byId.has(`rail:${s.id}`) && this.drawDoor(ctx, s, `rail:${s.id}`, at(`rail${i}`), show));
-  }
-
-  // The Story door: a glass pill with the grin of the dark, STORY, and NEW until its intro has been seen.
-  drawStoryDoor(ctx, k) {
-    const c = this.byId.get("story");
-    if (!c || k <= 0) return;
-    ctx.save();
-    ctx.globalAlpha *= clamp01(k);
-    this.kitPress(ctx, c, (r, st) => {
-      // Painted once (a frame at rest builds no path): the glass and the grin of the dark.
-      put(ctx, sprite(this.parts, "storyDoor", this.px, r.width, r.height, 2, (g) => {
-        glass(g, rect(0, 0, r.width, r.height));
-        storyGrin(g, 32, r.height / 2 + 2);
-      }), r.x, r.y);
-      if (st.pressed > 0) this.highlight(ctx, r, st.pressed, RADII.control);
-      const fresh = !this.storySeen;
-      this.kitLabel(ctx, WORDS.PLACES.story, r.x + 60, r.y + (fresh ? 24 : r.height / 2), { size: TYPE.t1, role: "display", owner: r, kind: "rail" });
-      if (fresh) this.kitLabel(ctx, WORDS.NEW, r.x + 60, r.y + 46, { color: COLORS.accent, owner: r, kind: "rail" });
-    });
-    ctx.restore();
+    this.layoutBox.rail.forEach((s, i) => this.drawDoor(ctx, s, `rail:${s.id}`, at(`rail${i}`), show));
   }
 
   // The door of the weekly event, over TODAY, with how far the player is: NEW, 1/3, WON.

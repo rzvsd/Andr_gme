@@ -313,7 +313,7 @@ describe("the form screen (T-488)", () => {
 
   it("a locked form shakes, shows both counters, and the main key goes to the story", () => {
     const { s, tap, went, texts } = openScreen(new FormScene(), { payload: { hero: "gulp", state: { wins: 5 }, play: { scene: "levels" } } });
-    expect(texts()).toEqual(expect.arrayContaining(["STORY WINS 5 / 8", "BEAT A CHAMPION", "WIN 3 MORE"]));
+    expect(texts()).toEqual(expect.arrayContaining(["LEVELS WON 5 / 8", "BEAT A CHAMPION", "WIN 3 MORE"]));
     tap("form:4");
     expect(s.view.form).toBe(1);
     expect(s.shakes.has("form:4")).toBe(true);

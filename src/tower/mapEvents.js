@@ -1,5 +1,6 @@
 import { segmentHitsBox } from "./lamps.js";
 import { PRIORITY } from "./lightPool.js";
+import { rivals } from "../config/rivalWord.js";
 
 // Map surprises (DD 4, DD 5): SPRINKLERS (TOWER), FIREWORK CRATE (DEPOT), THE BELL (SPIRE). Imports nothing from
 // towerWorld.js. A surprise changes information, never health: nothing here calls `hit`, pushes or moves a fighter.
@@ -75,7 +76,7 @@ export function hudFor(mapId, st) {
   const def = SURPRISES[mapId];
   const on = st.phase === "on";
   return {
-    line: def && st.lineT > 0 ? `${st.team === 0 ? "YOU" : "ROBOT"} ${def.verb}` : null,
+    line: def && st.lineT > 0 ? `${st.team === 0 ? "YOU" : rivals("ROBOT")} ${def.verb}` : null,
     wetLevel: mapId === "tower" && on ? def.level : null,
     bellT: mapId === "spire" && on ? st.t : 0,
   };

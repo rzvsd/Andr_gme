@@ -3,16 +3,17 @@
 // A power is one of a kind; its `gain` is the one number that the POWER upgrade makes better, one value per step.
 import { FIGHTER } from "../tower/towerData.js";
 import { CHAMPION_POWERS } from "../hero/championPowers.js";
+import { rivals } from "./rivalWord.js";
 
 export const POWERS = Object.freeze({
   dot: { name: "SKY SHIELD", line: "YOUR BUBBLE STOPS EVERY SHOT", gain: { label: "LASTS", unit: " S", steps: [2, 2.4, 2.8, 3.2] } },
   clunk: { name: "METEOR SLAM", line: "JUMPS UP, THEN HITS ALL AROUND", gain: { label: "REACH", unit: " M", steps: [4, 5, 6, 7] } },
-  zip: { name: "COMET DASH", line: "FLIES THROUGH SHOTS, HITS ROBOTS", gain: { label: "FLIES", unit: " M", steps: [7, 8.5, 10, 11.5] } },
+  zip: { name: "COMET DASH", line: rivals("FLIES THROUGH SHOTS, HITS ROBOTS"), gain: { label: "FLIES", unit: " M", steps: [7, 8.5, 10, 11.5] } },
   hoop: { name: "RING THROW", line: "THE RING HITS AND COMES BACK", gain: { label: "FLIES", unit: " M", steps: [9, 11, 13, 15] } },
-  nap: { name: "MOON SLEEP", line: "ROBOTS NEAR YOU FALL ASLEEP", gain: { label: "SLEEP", unit: " S", steps: [2.5, 3, 3.5, 4] } },
-  nova: { name: "STAR BURST", line: "STARS FLY OUT AND FIND ROBOTS", gain: { label: "STARS", unit: "", steps: [5, 6, 7, 8] } },
-  ray: { name: "SUNRISE", line: "YOU SEE ALL, ROBOTS CANNOT SHOOT", gain: { label: "SHINES", unit: " S", steps: [2.5, 3, 3.5, 4] } },
-  gulp: { name: "BLACK HOLE", line: "PULLS ROBOTS IN AND EATS SHOTS", gain: { label: "LASTS", unit: " S", steps: [2, 2.5, 3, 3.5] } },
+  nap: { name: "MOON SLEEP", line: rivals("ROBOTS NEAR YOU FALL ASLEEP"), gain: { label: "SLEEP", unit: " S", steps: [2.5, 3, 3.5, 4] } },
+  nova: { name: "STAR BURST", line: rivals("STARS FLY OUT AND FIND ROBOTS"), gain: { label: "STARS", unit: "", steps: [5, 6, 7, 8] } },
+  ray: { name: "SUNRISE", line: rivals("YOU SEE ALL, ROBOTS CANNOT SHOOT"), gain: { label: "SHINES", unit: " S", steps: [2.5, 3, 3.5, 4] } },
+  gulp: { name: "BLACK HOLE", line: rivals("PULLS ROBOTS IN AND EATS SHOTS"), gain: { label: "LASTS", unit: " S", steps: [2, 2.5, 3, 3.5] } },
 });
 
 const CHARGE_SECONDS = [16, 14, 12, 10];

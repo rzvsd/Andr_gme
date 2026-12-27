@@ -3,6 +3,7 @@
 // and the bubble of Home all read it here.
 
 import { ROSTER, championEntry } from "../hero/roster.js";
+import { baseOf } from "../hero/dots/lightsout/index.js";
 import { CHAMPION_EVERY, DESIGNS, addThing } from "../hero/dots/world.js";
 import { dressWorld, equip, isUnlocked, switchGlowUp, worldOf } from "./progress.js";
 
@@ -28,7 +29,7 @@ export const pictureOf = (gift) => (gift.kind === "night" ? { kind: "hero", id: 
 export function useGift(progress, { kind, id }) {
   if (kind === "map") return { ...equip(progress, "map", id), playMode: "duel" };
   if (kind === "night") return switchGlowUp(progress, id, true);
-  if (kind === "hero") return progress;
+  if (kind === "hero" || kind === "form") return progress; // a form is put on by its hero, on its page
   // A champion's look is its own (T-399): a toy, colour or design goes on Dot, who is put in use to wear it.
   const worn = progress.equipped.hero;
   const hero = championEntry(worn) ? "dot" : worn;
@@ -41,6 +42,7 @@ export function useGift(progress, { kind, id }) {
 // have their switch under COLOURS on the page of their hero, the rest is on its tab of the hero page.
 export function wayTo({ kind, id }) {
   if (kind === "hero") return { scene: "hall", payload: { hero: id } };
+  if (kind === "form") return { scene: "story_form", payload: { hero: baseOf(id) } };
   if (kind === "map") return { scene: "duel", payload: { map: id } };
   return { scene: "workshop", payload: kind === "night" ? { hero: id, tab: "palette" } : { tab: kind, item: id } };
 }

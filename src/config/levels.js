@@ -13,23 +13,31 @@ import { FIGHTER, MARK_MAX, weaponName } from "../tower/towerData.js";
 import { POWER_MAX, POWER_MIN } from "../tower/botRanks.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
+import { championsOf } from "../hero/champions.js";
+import { baseOf } from "../hero/dots/lightsout/index.js";
+import { foeName, foesOf } from "../story/foes.js";
+import { LIGHTS_OUT } from "./edition.js";
 import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
 import { kitOf } from "./powers.js";
 import { armDamage } from "./armPower.js";
 import { KEYS, LEVEL, LEVELS, RESULT } from "../ui/words.js";
 import { championShort, gatedChampion, modelArm, modelSteps } from "./championGate.js";
+import { rivals } from "./rivalWord.js";
 
-export const LEVEL_RULES = 7;
+export const LEVEL_RULES = 7; // it also seeds the dice of every level: another number deals another ladder
+// What a level link says (config/challenge.js). The levels of LIGHTS OUT! are the same but for who waits there, so its
+// links have a number of their own: a link of the game before it is another duel.
+export const LINK_RULES = LIGHTS_OUT ? 8 : LEVEL_RULES;
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
 export const KINDS = Object.freeze({
   map: "NEW MAP",
   arms: "NEW BLASTERS",
-  rival: "STRONGER ROBOT",
+  rival: rivals("STRONGER ROBOT"),
   more: "MORE BLASTERS",
-  duo: "TWO ROBOTS",
+  duo: rivals("TWO ROBOTS"),
   champion: "CHAMPION",
 });
 
@@ -39,7 +47,7 @@ export const KINDS = Object.freeze({
 export const GOALS = Object.freeze({
   stars: Object.freeze({ name: "STAR HUNT", line: "CATCH 3 STARS TO WIN" }),
   light: Object.freeze({ name: "LIGHT RACE", line: "HOLD THE LIGHT 8 SECONDS" }),
-  rush: Object.freeze({ name: "ROBOT RUSH", line: "BEAT THEM ALL WITH ONE LIFE" }),
+  rush: Object.freeze({ name: rivals("ROBOT RUSH"), line: "BEAT THEM ALL WITH ONE LIFE" }),
 });
 const RUSH_LEAST = 2;
 const RUSH_FEWER = { w6: 1 }; // through the doors of the manor they come from all sides: level 64 with 4 was won 6 times in 16
@@ -217,6 +225,7 @@ function makeLevel(n) {
   const styles = chapter === 0 ? [TOUR_STYLES[at]].flat() : [];
   const rivals = (kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
     .map((r, i) => ({ ...r, hp: goal === "rush" ? Math.max(1, Math.ceil((r.hp + extra) * RUSH_HEARTS)) : r.hp + extra, ...(styles[i] ? { style: styles[i] } : {}) }));
+  const champion = kind === "champion" ? { island: chapter, count: rivals.length } : null;
   return Object.freeze({
     n, ease: 0, chapter, kind, map, arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.
@@ -224,7 +233,8 @@ function makeLevel(n) {
     rivals,
     goal,
     rush: goal === "rush" ? rushSize(chapter) - (RUSH_FEWER[map] ?? 0) : 0,
-    champion: kind === "champion" ? { island: chapter, count: rivals.length } : null,
+    champion,
+    foes: LIGHTS_OUT ? foesOf(n, { island: chapter, champion, count: rivals.length }) : null, // who the story sets here, by look
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
   });
 }
@@ -277,9 +287,17 @@ export function easedLevel(n, ease = 0) {
   });
 }
 
-// The creatures of the rivals: never the player's own, never the same twice.
+// The creatures of the rivals: never the player's own, never the same twice. The story sets its own (story/foes.js): there
+// Gulp may meet Gulp, when a level is played again.
 export const rivalCreatures = (level, playerHero) =>
-  level.creatures.filter((id) => id !== creatureId(playerHero)).slice(0, level.rivals.length);
+  level.foes?.map((f) => baseOf(f.look)) ?? level.creatures.filter((id) => id !== creatureId(playerHero)).slice(0, level.rivals.length);
+
+// The champions of a level: { id, name, look } each, or null where none waits.
+export function championsAt(level) {
+  if (!level.champion) return null;
+  if (level.foes) return level.foes.map((f) => ({ id: baseOf(f.look), name: foeName(f), look: f.look, shadow: Boolean(f.shadow) }));
+  return championsOf(level.champion.island, level.champion.count);
+}
 
 // The rank of a level's rivals in BOT_RANKS.
 export const levelRank = (level) => Math.max(0, Math.min(BOT_RANKS.length - 1, Math.floor(level.rivals[0].power)));

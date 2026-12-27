@@ -77,11 +77,11 @@ export const FORM_WORDS = Object.freeze({
   inUse: "IN USE",
   gives: "+1 HEART · STRONGER POWER",
   plain: "THE FIRST LOOK",
-  wins: (have, need) => `STORY WINS ${Math.min(have, need)} / ${need}`,
+  wins: (have, need) => `LEVELS WON ${Math.min(have, need)} / ${need}`,
   champion: "BEAT A CHAMPION",
   use: (form) => `USE ${FORM_WORDS.names[form]}`,
   playToOpen: (left) => (left > 0 ? `WIN ${left} MORE` : "BEAT A CHAMPION"),
-  play: "PLAY STORY",
+  play: "PLAY",
   notSaved: "NOT SAVED",
   back: "BACK",
 });

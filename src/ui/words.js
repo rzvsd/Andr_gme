@@ -2,6 +2,7 @@
 // and a second language needs one file. For players of 8 to 12: say what to do, in words a child uses.
 // The names of things stay with the things: heroes, maps and gifts (itemNames.js), weapons, kinds of level and ranks
 // (config/levels.js), upgrades (config/powers.js), rewards, goals and twists (config/progress.js), medals (config/awards.js).
+import { rivals } from "../config/rivalWord.js";
 
 const DASH = "\u2013";
 const DOT = " \u00b7 ";
@@ -41,22 +42,21 @@ export const KEYS = Object.freeze({
   seeHero: "SEE HERO",
   turnOn: "TURN ON",
   wearIt: "WEAR IT",
+  seeIt: "SEE IT", // a form that opened
+  forms: "FORMS",
   biggerToy: "BIGGER TOY", // the key to the toys, a row of YOU GOT
 });
 
 // The places of the menu, on BACK, the rail of Home and the tabs (core/nav.js).
-export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", event: "EVENT", game_over: "RESULT", story: "STORY", story_form: "FORMS", story_result: "RESULT", story_intro: "STORY", story_card: "STORY" });
+export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", event: "EVENT", game_over: "RESULT", story: "BOOK", story_form: "FORMS", story_intro: "STORY", story_card: "STORY" });
 export const RAIL = Object.freeze({ map: "MAP", heroes: "HEROES", road: "ROAD", book: "BOOK", event: "EVENT" }); // event: the door on the other side
 export const TABS = Object.freeze({
   islands: "ISLANDS", event: "EVENT", duel: "FREE DUEL",
   heroes: "HEROES", champions: "CHAMPIONS", medals: "MEDALS",
   upgrades: "UPGRADES", thing: "TOYS", palette: "COLOURS", design: "DESIGNS",
   road: "STAR ROAD", today: "TODAY",
-  creatures: "HEROES", moments: "TROPHIES", records: "RECORDS",
+  story: "STORY", creatures: "HEROES", moments: "TROPHIES", records: "RECORDS",
 });
-
-// The story edition's Home (config/edition.js).
-export const STORY_HOME = Object.freeze({ level: (n) => `STORY ${n}` });
 
 export const HOME = Object.freeze({
   brand: "BLIND DUEL",
@@ -72,9 +72,12 @@ export const HOME = Object.freeze({
   friendLevel: (n) => `level ${n}`,
   friendRobots: (names) => names.join(" and "),
   friendOnMap: (place, robots) => `${place}, against ${robots}.`,
-  friendRobot: (rank, robots, twist) => `Robot: ${rank} ${robots}${twist ? `, ${twist}` : ""}.`,
+  friendRobot: (rank, robots, twist) => rivals(`Robot: ${rank} ${robots}${twist ? `, ${twist}` : ""}.`),
   sameUpgrades: "Same match, same upgrades for you.",
   noUpgrades: "Same match, with no upgrades.",
+  // a link this game cannot read: it is from before LIGHTS OUT!, or cut short
+  oldLink: "THIS LINK IS TOO OLD",
+  oldLinkLines: ["The heroes in it have moved on.", "Ask your friend to send a new one."],
 });
 
 export const LEVELS = Object.freeze({
@@ -154,6 +157,22 @@ export const HALL = Object.freeze({
   beatLevel,
   beaten: "BEATEN",
   soon: "READY SOON",
+  // LIGHTS OUT!: a hero or a champion of before, who comes back with a story of its own (hero/roster.js LATER)
+  later: "LATER",
+  comesLater: "COMES LATER",
+  laterLine: "WITH A STORY OF ITS OWN",
+});
+
+// LIGHTS OUT!: the page STORY of the book (scenes/StoryScene.js). The clues themselves: ui/storyWords.js.
+export const STORY = Object.freeze({
+  title: "WHO ATE THE LIGHT?",
+  found: (n, all) => `${n} / ${all} CLUES`,
+  rows: ["THE BITE", "THE WITNESS"],
+  memory: (n) => `MEMORY ${n}`,
+  intro: "WATCH INTRO",
+  again: "PLAY AGAIN",
+  clue: "Win it to find a clue.",
+  all: ["ALL 20 CLUES", "Something moved in the shadow...", "The story goes on soon."],
 });
 
 export const HERO_PAGE = Object.freeze({
@@ -178,8 +197,8 @@ export const RESULT = Object.freeze({
   daily: (n, map) => `DAILY #${n}${DOT}${map}`,
   event: (n, all, twist) => `EVENT ${n}/${all}${DOT}${twist}`,
   level: (n, kind) => `LEVEL ${n}${DOT}${kind}`,
-  vs: (rank) => `VS ${rank ?? "ROBOT"}`,
-  title: (won, robots) => (won ? "YOU WIN" : robots > 1 ? "ROBOTS WIN" : "ROBOT WINS"),
+  vs: (rank) => `VS ${rank ?? rivals("ROBOT")}`,
+  title: (won, robots) => (won ? "YOU WIN" : rivals(robots > 1 ? "ROBOTS WIN" : "ROBOT WINS")),
   friendScore: (result) => `FRIEND ${score(result)}`,
   got: "YOU GOT",
   roadDone: "STAR ROAD DONE",
@@ -200,8 +219,8 @@ export const RESULT = Object.freeze({
   goals: (n) => count(n, "GOAL"),
   medal: (name) => `MEDAL${DOT}${name}`,
   medals: (n) => count(n, "MEDAL"),
-  rankUp: "ROBOT RANK UP",
-  rankDown: "ROBOT RANK DOWN",
+  rankUp: rivals("ROBOT RANK UP"),
+  rankDown: rivals("ROBOT RANK DOWN"),
   coins: "COINS",
   tryCoins: "COINS FOR TRYING",
   championCoins: "CHAMPION COINS",

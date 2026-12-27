@@ -1,6 +1,7 @@
 import { ScreenBase, backArrowGlyph, checkGlyph, glass, lockGlyph, rect } from "../ui/uiKit.js";
 import { formView } from "../ui/storyFlow.js";
 import { FORM_WORDS } from "../ui/storyWords.js";
+import { nextMatch } from "../config/levels.js";
 import { getMember } from "../hero/dots/family/index.js";
 import { FRAME } from "../ui/frame.js";
 import { COLORS, GRID, MOTION, RADII, TINTS, TYPE } from "../theme/tokens.js";
@@ -12,11 +13,11 @@ import { glowOf } from "../theme/storyTokens.js";
 // Once open, a tap on a form or the main key puts it in use, and the hero cheers. Back to form 1 at any time.
 // Form 4 gives +1 heart and a slightly stronger power: the screen names it; the match applies it (not here).
 //
-// The data comes from the story logic (src/story/, T-480..T-482) through setFormSource(); the joining step (T-489)
-// plugs it in. Until then the scene works on the state its payload carries, kept in memory only.
+// The data comes from the save of the player through setFormSource() (config/formSource.js, main.js plugs it in). Without
+// one the scene works on the state its payload carries, kept in memory only.
 // payload: { hero, state?: { form, wins, winsNeeded, championBeaten, open }, back?: { scene, payload, word },
-//            play?: { scene, payload } }. Without `play` the locked main key goes `back` (the joining step sends the next
-// story level). Registered as "story_form" in the joining step.
+//            play?: { scene, payload } }. Without `back` it goes back to the hall, at this hero; without `play` the locked
+// main key plays the next level, as PLAY on every page. Registered as "story_form".
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -66,7 +67,7 @@ export class FormScene extends ScreenBase {
   setUp(payload) {
     this.hero = String(payload?.hero ?? "gulp");
     this.memory = { hero: this.hero, ...(payload?.state ?? {}) };
-    this.backTo = payload?.back?.scene ? payload.back : { scene: "hall", payload: undefined, word: "HALL" };
+    this.backTo = payload?.back?.scene ? payload.back : { scene: "hall", payload: { hero: this.hero }, word: "HALL" };
     this.playTo = payload?.play?.scene ? payload.play : null;
     this.notSaved = false;
     this.cheer = null; // { form, atMs }: the hero that was just put in use hops
@@ -112,7 +113,7 @@ export class FormScene extends ScreenBase {
   pressMain(game) {
     const { key } = this.view;
     if (key.act === "use") return this.choose(key.form);
-    const to = this.playTo ?? this.backTo;
+    const to = this.playTo ?? { scene: "versus", payload: nextMatch() };
     return this.go(game ?? this.game, to.scene, to.payload);
   }
 

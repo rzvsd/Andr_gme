@@ -30,6 +30,9 @@ import {
 import { Capacitor } from "@capacitor/core";
 import { CARD_COLORS, COLORS, EASE, HIT, LOBBY, MOTION, ROAD_LOOK, SPACE, STAR_R, TYPE } from "../theme/tokens.js";
 import { heroTint } from "../hero/championPowers.js";
+import { LIGHTS_OUT } from "../config/edition.js";
+import { formLook } from "../hero/dots/lightsout/index.js";
+import { afterWinLine } from "../ui/storyWords.js";
 
 // Result, the page of the rewards: who won, what the match gave (YOU GOT), and the gift. A new hero steps out of its
 // card to the player's fighter; it is the "guest" below (DDC 7.8). Any other gift comes wrapped, lands on its pad and
@@ -53,6 +56,7 @@ const JUMP = 0.62; // a win goes this high (hero/dots/motion.js), in units of th
 const CARD_W = 225; // the smallest card whose detail side holds every text
 const HEAD = Object.freeze({ x: 296, width: 304, lineY: 23, titleY: 66, scoreY: 108 });
 const ANSWER = Object.freeze({ titleY: 42, y: 90, scoreY: 123, room: 18 }); // the head after a friend's challenge: the answer has a line of its own, and the panel under it stands lower by room
+const CLUE_Y = 86; // LIGHTS OUT!: the clue under the title, in place of the small line over it
 const LIGHTS = Object.freeze({ gap: 18, pitch: 24, r: 9, flame: 7 }); // the lights of the rounds beside the score
 const GOT = Object.freeze({ y: 128, headY: 21, first: 34, bare: 10, tight: 24, foot: 42, pitch: 40, room: 186, ball: 15, key: 8, strip: 32, in: 8 }); // the panel; first: over the rows, with the head YOU GOT, bare: without it, tight: a row lower than this has no room for the head; foot: the stars and their bar; key: how much more a row takes that is a key; strip, in: its glass, and how far it stands in
 const PRIZE = Object.freeze({ x: 726, y: 131, r: 54, kindY: 41, nameY: 242, lineY: 270, key: rect(640, 266, 172, 48) }); // the ball of the gift, or of the next one
@@ -209,7 +213,8 @@ export class GameOverScene extends ScreenBase {
     const gained = (this.kept && this.summary) || { unlocked: [], cards: [] };
     const cards = (gained.cards ?? []).map(cardDef).filter((c) => c?.ready);
     this.guest = cards.find((c) => c.kind === "creature")?.creature ?? null;
-    const gifts = giftsOf(gained.unlocked, this.guest);
+    const told = this.kept ? this.summary?.story : null; // LIGHTS OUT!: what the win did for the story (story/storyRules.js)
+    const gifts = giftsOf(told?.formOpened ? [...gained.unlocked, { kind: "form", id: formLook(told.formOpened, 4) }] : gained.unlocked, this.guest);
     // The large place: the card of a new hero, else the first gift, else a new card, else the next gift.
     this.card = cards.find((c) => c.creature === this.guest && c.kind === "creature") ?? (gifts.length ? null : cards[0] ?? null);
     this.gift = this.card ? null : gifts[0] ?? null;
@@ -219,8 +224,11 @@ export class GameOverScene extends ScreenBase {
     const score = [payload.stats?.p1Kills ?? 0, payload.stats?.p2Kills ?? 0];
     this.answer = theirs?.score ? verdict(theirs, ...score) : null;
     this.beaten = Boolean(this.answer) && compareToChallenge(theirs, ...score) > 0;
-    this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !this.event && !theirs, max: this.answer ? ROWS_MAX - 1 : ROWS_MAX }) : [];
-    this.panel = gotPanel(this.rows.length, { answer: Boolean(this.answer), key: Boolean(this.rows.at(-1)?.grows) });
+    // LIGHTS OUT!: the clue of a won level of the story has the line of the answer to a friend.
+    this.clue = LIGHTS_OUT && !this.answer && this.won && this.ladder ? afterWinLine(this.ladder.n) : "";
+    const second = Boolean(this.answer || this.clue); // the head has this second line
+    this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !this.event && !theirs, max: second ? ROWS_MAX - 1 : ROWS_MAX }) : [];
+    this.panel = gotPanel(this.rows.length, { answer: second, key: Boolean(this.rows.at(-1)?.grows) });
     this.planShow();
     this.playerLook = payload.playerLook ?? lookOf(this.progress);
     const looks = this.guest ? [this.playerLook, lookOf(this.progress, this.guest)] : [this.playerLook];
@@ -508,16 +516,22 @@ export class GameOverScene extends ScreenBase {
   // Who won, the score, a light for every round and the flames of a level. After a friend's challenge the answer to it
   // stands under the title, in the place of the small line over it, and the score of the friend beside the player's.
   drawHead(ctx) {
-    const { won, result, parts, px, answer } = this;
+    const { won, result, parts, px, answer, clue } = this;
     const { x, width, lineY } = HEAD;
-    const { titleY, scoreY } = answer ? ANSWER : HEAD;
+    const { titleY, scoreY } = answer || clue ? ANSWER : HEAD;
     const title = WORDS.RESULT.title(won, result?.botKeys?.length);
     ctx.save();
     ctx.globalAlpha *= this.part(0, MOTION.fadeMs);
-    if (!answer) this.kitLabel(ctx, this.headLine(), x, lineY, { color: COLORS.mutedOn });
+    if (!answer && !clue) this.kitLabel(ctx, this.headLine(), x, lineY, { color: COLORS.mutedOn });
     about(ctx, x, titleY, 0.7 + 0.3 * this.part(0, MOTION.revealMs, EASE.settle));
     this.fitLabel(ctx, title, x, titleY, width, { size: TYPE.d0, role: "display", color: won ? COLORS.p1 : COLORS.p2 });
     ctx.restore();
+    if (clue) {
+      ctx.save();
+      ctx.globalAlpha *= this.part(ENTER.panel);
+      this.fitLabel(ctx, clue, x, CLUE_Y, width, { size: TYPE.t1, role: "body", color: COLORS.accent });
+      ctx.restore();
+    }
     const theirs = result?.stats?.p2Kills ?? 0;
     let at = x + this.kitLabel(ctx, `${result?.stats?.p1Kills ?? 0} \u2013 ${theirs}`, x, scoreY, { size: TYPE.d2, role: "display" }) + LIGHTS.gap + LIGHTS.r;
     const pop = (i, paint) => {

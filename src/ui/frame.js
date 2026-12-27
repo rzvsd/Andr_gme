@@ -3,7 +3,6 @@
 // Where each part leads and how the picture travels there comes from core/nav.js. No drawing, no DOM.
 
 import { backLabel, backTarget, callerOf, depthOf, sectionOf, tabOf, tabsOf, travelKind } from "../core/nav.js";
-import { storyOnly } from "../config/edition.js";
 import { GRID, HIT, span } from "../theme/tokens.js";
 
 const rect = (x, y, width, height) => Object.freeze({ x, y, width, height });
@@ -76,15 +75,15 @@ export function buildFrame({ scene, payload, tabs, active } = {}) {
   const stay = (tabPayload) => (caller ? { back: caller, ...tabPayload } : tabPayload); // a tab of this scene: BACK still leads to the caller
   const tabParts = list.map((t, i) => ({
     id: t.id, word: t.word, rect: rects[i], active: t.id === lit,
-    target: t.scene ? { scene: t.scene, payload: t.scene === scene ? stay(t.payload) : t.payload } : { scene, payload: stay({ tab: t.id }) },
+    // The pages of one book keep the caller too: from the hall to HEROES to STORY, BACK still says HALL.
+    target: t.scene ? { scene: t.scene, payload: t.scene === scene || callerOf(t.scene, { back: caller }) ? stay(t.payload) : t.payload } : { scene, payload: stay({ tab: t.id }) },
   }));
 
   const up = backTarget(scene, payload);
   const back = up ? { rect: FRAME.back, word: backLabel(scene, payload), target: up } : null;
   const starsFit = !rects.length || FRAME.stars.x - (rects.at(-1).x + rects.at(-1).width) >= HIT.touchGap;
-  const counts = !storyOnly(); // the story edition (config/edition.js) has no stars and coins: they are Classic's
-  const starsPart = counts && starsFit ? { rect: FRAME.stars, target: { scene: "road", payload: { tab: "road" } } } : null;
-  const coinsPart = counts && { rect: FRAME.coins, target: { scene: "workshop", payload: { tab: "upgrades" } } };
+  const starsPart = starsFit ? { rect: FRAME.stars, target: { scene: "road", payload: { tab: "road" } } } : null;
+  const coinsPart = { rect: FRAME.coins, target: { scene: "workshop", payload: { tab: "upgrades" } } };
   const toolPart = lobby
     ? { rect: FRAME.tool, kind: "gear", target: { scene: "settings", payload: undefined } }
     : depthOf(scene) === 2 ? { rect: FRAME.tool, kind: "home", target: { scene: "menu", payload: undefined } } : null;
@@ -95,7 +94,7 @@ export function buildFrame({ scene, payload, tabs, active } = {}) {
     ...(back ? [control("back", back)] : []),
     ...tabParts.filter((t) => !t.active).map((t) => control(`tab:${t.id}`, t)),
     ...(starsPart && !here(starsPart.target) ? [control("stars", starsPart)] : []),
-    ...(!coinsPart || here(coinsPart.target) ? [] : [control("coins", coinsPart)]),
+    ...(here(coinsPart.target) ? [] : [control("coins", coinsPart)]),
     ...(toolPart ? [control(toolPart.kind === "gear" ? "settings" : "home", toolPart)] : []),
   ];
   return {
@@ -104,7 +103,7 @@ export function buildFrame({ scene, payload, tabs, active } = {}) {
     title: lobby || list.length ? null : { x: FRAME.tabsX, y: FRAME.titleY },
     tabs: tabParts,
     stars: starsPart,
-    coins: coinsPart || null,
+    coins: coinsPart,
     tool: toolPart,
     controls,
   };

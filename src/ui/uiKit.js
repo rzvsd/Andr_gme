@@ -37,6 +37,7 @@ import {
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
+import { introShown, introWaits } from "../config/introGate.js";
 import { backTarget, goTo, sectionOf, travelKind } from "../core/nav.js";
 import { FRAME, buildFrame } from "./frame.js";
 import { originFrom } from "../core/travel.js";
@@ -331,6 +332,11 @@ export class ScreenBase {
   // stays down until the match is there. Returns what the game returns, as a boolean.
   go(game, name, payload, opts = {}) {
     const g = game ?? this.game;
+    if (introWaits(name, payload)) { // LIGHTS OUT!: the first PLAY of all shows the film of the story, which goes on into the match
+      const shown = this.go(g, "story_intro", { next: { scene: name, payload } }, { kind: "fade" });
+      if (shown) introShown();
+      return shown;
+    }
     const kind = opts.kind ?? travelKind(this.sceneName, name, payload, this.payload);
     const fired = this.fired;
     const key = fired ? originFrom(fired.rect, this.transform) : undefined;
@@ -463,7 +469,7 @@ export class ScreenBase {
       const place = starsPlace(this, ctx, r, { progress, show });
       part("stars", r, veilRect(r, place.x, place.width), () => paintStars(this, ctx, r, place, { ...o, stars }));
     }
-    if (frame.coins) part("coins", frame.coins.rect, frame.coins.rect, () => paintCoins(this, ctx, frame.coins.rect, { ...o, coins }));
+    part("coins", frame.coins.rect, frame.coins.rect, () => paintCoins(this, ctx, frame.coins.rect, { ...o, coins }));
     if (frame.tool || tool) {
       const r = FRAME.tool;
       part(tool?.id ?? "home", r, r, () => (tool?.draw ?? homeGlyph)(ctx, r.x + r.width / 2, r.y + r.height / 2, COLORS.text));

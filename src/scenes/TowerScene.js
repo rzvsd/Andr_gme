@@ -9,8 +9,7 @@ import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { TELL_MARKS } from "../hero/lantern/voices.js";
 import { ROSTER, pickBotCreature } from "../hero/roster.js";
 import { goalLine } from "../config/challenge.js";
-import { championsOf } from "../hero/champions.js";
-import { CHAPTER, GOALS, easedLevel, levelForPlayer, levelNews, levelRank, levelTitle, rivalCreatures } from "../config/levels.js";
+import { CHAPTER, GOALS, championsAt, easedLevel, levelForPlayer, levelNews, levelRank, levelTitle, rivalCreatures } from "../config/levels.js";
 import { createLesson, lampAhead, roundHint } from "../tower/firstMinutes.js";
 import { playCounts } from "../config/playCounts.js";
 import { BOT_RANKS, DAILY_TWISTS, dailyFor, dayKey, foundEgg, loadProgress, nextLevel, recordMatch, saveProgress, seenTip } from "../config/progress.js";
@@ -25,8 +24,11 @@ import { COLORS, DESIGN_BOX, TINTS, designBoxTransform, displayFont, textFont, t
 import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
-import { formBonus, heroLook, isStoryLevel, loadStory, recordStoryMatch, saveStory, storyLevelFor, storyOpen } from "../story/index.js";
+import { formBonus } from "../story/storyRules.js";
+import { LIGHTS_OUT } from "../config/edition.js";
+import { rivals } from "../config/rivalWord.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
+import { itemName } from "../ui/itemNames.js";
 import { drawGoalPointer, drawGoalStrip, star } from "./versus/goalHud.js";
 
 // The match: one player against the bot on one map, or against the one or two bots of a level (config/levels.js). A round
@@ -87,7 +89,7 @@ const POP_INK = "#ffe14d", POP_SECONDS = 0.8; // the DODGED word over a robot th
 const DOOR_HINT = 5; // a door this near on the floor shows its arrow (T-466)
 const SPRAY_TIP = "MASHED SHOTS GET JUMPED: TAP, WAIT, TAP";
 const QUICK_TIP = "AIMED HIT: FASTER RELOAD!"; // T-469
-const GLOW_TIP = "ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST"; // the first time a robot glows (T-461) // the colour of a robot about to fire (towerWorld.js CHARGE_HUE)
+const GLOW_TIP = rivals("ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST"); // the first time a robot glows (T-461) // the colour of a robot about to fire (towerWorld.js CHARGE_HUE)
 const PRESS_SECONDS = 0.12;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
 const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
@@ -97,9 +99,9 @@ const WEAPON_TIPS = {
 };
 // After a lost round, once each (T-460): what the robots do, and what beats them.
 const LOST_TIPS = {
-  "lost.move": "KEEP MOVING: ROBOTS LOCK ON TO A HERO WHO STANDS",
-  "lost.close": "TAP, WAIT, TAP: ROBOTS JUMP A SPRAY OF SHOTS",
-  "lost.reload": "EMPTY? RUN! ROBOTS COME WHILE YOU RELOAD",
+  "lost.move": rivals("KEEP MOVING: ROBOTS LOCK ON TO A HERO WHO STANDS"),
+  "lost.close": rivals("TAP, WAIT, TAP: ROBOTS JUMP A SPRAY OF SHOTS"),
+  "lost.reload": rivals("EMPTY? RUN! ROBOTS COME WHILE YOU RELOAD"),
 };
 // What the toys of a world map sound like (src/worlds/toys.js); the loud ones come as "sfx", with their place.
 const TOY_SOUNDS = { lava: "rumble", gust: "gust", tile: "tile", loop: "whee" };
@@ -197,20 +199,14 @@ export class TowerScene {
     // A duel of the weekly event is a level in the dress of its week (config/eventDuel.js), with the hero as it is.
     this.event = !setup && payload.event ? eventDuel(progress, today, payload.event.duel) : null;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
-    // LIGHTS OUT Story (T-489): { story: n } plays story level n, which is Classic level n with the story's rivals,
-    // the story's hero and form, and the story's own save (src/story/). Classic's save is not written by it.
-    const story = !setup && !this.event && isStoryLevel(payload.story) ? loadStory() : null;
-    this.story = story && storyOpen(story, payload.story) ? { state: story, n: payload.story, level: storyLevelFor(story, payload.story) } : null;
-    // The story's rival by name on the score pill: GULP, NAP (the shadow of level 20 has none).
-    this.storyRival = this.story ? baseOf(this.story.level.foes[0].look).toUpperCase() : null;
     // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
-    this.level = this.story ? this.story.level.level : this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
+    this.level = this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = this.event ? this.event.event.twist : twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
     this.mapId = this.level ? this.level.map : setup ? setup.map : payload.map ?? progress.equipped.map;
     this.botRank = this.daily ? this.daily.rank : this.challenge ? this.challenge.botRank : Number.isFinite(payload.botRank) ? payload.botRank : progress.botRank;
-    this.tutorial = !progress.tutorialDone && !setup && !this.event && !this.story;
+    this.tutorial = !progress.tutorialDone && !setup && !this.event;
     if (this.level) this.botRank = levelRank(this.level);
     else if (this.tutorial) this.botRank = 0;
     // T-460 (owner verdict 2026-12-26: the levels were a walkover, then the Daily Duel robot won 3 to 0): the Daily robot
@@ -218,12 +214,13 @@ export class TowerScene {
     this.botPower = this.daily ? Math.min(this.daily.rank, levelForPlayer(progress, nextLevel(progress)).rivals[0].power + DAILY_OVER) : null;
     this.pendingTip = null;
     // A friend who opens a challenge before any duel still gets the control hints.
-    this.hints = this.tutorial || ((Boolean(this.challenge) || this.story?.n === 1) && progress.matches === 0);
+    this.hints = this.tutorial || (Boolean(this.challenge) && progress.matches === 0);
     this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
-    const hero = this.story ? this.story.state.hero : progress.equipped.hero;
+    const { hero } = progress.equipped;
     this.playerKey = hero;
-    this.playerLook = this.story ? heroLook(this.story.state, hero) : lookOf(progress);
-    this.botKeys = setup?.botHeroes ?? (this.level ? rivalCreatures(this.level, hero) : [setup ? setup.botHero : pickBotCreature(this.botRank, this.playerKey)]);
+    this.playerLook = lookOf(progress);
+    // The rivals the story sets on a level (level.foes, story/foes.js) are the same for a friend's challenge.
+    this.botKeys = (!this.level?.foes && setup?.botHeroes) || (this.level ? rivalCreatures(this.level, hero) : [setup ? setup.botHero : pickBotCreature(this.botRank, this.playerKey)]);
     [this.botKey] = this.botKeys;
     this.stats = { rounds: [], pickupKos: 0, lockers: 0, cleanRounds: 0, flares: 0 };
     this.powerNamed = false;
@@ -250,26 +247,27 @@ export class TowerScene {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
 
-    // The robots of a champion level are its champions (stream B, hero/champions.js): drawn and named as them, while the
+    // The robots of a champion level are its champions (championsAt in config/levels.js): drawn and named as them, while the
     // save, the cards and a challenge link keep the creature ids of the level (botKeys).
-    const champs = this.level?.champion && !this.story ? championsOf(this.level.champion.island, this.level.champion.count) : null;
-    this.champions = champs;
-    const rivalLooks = this.story ? this.story.level.foes.map((f) => f.look) : this.botKeys.map((id, i) => (champs?.[i] ? champs[i].look : heroLookId(id, this.rivalWorld(id, i))));
+    this.champions = this.level ? championsAt(this.level) : null;
+    const foes = this.level?.foes ?? this.champions;
+    const rivalLooks = this.botKeys.map((id, i) => foes?.[i]?.look ?? heroLookId(id, this.rivalWorld(id, i)));
     const menuDefs = [this.playerLook, ...rivalLooks].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
     // The superpower and the upgrades of the hero. The Daily and a challenge are the same match for everybody: the Daily
     // without upgrades, a challenge with those of the hero that made its score.
     // Its own hearts (a later hero, the designs won: config/heroStrength.js) ride in the HEARTS steps, so a link carries them.
-    const base = baseOf(defs[0].member?.base ?? defs[0].id); // a form ("gulp4") takes the powers and upgrades of its hero
+    const base = baseOf(defs[0].id); // a form ("gulp4") has the power and the upgrades of its hero
     this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, base);
     this.arm = setup ? setup.arm ?? null : matchArm(progress); // the weapon it keeps, by the same rule
     this.kit = kitOf(progress, base, { steps: this.upgrades });
-    const bonus = this.story ? formBonus(this.story.state, hero) : null; // form 4: a heart more, a stronger power
-    if (bonus) this.kit = { ...this.kit, hearts: this.kit.hearts + bonus.hearts, value: this.kit.value * bonus.power };
+    // Form 4 has a stronger power, but not where the match is the same for everybody. Its heart rides in the HEARTS steps.
+    const bonus = LIGHTS_OUT && !setup ? formBonus(progress, base) : null;
+    if (bonus) this.kit = { ...this.kit, value: this.kit.value * bonus.power };
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, base), // the save is read here, once, not in a game tick
-      haunt: this.story ? this.story.level.foes : undefined, // Story: the rivals show only eyes and grin in the dark
+      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow) })) : undefined, // the rivals show only their eyes and grin in the dark
       botRank: this.botRank,
       botPower: this.botPower,
       kit: this.kit,
@@ -290,6 +288,16 @@ export class TowerScene {
     playCounts.start({ level: this.event ? "event" : this.level && !this.challenge ? this.level.n : this.daily ? "daily" : this.challenge ? "friend" : "duel", hero: this.playerKey }, () => this.elapsed);
     this.resetInput();
     this.startRound();
+  }
+
+  // Who the pill of the rivals names: in LIGHTS OUT! the hero ("GULP"; the shadow of level 20 stays unsaid), else what kind
+  // of robot it is.
+  rivalName(bots) {
+    if (LIGHTS_OUT) {
+      const names = [...new Set(this.botKeys)];
+      return this.level?.foes || names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
+    }
+    return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
   }
 
   // The world on a bot's head tells how strong it is. The champion of a level wears the design its fall gives away.
@@ -434,14 +442,14 @@ export class TowerScene {
         this.hurt = { t: HURT_SECONDS, dir: data.dir ?? 0 };
       }
       const price = id === "stars" ? "1 STAR" : "2 SECONDS";
-      this.downLine = { text: id === "rush" ? `${left} TO GO` : data.team === 0 ? `KNOCKED OUT: ${price} FOR THE ROBOT` : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
+      this.downLine = { text: id === "rush" ? `${left} TO GO` : data.team === 0 ? rivals(`KNOCKED OUT: ${price} FOR THE ROBOT`) : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
     } else if (kind === "heal") {
       bus?.emit("tower:sfx", { name: "reloaded" });
       this.words.push({ text: "+1 HEART", x: data.x, y: data.y + 1.6, t: POP_SECONDS, color: TEAM[0] });
     } else if (kind === "goal") {
       if (data.what === "star") {
         bus?.emit("tower:sfx", { name: data.team === 0 ? "power_ready" : "dry" });
-        this.words.push({ text: data.team === 0 ? "+1 STAR" : "ROBOT GOT IT", x: data.x, y: data.y + 1, t: POP_SECONDS, color: data.team === 0 ? WIN_INK : TEAM[1] });
+        this.words.push({ text: data.team === 0 ? "+1 STAR" : rivals("ROBOT GOT IT"), x: data.x, y: data.y + 1, t: POP_SECONDS, color: data.team === 0 ? WIN_INK : TEAM[1] });
       } else if (data.what === "moved") this.downLine = { text: "THE LIGHT MOVES ON!", t: 1.4 };
       else if (data.team === 0) bus?.emit("tower:sfx", { name: "lamp" });
     } else if (kind === "round_end") this.roundEnded = true;
@@ -662,10 +670,7 @@ export class TowerScene {
       wave: KILLS_TO_WIN,
       highScore: 0,
     };
-    // Story: its own save only. Classic's progress, coins and medals are not touched by a story match.
-    const told = this.story ? recordStoryMatch(this.story.state, this.story.n, { won: winnerIndex === 0, hero: this.playerKey }) : null;
-    if (told) saveStory(told.state);
-    const { state, summary } = told ? { state: null, summary: null } : recordMatch(loadProgress(), {
+    const { state, summary } = recordMatch(loadProgress(), {
       won: winnerIndex === 0,
       playerScore: p1.score,
       botScore: p2.score,
@@ -683,7 +688,7 @@ export class TowerScene {
       challenge: Boolean(this.challenge),
       map: this.mapId,
     });
-    if (state) saveProgress(state);
+    saveProgress(state);
     playCounts.end(winnerIndex === 0 ? "win" : "loss");
     const result = {
       mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
@@ -693,11 +698,13 @@ export class TowerScene {
       twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       event: this.event && { duel: this.event.duel, label: this.twist.label },
-      level: this.level && !this.event && !this.story && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
-      story: told && { n: this.story.n, won: winnerIndex === 0, first: told.first, joined: told.joined, card: told.card, formOpened: told.formOpened },
+      level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
-    game.switchScene(told ? "story_result" : "game_over", { ...result, versus });
+    // LIGHTS OUT!: a memory card comes before the Result (story/storyRules.js).
+    const card = summary.story?.card;
+    if (card) game.switchScene("story_card", { level: card, next: { scene: "game_over", payload: { ...result, versus } } });
+    else game.switchScene("game_over", { ...result, versus });
   }
 
   // ---------- input ----------
@@ -1154,7 +1161,7 @@ export class TowerScene {
     }
 
     scorePill([p1], 28, "YOU");
-    scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, this.story ? this.storyRival : bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT");
+    scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, this.rivalName(bots));
     circleButton(BTN_PAUSE, false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
@@ -1183,9 +1190,7 @@ export class TowerScene {
             ? `CHALLENGE · ${goalLine(this.challenge)}`
             : this.event
               ? `EVENT ${this.event.duel}/${EVENT_DUELS} · ${this.twist.label}`
-              : this.story
-                ? `STORY ${this.story.n} · ${levelTitle(this.level)}`
-                : this.level
+              : this.level
                 ? `LEVEL ${this.level.n} · ${levelTitle(this.level)}`
                 : `${world.map.name} · VS ${BOT_RANKS[this.botRank]}`;
         over(head, CENTER_X, INTRO_Y + 30, textFont(14, 700), COLORS.accent, "center", trackingPx(13));
@@ -1197,9 +1202,9 @@ export class TowerScene {
           over(news, CENTER_X, INTRO_Y + 52, textFont(15, 700), COLORS.text, "center", trackingPx(14));
         }
         // The first match ever teaches the controls; later matches show no hints.
-        if (this.lesson) over("FIND THE ROBOT IN THE DARK", CENTER_X, INTRO_Y + 56, textFont(14, 700), COLORS.text, "center", trackingPx(13));
+        if (this.lesson) over(rivals("FIND THE ROBOT IN THE DARK"), CENTER_X, INTRO_Y + 56, textFont(14, 700), COLORS.text, "center", trackingPx(13));
         else if (this.hints) {
-          ["FIND THE ROBOT IN THE DARK: WATCH FOR RIPPLES", "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
+          [rivals("FIND THE ROBOT IN THE DARK: WATCH FOR RIPPLES"), "LADDER: STICK UP OR DOWN · LOCKER: STICK DOWN", "SMALL PUSH: QUIET WALK"].forEach((hint, i) =>
             over(hint, CENTER_X, INTRO_Y + 58 + i * 18, textFont(12, 700), COLORS.mutedOn, "center", trackingPx(12)));
         }
       }
@@ -1222,7 +1227,7 @@ export class TowerScene {
       ctx.restore();
     } else if (this.phase === "ko" && this.phaseAge > SCORE_WAIT) {
       const won = this.lastWinner === 0;
-      popIn(ctx, CENTER_X, 116, this.phaseAge - SCORE_WAIT, () => over(won ? "YOU SCORE!" : "ROBOT SCORES", 0, 0, displayFont(won ? 38 : 28), won ? WIN_INK : LOSS_INK, "center", trackingPx(won ? 38 : 28)), won ? -0.04 : 0);
+      popIn(ctx, CENTER_X, 116, this.phaseAge - SCORE_WAIT, () => over(won ? "YOU SCORE!" : rivals("ROBOT SCORES"), 0, 0, displayFont(won ? 38 : 28), won ? WIN_INK : LOSS_INK, "center", trackingPx(won ? 38 : 28)), won ? -0.04 : 0);
     }
 
     if (this.phase !== "replay") {

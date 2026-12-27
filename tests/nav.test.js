@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { StoryScene } from "../src/scenes/StoryScene.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SCENES, SECTIONS, TRAVEL_KINDS, backLabel, backTarget, callerOf, depthOf, goTo, goUp, parentOf, sectionOf, tabOf, tabsOf, travelKind } from "../src/core/nav.js";
 import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
@@ -19,13 +18,16 @@ const RESULT = { won: true, stats: { p1Kills: 3, p2Kills: 1 } };
 const FROM_RESULT = { card: "moment.firstWin", back: { scene: "game_over", payload: { ...RESULT, seen: true } } }; // GameOverScene.openBook
 const FROM_HALL = { back: { scene: "hall", payload: { hero: "zip" } } }; // the BOOK key of the hall
 
+const STORY_SCENES = ["story", "story_form", "story_intro", "story_card"];
+
 describe("the menu tree", () => {
   it("knows the eleven scenes of the brief, and every scene the game registers", () => {
-    expect(SCENES).toEqual(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus", "story", "story_form", "story_result", "story_intro", "story_card"]);
+    expect(SCENES).toEqual(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus"]);
     const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
     const registered = [...main.matchAll(/registerScene\("(\w+)"/g)].map((m) => m[1]);
     expect(registered.length).toBeGreaterThanOrEqual(9);
-    for (const name of registered) expect(SCENES, name).toContain(name);
+    // The scenes of LIGHTS OUT! are in its tree only (tests/storyEdition.test.js).
+    for (const name of registered.filter((n) => !STORY_SCENES.includes(n))) expect(SCENES, name).toContain(name);
   });
 
   it("puts the sections and Settings under the lobby and the hero page under the hall", () => {
@@ -167,12 +169,6 @@ const WAYS = [
   ["menu", "workshop", { tab: "upgrades" }, undefined, "carry"], // name, coins, bubble
   ["menu", "versus", { level: 4 }, undefined, "iris"], // PLAY
   ["menu", "versus", { challenge: {} }, undefined, "iris"], // a friend's challenge
-  // the story (T-489)
-  ["menu", "story", undefined, undefined, "open"], // rail MAP of the story edition, the Story door
-  ["menu", "story_form", { hero: "dot" }, undefined, "open"], // rail HEROES and the name in the story edition
-  ["menu", "story_intro", { next: { scene: "versus" } }, undefined, "open"], // the first PLAY of the story
-  ["versus", "story_result", { story: { n: 1 } }, undefined, "fade"], // a story match ends
-  ["settings", "story_intro", { next: { scene: "settings" } }, undefined, "open"], // REPLAY TUTORIAL in the story edition: the intro
   // the map
   ["levels", "menu", undefined, undefined, "close"],
   ["levels", "duel", undefined, undefined, "slide"],
@@ -244,7 +240,7 @@ describe("travel", () => {
       const src = readFileSync(new URL(`../src/scenes/${file}.js`, import.meta.url), "utf8");
       const named = [...src.matchAll(/(?:switchScene\??\.?\(\s*|\bgo\(\s*[\w.?]+\s*,\s*)"(\w+)"/g)].map((m) => m[1]);
       expect(named.length, `${file} names a scene`).toBeGreaterThanOrEqual(1); // the pattern still finds the calls
-      for (const to of named) expect(WAYS.some(([a, b]) => a === from && b === to), `${from} to ${to}`).toBe(true);
+      for (const to of named.filter((n) => !STORY_SCENES.includes(n))) expect(WAYS.some(([a, b]) => a === from && b === to), `${from} to ${to}`).toBe(true);
     }
   });
 
@@ -262,7 +258,7 @@ describe("travel", () => {
   });
 
   it("fades with a match or a result on either side, but for a PLAY key of a menu place", () => {
-    const play = ["menu", "levels", "event", "duel", "hall", "workshop", "road", "story"]; // Settings replays the tutorial with the fade
+    const play = ["menu", "levels", "event", "duel", "hall", "workshop", "road"]; // Settings replays the tutorial with the fade
     for (const other of SCENES) {
       for (const match of ["versus", "game_over"]) {
         expect(travelKind(match, other), `${match} to ${other}`).toBe("fade");
@@ -371,7 +367,7 @@ describe("every place can be reached from the lobby", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("by the controls of the pages, without the bubble", () => {
-    const pages = { menu: MenuScene, levels: LevelsScene, duel: DuelScene, hall: HallScene, workshop: WorkshopScene, book: LanternBookScene, settings: SettingsScene, story: StoryScene };
+    const pages = { menu: MenuScene, levels: LevelsScene, duel: DuelScene, hall: HallScene, workshop: WorkshopScene, book: LanternBookScene, settings: SettingsScene };
     const state = { tutorialDone: true, levels: "222" };
     const reached = new Set(["menu"]);
     for (const name of reached) { // grows on the way
@@ -384,7 +380,6 @@ describe("every place can be reached from the lobby", () => {
         for (const [to] of went) reached.add(to);
       }
     }
-    // The Result and the story's result and memory card come after a match.
-    expect([...reached].sort()).toEqual(SCENES.filter((n) => !["game_over", "story_result", "story_card"].includes(n)).sort());
+    expect([...reached].sort()).toEqual(SCENES.filter((n) => n !== "game_over").sort());
   });
 });

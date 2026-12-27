@@ -5,6 +5,7 @@ import { EGGS, EGG_TOTAL, secretCount } from "../../tower/eggs.js";
 import { getMap } from "../../tower/towerMaps.js";
 import { ROSTER, kindled } from "../roster.js";
 import { HERO_PAGE } from "../../ui/words.js";
+import { rivals } from "../../config/rivalWord.js";
 
 export const FINISHES = Object.freeze(["plain", "gold", "glow"]);
 export const GOLD_WINS = 10; // wins with one creature: its card turns gold and its night lights open
@@ -73,7 +74,7 @@ export function makeCards(roster = ROSTER) {
     wins(10, "gold"), wins(50, "gold"), wins(100, "glow"),
     ...RANK_NAMES.slice(1).map((name, i) => {
       const rank = i + 2; // rank 1 is ROOKIE; the saved bestRank is an index, so rank 2 is 1
-      return card({ id: `moment.rank${rank}`, kind: "moment", title: name, finish: rank === 6 ? "glow" : rank >= 4 ? "gold" : "plain", rule: `REACH ROBOT RANK ${name}`, target: rank - 1, count: (s) => s.bestRank, robot: rank - 1 });
+      return card({ id: `moment.rank${rank}`, kind: "moment", title: name, finish: rank === 6 ? "glow" : rank >= 4 ? "gold" : "plain", rule: rivals(`REACH ROBOT RANK ${name}`), target: rank - 1, count: (s) => s.bestRank, robot: rank - 1 });
     }),
     ...roster.map((c) => card({ id: `moment.glowup.${c.id}`, kind: "moment", title: `${c.name.toUpperCase()} AT NIGHT`, finish: "gold", rule: `WIN ${GOLD_WINS} MATCHES WITH ${c.name.toUpperCase()}`, target: GOLD_WINS, count: (s) => s.heroWins[c.id] ?? 0, prop: "lamp", creature: c.id, ready: c.ready })),
     ...families.map((list) => {

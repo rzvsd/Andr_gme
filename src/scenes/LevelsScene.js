@@ -1,6 +1,6 @@
 import { dayKey, flameCoins, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
-import { CHAPTER, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, levelTitle, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
+import { CHAPTER, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, championsAt, levelTitle, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
@@ -9,7 +9,6 @@ import { ScreenBase, glass, inRect, panel, rect, registerPlace, registerRehearsa
 import { CASTLE, ISLAND, STOPS, STOP_INK, WINDOW_R, biomeOf, drawBoat, drawCloud, drawFlag, drawStop, drawTip, drawWindow, islandPicture, paintSea } from "../ui/islandWorld.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
-import { championsOf } from "../hero/champions.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { placeCache } from "../ui/placeCache.js";
 import { BAR, VisitClock, beforeMatch, planReward } from "../ui/lobbyParts.js";
@@ -33,6 +32,7 @@ const FLICK = 0.12; // chapters: a swipe this long goes to the next island
 const GLIDE = 7; // per second
 
 const RIG = 47; // of the hero on the map and of the rivals on the ticket
+const SHADOW_DIM = 0.04; // the shadow of story level 20: a shape, no more
 const KEPT = 3; // painted islands
 const PX_MAX = 2;
 const CLOUDS = [[352, 106, 0.5], [566, 100, 0.62], [500, 398, 0.5], [36, 386, 0.6]]; // clear of the name of the island
@@ -304,12 +304,13 @@ export class LevelsScene extends ScreenBase {
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
     // A champion level shows its champions (hero/champions.js), as the match draws them.
-    const heroes = level.champion ? championsOf(level.champion.island, level.champion.count).map((c) => c.look) : rivalCreatures(level, p.equipped.hero);
+    const champions = championsAt(level);
+    const heroes = champions?.map((c) => c.look) ?? rivalCreatures(level, p.equipped.hero);
     const { gap } = box.rivals;
     const feetY = box.rivals.feetY - this.lockUp;
     const x = heroes.length > 1 ? box.rivals.pair : box.rivals.x;
     const actors = heroes.map((heroId, i) => ({
-      slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: this.open ? 1 : 0.3,
+      slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: champions?.[i].shadow ? SHADOW_DIM : this.open ? 1 : 0.3,
     }));
     const me = this.walkSpot(visitMs);
     if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });

@@ -12,17 +12,17 @@ import { EventScene } from "./scenes/EventScene.js";
 import { RoadScene } from "./scenes/RoadScene.js";
 import { SettingsScene } from "./scenes/SettingsScene.js";
 import { StoryScene } from "./scenes/StoryScene.js";
-import { StoryResultScene } from "./scenes/StoryResultScene.js";
 import { StoryIntroScene } from "./scenes/StoryIntroScene.js";
 import { StoryCardScene } from "./scenes/StoryCardScene.js";
 import { FormScene, setFormSource } from "./scenes/FormScene.js";
-import { storyFormSource } from "./story/formSource.js";
+import { formSource } from "./config/formSource.js";
+import { LIGHTS_OUT } from "./config/edition.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
 import { bindAndroidBack } from "./platform/back.js";
 import * as haptics from "./platform/haptics.js";
-import { challengeFromHash } from "./config/challenge.js";
+import { challengeFromHash, hasChallenge } from "./config/challenge.js";
 
 function boot() {
   const canvas = document.getElementById("game-canvas");
@@ -53,7 +53,9 @@ function boot() {
   game.sceneData = {};
   // A friend's challenge link ("#c=..."): Home offers it. The hash is cleared so a reload does not offer it again.
   const takeChallenge = () => {
-    const challenge = challengeFromHash(window.location.hash);
+    const { hash } = window.location;
+    // LIGHTS OUT! cannot read a link of the game before it: Home says so in place of nothing.
+    const challenge = challengeFromHash(hash) ?? (LIGHTS_OUT && hasChallenge(hash) ? { unreadable: true } : null);
     if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
     return challenge;
   };
@@ -76,14 +78,13 @@ function boot() {
   game.registerScene("event", new EventScene());
   game.registerScene("road", new RoadScene());
   game.registerScene("settings", new SettingsScene());
-  // LIGHTS OUT Story (T-489): its page, its result, and the screens of step 1C. The intro is one scene: a new
-  // trailer replaces StoryIntroScene and nothing else.
+  // LIGHTS OUT! (config/edition.js): the page STORY of the book, the intro, the memory cards and the forms of a hero. The
+  // intro is one scene: a new trailer replaces StoryIntroScene and nothing else.
   game.registerScene("story", new StoryScene());
-  game.registerScene("story_result", new StoryResultScene());
   game.registerScene("story_intro", new StoryIntroScene());
   game.registerScene("story_card", new StoryCardScene());
   game.registerScene("story_form", new FormScene());
-  setFormSource(storyFormSource);
+  setFormSource(formSource);
   bindAndroidBack(game);
   // Bounded wait for the bundled fonts so the first frame is not drawn in a fallback face.
   loadGameFonts(800).then(() => {

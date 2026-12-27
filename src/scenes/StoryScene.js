@@ -1,51 +1,50 @@
+import { CHAPTER, GOALS, levelFor, levelTitle, nextMatch, playStarts } from "../config/levels.js";
+import { isUnlocked, loadProgress, nextLevel } from "../config/progress.js";
+import { heroOrder, ROSTER } from "../hero/roster.js";
+import { CARD_LEVELS, STORY_LEVELS, foeName } from "../story/index.js";
+import { paintBook } from "../ui/bookWorld.js";
+import { itemName } from "../ui/itemNames.js";
+import { drawShade } from "../ui/lanternCard.js";
+import { drawMemoryPicture, drawPaper } from "../ui/storyParts.js";
+import { STORY_COLORS } from "../theme/storyTokens.js";
+import { afterWinLine, memoryCard } from "../ui/storyWords.js";
 import { ScreenBase, glass, lockGlyph, rect } from "../ui/uiKit.js";
-import { GOALS } from "../config/levels.js";
-import { getMap } from "../tower/towerMaps.js";
-import { afterWinLine } from "../ui/storyWords.js";
+import * as WORDS from "../ui/words.js";
 import { COLORS, GRID, HIT, RADII, TINTS, TYPE } from "../theme/tokens.js";
-import {
-  STORY_HEROES, STORY_LEVELS_MAX, heroLook, introSeen, joinsAt, loadStory, nextStoryLevel, pickHero, saveStory, storyLevel, storyOpen,
-} from "../story/index.js";
+import { getMap } from "../tower/towerMaps.js";
+import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 
-// LIGHTS OUT! The Story page (T-489): the 20 levels of the pilot in two rows (island 1, then Ice Peak), what the picked
-// level is and what its win told, the team (Dot, then Gulp from level 10, Nap from level 20) with the FORMS key, and
-// PLAY. The first PLAY ever opens the intro (story_intro), which goes on into the match. Data: src/story/ only; Classic
-// and its save are not read here.
+// LIGHTS OUT! The first page of the star book, STORY: who ate the light? Every won level of the story (1 to 20) gave a
+// clue; here they lie in two rows, one per island, and each row ends in its memory card (level 10: Gulp's bite, level 20:
+// Nap's reflection), which opens again. A tap on a clue reads it. Under them the film to watch again, the three heroes of
+// the story (a tap leads to the hall) and PLAY: the level that is picked, else the next one of the ladder.
+// It reads the one save of the player (config/progress.js) and writes nothing.
 
-export const STORY_WORDS = Object.freeze({
-  title: "STORY",
-  rows: Object.freeze(["ISLAND 1", "ICE PEAK"]),
-  level: (n) => `STORY ${n}`,
-  duel: "DUEL",
-  champion: "CHAMPION",
-  vs: (who) => `VS ${who}`,
-  locked: "WIN THE LEVEL BEFORE",
-  clue: "WIN IT TO FIND A CLUE",
-  joins: (n) => `LEVEL ${n}`,
-  forms: "FORMS",
-  play: "PLAY",
-  replay: "PLAY AGAIN",
-});
-const NAMES = Object.freeze({ gulp1: "GULP", gulp4: "GULP", nap1: "NAP", nap4: "NAP" });
+const W = WORDS.STORY;
+const STONE_R = 18;
+const ROW = CHAPTER; // clues in a row, the last one a memory card
+const FEET_Y = 366;
+const RIG = 60;
 
-const STONE_R = 19;
 export function buildStoryLayout() {
-  const x0 = GRID.left + 28;
-  const pitch = 54;
-  const stones = Array.from({ length: STORY_LEVELS_MAX }, (_, i) => {
-    const row = Math.floor(i / 10);
-    const cx = x0 + (i % 10) * pitch;
-    const cy = 136 + row * 84;
-    return { n: i + 1, cx, cy, touch: rect(cx - HIT.touch / 2 + 2, cy - HIT.touch / 2, HIT.touch - 4, HIT.touch) };
+  const pitch = 48;
+  const x0 = GRID.left + HIT.touch / 2;
+  const stones = Array.from({ length: STORY_LEVELS }, (_, i) => {
+    const n = i + 1;
+    const cy = 166 + Math.floor(i / ROW) * 88;
+    if (CARD_LEVELS.includes(n)) return { n, card: true, touch: rect(x0 + 9 * pitch - 14, cy - 40, 100, 80) };
+    const cx = x0 + (i % ROW) * pitch;
+    return { n, cx, cy, touch: rect(cx - HIT.touch / 2, cy - HIT.touch / 2, HIT.touch, HIT.touch) };
   });
-  const card = rect(600, 96, GRID.right - 600, 176);
+  const right = rect(608, 0, GRID.right - 608, 0);
   return {
+    title: { x: GRID.left, y: 104 },
+    rows: [{ x: GRID.left, y: 134 }, { x: GRID.left, y: 222 }],
     stones,
-    rowLabels: [{ x: GRID.left, y: 106 }, { x: GRID.left, y: 190 }],
-    card,
-    heroes: STORY_HEROES.map((id, i) => ({ id, x: GRID.left + 52 + i * 112, feetY: 362, touch: rect(GRID.left + 8 + i * 112, 268, 96, 116) })),
-    forms: rect(384, 300, 168, HIT.primary),
-    play: rect(600, 296, GRID.right - 600, 88),
+    panel: rect(right.x, 92, right.width, 192),
+    intro: rect(GRID.left, 318, 168, HIT.primary),
+    heroes: heroOrder().map((id, i) => ({ id, x: 296 + i * 100, touch: rect(296 + i * 100 - 44, 300, 88, 84) })),
+    play: rect(right.x, 304, right.width, 80),
   };
 }
 
@@ -65,6 +64,7 @@ export class StoryScene extends ScreenBase {
     };
   }
 
+  // payload: { level: the clue that is picked, back: { scene, payload } } (the caller of the book, core/nav.js).
   onEnter(game, transition) {
     this.enterBase(game, transition);
     this.setUp(transition?.payload);
@@ -77,42 +77,52 @@ export class StoryScene extends ScreenBase {
   }
 
   setUp(payload) {
-    this.story = loadStory();
+    this.progress = loadProgress();
+    this.found = Math.min(STORY_LEVELS, this.progress.levels.length);
     const asked = Number(payload?.level);
-    this.picked = storyOpen(this.story, asked) ? asked : nextStoryLevel(this.story);
+    const next = nextLevel(this.progress);
+    this.picked = this.isOpen(asked) ? asked : next <= STORY_LEVELS ? next : null; // null: the story is read, PLAY goes on up the ladder
     this.layout();
   }
 
+  // Found, or the one that waits.
+  isOpen(n) {
+    return Number.isInteger(n) && n >= 1 && n <= Math.min(STORY_LEVELS, this.found + 1);
+  }
+
   layout() {
-    const { box, story } = this;
+    const { box } = this;
     this.controls = [
-      ...this.frameControls({ title: STORY_WORDS.title }),
-      ...box.stones.map((s) => ({ id: `level:${s.n}`, touch: s.touch, radius: HIT.touch / 2, locked: !storyOpen(story, s.n), disabled: !storyOpen(story, s.n), onPress: () => this.pick(s.n) })),
-      ...box.heroes.map((h) => ({ id: `hero:${h.id}`, touch: h.touch, radius: RADII.panel, disabled: !story.team.includes(h.id), onPress: () => this.chooseHero(h.id) })),
-      { id: "forms", touch: box.forms, radius: RADII.control, onPress: (g) => this.go(g, "story_form", { hero: story.hero, back: { scene: "story", payload: { level: this.picked }, word: STORY_WORDS.title }, play: { scene: "versus", payload: { story: this.picked } } }) },
+      ...this.frameControls({ active: "story" }),
+      ...box.stones.map((s) => ({
+        id: `clue:${s.n}`, touch: s.touch, radius: s.card ? RADII.control : HIT.touch / 2, locked: !this.isOpen(s.n),
+        onPress: (g) => (s.card && s.n <= this.found ? this.openCard(g, s.n) : this.pick(s.n)),
+      })),
+      { id: "intro", touch: box.intro, onPress: (g) => this.go(g, "story_intro", { next: this.here() }) },
+      ...box.heroes.map((h) => ({ id: `hero:${h.id}`, touch: h.touch, radius: RADII.panel, onPress: (g) => this.go(g, "hall", { hero: h.id }) })),
       { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.play(g) },
     ];
     this.byId = new Map(this.controls.map((c) => [c.id, c]));
   }
 
+  // This page as it stands, for a scene that comes back to it.
+  here() {
+    return { scene: "story", payload: { ...(this.picked ? { level: this.picked } : {}), ...(this.payload?.back ? { back: this.payload.back } : {}) } };
+  }
+
   pick(n) {
-    if (!storyOpen(this.story, n)) return;
+    if (this.isOpen(n)) this.picked = n;
+  }
+
+  openCard(game, n) {
     this.picked = n;
+    return this.go(game, "story_card", { level: n, next: this.here() });
   }
 
-  chooseHero(id) {
-    const next = pickHero(this.story, id);
-    if (next !== this.story) this.story = saveStory(next);
-  }
-
-  // The first PLAY of all opens the intro, which goes on into the match.
   play(game) {
-    const match = { scene: "versus", payload: { story: this.picked } };
-    if (!this.story.introSeen) {
-      this.story = saveStory(introSeen(this.story));
-      return this.go(game, "story_intro", { next: match });
-    }
-    return this.go(game, match.scene, match.payload);
+    const next = nextMatch();
+    // A picked clue plays its level; the one that waits is what PLAY starts on every page (also the tutorial again).
+    return this.go(game, "versus", this.picked && this.picked <= this.found ? { level: this.picked } : next);
   }
 
   update(dt) {
@@ -120,84 +130,92 @@ export class StoryScene extends ScreenBase {
   }
 
   render(ctx, _alpha, game) {
-    const { box, story } = this;
-    this.beginScreen(ctx, { map: "tower", veil: 0.62 });
-    this.drawFrame(ctx, { progress: { stars: 0, coins: 0 } }); // no counts in the story edition (ui/frame.js)
-    box.rowLabels.forEach((l, i) => this.kitLabel(ctx, STORY_WORDS.rows[i], l.x, l.y, { color: COLORS.muted }));
-    const next = nextStoryLevel(story);
-    for (const s of box.stones) this.drawStone(ctx, s, story.won.includes(s.n), s.n === next && !story.won.includes(s.n), storyOpen(story, s.n));
-    this.drawCard(ctx);
-    for (const h of box.heroes) this.drawHeroSpot(ctx, h);
-    this.secondary(ctx, this.byId.get("forms"), STORY_WORDS.forms);
-    this.primary(ctx, this.byId.get("play"), story.won.includes(this.picked) ? STORY_WORDS.replay : STORY_WORDS.play, { sub: STORY_WORDS.level(this.picked) });
+    const { box, progress: p } = this;
+    this.beginPlace(ctx, "book", paintBook);
+    this.drawFrame(ctx);
+    const at = box.title.x + this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" }) + 14;
+    this.kitLabel(ctx, W.found(this.found, STORY_LEVELS), at, box.title.y + 1, { size: TYPE.t1, color: COLORS.muted });
+    box.rows.forEach((r, i) => this.kitLabel(ctx, W.rows[i], r.x, r.y, { color: COLORS.muted }));
+    for (const s of box.stones) (s.card ? this.drawMemory : this.drawStone).call(this, ctx, s);
+    this.drawPanel(ctx);
+    this.secondary(ctx, this.byId.get("intro"), W.intro);
+    for (const h of box.heroes) this.drawHero(ctx, h);
+    const again = this.picked && this.picked <= this.found;
+    this.primary(ctx, this.byId.get("play"), again ? W.again : WORDS.KEYS.play, { sub: again ? WORDS.LEVEL(this.picked) : playStarts(p).word });
     this.endBox(ctx);
-    const actors = box.heroes.filter((h) => story.team.includes(h.id)).map((h) => ({
-      slot: `story-${h.id}`, heroId: heroLook(story, h.id), x: h.x, feetY: h.feetY, facing: 1, rim: h.id === story.hero ? COLORS.accent : COLORS.text, dim: h.id === story.hero ? 1 : 0.7,
-    }));
-    this.renderHeroes(game, 64, actors);
+    const here = box.heroes.filter((h) => isUnlocked(p, "hero", h.id));
+    this.renderHeroes(game, RIG, here.map((h) => ({
+      slot: `story-${h.id}`, heroId: lookOf(p, h.id), x: h.x, feetY: FEET_Y, facing: 1, arm: null, rim: h.id === p.equipped.hero ? COLORS.accent : COLORS.text,
+    })));
   }
 
-  drawStone(ctx, s, won, next, open) {
-    const c = this.byId.get(`level:${s.n}`);
+  drawStone(ctx, s) {
+    const c = this.byId.get(`clue:${s.n}`);
+    const found = s.n <= this.found;
+    const picked = s.n === this.picked;
     this.kitPress(ctx, c, (r, st) => {
-      const picked = s.n === this.picked;
       ctx.beginPath();
-      ctx.arc(s.cx, s.cy, STONE_R + (picked ? 3 : 0), 0, Math.PI * 2);
-      ctx.fillStyle = won ? COLORS.accent : next ? COLORS.surface2 : COLORS.surface;
+      ctx.arc(s.cx, s.cy, STONE_R + (picked ? 2 : 0), 0, Math.PI * 2);
+      ctx.fillStyle = found ? COLORS.accent : this.isOpen(s.n) ? COLORS.surface3 : COLORS.surface;
       ctx.fill();
       ctx.lineWidth = picked ? 3 : 1;
-      ctx.strokeStyle = picked ? COLORS.text : next ? COLORS.accent : COLORS.line;
+      ctx.strokeStyle = picked ? COLORS.text : this.isOpen(s.n) && !found ? COLORS.accent : COLORS.line;
       ctx.stroke();
       if (st.pressed > 0) this.highlight(ctx, r, st.pressed, HIT.touch / 2);
-      if (!open) lockGlyph(ctx, s.cx, s.cy + 2, COLORS.dim);
-      else this.kitLabel(ctx, String(s.n), s.cx, s.cy, { size: TYPE.t1, role: "display", align: "center", color: won ? COLORS.accentInk : COLORS.text, owner: r });
-      if (storyLevel(s.n).champion) { // a champion's stone wears a ring of the accent
-        ctx.beginPath();
-        ctx.arc(s.cx, s.cy, STONE_R + 6, 0, Math.PI * 2);
-        ctx.strokeStyle = COLORS.accent;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
+      this.kitLabel(ctx, String(s.n), s.cx, s.cy + 1, { size: TYPE.t1, role: "display", align: "center", color: found ? COLORS.accentInk : this.isOpen(s.n) ? COLORS.text : COLORS.dim, owner: r });
     });
   }
 
-  drawCard(ctx) {
-    const { card } = this.box;
-    const lvl = storyLevel(this.picked);
-    glass(ctx, card);
-    const x = card.x + 16;
-    const fit = card.width - 32;
-    this.kitLabel(ctx, STORY_WORDS.level(this.picked), x, card.y + 28, { color: COLORS.accent, owner: card });
-    this.kitLabel(ctx, getMap(lvl.map).name, x, card.y + 60, { size: TYPE.t1, role: "display", owner: card, fit, kind: "title" });
-    const kind = lvl.goal ? GOALS[lvl.goal].name : lvl.champion ? STORY_WORDS.champion : STORY_WORDS.duel;
-    const who = [...new Set(lvl.foes.filter((f) => !f.shadow).map((f) => NAMES[f.look] ?? f.look.toUpperCase()))].join(" + ") + (lvl.foes.some((f) => f.shadow) ? " + ?" : "");
-    this.kitLabel(ctx, `${kind} · ${STORY_WORDS.vs(who)}`, x, card.y + 92, { owner: card, fit });
-    const won = this.story.won.includes(this.picked);
-    this.kitLabel(ctx, won ? afterWinLine(this.picked) : STORY_WORDS.clue, x, card.y + 128, { role: "body", color: won ? COLORS.text : COLORS.muted, owner: card, fit });
+  // A memory card at the end of its row: its picture on paper once it is found, a dark card with its level before.
+  drawMemory(ctx, s) {
+    const c = this.byId.get(`clue:${s.n}`);
+    const found = s.n <= this.found;
+    const picked = s.n === this.picked;
+    this.kitPress(ctx, c, (r, st) => {
+      if (found) {
+        drawPaper(ctx, r);
+        drawMemoryPicture(ctx, rect(r.x + 7, r.y + 7, r.width - 14, r.height - 28), memoryCard(s.n).picture, 1);
+        this.kitLabel(ctx, W.memory(s.n / CHAPTER), r.x + r.width / 2, r.y + r.height - 11, { align: "center", color: STORY_COLORS.ink, owner: r });
+      } else {
+        glass(ctx, r, { stroke: picked ? COLORS.text : this.isOpen(s.n) ? COLORS.accent : COLORS.lineStrong, width: picked ? 3 : 1 });
+        lockGlyph(ctx, r.x + r.width / 2, r.y + 28, this.isOpen(s.n) ? COLORS.text : COLORS.mutedOn);
+        this.kitLabel(ctx, WORDS.LEVEL(s.n), r.x + r.width / 2, r.y + 58, { align: "center", color: this.isOpen(s.n) ? COLORS.text : COLORS.mutedOn, owner: r });
+      }
+      this.highlight(ctx, r, st.pressed, RADII.control);
+    });
   }
 
-  drawHeroSpot(ctx, h) {
-    const has = this.story.team.includes(h.id);
+  // What the picked clue says: where it was, who waited there, and what the win told.
+  drawPanel(ctx) {
+    const { panel } = this.box;
+    const o = { owner: panel, fit: panel.width - 32 };
+    const x = panel.x + 16;
+    glass(ctx, panel);
+    if (!this.picked) {
+      this.kitLabel(ctx, W.all[0], x, panel.y + 30, { ...o, size: TYPE.t1, role: "display", color: COLORS.accent });
+      this.kitLabel(ctx, W.all[1], x, panel.y + 60, { ...o, role: "body" });
+      this.kitLabel(ctx, W.all[2], x, panel.y + 82, { ...o, role: "body", color: COLORS.muted });
+      return;
+    }
+    const level = levelFor(this.picked);
+    const found = this.picked <= this.found;
+    this.kitLabel(ctx, WORDS.LEVEL(this.picked), x, panel.y + 26, { ...o, color: COLORS.accent });
+    this.kitLabel(ctx, getMap(level.map).name, x, panel.y + 56, { ...o, size: TYPE.d2, role: "display", kind: "title" });
+    this.kitLabel(ctx, level.goal ? GOALS[level.goal].name : levelTitle(level), x, panel.y + 88, o);
+    this.kitLabel(ctx, WORDS.RESULT.vs([...new Set(level.foes.map(foeName))].join(" + ")), x, panel.y + 110, { ...o, color: COLORS.mutedOn });
+    ctx.fillStyle = COLORS.line;
+    ctx.fillRect(x, panel.y + 128, panel.width - 32, 1);
+    this.kitLabel(ctx, found ? afterWinLine(this.picked) : W.clue, x, panel.y + 156, { ...o, role: "body", color: found ? COLORS.text : COLORS.muted });
+  }
+
+  drawHero(ctx, h) {
     const c = this.byId.get(`hero:${h.id}`);
+    const open = isUnlocked(this.progress, "hero", h.id);
     this.kitPress(ctx, c, (r, st) => {
-      if (h.id === this.story.hero) {
-        ctx.beginPath();
-        ctx.ellipse(h.x, h.feetY, 40, 9, 0, 0, Math.PI * 2);
-        ctx.fillStyle = COLORS.accentSoft ?? COLORS.surface2;
-        ctx.fill();
-      }
-      if (st.pressed > 0) this.highlight(ctx, r, st.pressed, RADII.panel);
-      if (!has) {
-        ctx.beginPath();
-        ctx.arc(h.x, h.feetY - 34, 26, 0, Math.PI * 2);
-        ctx.fillStyle = COLORS.surface;
-        ctx.fill();
-        ctx.strokeStyle = COLORS.line;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        lockGlyph(ctx, h.x, h.feetY - 34, COLORS.dim);
-        this.kitLabel(ctx, STORY_WORDS.joins(joinsAt(h.id)), h.x, h.feetY + 12, { align: "center", color: COLORS.muted, owner: r });
-      } else this.kitLabel(ctx, h.id.toUpperCase(), h.x, h.feetY + 12, { align: "center", color: TINTS[h.id] ?? COLORS.text, owner: r });
+      this.highlight(ctx, r, st.pressed, RADII.panel);
+      if (!open) drawShade(ctx, getHeroDef(lookOf(this.progress, h.id)), h.x, FEET_Y, RIG * 1.35, { dark: true });
+      const { value } = ROSTER.find((x) => x.id === h.id).earn;
+      this.kitLabel(ctx, open ? itemName("hero", h.id) : WORDS.LEVEL(value), h.x, FEET_Y + 14, { align: "center", color: open ? TINTS[h.id] : COLORS.muted, owner: r });
     });
   }
 }

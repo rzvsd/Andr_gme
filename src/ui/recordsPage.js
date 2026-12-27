@@ -13,6 +13,7 @@ import { put, sprite } from "./sprites.js";
 import { stagger, tween } from "./motion.js";
 import { darken, rankLine } from "./robotRanks.js";
 import { glass, rect, star } from "./uiKit.js";
+import { rivals } from "../config/rivalWord.js";
 
 const TAU = Math.PI * 2;
 export const DAYS = 28;
@@ -267,7 +268,7 @@ export function drawRecords(kit, ctx, box, records, { progress, cache, px, now, 
   drawDays(kit, ctx, box.days, r, { cache, px, now, at, calm });
   glass(ctx, box.ranks, { stroke: LOBBY.edge, radius: LOBBY.radius.card });
   const f = box.ranks;
-  kit.kitLine(ctx, [{ text: "ROBOT", color: COLORS.mutedOn }, { text: BOT_RANKS[r.rank], size: TYPE.t1, role: "display" }], f.x + FOOT.inset, f.y + FOOT.headY, { owner: f, kind: "record" });
+  kit.kitLine(ctx, [{ text: rivals("ROBOT"), color: COLORS.mutedOn }, { text: BOT_RANKS[r.rank], size: TYPE.t1, role: "display" }], f.x + FOOT.inset, f.y + FOOT.headY, { owner: f, kind: "record" });
   kit.kitLine(ctx, [{ text: "BEST", color: COLORS.mutedOn }, { text: BOT_RANKS[r.bestRank], color: TROPHY.gold }], f.x + f.width - FOOT.inset, f.y + FOOT.headY, { align: "right", owner: f, kind: "record" });
   rankLine(kit, ctx, f, { cache, px, now: r.rank, best: r.bestRank, y: f.y + FOOT.lineY + 2, size: FOOT.head, pop: (i) => 0.6 + 0.4 * come(6 + i) });
 }
