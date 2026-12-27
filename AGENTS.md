@@ -86,4 +86,4 @@ Goals, tasks and state are in `harness/`. Start with `PROGRESS.md`; the `Kept` r
 | `reviewer` | Checks the result on its own, runs the tests, returns a revision plan | `harness/evidence/T-xx/review.md` only |
 
 A failed review goes back to the builder, at most 2 rounds, then the task is `blocked`.
-Work branch: `main_2`. A merge into `main_2` publishes the game: ask first. Nothing is merged into `main` unless the owner asks.
+Work branch: `main_2`. A merge or push into `main_2` publishes the game: ask first. Nothing is merged into `main` unless the owner asks.
