@@ -89,7 +89,7 @@ const PRESS_SECONDS = 0.12;
 const MAP_TIPS = { tower: "SHOOT UNDER A LAMP TO LIGHT IT", warehouse: "SHOOT THE STAR CRATE", spire: "SHOOT THE ROPE" };
 const WEAPON_TIPS = {
   bouncer: "BOUNCER: HITS WALLS", punch: "PUNCH: THROUGH CRATES", plumb: "PLUMB: UP AND DOWN", twin: "TWIN: TWO SHOTS IN A ROW",
-  popper: "POPPER: HOPS, THEN BURSTS", lance: "LANCE: THROUGH ALL CRATES", firefly: "FIREFLY: FLIES AFTER THEM",
+  popper: "POPPER: HOPS, THEN BURSTS", lance: "LANCE: THROUGH ALL CRATES", firefly: "FIREFLY: FLIES TO WHO IS LIT",
 };
 // After a lost round, once each (T-460): what the robots do, and what beats them.
 const LOST_TIPS = {

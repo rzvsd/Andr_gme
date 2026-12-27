@@ -37,6 +37,10 @@ function burst(ctx, b) {
   return "stop";
 }
 
+// T-469 (tenth owner: "late levels play themselves"): with these two in hand a hero who only stood and tapped won every
+// match from level 35 on. A LANCE loads for a moment before it flies, so it can be jumped; a FIREFLY looks for the rival
+// only where light shows it, and only after an aimed shot: one fired in a spray, or by a hero who stays on one spot, flies straight on.
+export const LANCE_LOAD = 0.25;
 const TWIN_GAP = 0.15; // seconds between the two TWIN shots
 
 export const LEVEL_ARMS = {
@@ -87,7 +91,10 @@ export const LEVEL_ARMS = {
     fire(ctx, f, w, muzzle) {
       const b = ctx.spawnBullet(f, f.facing * w.speed, 0, muzzle.x, muzzle.y);
       b.mesh.scale.x = 11;
+      b.mesh.visible = false;
       b.x0 = muzzle.x;
+      b.wait = LANCE_LOAD;
+      b.loads = true;
       return true;
     },
     step(ctx, b, dt, x0) {
@@ -104,12 +111,12 @@ export const LEVEL_ARMS = {
     fire(ctx, f, w, muzzle) {
       const b = ctx.spawnBullet(f, f.facing * w.speed, 0, muzzle.x, muzzle.y);
       b.mesh.scale.set(1.6, 1.6, 1.6);
-      b.turn = w.turn;
+      b.turn = b.spray || b.still || b.camps ? 0 : w.turn;
       b.light = ctx.lights.claim({ color: w.color, intensity: 16, range: 6, decay: 1.4, priority: PRIORITY.surprise, follow: b.mesh, z: 0.6 });
       return true;
     },
     step(ctx, b, dt) {
-      const seen = ctx.rivalsOf(b.owner).filter((g) => !g.locker);
+      const seen = ctx.rivalsOf(b.owner).filter((g) => !g.locker && ctx.shows(g)); // it flies to light: a rival in the dark is safe from it (T-469)
       const at = seen.sort((g, h) => Math.hypot(g.x - b.x, g.y - b.y) - Math.hypot(h.x - b.x, h.y - b.y))[0];
       if (at) [b.vx, b.vy] = turnToward(b.vx, b.vy, at.x - b.x, at.y + BODY_H / 2 - b.y, b.turn * dt);
       return b.gone > b.range || Math.abs(b.x) > ctx.map.half ? "stop" : "keep";

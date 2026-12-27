@@ -104,7 +104,7 @@ const CLIMB = 0.11;
 const KIND_POWER = { rival: 0.3, duo: -0.6, arms: -0.1 };
 export const LEVEL_CAP = 3;
 export const CHAMPION_CAP = 5;
-export const islandBase = (chapter) => POWER_MIN + (12 * chapter) / (chapter + 24);
+export const islandBase = (chapter) => POWER_MIN + (26 * chapter) / (chapter + 38);
 const clampPower = (p, cap = POWER_MAX) => Math.min(cap, POWER_MAX, Math.max(POWER_MIN, p));
 // T-460: on the tour every level has a new map or a new robot already, so its robots climb at TOUR_CLIMB of the step
 // (its last robot is as strong as the first of island 2), and a STRONGER ROBOT is half as much stronger.
@@ -129,7 +129,7 @@ const TOUR_CHAMPION_POWER = 0;
 const PAIR_POWER = 0.6; // each of two, over any other pair of the island but not over its single robots: level 20 was the wall of the ladder (T-421)
 // T-421: a hit of the player takes more hearts as its weapon grows, so the robots have more, ARM_SHARE of what the model
 // player's weapon gains: whoever upgrades still needs fewer hits.
-const ARM_SHARE = 0.6;
+const ARM_SHARE = 0.9; // T-469: 0.6 let random tapping win every level from 53 on
 const tougher = (hp, chapter, after) => Math.floor(hp * (1 + ARM_SHARE * (armDamage(modelArm(chapter + 1, after)) - 1)));
 function championHearts(chapter, count) {
   const island = chapter + 1;
@@ -156,10 +156,11 @@ function heartsOf(kind, chapter, at) {
 // (harness/evidence/T-452/fair.md).
 const MAP_HEARTS = {
   w1: { rival: -1, more: -1 },
+  w3: { map: -1, rival: -1, more: -1, arms: -1 }, // T-469: the hard dip of the ladder
   w4: { champion: -2 }, // T-468: with the robots of T-460 level 50 could not be won (0 of 8 at +2, 7 of 16 now)
   w8: { champion: -2 }, // level 90: 2 of 8 before, 14 of 16 now
   w9: { duo: -1, champion: -1 },
-  w10: { rival: -2, more: -1, arms: -1, champion: -2 },
+  w10: { champion: -2 },
 };
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.

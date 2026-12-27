@@ -73,6 +73,7 @@ const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
 // One who stands still and sprays is read like a book: never moving must not win, also not after losses (T-466).
 const STILL_SPRAY_DODGE = 0.97;
 const STAND_OFF = 7, STAND_SEEN = 4; // how far a robot stays from such a hero, and for how long a flash gives it away
+const LANCE_SEEN = 0.16, SWIM_LOOK = 0.55, FIREFLY_SEEN = 3, FIREFLY_LOST = 0.6, LATE_JUMP = 0.17; // T-469: seconds of a LANCE's glow a robot has to jump it; how far ahead a swimmer looks
 const AIM_HELP = 12, AIM_STOPPED = 1.5;
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
@@ -455,7 +456,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       winner.score += 1;
       onEvent("ko", { winner: winner.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
     } else {
-      onEvent("hit", { team: g.team, voice: g.def.id, x: g.x, y: g.y, dir });
+      onEvent("hit", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
     }
   }
   function respawn(f) {
@@ -500,6 +501,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     THREE, scene, map, mapId: map.id, fighters, p1, p2, bullets, lockers, pickups, crates: shotCrates, surfaces, lamps: null,
     lights: pool, progress: options.progress ?? { eggs: [], seenTips: [] }, reduceFlashing: Boolean(options.reduceFlashing),
     sound, onEvent, toon, glow, box, spawnBullet, spark, flash, rivalsOf, hit, leaveLocker,
+    // Light shows this fighter now: the lights are on, a lamp or a flash is on it, or it glows.
+    shows: (g) => lit || g.reveal > 0 || Boolean(g.bot?.aiming) || lamps.isLitAt(g.x, g.y),
     sun: (s) => {
       sunT = s;
       setLit(litByScene);
@@ -600,17 +603,27 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     return { x: THREE.MathUtils.clamp(x, 1 - TOWER.half, TOWER.half - 1), y: foe.y };
   }
   // A shot of the rival that comes at the body of a bot on the ground: it jumps over some of them, chosen once per shot.
+  // Stands, or swims: in water a fighter that keeps its place floats (T-469: the robots' rules for the ground hold there too).
+  const planted = (f) => f.onGround || Boolean(map.swim);
   function dodges(f) {
-    if (!f.onGround) return false;
+    if (!planted(f)) return false;
     // On a map whose sides join, a shot from across the seam comes the short way (T-461).
     const gap = (k) => (nav ? shortWay(f.x - k.x, map) : f.x - k.x);
-    const b = bullets.find((k) => k.owner.team !== f.team && k.id > f.bot.dodged && !k.flare && !(k.wait > 0) && gap(k) * k.vx > 0 &&
-      Math.abs(gap(k)) < Math.abs(k.vx) * 0.3 && k.y > f.y && k.y < f.y + BODY_H);
+    // A LANCE that loads is seen by its glow, before it flies (T-469). In water a body moves slower, so it looks further.
+    // A FIREFLY that has found it comes from any side.
+    const finds = (k) => k.turn > 0 && Math.hypot(gap(k), f.y + BODY_H / 2 - k.y) < FIREFLY_SEEN;
+    const b = bullets.find((k) => k.owner.team !== f.team && k.id > f.bot.dodged && !k.flare && (finds(k) || !(k.wait > (k.loads ? (map.swim ? 1 : LANCE_SEEN) : 0)) && gap(k) * k.vx > 0 &&
+      Math.abs(gap(k)) < Math.abs(k.vx) * (map.swim ? SWIM_LOOK : k.weapon === "firefly" ? LATE_JUMP : 0.3) && k.y > f.y && k.y < f.y + BODY_H));
     if (!b) return false;
     f.bot.dodged = b.id;
     // A robot sees a shot from far coming: the further, the likelier it jumps it (T-460). Close shots: its own skill.
     const far = f === p1 ? 0 : Math.max(0, Math.min(1, (Math.abs((nav ? shortWay(f.x - b.sx, map) : f.x - b.sx)) - FAR_SHOT) / FAR_SPAN));
     const chance = Math.max(f.skill.dodge, f.skill.dodge + (FAR_DODGE - f.skill.dodge) * far);
+    if (b.turn > 0) {
+      if (random() >= Math.max(chance, FIREFLY_LOST)) return false;
+      b.turn = 0; // whom it followed jumps, and it flies straight on
+      return true;
+    }
     if (f !== p1 && b.spray) {
       const jumps = random() < Math.max(chance, b.camps ? STILL_SPRAY_DODGE : SPRAY_DODGE);
       if (jumps) onEvent("dodged", { x: f.x, y: f.y }); // the player sees why a spray misses (T-464)
@@ -654,7 +667,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const robot = f !== p1;
     // Never so far that it loses the rival in the dark.
     let near = Math.min(BOT_NEAR, f.skill.sight - 1.5), away = Math.min(BOT_AWAY, f.skill.sight - 1);
-    const free = (way) => !f.blocked && hasRoom(f, f.x + way * (0.4 + Math.abs(f.vx) * 0.08));
+    const free = (way) => !f.blocked && (Boolean(map.swim) || hasRoom(f, f.x + way * (0.4 + Math.abs(f.vx) * 0.08)));
     // A robot never fights touching (T-462, third owner verdict: "a scrum"): closer than MIN_GAP it steps back.
     if (robot && far < MIN_GAP && free(-facing)) return -facing * 0.8;
     if (robot && !empty) {
@@ -687,6 +700,16 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const input = { moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false };
     const foe = rival(f);
     const { bot, skill: BOT, rank } = f;
+    // T-469: in water nobody jumps, so a robot dives or rises out of the line of a shot (before, it took every hit there).
+    if (map.swim && (bot.duckT > 0 || dodges(f))) {
+      if (!(bot.duckT > 0)) Object.assign(bot, { duckT: 0.4, duckUp: f.y < map.top - 5 });
+      input.jumpEdge = bot.duckT === 0.4;
+      input[bot.duckUp ? "up" : "down"] = true;
+      input.face = f.facing;
+      bot.duckT -= dt;
+      bot.shootT -= dt;
+      return input;
+    }
     // T-461: a robot that glows stands and aims; then it fires its clip and runs.
     if (bot.aiming || bot.burst) {
       input.face = f.facing;
@@ -694,7 +717,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         input.jumpEdge = dodges(f) && (surfaces.env?.gravity ?? 1) >= 1; // it still hops over a shot (not where a hop floats)
         bot.charge -= dt;
         // A rival in the air is waited for: the glow holds (up to HOLD s more) until it comes down to the shot.
-        const high = !foe.onGround && !foe.climbing && foe.y > f.y + MUZZLE.y && bot.charge > -HOLD / (surfaces.env?.gravity ?? 1);
+        const high = !planted(foe) && !foe.climbing && foe.y > f.y + MUZZLE.y && bot.charge > -HOLD / (surfaces.env?.gravity ?? 1);
         // At the end it fires if the rival is in line; a rival gone to another floor (or still in the air) is let go.
         if (bot.charge <= 0 && !high) Object.assign(bot, { aiming: false, burst: inLine(f, foe), lineT: 0 });
         if ((bot.chargeFx -= dt) <= 0) {
@@ -822,7 +845,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           // T-462: the first levels start calm: the robot shows itself but holds its fire until the hero has shot once,
           // or CALM seconds of the round have gone (the third owner lost level 1 0-3 while it read the words).
           input.face = f.facing;
-        } else if (goes && f !== p1 && f.onGround && f.shots > 0 && !vertical && f.weapon !== "trap" && !(foe.safe > 0)) {
+        } else if (goes && f !== p1 && planted(f) && f.shots > 0 && !vertical && f.weapon !== "trap" && !(foe.safe > 0)) {
           // T-461: on the ground it glows, then fires the clip (see charge); in a jump it shoots at once (a rival on a crate
           // top is level only in the jump). The glow is a light: the player sees it in the dark.
           bot.charge = bot.chargeAll = charge(BOT, locked) * (f.style?.glow ?? 1);
@@ -932,7 +955,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // How long it has not left one spot, jumps and small steps included (T-467).
     if (!(Math.abs(f.x - f.spotX) < SPOT) || !(Math.abs(f.y - f.spotY) < 4)) Object.assign(f, { spotX: f.x, spotY: f.y, spotT: 0 });
     f.spotT += dt;
-    f.stillT = Math.abs(input.moveX) < 0.15 && !input.jumpEdge && !input.up && !input.down && f.onGround ? (f.stillT ?? 0) + dt : 0;
+    f.stillT = Math.abs(input.moveX) < 0.15 && !input.jumpEdge && !input.up && !input.down && planted(f) ? (f.stillT ?? 0) + dt : 0;
     f.cool -= dt;
     f.reveal -= dt;
     if (f.shots < f.maxShots) {

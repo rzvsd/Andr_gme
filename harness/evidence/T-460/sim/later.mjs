@@ -13,7 +13,7 @@ for (const n of spec.levels) {
   const level = easedLevel(n, 0);
   const steps = modelSteps(island, after);
   const kit = kitOf(null, "dot", { steps: { ...steps, hearts: steps.hearts + bonusHearts({ levels: "2".repeat(n - 1) }, "dot") } });
-  const arm = armForWorld({ id: matchArm({ levels: "2".repeat(n - 1) }).id, level: modelArm(island, after) });
+  const arm = armForWorld({ id: spec.arm ?? matchArm({ levels: "2".repeat(n - 1) }).id, level: spec.armLevel ?? modelArm(island, after) });
   let won = 0;
   for (let s = 0; s < spec.seeds; s++) won += playMatch({ level, style: spec.style ?? "mover", playerPower: spec.player ?? -2.5, kit, arm, seed: 1 + s * 7919 + n * 31 }).won;
   all += won; tot += spec.seeds;
