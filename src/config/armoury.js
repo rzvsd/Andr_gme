@@ -21,10 +21,14 @@ export function armOpensAt(id) {
   return opens.get(id);
 }
 
-// The weapon in use: the one the player chose, else the newest.
+// The weapon in use: the one the player chose, else the newest. On island 1 the BLASTER, unless the player chose
+// another (T-462: a newest weapon in hand from level 3 let random tapping win the tour; the island's levels still put
+// their new weapons in hand as pickups).
+export const TOUR_LEVELS = 10;
 export function armInUse(progress) {
   const owned = ownedArms(progress);
-  return owned.includes(progress?.arm) ? progress.arm : owned.at(-1);
+  if (owned.includes(progress?.arm)) return progress.arm;
+  return beaten(progress) < TOUR_LEVELS ? "base" : owned.at(-1);
 }
 
 // The level of a weapon: the bought one, or a fair start near the best other weapon, as a new hero has (powers.js).

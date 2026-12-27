@@ -1,0 +1,10 @@
+1	map     	tower 	-3.00/4	still 0/12 (3:36) med 18s	masher 8/12 (27:20) med 27s	mover 12/12 (36:3) med 18s
+2	arms    	w6    	-3.00/3	still 0/12 (0:36) med 13s	masher 8/12 (28:18) med 18s	mover 12/12 (36:3) med 13s
+3	map     	w5    	-2.92/4	still 0/12 (7:36) med 20s	masher 4/12 (22:30) med 40s	mover 12/12 (36:8) med 17s
+4	rival   	w5    	-2.72/4	still 0/12 (7:36) med 20s	masher 5/12 (26:27) med 33s	mover 11/12 (34:10) med 15s
+5	map     	w7    	-2.83/4	still 0/12 (3:36) med 20s	masher 7/12 (24:21) med 39s	mover 12/12 (36:6) med 16s
+6	duo     	w7    	-3.00/3 -3.00/2	still 0/12 (1:36) med 14s	masher 2/12 (12:33) med 33s	mover 12/12 (36:11) med 15s
+7	more    	w2    	-2.75/4	still 0/12 (15:36) med 33s	masher 5/12 (21:27) med 81s	mover 12/12 (36:2) med 19s
+8	map     	w3    	-2.71/4	still 0/12 (7:36) med 25s	masher 4/12 (24:27) med 47s	mover 12/12 (36:3) med 18s
+9	rival   	w3    	-2.52/4	still 0/12 (2:36) med 20s	masher 4/12 (21:27) med 44s	mover 8/12 (29:16) med 18s
+10	champion	tower 	-3.00/6	still 0/12 (1:36) med 18s	masher 2/12 (13:33) med 34s	mover 8/12 (28:20) med 22s

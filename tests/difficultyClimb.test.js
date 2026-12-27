@@ -11,9 +11,10 @@ const top = (n) => Math.max(...levelFor(n).rivals.map((r) => r.power));
 const levelsOf = (chapter) => Array.from({ length: CHAPTER - 1 }, (_, i) => levelFor(chapter * CHAPTER + i + 1));
 
 describe("the difficulty climb", () => {
-  it("starts with TRAINEE robots of 3 hearts that wait, miss and lose the player", () => {
+  // T-460: 4 hearts, one more than the clip of a hero who stands and taps can take at once.
+  it("starts with TRAINEE robots of 4 hearts that wait, miss and lose the player", () => {
     const first = levelFor(1).rivals[0];
-    expect([first.power, first.hp, powerName(first.power)]).toEqual([POWER_MIN, 3, "TRAINEE"]);
+    expect([first.power, first.hp, powerName(first.power)]).toEqual([POWER_MIN, 4, "TRAINEE"]);
     const trainee = powerParams(POWER_MIN), novice = powerParams(-1);
     expect(trainee.reaction).toBeGreaterThanOrEqual(1);
     expect(trainee.hesitate).toBeGreaterThan(novice.hesitate);
@@ -29,7 +30,8 @@ describe("the difficulty climb", () => {
       const ones = levelsOf(chapter).filter((l) => l.rivals.length === 1 && l.kind !== "champion");
       expect(Math.min(...ones.map((l) => l.rivals[0].power))).toBe(levelFor(base + 1).rivals[0].power);
       const like = levelsOf(chapter).filter((l) => l.rivals.length === levelFor(base + 10).rivals.length);
-      expect(top(base + 10)).toBeGreaterThanOrEqual(Math.max(...like.map((l) => l.rivals[0].power)));
+      // The tour's champion is the top by hearts (T-460, tests/islands.test.js).
+      if (chapter) expect(top(base + 10)).toBeGreaterThanOrEqual(Math.max(...like.map((l) => l.rivals[0].power)));
       // a new island never starts harder than the hardest level 1-9 of the island before
       if (chapter) expect(top(base + 1)).toBeLessThanOrEqual(Math.max(...levelsOf(chapter - 1).map((l) => l.rivals[0].power)));
     }

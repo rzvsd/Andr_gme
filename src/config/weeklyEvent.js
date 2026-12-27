@@ -17,9 +17,9 @@ export const EVENT_COINS = Object.freeze({ duel: 40, loss: 15, again: 20, big: 1
 // The order is part of the calendar: a new one goes at the end.
 export const EVENT_TWISTS = Object.freeze([
   { id: "bombs", label: "BOMB PARTY", line: "BOMBS FOR EVERYBODY", arm: "popper" },
-  { id: "firefly", label: "FIREFLY NIGHT", line: "YOUR SHOTS FOLLOW", arm: "firefly" },
+  { id: "firefly", label: "FIREFLY NIGHT", line: "SHOTS FLY TO LIGHT", arm: "firefly" },
   { id: "bouncy", label: "BOUNCY SHOTS", line: "OFF THE WALLS", arm: "bouncer" },
-  { id: "double", label: "DOUBLE SHOTS", line: "FRONT AND BACK", arm: "twin" },
+  { id: "double", label: "DOUBLE SHOTS", line: "TWO IN A ROW", arm: "twin" },
   { id: "laser", label: "LASER WEEK", line: "SUPER FAST SHOTS", arm: "lance" },
   { id: "spy", label: "SPY WEEK", line: "NO NOISE, NO LAMPS", arm: "quiet", lampsOff: true },
   { id: "punch", label: "PUNCH WEEK", line: "SHOTS BREAK THROUGH", arm: "punch" },

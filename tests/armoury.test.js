@@ -16,7 +16,8 @@ describe("the armoury", () => {
   it("gives the player every weapon the ladder has shown, for good, and uses the newest until one is chosen", () => {
     expect(ownedArms(p({}))).toEqual(["base"]);
     expect(ownedArms(p({ levels: "3" }))).toEqual(["base", "quiet", "wide"]);
-    expect(armInUse(p({ levels: "33" }))).toBe("twin");
+    expect(armInUse(p({ levels: "33" }))).toBe("base"); // island 1: the BLASTER until one is chosen (T-462)
+    expect(armInUse(p({ levels: "3".repeat(10) }))).toBe(ownedArms(p({ levels: "3".repeat(10) })).at(-1));
     expect(new Set(ownedArms(p({ levels: "3".repeat(60) })))).toEqual(new Set(KEPT_ARMS));
     for (const id of KEPT_ARMS.slice(1)) {
       const n = armOpensAt(id);

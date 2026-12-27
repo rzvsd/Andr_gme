@@ -86,7 +86,7 @@ export const DAILY_TWISTS = Object.freeze({
   flares: { label: "FLARE NIGHT", pickup: "flare" },
   whisper: { label: "QUIET SHOTS", pickup: "quiet" },
   boomer: { label: "BIG SHOTS", pickup: "wide" },
-  fuse: { label: "LIGHTS ON SOON", lightsOnAfter: 25 },
+  fuse: { label: "SHORT NIGHT", lightsOnAfter: 25 },
   blackout: { label: "LAMPS GO OUT", lampsOff: true },
 });
 const TWIST_IDS = Object.keys(DAILY_TWISTS);

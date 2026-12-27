@@ -1,0 +1,10 @@
+1	map     	tower 	-3.00/4	still 1/40 (24:117) med 15s	mover 38/40 (117:28) med 20s
+2	arms    	tower 	-3.00/4	still 0/40 (7:120) med 16s	mover 32/40 (104:54) med 22s
+3	map     	w2    	-2.92/4	still 0/40 (28:120) med 19s	mover 38/40 (117:31) med 35s
+4	rival   	w2    	-2.72/4	still 1/40 (20:119) med 17s	mover 34/40 (107:43) med 34s
+5	map     	w10   	-2.83/4	still 0/40 (41:120) med 11s	mover 37/40 (116:39) med 20s
+6	duo     	w10   	-3.00/3 -3.00/2	still 0/40 (41:120) med 9s	mover 31/40 (103:57) med 19s
+7	more    	w10   	-2.75/4	still 2/40 (47:115) med 11s	mover 36/40 (111:36) med 18s
+8	map     	w6    	-2.71/4	still 0/40 (6:120) med 15s	mover 31/40 (106:53) med 18s
+9	rival   	w6    	-2.52/4	still 0/40 (4:120) med 14s	mover 29/40 (100:55) med 17s
+10	champion	tower 	-2.80/6	still 0/40 (0:120) med 15s	mover 11/40 (63:97) med 25s

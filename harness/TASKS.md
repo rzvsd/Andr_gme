@@ -1366,3 +1366,61 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: `WORLDS_IN_LADDER`, tips and names of mixed maps, films of a sample
 - proves: A-455
 - check: `node scripts/check-worlds.mjs`, `harness/evidence/T-452/fair.md` for a sample of the new islands
+
+## T-460: rebuild the first ten levels after the owner verdict (2026-12-26)
+- status: done (checks passed; owner play and a fresh owner verdict pending)
+- owns: src/tower/towerWorld.js (bot), src/config/levels.js (island 1), src/worlds/stage.js (night), src/scenes/TowerScene.js (tips, hidden pickups, Daily power), tests that pinned the old numbers
+- check: `npm test`, `npm run build`, `npx vite-node harness/evidence/T-460/sim/scan.mjs -- '{"seeds":40}'` (still player wins ≤ 3 of 40 on every level, mover ≥ 70% on levels 1-9), stills in landscape
+- evidence: harness/evidence/T-460/report.md
+
+## T-461: make the duel need skill after the second owner verdict (2026-12-26)
+- status: done (verdict of a third fresh owner pending)
+- owns: src/tower/towerWorld.js, src/tower/levelArms.js, src/config/levels.js, src/config/championGate.js, src/scenes/TowerScene.js (glow ring, tip), src/config/weeklyEvent.js (TWIN line), tests/robotGlow.test.js
+- check: `npm test`, `npm run build`, `npx vite-node harness/evidence/T-460/sim/scan.mjs -- '{"seeds":20}'` (still ≤ 25%, mover ≥ 85% on levels 1-9), `sim/stall.mjs` (every hiding hero found)
+- evidence: harness/evidence/T-460/report.md "Try 2"
+
+## T-462/T-463: third and fourth owner verdicts (6, 6.5): clock kit, styles, firmer bodies (2026-12-27)
+- status: done
+- evidence: harness/evidence/T-460/report.md "Try 3", "Try 4"
+
+## T-464: fifth owner verdict (6/10): aim help, DODGED word, shorter waits (2026-12-27)
+- status: done (sixth owner: 6/10)
+- owns: src/tower/towerWorld.js, src/scenes/TowerScene.js, tests/robotGlow.test.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'` (no worse than round 4), a fresh owner verdict ≥ 8
+- evidence: harness/evidence/T-460/report.md "Try 5"
+
+## T-465: sixth owner verdict (6/10): camera room, crate hop, RELOAD on the button (2026-12-27)
+- status: done (seventh owner: 6/10)
+- owns: src/tower/towerWorld.js, src/scenes/TowerScene.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'`, a fresh owner verdict ≥ 8
+- evidence: harness/evidence/T-460/report.md "Try 6"
+
+## T-466: seventh owner verdict (6/10) and Razvan's darker rooms (2026-12-27)
+- status: done (eighth owner: 6.5/10)
+- owns: src/tower/towerWorld.js, src/scenes/TowerScene.js, src/worlds/stage.js, src/worlds/toys.js, src/config/levels.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs -- '{"seeds":12}'` also with ease 1, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 7"
+
+## T-467: eighth owner verdict (6.5/10): the on-the-spot trick, the stuck forest robot (2026-12-27)
+- status: done (ninth owner: 7/10, approve with conditions)
+- owns: src/tower/towerWorld.js, src/worlds/nav.js, tests/robotGlow.test.js
+- check: `npm test`, `npm run build`, `sim/scan.mjs` with styles still, bouncer, mover, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 8"
+
+## T-468: ninth owner verdict (7/10, approve with conditions), any level for the owner (2026-12-27)
+- status: done (tenth owner: 7/10, approve with conditions)
+- owns: src/worlds/stage.js, src/tower/towerWorld.js, src/config/levels.js, harness/evidence/T-460/ownerkit
+- check: `npm test`, `npm run build`, `sim/scan.mjs`, `sim/later.mjs` (no level at 0), a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 9"
+
+## T-469: the lessons of ten owners on every level and map (Razvan, 2026-12-27)
+- status: done (eleventh owner: 6.5/10, approve with conditions)
+- owns: harness/design/map-rules.md, scripts/check-lessons.mjs, tests/lessons.test.js, src/tower/towerWorld.js, src/tower/levelArms.js, src/worlds/nav.js, src/config/levels.js
+- check: `npm test`, `npm run build`, `scripts/check-worlds.mjs`, `scripts/check-lessons.mjs` on levels 1 to 110, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 10"
+
+## T-470: not every level is the same duel (eleventh owner; Razvan's pick on the card, 2026-12-27)
+- status: done (merged on Razvan's word, 2026-12-27 15:49 local, with no further owner review; the twelfth owner was stopped before a verdict)
+- owns: src/tower/matchGoals.js, src/scenes/versus/goalHud.js, src/tower/towerWorld.js, src/scenes/TowerScene.js, src/config/levels.js, tests/matchGoals.test.js
+- check: `npm test`, `npm run build`, `scripts/check-worlds.mjs`, `scripts/check-lessons.mjs` on levels 1 to 110, a fresh owner verdict >= 8
+- evidence: harness/evidence/T-460/report.md "Try 11", harness/evidence/T-470/stills

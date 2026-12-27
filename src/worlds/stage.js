@@ -104,6 +104,10 @@ export const hourOf = (n) => (n % 10 === 0 ? 3 : Math.floor(((n - 1) % 10) / 3))
 // By night the near layers keep at least this much light: a phone is played in the sun too.
 const NIGHT_FLOOR = { back: 0.34, play: 0.42, things: 0.42 };
 const atLeast = (rgb, least) => rgb.map((v) => v * Math.max(1, least / Math.max(...rgb)));
+// T-460 (owner verdict 2026-12-26: "the first levels are fully lit, the lamps never matter"): the whole night painting
+// is this much darker, so a lamp, a shot and the light around the hero make the pools one plays in. The lips of the
+// floors (the glow layers) keep their light: they are what one steers by.
+const NIGHT_DIM = 0.14; // Razvan, 2026-12-27: "even darker in the room, spooky" (was 0.5 since T-462, 0.35 in T-460)
 
 // A light goes out in two steps: fast to a glow, and the glow stays for about two seconds. Shot after shot the room then
 // does not pump from dark to bright.
@@ -170,7 +174,7 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
   // `expose` brings the night of every world to the same light on the screen (about a quarter), whatever its colours are.
   const exposed = (rgb) => rgb.map((v, i) => v * (look.expose?.[i] ?? 1));
   const tint = (rgb, part) => rgb.map((v, i) => v * (1 + (HOURS[hour][i] - 1) * part));
-  const night = Object.fromEntries(Object.entries(look.night).map(([name, rgb]) => [name, exposed(tint(NIGHT_FLOOR[name] ? atLeast(rgb, NIGHT_FLOOR[name]) : rgb, NIGHT_FLOOR[name] ? 0.3 : 1))]));
+  const night = Object.fromEntries(Object.entries(look.night).map(([name, rgb]) => [name, exposed(tint(NIGHT_FLOOR[name] ? atLeast(rgb, NIGHT_FLOOR[name]) : rgb, NIGHT_FLOOR[name] ? 0.3 : 1)).map((v) => v * NIGHT_DIM)]));
   const span = { left: -map.half - EXTRA, bottom: -BELOW, w: 2 * (map.half + EXTRA), h: map.top + BELOW + EXTRA };
   const day = { sky: [1, 1, 1], far: [0.95, 0.95, 0.95], mid: [0.86, 0.86, 0.88], back: [0.74, 0.74, 0.78], ...look.day }; // by day what is far stays quiet
   for (const name of ["sky", "far", "mid"]) day[name] = tint(day[name], 0.7);
@@ -197,14 +201,28 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
     return one;
   }
   // By night the lip of every floor still shines a little: it is what one steers by.
+  // T-468: the rooms are nearly black (Razvan's wish), so the ways through them shine: the lips, a warm end where a floor
+  // stops over a hole (the ninth owner walked off edges it could not see), and the ladders.
   function glowLips(g) {
-    g.strokeStyle = "rgba(190, 214, 255, 0.4)";
-    g.lineWidth = 0.11;
-    for (const f of map.floors) {
+    const line = (x0, y0, x1, y1, ink, width) => {
+      g.strokeStyle = ink;
+      g.lineWidth = width;
       g.beginPath();
-      g.moveTo(f.x0 + 0.1, f.y - 0.05);
-      g.lineTo(f.x1 - 0.1, f.y - 0.05);
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
       g.stroke();
+    };
+    for (const l of map.ladders ?? []) {
+      for (const side of [-0.42, 0.42]) line(l.x + side, l.y0, l.x + side, l.y1, "rgba(255, 196, 120, 0.3)", 0.08);
+      for (let y = l.y0 + 0.4; y < l.y1; y += 0.6) line(l.x - 0.42, y, l.x + 0.42, y, "rgba(255, 196, 120, 0.22)", 0.07);
+    }
+    for (const f of map.floors) {
+      line(f.x0 + 0.1, f.y - 0.05, f.x1 - 0.1, f.y - 0.05, "rgba(190, 214, 255, 0.55)", 0.11);
+      const end = Math.min(1.1, (f.x1 - f.x0) / 4);
+      for (const [x, way] of [[f.x0, 1], [f.x1, -1]]) {
+        const goesOn = map.floors.some((o) => o !== f && Math.abs(o.y - f.y) < 0.05 && o.x0 - 0.05 <= x && o.x1 + 0.05 >= x);
+        if (Math.abs(x) < map.half - 1 && !goesOn) line(x + way * 0.05, f.y - 0.05, x + way * end, f.y - 0.05, "rgba(255, 170, 70, 0.95)", 0.17);
+      }
     }
   }
   layer("sky", "far", 0.97, -30, 0.45, { night: night.sky, day: day.sky });

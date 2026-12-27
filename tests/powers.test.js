@@ -97,6 +97,7 @@ describe("superpowers", () => {
     world.power.landed();
     expect(world.power.charge).toBeGreaterThan(before + 0.05);
     world.p2.ko = 0;
+    world.p1.safe = 99; // T-460: the robot locks on to a hero who stands, and this one stands; the ring needs the round on
     run(16);
     expect(world.power.charge).toBe(1);
     expect(events.filter(([kind]) => kind === "power_ready")).toHaveLength(1);

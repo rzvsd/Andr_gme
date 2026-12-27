@@ -1680,7 +1680,8 @@ describe("hero rig in the match", () => {
 
     it.each([["hoop", "dot"], ["clunk", "zip"], ["ray", "gulp"]])("%s and %s give the same gameplay states as dot and zip", (a, b) => {
       const { log, lights, events } = play([getHeroDef(a), getHeroDef(b)]);
-      expect(old.events.map((e) => e.kind)).toEqual(expect.arrayContaining(["shot", "hit", "ko"]));
+      // T-460: the robot keeps away from a rival with shots, so on SPIRE this script ends with hits but no knockout.
+      expect(old.events.map((e) => e.kind)).toEqual(expect.arrayContaining(id === "spire" ? ["shot", "hit"] : ["shot", "hit", "ko"]));
       expect(log).toEqual(old.log);
       expect(events).toEqual(old.events);
       expect(lights).toEqual(old.lights);
@@ -1991,7 +1992,7 @@ describe("hero rig in the match", () => {
 // The replay plays the moments again (T-204, DDC 8.1 item 5).
 describe("replay with moments", () => {
   const DT = 1 / 60;
-  const REPLAY_DT = DT * 0.7; // TowerScene passes a slowed dt
+  const REPLAY_DT = DT * 0.85; // TowerScene passes a slowed dt
   const PAIR = [getHeroDef("hoop"), getHeroDef("dot")];
   const SHOOT = { ...IDLE, shootEdge: true };
   // What the motion shows after a tick or after a replayed frame.
@@ -2403,11 +2404,11 @@ describe("draw between ticks", () => {
     expect(new Set(rows).size).toBe(rows.length);
     const flying = log.filter((f) => f.shots.length).map((f) => f.shots[0]);
     expect(flying.length).toBeGreaterThan(hz * 0.2);
-    const full = (WEAPONS.base.speed * 0.7) / hz; // REPLAY_SPEED
+    const full = (WEAPONS.base.speed * 0.85) / hz; // REPLAY_SPEED
     for (const d of steps(flying)) expect(d).toBeCloseTo(full, 3);
     const from = log.findIndex((f) => f.shots.length);
     const running = log.slice(from + Math.ceil(hz * 0.25), from + Math.ceil(hz * 0.45));
-    for (const d of steps(running.map((f) => f.fighter))) expect(d).toBeCloseTo((7 * 0.7) / hz, 3);
+    for (const d of steps(running.map((f) => f.fighter))) expect(d).toBeCloseTo((7 * 0.85) / hz, 3);
     for (const d of steps(running.map((f) => f.camera))) expect(Math.abs(d)).toBeGreaterThan(1e-4);
     world.dispose();
   });

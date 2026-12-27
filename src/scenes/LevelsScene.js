@@ -1,6 +1,6 @@
 import { dayKey, flameCoins, levelResult, loadProgress, mostCoins, nextLevel } from "../config/progress.js";
 import { giftsOfLevel } from "../config/gifts.js";
-import { CHAPTER, KINDS, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
+import { CHAPTER, LEVEL_MAX, levelForPlayer, levelNews, levelSetup, levelTitle, nextMatch, playStarts, rivalCreatures } from "../config/levels.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { WEAPONS } from "../tower/towerData.js";
 import { getMap, placeArms } from "../tower/towerMaps.js";
@@ -439,8 +439,8 @@ export class LevelsScene extends ScreenBase {
       room[1] -= this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: `+${best}` }], right, 131, { ...o, align: "right" }) + HIT.gap;
     }
     this.kitLabel(ctx, WORDS.LEVEL(level.n), x, 109, { ...o, size: TYPE.d2, role: "display", fit: room[0] });
-    kindGlyph(ctx, level.kind, x + 8, 130, 6.5, CARD_COLORS.edge);
-    this.kitLabel(ctx, KINDS[level.kind], x + 22, 131, { ...o, color: CARD_COLORS.edge, fit: room[1] - 22 });
+    kindGlyph(ctx, level.goal ?? level.kind, x + 8, 130, 6.5, CARD_COLORS.edge);
+    this.kitLabel(ctx, levelTitle(level), x + 22, 131, { ...o, color: CARD_COLORS.edge, fit: room[1] - 22 });
     const top = LINE.y - this.lockUp;
     this.drawPlan(ctx, { ...box.plan, height: box.plan.height - this.lockUp }, level);
 

@@ -6,7 +6,7 @@ import {
   POP_MS, REST_MS, ROWS_MAX, SLOTS_MAX, WORDS_MS, coinLabel, giftBall, giftKey, giftsOf, gotRows, nextPrize, slotAt, slotsMs, slotsOf, starRows, wrapMoment,
 } from "../src/ui/resultParts.js";
 import { BOT_RANKS, GOALS, ROAD, createProgress, loadProgress, normalizeProgress, recordMatch, saveProgress, worldOf } from "../src/config/progress.js";
-import { KINDS, levelFor, playPayload } from "../src/config/levels.js";
+import { levelFor, levelTitle, playPayload } from "../src/config/levels.js";
 import { leaves, newLeaves } from "../src/config/marks.js";
 import { NO_STEPS, POWERS } from "../src/config/powers.js";
 import { DESIGNS, EMPTY_WORLD } from "../src/hero/dots/world.js";
@@ -274,7 +274,7 @@ describe("result on the level ladder", () => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
-  const line = (n) => `LEVEL ${n} · ${KINDS[levelFor(n).kind]}`;
+  const line = (n) => `LEVEL ${n} · ${levelTitle(levelFor(n))}`;
 
   it("goes on to the next level after a win", () => {
     const { run, texts, tap, went } = openResult({ state: { levels: "33", tutorialDone: true }, match: { level: { n: 3, rank: 1 } } });

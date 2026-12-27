@@ -304,7 +304,7 @@ describe("level ladder screen", () => {
     s.pick(20);
     expect(texts()).toContain("2 CHAMPIONS · 3 + 3 HEARTS");
     s.pick(30);
-    expect(texts()).toEqual(expect.arrayContaining(["9 HEARTS", "UPGRADE"]));
+    expect(texts()).toEqual(expect.arrayContaining(["10 HEARTS", "UPGRADE"]));
     expect(texts().filter((t) => BOT_RANKS.some((rank) => t.includes(rank)))).toEqual([]);
   });
 

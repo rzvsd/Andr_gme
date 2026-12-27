@@ -13,7 +13,9 @@ export function createNav(map, surfaces, toys, random = Math.random) {
   const wet = (floor, ahead) => Boolean(toys.lava?.floods(floor.y, ahead));
 
   // Dijkstra over the floors, as nextWay in towerWorld.js. Floors that the lava takes are left out.
-  function route(from, to, x) {
+  // `goalX`: the walk from the landing to the goal counts too. Without it a robot that a mushroom threw onto a branch came
+  // down on the near side, met the mushroom again, and never reached the rival (T-467).
+  function route(from, to, x, goalX = null) {
     const best = new Map([[from, { cost: 0, x, first: null }]]);
     const open = new Set([from]);
     while (open.size) {
@@ -24,7 +26,7 @@ export function createNav(map, surfaces, toys, random = Math.random) {
       const here = best.get(at);
       for (const w of ways.get(at)) {
         if (wet(w.to, 3) && !to(w.to)) continue;
-        const cost = here.cost + Math.abs(shortWay(w.x - here.x, map)) + w.cost;
+        const cost = here.cost + Math.abs(shortWay(w.x - here.x, map)) + w.cost + (goalX !== null && to(w.to) ? Math.abs(shortWay(goalX - (w.land ?? w.x), map)) : 0);
         if (cost >= (best.get(w.to)?.cost ?? Infinity)) continue;
         best.set(w.to, { cost, x: w.land ?? w.x, first: here.first ?? w });
         open.add(w.to);
@@ -99,7 +101,7 @@ export function createNav(map, surfaces, toys, random = Math.random) {
     bot.lateT = (bot.lateT ?? 0) - dt;
     if (bot.from !== from || bot.to !== to || bot.lateT <= 0 || flee !== bot.flee) {
       Object.assign(bot, { from, to, flee, lateT: 1 });
-      bot.way = flee ? route(from, (s) => !wet(s, 4), f.x) : from === to || !to || wet(to, 1) ? null : route(from, (s) => s === to, f.x);
+      bot.way = flee ? route(from, (s) => !wet(s, 4), f.x) : from === to || !to || wet(to, 1) ? null : route(from, (s) => s === to, f.x, goal.x);
     }
     const { way } = bot;
     if (!way) {
@@ -161,6 +163,7 @@ export function createNav(map, surfaces, toys, random = Math.random) {
       input.moveX = -side;
       f.bot.next = way;
     } else if (walkTo(f, edge, input) < 0.3) input.moveX = 0;
+    else if (f.blocked && !f.eating) return overIt(f, input); // a crate on the way to the lift (T-469)
     return input;
   }
 
