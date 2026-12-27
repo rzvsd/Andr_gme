@@ -66,6 +66,7 @@ void main(){vec3 s=vec3(0.);float sum=0.;for(int i=-24;i<=24;i++){float fi=float
 const FINAL = `
 uniform sampler2D tColor,tBloom,tRays,tStreak,tTitle;
 uniform float uBloom,uRays,uStreak,uExposure,uTime,uGrain,uVignette,uFade,uBars,uCA,uSat,uContrast,uWhite;
+uniform vec3 uWhiteCol;
 uniform vec3 uLift,uGain,uRayCol,uStreakCol;uniform vec2 uRes;
 float hash(vec2 p){uvec2 q=uvec2(ivec2(p))*uvec2(1597334673U,3812015801U);uint n=(q.x^q.y)*1597334673U;return float(n)*(1./4294967295.);}
 vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
@@ -80,7 +81,7 @@ void main(){
   col=mix(vec3(l),col,uSat);
   col=mix(vec3(.5),col,uContrast);
   col=max(col+uLift*(1.-l)*(1.-l),0.)*mix(vec3(1.),uGain,smoothstep(0.,1.,l));
-  col=mix(col*uFade,vec3(1.),uWhite);
+  col=mix(col*uFade,uWhiteCol,uWhite);
   vec4 t=texture(tTitle,vec2(vUv.x,1.-vUv.y));col=col*(1.-t.a)+t.rgb;
   float g=hash(gl_FragCoord.xy+floor(uTime*60.)*vec2(37.,17.))-.5;
   col+=g*uGrain*(1.-.6*l)*(.35+l);
@@ -112,7 +113,7 @@ export function createPost(renderer, w, h) {
   const streak = pass(STREAK, { tSrc: { value: null }, uStep: { value: new THREE.Vector2() } });
   const final = pass(FINAL, {
     tColor: { value: sharp.texture }, tBloom: { value: ups[0].texture }, tRays: { value: raysB.texture }, tStreak: { value: streakA.texture }, tTitle: { value: title },
-    uBloom: { value: 0.6 }, uRays: { value: 0 }, uStreak: { value: 0 }, uExposure: { value: 1 }, uTime: { value: 0 }, uGrain: { value: 0.05 }, uVignette: { value: 0.45 }, uFade: { value: 1 }, uWhite: { value: 0 },
+    uBloom: { value: 0.6 }, uRays: { value: 0 }, uStreak: { value: 0 }, uExposure: { value: 1 }, uTime: { value: 0 }, uGrain: { value: 0.05 }, uVignette: { value: 0.45 }, uFade: { value: 1 }, uWhite: { value: 0 }, uWhiteCol: { value: new THREE.Vector3(1, 1, 1) },
     uBars: { value: 0 }, uCA: { value: 0.012 }, uSat: { value: 1 }, uContrast: { value: 1 }, uLift: { value: new THREE.Vector3() }, uGain: { value: new THREE.Vector3(1, 1, 1) },
     uRayCol: { value: new THREE.Vector3(1, 1, 1) }, uStreakCol: { value: new THREE.Vector3(1, 1, 1) }, uRes: { value: new THREE.Vector2(w, h) },
   });
@@ -158,7 +159,7 @@ export function createPost(renderer, w, h) {
     const f = final.u;
     f.uBloom.value = look.bloom; f.uRays.value = look.raysFrom ? look.rays : 0; f.uStreak.value = look.streak; f.uExposure.value = look.exposure;
     f.tRays.value = look.rays > 0 && look.raysFrom ? raysB.texture : black; f.tStreak.value = look.streak > 0 ? streakA.texture : black;
-    f.uTime.value = time; f.uGrain.value = look.grain; f.uVignette.value = look.vignette; f.uFade.value = look.fade; f.uWhite.value = look.white;
+    f.uTime.value = time; f.uGrain.value = look.grain; f.uVignette.value = look.vignette; f.uFade.value = look.fade; f.uWhite.value = look.white; f.uWhiteCol.value.fromArray(look.whiteCol ?? [1, 1, 1]);
     f.uBars.value = look.bars; f.uCA.value = look.ca; f.uSat.value = look.sat; f.uContrast.value = look.contrast;
     f.uLift.value.fromArray(look.lift); f.uGain.value.fromArray(look.gain); f.uRayCol.value.fromArray(look.rayCol); f.uStreakCol.value.fromArray(look.streakCol);
     draw(final, null);

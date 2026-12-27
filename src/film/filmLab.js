@@ -52,6 +52,7 @@ async function build() {
     extra.clear();
     stage.memo = {};
     shot.enter?.(stage);
+    shot.tick?.(stage, 0, 0); // the poses the shot holds, before its first picture
     for (let i = 0; i < 90; i += 1) for (const a of Object.values(actors)) if (a.group.visible) a.step(STEP); // let the springs settle
   }
   function seek(t) {

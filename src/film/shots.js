@@ -16,7 +16,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export const baseLook = () => ({
   exposure: 1, bloom: 0.5, bloomAt: 1, bloomTight: 1, rays: 0, raysFrom: null, raysAt: 3, raysDecay: 0.972, raysReach: 1, rayCol: [1, 0.86, 0.66],
-  streak: 0, streakCol: [1, 0.75, 0.5], focus: 10, focusRange: 10, blur: 0, skyBlur: 0.1, grain: 0.03, vignette: 0.5, fade: 1, white: 0, bars: 0.052, ca: 0.007,
+  streak: 0, streakCol: [1, 0.75, 0.5], focus: 10, focusRange: 10, blur: 0, skyBlur: 0.1, grain: 0.03, vignette: 0.5, fade: 1, white: 0, whiteCol: [1, 1, 1], bars: 0.052, ca: 0.007,
   sat: 1.06, contrast: 1.05, lift: [0.004, 0.002, 0.014], gain: [1.05, 1, 0.93],
 });
 
@@ -96,6 +96,22 @@ function cast(stage, name, shadow) { // the soft shadow under a hero, pulled lon
     s.mesh.rotation.y = shadow.turn ?? 0;
     s.mesh.position.set(x - Math.sin(shadow.turn ?? 0) * w * len * 0.42, y + 0.03, z - Math.cos(shadow.turn ?? 0) * w * len * 0.42);
   }
+}
+
+// The duel of scene 7: who stands where, and the three shots (when, by whom, from where, which way).
+const DUEL = {
+  dot: V(-3.9, 0, 0.1), gulp: V(4.3, 1.9, -0.1), hitAt: 4.37,
+  shots: [
+    { at: 1.8, by: "dot", from: V(-2.72, 0.97, 0.5), dir: V(1, 0.27, 0).normalize() },
+    { at: 3.05, by: "gulp", from: V(3.1, 2.86, 0.3), dir: V(-1, -0.27, 0).normalize() },
+    { at: 4.1, by: "dot", from: V(-2.72, 0.97, 0.5), dir: V(1, 0.27, 0).normalize() },
+  ],
+};
+function hop(actor, t, from, len, height) { // a jump of the game: up and down, with its events
+  const k = (t - from) / len, up = k > 0 && k < 1;
+  if (Math.abs(t - from) < 0.009) actor.next = "jump";
+  if (Math.abs(t - from - len) < 0.009) actor.next = "land";
+  if (up || actor.hopY) { actor.state.onGround = !up; actor.hopY = up ? Math.sin(k * Math.PI) * height : 0; actor.state.vy = up ? Math.cos(k * Math.PI) * 9 : 0; }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -201,10 +217,13 @@ const SHOT_LIST = [
       Object.assign(g.over, { lookX: 0.0, lookY: -0.1, lid: 0, pitch: -0.1 * ease(ramp(t, 2.6, 3.2)) });
     },
     view(stage, t, u) {
-      const lamp = tower(stage, { turn: 1.2 + t * 0.4, lamp: 1, air: true, beam: 0, worlds: false });
+      const gone = ramp(t, 3.2, 3.27); // the crunch: the light is out in two pictures, then black
+      const lamp = tower(stage, { turn: 1.2 + t * 0.4, lamp: 1 - gone, air: true, beam: 0, worlds: false });
       const g = stage.actors.gulp;
-      const rise = ease(ramp(t, 0, 1.6));
-      g.group.position.y = mix(9.1, 11.37, rise);
+      const rise = ease(ramp(t, 0, 1.6)), lunge = ease(ramp(t, 2.98, 3.2));
+      face(g, Math.PI * ease(ramp(t, 2.45, 2.95))); // he turns to the lamp
+      g.group.position.set(0.15, mix(9.1, 11.37, rise) + 0.3 * lunge, mix(2.15, 1.65, lunge));
+      g.group.scale.setScalar(1 + 0.22 * lunge);
       g.rig.setDark(true);
       const open = ease(ramp(t, 1.7, 2.3));
       g.light({ key: lamp, keyCol: [0, 0, 0], sky: [0.006, 0.006, 0.02], ground: [0, 0, 0], rim: [0, 0, 0], back: lamp, backCol: [3.0, 1.5, 0.5], backTight: 2.0, glow: 1.0 * open + 0.01, shade: 0 });
@@ -214,7 +233,8 @@ const SHOT_LIST = [
       stage.set.near.points.visible = true;
       stage.set.near.points.position.set(0, LAMP_Y, 2);
       const d = stage.set.near.uniforms;
-      d.uPt.value.set(lamp.x, lamp.y, lamp.z, 2.6); d.uPtPower.value = 0.9; d.uPower.value = 0;
+      d.uPt.value.set(lamp.x, lamp.y, lamp.z, 2.6); d.uPtPower.value = 0.9 * (1 - gone); d.uPower.value = 0;
+      if (t >= 3.27) stage.look.fade = 0;
     },
   },
   {
@@ -223,11 +243,11 @@ const SHOT_LIST = [
     enter(stage) { stand(stage, "gulp", 0, 0, 0, 0.12); stage.actors.gulp.rig.setArm(null); },
     tick(stage, t) {
       const g = stage.actors.gulp;
-      g.rig.setHaunt({ eyes: ease(ramp(t, 1.0, 1.25)) * (1 - 0.9 * hump(t, 2.0, 2.22)) + 0.001, grin: ease(ramp(t, 2.5, 3.3)) });
       Object.assign(g.over, { lookX: mix(-0.5, 0.35, ease(ramp(t, 1.5, 1.9))) + mix(0, -0.2, ease(ramp(t, 3.3, 3.7))), lookY: 0.05 });
     },
     view(stage, t) {
       const g = stage.actors.gulp;
+      g.rig.setHaunt({ eyes: ease(ramp(t, 0.8, 1.05)) * (1 - 0.9 * hump(t, 1.9, 2.12)) + 0.001, grin: ease(ramp(t, 2.5, 3.3)) });
       g.light({ glow: 1.1 });
       shoot(stage, [0.9, 1.25, 7.2], [1.15, 1.02, 0], 20);
       Object.assign(stage.look, { bloom: 0.42, bloomAt: 0.75, vignette: 0.3, grain: 0.03, lift: [0, 0, 0.003] });
@@ -236,65 +256,108 @@ const SHOT_LIST = [
     },
   },
   {
-    // 7. The duels: now every world duels in the dark. One shot, one flash: there they are. Dark again.
-    name: "duel", len: 7.5,
+    // 7. The duels: now every world duels in the dark. Eyes in the black; a shot, and for a blink there they are.
+    // Dot fires and Gulp jumps it. Gulp fires back. Dot fires again and hits: a spark of memory comes loose.
+    name: "duel", len: 8,
     enter(stage) {
-      const g = stand(stage, "gulp", -3.9, 0, 0.1, 0.7);
-      const n = stand(stage, "nap", 4.3, 1.9, -0.1, -0.7, null, -1);
-      g.rig.setArm("base"); n.rig.setArm("base");
+      const d = stand(stage, "dot", DUEL.dot.x, DUEL.dot.y, DUEL.dot.z, 0.7);
+      const g = stand(stage, "gulp", DUEL.gulp.x, DUEL.gulp.y, DUEL.gulp.z, -0.7, null, -1);
+      d.rig.setArm("base"); g.rig.setArm("base");
       const tracer = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 1.3, 6, 12).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 3.0, 0.9) }));
-      const flash = muzzleFlash();
-      stage.extra.add(tracer, flash.mesh);
-      stage.memo = { tracer, flash };
+      const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.15).scale(1, 1.7, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 4.6, 1.6) }));
+      const flash = muzzleFlash(), glint = muzzleFlash();
+      stage.extra.add(tracer, flash.mesh, spark, glint.mesh);
+      stage.memo = { tracer, flash, spark, glint };
     },
     tick(stage, t) {
-      const { gulp, nap } = stage.actors;
-      if (Math.abs(t - 2.5) < 0.009) gulp.next = "shot";
-      const k = (t - 2.35) / 0.8; // Nap jumps the shot
-      nap.state.onGround = !(k > 0 && k < 1);
-      nap.hopY = k > 0 && k < 1 ? Math.sin(k * Math.PI) * 1.05 : 0;
-      nap.state.vy = k > 0 && k < 1 ? Math.cos(k * Math.PI) * 9 : 0;
-      if (Math.abs(t - 2.35) < 0.009) nap.next = "jump";
-      Object.assign(nap.over, { lookX: -0.3, wide: 0.25 });
+      const { dot, gulp } = stage.actors;
+      for (const shot of DUEL.shots) if (Math.abs(t - shot.at) < 0.009) stage.actors[shot.by].next = "shot";
+      hop(gulp, t, 1.72, 0.8, 1.3); // Gulp jumps the first shot
+      hop(dot, t, 3.0, 0.8, 1.3); // Dot jumps the answer
+      if (Math.abs(t - DUEL.hitAt) < 0.009) gulp.next = "hit";
+      const after = ease(ramp(t, DUEL.hitAt + 0.3, DUEL.hitAt + 1.2));
+      Object.assign(gulp.over, { lookX: mix(-0.35, 0.1, after), lookY: mix(0, 0.55, after), wide: 0.3 * after });
+      Object.assign(dot.over, { lookX: 0.35, lookY: 0.25 * after, wide: 0.2 });
     },
     view(stage, t, u) {
       stage.set.arena.group.visible = true;
       stage.set.near.points.visible = true;
       stage.sky.mesh.visible = false;
-      const { gulp, nap } = stage.actors;
-      const since = t - 2.5;
-      const flash = since < 0 ? 0 : Math.exp(-since * 7) * (since < 0.04 ? since / 0.04 : 1);
-      const muzzle = V(-2.72, 0.99, 0.5);
+      const { dot, gulp } = stage.actors;
+      const { tracer, flash: ball, spark, glint } = stage.memo;
+      const cut = t < 2.7 ? 0 : t < 3.75 ? 1 : t < 4.55 ? 2 : 3;
+      dot.group.position.y = DUEL.dot.y + (dot.hopY ?? 0);
+      gulp.group.position.y = DUEL.gulp.y + (gulp.hopY ?? 0);
+
+      // the shot that lights this moment
+      const shot = DUEL.shots.findLast((s) => t >= s.at) ?? null;
+      const since = shot ? t - shot.at : -1;
+      const flying = shot !== null && since < 0.32;
+      const flash = shot ? Math.exp(-since * 5.5) * Math.min(1, since / 0.035) : 0;
+      const shotAt = shot ? shot.from.clone().addScaledVector(shot.dir, since * 26) : V(0, 0, 0);
+      const glowAt = shot ? (since > 0.06 && flying ? shotAt : shot.from) : V(0, 0, 0);
+      tracer.visible = shot !== null && since > 0.02 && flying;
+      tracer.position.copy(shotAt);
+      tracer.rotation.z = shot ? Math.atan2(shot.dir.y, shot.dir.x) : 0;
+      ball.mesh.visible = shot !== null && since < 0.14;
+      if (shot) ball.mesh.position.copy(shot.from);
+      ball.mesh.scale.setScalar(2.6 + Math.max(0, since) * 8);
+      ball.uniforms.uPower.value = 2.2 * Math.exp(-Math.max(0, since) * 16);
+      ball.uniforms.uSeed.value = shot ? shot.at : 0;
+
+      // the spark: one memory of that night, knocked loose by the hit. It drifts up, then comes to us.
+      const age = t - DUEL.hitAt;
+      const eye = cut === 3 ? V(1.6 + 0.3 * u, 2.5, 12.6 - 1.2 * ease(ramp(t, 4.55, 8))) : V(0, 0, 0);
+      const drift = V(4.05, 3.0, 0.5).lerp(V(3.2, 4.5, 1.5), ease(ramp(age, 0, 1.9)));
+      const come = ramp(t, 6.2, 8.0);
+      const sparkAt = drift.lerp(eye.clone().add(V(0.02, 0.06, -1.1)), come * come * come);
+      sparkAt.y += 0.08 * Math.sin(t * 2.1);
+      spark.visible = glint.mesh.visible = age > 0 && cut === 3;
+      spark.position.copy(sparkAt);
+      spark.rotation.set(0.2, t * 2.4, 0.15);
+      spark.scale.setScalar(ease(ramp(age, 0, 0.3)));
+      glint.mesh.position.copy(sparkAt);
+      glint.mesh.scale.setScalar(1.5 + 0.15 * Math.sin(t * 5));
+      glint.uniforms.uPower.value = 0.55 * ease(ramp(age, 0, 0.3));
+      glint.uniforms.uSeed.value = 0.7;
+      const warm = age > 0 && cut === 3 ? ease(ramp(age, 0, 0.5)) : 0;
+
       const L = stage.set.lights.arena;
       L.uKey.value.set(0.3, 1, 0.2, 0); L.uKeyCol.value.set(0.03, 0.04, 0.09);
       L.uSky.value.set(0.004, 0.005, 0.012); L.uGround.value.set(0.002, 0.002, 0.005); L.uRimCol.value.set(0.01, 0.012, 0.03);
-      const shotAt = V(muzzle.x + Math.max(0, since) * 26, muzzle.y + 0.02, muzzle.z);
-      const glowAt = since > 0.06 ? shotAt : muzzle;
-      L.uPt.value.set(glowAt.x, glowAt.y + 0.3, glowAt.z + 0.8, since > 0.3 ? 3.2 : 9);
-      L.uPtCol.value.set(3.4, 2.2, 1.0).multiplyScalar(since < 0 ? 0 : Math.max(flash, 0.2 * (since < 0.6 ? 1 : 0)));
-      nap.group.position.y = 1.9 + (nap.hopY ?? 0);
-      const { tracer, flash: ball } = stage.memo;
-      tracer.visible = since > 0.02 && since < 0.6;
-      tracer.position.copy(shotAt);
-      ball.mesh.visible = since >= 0 && since < 0.14;
-      ball.mesh.position.copy(muzzle);
-      ball.mesh.quaternion.copy(stage.camera.quaternion);
-      ball.mesh.scale.setScalar(2.6 + since * 8);
-      ball.uniforms.uPower.value = 2.2 * Math.exp(-since * 16);
-      ball.uniforms.uSeed.value = 0.4;
-      const d = stage.set.near.uniforms;
-      d.uPt.value.set(glowAt.x, glowAt.y, glowAt.z, 2.6); d.uPtPower.value = 1.6 * Math.max(flash, since > 0 && since < 0.6 ? 0.3 : 0); d.uPower.value = 0;
       const lit = Math.min(1, flash * 1.6);
-      for (const a of [gulp, nap]) {
-        a.rig.setDim(1);
-        const near = a === gulp ? 1 : 0.3;
-        a.light({ key: glowAt.clone().add(V(0, 0.2, a === gulp ? 1.2 : 0.3)), keyCol: [1.5 * lit * near, 1.05 * lit * near, 0.55 * lit * near], sky: [0.01 * lit, 0.012 * lit, 0.03 * lit], ground: [0, 0, 0], rim: [0.02, 0.03, 0.08], back: V(a.group.position.x + 3, 6, -5), backCol: [0.12 * lit, 0.18 * lit, 0.6 * lit], glow: 0.3 + 0.45 * lit, shade: a === gulp ? 0.25 : 0.08 });
-        a.rig.setDark(lit < 0.05);
+      if (warm > 0) { L.uPt.value.set(sparkAt.x, sparkAt.y, sparkAt.z + 0.4, 5.5); L.uPtCol.value.set(1.5, 1.0, 0.45).multiplyScalar(0.55 * warm); }
+      else { L.uPt.value.set(glowAt.x, glowAt.y + 0.3, glowAt.z + 0.8, flying ? 9 : 4); L.uPtCol.value.set(3.4, 2.2, 1.0).multiplyScalar(Math.max(flash, flying ? 0.2 : 0)); }
+      const dust = stage.set.near.uniforms;
+      if (warm > 0) { dust.uPt.value.set(sparkAt.x, sparkAt.y, sparkAt.z, 3.2); dust.uPtPower.value = 0.9 * warm; }
+      else { dust.uPt.value.set(glowAt.x, glowAt.y, glowAt.z, 2.6); dust.uPtPower.value = 1.6 * Math.max(flash, flying ? 0.3 : 0); }
+      dust.uPower.value = 0;
+
+      for (const a of [dot, gulp]) {
+        const from = warm > 0 ? sparkAt : glowAt;
+        const far = a.group.position.distanceTo(from);
+        const near = Math.min(1, Math.max(0.22, 1.5 - far * 0.13));
+        const k = warm > 0 ? (a === gulp ? 0.75 * warm : 0.1 * warm) : lit * near;
+        const eyes = ease(ramp(t, a === dot ? 0.35 : 0.75, a === dot ? 0.6 : 1.0));
+        const dark = k < 0.05;
+        a.rig.setDark(false);
+        a.rig.setHaunt(dark ? { eyes: eyes + 0.001, grin: a === gulp ? eyes : 0 } : null);
+        a.light({
+          key: from.clone().add(V(0, 0.25, 0.9)), keyCol: warm > 0 ? [1.25 * k, 0.9 * k, 0.5 * k] : [1.5 * k, 1.05 * k, 0.55 * k],
+          sky: [0.012 * k, 0.014 * k, 0.035 * k], ground: [0, 0, 0], rim: [0.02, 0.03, 0.08],
+          back: V(a.group.position.x + (a === dot ? -3 : 3), 6, -5), backCol: [0.12 * k, 0.18 * k, 0.6 * k], glow: dark ? 0.9 : 0.3 + 0.45 * k, shade: 0.2,
+        });
       }
-      shoot(stage, [0.1 + 0.4 * u, 1.3, 13.6 - 0.6 * u], [0.25, 2.0, 0], 28.5, -0.02);
-      Object.assign(stage.look, { bloom: 0.5, bloomAt: 1, focus: 14.5, focusRange: 12, blur: 5, streak: 0.35 * lit, vignette: 0.55 });
-      stage.titles.push({ text: "NOW EVERY WORLD DUELS IN THE DARK", y: 0.5, size: 30, alpha: card(t, 0.2, 2.2) });
-      stage.titles.push({ text: "EVERY WIN BRINGS BACK ONE MEMORY OF THAT NIGHT", y: 0.8, size: 24, alpha: card(t, 4.6, 7.3) });
+
+      if (cut === 0) shoot(stage, [0.1 + 0.5 * u, 1.3, 13.6 - 1.2 * u], [0.25, 2.0, 0], 28.5, -0.02);
+      else if (cut === 1) shoot(stage, [1.0 - 0.25 * (t - 2.7), 2.5, 6.4 - 0.3 * (t - 2.7)], [3.75, 3.0, 0], 27, 0.03);
+      else if (cut === 2) shoot(stage, [-1.2 + 0.2 * (t - 3.75), 0.9, 5.2 - 0.3 * (t - 3.75)], [-3.55, 1.0, 0.1], 26, -0.03);
+      else shoot(stage, [eye.x, eye.y, eye.z], [2.3, 2.85, 0], 27, -0.015);
+      const focus = [14.5, 7, 5.6, 12.5][cut];
+      const fill = ease(ramp(t, 7.15, 7.95)); // the spark fills the picture: we go into the memory
+      Object.assign(stage.look, { bloom: 0.5 + 0.5 * fill, bloomAt: 1, focus, focusRange: cut === 0 || cut === 3 ? 12 : 5, blur: 5, streak: 0.35 * lit, vignette: 0.55, white: 0.92 * fill * fill, whiteCol: [1, 0.9, 0.7] });
+      stage.titles.push({ text: "NOW EVERY WORLD DUELS IN THE DARK", y: 0.5, size: 30, alpha: card(t, 0.2, 1.7, 0.5, 0.3) });
+      stage.titles.push({ text: "EVERY WIN BRINGS BACK ONE MEMORY OF THAT NIGHT", y: 0.84, size: 24, alpha: card(t, 5.0, 7.3) });
     },
   },
   {
@@ -315,7 +378,7 @@ const SHOT_LIST = [
       s.draw(1); s.crack.uCol.value.set(0.42, 0.55, 0.95).multiplyScalar(0.8 + 0.3 * Math.sin(t * 1.3));
       s.hush.uEyes.value = ease(ramp(t, 2.3, 2.6)); s.hush.uSmile.value = ease(ramp(t, 3.0, 4.2));
       shoot(stage, [0.5, LAMP_Y - 1.9, 20.5 - 2.5 * ease(u)], [0.15, LAMP_Y - 0.3, 0], 11.5 - 1.5 * ease(u), 0.012);
-      Object.assign(stage.look, { bloom: 0.5, bloomAt: 0.6, focus: 18.5, focusRange: 9, blur: 6, exposure: 1.2, vignette: 0.7, sat: 0.92 });
+      Object.assign(stage.look, { bloom: 0.5, bloomAt: 0.6, focus: 18.5, focusRange: 9, blur: 6, exposure: 1.2, vignette: 0.7, sat: 0.92, white: 0.92 * (1 - ease(ramp(t, 0, 0.9))) ** 2, whiteCol: [1, 0.9, 0.7] });
       stage.sky.uniforms.uNebula.value = 0.6; stage.sky.uniforms.uStars.value = 0.8;
       stage.titles.push({ text: "BUT WHO WAS ALREADY INSIDE?", y: 0.86, size: 30, alpha: card(t, 3.4, 5.4), glowColour: "120,200,255" });
     },
@@ -324,12 +387,10 @@ const SHOT_LIST = [
     // 9. The title.
     name: "title", len: 4,
     enter(stage) { stand(stage, "gulp", 0, 0, 0, 0.12); stage.actors.gulp.rig.setArm(null); },
-    tick(stage, t) {
-      stage.actors.gulp.rig.setHaunt({ eyes: ease(ramp(t, 3.25, 3.4)) * (1 - hump(t, 3.62, 3.8)) + 0.001, grin: 0 });
-      Object.assign(stage.actors.gulp.over, { lookX: 0.3, lookY: 0.0 });
-    },
+    tick(stage) { Object.assign(stage.actors.gulp.over, { lookX: 0.3, lookY: 0.0 }); },
     view(stage, t) {
       stage.sky.mesh.visible = false;
+      stage.actors.gulp.rig.setHaunt({ eyes: ease(ramp(t, 3.25, 3.4)) * (1 - hump(t, 3.62, 3.8)) + 0.001, grin: 0 });
       stage.actors.gulp.light({ glow: 1.1 });
       shoot(stage, [0, 1.0, 16], [0, 0.35, 0], 20);
       const on = t < 3.1 ? 1 : 0; // the lights go out
