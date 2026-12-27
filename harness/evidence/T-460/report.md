@@ -279,7 +279,7 @@ points and who falls comes back. No replays in these rounds. Robots run for the 
 stop to shoot.
 
 check-lessons, levels 1-110 (4 ranges): still 0/1/0/0 %, bouncer 15/14/2/3 %, moving player 94/91/92/86 %. Two rounds of the
-"still" player (levels 28 and 41, both duels or older faults) had no end within 150 s. Level 64 (rush in the manor) was won
+"still" player (level 28, a LIGHT RACE, and level 41, a duel) had no end within 150 s. Level 64 (rush in the manor) was won
 6 of 16 with 4 robots, 15 of 16 with 3. Tests: 930 + 1214 passed. check-worlds good. New maps are checked with each kind in turn.
 
 Also: names of weapons no longer stand under the buttons, darker button plates, "LIGHTS ON SOON" is "SHORT NIGHT", the next
