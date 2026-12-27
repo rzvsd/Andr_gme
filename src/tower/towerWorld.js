@@ -73,9 +73,10 @@ const SPRAY_GAP = 0.45, SPRAY_DODGE = 0.75;
 // One who stands still and sprays is read like a book: never moving must not win, also not after losses (T-466).
 const STILL_SPRAY_DODGE = 0.97;
 const STAND_OFF = 7, STAND_SEEN = 4; // how far a robot stays from such a hero, and for how long a flash gives it away
-const LANCE_SEEN = 0.16, SWIM_LOOK = 0.55, FIREFLY_SEEN = 3, FIREFLY_LOST = 0.6, LATE_JUMP = 0.17; // T-469: seconds of a LANCE's glow a robot has to jump it; how far ahead a swimmer looks
+const LANCE_SEEN = 0.16, SWIM_LOOK = 0.55, FIREFLY_SEEN = 3, FIREFLY_LOST = 0.6, SLOW_JUMP = 0.22, LATE_JUMP = 0.16; // T-469: seconds of a LANCE's glow a robot has to jump it; how far ahead a swimmer looks
 const AIM_HELP = 12, AIM_STOPPED = 1.5;
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
+const HUD_BAND = 7.1; // T-469: units from the feet of the hero to the top of the view, at least: 2.5 for the body and its hearts, the rest for the minimap and the clock
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 const FIRST_BURST_GAP = 0.8; // on level 1 there is time to jump each shot: the ninth owner lost 3 hearts in 2 s and its first match 0-3 (T-468)
@@ -607,15 +608,19 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const planted = (f) => f.onGround || Boolean(map.swim);
   function dodges(f) {
     if (!planted(f)) return false;
+    const ear = 1 << f.index; // each robot decides once for each shot, also when a faster one overtakes it (T-469)
     // On a map whose sides join, a shot from across the seam comes the short way (T-461).
     const gap = (k) => (nav ? shortWay(f.x - k.x, map) : f.x - k.x);
     // A LANCE that loads is seen by its glow, before it flies (T-469). In water a body moves slower, so it looks further.
+    // Under a low roof a jump is short: it has to come late.
+    const lowRoof = (surfaces.solids ?? []).some((c) => f.x > c.x0 - BODY_HALF && f.x < c.x1 + BODY_HALF && c.y0 > f.y && c.y0 < f.y + BODY_H + 2.2);
     // A FIREFLY that has found it comes from any side.
     const finds = (k) => k.turn > 0 && Math.hypot(gap(k), f.y + BODY_H / 2 - k.y) < FIREFLY_SEEN;
-    const b = bullets.find((k) => k.owner.team !== f.team && k.id > f.bot.dodged && !k.flare && (finds(k) || !(k.wait > (k.loads ? (map.swim ? 1 : LANCE_SEEN) : 0)) && gap(k) * k.vx > 0 &&
-      Math.abs(gap(k)) < Math.abs(k.vx) * (map.swim ? SWIM_LOOK : k.weapon === "firefly" ? LATE_JUMP : 0.3) && k.y > f.y && k.y < f.y + BODY_H));
+    const b = bullets.find((k) => k.owner.team !== f.team && !(k.read & ear) && !k.flare && (finds(k) || !(k.wait > (k.loads ? (map.swim ? 1 : LANCE_SEEN) : 0)) && gap(k) * k.vx > 0 &&
+      Math.abs(gap(k)) < Math.abs(k.vx) * (map.swim ? SWIM_LOOK : k.weapon === "firefly" ? SLOW_JUMP : lowRoof ? LATE_JUMP : 0.3) && k.y > f.y && k.y < f.y + BODY_H));
     if (!b) return false;
-    f.bot.dodged = b.id;
+    b.read |= ear;
+    f.bot.lineY = b.y - f.y;
     // A robot sees a shot from far coming: the further, the likelier it jumps it (T-460). Close shots: its own skill.
     const far = f === p1 ? 0 : Math.max(0, Math.min(1, (Math.abs((nav ? shortWay(f.x - b.sx, map) : f.x - b.sx)) - FAR_SHOT) / FAR_SPAN));
     const chance = Math.max(f.skill.dodge, f.skill.dodge + (FAR_DODGE - f.skill.dodge) * far);
@@ -701,14 +706,17 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const foe = rival(f);
     const { bot, skill: BOT, rank } = f;
     // T-469: in water nobody jumps, so a robot dives or rises out of the line of a shot (before, it took every hit there).
-    if (map.swim && (bot.duckT > 0 || dodges(f))) {
-      if (!(bot.duckT > 0)) Object.assign(bot, { duckT: 0.4, duckUp: f.y < map.top - 5 });
-      input.jumpEdge = bot.duckT === 0.4;
-      input[bot.duckUp ? "up" : "down"] = true;
-      input.face = f.facing;
-      bot.duckT -= dt;
-      bot.shootT -= dt;
-      return input;
+    if (map.swim) {
+      const comes = dodges(f);
+      if (comes) Object.assign(bot, { duckT: 0.5, duckUp: f.y < 1 || (bot.lineY < BODY_H / 2 + 0.3 && f.y < map.top - 5) }); // the short way out of the line
+      if (bot.duckT > 0) {
+        input.jumpEdge = comes;
+        input[bot.duckUp ? "up" : "down"] = true;
+        input.face = f.facing;
+        bot.duckT -= dt;
+        bot.shootT -= dt;
+        return input;
+      }
     }
     // T-461: a robot that glows stands and aims; then it fires its clip and runs.
     if (bot.aiming || bot.burst) {
@@ -1088,6 +1096,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // A painted map goes on behind its walls, so the camera may look a little over the side: who fights there is not under
   // the thumbs of the player.
   const overSide = stage?.look && !map.env?.wrap ? 6 : 1;
+  // The lowest camera that keeps this fighter under the score, the minimap and the clock, on every map and in every jump
+  // (T-469, tenth owner: on the moon and the isles the hero went behind them).
+  const underHud = (f) => f.y + HUD_BAND - view.h / 2;
   function cameraTarget() {
     // At a side the camera goes a little further out, so the hero never stands under the stick or the buttons (T-465).
     const maxX = Math.max(0, TOWER.half + overSide - view.w / 2 + view.w * EDGE_ROOM);
@@ -1097,7 +1108,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (camSpot) return [THREE.MathUtils.clamp(camSpot.x, -nearX, nearX), camSpot.y + view.h * 0.13];
     return [
       THREE.MathUtils.clamp(f.x + (f === p1 ? ahead : 0), -maxX, maxX),
-      THREE.MathUtils.clamp(f.y + view.h * 0.16, view.h / 2 - 1.2, camTop()),
+      Math.max(THREE.MathUtils.clamp(f.y + view.h * 0.16, view.h / 2 - 1.2, camTop()), underHud(f)),
     ];
   }
 
@@ -1109,6 +1120,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     zoomTick.now += (zoomTick.goal - zoomTick.now) * Math.min(1, dt * (zoomTick.goal > zoomTick.now ? 9 : 4));
     camTick.x += (x - camTick.x) * Math.min(1, dt * 6);
     camTick.y += (y - camTick.y) * Math.min(1, dt * 6);
+    if (!camSpot && !camFocus) camTick.y = Math.max(camTick.y, underHud(p1)); // a fast jump does not outrun it
   }
   const jumpCamera = ([x, y]) => Object.assign(camTick, { x, y, prevX: x, prevY: y });
 

@@ -70,7 +70,8 @@ export function playMatch({ level, hero = "dot", style = "mover", playerPower = 
         tap -= DT;
         input = { ...EMPTY_INPUT, shootEdge: tap <= 0 };
         if (tap <= 0) tap = 0.17 + rnd() * 0.18; // T-466: uneven, as a thumb: on a fixed beat one frame of phase decided the match
-      } else input = { ...world.autoInput(DT) };
+      } else if (style === "child") input = { ...world.autoInput(DT), powerEdge: rnd() < DT / 2 }; // T-469: the mover that also presses POWER
+      else input = { ...world.autoInput(DT) };
       world.step(DT, input, true);
     }
     time += t; lens.push(t);

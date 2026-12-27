@@ -149,15 +149,15 @@ function heartsOf(kind, chapter, at) {
   if (isTwo(kind)) return (chapter === 0 ? 3 : 2) + (chapter >= 3 ? 1 : 0) + Math.floor(boughtHearts(chapter) * 0.375);
   if (chapter === 0) return at === 1 ? 3 : 4; // T-462: level 2 with 3 (the fourth owner lost it at 4; it brings a new map)
   if (chapter === 1) return 4;
-  return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75);
+  return FIGHTER.hp + Math.floor(boughtHearts(chapter) * 0.75) + Math.floor(chapter / 8); // T-469: the hearts a hero gets for its looks grow too
 }
 // Some maps are kinder to the rivals than others: on the moon a rival floats out of the way, the isles have little cover,
 // the arcade joins its sides. A few hearts more or less there keep the ladder as steep as it was with the maps before
 // (harness/evidence/T-452/fair.md).
 const MAP_HEARTS = {
-  w1: { rival: -1, more: -1 },
+  w1: { map: 1, more: 1, arms: 1, rival: 0, duo: 1 }, // T-469: +1 where a hero who stands and taps still won
   w3: { map: -1, rival: -1, more: -1, arms: -1 }, // T-469: the hard dip of the ladder
-  w4: { champion: -2 }, // T-468: with the robots of T-460 level 50 could not be won (0 of 8 at +2, 7 of 16 now)
+  w4: { champion: -2, duo: 1 }, // T-468: with the robots of T-460 level 50 could not be won (0 of 8 at +2, 7 of 16 now)
   w8: { champion: -2 }, // level 90: 2 of 8 before, 14 of 16 now
   w9: { duo: -1, champion: -1 },
   w10: { champion: -2 },
