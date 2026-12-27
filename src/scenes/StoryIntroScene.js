@@ -1,22 +1,15 @@
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { introAt } from "../ui/storyFlow.js";
-import { TOWER, drawDarkShot, drawGrin, drawHand, drawHushEyes, drawKeeperGame, drawLighthouse, drawMemoryPicture, drawNight, drawOddEyes } from "../ui/storyParts.js";
+import { TOWER, drawGrin, drawHand, drawLighthouse, drawNight, drawOddEyes } from "../ui/storyParts.js";
 import { INTRO_CAPTIONS, INTRO_TITLE, SKIP } from "../ui/storyWords.js";
 import { COLORS, GRID, HIT, TYPE } from "../theme/tokens.js";
-import { INTRO, STORY_COLORS } from "../theme/storyTokens.js";
+import { STORY_COLORS } from "../theme/storyTokens.js";
 
-// LIGHTS OUT! intro (T-486, docs/lights-out/03-STORY.md): forty seconds, ten beats of four, captions always on. The
-// owner asked for a long one that tells the story and ends in suspense (2026-12-27).
-//   light     the lighthouse lights the whole sky
-//   families  six family windows come on, one after another
-//   game      the keeper's game: two players on the rocks duel for fun, in the light
-//   crack     a hairline crack runs down the lamp
-//   bite      a violet hand reaches out of the dark, CRUNCH, black
-//   gulp      two odd eyes: "GULP!" / GULP: "It was already broken!"
-//   dark      one shot in the dark lights its shooter; two eyes open where it flies: how every match looks now
-//   quest     the dark tower, two windows won back, the two memories of the pilot
-//   shadow    the chipped grin draws itself... and far from it, other eyes open
-//   title     LIGHTS OUT! Who ate the light? The grin flies to where SHOOT stands in the match
+// LIGHTS OUT! intro (T-486, docs/lights-out/03-STORY.md "First minute"): twelve seconds, four beats, captions always on.
+//   0-3 s  the lighthouse lights the sky, six family windows glow, a hairline crack runs down the lamp
+//   3-6 s  a violet hand reaches out of the dark, CRUNCH, black
+//   6-9 s  two odd eyes in the dark: "GULP!" / GULP: "It was already broken!"
+//   9-12 s the chipped grin draws itself, then flies to where SHOOT stands in the match: the grin is the fire prompt
 // SKIP (top right), Enter, Space, Escape and Android Back end it at once. REDUCE FLASHING: four still cards that
 // cross-fade, no white frame, no shake, no flight. It can be replayed: it keeps nothing in the save.
 //
@@ -34,8 +27,6 @@ export const INTRO_LAYOUT = Object.freeze({
   grin: Object.freeze({ x: 445, y: 200, w: 130, h: 26 }),
   shoot: Object.freeze({ x: 780, y: 318 }), // where SHOOT stands in the match (right thumb), for the flight of the grin
   titleY: 110,
-  hush: Object.freeze({ x: 150, y: 96 }), // the other eyes, far from the grin
-  memories: Object.freeze([rect(96, 110, 190, 120), rect(605, 110, 190, 120)]),
 });
 
 export class StoryIntroScene extends ScreenBase {
@@ -91,7 +82,7 @@ export class StoryIntroScene extends ScreenBase {
 
   update(dt) {
     this.tickPress(dt);
-    if (this.startMs != null && this.elapsed() >= INTRO.totalMs && !this.left) this.finish(this.game);
+    if (this.startMs != null && this.elapsed() >= 12000 && !this.left) this.finish(this.game);
   }
 
   // A sound once, at its moment.
@@ -111,9 +102,8 @@ export class StoryIntroScene extends ScreenBase {
     this.startFrame(ctx);
     if (this.startMs == null) this.startMs = nowMs();
     const s = introAt(this.elapsed(), { reduce: this.reduceFlashing });
-    this.cue("crunch", "thud", INTRO.crunchAtMs, s.t);
-    this.cue("shot", "shoot", INTRO.shotAtMs, s.t);
-    this.cue("grin", "power_gulp", INTRO.beat.shadow * INTRO.beatMs + 300, s.t);
+    this.cue("crunch", "thud", 4600, s.t);
+    this.cue("grin", "power_gulp", 9000, s.t);
     const { scale, offsetX, offsetY } = this.transform;
     ctx.save();
     ctx.fillStyle = COLORS.bg;
@@ -142,30 +132,17 @@ export class StoryIntroScene extends ScreenBase {
   }
 
   drawStage(ctx, v, s) {
-    const L = INTRO_LAYOUT;
-    const still = this.reduceFlashing;
     drawNight(ctx, v, s.lights);
-    if (s.lights > 0) {
-      drawLighthouse(ctx, { lights: s.lights, crack: s.crack, bitten: s.bitten, windows: s.windows, ms: still ? 0 : s.t });
-      drawKeeperGame(ctx, s.game, s.gameT, still);
-      drawHand(ctx, v, s.hand);
-    }
-    if (s.memories > 0) { // the quest: the two memories of the first twenty levels, left and right of the dark tower
-      ctx.save();
-      ctx.globalAlpha *= s.memories;
-      drawMemoryPicture(ctx, L.memories[0], "clock", 1);
-      drawMemoryPicture(ctx, L.memories[1], "lens", 1);
-      ctx.restore();
-    }
-    drawOddEyes(ctx, L.eyes.x, L.eyes.y, L.eyes.r, s.eyes);
-    if (s.shot) drawDarkShot(ctx, s.shot.t);
-    drawHushEyes(ctx, L.hush.x, L.hush.y, s.hush);
+    drawLighthouse(ctx, { lights: s.lights, crack: s.crack, bitten: s.bitten, ms: this.reduceFlashing ? 0 : s.t });
+    if (s.lights > 0) drawHand(ctx, v, s.hand);
+    const E = INTRO_LAYOUT.eyes;
+    drawOddEyes(ctx, E.x, E.y, E.r, s.eyes);
     if (s.grin > 0) {
-      const G = L.grin;
+      const G = INTRO_LAYOUT.grin;
       const k = s.fly; // on its way to SHOOT it shrinks to the size of that key
       const e = k * k * (3 - 2 * k);
-      const x = G.x + (L.shoot.x - G.x) * e;
-      const y = G.y + (L.shoot.y - G.y) * e;
+      const x = G.x + (INTRO_LAYOUT.shoot.x - G.x) * e;
+      const y = G.y + (INTRO_LAYOUT.shoot.y - G.y) * e;
       const size = 1 - 0.72 * e;
       drawGrin(ctx, x, y, G.w * size, G.h * size, s.grin);
       if (k > 0.85) { // it lands as the ring of the fire key
@@ -178,12 +155,7 @@ export class StoryIntroScene extends ScreenBase {
         ctx.stroke();
         ctx.restore();
       }
-    }
-    if (s.title > 0) {
-      ctx.save();
-      ctx.globalAlpha *= s.title;
-      this.kitLabel(ctx, INTRO_TITLE, TOWER.x, L.titleY, { size: TYPE.d1, role: "display", color: STORY_COLORS.grin, align: "center", kind: "title" });
-      ctx.restore();
+      if (s.fly < 0.4) this.kitLabel(ctx, INTRO_TITLE, TOWER.x, INTRO_LAYOUT.titleY, { size: TYPE.d1, role: "display", color: STORY_COLORS.grin, align: "center", kind: "title" });
     }
   }
 

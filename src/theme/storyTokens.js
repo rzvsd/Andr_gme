@@ -33,21 +33,17 @@ export const STORY_COLORS = Object.freeze({
 // Bolts, Sprouts, Royals. Only their light shows, never a face.
 export const LENS_COLORS = Object.freeze(["#b48cff", "#f3ead6", "#ff9a4a", "#7fd8ff", "#9be36a", "#ffd23f"]);
 
-// The intro: forty seconds, ten beats of four (owner, 2026-12-27: "don't make it short... a nice story around the
-// idea of the game, ending in suspense, 30 s or more"). The story is docs/lights-out/03-STORY.md (codex), told from
-// the start: the lighthouse, its six families, the keeper's game, the crack, the bite, the dark, the quest, the shadow.
+// The intro: twelve seconds in four beats of three (docs/lights-out/03-STORY.md, "First minute").
 export const INTRO = Object.freeze({
-  totalMs: 40000,
-  beatMs: 4000,
-  beats: 10,
-  // Beats by name, in order.
-  beat: Object.freeze({ light: 0, families: 1, game: 2, crack: 3, bite: 4, gulp: 5, dark: 6, quest: 7, shadow: 8, title: 9 }),
-  crunchAtMs: 18200, // the bite, in beat 4
-  blackAtMs: 18800, // all lights out
-  shotAtMs: 25200, // beat 6: one shot in the dark lights its shooter for a moment
-  hushAtMs: 34400, // beat 8: a second pair of eyes opens, far from the grin
-  flyFromMs: 38200, // beat 9: the grin flies to where SHOOT stands in the match
-  captionInMs: 260, // a caption fades in this fast
+  totalMs: 12000,
+  beatMs: 3000,
+  crackFromMs: 1600, // the hairline crack starts in the first beat
+  handFromMs: 3000, // a purple hand reaches out of the dark
+  crunchAtMs: 4600, // the bite
+  blackAtMs: 5200, // all lights out
+  grinFromMs: 9000, // the grin draws itself, then flies to where SHOOT stands in the match
+  flyFromMs: 10800,
+  captionInMs: 220, // a caption fades in this fast
   stillFadeMs: 400, // REDUCE FLASHING: the beats are still cards that cross-fade
 });
 
@@ -81,8 +77,6 @@ export const STORY_LIGHT = Object.freeze({
   clockHalo: withAlpha(STORY_COLORS.lampGlow, 0.18),
   cardShadow: withAlpha(COLORS.bg, 0.5),
   shadowEyes: withAlpha(COLORS.text, 0.8),
-  tracer: withAlpha(STORY_COLORS.lamp, 0.9), // a shot of the keeper's game
-  windowOff: withAlpha(STORY_COLORS.stoneEdge, 0.35), // a family window with no light in it
 });
 export const STORY_SHAPE = Object.freeze({
   lampRadius: 6, // the glass of the lamp room
