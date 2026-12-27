@@ -1,7 +1,7 @@
 import { ball } from "../sdf.js";
 import { limbs } from "../limbs.js";
 
-// LIGHTS OUT! mockup. Dot, form 1 (Baby): a small blue planet with green land and nothing built on it yet.
+// LIGHTS OUT! Dot, form 1 (Baby): a small blue planet with green land and nothing built on it yet.
 const CENTRE = [0, 0.74, 0], R = 0.56;
 const L = limbs({ hip: [0.2, 0.3], shoulder: [0.46, 0.7, 0.04], hand: [0.78, 0.56, 0.1], thick: 0.95 });
 const LAND = [
@@ -22,5 +22,6 @@ export default {
   bio: ["WANTS: a lit window", "SAYS: everyone home?", "ALWAYS: counts the lights"],
   sounds: { shot: "tink", hit: "buzz", land: "bong", ko: "buzz" },
   tellMark: "ring",
+  haunt: { tint: "#ffe9a8", lights: true, says: "THE LITTLE LIGHTS OF ITS VILLAGE" }, // in the dark: its eyes and the lit windows of its world
   earn: { kind: "free" },
 };

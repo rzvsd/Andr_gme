@@ -1,6 +1,6 @@
 import { rotMatrix } from "../sdf.js";
 
-// Helpers for the LIGHTS OUT! mockup looks (forms 1 and 4 of Gulp, Nap and Dot). Mockup only: nothing in the game uses them.
+// Helpers for the LIGHTS OUT! looks (forms 1 and 4 of Gulp, Nap and Dot).
 
 // A point of a flat ring (axis y, radius R, centre c) at angle `deg`, after the ring's own tilt `rot` (sdf.js ring()).
 export function onRing(c, R, rot, deg) {

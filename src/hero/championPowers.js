@@ -3,6 +3,7 @@
 // family it is built on in the match (src/tower/powerMoves.js), always bigger or stronger than the hero's own. `tint`:
 // the colour of its light and its parts in the match.
 import { COLORS, TINTS } from "../theme/tokens.js";
+import { baseOf } from "./dots/lightsout/index.js";
 
 export const CHAMPION_POWERS = Object.freeze({
   krag: { name: "LAVA SLAM", line: "JUMPS UP, THEN LAVA HITS ALL AROUND", move: "clunk", tint: "#ff8a3a", gain: { label: "REACH", unit: " M", steps: [5, 6, 7, 8] } },
@@ -16,4 +17,5 @@ export const CHAMPION_POWERS = Object.freeze({
 });
 export const championPower = (id) => CHAMPION_POWERS[String(id ?? "").split("-")[0]] ?? null;
 // The colour of a hero's light: the family's own (TINTS), a champion's (its power's tint), else plain text colour.
-export const heroTint = (id) => TINTS[id] ?? championPower(id)?.tint ?? COLORS.text;
+// A LIGHTS OUT! form ("gulp4") has the tint of its hero.
+export const heroTint = (id) => TINTS[baseOf(id)] ?? championPower(id)?.tint ?? COLORS.text;

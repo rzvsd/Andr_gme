@@ -76,7 +76,7 @@ export const MILL = THINGS.findIndex((t) => t.id === "mill");
 const UP = [0, 0.5, 0];
 
 export const THINGS_DEF = {
-  id: "things", centre: [0, 0, 0],
+  id: "things", centre: [0, 0, 0], glowLights: true, // in the dark the lamps of a world are a hero's lights (paint.js)
   bones: {
     ...Object.fromEntries(LIST.flatMap((t, i) => [
       [`put${i}`, { pivot: [0, 0, 0], tip: UP }],

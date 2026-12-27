@@ -2,7 +2,7 @@ import { ball, blade, blend, join, ring, tube, wavy } from "../sdf.js";
 import { limbs } from "../limbs.js";
 import { grinGlsl, onRing, starOutline } from "./shared.js";
 
-// LIGHTS OUT! mockup. Gulp, form 4 (Cosmic): the same puff, bigger and bolder: a tall crest, a galaxy belly full of
+// LIGHTS OUT! Gulp, form 4 (Cosmic): the same puff, bigger and bolder: a tall crest, a galaxy belly full of
 // stars, two gold orbits with orange beads, gold-soled boots. The grin, the chipped tooth and the odd eyes stay.
 const CENTRE = [0, 0.88, 0], R = 0.56;
 const L = limbs({ hip: [0.22, 0.38], shoulder: [0.44, 0.68, 0.1], hand: [0.76, 0.6, 0.2], thick: 1.1, foot: 1.25 });
@@ -44,7 +44,7 @@ export default {
       glsl: "abs(fract(atan(q.x,q.y-.5)*.3183+length(q.xy-vec2(0.,.5))*5.)-.5)/.17+smoothstep(.2,.3,length(q.xy-vec2(0.,.5)))*3." },
     { on: "body", color: "#8fe3ff", glow: 1, mirror: false, soft: 0.6, glsl: "length(q.xy-vec2(0.,.5))/.08" },
     { on: "body", color: "#ffffff", glow: 1, mirror: false, front: false, glsl: "length(fract(q.xy*vec2(7.7,6.9)+vec2(q.z*2.3,0.))-.5)/.055+step(.3,fract(sin(dot(floor(q.xy*vec2(7.7,6.9)+vec2(q.z*2.3,0.)),vec2(12.9898,78.233)))*43758.5))*9." },
-    { on: "body", color: "#fff1cf", glow: 0.8, gloss: 0.5, mirror: false, glsl: grinGlsl(1.0, 0.44, 0.26, 1.0, 0.14, 0.05, 0.085) },
+    { on: "body", color: "#fff1cf", glow: 0.8, gloss: 0.5, mirror: false, sign: true, glsl: grinGlsl(1.0, 0.44, 0.26, 1.0, 0.14, 0.05, 0.085) },
     { on: ["legL", "legR"], color: "#ffc23d", gloss: 0.9, glow: 0.2, glsl: "q.y/.075" },
   ],
   eyes: { at: [0.16, 1.2, 0.42], size: [0.14, 0.14, 0.08], odd: [0.78, 1.2], turn: [-14, 16, 0], white: "#fff1cf", glow: 0.7, pupilSize: 0.36, lidPal: 0, lids: [0.5, 0.18], slant: 0.6 },
@@ -61,5 +61,6 @@ export default {
   bio: ["WANTS: the whole sky for dinner", "SAYS: it was already broken", "ALWAYS: hungry"],
   sounds: { shot: "pop", hit: "pfft", land: "bloop", ko: "wheeze" },
   tellMark: "dot",
+  haunt: { tint: "#fff1cf", says: "A HUGE GRIN WITH A TOOTH MISSING" }, // in the dark: the big eye, the squint and the chipped grin (haunt.js)
   earn: { kind: "free" },
 };
