@@ -17,7 +17,7 @@ built with Vite, wrapped for Android with Capacitor 7. No game engine, no TypeSc
 | Sync web build to Android | `npm run build && npx cap sync android` |
 | Android unit tests | `cd android && ./gradlew :app:testDebugUnitTest` |
 
-CI (`.github/workflows/ci.yml`) runs all of these on Node 20 / Java 21.
+CI (`.github/workflows/ci.yml`) runs all of these on Node 22 / Java 21.
 
 ## Read first
 | File | Why |
