@@ -264,3 +264,10 @@ Razvan, 2026-12-27: all requests of all owners must become rules for all maps. R
 on islands 2 to 4): still 0-5%, bouncer 2-33%, moving child 94-96%. Before: still 100% on most levels from 35 on.
 Open: the on-the-spot hop still wins often on level 16 (10 of 12); one round in the water map passed 150 s (level 41);
 maps 13, 19 and 46, not in the game, have rounds without an end for a hero who stands.
+
+### Eleventh owner (T-469 build, a326f5e): APPROVE with conditions, 6.5/10
+Played level 1 (won 3-1), level 2 (lost 2-3), and short parts of 23, 64 and 101. Nobody called the difficulty backwards
+this time and no hero was behind the HUD. Against: one loop only (always the same duel; level 64 is the manor of level 2),
+too dark, SHOOT waits too often, labels and pickups under the buttons, first hints at high levels (the kit's saves have no
+seen tips: likely the test setup), unclear words on Home, a glowing hero on the lost screen.
+Darkness and the 3 s reload are Razvan's own choices. Screens: /mnt/project-files/owner-review-11/.
