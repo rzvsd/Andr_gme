@@ -7,6 +7,8 @@ const { version } = JSON.parse(readFileSync(new URL('./package.json', import.met
 export default defineConfig({
   // The About dialog shows this. Android versionName follows package.json too (launch thread, H-6).
   define: { __APP_VERSION__: JSON.stringify(version) },
+  // Vite 8 would only aim at Chrome 111 and later. Android 6 (minSdk 23) stops at an older WebView, so keep Vite 6's floor.
+  build: { target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'] },
   server: {
     host: true,
     port: 5173,

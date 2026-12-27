@@ -26,6 +26,7 @@ export default defineConfig({
   build: {
     outDir: path("dist-site"),
     emptyOutDir: true,
+    target: ["es2020", "edge88", "firefox78", "chrome87", "safari14"], // the same floor as vite.config.js
     rollupOptions: { input: { index: path("site/index.html"), privacy: path("site/privacy/index.html") } },
   },
 });
