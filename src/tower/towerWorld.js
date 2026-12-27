@@ -75,10 +75,16 @@ const STILL_SPRAY_DODGE = 0.97;
 const STAND_OFF = 7, STAND_SEEN = 4; // how far a robot stays from such a hero, and for how long a flash gives it away
 const LANCE_SEEN = 0.16, SWIM_LOOK = 0.55, FIREFLY_SEEN = 3, FIREFLY_LOST = 0.6, SLOW_JUMP = 0.22, LATE_JUMP = 0.16; // T-469: seconds of a LANCE's glow a robot has to jump it; how far ahead a swimmer looks
 const AIM_HELP = 12, AIM_STOPPED = 1.5;
+const STUCK_AFTER = 4, STUCK_GO = 0.9, LOST_AFTER = 14;
 const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops onto it (T-465)
 const HUD_BAND = 7.1; // T-469: units from the feet of the hero to the top of the view, at least: 2.5 for the body and its hearts, the rest for the minimap and the clock
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
+// T-469 (owners 3, 9 and 10 lost their first match): the first robot of all fires two shots, not three.
+const FIRST_CLIP = 2;
+// An aimed hit (not a spray, not from one who stands) makes the player's next reload shorter: skill gives the pace that
+// a shorter reload for everybody gave to whoever only stood and tapped (Try 6).
+const QUICK = 0.6;
 const FIRST_BURST_GAP = 0.8; // on level 1 there is time to jump each shot: the ninth owner lost 3 hearts in 2 s and its first match 0-3 (T-468)
 const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
 const CALM = [8, 4];
@@ -264,7 +270,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       index, team, spawn, def, x: spawn.x, y: spawn.y, vx: 0, vy: 0, onGround: true, facing: spawn.facing, coyote: 0, turn: 0,
       climbing: null, locker: null, hp: FIGHTER.hp, shots: FIGHTER.shots, refill: 0, weapon: "base", uses: Infinity,
       reveal: 0, ko: 0, score: 0, stepT: 0, cool: 0, prevUp: false, blocked: false, lit: false,
-      maxHp: ((index === 0 ? level?.hp : level?.rivals[index - 1]?.hp) ?? FIGHTER.hp) + (index === 0 ? kit?.hearts ?? 0 : 0), maxShots: FIGHTER.shots, reloadSeconds: FIGHTER.reloadSeconds,
+      maxHp: ((index === 0 ? level?.hp : level?.rivals[index - 1]?.hp) ?? FIGHTER.hp) + (index === 0 ? kit?.hearts ?? 0 : 0), maxShots: level?.n === 1 && index > 0 ? FIRST_CLIP : FIGHTER.shots, reloadSeconds: FIGHTER.reloadSeconds,
       // What happened to the fighter in this step (EV bits, DDC 8.1 item 4), what the next step starts with, and the
       // way the last shot that hit it flew.
       ev: 0, evNext: 0, hitDir: 0,
@@ -355,7 +361,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const isFlare = f.weapon === "flare";
     const quiet = f.weapon === "quiet";
     const mesh = new THREE.Mesh(
-      sphere(isFlare ? 0.17 : quiet ? 0.06 : 0.11),
+      sphere(isFlare ? 0.17 : quiet ? 0.09 : 0.17),
       sharedGlow(f.weapon === "base" ? TEAM[f.team] : w.color, quiet ? 0.6 : 1)
     );
     mesh.scale.x = isFlare ? 1 : quiet ? 4 : 2.4;
@@ -393,7 +399,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const w = WEAPONS[f.weapon];
     if (f.shots <= 0) return;
     f.shots -= 1;
-    f.refill = f.reloadSeconds;
+    f.refill = f.reloadSeconds - (f.quick ?? 0);
     f.uses -= 1; // the base gun has no end of uses
     f.cool = 0.25;
     // A shot hard after the last one is a spray: a robot hears it coming and jumps it more often (T-461).
@@ -434,6 +440,11 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
     // An aimed shot (not a spray, not from one who stands) breaks a robot's glow: no burst (T-461).
+    if (aimed && g !== p1 && weapon !== "power" && p1.shots < p1.maxShots) {
+      p1.quick = (p1.quick ?? 0) + QUICK;
+      p1.refill = Math.max(0.05, p1.refill - QUICK);
+      onEvent("quick", {});
+    }
     if (aimed && g.bot?.aiming) Object.assign(g.bot, { aiming: false, charge: 0 });
     g.hp -= g === p1 || weapon === "trap" ? 1 : damage;
     g.reveal = Math.max(g.reveal, 0.5);
@@ -463,7 +474,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function respawn(f) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
-      hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
+      hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, quick: 0, ko: 0, out: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
       ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, spotT: 0, spotX: f.spawn.x, spotY: f.spawn.y, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
@@ -701,17 +712,33 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     return far > away && bot.step === -facing ? 0 : bot.step * 0.5;
   }
+  // T-469: a robot that has not left its place for STUCK_AFTER s and fights nobody hangs on something. It lets go: for
+  // STUCK_GO s it goes another way, then thinks anew. No map may hold a robot for ever, nor make a round without an end.
+  function unstick(f, input, dt) {
+    const { bot } = f;
+    if (!(Math.abs(f.x - bot.hereX) < 0.6 && Math.abs(f.y - bot.hereY) < 0.6)) Object.assign(bot, { hereX: f.x, hereY: f.y, hereT: 0 });
+    bot.hereT += dt;
+    if (bot.aiming || bot.burst || (bot.saw && playT < OVERTIME && !map.swim && inLine(f, rival(f)))) bot.hereT = 0;
+    // One that goes round and round (a mushroom throws it back each time) has not seen the hero for LOST_AFTER s.
+    bot.roamT = bot.saw || bot.goT > 0 ? 0 : (bot.roamT ?? 0) + dt;
+    const lost = bot.roamT > LOST_AFTER;
+    if (!(bot.goT > 0) && (bot.hereT > STUCK_AFTER || lost)) Object.assign(bot, { goT: lost ? STUCK_GO * 2.5 : STUCK_GO, goX: random() < 0.5 ? -1 : 1, goUp: random() < 0.5, hereT: 0, goal: null, way: null, from: null });
+    if (!(bot.goT > 0)) return input;
+    bot.goT -= dt;
+    return { ...input, moveX: bot.goX, up: bot.goUp, down: !bot.goUp && Boolean(map.swim), jumpEdge: f.onGround && bot.goUp };
+  }
   function botInput(f, dt) {
     const input = { moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false };
     const foe = rival(f);
     const { bot, skill: BOT, rank } = f;
     // T-469: in water nobody jumps, so a robot dives or rises out of the line of a shot (before, it took every hit there).
     if (map.swim) {
-      const comes = dodges(f);
+      const comes = playT < OVERTIME && dodges(f); // late in a round it comes and fights, so every round ends
       if (comes) Object.assign(bot, { duckT: 0.5, duckUp: f.y < 1 || (bot.lineY < BODY_H / 2 + 0.3 && f.y < map.top - 5) }); // the short way out of the line
       if (bot.duckT > 0) {
         input.jumpEdge = comes;
         input[bot.duckUp ? "up" : "down"] = true;
+        if (Math.abs(foe.x - f.x) > STAND_OFF) input.moveX = Math.sign(foe.x - f.x); // and it goes on toward the hero
         input.face = f.facing;
         bot.duckT -= dt;
         bot.shootT -= dt;
@@ -970,6 +997,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.refill -= dt;
       if (f.refill <= 0) {
         f.shots = f.maxShots;
+        f.quick = 0;
         if (f === p1) onEvent("reloaded", {});
         if (f.index === 0 && options.arm && (f.own || f.weapon === "base")) takeOwn(f); // its own weapon fills up too
       }
@@ -1014,7 +1042,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (input.up && upLadder) f.climbing = upLadder;
       else if (input.down && f.onGround && downLadder) f.climbing = downLadder;
       else if (input.down && f.onGround) {
-        const locker = lockers.find((l) => !l.occupant && Math.abs(l.x - f.x) < 0.9 && Math.abs(l.y - f.y) < 0.1);
+        // Only the player hides: a robot that wanted to drop through a floor in front of a locker went in and out of it for ever (T-469).
+        const locker = f === p1 && lockers.find((l) => !l.occupant && Math.abs(l.x - f.x) < 0.9 && Math.abs(l.y - f.y) < 0.1);
         if (locker) {
           hide(f, locker);
           return;
@@ -1212,7 +1241,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // A bot that knocked the player out stands still, so its win shows.
     for (const f of bots) {
       const acts = active && p1.ko <= 0 && f.ko <= 0 && !(f.asleep > 0);
-      const does = acts ? botInput(f, dt) : EMPTY_INPUT;
+      const does = acts ? unstick(f, botInput(f, dt), dt) : EMPTY_INPUT;
       updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
     }
     power?.tick(dt, active && !decidedBy);

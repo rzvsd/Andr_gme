@@ -83,6 +83,7 @@ const GLOW_INK = "#ff6a3d";
 const POP_INK = "#ffe14d", POP_SECONDS = 0.8; // the DODGED word over a robot that jumps a spray (T-464)
 const DOOR_HINT = 5; // a door this near on the floor shows its arrow (T-466)
 const SPRAY_TIP = "MASHED SHOTS GET JUMPED: TAP, WAIT, TAP";
+const QUICK_TIP = "AIMED HIT: FASTER RELOAD!"; // T-469
 const GLOW_TIP = "ROBOT SHOWS ! : JUMP NOW, OR HIT IT FIRST"; // the first time a robot glows (T-461) // the colour of a robot about to fire (towerWorld.js CHARGE_HUE)
 const PRESS_SECONDS = 0.12;
 // First match on a map: one line in the round 1 intro. First pickup of a map weapon: one line for 2 s (DD 4).
@@ -415,6 +416,7 @@ export class TowerScene {
       this.pops.push({ x: data.x, y: data.y, t: POP_SECONDS });
       if ((this.sprayDodges = (this.sprayDodges ?? 0) + 1) === 2) this.onTip({ id: "rule.spray", line: SPRAY_TIP, seconds: RULE_TIP_SECONDS });
     }
+    else if (kind === "quick") this.onTip({ id: "rule.quick", line: QUICK_TIP, seconds: RULE_TIP_SECONDS });
     else if (kind === "glow") this.onTip({ id: "rule.glow", line: GLOW_TIP, seconds: RULE_TIP_SECONDS, urgent: true });
     else if (kind === "pickup" && data.team === 0) {
       bus?.emit("tower:sfx", { name: "pickup" });

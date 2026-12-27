@@ -163,6 +163,7 @@ export function createNav(map, surfaces, toys, random = Math.random) {
       input.moveX = -side;
       f.bot.next = way;
     } else if (walkTo(f, edge, input) < 0.3) input.moveX = 0;
+    else if (f.blocked && !f.eating) return overIt(f, input); // a crate on the way to the lift (T-469)
     return input;
   }
 
