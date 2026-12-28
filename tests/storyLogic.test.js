@@ -19,7 +19,7 @@ import { getMap } from "../src/tower/towerMaps.js";
 
 // LIGHTS OUT!: one ladder, one save, three heroes (Razvan, 2026-12-27; harness/design/story-contract.md).
 const KEY = (k) => `bullet-dodge-arena:${k}`;
-const HEROES = ["dot", "gulp", "nap"];
+const HEROES = ["dot", "gulp", "nap", "clunk"]; // Clunk joins at 40
 
 // The plan's table (branch codex, 08-FIRST-20.md): map name and match kind of levels 1-20.
 const TABLE = [
@@ -60,9 +60,20 @@ describe("the levels of the story", () => {
     expect(levelFor(20).foes.map(foeName)).toEqual(["BOO", "???"]);
   });
 
-  it("after the story the ladder goes on with the same three: never the player's own hero, and never one that comes later", () => {
+  it("tells chapter 3 with Bite and Maw, chapter 4 with Clunk and Ruby", () => {
+    for (let n = 21; n <= 40; n += 1) {
+      const level = levelFor(n);
+      const [rival, boss] = n <= 30 ? ["bite1", "mawking"] : ["clunk1", "ruby"];
+      expect(level.foes.map((f) => f.look), `level ${n}`).toEqual(level.rivals.map(() => (n % 10 ? rival : boss)));
+    }
+    expect([levelFor(30).foes[0].trick, levelFor(40).foes[0].trick]).toEqual(["swallow", "stone"]);
+    expect(rivalCreatures(levelFor(25), "dot")).toEqual(["gulp"]); // a link names Bite by the rig he has, Gulp's
+    expect(levelFor(25, PILOT_RULES).foes).toBeNull(); // an old link keeps the rivals it was sent with
+  });
+
+  it("after the story the ladder goes on with the same heroes: never the player's own hero, and never one that comes later", () => {
     const seen = new Set();
-    for (let n = 21; n <= 200; n += 1) {
+    for (let n = 41; n <= 200; n += 1) {
       const level = levelFor(n);
       if (n % 10 === 0) {
         const looks = championsAt(level).map((c) => c.look);
@@ -117,7 +128,8 @@ describe("a story for players who never open the shop", () => {
   it("its champions never wait for upgrades; those after it do", () => {
     const save = (levels, coins) => ({ levels: "2".repeat(levels), coins });
     expect(championShort(save(19, championNeed(2) * 9), 20)).toBe(false);
-    expect(championShort(save(29, championNeed(3)), 30)).toBe(true);
+    expect(championShort(save(29, championNeed(3) * 9), 30)).toBe(false); // Maw, chapter 3
+    expect(championShort(save(49, championNeed(5)), 50)).toBe(true);
   });
 
   it("its level 19 has a heart less; at 20 Boo has two more, because his copy never hurts", () => {
@@ -127,21 +139,23 @@ describe("a story for players who never open the shop", () => {
   });
 
   it("a loss to a champion takes one of its hearts", () => {
-    for (const n of [10, 20]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
-    expect(easedLevel(30, 1).rivals.map((r) => r.hp)).toEqual(levelFor(30).rivals.map((r) => r.hp));
+    for (const n of [10, 20, 30, 40]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
+    expect(easedLevel(50, 1).rivals.map((r) => r.hp)).toEqual(levelFor(50).rivals.map((r) => r.hp));
   });
 });
 
 describe("the cast", () => {
-  it("has Dot from the start, Gulp with level 10, Nap with level 20, and nobody else at any level", () => {
+  it("has Dot from the start, Gulp with level 10, Nap with level 20, Clunk with 40, and nobody else at any level", () => {
     expect(ROSTER.map((c) => c.id).sort()).toEqual([...HEROES].sort());
     expect(heroOrder()).toEqual(HEROES);
     expect(kindled(climb(9))).toEqual(["dot"]);
     expect(kindled(climb(10)).sort()).toEqual(["dot", "gulp"]);
+    expect(kindled(climb(39)).sort()).toEqual(["dot", "gulp", "nap"]);
+    expect(kindled(climb(40)).sort()).toEqual(["clunk", "dot", "gulp", "nap"]);
     const far = { ...createProgress(), levels: "3".repeat(300) };
     expect(kindled(far).sort()).toEqual([...HEROES].sort());
     expect(ownedChampions({ ...far, unlocked: CHAMPION_ROSTER.map((c) => `hero:${c.id}`) })).toEqual([]);
-    expect([...LATER].sort()).toEqual(["clunk", "hoop", "nova", "ray", "zip"]);
+    expect([...LATER].sort()).toEqual(["hoop", "nova", "ray", "zip"]);
   });
 
   it("is all the Daily Duel and the weekly event deal from, never the hero in use", () => {
@@ -287,12 +301,12 @@ describe("the film before level 1", () => {
 describe("challenge links", () => {
   const hash = (c) => { const url = challengeLink(c, "https://game.test/"); return url.slice(url.indexOf("#")); };
   const DUEL = { map: "tower", botHero: "gulp", botRank: 1, twist: null, score: [3, 1], rounds: [true, false, true, true] };
-  const { rivals } = levelFor(24);
-  const LEVEL = { ...DUEL, level: 24, ease: 0, botHeroes: rivals.map(() => "nap") };
+  const { rivals } = levelFor(44);
+  const LEVEL = { ...DUEL, level: 44, ease: 0, botHeroes: rivals.map(() => "nap") };
 
   it("carry the three heroes, in a free duel and on a level", () => {
     expect(challengeFromHash(hash(DUEL))).toMatchObject({ map: "tower", botHero: "gulp", score: [3, 1] });
-    expect(challengeFromHash(hash(LEVEL))).toMatchObject({ level: 24, botHero: "nap", map: levelFor(24).map });
+    expect(challengeFromHash(hash(LEVEL))).toMatchObject({ level: 44, botHero: "nap", map: levelFor(44).map });
   });
 
   it("name on a level of the story only the rivals the story sets there", () => {

@@ -301,11 +301,11 @@ export class TowerScene {
   rivalName(bots) {
     if (LIGHTS_OUT) {
       const names = [...new Set(this.botKeys)];
-      // A boss of the story by its own name ("DARK GULP"); a shadow stays unsaid.
-      const bosses = this.level?.champion && this.level.foes ? [...new Set(this.level.foes.filter((f) => !f.shadow).map(foeName))] : [];
-      if (bosses.length) return bosses.join(" + ");
+      // Who the story sets by its own name ("DARK GULP", "BITE"); a shadow stays unsaid.
+      const told = this.level?.foes ? [...new Set(this.level.foes.filter((f) => !f.shadow).map(foeName))] : [];
+      if (told.length) return told.join(" + ");
       if (this.level?.foes?.every((f) => f.shadow)) return foeName(this.level.foes[0]); // the stranger of levels 1-9: "???"
-      return this.level?.foes || names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
+      return names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
     }
     return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
   }
@@ -379,7 +379,8 @@ export class TowerScene {
     for (const [i, b] of this.world.bots.entries()) {
       if (!b.style || this.lesson) continue;
       // "SNIPER: SHOOTS FROM FAR", or "GULP SHOOTS FROM FAR" in LIGHTS OUT!.
-      const line = LIGHTS_OUT ? b.style.tip.replace(`${b.style.name}:`, this.level?.foes?.[i]?.shadow ? foeName(this.level.foes[i]) : itemName("hero", this.botKeys[i])) : b.style.tip;
+      const who = this.level?.foes?.[i] ? foeName(this.level.foes[i]) : itemName("hero", this.botKeys[i]);
+      const line = LIGHTS_OUT ? b.style.tip.replace(`${b.style.name}:`, who) : b.style.tip;
       const tip = { id: `style.${b.style.name}`, line, seconds: RULE_TIP_SECONDS + 1 };
       if (this.tipLine) this.laterTip ??= tip;
       else this.onTip(tip);

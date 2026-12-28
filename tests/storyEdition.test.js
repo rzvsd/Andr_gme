@@ -133,10 +133,10 @@ describe("the page STORY of the book", () => {
   });
 
   it("goes on up the ladder with PLAY once the story is read", () => {
-    const story = openScreen(new StoryScene(), { state: climb(23) });
+    const story = openScreen(new StoryScene(), { state: climb(43) });
     expect(story.s.picked).toBeNull();
     press(story, "play");
-    expect(story.went.at(-1)).toEqual(["versus", { level: 24 }]);
+    expect(story.went.at(-1)).toEqual(["versus", { level: 44 }]);
   });
 });
 
@@ -145,7 +145,7 @@ describe("a hero the player has dressed", () => {
   const code = encodeWorld({ ...EMPTY_WORLD, colour: "mint" });
   const dressed = (n) => { const p = climb(n); return { ...p, worlds: { ...p.worlds, gulp: code, dot: code } }; };
 
-  it("wears its world in each of its forms, and the champion of the story wears its own", () => {
+  it("wears its world in each of its forms, and a hero who joins wears his story look", () => {
     const p = dressed(8);
     expect(lookWith(p, "form", "gulp4")).toBe(`gulp4~${code}`);
     expect(lookWith(p, "form", "gulp1")).toBe(lookOf(p, "gulp"));
@@ -153,8 +153,8 @@ describe("a hero the player has dressed", () => {
     // On one fixed day: each day has its own goals, their stars bring a gift of the Star Road nearer than the champion on some.
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 27, 12) });
     try {
-      const { picture } = nearestPrize(dressed(37)).thing; // the champion of level 40 is near
-      expect([picture, lookWith(p, picture.kind, picture.id)]).toEqual([{ kind: "foe", id: "gulp4" }, "gulp4"]);
+      const { picture } = nearestPrize(dressed(37)).thing; // Clunk, who joins at 40, is near
+      expect([picture, lookWith(p, picture.kind, picture.id)]).toEqual([{ kind: "hero", id: "clunk" }, "clunk1"]); // in his Ember look
     } finally { vi.useRealTimers(); }
   });
 
@@ -182,8 +182,9 @@ describe("the result", () => {
 
   it("tells the clue of a won level of the story, and none after it", () => {
     expect(result(3).said).toContain(afterWinLine(3));
-    expect(afterWinLine(23)).toBe("");
-    expect(result(23).s.clue).toBe("");
+    expect(result(23).said).toContain(afterWinLine(23)); // chapter 3
+    expect(afterWinLine(43)).toBe("");
+    expect(result(43).s.clue).toBe("");
   });
 
   it("makes a challenge link that a friend can open, on a level of the story and after it", () => {

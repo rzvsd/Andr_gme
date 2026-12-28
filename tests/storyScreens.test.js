@@ -141,10 +141,11 @@ describe("the memory cards and the line after a win (T-487)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("has a line for each of the twenty levels and none outside the pilot", () => {
-    expect(AFTER_WIN).toHaveLength(20);
+    expect(AFTER_WIN).toHaveLength(40);
     expect(afterWinLine(1)).toBe("The clock stopped at the crunch.");
     expect(afterWinLine(20)).toBe("A dream that belongs to nobody.");
-    expect([afterWinLine(0), afterWinLine(21), afterWinLine("x")]).toEqual(["", "", ""]);
+    expect(afterWinLine(30)).toBe("The lock was opened from both sides.");
+    expect([afterWinLine(0), afterWinLine(41), afterWinLine("x")]).toEqual(["", "", ""]);
     for (const line of AFTER_WIN) {
       expect(line.length).toBeLessThanOrEqual(40); // one short line on a phone
       expect(line).toMatch(/^[A-Za-z0-9 .,'?!]+$/); // English, plain letters only
@@ -152,11 +153,12 @@ describe("the memory cards and the line after a win (T-487)", () => {
   });
 
   it("opens a card at levels 10 and 20 only: Gulp joins at 10, Nap at 20", () => {
-    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20"]);
+    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20", "30", "40"]);
     expect(memoryCard(10).hero).toBe("gulp");
     expect(memoryCard(20).hero).toBe("nap");
     expect(memoryCard(20).title).toBe("IS IT MORNING YET?"); // the film already shows the crack: the card tells the voice inside
     expect(memoryCard(20).story).toMatch(/inside the lighthouse/i);
+    expect([memoryCard(30).picture, memoryCard(30).look, memoryCard(40).hero]).toEqual(["latch", "mawking", "clunk"]); // Maw speaks, Clunk joins
     expect(memoryCard(5)).toBe(null);
   });
 

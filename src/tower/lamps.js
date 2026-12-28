@@ -127,6 +127,17 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
     items.forEach(show);
   }
 
+  // Every burning lamp goes out at once (Ruby blows them out): it rests, then sleeps. True when one was burning.
+  function putOut() {
+    const out = items.filter((l) => l.state === "burn");
+    for (const l of out) {
+      dropLight(l);
+      Object.assign(l, { state: "rest", t: REST });
+      show(l);
+    }
+    return out.length > 0;
+  }
+
   function reset() {
     for (const l of items) {
       dropLight(l);
@@ -137,5 +148,5 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
   }
 
   reset();
-  return { items, update, onBullet, isLitAt, setLitPhase, reset };
+  return { items, update, onBullet, isLitAt, setLitPhase, putOut, reset };
 }

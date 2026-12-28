@@ -1491,8 +1491,15 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - check: `npm test`, `npm run build`, design lint, 844x390 run Home -> intro -> level 1 -> win -> clue; level 10 win -> card; every rail and tab; an old save; an old link
 
 ## T-490: Align the game to the ten-chapter story, chapters 1 and 2 and the ladder (thread "Align the game to the new story")
-- status: doing (branch claude/project-thread-h2zcdh, not merged: Razvan plays the private page first; report harness/evidence/T-490/build-notes.md)
+- status: done (merged into main_2 as PR 37, 1f1f195, on Razvan's "pls do merge full"; report harness/evidence/T-490/build-notes.md)
 - depends: T-489; the story plan (Claude Doc https://claude.ai/artifact/PaTjVK5nAwyyBzDicAguwH, "Aligning the game", Now: steps 1-12)
 - owns: src/config/levels.js, src/config/challenge.js, src/story/, src/ui/glim*.js, src/ui/storyWords.js, src/hero/dots/lightsout/ (gulpdark, boo), src/scenes/ (Hall, Story, Form, Levels, Menu, GameOver, Tower, StoryEndFilm), src/tower/towerWorld.js (boss tricks), scripts/film/blender/endings.py, scripts/film/endings-sound.py, public/film/chapter-*.mp4
 - proves: A-490
 - check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 1 100 3` (lazy play loses, a moving child wins), an old level 20 and 25 link opens the old level, 844x390 run of levels 10 and 20 with their films and cards
+
+## T-491: Chapters 3 and 4 of the story (thread "Align the game to the new story")
+- status: doing (branch claude/project-thread-h2zcdh, not merged; report harness/evidence/T-491/build-notes.md)
+- depends: T-490; the story plan, chapters 3 (Bottomless Kitchen) and 4 (Mount Meltdown); Razvan 2026-12-28 12:10: "chapter 3 and 4 now"
+- owns: src/story/foes.js, src/hero/dots/lightsout/ (bite1, mawking, clunk1, clunk4, ruby, embers.js), src/hero/roster.js (Clunk joins at 40), src/tower/towerWorld.js and lamps.js (Maw's and Ruby's tricks), src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (latch, heart), src/scenes/StoryScene.js (two chapters a page), scripts/film/blender/endings.py, scripts/film/endings-sound.py, public/film/chapter-3.mp4, chapter-4.mp4
+- check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 21 40 3` (lazy play loses, a moving child wins), 844x390 run of levels 25, 30, 40, cards 30 and 40, the story page
+- not in it: Bite as a playable hero (rival only), world looks after a boss, the Voids' and Embers' secrets

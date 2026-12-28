@@ -6,17 +6,24 @@ import dot1 from "./dot1.js";
 import dot4 from "./dot4.js";
 import gulpdark from "./gulpdark.js";
 import boo from "./boo.js";
+import bite1 from "./bite1.js";
+import mawking from "./mawking.js";
+import clunk1 from "./clunk1.js";
+import clunk4 from "./clunk4.js";
+import ruby from "./ruby.js";
 
 // LIGHTS OUT! looks (branch codex, docs/lights-out): forms 1 (Baby) and 4 (Cosmic) of Gulp, Nap and Dot, drawn by the
 // game's own renderer, ready to play (T-483): each has its baked meshes, the same rig, hit box, speed and jump as its
 // base hero, a voice, a tell mark and its sign in the dark (def.haunt, src/hero/haunt.js). They stand apart from ROSTER
 // on purpose: Classic, its bots, cards and saves see no change. The Story mode (src/story/) chooses who wears which form.
-// gulpdark (Dark Gulp) and boo (Boo): the bosses of chapters 1 and 2 (the ten-chapter story), worn only by rivals.
-export const LO_LOOKS = [gulp1, gulp4, nap1, nap4, dot1, dot4, gulpdark, boo];
+// gulpdark (Dark Gulp), boo (Boo), mawking (Maw) and ruby (Ruby): the bosses of chapters 1-4 (the ten-chapter story), worn
+// only by rivals, as is bite1 (Bite, the rival of chapter 3, whose own powers come when he joins). Clunk is an Ember now,
+// with forms 1 and 4, and joins when Ruby is beaten.
+export const LO_LOOKS = [gulp1, gulp4, nap1, nap4, dot1, dot4, clunk1, clunk4, gulpdark, boo, bite1, mawking, ruby];
 export const loLook = (id) => LO_LOOKS.find((d) => d.id === id) ?? null;
 
 // The forms of each Story hero, in order. form 1 is the first, form 4 the last of codex's four.
-export const FORMS = Object.freeze({ dot: Object.freeze([1, 4]), gulp: Object.freeze([1, 4]), nap: Object.freeze([1, 4]) });
+export const FORMS = Object.freeze({ dot: Object.freeze([1, 4]), gulp: Object.freeze([1, 4]), nap: Object.freeze([1, 4]), clunk: Object.freeze([1, 4]) });
 // The look id of a hero in a form ("gulp", 4 -> "gulp4"), or the hero itself when it has no such form.
 export const formLook = (hero, form) => (FORMS[hero]?.includes(form) ? `${hero}${form}` : hero);
 // The hero a look belongs to ("gulp4" -> "gulp"); any other id passes unchanged. Powers, tints and upgrades go by it.

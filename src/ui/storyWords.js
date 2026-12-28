@@ -39,12 +39,35 @@ export const AFTER_WIN = Object.freeze([
   "Four notes of a lullaby. Nobody hums.",
   "The witness is asleep. Or is he?",
   "A dream that belongs to nobody.",
+  // Chapter 3, Bottomless Kitchen: Bite is the rival, and every crumb leads to the lock Gulp bit.
+  "The fridge hums a hungry song.",
+  "Tiny tooth marks on every cake.",
+  "Bite swears he only licked it.",
+  "A recipe with its first page eaten.",
+  "Crumbs lead up, not down.",
+  "The oven door is bent outward.",
+  "Somebody chewed on brass.",
+  "Bite says he wasn't hungry. Just scared.",
+  "Maw's kitchen never sleeps.",
+  "The lock was opened from both sides.",
+  // Chapter 4, Mount Meltdown: Clunk is the rival, the mountain is cooling, and the lamps keep going out.
+  "The lava has gone quiet.",
+  "Clunk's teacup is still warm.",
+  "A lamp blew out by itself.",
+  "Every lamp here was lit by hand.",
+  "Something in the mountain beats.",
+  "Clunk says sorry. It's the mountain.",
+  "The furnace remembers a spark.",
+  "Stone that feels warm, like skin.",
+  "Ruby counts the lamps every night.",
+  "A heart that beats on its own.",
 ]);
 
 // The line after a won level, or "" for a level outside the pilot.
 export const afterWinLine = (level) => AFTER_WIN[Math.floor(Number(level)) - 1] ?? "";
 
-// The two memory cards. `hero` speaks the quote and joins the team; `picture` names what the card's window draws.
+// The memory cards, one per chapter told. `who` speaks the quote; `hero` (or `look`) stands on the card and, where `joins`
+// says so, joins the team (hero/roster.js JOINS); `picture` names what the card's window draws.
 export const MEMORY_CARDS = Object.freeze({
   10: Object.freeze({
     level: 10,
@@ -69,6 +92,31 @@ export const MEMORY_CARDS = Object.freeze({
     joins: "NAP JOINS YOU",
     picture: "dream",
     next: "Someone is still in there...",
+  }),
+  30: Object.freeze({
+    level: 30,
+    kicker: "MEMORY 3",
+    title: "THE BRASS LATCH",
+    story: "Maw gave back the lock Gulp bit. It is bent outward.",
+    hero: "maw",
+    look: "mawking",
+    who: "MAW",
+    quote: "Teeth outside. Scratches inside.",
+    joins: "MAW LETS YOU PASS",
+    picture: "latch",
+    next: "Something got out that night...",
+  }),
+  40: Object.freeze({
+    level: 40,
+    kicker: "MEMORY 4",
+    title: "THE EMBER HEART",
+    story: "Ruby's heart is a piece of the lamp's first spark.",
+    hero: "clunk",
+    who: "CLUNK",
+    quote: "Sorry about all the lamps.",
+    joins: "CLUNK JOINS YOU",
+    picture: "heart",
+    next: "What have our worlds been living on?",
   }),
 });
 export const memoryCard = (level) => MEMORY_CARDS[Math.floor(Number(level))] ?? null;
@@ -108,13 +156,17 @@ export const chapterLine = (index, first, last) => `CHAPTER ${index + 1} · LEVE
 export const BOSS_WORDS = Object.freeze({
   gulpdark: Object.freeze({ says: "\u201cYOU SMILE. I SMILE.\u201d", tint: "hush", tip: "IT DOES WHAT YOU DID. MOVE, THEN SHOOT!" }),
   boo: Object.freeze({ says: "\u201cSHH... WHICH ONE OF US IS REAL?\u201d", tint: "dream", tip: "LIGHT MAKES COPIES GO. ONLY BOO HURTS" }),
+  mawking: Object.freeze({ says: "\u201cLEAVE THE BOY ALONE. GO HOME.\u201d", tint: "spark", tip: "MOUTH OPEN: HE EATS SHOTS. HIT HIM WHILE HE CHEWS!" }),
+  ruby: Object.freeze({ says: "\u201cYOU CAME FOR MY LAST WARMTH.\u201d", tint: "ember", tip: "SHE IS STONE IN THE DARK. LIGHT A LAMP, THEN HIT HER!" }),
 });
 // The boss of a level's foes ({ look, shadow }), or null.
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
 export const END_FILM_WORDS = Object.freeze({
   1: Object.freeze([]),
   2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
+  3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d", x: 740, y: 248 })]),
+  4: Object.freeze([Object.freeze({ at: 3.0, until: 5.8, who: "RUBY", text: "\u201cIT'S ALIVE.\u201d" })]),
 });

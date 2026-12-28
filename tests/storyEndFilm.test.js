@@ -5,7 +5,7 @@ import { END_FILMS } from "../src/theme/storyTokens.js";
 import { END_FILM_WORDS } from "../src/ui/storyWords.js";
 import { openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
-// The film at the end of chapters 1 and 2 (scripts/film/blender/endings.py), before the memory card.
+// The film at the end of each chapter told (scripts/film/blender/endings.py), before the memory card.
 useBakedMeshes();
 
 const fakeFilm = (more = {}) => ({ state: "wait", needsTap: false, playMs: null, video: { currentTime: 0 }, play: vi.fn(), draw: vi.fn(), gesture: vi.fn(), hide: vi.fn(), close: vi.fn(), tick() { return this.state; }, ...more });
@@ -17,8 +17,11 @@ function open(film, chapter = 2) {
 }
 
 describe("the film at the end of a chapter", () => {
-  it("has a short film, 5 to 7 seconds, for chapters 1 and 2, in the game's files", () => {
-    for (const chapter of [1, 2]) {
+  it("has a short film, 5 to 7 seconds, for each chapter told (1-4), in the game's files", () => {
+    expect(Object.keys(END_FILMS)).toEqual(["1", "2", "3", "4"]);
+    expect(Object.keys(END_FILM_WORDS)).toEqual(["1", "2", "3", "4"]);
+    expect([END_FILM_WORDS[3][0].who, END_FILM_WORDS[4][0].who]).toEqual(["MAW", "RUBY"]); // one spoken line each
+    for (const chapter of [1, 2, 3, 4]) {
       const file = `public/${END_FILMS[chapter].file}`;
       expect(existsSync(file), file).toBe(true);
       expect(statSync(file).size).toBeLessThan(1.5e6);

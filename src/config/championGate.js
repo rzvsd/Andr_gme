@@ -13,7 +13,7 @@ import { islandCoins, levelCoins, lossCoins } from "./progress.js";
 import { armPrice } from "./armPower.js";
 import { UPGRADES, priceAt } from "./powers.js";
 import { LIGHTS_OUT } from "./edition.js";
-import { STORY_LEVELS } from "../story/foes.js";
+import { TOLD_LEVELS } from "../story/foes.js";
 
 // More hearts of a champion that meets a hero short of its island's upgrades: one champion, and each of two.
 // At least SHORT_HEARTS, and far up the ladder SHORT_SHARE of its hearts: 3 more of 11 on island 25 still let 10 in 30 win.
@@ -77,7 +77,7 @@ export const championNeed = (island) => islandCoins(island - 1);
 // a wall to the owner reviewer. In LIGHTS OUT! no level of the story waits: the story is for who never saw the shop too,
 // and an old player arrives with the coins of its old upgrades back in hand (progress.js carryOver).
 export function championShort(progress, n) {
-  if (LIGHTS_OUT && n <= STORY_LEVELS) return false;
+  if (LIGHTS_OUT && n <= TOLD_LEVELS) return false;
   return n % CHAMPION_EVERY === 0 && n > CHAMPION_EVERY && n > (progress?.levels?.length ?? 0) && (Number(progress?.coins) || 0) >= championNeed(n / CHAMPION_EVERY);
 }
 

@@ -306,7 +306,8 @@ export function drawPaper(ctx, r) {
   ctx.restore();
 }
 
-// The picture of a memory in its window r. kind "clock" (level 10), "dream" (level 20) or "lens" (the old level 20). replay 0..1: a band of light
+// The picture of a memory in its window r. kind "clock" (level 10), "dream" (level 20), "latch" (30), "heart" (40) or "lens"
+// (the old level 20). replay 0..1: a band of light
 // crosses it once, as the memory plays.
 export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   ctx.save();
@@ -324,6 +325,8 @@ export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   const rad = r.height * 0.36;
   if (kind === "lens") drawLensMemory(ctx, cx, cy, rad, r);
   else if (kind === "dream") drawDreamMemory(ctx, cx, cy, rad, r);
+  else if (kind === "latch") drawLatchMemory(ctx, cx, cy, rad);
+  else if (kind === "heart") drawHeartMemory(ctx, cx, cy, rad, replay);
   else drawClockMemory(ctx, cx, cy, rad);
   if (replay < 1) { // the light of the memory runs across once
     const x = r.x - 60 + (r.width + 120) * replay;
@@ -430,6 +433,94 @@ function drawDreamMemory(ctx, cx, cy, rad, r) {
   ctx.fill();
   ctx.stroke();
   drawGrin(ctx, dx, dy + rad * 0.04, rad * 0.16, rad * 0.04, 1, S.hush);
+}
+
+// Level 30 (chapter 3): the Brass Latch Maw gave back, the lock Gulp bit. The tooth marks are on the outside, but the
+// latch is bent outward: it broke from the inside. Shards of glass fly away from it, and among them one small golden spark.
+function drawLatchMemory(ctx, cx, cy, rad) {
+  ctx.save();
+  ctx.translate(cx - rad * 0.35, cy + rad * 0.1);
+  ctx.rotate(-0.18);
+  ctx.fillStyle = S.brassDeep;
+  ctx.beginPath();
+  ctx.roundRect(-rad * 0.72, -rad * 0.3, rad * 1.1, rad * 0.6, rad * 0.08); // the plate
+  ctx.fill();
+  ctx.fillStyle = S.brass;
+  ctx.beginPath();
+  ctx.roundRect(-rad * 0.66, -rad * 0.24, rad * 0.98, rad * 0.48, rad * 0.06);
+  ctx.fill();
+  ctx.strokeStyle = S.brass; // the bolt, bent outward
+  ctx.lineWidth = rad * 0.16;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(rad * 0.2, 0);
+  ctx.quadraticCurveTo(rad * 0.55, 0, rad * 0.7, -rad * 0.28);
+  ctx.stroke();
+  ctx.fillStyle = S.skyTop; // two rows of tooth marks
+  for (const [y, n] of [[-0.24, 5], [0.24, 4]]) {
+    for (let i = 0; i < n; i++) {
+      ctx.beginPath();
+      ctx.arc(-rad * (0.5 - i * 0.2) + (n === 4 ? rad * 0.1 : 0), y * rad, rad * 0.055, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  const ox = cx + rad * 0.45, oy = cy - rad * 0.2; // the glass flies outward from the bent bolt
+  ctx.fillStyle = glowOf(S.crack).core; // clear glass, half seen
+  for (const [a, d, k] of [[-0.9, 0.5, 0.09], [-0.4, 0.8, 0.07], [0.1, 0.62, 0.08], [0.6, 0.9, 0.05], [-1.4, 0.85, 0.06], [0.35, 1.25, 0.045]]) {
+    const x = ox + Math.cos(a) * rad * d, y = oy + Math.sin(a) * rad * d, s = rad * k;
+    ctx.beginPath();
+    ctx.moveTo(x - s, y - s * 0.4);
+    ctx.lineTo(x + s * 0.6, y - s);
+    ctx.lineTo(x + s, y + s * 0.6);
+    ctx.lineTo(x - s * 0.3, y + s);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const sx = ox + rad * 0.95, sy = oy - rad * 0.45; // the spark that got out
+  const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 0.3);
+  g.addColorStop(0, COLORS.text);
+  g.addColorStop(0.3, S.spark);
+  g.addColorStop(1, glowOf(S.spark).edge);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(sx, sy, rad * 0.3, 0, TAU);
+  ctx.fill();
+}
+
+// Level 40 (chapter 4): the Ember Heart, lifted out of Ruby's chest. It beats on its own (the light runs with replay).
+function drawHeartMemory(ctx, cx, cy, rad, replay) {
+  ctx.fillStyle = S.rock; // Ruby's two stone hands, holding it up
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(cx + s * rad * 0.42, cy + rad * 0.62, rad * 0.42, rad * 0.22, s * 0.35, 0, TAU);
+    ctx.fill();
+  }
+  const beat = 1 + 0.08 * Math.max(0, Math.sin(replay * TAU * 3)); // three beats while the memory plays
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad * 1.2 * beat);
+  g.addColorStop(0, glowOf(S.emberGlow).core);
+  g.addColorStop(1, glowOf(S.ember).edge);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad * 1.2 * beat, 0, TAU);
+  ctx.fill();
+  const k = rad * 0.5 * beat; // the shard
+  ctx.fillStyle = S.ember;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - k);
+  ctx.lineTo(cx + k * 0.62, cy - k * 0.1);
+  ctx.lineTo(cx + k * 0.2, cy + k * 0.9);
+  ctx.lineTo(cx - k * 0.5, cy + k * 0.4);
+  ctx.lineTo(cx - k * 0.55, cy - k * 0.35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = S.emberGlow;
+  ctx.beginPath();
+  ctx.moveTo(cx - k * 0.1, cy - k * 0.6);
+  ctx.lineTo(cx + k * 0.3, cy - k * 0.1);
+  ctx.lineTo(cx - k * 0.2, cy + k * 0.2);
+  ctx.closePath();
+  ctx.fill();
 }
 
 // The old level 20: the frozen lens. In its reflection the crack is already there, and Gulp's grin is still far away. At the

@@ -1,4 +1,4 @@
-"""The sound of the chapter-end films (scripts/film/blender/endings.py), made from numbers: python3 endings-sound.py glass|jar out.wav
+"""The sound of the chapter-end films (scripts/film/blender/endings.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart out.wav
 Creepy for ages 8-12 as the intro: soft, then wrong; no scream, no sudden bang. Nobody speaks: a line is drawn by the game."""
 import sys
 import wave
@@ -61,9 +61,36 @@ def jar():
     return s * env(0, 6, 0.3, 0.6)
 
 
+def latch():
+    s = drone((61.7, 92.5), 0.035) * env(0, 6, 0.8, 1.0)  # Maw's kitchen hums in the dark
+    s += hiss(0.004) * env(0, 6, 0.5, 1.0)
+    s += bell(0.5, 880.0, 2.6, 0.05, (1, 2.4, 4.1))  # the brass, touched
+    # the memory: a swell, then the glass goes, slow and soft: many small bells falling out of tune
+    x = np.clip((t - 1.1) / 0.9, 0, 1)
+    s += 0.06 * x ** 2 * np.sin(2 * np.pi * 220 * t) * env(1.1, 2.1, 0.3, 0.1)
+    for k in range(14):
+        s += bell(2.0 + 0.09 * k + 0.05 * rng.random(), 1700 + 900 * rng.random(), 2.4, 0.035)
+    s += bell(2.0, 73.4, 0.8, 0.18, (1, 2.0, 3.0))  # a soft low thump, no bang
+    s += 0.03 * np.sin(2 * np.pi * np.cumsum(1250 + 500 * np.clip(t - 2.1, 0, 3)) / RATE) * env(2.15, 4.6, 0.3, 0.9)  # the spark flies away, rising
+    s += drone((46.2, 69.3), 0.07) * env(2.9, 6, 0.6, 1.0)  # Maw's eyes open: lower
+    return s * env(0, 6, 0.3, 0.6)
+
+
+def heart():
+    s = drone((43.7, 65.4), 0.04) * env(0, 6, 0.8, 1.0)  # the mountain, cooling
+    s += hiss(0.003) * env(0, 6, 0.5, 1.0)
+    # the heartbeat: lub-dub, a soft low pair, about one a second; it goes on alone when it leaves her
+    for k in range(7):
+        at = k / 1.15
+        s += bell(at, 55.0, 7.0, 0.28, (1, 1.5)) + bell(at + 0.2 / 1.15, 52.0, 8.0, 0.18, (1, 1.5))
+    s += 0.02 * np.sin(2 * np.pi * np.cumsum(300 + 80 * np.clip(t - 1.1, 0, 1.8)) / RATE) * env(1.1, 3.0, 0.2, 0.5)  # stone sliding
+    s += bell(3.0, 1396.9, 1.6, 0.05) + bell(3.02, 1479.98, 1.6, 0.04)  # she sees it beat alone: two notes rubbing
+    return s * env(0, 6, 0.3, 0.6)
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
-    s = {"glass": glass, "jar": jar}[which]()
+    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart}[which]()
     s = s / max(1e-6, np.abs(s).max()) * 0.6
     stereo = np.stack([s, np.roll(s, 240)], 1)  # a little width
     with wave.open(out, "wb") as w:
