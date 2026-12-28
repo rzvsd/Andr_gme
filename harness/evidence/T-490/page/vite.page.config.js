@@ -22,7 +22,7 @@ export default defineConfig({
     name: "test-page",
     enforce: "pre",
     transform(code, id) {
-      if (id.endsWith("/src/config/playCounts.js")) return swap(code, 'COUNT_SERVER = "https://play-counts.blind-duel.workers.dev/add"', 'COUNT_SERVER = ""');
+      if (id.endsWith("/src/config/playCounts.js")) return swap(code, 'COUNT_SERVER = OWNER_BUILD ? "" : "https://play-counts.blind-duel.workers.dev/add"', 'COUNT_SERVER = ""');
       if (id.endsWith("/src/main.js")) return swap(code, "if (import.meta.env.DEV) window.__game = game;", "window.__game = game;");
       return null;
     },
