@@ -126,7 +126,7 @@ const EDGE_OPACITY = 0.35, RAIL_OPACITY = 0.25, RUNG_OPACITY = 0.18;
 const MAP_SFX = new Set(["pierce", "sprinkler", "fizz", "pop", "bell", "honk", "squeak", "cuckoo", "mug", "chair", "clock", "boing", "door", "munch", "sizzle", "fall"]);
 
 export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false, powerEdge: false });
-// upClimbs: true in the input of a person (TowerScene): there up never jumps, and a door wants up held (worlds/toys.js DOOR_HOLD).
+// upClimbs: true in the input of a person (TowerScene): there up never jumps, and a door wants up held (worlds/toys.js DOOR_HOLD, DOOR_LEAN).
 
 export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const map = getMap(options.map ?? "tower");
