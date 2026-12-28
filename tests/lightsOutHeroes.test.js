@@ -16,7 +16,7 @@ import { heroTint } from "../src/hero/championPowers.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { HAUNT, createHaunt, createStillWatch, faceAt, hauntSign } from "../src/hero/haunt.js";
 
-const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "gulpdark"]; // gulpdark: the boss of chapter 1
+const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "gulpdark", "boo"]; // the bosses of chapters 1 and 2
 const run = (h, seconds, dt = 1 / 60) => {
   const faces = [];
   for (let t = 0; t < seconds; t += dt) { const f = h.step(dt); faces.push(f && { ...f }); }
@@ -38,6 +38,7 @@ describe("LIGHTS OUT! forms are ready to play (T-483)", () => {
     expect(baseOf("clunk")).toBe("clunk");
     expect(formOf("gulp")).toBeNull();
     expect([baseOf("gulpdark"), formOf("gulpdark")]).toEqual(["gulp", 4]); // a boss look of Gulp's shape
+    expect(baseOf("boo")).toBe("nap"); // a Dreamer on Nap's rig
   });
 
   it.each(IDS)("%s has the rig, size and hit box of its hero, its meshes, a voice and a tell mark", (id) => {

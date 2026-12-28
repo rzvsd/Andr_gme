@@ -47,7 +47,7 @@ describe("the levels of the story", () => {
     });
   });
 
-  it("Gulp waits on 1-9, Dark Gulp at 10, Nap on 11-19, and Cosmic Nap with a shadow at 20", () => {
+  it("Gulp waits on 1-9, Dark Gulp at 10, Nap on 11-19, and Boo with his copy at 20", () => {
     for (let n = 1; n <= STORY_LEVELS; n += 1) {
       const { foes, rivals } = levelFor(n);
       expect(foes.length, `level ${n}`).toBe(rivals.length);
@@ -56,8 +56,8 @@ describe("the levels of the story", () => {
     }
     expect(levelFor(10).foes).toEqual([{ look: "gulpdark" }]); // a copy of Gulp, not Gulp (the ten-chapter story)
     expect(levelFor(10).foes.map(foeName)).toEqual(["DARK GULP"]);
-    expect(levelFor(20).foes).toEqual([{ look: "nap4" }, { look: "nap1", shadow: true }]);
-    expect(levelFor(20).foes.map(foeName)).toEqual(["COSMIC NAP", "???"]);
+    expect(levelFor(20).foes).toEqual([{ look: "boo" }, { look: "boo", shadow: true }]); // the copy shows only its eyes
+    expect(levelFor(20).foes.map(foeName)).toEqual(["BOO", "???"]);
   });
 
   it("after the story the ladder goes on with the same three: never the player's own hero, and never one that comes later", () => {

@@ -14,10 +14,12 @@ const foe = (look, more) => Object.freeze({ look, ...more });
 const GULP = foe("gulp1"), NAP = foe("nap1");
 const GULP4 = foe("gulp4"), NAP4 = foe("nap4");
 const DARK_GULP = foe("gulpdark"); // the boss of chapter 1: a copy of Gulp, not Gulp (the ten-chapter story)
-const SHADOW = foe("nap1", { shadow: true }); // the match shows its eyes, never its body
+// Level 20: Boo, the boss of chapter 2, with a copy of himself: the copy shows its eyes in the dark and never its smile
+// or its body (the shadow rule of the match).
+const BOO = foe("boo"), BOO_COPY = foe("boo", { shadow: true });
 const STORY = [
   [GULP], [GULP], [GULP], [GULP], [GULP], [GULP, GULP], [GULP], [GULP], [GULP], [DARK_GULP],
-  [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP4, SHADOW],
+  [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [BOO, BOO_COPY],
 ].map(Object.freeze);
 const PAIR = Object.freeze([GULP4, NAP4]);
 const ALONE = Object.freeze([Object.freeze([NAP4]), Object.freeze([GULP4])]);
