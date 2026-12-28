@@ -26,7 +26,7 @@ export function loadMeshes() {
 }
 const INTRO = 1.6, LIGHTS_ON = 60, ROUND_MAX = 150, KILLS = 3;
 
-export function playMatch({ level, hero = "dot", style = "mover", playerPower = -2.5, kidDodge = 0.35, kit = null, arm = null, seed = 1, onHit = null }) {
+export function playMatch({ level, hero = "dot", style = "mover", playerPower = -2.5, kidDodge = 0.35, kit = null, arm = null, relics = [], seed = 1, onHit = null }) {
   const rivals = rivalCreatures(level, hero);
   let lastKo = -1, ended = false;
   const world = createTowerWorld([getHeroDef(hero), ...rivals.map((id) => getHeroDef(id))], (kind, data) => {
@@ -36,7 +36,7 @@ export function playMatch({ level, hero = "dot", style = "mover", playerPower = 
       const on = kind === "ko" ? (data.winner === 0 ? 1 : 0) : data.team, at = on ? world.bots.find((b) => Math.abs(b.x - data.x) < 0.01) ?? world.p2 : world.p1;
       onHit({ on: on ? "robot" : "player", weapon: data.weapon ?? "?", far: Math.hypot(world.p2.x - world.p1.x, world.p2.y - world.p1.y), air: !at.onGround });
     }
-  }, { map: level.map, level, kit, arm, makeRenderer: stub, random: seededRandom(seed), haunt: level.foes?.map((f) => ({ shadow: Boolean(f.shadow), trick: f.trick ?? null })) });
+  }, { map: level.map, level, kit, arm, relics, makeRenderer: stub, random: seededRandom(seed), haunt: level.foes?.map((f) => ({ shadow: Boolean(f.shadow), trick: f.trick ?? null })) });
   world.resize(844, 390, 1);
   const score = [0, 0];
   let round = 0, time = 0, timeouts = 0;

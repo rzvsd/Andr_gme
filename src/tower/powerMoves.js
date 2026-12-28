@@ -515,13 +515,13 @@ export function createPower(ctx, f, kit) {
     },
     // True while the power moves the hero: the world leaves out its own movement.
     steer: (input, dt) => Boolean(m && move.steer?.(m, input, dt)),
-    tick(dt, active) {
+    tick(dt, active, faster = 1) {
       for (const p of props.values()) p.keep();
       if (m) {
         m.t += dt;
         if (f.ko > 0 || move.tick(m, dt) === false) end();
       } else if (active && charge < 1) {
-        charge = Math.min(1, charge + dt / kit.chargeSeconds);
+        charge = Math.min(1, charge + (dt * faster) / kit.chargeSeconds);
         if (charge === 1) ctx.onEvent("power_ready", { team: f.team, hero: kit.hero });
       }
     },

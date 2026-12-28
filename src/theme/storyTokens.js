@@ -93,9 +93,17 @@ export const GLIM_TIME = Object.freeze({ waitMs: 600, inMs: 300, outMs: 400, say
 // A talk of two friends (scenes/StoryTalkScene.js): a line fades in, stays at least so long, and Glim's blue second.
 export const TALK = Object.freeze({ inMs: 220, leastMs: 700, hideMs: 700, blueAfterMs: 900, blueMs: 1000, blueFadeMs: 180 });
 
+// The six relics (ui/relicGlyphs.js).
+export const RELIC_PAINT = Object.freeze({
+  line: "#1c1530", white: "#fffbe8", glass: "#b9c8ff", cork: "#c08a55", brass: "#e0b04a", brassDeep: "#8a6420",
+  ember: "#f0501f", emberGlow: "#ffc35a", cart: "#7a5cff", leaf: "#58c46a", seed: "#a8733f",
+});
+
 // Glim in his Workshop. Of a bought step `count` sparks fly to the hero in heroMs; every `every`th one goes to Glim, slowly
 // (glimMs), so a child can touch him while it is on its way.
 export const GLIM_SHOP = Object.freeze({ x: 298, y: 146, r: 14, touch: 30, sayMs: 3600, count: 12, every: 4, heroMs: 620, glimMs: 2600, gapMs: 45, spark: 7 });
+// GO COSMIC on the form screen: the sparks fly from Glim to the hero, who lights up in lightMs; every fifth stays with Glim.
+export const COSMIC_FLIGHT = Object.freeze({ count: 16, every: 5, gapMs: 55, ms: 720, glimMs: 1800, lightMs: 900 });
 
 // A memory card (levels 10 and 20).
 export const CARD = Object.freeze({

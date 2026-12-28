@@ -27,9 +27,11 @@ import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
 import { facing, facingNames, foeName } from "../story/index.js";
 import { glimLook } from "../story/glim.js";
-import { BOSS_WORDS, GLITCH_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
+import { relicsWorn } from "../story/relics.js";
+import { BOSS_WORDS, GLITCH_WORDS, RELIC_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 import { drawGlim } from "../ui/glim.js";
+import { relicGlyph } from "../ui/relicGlyphs.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
@@ -175,6 +177,7 @@ export class TowerScene {
     this.bars = new Map(); // the hearts and shots drawn over the heads (versus/matchHud.js)
     this.phaseAge = 0;
     this.pressed = { shoot: 0, jump: 0, power: 0 }; // seconds left of the flash of a pressed button
+    this.relics = []; // worn in this match (story/relics.js)
     this.armShown = { id: null, t: 0 }; // the weapon in the hand, and how long its name still shows
     this.powerNamed = false;
     this.exitRequested = false;
@@ -273,6 +276,8 @@ export class TowerScene {
     const base = baseOf(defs[0].id); // a form ("gulp4") has the power and the upgrades of its hero
     this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, base);
     this.arm = setup ? setup.arm ?? null : matchArm(progress); // the weapon it keeps, by the same rule
+    // The relics it wears: the Daily has none, a challenge those of the match it answers.
+    this.relics = !LIGHTS_OUT ? [] : setup ? setup.relics ?? [] : relicsWorn(progress);
     this.kit = kitOf(progress, base, { steps: this.upgrades });
     // Form 4 has a stronger power, but not where the match is the same for everybody. Its heart rides in the HEARTS steps.
     const bonus = LIGHTS_OUT && !setup ? formBonus(progress, base) : null;
@@ -285,6 +290,7 @@ export class TowerScene {
       botPower: this.botPower,
       kit: this.kit,
       arm: armForWorld(this.arm),
+      relics: this.relics,
       level: this.level,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
@@ -474,7 +480,22 @@ export class TowerScene {
       }
       const price = id === "stars" ? "1 STAR" : "2 SECONDS";
       this.downLine = { text: id === "rush" ? `${left} TO GO` : data.team === 0 ? rivals(`KNOCKED OUT: ${price} FOR THE ROBOT`) : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
-    } else if (kind === "heal") {
+    } else if (kind === "latch") { // the relics (tower/relicPowers.js)
+      bus?.emit("tower:sfx", { name: "clink" });
+      this.words.push({ text: "SWALLOWED!", x: data.x, y: data.y + 2, t: POP_SECONDS, color: STORY_COLORS.spark });
+      this.onTip({ id: "relic.latch", line: RELIC_WORDS.latch.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "cold") {
+      this.words.push({ text: "-2 HEARTS", x: data.x, y: data.y + 2, t: POP_SECONDS, color: TEAM[0] });
+      this.onTip({ id: "relic.heart", line: RELIC_WORDS.heart.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "jar") {
+      bus?.emit("tower:sfx", { name: "pop" });
+      this.onTip({ id: "relic.jar", line: RELIC_WORDS.jar.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "grown") {
+      bus?.emit("tower:sfx", { name: "reloaded" });
+      this.words.push({ text: "+1 HEART", x: data.x, y: data.y + 1.6, t: POP_SECONDS, color: TEAM[0] });
+      this.onTip({ id: "relic.seed", line: RELIC_WORDS.seed.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "jar_pop") bus?.emit("tower:sfx", this.heard({ ...data, name: "pop" }));
+    else if (kind === "heal") {
       bus?.emit("tower:sfx", { name: "reloaded" });
       this.words.push({ text: "+1 HEART", x: data.x, y: data.y + 1.6, t: POP_SECONDS, color: TEAM[0] });
     } else if (kind === "goal") {
@@ -734,7 +755,7 @@ export class TowerScene {
       progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
       playerLook: this.playerLook, botKey: this.botKey,
       // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.
-      twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
+      twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, relics: this.relics, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       event: this.event && { duel: this.event.duel, label: this.twist.label },
       level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra), ...(this.level.links ? { links: this.level.links } : {}) }, botKeys: this.botKeys,
@@ -1210,6 +1231,13 @@ export class TowerScene {
 
     scorePill([p1], 28, "YOU");
     scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, this.rivalName(bots));
+    // The relics worn, under the hearts: pale while the jar fills, once the latch has eaten its shot, and when the heart went cold.
+    this.relics.forEach((id, i) => {
+      ctx.save();
+      ctx.globalAlpha = world.relics?.ready(id) >= 1 ? 1 : 0.35;
+      relicGlyph(ctx, id, 43 + i * 28, PILL.y + PILL.h + 17, 11);
+      ctx.restore();
+    });
     circleButton(BTN_PAUSE, false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);

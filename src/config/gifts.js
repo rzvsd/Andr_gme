@@ -29,7 +29,7 @@ export const pictureOf = (gift) => (gift.kind === "night" ? { kind: "hero", id: 
 export function useGift(progress, { kind, id }) {
   if (kind === "map") return { ...equip(progress, "map", id), playMode: "duel" };
   if (kind === "night") return switchGlowUp(progress, id, true);
-  if (kind === "hero" || kind === "form") return progress; // a form is put on by its hero, on its page
+  if (["hero", "form", "relic"].includes(kind)) return progress; // a form is put on by its hero, on its page
   // A champion's look is its own (T-399): a toy, colour or design goes on Dot, who is put in use to wear it.
   const worn = progress.equipped.hero;
   const hero = championEntry(worn) ? "dot" : worn;
@@ -43,6 +43,7 @@ export function useGift(progress, { kind, id }) {
 export function wayTo({ kind, id }) {
   if (kind === "hero") return { scene: "hall", payload: { hero: id } };
   if (kind === "form") return { scene: "story_form", payload: { hero: baseOf(id) } };
+  if (kind === "relic") return { scene: "workshop", payload: { tab: "relics" } }; // it is on already when a slot was free
   if (kind === "map") return { scene: "duel", payload: { map: id } };
   return { scene: "workshop", payload: kind === "night" ? { hero: id, tab: "palette" } : { tab: kind, item: id } };
 }

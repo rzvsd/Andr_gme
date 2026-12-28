@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("../src/config/edition.js", () => ({ LIGHTS_OUT: true }));
 
 import { decodeChallenge, encodeChallenge } from "../src/config/challenge.js";
+import { wayTo } from "../src/config/gifts.js";
 import { formSource } from "../src/config/formSource.js";
 import { levelFor, levelRank, rivalCreatures } from "../src/config/levels.js";
 import { createProgress, loadProgress, recordMatch, saveProgress } from "../src/config/progress.js";
@@ -165,7 +166,7 @@ describe("a hero the player has dressed", () => {
       later(1500);
       expect(home.texts().join(" "), `after level ${n}`).not.toMatch(/undefined|NaN/);
     }
-    const { state, summary } = play(dressed(9), 10); // Dot's Cosmic form opens
+    const { state, summary } = play(dressed(19), 20); // Dot's Cosmic form can be opened
     const r = openScreen(new GameOverScene(), { state, payload: { progress: summary, map: levelFor(10).map, botRank: 0, stats: { p1Kills: 3, p2Kills: 1 }, playerLook: "dot1", level: levelFor(10) } });
     later(4000);
     expect(r.texts().join(" ")).not.toMatch(/undefined|NaN/);
@@ -198,10 +199,12 @@ describe("the result", () => {
     }
   });
 
-  it("gives a form that opens as a gift that leads to the forms", () => {
-    const r = result(10);
+  it("gives a Cosmic form that is ready, and the relic of a boss, as gifts that lead to their pages", () => {
+    const r = result(20);
     const all = [r.s.gift, ...r.s.slots].filter(Boolean);
     expect(JSON.stringify(all)).toContain('"dot4"');
+    expect(JSON.stringify(all)).toContain('"jar"');
+    expect(wayTo({ kind: "relic", id: "jar" })).toEqual({ scene: "workshop", payload: { tab: "relics" } });
     expect(r.said.join(" ")).not.toMatch(/undefined|NaN/);
   });
 });

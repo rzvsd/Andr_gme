@@ -7,7 +7,6 @@
 // won. The real save is not written while it is on. The switch is in Settings, ABOUT: off is the game as every player has it.
 import { ROSTER } from "../hero/roster.js";
 import { CARD_LEVELS, TOLD_LEVELS } from "../story/foes.js";
-import { FORM_WINS } from "../story/storyRules.js";
 import { load, save } from "../utils/storage.js";
 import { LIGHTS_OUT } from "./edition.js";
 
@@ -23,12 +22,11 @@ export const openAllLevels = (on) => save(SWITCH, Boolean(on));
 // A save with every told level won (the results it has stay), every memory seen and form 4 of every hero open.
 // Done on each load, so chapters told by a later build open too.
 export function withAllLevels(p) {
-  const wins = Object.fromEntries(ROSTER.map(({ id }) => [id, Math.max(FORM_WINS, p.story?.wins?.[id] ?? 0)]));
   return {
     ...p,
     firstTimes: true, // every level is met as for the first time (story/team.js); never saved, set on each load
     levels: p.levels.padEnd(TOLD_LEVELS, "3"),
     tutorialDone: true,
-    story: { ...p.story, intro: true, cards: [...CARD_LEVELS], wins },
+    story: { ...p.story, intro: true, cards: [...CARD_LEVELS], cosmic: ROSTER.map((c) => c.id) },
   };
 }

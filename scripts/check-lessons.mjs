@@ -10,6 +10,9 @@ import { getMap } from "../src/tower/towerMaps.js";
 import { kitOf } from "../src/config/powers.js";
 import { armForWorld, matchArm } from "../src/config/armoury.js";
 import { bonusHearts } from "../src/config/heroStrength.js";
+import { freshStory } from "../src/story/storyRules.js";
+import { relicsWorn } from "../src/story/relics.js";
+import { LIGHTS_OUT } from "../src/config/edition.js";
 import { modelArm, modelSteps } from "../src/config/championGate.js";
 
 const [what, from, to, seeds = "3", hero = "dot", shop = "model", ease = "0"] = process.argv.slice(process.argv.findIndex((a) => a === "levels" || a === "maps"));
@@ -22,7 +25,10 @@ for (let n = Number(from); n <= Number(to); n += 1) {
   const island = Math.ceil(at / 10), after = at % 10 === 0 || at % 10 >= 5, won = "2".repeat(at - 1);
   const level = what === "maps" ? { ...easedLevel(31, 0), map: `w${n}`, goal: GOAL_TURN[n % GOAL_TURN.length] } : easedLevel(n, Number(ease));
   const steps = at > 10 && shop !== "bare" ? modelSteps(island, after) : {};
-  const kit = kitOf(null, hero, { steps: { ...steps, hearts: (steps.hearts ?? 0) + bonusHearts({ levels: won }, hero) } });
+  // LIGHTS OUT!: with the relics a player wears by then. RELICS=latch,heart: these instead (none: no relic).
+  const save = { levels: won, ...(process.env.RELICS ? { story: { ...freshStory(), relics: process.env.RELICS.split(",") } } : {}) };
+  const relics = LIGHTS_OUT ? relicsWorn(save) : [];
+  const kit = kitOf(null, hero, { steps: { ...steps, hearts: (steps.hearts ?? 0) + bonusHearts(save, hero) } });
   const arm = at > 10 ? armForWorld({ id: matchArm({ levels: won }).id, level: shop === "bare" ? 1 : modelArm(island, after) }) : null;
   const line = [], got = {};
   for (const style of ["still", "bouncer", "child"]) {
@@ -30,7 +36,7 @@ for (let n = Number(from); n <= Number(to); n += 1) {
     // A few matches say little: a level over a limit plays more of them before it counts as wrong.
     const bad = () => wins / played > (MOST[style] ?? 1) || (style === "child" && wins / played < LEAST_CHILD);
     while (played < Number(seeds) || (bad() && played < Number(seeds) + 6)) {
-      const match = playMatch({ level, hero, style, kit, arm, seed: 1 + played * 7919 + n * 31 });
+      const match = playMatch({ level, hero, style, kit, arm, relics, seed: 1 + played * 7919 + n * 31 });
       played += 1;
       wins += match.won;
       slow += match.timeouts;

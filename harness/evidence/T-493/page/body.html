@@ -26,7 +26,13 @@
     // won: levels won so far; then the scene to open and its payload.
     const POINTS = {
       team: [
-        [10, "story_intro", { level: 11 }, "Level 11", "x"],
+        [10, "versus", { level: 11 }, "Level 11: Nap", "He takes you for the dark copy"],
+        [12, "versus", { level: 13 }, "Level 13: two Naps", "One of them is not Nap"],
+        [20, "versus", { level: 21 }, "Level 21: Bite", "He says it was not him"],
+        [30, "story_card", { level: 30 }, "The memory after Maw", "Bite joins your team"],
+        [30, "versus", { level: 31 }, "Level 31: Clunk", "Orders from Ruby. He is sorry"],
+        [40, "versus", { level: 41 }, "Level 41 and up", "Never a hero from your own team"],
+        [32, "hall", { hero: "bite" }, "Bite in the hall", "BIG BITE is his power"],
       ],
       light: [
         [5, "workshop", null, "Workshop in chapter 1", "Glim is a tiny spark"],
@@ -35,8 +41,20 @@
         [35, "workshop", null, "Workshop in chapter 4", "A golden heart that beats"],
         [35, "menu", null, "Home", "Your Light at the top"],
       ],
-      relics: [],
-      cosmic: [],
+      relics: [
+        [19, "versus", { level: 20 }, "Level 20: Boo", "Win it: he gives you the Dream Jar"],
+        [22, "versus", { level: 23 }, "Dream Jar in a match", "Shoot until your clip is empty, then run: the copy fools them"],
+        [30, "workshop", { tab: "relics" }, "Choose: Jar or Latch", "One slot, two relics"],
+        [33, "versus", { level: 34 }, "Brass Latch in a match", "It eats the first shot of every round", { relics: ["latch"] }],
+        [42, "workshop", { tab: "relics" }, "Two slots, three relics", "The Ember Heart is one heart more"],
+        [42, "workshop", null, "Workshop with relics", "RELICS stands beside your weapon"],
+      ],
+      cosmic: [
+        [19, "versus", { level: 20 }, "Level 20: Boo", "Win it: Dot can go Cosmic"],
+        [20, "story_form", { hero: "dot" }, "Go Cosmic with Dot", "Glim passes your Light on"],
+        [24, "story_form", { hero: "nap" }, "Nap is not ready yet", "One chapter after he joined"],
+        [22, "menu", null, "Home", "Glim tells you a hero is ready"],
+      ],
     };
     for (const [id, list] of Object.entries(POINTS)) {
       $(id).innerHTML = list.map(([, , , name, line], i) => `<button class="pick card-b" data-at="${id}:${i}"><strong>${name}</strong><small>${line}</small></button>`).join("");
@@ -45,17 +63,17 @@
       $("maps").hidden = !open;
       if (open) game()?.stop(); else game()?.start();
     };
-    const saveAt = (won) => {
+    const saveAt = (won, more = {}) => {
       const cards = [10, 20, 30, 40].filter((n) => n <= won);
       const old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
-      localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", coins: 5000, story: { intro: true, cards, wins: { dot: won }, forms: {} } }));
+      localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", coins: 5000, story: { intro: true, cards, wins: { dot: won }, forms: {}, cosmic: [], ...more } }));
     };
     $("maps").addEventListener("click", (e) => {
       const b = e.target.closest("[data-at]");
       if (!b || !game()) return;
       const [id, i] = b.dataset.at.split(":");
-      const [won, scene, payload] = POINTS[id][Number(i)];
-      try { saveAt(won); } catch { /* no storage: the game starts fresh */ }
+      const [won, scene, payload, , , more] = POINTS[id][Number(i)];
+      try { saveAt(won, more); } catch { /* no storage: the game starts fresh */ }
       show(false);
       game().switchScene(scene, payload ?? undefined);
     });

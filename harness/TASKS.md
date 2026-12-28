@@ -1509,9 +1509,15 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/config/owner.js, src/config/introGate.js, src/platform/back.js, vite.config.js, tests/ownerBuild.test.js, tests/openAgain.test.js
 - check: `npm test`; `npm run build` holds no "progress_owner"; `npm run build:owner` at 844x390: film, SKIP, book, level 35, Settings ABOUT switch gives the real save back
 
-## T-493: Chapters 5 and 6 of the story (thread "Align the game to the new story")
-- status: doing (branch claude/project-thread-h2zcdh, not merged; report harness/evidence/T-493/build-notes.md)
+## T-493: Steps 1-3 of the story spine: chapters 1-4 make sense, Light and Glim's Workshop, relics, Cosmic (thread "Build your team, Light and relics")
+- status: doing (built and checked on branch claude/project-thread-ffqd22; the merge waits for Razvan's own yes; notes harness/evidence/T-493/build-notes.md)
+- depends: T-491, T-492; the plan https://claude.ai/artifact/3Kii6pf28v1qE36RSPmSEa, build order 1-3; Razvan 2026-12-28 20:01: "Build the whole plan"
+- owns: src/story/ (team, relics, glim, storyRules), src/tower/relicPowers.js, src/config/moneyWord.js, formSource.js, challenge.js, src/scenes/ (Form, Workshop), src/hero/roster.js (Bite joins at 30)
+- check: `npm test`, `npm run build`, design lint, `RELICS=latch,heart GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 50 5` against `RELICS=none`, 844x390 run of levels 11, 13, 21, 31, 41, the Workshop, the relics, the form screen, the result of 20 and 40
+
+## T-494: Chapters 5 and 6 of the story (thread "Align the game to the new story")
+- status: doing (branch claude/project-thread-h2zcdh, not merged; report harness/evidence/T-494/build-notes.md)
 - depends: T-491; the whole-game story plan (https://claude.ai/artifact/3Kii6pf28v1qE36RSPmSEa), step 4; Razvan 2026-12-28 20:01: "Build the whole plan"
 - owns: src/story/foes.js, src/tower/bossTricks.js, src/hero/dots/lightsout/ (zip1, zip4, crash, mochi1, mochi4, thorn), src/scenes/StoryTalkScene.js, src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (screen, roots), scripts/film/ (films 5, 6), public/film/chapter-5.mp4, chapter-6.mp4
 - check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 60 3` (lazy play loses, a moving child wins), 844x390 run of levels 41, 50, 51, 60, the talk after 59, cards 50 and 60, the story page
-- not in it: Light, the Workshop, relic powers and the new Cosmic rule (thread "Build your team, Light and relics")
+- not in it: Light, the Workshop, the first three relics and the new Cosmic rule (T-493, thread "Build your team, Light and relics")

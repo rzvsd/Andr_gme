@@ -15,6 +15,10 @@ export const GLIM_LINES = Object.freeze({
   // while sparks drift to him (story plan: "That is true").
   workshop: "Let's make you brighter.",
   keeps: "I keep a little. I'm hungry too.",
+  // On the form screen (scenes/FormScene.js), and on Home when a hero can go Cosmic.
+  ready: "Ready? I pass it on. You shine.",
+  cosmic: "Look at you. Share it well.",
+  cosmicWaits: (hero) => `${hero} is ready to go Cosmic!`,
   // The clue ladder of chapters 1 to 6 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
   clues: Object.freeze({
     5: Object.freeze({ mood: "happy", line: "The next shard is under the trees." }), // before anyone has found it: he has seen the lamp from inside
