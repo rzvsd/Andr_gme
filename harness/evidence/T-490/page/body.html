@@ -1,0 +1,105 @@
+<main id="maps">
+    <header><div class="in">
+      <h1>LIGHTS OUT! lined up with the ten chapters</h1>
+      <p>Private test, only you can see it. Turn your phone sideways. Each button below sets up a save at that point of the story and opens it. Your real game on the phone is not touched.</p>
+      <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play from where this page left you</button></div>
+    </div></header>
+    <div class="in">
+      <h2>Chapter 1: The Blackout</h2>
+      <div class="grid" id="ch1"></div>
+      <h2>Chapter 2: Pillow Kingdom</h2>
+      <div class="grid" id="ch2"></div>
+      <h2>Menus</h2>
+      <div class="grid" id="menus"></div>
+      <h2>After the story: chapters 3 to 10</h2>
+      <p class="soft">The maps now follow the story. The bosses of these chapters are not built yet: Cosmic Gulp and Cosmic Nap stand in for them.</p>
+      <div class="grid" id="later"></div>
+      <h2>Not done yet, or not checked</h2>
+      <ul>
+        <li>The world looks after a boss (the Tower clock lit, Ice Peak's feathers drifting up), the family secrets, the seventh "?" in the hall, Boo as a friend in the champions wing.</li>
+        <li>The films' sound was made from numbers and never heard by a person.</li>
+        <li>No real phone yet, and no sound check.</li>
+      </ul>
+      <footer></footer>
+    </div>
+  </main>
+  <button id="back" hidden>Back to the list</button>
+  <script>
+  {
+    const $ = (id) => document.getElementById(id);
+    const game = () => window.__game;
+    const KEY = "bullet-dodge-arena:progress_lights_out";
+    // won: levels won so far; then the scene to open and its payload.
+    const POINTS = {
+      ch1: [
+        [0, "story_intro", { next: { scene: "menu" } }, "The intro film", "Then Home, where Glim says hello"],
+        [4, "versus", { level: 5 }, "Level 5", "Win it: Glim already knows where the next shard is"],
+        [9, "versus", { level: 10 }, "Level 10: Dark Gulp", "It copies what you did half a second ago. Win: the film, then the card"],
+        [10, "story_end_film", { chapter: 1, next: { scene: "story_card", payload: { level: 10, next: { scene: "menu" } } } }, "End of chapter 1", "6 s film, then memory card 1"],
+      ],
+      ch2: [
+        [13, "levels", null, "The island map", "Islands now carry chapter names"],
+        [14, "versus", { level: 15 }, "Level 15", "Win it: Glim goes quiet about the voice"],
+        [19, "versus", { level: 20 }, "Level 20: Boo", "His copy never hurts: a flash makes it go"],
+        [20, "story_end_film", { chapter: 2, next: { scene: "story_card", payload: { level: 20, next: { scene: "menu" } } } }, "End of chapter 2", "6 s film: Is it morning yet? Then memory card 2"],
+      ],
+      menus: [
+        [20, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
+        [20, "hall", { tab: "champions" }, "Champions wing", "Maw and Eclipse are bosses, the rest guardians"],
+        [20, "story", null, "Story page", "Chapters and the Memory Album"],
+        [20, "story_form", { hero: "gulp" }, "Forms", "What Baby and Cosmic mean"],
+        [6, "menu", null, "Home", "Glim by the hero; leave it a minute and he sleeps"],
+      ],
+      later: [
+        [20, "versus", { level: 21 }, "Level 21: Cake Town", "Chapter 3: now a light race, standing still no longer wins"],
+        [30, "versus", { level: 31 }, "Level 31: Lava Temple", "Chapter 4, Mount Meltdown"],
+        [40, "versus", { level: 41 }, "Level 41: Neon Arcade", "Chapter 5, Thunder Arcade"],
+        [70, "versus", { level: 71 }, "Level 71: Sunken Ship", "Chapter 8, a tour of the Fractured Worlds"],
+        [80, "versus", { level: 81 }, "Level 81: Spire", "Chapter 9, The Lost Lighthouse"],
+      ],
+    };
+    for (const [id, list] of Object.entries(POINTS)) {
+      $(id).innerHTML = list.map(([, , , name, line], i) => `<button class="pick card-b" data-at="${id}:${i}"><strong>${name}</strong><small>${line}</small></button>`).join("");
+    }
+    const show = (open) => {
+      $("maps").hidden = !open;
+      if (open) game()?.stop(); else game()?.start();
+    };
+    const saveAt = (won) => {
+      const cards = [10, 20].filter((n) => n <= won);
+      const old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
+      localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", story: { intro: true, cards, wins: { dot: won }, forms: {} } }));
+    };
+    $("maps").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-at]");
+      if (!b || !game()) return;
+      const [id, i] = b.dataset.at.split(":");
+      const [won, scene, payload] = POINTS[id][Number(i)];
+      try { saveAt(won); } catch { /* no storage: the game starts fresh */ }
+      show(false);
+      game().switchScene(scene, payload ?? undefined);
+    });
+    $("normal").addEventListener("click", () => { show(false); game()?.switchScene("menu", { restart: true }); });
+    $("fresh").addEventListener("click", () => {
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith("bullet-dodge-arena:")) localStorage.removeItem(k); } catch { /* every start is new */ }
+      sessionStorage.setItem("story-test-fresh", "1");
+      location.reload();
+    });
+    $("back").addEventListener("click", () => { show(true); $("back").hidden = true; });
+    const ready = setInterval(() => {
+      if (!game()?.currentScene || !game().running) return;
+      clearInterval(ready);
+      if (sessionStorage.getItem("story-test-fresh")) { sessionStorage.removeItem("story-test-fresh"); show(false); }
+      else if (!$("maps").hidden) game().stop();
+      setInterval(() => {
+        const g = game(), open = !$("maps").hidden;
+        $("back").hidden = open || (g.currentSceneName === "versus" && !g.currentScene.paused);
+      }, 300);
+    }, 50);
+  }
+  </script>
+  <style>
+    #maps .card-b { display: block; min-height: 64px; padding: 10px 14px; border-radius: 14px; background: #1c2352; }
+    #maps .card-b strong { display: block; }
+    #maps .card-b small { display: block; font-weight: 500; font-size: 14px; color: #b9c2e6; margin-top: 3px; line-height: 1.3; }
+  </style>

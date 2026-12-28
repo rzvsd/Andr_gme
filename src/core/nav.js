@@ -8,12 +8,12 @@ import { PLACES, RAIL, TABS as TAB_WORDS } from "../ui/words.js";
 
 export const SCENES = Object.freeze(["menu", "levels", "event", "duel", "hall", "workshop", "road", "book", "settings", "game_over", "versus",
   // LIGHTS OUT!: the page STORY of the book, the forms of a hero under the hall, and what the story shows by itself.
-  ...(LIGHTS_OUT ? ["story", "story_form", "story_intro", "story_card"] : [])]);
+  ...(LIGHTS_OUT ? ["story", "story_form", "story_intro", "story_card", "story_end_film"] : [])]);
 
 // The way up. The lobby is the roof (Android Back leaves the app there). A match has no way up: Back pauses it.
-const PARENT = Object.freeze({ levels: "menu", event: "menu", duel: "menu", hall: "menu", road: "menu", book: "menu", settings: "menu", workshop: "hall", game_over: "menu", story: "menu", story_form: "hall", story_intro: "menu", story_card: "menu" });
+const PARENT = Object.freeze({ levels: "menu", event: "menu", duel: "menu", hall: "menu", road: "menu", book: "menu", settings: "menu", workshop: "hall", game_over: "menu", story: "menu", story_form: "hall", story_intro: "menu", story_card: "menu", story_end_film: "menu" });
 // Lobby 0, section 1, page 2. The match and its result have no frame; they are one step from the lobby.
-const DEPTH = Object.freeze({ menu: 0, levels: 1, event: 1, duel: 1, hall: 1, road: 1, book: 1, settings: 1, workshop: 2, game_over: 1, versus: 1, story: 1, story_form: 2, story_intro: 1, story_card: 1 });
+const DEPTH = Object.freeze({ menu: 0, levels: 1, event: 1, duel: 1, hall: 1, road: 1, book: 1, settings: 1, workshop: 2, game_over: 1, versus: 1, story: 1, story_form: 2, story_intro: 1, story_card: 1, story_end_film: 1 });
 
 // The book and Settings go back to the place that opened them, when it says so: payload.back = { scene, payload },
 // as the book reads it. Never into a match (that would start a new one) and never to itself.

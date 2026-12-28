@@ -306,7 +306,7 @@ export function drawPaper(ctx, r) {
   ctx.restore();
 }
 
-// The picture of a memory in its window r. kind "clock" (level 10) or "lens" (level 20). replay 0..1: a band of light
+// The picture of a memory in its window r. kind "clock" (level 10), "dream" (level 20) or "lens" (the old level 20). replay 0..1: a band of light
 // crosses it once, as the memory plays.
 export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   ctx.save();
@@ -316,12 +316,14 @@ export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.height);
   g.addColorStop(0, S.skyTop);
   g.addColorStop(1, kind === "lens" ? S.iceDeep : S.skyLow);
+  if (kind === "dream") g.addColorStop(0, S.skyTop);
   ctx.fillStyle = g;
   ctx.fillRect(r.x, r.y, r.width, r.height);
   const cx = r.x + r.width / 2;
   const cy = r.y + r.height / 2;
   const rad = r.height * 0.36;
   if (kind === "lens") drawLensMemory(ctx, cx, cy, rad, r);
+  else if (kind === "dream") drawDreamMemory(ctx, cx, cy, rad, r);
   else drawClockMemory(ctx, cx, cy, rad);
   if (replay < 1) { // the light of the memory runs across once
     const x = r.x - 60 + (r.width + 120) * replay;
@@ -384,7 +386,53 @@ function drawClockMemory(ctx, cx, cy, rad) {
   ctx.restore();
 }
 
-// Level 20: the frozen lens. In its reflection the crack is already there, and Gulp's grin is still far away. At the
+// Level 20 (the ten-chapter story): Boo let go of the dreams he caught. They float up as bubbles, each with a little light
+// of its own; one is dark and drifts back to the lighthouse, to its one lit window, where two small eyes look out.
+const DREAMS = [[-0.95, 0.35, 0.2], [-0.62, -0.38, 0.16], [-0.3, 0.5, 0.13], [0.06, -0.62, 0.18], [0.36, 0.42, 0.12], [-1.2, -0.3, 0.11], [0.62, -0.3, 0.1]];
+function drawDreamMemory(ctx, cx, cy, rad, r) {
+  const lx = r.x + r.width - rad * 0.9, base = r.y + r.height; // the lighthouse stands at the right
+  ctx.fillStyle = S.stone;
+  ctx.beginPath();
+  ctx.moveTo(lx - rad * 0.32, base);
+  ctx.lineTo(lx - rad * 0.2, r.y + rad * 0.5);
+  ctx.lineTo(lx + rad * 0.2, r.y + rad * 0.5);
+  ctx.lineTo(lx + rad * 0.32, base);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(lx - rad * 0.26, r.y + rad * 0.2, rad * 0.52, rad * 0.32); // the dark lamp room
+  const wy = r.y + rad * 0.36; // its one window
+  ctx.fillStyle = S.shadow;
+  ctx.fillRect(lx - rad * 0.14, wy - rad * 0.1, rad * 0.28, rad * 0.2);
+  ctx.fillStyle = S.hush;
+  for (const dx of [-0.05, 0.05]) {
+    ctx.beginPath();
+    ctx.ellipse(lx + dx * rad, wy, 2.2, 1.2, 0, 0, TAU);
+    ctx.fill();
+  }
+  for (const [i, [x, y, k]] of DREAMS.entries()) { // the dreams Boo let go
+    const bx = cx + x * rad, by = cy + y * rad, br = k * rad * 1.6;
+    const g = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, 1, bx, by, br);
+    g.addColorStop(0, COLORS.text);
+    g.addColorStop(0.5, LENS_COLORS[i % LENS_COLORS.length]);
+    g.addColorStop(1, S.dream);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  const dx = lx - rad * 0.55, dy = wy + rad * 0.25; // the one that belongs to nobody, on its way home
+  ctx.fillStyle = S.shadow;
+  ctx.strokeStyle = S.hush;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(dx, dy, rad * 0.26, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  drawGrin(ctx, dx, dy + rad * 0.04, rad * 0.16, rad * 0.04, 1, S.hush);
+}
+
+// The old level 20: the frozen lens. In its reflection the crack is already there, and Gulp's grin is still far away. At the
 // edge, two eyes that belong to no hero: the first hint of Hush.
 function drawLensMemory(ctx, cx, cy, rad, r) {
   const g = ctx.createRadialGradient(cx - rad * 0.3, cy - rad * 0.3, 2, cx, cy, rad);

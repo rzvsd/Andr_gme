@@ -7,6 +7,7 @@ import { equip, isUnlocked, itemKey, loadProgress, normalizeProgress, saveProgre
 import { championPower } from "../hero/championPowers.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { LATER, ROSTER, championEntry, championOrder, heroOrder, ownedChampions } from "../hero/roster.js";
+import { FAMILY_ORDER, championRole, familyOf, laterLine, laterTag } from "../story/families.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { HERO_RIG_HEIGHT_UNITS, getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 import { drawGlass, drawPod, drawWake, insidePod, paintHall, paintVault, podColor, tubeOf } from "../ui/hallWorld.js";
@@ -138,7 +139,12 @@ export class HallScene extends ScreenBase {
   constructor(roster = ROSTER) {
     super();
     this.roster = roster;
-    this.lists = Object.freeze({ heroes: [...heroOrder(roster), ...LATER], champions: championOrder() });
+    // LIGHTS OUT! The heroes stand by family (story/families.js): Sprouts, Voids, Dreamers, Embers, Bolts, Royals.
+    const heroes = [...heroOrder(roster), ...LATER];
+    const byFamily = (list) => [...list].sort((a, b) => FAMILY_ORDER.indexOf(a) - FAMILY_ORDER.indexOf(b));
+    // The old champions: the bosses of chapters 3 and 7 first, then the relic guardians of chapter 8.
+    const byRole = (list) => [...list].sort((a, b) => championRole(a).chapter - championRole(b).chapter);
+    this.lists = Object.freeze({ heroes: LIGHTS_OUT ? byFamily(heroes) : heroes, champions: LIGHTS_OUT ? byRole(championOrder()) : championOrder() });
     this.wing = "heroes";
     this.heroes = this.lists.heroes; // the ids of the wing that is shown
     this.stills = menuStills; // kept across visits
@@ -525,7 +531,7 @@ export class HallScene extends ScreenBase {
     const champ = championEntry(id);
     const row = open
       ? this.marks.has(itemKey("hero", id)) ? [{ text: WORDS.NEW }] : [{ glyph: flash, r: 5 }, { text: String(heroLevel(stepsOf(this.progress, id))) }]
-      : [{ text: comesLater(id) ? WORDS.HALL.later : champ ? WORDS.HALL.island(champ.island) : WORDS.LEVEL(this.levelOf(id)) }];
+      : [{ text: comesLater(id) ? (LIGHTS_OUT ? laterTag(id, { champion: Boolean(champ) }) : WORDS.HALL.later) : champ ? WORDS.HALL.island(champ.island) : WORDS.LEVEL(this.levelOf(id)) }];
     this.kitLine(ctx, row, x, y + (big ? 32 : 26), { align: "center", color: open ? COLORS.accent : COLORS.text, kind: "chip", owner: pod });
     // The dot of night lights stays until their switch was seen, on the page of this hero.
     const lights = itemKey("night", id);
@@ -600,7 +606,7 @@ export class HallScene extends ScreenBase {
     if (later) {
       this.drawMystery(ctx, x, y, r);
       this.kitLabel(ctx, nameOf(id), box.text.x, y - 13, { owner: box.strip, size: TYPE.d2, role: "display" });
-      this.kitLabel(ctx, WORDS.HALL.laterLine, box.text.x, y + 13, { owner: box.strip, color: COLORS.mutedOn });
+      this.kitLabel(ctx, LIGHTS_OUT ? laterLine(id, { champion: Boolean(champ) }) : WORDS.HALL.laterLine, box.text.x, y + 13, { owner: box.strip, color: COLORS.mutedOn, fit: box.side.x - box.text.x - 12 });
       this.kitLine(ctx, [{ glyph: "lock" }, { text: WORDS.HALL.comesLater }], box.side.x + box.side.width / 2, y, { align: "center", owner: box.strip });
       this.primary(ctx, c("play"), WORDS.KEYS.play, { sub: playLine(p, p.equipped.hero) });
       return;
@@ -612,7 +618,10 @@ export class HallScene extends ScreenBase {
     this.kitLabel(ctx, power.line, box.text.x, box.text.ys[1], o);
     if (this.notSaved) this.kitLabel(ctx, WORDS.NOT_SAVED, box.text.x, box.text.ys[2], o);
     else if (champ && !open) this.kitLabel(ctx, `${champ.kind} · ${power.gain.label} ${power.gain.steps[0]}${power.gain.unit}`, box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
-    else this.kitLabel(ctx, ["power", "charge"].map((u) => `${gainSays(id, u)} ${gainText(id, u, steps[u])}`).join(" · "), box.text.x, box.text.ys[2], { ...o, color: COLORS.muted });
+    else {
+      const family = LIGHTS_OUT && familyOf(id) ? [familyOf(id).name] : []; // LIGHTS OUT!: the hero's family first
+      this.kitLabel(ctx, [...family, ...["power", "charge"].map((u) => `${gainSays(id, u)} ${gainText(id, u, steps[u])}`)].join(" · "), box.text.x, box.text.ys[2], { ...o, color: COLORS.muted, fit: box.side.x - box.text.x - 12 });
+    }
 
     const s = box.side;
     if (open && !this.canWear) { // a champion beaten, that the save cannot hold in use yet (T-399)

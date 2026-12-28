@@ -25,6 +25,10 @@ import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
+import { foeName } from "../story/foes.js";
+import { BOSS_WORDS, bossOf } from "../ui/storyWords.js";
+import { STORY_COLORS } from "../theme/storyTokens.js";
+import { drawGlim } from "../ui/glim.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
@@ -72,6 +76,7 @@ const SECRET_LINES = {
 };
 const SECRET_SECONDS = 1.5;
 const TIP_SECONDS = 2;
+const BOSS_TIP_SECONDS = 5; // how to beat the trick of a story boss
 const RULE_TIP_SECONDS = 3; // what is special about a world map: a child reads it while the match runs
 // The world holds its breath when somebody is hit: 3 ticks, and longer with a slow moment after a knockout.
 const HOLD = { hit: 0.05, down: 0.1, ko: 0.13 };
@@ -201,7 +206,7 @@ export class TowerScene {
     this.event = !setup && payload.event ? eventDuel(progress, today, payload.event.duel) : null;
     const n = this.challenge?.level ?? (this.daily || this.challenge ? null : payload.level);
     // A challenge meets the champion as its sender did (the link says it, config/championGate.js): the same match.
-    this.level = this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease), this.challenge.short) : levelForPlayer(progress, n);
+    this.level = this.event ? this.event.level : !n ? null : this.challenge ? gatedChampion(easedLevel(n, this.challenge.ease, this.challenge.links), this.challenge.short) : levelForPlayer(progress, n);
     const twistId = this.daily ? this.daily.twist : this.challenge?.twist;
     this.twist = this.event ? this.event.event.twist : twistId ? DAILY_TWISTS[twistId] : null;
     this.twistId = twistId ?? null;
@@ -268,7 +273,7 @@ export class TowerScene {
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, base), // the save is read here, once, not in a game tick
-      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow) })) : undefined, // the rivals show only their eyes and grin in the dark
+      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow), trick: foes?.[i]?.trick ?? null })) : undefined, // the rivals show only their eyes and grin in the dark
       botRank: this.botRank,
       botPower: this.botPower,
       kit: this.kit,
@@ -296,6 +301,9 @@ export class TowerScene {
   rivalName(bots) {
     if (LIGHTS_OUT) {
       const names = [...new Set(this.botKeys)];
+      // A boss of the story by its own name ("DARK GULP"); a shadow stays unsaid.
+      const bosses = this.level?.champion && this.level.foes ? [...new Set(this.level.foes.filter((f) => !f.shadow).map(foeName))] : [];
+      if (bosses.length) return bosses.join(" + ");
       return this.level?.foes || names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
     }
     return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
@@ -353,6 +361,9 @@ export class TowerScene {
     this.lesson = null;
     if (this.round === 0 && this.tutorial && this.mapId === "tower" && !this.champions) this.lesson = createLesson(this.world.map);
     const { map } = this.world;
+    // LIGHTS OUT! A boss of the story: Glim first says how to beat its trick (its own line is in the intro).
+    const boss = LIGHTS_OUT && this.round === 0 ? bossOf(this.level?.foes) : null;
+    if (boss) this.onTip({ id: `boss.${boss.look}`, line: BOSS_WORDS[boss.look].tip, seconds: BOSS_TIP_SECONDS });
     if (this.round === 0 && !this.lesson) {
       // A world map says what its rule does, the first time the player meets that rule.
       if (map.tip) this.onTip({ id: `rule.${map.rules[0]}`, line: map.tip, seconds: RULE_TIP_SECONDS });
@@ -707,12 +718,13 @@ export class TowerScene {
       twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       event: this.event && { duel: this.event.duel, label: this.twist.label },
-      level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra) }, botKeys: this.botKeys,
+      level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra), ...(this.level.links ? { links: this.level.links } : {}) }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
-    // LIGHTS OUT!: a memory card comes before the Result (story/storyRules.js).
+    // LIGHTS OUT!: the chapter's end film and its memory card come before the Result (story/storyRules.js).
     const card = summary.story?.card;
-    if (card) game.switchScene("story_card", { level: card, next: { scene: "game_over", payload: { ...result, versus } } });
+    const toCard = card && { scene: "story_card", payload: { level: card, next: { scene: "game_over", payload: { ...result, versus } } } };
+    if (card) game.switchScene("story_end_film", { chapter: card / 10, next: toCard });
     else game.switchScene("game_over", { ...result, versus });
   }
 
@@ -930,6 +942,7 @@ export class TowerScene {
       const h = size + 8;
       pill(CENTER_X - w / 2, y - h / 2, w, h, withAlpha(COLORS.bg, 0.82), withAlpha(COLORS.line, 0));
       label(text, CENTER_X, y + 0.5, textFont(size, 700), color, "center", trackingPx(size));
+      return w;
     };
     // held: a finger is on it. flash: 1 at the moment of the press, then down to 0.
     const circleButton = (b, held, flash = 0, sign = null) => {
@@ -1166,7 +1179,12 @@ export class TowerScene {
     if (this.phase === "play" && !this.lesson?.words) {
       const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
       const line = [this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null].find(Boolean);
-      if (line && !this.paused) plate(line, LINE_Y + (goal ? 9 : 3), this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
+      if (line && !this.paused) {
+        const y = LINE_Y + (goal ? 9 : 3);
+        const w = plate(line, y, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
+        // LIGHTS OUT! A tip is Glim's: he floats at its left end.
+        if (LIGHTS_OUT && this.tipLine?.text === line) drawGlim(ctx, CENTER_X - w / 2 - 12, y + Math.sin(this.elapsed * 3) * 2, { mood: "happy", t: this.elapsed * 1000, r: 7, reduce: Boolean(this.settings.reduceFlashing) });
+      }
     }
 
     scorePill([p1], 28, "YOU");
@@ -1209,6 +1227,9 @@ export class TowerScene {
         else if (this.level && !this.hints) {
           const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
           over(news, CENTER_X, INTRO_Y + 52, textFont(15, 700), COLORS.text, "center", trackingPx(14));
+          // LIGHTS OUT! The boss of the story says its one line, in its own colour.
+          const boss = LIGHTS_OUT ? bossOf(this.level.foes) : null;
+          if (boss) over(BOSS_WORDS[boss.look].says, CENTER_X, INTRO_Y + 76, textFont(16, 700), STORY_COLORS[BOSS_WORDS[boss.look].tint], "center", trackingPx(14));
         }
         // The first match ever teaches the controls; later matches show no hints.
         if (this.lesson) over(rivals("FIND THE ROBOT IN THE DARK"), CENTER_X, INTRO_Y + 56, textFont(14, 700), COLORS.text, "center", trackingPx(13));

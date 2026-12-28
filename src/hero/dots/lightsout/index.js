@@ -4,12 +4,15 @@ import nap1 from "./nap1.js";
 import nap4 from "./nap4.js";
 import dot1 from "./dot1.js";
 import dot4 from "./dot4.js";
+import gulpdark from "./gulpdark.js";
+import boo from "./boo.js";
 
 // LIGHTS OUT! looks (branch codex, docs/lights-out): forms 1 (Baby) and 4 (Cosmic) of Gulp, Nap and Dot, drawn by the
 // game's own renderer, ready to play (T-483): each has its baked meshes, the same rig, hit box, speed and jump as its
 // base hero, a voice, a tell mark and its sign in the dark (def.haunt, src/hero/haunt.js). They stand apart from ROSTER
 // on purpose: Classic, its bots, cards and saves see no change. The Story mode (src/story/) chooses who wears which form.
-export const LO_LOOKS = [gulp1, gulp4, nap1, nap4, dot1, dot4];
+// gulpdark (Dark Gulp) and boo (Boo): the bosses of chapters 1 and 2 (the ten-chapter story), worn only by rivals.
+export const LO_LOOKS = [gulp1, gulp4, nap1, nap4, dot1, dot4, gulpdark, boo];
 export const loLook = (id) => LO_LOOKS.find((d) => d.id === id) ?? null;
 
 // The forms of each Story hero, in order. form 1 is the first, form 4 the last of codex's four.
@@ -19,7 +22,7 @@ export const formLook = (hero, form) => (FORMS[hero]?.includes(form) ? `${hero}$
 // The hero a look belongs to ("gulp4" -> "gulp"); any other id passes unchanged. Powers, tints and upgrades go by it.
 export const baseOf = (id) => loLook(id)?.base ?? id;
 // The form of a look (1 or 4), or null for a look that is no form.
-export const formOf = (id) => { const d = loLook(id); return d ? Number(d.id.slice(d.base.length)) : null; };
+export const formOf = (id) => { const d = loLook(id); return d ? d.form ?? Number(d.id.slice(d.base.length)) : null; };
 
 // The worlds the looks wear. Dot's Cosmic form is the village; the others wear nothing.
 export const LO_WORLDS = {

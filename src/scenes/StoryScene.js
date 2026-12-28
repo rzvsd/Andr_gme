@@ -15,8 +15,8 @@ import { getMap } from "../tower/towerMaps.js";
 import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 
 // LIGHTS OUT! The first page of the star book, STORY: who ate the light? Every won level of the story (1 to 20) gave a
-// clue; here they lie in two rows, one per island, and each row ends in its memory card (level 10: Gulp's bite, level 20:
-// Nap's reflection), which opens again. A tap on a clue reads it. Under them the film to watch again, the three heroes of
+// clue; here they lie in two rows, one per chapter, and each row ends in its memory card (level 10: the bite and the copy,
+// level 20: Boo's dream), which opens again. Under them the Memory Album. A tap on a clue reads it. Under them the film to watch again, the three heroes of
 // the story (a tap leads to the hall) and PLAY: the level that is picked, else the next one of the ladder.
 // It reads the one save of the player (config/progress.js) and writes nothing.
 
@@ -34,6 +34,39 @@ function inTwo(text) {
   return [text.slice(0, at), text.slice(at + 1)];
 }
 
+// The memories of the album and which of them the player has seen: the film, chapters 1-10, the true ending.
+const ALBUM_SIZE = 12;
+const ALBUM_PITCH = 22;
+export function albumSeen(p) {
+  const cards = p?.story?.cards ?? [];
+  return Array.from({ length: ALBUM_SIZE }, (_, i) => (i === 0 ? p?.story?.intro === true : i <= 10 ? cards.includes(i * CHAPTER) : false));
+}
+
+// One shard of glass: gold and lit when its memory is seen, dark with a faint edge when not.
+function drawShard(ctx, x, y, lit) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x - 6, y - 8);
+  ctx.lineTo(x + 5, y - 9);
+  ctx.lineTo(x + 8, y + 2);
+  ctx.lineTo(x + 1, y + 9);
+  ctx.lineTo(x - 7, y + 4);
+  ctx.closePath();
+  ctx.fillStyle = lit ? STORY_COLORS.lampGlow : COLORS.surface;
+  ctx.fill();
+  ctx.strokeStyle = lit ? STORY_COLORS.lamp : COLORS.lineStrong;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  if (!lit) { // a crack across it
+    ctx.beginPath();
+    ctx.moveTo(x - 3, y - 7);
+    ctx.lineTo(x + 1, y);
+    ctx.lineTo(x - 2, y + 6);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function buildStoryLayout() {
   const pitch = HIT.min + HIT.gap;
   const x0 = GRID.left + HIT.min / 2;
@@ -48,6 +81,7 @@ export function buildStoryLayout() {
   return {
     title: { x: GRID.left, y: 104 },
     rows: [{ x: GRID.left, y: 134 }, { x: GRID.left, y: 222 }],
+    album: { x: GRID.left, y: 286 },
     stones,
     panel: rect(right.x, 92, right.width, 192),
     intro: rect(GRID.left, 318, 168, HIT.primary),
@@ -124,7 +158,7 @@ export class StoryScene extends ScreenBase {
 
   openCard(game, n) {
     this.picked = n;
-    return this.go(game, "story_card", { level: n, next: this.here() });
+    return this.go(game, "story_end_film", { chapter: n / 10, next: { scene: "story_card", payload: { level: n, next: this.here() } } }); // its film first, as when it was won
   }
 
   play(game) {
@@ -146,6 +180,7 @@ export class StoryScene extends ScreenBase {
     box.rows.forEach((r, i) => this.kitLabel(ctx, W.rows[i], r.x, r.y, { color: COLORS.muted }));
     for (const s of box.stones) (s.card ? this.drawMemory : this.drawStone).call(this, ctx, s);
     this.drawPanel(ctx);
+    this.drawAlbum(ctx);
     this.secondary(ctx, this.byId.get("intro"), W.intro);
     for (const h of box.heroes) this.drawHero(ctx, h);
     const again = this.picked && this.picked <= this.found;
@@ -214,6 +249,16 @@ export class StoryScene extends ScreenBase {
     ctx.fillStyle = COLORS.line;
     ctx.fillRect(x, panel.y + 128, panel.width - 32, 1);
     inTwo(found ? afterWinLine(this.picked) : W.clue).forEach((line, i, all) => this.kitLabel(ctx, line, x, panel.y + (all.length > 1 ? 150 : 160) + i * 20, { ...o, role: "body", color: found ? COLORS.text : COLORS.muted }));
+  }
+
+  // The Memory Album (Razvan, 2026-12-28): one shard per memory of the story, in order: the opening film, the end of each
+  // of the ten chapters, the true ending. A memory seen shines gold; one still ahead is dark glass with nothing to give
+  // away. The film and the cards open from their own keys above.
+  drawAlbum(ctx) {
+    const { album } = this.box;
+    const seen = albumSeen(this.progress);
+    const x0 = album.x + this.kitLabel(ctx, W.album, album.x, album.y, { color: COLORS.muted }) + 14;
+    seen.forEach((lit, i) => drawShard(ctx, x0 + i * ALBUM_PITCH, album.y, lit));
   }
 
   drawHero(ctx, h) {

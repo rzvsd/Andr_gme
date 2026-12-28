@@ -1484,8 +1484,15 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - evidence: harness/evidence/T-488/report.md
 
 ## T-489: Joining: one game, the story on levels 1-20, everything of before visible and tied to the three heroes (thread A)
-- status: doing (round 1 at 970e1d6; round 2, Razvan 2026-12-27 18:34 UTC, built with the fixes of the verifier's first pass; passed its second on 333bdfd; then softer levels 19 and 20 and the film joined, waits for the last short check and the merge; notes harness/evidence/T-489/build-notes.md)
+- status: done (merged into main_2 as PR 35, 4a798d1, 2026-12-27, with Razvan's yes; the new intro film followed as PR 36, 9bff732; notes harness/evidence/T-489/build-notes.md)
 - depends: T-481, T-482, T-483, T-484, T-485, T-487, T-488
 - owns: src/main.js, src/core/nav.js, src/scenes/MenuScene.js and the menu pages, src/scenes/GameOverScene.js, src/scenes/TowerScene.js, src/tower/towerWorld.js, src/config/ (edition, progress, levels and what reads them), scripts/design-lint.mjs, tests/storyEdition.test.js
 - proves: A-489
 - check: `npm test`, `npm run build`, design lint, 844x390 run Home -> intro -> level 1 -> win -> clue; level 10 win -> card; every rail and tab; an old save; an old link
+
+## T-490: Align the game to the ten-chapter story, chapters 1 and 2 and the ladder (thread "Align the game to the new story")
+- status: doing (branch claude/project-thread-h2zcdh, not merged: Razvan plays the private page first; report harness/evidence/T-490/build-notes.md)
+- depends: T-489; the story plan (Claude Doc https://claude.ai/artifact/PaTjVK5nAwyyBzDicAguwH, "Aligning the game", Now: steps 1-12)
+- owns: src/config/levels.js, src/config/challenge.js, src/story/, src/ui/glim*.js, src/ui/storyWords.js, src/hero/dots/lightsout/ (gulpdark, boo), src/scenes/ (Hall, Story, Form, Levels, Menu, GameOver, Tower, StoryEndFilm), src/tower/towerWorld.js (boss tricks), scripts/film/blender/endings.py, scripts/film/endings-sound.py, public/film/chapter-*.mp4
+- proves: A-490
+- check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 1 100 3` (lazy play loses, a moving child wins), an old level 20 and 25 link opens the old level, 844x390 run of levels 10 and 20 with their films and cards

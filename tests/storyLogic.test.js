@@ -10,7 +10,7 @@ import { championNeed, championShort } from "../src/config/championGate.js";
 import { armPrice } from "../src/config/armPower.js";
 import { priceAt } from "../src/config/powers.js";
 import { introShown, introWaits } from "../src/config/introGate.js";
-import { LINK_RULES, championsAt, easedLevel, levelFor, rivalCreatures } from "../src/config/levels.js";
+import { LINK_RULES, PILOT_RULES, championCount, championsAt, easedLevel, islandMap, levelFor, rivalCreatures } from "../src/config/levels.js";
 import { CLASSIC_STORAGE_KEY, PROGRESS_STORAGE_KEY, carryOver, createProgress, dailyFor, loadProgress, normalizeProgress, recordMatch, resetProgress, saveProgress } from "../src/config/progress.js";
 import { getMember } from "../src/hero/dots/family/index.js";
 import { CHAMPION_ROSTER, LATER, ROSTER, heroOrder, kindled, ownedChampions } from "../src/hero/roster.js";
@@ -47,16 +47,17 @@ describe("the levels of the story", () => {
     });
   });
 
-  it("Gulp waits on 1-9, Nap on 11-19, their form 4 at 10 and 20, with a shadow beside Nap", () => {
+  it("Gulp waits on 1-9, Dark Gulp at 10, Nap on 11-19, and Boo with his copy at 20", () => {
     for (let n = 1; n <= STORY_LEVELS; n += 1) {
       const { foes, rivals } = levelFor(n);
       expect(foes.length, `level ${n}`).toBe(rivals.length);
       for (const f of foes) expect(getMember(f.look)?.id).toBe(f.look); // each can be drawn
       if (!CARD_LEVELS.includes(n)) expect(foes.every((f) => f.look === (n < 10 ? "gulp1" : "nap1")), `level ${n}`).toBe(true);
     }
-    expect(levelFor(10).foes).toEqual([{ look: "gulp4" }]);
-    expect(levelFor(20).foes).toEqual([{ look: "nap4" }, { look: "nap1", shadow: true }]);
-    expect(levelFor(20).foes.map(foeName)).toEqual(["COSMIC NAP", "???"]);
+    expect(levelFor(10).foes).toEqual([{ look: "gulpdark", trick: "echo" }]); // a copy of Gulp, not Gulp: it does what you did
+    expect(levelFor(10).foes.map(foeName)).toEqual(["DARK GULP"]);
+    expect(levelFor(20).foes).toEqual([{ look: "boo" }, { look: "boo", shadow: true, trick: "decoy" }]); // the copy shows only its eyes, never hurts
+    expect(levelFor(20).foes.map(foeName)).toEqual(["BOO", "???"]);
   });
 
   it("after the story the ladder goes on with the same three: never the player's own hero, and never one that comes later", () => {
@@ -80,6 +81,38 @@ describe("the levels of the story", () => {
   });
 });
 
+// The ten-chapter story plan (2026-12-27): each chapter of ten levels on the map of its world, in story order.
+const CHAPTER_MAPS = [
+  null, "ICE PEAK", "CAKE TOWN", "LAVA TEMPLE", "NEON ARCADE", "BOUNCY WOOD", "SPOOKY MANOR",
+  ["SUNKEN SHIP", "SUNKEN SHIP", "MOON HOP", "MOON HOP", "WINDY ISLES", "WINDY ISLES", "GEAR WORKS", "GEAR WORKS", "DEPOT", "DEPOT"],
+  "SPIRE", "TOWER",
+];
+describe("the ten chapters of the story", () => {
+  it("gives CAKE TOWN's first duels a goal, which lazy play cannot win; an old link keeps its duel", () => {
+    expect([21, 22, 23, 24].map((n) => levelFor(n).goal)).toEqual(["light", "stars", "stars", "light"]);
+    expect(levelFor(21, PILOT_RULES).goal).toBe(null); // the first level of an island is a duel
+  });
+  it("fights each chapter on the map of its world, and goes on as before after level 100", () => {
+    for (let chapter = 1; chapter < 10; chapter += 1) {
+      for (let at = 0; at < 10; at += 1) {
+        const want = [CHAPTER_MAPS[chapter]].flat();
+        expect(getMap(levelFor(chapter * 10 + at + 1).map).name, `level ${chapter * 10 + at + 1}`).toBe(want[want.length > 1 ? at : 0]);
+      }
+    }
+    expect(getMap(islandMap(7)).name).toBe("SUNKEN SHIP"); // the island of a tour shows its first map
+    expect([101, 111, 121].map((n) => getMap(levelFor(n).map).name)).toEqual(["NEON ARCADE", "DEPOT", "SPIRE"]);
+  });
+
+  it("ends each chapter with one boss; only level 20 brings two, and pairs come back after 100", () => {
+    for (let chapter = 0; chapter < 10; chapter += 1) {
+      expect(championCount(chapter), `chapter ${chapter + 1}`).toBe(chapter === 1 ? 2 : 1);
+      expect(levelFor(chapter * 10 + 10).rivals).toHaveLength(chapter === 1 ? 2 : 1);
+    }
+    expect(championCount(10)).toBe(1); // 101-110: one rival
+    expect(championCount(11)).toBe(2);
+  });
+});
+
 describe("a story for players who never open the shop", () => {
   it("its champions never wait for upgrades; those after it do", () => {
     const save = (levels, coins) => ({ levels: "2".repeat(levels), coins });
@@ -87,9 +120,9 @@ describe("a story for players who never open the shop", () => {
     expect(championShort(save(29, championNeed(3)), 30)).toBe(true);
   });
 
-  it("its last two levels have a heart less, and at 20 it is the shadow's", () => {
+  it("its level 19 has a heart less; at 20 Boo has two more, because his copy never hurts", () => {
     expect(levelFor(19).rivals.map((r) => r.hp)).toEqual([4]);
-    expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([3, 2]);
+    expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([5, 2]);
     expect(levelFor(20).foes[1].shadow).toBe(true);
   });
 
@@ -269,8 +302,20 @@ describe("challenge links", () => {
     expect(at(7, ["nap"])).toBeNull();
   });
 
+  it("sent before the ten chapters still open the duel they were sent with, and an answer keeps it", () => {
+    // Level 40 of the first LIGHTS OUT! was two champions on BOUNCY WOOD; in the chapters it is one boss on LAVA TEMPLE.
+    const then = levelFor(40, PILOT_RULES);
+    expect([getMap(then.map).name, then.rivals.length, then.links]).toEqual(["BOUNCY WOOD", 2, PILOT_RULES]);
+    expect([getMap(levelFor(40).map).name, levelFor(40).rivals.length, levelFor(40).links]).toEqual(["LAVA TEMPLE", 1, undefined]);
+    const link = hash({ ...LEVEL, level: 40, botHeroes: ["gulp", "nap"] }).replace(`2.${LINK_RULES}.`, `2.${PILOT_RULES}.`);
+    const c = challengeFromHash(link);
+    expect(c).toMatchObject({ level: 40, links: PILOT_RULES, map: then.map, botHeroes: ["gulp", "nap"] });
+    expect(hash(c)).toBe(link); // the answer is the same duel
+    expect(challengeFromHash(hash({ ...LEVEL, level: 40, botHeroes: ["gulp", "nap"] }))).toBeNull(); // today 40 has one rival
+  });
+
   it("of the game before are known as links that cannot be opened: another cast, another ladder", () => {
-    const old = [hash({ ...DUEL, botHero: "zip" }), hash(LEVEL).replace(`2.${LINK_RULES}.`, `2.${LINK_RULES - 1}.`)];
+    const old = [hash({ ...DUEL, botHero: "zip" }), hash(LEVEL).replace(`2.${LINK_RULES}.`, "2.7.")]; // 7: the ladder of Classic
     for (const h of old) {
       expect(hasChallenge(h), h).toBe(true);
       expect(challengeFromHash(h), h).toBeNull();

@@ -13,7 +13,7 @@ import { FILM } from "../theme/storyTokens.js";
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const unit = (v) => Math.min(1, Math.max(0, v));
 
-export const filmUrl = () => `${import.meta.env?.BASE_URL ?? "/"}${FILM.file}`;
+export const filmUrl = (file = FILM.file) => `${import.meta.env?.BASE_URL ?? "/"}${file}`;
 
 // Where the film stands in a view (CSS px): whole and centred, with black beside it where the view has another shape.
 export function filmBox(width, height, aspect = FILM.aspect) {
@@ -40,8 +40,8 @@ const pageCanvas = (width, height) => Object.assign(document.createElement("canv
 
 export class FilmPlayer {
   // video: a <video> element (never put in the page: its pictures are drawn into the game's canvas).
-  constructor(video, { calm = false, url = filmUrl(), sound = filmSound(), now = nowMs, makeCanvas = pageCanvas } = {}) {
-    Object.assign(this, { video, calm, url, sound, now, makeCanvas });
+  constructor(video, { calm = false, url = filmUrl(), sound = filmSound(), now = nowMs, makeCanvas = pageCanvas, stills = FILM.stills } = {}) {
+    Object.assign(this, { video, calm, url, sound, now, makeCanvas, stills });
     this.state = "wait"; // wait: no picture yet. play. ended. failed: it never showed a picture
     this.needsTap = false; // it plays without sound until the first touch or key
     this.closed = false;
@@ -154,7 +154,7 @@ export class FilmPlayer {
     // REDUCE FLASHING. The film runs on unseen; when it reaches the next of FILM.stills, that picture is kept and
     // fades in over the one before. What lies between two stills (a flash, a white frame, a shake) is never drawn.
     const now = this.now();
-    const index = stillAt(v.currentTime);
+    const index = stillAt(v.currentTime, this.stills);
     if (index > this.stillIndex && v.readyState >= 2) {
       const next = this.spare ?? this.makeCanvas(v.videoWidth || FILM.width, v.videoHeight || FILM.height);
       next.getContext("2d").drawImage(v, 0, 0, next.width, next.height);

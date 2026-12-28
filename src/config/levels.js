@@ -28,7 +28,13 @@ import { rivals } from "./rivalWord.js";
 export const LEVEL_RULES = 7; // it also seeds the dice of every level: another number deals another ladder
 // What a level link says (config/challenge.js). The levels of LIGHTS OUT! are the same but for who waits there, so its
 // links have a number of their own: a link of the game before it is another duel.
-export const LINK_RULES = LIGHTS_OUT ? 8 : LEVEL_RULES;
+// 9: the ten chapters of the story put the maps of levels 21-100 in story order.
+export const LINK_RULES = LIGHTS_OUT ? 9 : LEVEL_RULES;
+// Links of the first LIGHTS OUT! (rules 8: the maps of levels 21-100 in file order, champion pairs at 40, 60, 80, 100) still
+// open the duel they were sent with (Razvan, 2026-12-28: "preserve old challenge links"): levelFor(n, PILOT_RULES) makes
+// the level as it was then. Every link a build has read stays readable.
+export const PILOT_RULES = 8;
+export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, PILOT_RULES] : [LINK_RULES]);
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -111,10 +117,36 @@ export const mapIdOf = (index) => {
   const old = index > 0 ? index - WORLDS_IN_LADDER : 0;
   return MAP_IDS[old] ?? `m${old}`;
 };
-export const islandMap = (chapter) => mapIdOf(chapter);
+// LIGHTS OUT! (the ten-chapter story, 2026-12-27): chapters 1-10 are levels 1-100, each on the map of its world, in story
+// order. Chapter 1 is the tour (TOUR_MAPS), chapter 8 a tour of the Fractured Worlds, two levels a map, and chapter 10 waits
+// on TOWER until the lantern room exists. After level 100 the ladder goes on as before (mapIdOf).
+export const STORY_CHAPTERS = 10;
+const CHAPTER_MAPS = Object.freeze([
+  "tower", // 1 The Blackout (the tour; the champion waits on TOWER)
+  "w1", // 2 Pillow Kingdom: ICE PEAK
+  "w8", // 3 Bottomless Kitchen: CAKE TOWN
+  "w7", // 4 Mount Meltdown: LAVA TEMPLE
+  "w10", // 5 Thunder Arcade: NEON ARCADE
+  "w3", // 6 Upside-Down Garden: BOUNCY WOOD
+  "w6", // 7 Golden Palace: SPOOKY MANOR
+  "w4", // 8 Fractured Worlds: the tour below, SUNKEN SHIP first (MOON HOP as its first map was won by hopping and tapping)
+  "spire", // 9 The Lost Lighthouse: SPIRE
+  "tower", // 10 The Last Light: a stand-in for the lantern room
+]);
+const FRACTURED_MAPS = Object.freeze(["w4", "w4", "w2", "w2", "w9", "w9", "w5", "w5", "warehouse", "warehouse"]);
+const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && rules === LINK_RULES && chapter < STORY_CHAPTERS;
+export const islandMap = (chapter) => (storyChapter(chapter) ? CHAPTER_MAPS[chapter] : mapIdOf(chapter));
+// The map of one level of a chapter (at: 0-9).
+function levelMap(chapter, at, rules) {
+  if (chapter === 0) return TOUR_MAPS[at];
+  if (!storyChapter(chapter, rules)) return mapIdOf(chapter);
+  return chapter === 7 ? FRACTURED_MAPS[at] : CHAPTER_MAPS[chapter];
+}
 
 // How many champions wait at the end of an island: one on odd islands (1, 3, 5 ...), two on even ones (2, 4, 6 ...).
-export const championCount = (chapter) => (chapter % 2 === 1 ? 2 : 1);
+// LIGHTS OUT! One boss with its own trick ends each chapter of the story; only Boo (level 20) comes with a copy of himself.
+// Levels 101-110 (Hush's memories, later) keep one rival too; pairs of champions come back from level 111.
+export const championCount = (chapter, rules) => (storyChapter(chapter, rules) || (chapter === STORY_CHAPTERS && storyChapter(0, rules)) ? (chapter === 1 ? 2 : 1) : chapter % 2 === 1 ? 2 : 1);
 
 // How strong the rivals are (T-420). The owner found the robots too strong from the start: the old curve rose fastest
 // on the first levels, and the automatic matches that tuned it had a player whose aim grew with the robots'. A child's
@@ -165,8 +197,8 @@ function championHearts(chapter, count) {
   if (count === 1) return [hp + (island === 1 ? 1 : Math.min(Math.floor(island / 5), 2 + Math.floor(island / 13)))];
   return [hp - 3, hp - 3];
 }
-const championRivals = (chapter) =>
-  championHearts(chapter, championCount(chapter)).map((hp) => ({ power: clampPower(islandBase(chapter) + (chapter === 0 ? TOUR_CHAMPION_POWER : championCount(chapter) > 1 ? PAIR_POWER : CHAMPION_POWER), CHAMPION_CAP), hp: tougher(hp, chapter, true) }));
+const championRivals = (chapter, rules) =>
+  championHearts(chapter, championCount(chapter, rules)).map((hp) => ({ power: clampPower(islandBase(chapter) + (chapter === 0 ? TOUR_CHAMPION_POWER : championCount(chapter, rules) > 1 ? PAIR_POWER : CHAMPION_POWER), CHAMPION_CAP), hp: tougher(hp, chapter, true) }));
 
 // Hearts of the other rivals (T-420). Island 1 starts with 3, then 4; island 2 has 4; from island 3 the hearts of a hero
 // with no upgrades (5) and three of every four hearts the expected player has bought by the island (modelSteps). Two
@@ -191,16 +223,29 @@ const MAP_HEARTS = {
   w9: { duo: -1, champion: -1 },
   w10: { champion: -2 },
 };
-// The end of the story (LIGHTS OUT!). On the first try, with nothing upgraded, a moving child won 19 about 1 time in 5 and
-// 20 about 3 in 10, after 16 levels that were won almost always. With a heart less (at 20 the shadow's) and a little less
-// power at 19 it wins both about every second time.
-const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [0, -1] } } : {};
+// The chapters of the story put the maps earlier or later than the ladder of before, where its rivals are weaker or
+// stronger, so some need other hearts there (check-lessons, levels 21-100, 2026-12-28). They take the place of MAP_HEARTS.
+const STORY_MAP_HEARTS = {
+  // CAKE TOWN as chapter 3: a moving child won 21 1 time in 9, a hero who stood won 23 every time. Still open: a hero who
+  // hops and taps wins 21 and 23 most times; neither hearts, power nor robot styles changed that (2026-12-28).
+  w8: { map: -1, duo: 1 },
+  w10: { rival: 1 }, // NEON ARCADE as chapter 5: tapping and hopping won 47
+  spire: { champion: -1 }, // the Keeper's chapter: a moving child won 90 1 time in 3
+};
+// The end of the story (LIGHTS OUT!). On the first try, with nothing upgraded, a moving child won 19 about 1 time in 5:
+// with a little less power it wins about every second time. At 20 Boo's copy has no hearts that count (it never shoots
+// and a flash makes it go, tower/towerWorld.js TRICKS), so Boo himself has two more: lazy hopping won 10 of 12 without them.
+// A map of a story chapter where a duel on the floor is won by lazy play, whatever the hearts and power: those levels get a
+// round with a goal (tower/matchGoals.js), which only a hero who moves can win. By place in the chapter (from 0).
+// CAKE TOWN (chapter 3): standing and hopping won the duels of 21 and 23 nearly always; with these, never (4 seeds each).
+const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" } };
+const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] } } : {};
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.
 const usualHearts = (kind) => (isTwo(kind) ? 2 : 3);
 
-function makeLevel(n) {
+function makeLevel(n, rules = LINK_RULES) {
   const chapter = Math.floor((n - 1) / CHAPTER);
   const at = (n - 1) % CHAPTER;
   const kinds = chapterKinds(chapter);
@@ -224,16 +269,17 @@ function makeLevel(n) {
   const marks = Object.fromEntries([...new Set([...arms, ...ARMS_ORDER.slice(0, known(better))])].map((id) => [id, markOf(id, better)]).filter(([, mark]) => mark > 1));
 
   const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
-  const map = chapter === 0 ? TOUR_MAPS[at] : islandMap(chapter);
-  const extra = chapter === 0 ? 0 : MAP_HEARTS[map]?.[kind] ?? 0; // the tour is tuned on its own maps
-  const goal = goalOf(chapter, at, kind); // null: a duel
+  const map = levelMap(chapter, at, rules);
+  const extra = chapter === 0 ? 0 : ((storyChapter(chapter, rules) ? STORY_MAP_HEARTS[map]?.[kind] : null) ?? MAP_HEARTS[map]?.[kind] ?? 0); // the tour is tuned on its own maps
+  const goal = (storyChapter(chapter, rules) ? STORY_MAP_GOALS[map]?.[at] : undefined) ?? goalOf(chapter, at, kind); // null: a duel
   const styles = chapter === 0 ? [TOUR_STYLES[at]].flat() : [];
   const soft = STORY_SOFT[n];
-  const rivals = (kind === "champion" ? championRivals(chapter) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
+  const rivals = (kind === "champion" ? championRivals(chapter, rules) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
     .map((r, i) => ({ ...r, hp: goal === "rush" ? Math.max(1, Math.ceil((r.hp + extra) * RUSH_HEARTS)) : r.hp + extra + (soft?.hearts[i] ?? 0), ...(soft?.power ? { power: r.power + soft.power } : {}), ...(styles[i] ? { style: styles[i] } : {}) }));
   const champion = kind === "champion" ? { island: chapter, count: rivals.length } : null;
   return Object.freeze({
-    n, ease: 0, chapter, kind, map, arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
+    // links: the rules of an old link's level (PILOT_RULES), only there.
+    n, ease: 0, chapter, kind, map, ...(rules !== LINK_RULES ? { links: rules } : {}), arms, news: news.filter((id) => arms.includes(id)), only, marks, spots,
     // BETTER ARMS: everybody starts each round with a new weapon in hand.
     start: (kind === "arms" && [...news, only].find((id) => id && !NOT_IN_HAND.includes(id))) || null,
     rivals,
@@ -259,18 +305,21 @@ const CACHE_MAX = 200;
 
 export const isLevel = (n) => Number.isInteger(n) && n >= 1 && n <= LEVEL_MAX;
 
-export function levelFor(n) {
-  if (!cache.has(n)) {
+// rules: the LINK_RULES a link was sent with (READ_RULES); the level of today by default.
+export function levelFor(n, rules = LINK_RULES) {
+  if (!READ_RULES.includes(rules)) rules = LINK_RULES; // also when called by .map(levelFor), with an index
+  const key = rules === LINK_RULES ? n : `${rules}:${n}`;
+  if (!cache.has(key)) {
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
-    cache.set(n, makeLevel(n));
+    cache.set(key, makeLevel(n, rules));
   }
-  return cache.get(n);
+  return cache.get(key);
 }
 
 // The level as a player who lost `losses` times on it gets it: the same, with rivals a little weaker. A champion loses
 // power only, at most CHAMPION_EASE times.
-export function easedLevel(n, ease = 0) {
-  const level = levelFor(n);
+export function easedLevel(n, ease = 0, rules = LINK_RULES) {
+  const level = levelFor(n, rules);
   const champion = level.kind === "champion";
   const steps = Math.min(champion ? CHAMPION_EASE : EASE_MAX, Math.max(0, ease));
   if (!steps) return level;

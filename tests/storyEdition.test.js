@@ -72,7 +72,7 @@ describe("Home", () => {
 describe("the hall", () => {
   it("lets Dot, Gulp and Nap be played, and shows those that come later as dark pods with no level", () => {
     const { s } = openScreen(new HallScene(), { state: climb(3), payload: { hero: "clunk" } });
-    expect(s.heroes).toEqual(["dot", "gulp", "nap", ...LATER]);
+    expect(s.heroes).toEqual(["dot", "gulp", "nap", "clunk", "zip", "ray", "nova", "hoop"]); // by family: Sprouts, Voids, Dreamers, Embers, Bolts, Royals
     expect(ids(s)).toContain("play");
     for (const id of ["upgrade", "forms"]) expect(ids(s)).not.toContain(id);
   });
@@ -124,7 +124,8 @@ describe("the page STORY of the book", () => {
     const back = { scene: "hall", payload: { hero: "gulp" } };
     const story = openScreen(new StoryScene(), { state: climb(12), payload: { back } });
     press(story, "clue:10");
-    expect(story.went.at(-1)).toEqual(["story_card", { level: 10, next: { scene: "story", payload: { level: 10, back } } }]);
+    // its chapter's film first, then the card, as when it was won
+    expect(story.went.at(-1)).toEqual(["story_end_film", { chapter: 1, next: { scene: "story_card", payload: { level: 10, next: { scene: "story", payload: { level: 10, back } } } } }]);
     press(story, "tab:moments");
     expect(story.went.at(-1)).toEqual(["book", expect.objectContaining({ tab: "moments", back })]);
     press(story, "back");
@@ -236,7 +237,10 @@ describe("the menu tree", () => {
         const c = page.s.controls.find((k) => k.id === id);
         if (!c || c.disabled || !c.onPress || id === "bubble") continue;
         c.onPress(page.game);
-        for (const [to] of page.went) reached.add(to);
+        for (const [to, payload] of page.went) {
+          reached.add(to);
+          if (to === "story_end_film") reached.add(payload.next.scene); // a film goes on by itself to its card
+        }
       }
     }
     expect([...reached].sort()).toEqual(SCENES.filter((n) => n !== "game_over").sort());

@@ -58,7 +58,7 @@ export default {
     if (act === "out") { B.orbitA.toScale = 0.75; B.orbitB.toScale = 0.75; }
   },
   quirk: "gulp", ko: "roll",
-  bio: ["WANTS: the whole sky for dinner", "SAYS: it was already broken", "ALWAYS: hungry"],
+  bio: ["WANTS: the whole sky for dinner", "SAYS: I only wanted to help", "ALWAYS: hungry"],
   sounds: { shot: "pop", hit: "pfft", land: "bloop", ko: "wheeze" },
   tellMark: "dot",
   haunt: { tint: "#fff1cf", says: "A HUGE GRIN WITH A TOOTH MISSING" }, // in the dark: the big eye, the squint and the chipped grin (haunt.js)

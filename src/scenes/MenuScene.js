@@ -21,6 +21,9 @@ import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
 import { championsAt, levelFor, nextMatch, playStarts } from "../config/levels.js";
 import { LIGHTS_OUT } from "../config/edition.js";
+import { glimOnHome, glimStage } from "../story/glim.js";
+import { GLIM_TIME } from "../theme/storyTokens.js";
+import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 import { BRAND, COLORS, EASE, GRID, HIT, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
 import {
   BAR, BUBBLE, EVENT_DOOR, KEY, NAME, OF_LOOK, TODAY, VisitClock, beforeMatch, brandEyes, brandTimeline, bubbleGlass, bubblePicture, bubbleTip, buildLobbyLayout, coin, dotSpot, emptyRing, eyeSpots,
@@ -55,6 +58,9 @@ const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Da
 const calm = () => Boolean(getSettings().reduceFlashing);
 const clamp01 = (t) => Math.min(1, Math.max(0, t));
 const sentence = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1).toLowerCase()}`;
+
+// Glim on Home (LIGHTS OUT!): by the hero's shoulder, his bubble above him, clear of the rail and the hero's head.
+const GLIM_HOME = Object.freeze({ x: 136, y: 128, bubbleY: 88 });
 
 export class MenuScene extends ScreenBase {
   sceneName = "menu";
@@ -535,6 +541,7 @@ export class MenuScene extends ScreenBase {
     if (show) this.drawFlights(ctx); // behind the bubble: no word is crossed
     if (this.thing) this.drawNext(ctx, now, at("bubble"), turn?.actor === "breath" ? turn.ms / MOTION.breathMs : 0, show);
     this.drawPlay(ctx, at("play"), shineT);
+    if (LIGHTS_OUT && !brand) this.drawGlim(ctx, now, quiet);
     if (brand) this.drawBrand(ctx, now, brand);
     if (show?.over) this.step = null;
 
@@ -575,6 +582,17 @@ export class MenuScene extends ScreenBase {
     if (!arriving && !dialog) this.meetFriends(now);
     if (!busy && now - this.dayAtMs >= MINUTE_MS) this.lookAtDay(now);
     if (!busy && !turn) (game ?? this.game)?.idleWork?.(now); // at rest: a little work ahead, so the next place opens without a stop
+  }
+
+  // LIGHTS OUT! Glim floats by the hero's shoulder. His line shows for a few seconds after Home opens; a minute without a
+  // touch and he falls asleep (story/glim.js).
+  drawGlim(ctx, now, quiet) {
+    const home = glimOnHome(this.progress, { idleMs: now - this.restAtMs });
+    const at = glimFloat(GLIM_HOME.x, GLIM_HOME.y, now - this.firstMs, home.mood);
+    drawGlim(ctx, at.x, at.y, { mood: home.mood, t: now - this.firstMs, stage: glimStage(this.progress), reduce: quiet });
+    const since = now - this.firstMs;
+    const alpha = quiet ? (since < GLIM_TIME.sayMs ? 1 : 0) : clamp01(Math.min((since - GLIM_TIME.waitMs) / GLIM_TIME.inMs, (GLIM_TIME.sayMs - since) / GLIM_TIME.outMs));
+    drawGlimSays(this, ctx, GLIM_HOME.x - 14, GLIM_HOME.bubbleY, home.line, { alpha });
   }
 
   // The body of the hero under a finger and at the top of the screen. A touch squashes it at once and it stays a little

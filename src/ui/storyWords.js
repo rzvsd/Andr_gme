@@ -27,16 +27,18 @@ export const AFTER_WIN = Object.freeze([
   "Follow the beam under the trees.",
   "The last branch points home.",
   "A bite mark in the clock.",
-  "A second glint under the ice.",
-  "The frozen lens lights up.",
-  "Two sets of tracks.",
-  "A star points backwards.",
-  "Nap's slipper print.",
-  "The clock strikes twice.",
-  "A crack runs ahead of the bite.",
-  "The last reflection is back.",
+  // Chapter 2, Pillow Kingdom (the ten-chapter story): the snow of ICE PEAK is frozen pillow feathers, Nap is the witness,
+  // and the clues lead to a dream that belongs to nobody. The crack before the bite is the film's to tell, not these.
+  "Frozen feathers fall like snow.",
+  "A pillow, frozen in a dream.",
+  "Two sets of tracks in the feathers.",
+  "Someone counted the sheep backwards.",
+  "Nap mumbles about a voice in the night.",
+  "A dream bubble that will not pop.",
+  "Every dream drifts to the lighthouse.",
+  "Four notes of a lullaby. Nobody hums.",
   "The witness is asleep. Or is he?",
-  "The lens was already cracked.",
+  "A dream that belongs to nobody.",
 ]);
 
 // The line after a won level, or "" for a level outside the pilot.
@@ -48,24 +50,25 @@ export const MEMORY_CARDS = Object.freeze({
     level: 10,
     kicker: "MEMORY 1",
     title: "A BITE MARK IN THE CLOCK",
-    story: "The Tower clock stopped at the crunch. Right where the bite is.",
+    story: "The Gulp you beat melted into a blue grin.",
     hero: "gulp",
     who: "GULP",
     quote: "Okay. That part looks bad.",
     joins: "GULP JOINS YOU",
     picture: "clock",
+    next: "Something out there can copy you...",
   }),
   20: Object.freeze({
     level: 20,
     kicker: "MEMORY 2",
-    title: "THE LENS WAS ALREADY CRACKED",
-    story: "The frozen reflection shows the crack. Before Gulp bit anything.",
+    title: "IS IT MORNING YET?",
+    story: "Boo let go of every dream he caught. One came from inside the lighthouse.",
     hero: "nap",
     who: "NAP",
-    quote: "I was awake. Don't tell anyone.",
+    quote: "I've heard that voice every night.",
     joins: "NAP JOINS YOU",
-    picture: "lens",
-    next: "Something moved in the shadow...",
+    picture: "dream",
+    next: "Someone is still in there...",
   }),
 });
 export const memoryCard = (level) => MEMORY_CARDS[Math.floor(Number(level))] ?? null;
@@ -75,6 +78,9 @@ export const CONTINUE = "CONTINUE";
 export const FORM_WORDS = Object.freeze({
   title: "FORMS",
   names: Object.freeze({ 1: "BABY", 4: "COSMIC" }),
+  // What each form means in the hero's own story (the ten-chapter story plan, "Evolutions in the story"). 2 Signature
+  // (understanding your family) and 3 Mega (mastering your abilities) come with later chapters.
+  meaning: Object.freeze({ 1: "DISCOVERING YOUR SPARK", 4: "SHARING YOUR LIGHT" }),
   inUse: "IN USE",
   gives: "+1 HEART · STRONGER POWER",
   plain: "THE FIRST LOOK",
@@ -85,4 +91,30 @@ export const FORM_WORDS = Object.freeze({
   play: "PLAY",
   notSaved: "NOT SAVED",
   back: "BACK",
+});
+
+// The ten chapters of the story (the ten-chapter story plan, 2026-12-27): ten levels each, a boss at the end. The level map
+// names the island by its chapter. Only names: what each chapter reveals stays in its films and cards.
+export const CHAPTER_NAMES = Object.freeze([
+  "THE BLACKOUT", "PILLOW KINGDOM", "BOTTOMLESS KITCHEN", "MOUNT MELTDOWN", "THUNDER ARCADE",
+  "UPSIDE-DOWN GARDEN", "GOLDEN PALACE", "FRACTURED WORLDS", "THE LOST LIGHTHOUSE", "THE LAST LIGHT",
+]);
+// The name of chapter `index` (from 0), or null after the story.
+export const chapterName = (index) => CHAPTER_NAMES[index] ?? null;
+export const chapterLine = (index, first, last) => `CHAPTER ${index + 1} · LEVELS ${first}\u2013${last}`;
+
+// The bosses show themselves in the match (no film before a boss): one line of their own in the first round's intro, in
+// their colour (STORY_COLORS[tint]), and Glim's tip on how to beat their trick (tower/towerWorld.js TRICKS). Keyed by look.
+export const BOSS_WORDS = Object.freeze({
+  gulpdark: Object.freeze({ says: "\u201cYOU SMILE. I SMILE.\u201d", tint: "hush", tip: "IT DOES WHAT YOU DID. MOVE, THEN SHOOT!" }),
+  boo: Object.freeze({ says: "\u201cSHH... WHICH ONE OF US IS REAL?\u201d", tint: "dream", tip: "LIGHT MAKES COPIES GO. ONLY BOO HURTS" }),
+});
+// The boss of a level's foes ({ look, shadow }), or null.
+export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
+
+// What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
+// { at, until } in seconds of the film. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
+export const END_FILM_WORDS = Object.freeze({
+  1: Object.freeze([]),
+  2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
 });
