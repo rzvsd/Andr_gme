@@ -320,6 +320,86 @@ def stone(name, col=(0.018, 0.013, 0.012), rough=0.75):
     return principled(name, col, rough)
 
 
+def rough_stone(name, col, bump_scale=9.0):
+    """Black stone that takes the light: a little sheen, and a grain."""
+    def b(n, link):
+        g = n("ShaderNodeTexCoord")
+        noise = n("ShaderNodeTexNoise")
+        noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = bump_scale, 6.0
+        link(g.outputs["Object"], noise.inputs["Vector"])
+        bmp = n("ShaderNodeBump")
+        bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.55, 0.05
+        link(noise.outputs[0], bmp.inputs["Height"])
+        p = n("ShaderNodeBsdfPrincipled")
+        p.inputs["Base Color"].default_value = (*col, 1)
+        p.inputs["Roughness"].default_value = 0.42
+        link(bmp.outputs[0], p.inputs["Normal"])
+        return p
+    return mat(name, b)
+
+
+def molten(name, core, edge, power, grain=0.0):
+    """Glowing from inside: bright where we look straight at it, deep red toward its edge, so it reads as round.
+    Returns the material and the socket of its strength."""
+    out = {}
+    def b(n, link):
+        face = n("ShaderNodeLayerWeight")
+        face.inputs["Blend"].default_value = 0.42
+        c = n("ShaderNodeMix", data_type="RGBA")
+        c.inputs[6].default_value, c.inputs[7].default_value = (*core, 1), (*edge, 1)
+        if grain:
+            g = n("ShaderNodeTexCoord")
+            noise = n("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value, noise.inputs["Detail"].default_value = 7.0, 3.0
+            link(g.outputs["Object"], noise.inputs["Vector"])
+            m = n("ShaderNodeMath", operation="MULTIPLY_ADD")
+            link(noise.outputs[0], m.inputs[0])
+            m.inputs[1].default_value = grain
+            link(face.outputs["Facing"], m.inputs[2])
+            link(m.outputs[0], c.inputs[0])
+        else:
+            link(face.outputs["Facing"], c.inputs[0])
+        e = n("ShaderNodeEmission")
+        link(c.outputs[2], e.inputs[0])
+        e.inputs[1].default_value = power
+        out["e"] = e.name
+        return e
+    m = mat(name, b)
+    return m, m.node_tree.nodes[out["e"]].inputs[1]
+
+
+class Boulder:
+    """A stone of many flat faces about `centre`: how far its surface is in a direction, its mesh, and lines along it."""
+    def __init__(self, seed, centre, size, faces=30):
+        R = np.random.default_rng(seed)
+        d = R.normal(size=(faces, 3))
+        self.n = d / np.linalg.norm(d, axis=1, keepdims=True)
+        self.h = R.uniform(0.86, 1.0, faces)
+        self.centre, self.size = np.array(centre, float), np.array(size, float)
+
+    def at(self, d, off=0.0):
+        d = np.asarray(d, float)
+        d = d / np.linalg.norm(d, axis=-1, keepdims=True)
+        reach = np.min(np.where(d @ self.n.T > 0.05, self.h / np.maximum(d @ self.n.T, 0.05), 9.0), axis=-1)
+        return self.centre + d * (np.minimum(reach, 1.12) + off)[..., None] * self.size
+
+    def mesh(self, name, material, seg=150):
+        a, b = np.meshgrid(np.linspace(0, TAU, seg, endpoint=False), np.linspace(0.01, math.pi - 0.01, seg // 2), indexing="ij")
+        d = np.stack([np.sin(b) * np.cos(a), np.sin(b) * np.sin(a), np.cos(b)], -1).reshape(-1, 3)
+        m = seg // 2
+        fs = [(i * m + j, i * m + j + 1, ((i + 1) % seg) * m + j + 1, ((i + 1) % seg) * m + j) for i in range(seg) for j in range(m - 1)]
+        return mesh(name, self.at(d), fs, material, smooth=False)
+
+    def line(self, pts, steps=10, off=0.0):
+        """A path along the surface through directions given as (sideways, up) angles; 0, 0 faces us."""
+        out = []
+        for (a0, b0), (a1, b1) in zip(pts, pts[1:]):
+            for k in range(steps):
+                a, b = a0 + (a1 - a0) * k / steps, b0 + (b1 - b0) * k / steps
+                out.append((math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b)))
+        return [tuple(p) for p in self.at(np.array(out), off)]
+
+
 def crack_path(R, centre, radius, n=7, wobble=0.12):
     """Points over the front of a round stone, for a glowing crack."""
     a0, b0 = R.uniform(-1.2, 1.2), R.uniform(-0.6, 0.9)
@@ -480,28 +560,51 @@ class Heart:
         reset(w, h, spp)
         sky((0.006, 0.002, 0.001))
         R = np.random.default_rng(7)
-        rock = stone("ruby.stone")
-        ground = mesh("ground", [(-10, -8, 0), (10, -8, 0), (10, 10, 0), (-10, 10, 0)], [(0, 1, 2, 3)], stone("ground", (0.01, 0.008, 0.007), 0.9), smooth=False)
-        self.body = ball("ruby.body", 1.0, rock, (0, 0, 1.15), (1.05, 0.95, 1.1), 10)  # faceted: stone
-        crack = emission("ruby.crack", (1.0, 0.36, 0.08), 1.5)
-        self.crack = crack.node_tree.nodes["Emission"]
-        for k in range(8):
-            pts = crack_path(R, (0, 0, 1.15), 1.0, 6)
-            tube(f"ruby.crack{k}", pts, [0.011] * len(pts), crack, 6)
-        # the small sweet molten face, under the stone
-        face = emission("ruby.face", (1.0, 0.42, 0.12), 0.5)
-        self.face = face.node_tree.nodes["Emission"]
-        ball("ruby.face", 0.2, face, (0, -0.84, 1.68), (1, 0.15, 0.8), 32)
-        eye = emission("ruby.eye", (1.0, 0.92, 0.75), 2.5)
-        self.eyes = [ball(f"ruby.eye{k}", 0.035, eye, (x, -0.88, 1.73), (1, 0.4, 1.2), 16) for k, x in enumerate((-0.075, 0.075))]
-        tube("ruby.smile", [(-0.05, -0.885, 1.6), (0, -0.89, 1.585), (0.05, -0.885, 1.6)], [0.008] * 3, emission("ruby.smile", (0.3, 0.05, 0.01), 1.0), 6)
-        # the hole in her chest, glowing, and her two stone hands
-        self.hole = ghost(ball("ruby.hole", 0.17, emission("ruby.hole", EMBER, 1.0), self.CHEST + Vector((0, 0.06, 0)), (1, 0.3, 1.1), 24))
-        self.hands = [ball(f"ruby.hand{k}", 0.24, rock, (0, 0, 0), (1.1, 0.8, 0.7), 8) for k in range(2)]
-        # the heart: a shard of the lamp's first spark
-        self.heart = ball("heart", 0.13, emission("heart", (1.0, 0.12, 0.04), 4.0), seg=6)
-        self.heart_core = self.heart.active_material.node_tree.nodes["Emission"]
-        self.heart.rotation_euler = (0.3, 0.5, 0.2)
+        rock = rough_stone("ruby.stone", (0.050, 0.040, 0.040))
+        mesh("ground", [(-10, -8, 0), (10, -8, 0), (10, 10, 0), (-10, 10, 0)], [(0, 1, 2, 3)], rough_stone("ground", (0.030, 0.022, 0.020), 3.0), smooth=False)
+        st = Boulder(21, (0, 0, 1.15), (1.12, 0.98, 1.12))
+        st.mesh("ruby.body", rock)
+        # the cracks run out from the face and from the heart, along the stone, thinner and thinner
+        crack, self.crack = molten("ruby.crack", (1.0, 0.42, 0.08), (0.9, 0.12, 0.02), 1.5)
+        for k, pts in enumerate((
+            [(0.30, 0.52), (0.55, 0.42), (0.62, 0.22), (0.92, 0.10), (1.02, -0.15)], [(0.62, 0.22), (0.50, 0.02), (0.58, -0.14)],
+            [(-0.30, 0.50), (-0.52, 0.55), (-0.72, 0.34), (-1.00, 0.36), (-1.20, 0.12)], [(-0.72, 0.34), (-0.66, 0.12), (-0.86, -0.06)],
+            [(0.0, 0.80), (0.10, 0.98), (-0.04, 1.12)], [(0.16, -0.26), (0.34, -0.42), (0.30, -0.62), (0.52, -0.78)],
+            [(-0.15, -0.24), (-0.30, -0.34), (-0.52, -0.30), (-0.66, -0.50)],
+        )):
+            line = st.line(pts, off=0.002)
+            m = len(line) - 1
+            tube(f"ruby.crack{k}", line, [0.024 * (1 - 0.8 * i / m) * (1 + 0.35 * math.sin(i * 2.1)) for i in range(m + 1)], crack, 8)
+        # the small sweet molten face, looking out from under the stone: a brow of rock hangs over it
+        face, self.face = molten("ruby.face", (1.0, 0.50, 0.12), (0.45, 0.03, 0.01), 0.9, 0.35)
+        fy = float(st.at((0, -0.86, 0.50))[1])
+        ball("ruby.face", 0.27, face, (0, fy + 0.13, 1.66), (1.0, 0.72, 0.86), 48)
+        lid = Boulder(5, (0, fy + 0.10, 1.93), (0.36, 0.20, 0.13), 16)
+        lid.mesh("ruby.brow", rock, 60)
+        eye = principled("ruby.eye", (0.02, 0.004, 0.002), 0.08, coat=1.0)
+        shine = emission("ruby.shine", (1.0, 0.93, 0.8), 3.0)
+        self.eyes = []
+        for k, x in enumerate((-0.095, 0.095)):  # big dark eyes with a spark of light in them, on the glowing face
+            e = empty(f"ruby.look{k}", None, (x, fy - 0.045, 1.69))
+            ball(f"ruby.eye{k}", 0.046, eye, (0, 0, 0), (1, 0.5, 1.25), 28, e)
+            ball(f"ruby.shine{k}", 0.013, shine, (0.014, -0.026, 0.022), (1, 0.5, 1), 12, e)
+            self.eyes.append(e)
+        self.mouth = tube("ruby.smile", [(0.05 * math.cos(a), -0.012 * math.sin(a), 0.022 * math.sin(a)) for a in np.linspace(math.pi, TAU, 13)], [0.008] * 13, eye, 8)
+        self.mouth.location = (0, fy - 0.062, 1.575)
+        # the hollow in her chest where the heart sat: dark inside, its edge still hot
+        cy = float(st.at((0, -0.98, -0.10))[1])
+        self.CHEST = Vector((0.0, cy - 0.03, 1.05))
+        ghost(ball("ruby.hollow", 0.17, principled("ruby.hollow", (0.004, 0.002, 0.002), 1.0), (0, cy + 0.02, 1.05), (1, 0.35, 1.1), 32))
+        hot, self.hot = molten("ruby.hot", (1.0, 0.36, 0.07), (0.8, 0.08, 0.02), 1.2)
+        ring = [(0.18 * math.cos(q) * (1 + 0.08 * math.sin(5 * q)), 0, 0.20 * math.sin(q) * (1 + 0.08 * math.sin(4 * q + 1))) for q in np.linspace(0, TAU, 49)]
+        tube("ruby.rim", [(x, cy - 0.015, 1.05 + z) for x, _, z in ring], [0.016 + 0.007 * math.sin(3 * i) for i in range(49)], hot, 8, caps=False, across=(0, 1, 0))
+        self.hands = [Boulder(31 + k, (0, 0, 0), (0.27, 0.20, 0.16), 18).mesh(f"ruby.hand{k}", rock, 70) for k in range(2)]
+        # the heart: a shard of the lamp's first spark, cut like a crystal; each face catches its own light
+        hm, self.heart_core = molten("heart", (1.0, 0.20, 0.05), (0.35, 0.01, 0.01), 4.0)
+        prof = [(0.0, -0.21), (0.10, -0.06), (0.125, 0.05), (0.07, 0.15), (0.0, 0.19)]
+        self.heart = lathe("heart", prof, hm, 7)
+        for f in self.heart.data.polygons:
+            f.use_smooth = False
         self.heart_l = bpy.data.lights.new("heart.light", "POINT")
         self.heart_l.color, self.heart_l.shadow_soft_size = (1.0, 0.45, 0.18), 0.1
         hl = bpy.data.objects.new("heart.light", self.heart_l)
@@ -514,9 +617,9 @@ class Heart:
             o = ghost(ball(f"speck{i}", 0.012, em, seg=8))
             self.specks.append((o, R.uniform(-3, 3), R.uniform(-2.5, 3), R.uniform(0, 3), R.uniform(0.15, 0.45), R.random() * TAU))
         self.lights = [
-            (area("rim", (2.5, 2.0, 2.6), (0, 0, 1.2), 3.0, (1.0, 0.45, 0.2), 320), 320),
-            (area("rim2", (-2.6, 1.6, 2.2), (0, 0, 1.2), 2.5, (0.9, 0.35, 0.15), 160), 160),
-            (area("fill", (-1.5, -3.5, 2.4), (0, -0.8, 1.2), 3.0, (0.45, 0.4, 0.55), 45), 45),
+            (area("rim", (2.5, 2.0, 2.6), (0, 0, 1.2), 3.0, (1.0, 0.45, 0.2), 900), 900),
+            (area("rim2", (-2.6, 1.6, 2.2), (0, 0, 1.2), 2.5, (0.55, 0.45, 0.9), 520), 520),
+            (area("fill", (-1.5, -3.5, 2.4), (0, -0.8, 1.2), 3.0, (0.75, 0.6, 0.6), 130), 130),
         ]
         for l, _ in self.lights:
             l.visible_camera = l.visible_glossy = False
@@ -534,9 +637,9 @@ class Heart:
         self.heart.location = at
         self.heart.scale = (1 + 0.16 * b,) * 3
         self.heart.rotation_euler = (0.3 + 0.1 * t, 0.5 + 0.25 * t, 0.2)
-        self.heart_core.inputs[1].default_value = 1.2 + 2.2 * b
+        self.heart_core.default_value = 1.6 + 3.4 * b
         self.heart_o.location = at + Vector((0, -0.25, 0))
-        self.heart_l.energy = 6 + 14 * b
+        self.heart_l.energy = 9 + 22 * b
         # her hands come to the heart and hold it up, away from her
         for k, hand in enumerate(self.hands):
             s = -1 if k == 0 else 1
@@ -546,12 +649,15 @@ class Heart:
             hand.location = rest.lerp(hold, reach)
             hand.rotation_euler = (0, s * 0.4, 0)
         # her cracks follow the heart while it is in her, then fade a little: the mountain cools without it
-        self.crack.inputs[1].default_value = (0.8 + 1.2 * b) * (1 - 0.6 * lift) + 0.4
+        self.crack.default_value = (0.7 + 1.3 * b) * (1 - 0.75 * lift) + 0.3
+        self.hot.default_value = 1.6 - 1.0 * lift
         # her face: wide eyes when it beats alone
         wide = ramp(t, 3.0, 3.5)
-        for e, x in zip(self.eyes, (-0.075, 0.075)):
-            e.scale = (1 + 0.3 * wide, 0.4, max(0.08, 1.2 + 0.5 * wide - 1.2 * bump(t, 2.0, 2.2)))
-        self.face.inputs[1].default_value = 0.45 + 0.2 * b
+        for e in self.eyes:
+            e.scale = (1 + 0.25 * wide, 1, max(0.08, 1 + 0.35 * wide - bump(t, 2.0, 2.2)))
+            e.rotation_euler = (0.25 * (1 - wide) * lift, 0, 0)
+        self.mouth.scale = (1 - 0.45 * wide, 1, 1 - 1.9 * wide)  # the little smile becomes a small round wonder
+        self.face.default_value = 0.85 + 0.25 * b
         for o, x, y, z0, speed, ph in self.specks:
             z = (z0 + speed * t) % 3.2
             o.location = (x + 0.1 * math.sin(t + ph), y, z)
