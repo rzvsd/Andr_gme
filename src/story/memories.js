@@ -20,7 +20,7 @@ const MEMORIES = Object.freeze({
   103: memory("WHO WILL BE THE LIGHT?", "lantern", "last", [old("ruby")]), // the lamp needs a living light
   104: memory("SIX AGAINST ONE", "w6", "rush", [old("ray1"), old("nova1")], { rush: 5, hearts: -1, power: -0.3 }), // the decision: everybody against one
   105: memory("THE PROMISE", "w1", "light", [old("nap4")], { twist: "still" }), // the promise: one last lamp
-  106: memory("A THOUSAND YEARS", "lantern", null, [Object.freeze({ look: "hush", trick: "alone", tint: STORY_COLORS.hush })]), // a thousand years alone, with nobody but his reflection
+  106: memory("A THOUSAND YEARS", "lantern", null, [Object.freeze({ look: "hushdark", trick: "alone", tint: STORY_COLORS.hush })]), // a thousand years alone, with nobody but his reflection
   107: memory("SOMEBODY CAME", "w2", "stars", [old("keeper")], { twist: "smile" }), // Gulp's first visit
   108: memory("THE FIRST SMILE", "lantern", null, [old("gulp1")]), // the first smile
   109: memory("THE SPARK GETS OUT", "tower", "climb", [old("hollow")]), // becoming Glim: out through the broken glass

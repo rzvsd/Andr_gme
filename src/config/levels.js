@@ -315,7 +315,7 @@ function makeLadderLevel(n, rules) {
     rush: goal === "rush" ? rushSize(chapter) - (RUSH_FEWER[map] ?? 0) : 0,
     champion,
     ...(LIGHTS_OUT ? { foes: foesOf(n, { island: chapter, champion, count: rivals.length, story: storyChapter(chapter, rules), toldTo: TOLD_THEN[rules] }) } : {}), // who the story sets here, by look
-    creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
+    creatures: d.shuffle(ROSTER.filter((c) => c.ready && !c.secret).map((c) => c.id)), // in the order they are asked for
   });
 }
 

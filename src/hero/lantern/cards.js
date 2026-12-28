@@ -58,7 +58,8 @@ const EARN = {
 // ids a family card asks for. robot: the rank whose head stands in the window in place of a hero. `ready` is false while the creature
 // of the card has no def, so it cannot be drawn. A creature card has no fixed finish: see cardFinish().
 // The ids are saved: never rename one.
-export function makeCards(roster = ROSTER) {
+export function makeCards(all = ROSTER) {
+  const roster = all.filter((c) => !c.secret); // no card may name Hush before he joins
   const card = (row) => Object.freeze({ finish: "plain", target: 1, prop: null, robot: null, look: null, creature: null, heroes: null, map: null, hints: Object.freeze([]), ready: true, ...row });
   const wins = (n, finish) => card({ id: `moment.wins${n}`, kind: "moment", title: `${n} WINS`, finish, rule: `WIN ${n} MATCHES`, target: n, count: (s) => s.wins, prop: "cup" });
   const duels = (n, finish, title) => card({ id: `daily.duels${n}`, kind: "daily", title, finish, rule: n === 1 ? "PLAY A DAILY DUEL" : `PLAY ${n} DAILY DUELS`, target: n, count: (s) => s.dailyPlays, prop: "lamp" });

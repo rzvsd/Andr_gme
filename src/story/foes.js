@@ -51,7 +51,7 @@ const AGAIN = Object.freeze([
   [copy("gulpdark", ECHO)], [copy("boo")], [copy("mawking", { trick: "swallow" })], [copy("ruby", { trick: "stone" })], [copy("crash", { trick: "glitch" })],
   [copy("eclking", { trick: "lie" })], [copy("thorn", { trick: "eyes" })], [copy("hollow", { trick: "plates" })], [copy("boo"), copy("keeper")],
 ].map(Object.freeze));
-const KEEPER = foe("keeper", { trick: "ring" }), HUSH = foe("hush", { trick: "hush" });
+const KEEPER = foe("keeper", { trick: "ring" }), HUSH = foe("hushdark", { trick: "hush" });
 // rival: who waits on the nine levels before the boss: one hero for all, or a list with the rivals of each.
 const chapter = (rival, boss) => Object.freeze({ rival, boss });
 const CHAPTERS = Object.freeze({ 2: chapter(BITE, MAW), 3: chapter(CLUNK, RUBY), 4: chapter(ZIP, CRASH), 5: chapter(MOCHI, THORN), 6: chapter(RAY, ECLIPSE), 7: chapter(GUARD, HOLLOW), 8: chapter(TEAM, KEEPER), 9: chapter(AGAIN, HUSH) });

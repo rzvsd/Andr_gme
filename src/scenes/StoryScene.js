@@ -83,7 +83,7 @@ function heroRow(ids) {
 
 // page: 0 for chapters 1-2, 1 for 3-4, 2 for 5-6.
 // told: the levels the page tells of.
-export function buildStoryLayout(page = 0, told = STORY_ENDS) {
+export function buildStoryLayout(page = 0, told = STORY_ENDS, state = null) {
   const PAGES = pagesOf(told), tab = PAGES > 5 ? HIT.min - 4 : HIT.min; // six tabs still end before the title
   const pitch = HIT.min + HIT.gap;
   const x0 = GRID.left + HIT.min / 2;
@@ -106,7 +106,7 @@ export function buildStoryLayout(page = 0, told = STORY_ENDS) {
     stones,
     panel: rect(right.x, 92, right.width, 192),
     intro: rect(GRID.left, 318, 168, HIT.primary),
-    heroes: heroRow(heroOrder().slice(-HERO_ROW.most)),
+    heroes: heroRow(heroOrder(ROSTER, state).slice(-HERO_ROW.most)),
     play: rect(right.x, 304, right.width, 80),
   };
 }
@@ -146,7 +146,7 @@ export class StoryScene extends ScreenBase {
     const asked = Number(payload?.level);
     const next = nextLevel(this.progress);
     this.picked = this.isOpen(asked) ? asked : next <= this.told ? next : null; // null: the story is read, PLAY goes on up the ladder
-    this.box = buildStoryLayout(Math.min(pagesOf(this.told) - 1, Math.floor(((this.picked ?? this.found) - 1) / PAGE)), this.told);
+    this.box = buildStoryLayout(Math.min(pagesOf(this.told) - 1, Math.floor(((this.picked ?? this.found) - 1) / PAGE)), this.told, this.progress);
     this.layout();
   }
 
@@ -179,7 +179,7 @@ export class StoryScene extends ScreenBase {
   // Another page of chapters; what is picked stays picked.
   turn(page) {
     if (page === this.box.page) return;
-    this.box = buildStoryLayout(page, this.told);
+    this.box = buildStoryLayout(page, this.told, this.progress);
     this.layout();
   }
 

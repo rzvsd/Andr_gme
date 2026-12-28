@@ -9,14 +9,15 @@
 import { CARDS, cardDef } from "../hero/lantern/cards.js";
 import { THINGS } from "../hero/dots/things.js";
 import { COLOURS, DESIGNS } from "../hero/dots/world.js";
-import { heroOrder } from "../hero/roster.js";
+import { ROSTER, heroOrder } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
 import { FREE, FREE_CARDS, addSeen, isUnlocked, itemKey } from "./progress.js";
 
+const HEROES = [...heroOrder(), ...ROSTER.filter((c) => c.secret).map((c) => c.id)];
 // Every item of each kind, in the order it is shown: the heroes as they open, the rest as their page lists them.
 const ITEMS = Object.freeze({
-  hero: heroOrder(),
-  night: heroOrder(),
+  hero: HEROES,
+  night: HEROES,
   thing: THINGS.map((t) => t.id),
   palette: Object.keys(COLOURS),
   design: DESIGNS.map((_, id) => id),

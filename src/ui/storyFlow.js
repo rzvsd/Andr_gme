@@ -84,7 +84,7 @@ export function formView(state = {}) {
   const ready = !open4 && Boolean(state.ready);
   const form = state.form === 4 && open4 ? 4 : 1;
   const short = Math.max(0, price - light);
-  const forms = [1, 4].map((f) => ({ form: f, name: FORM_WORDS.names[f], open: f === 1 || open4, inUse: f === form, look: `${hero}${f}` }));
+  const forms = [1, 4].map((f) => ({ form: f, name: (f === 1 && FORM_WORDS.own[hero]?.name) || FORM_WORDS.names[f], open: f === 1 || open4, inUse: f === form, look: `${hero}${f}` }));
   let key;
   if (open4) {
     const other = form === 4 ? 1 : 4;

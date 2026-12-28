@@ -50,6 +50,7 @@ export const TEAM_COLORS = Object.freeze([
 export const NEW_TINTS = Object.freeze({
   bite: "#d29d79", // biscuit
   mochi: "#ffc4b8", // peach
+  hush: "#a9b4ff", // first light
 });
 export const TINTS = Object.freeze({
   dot: "#cde0ff", // sky

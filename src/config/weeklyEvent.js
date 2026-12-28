@@ -50,7 +50,7 @@ export function eventFor(key) {
   const week = weekKey(key);
   const n = eventNumber(key) - 1;
   const dice = createDice(hashString(`event:${week}`));
-  const heroes = dice.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id));
+  const heroes = dice.shuffle(ROSTER.filter((c) => c.ready && !c.secret).map((c) => c.id));
   return Object.freeze({
     week, number: n + 1, twist: turn(EVENT_TWISTS, n), colour: turn(EVENT_COLOURS, n),
     // creatures: who waits there, and who comes when that is the hero of the player (a cast of three: the next one)

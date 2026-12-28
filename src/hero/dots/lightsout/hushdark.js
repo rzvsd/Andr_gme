@@ -4,7 +4,7 @@ import { limbs } from "../limbs.js";
 // LIGHTS OUT! Hush, the last of the Forgotten: the boss of chapter 10 (the ten-chapter story plan). Almost all black, and he
 // floats. A huge, perfectly smooth blue smile, two tiny white eyes, six broken golden chains that hang from him, one for
 // each family that promised to come back, and in his chest a golden spark: Glim. The only one who ever smiled at him was
-// Gulp, so he has Gulp's rig, hit box and moves (base "gulp"). Never his own colour before chapter 10.
+// Gulp, so he has Gulp's rig, hit box and moves; free, he joins the team (hush1.js, base "hush"). Never his own colour before chapter 10.
 const CENTRE = [0, 0.98, 0];
 const L = limbs({ hip: [0.1, 0.34], shoulder: [0.42, 0.9, 0.06], hand: [0.8, 0.84, 0.2], thick: 0.8, foot: 0.4 });
 const hem = (x, y, z) => (y < 0.6 ? 0.06 * Math.sin(Math.atan2(z, x) * 5) * (0.6 - y) * 2.6 : 0);
@@ -20,7 +20,7 @@ const chain = (a, y, n) => {
 const chains = [[0.35, 0.78, 4], [2.79, 0.78, 5], [1.15, 0.62, 3], [1.99, 0.62, 4], [-0.6, 0.8, 4], [-2.5, 0.8, 3]].map(([a, y, n]) => chain(a, y, n));
 
 export default {
-  id: "hush", base: "gulp", form: 4, name: "Hush", kind: "BOSS", foeName: "HUSH", kin: "champion", size: 1.42, top: 2.02, height: 1.9, centre: CENTRE, radius: 0.56, yaw: [0.4, 0.5],
+  id: "hushdark", base: "hush", form: 4, name: "Hush", kind: "BOSS", foeName: "HUSH", kin: "champion", size: 1.42, top: 2.02, height: 1.9, centre: CENTRE, radius: 0.56, yaw: [0.4, 0.5],
   pal: ["#0b0a16", "#141228", "#0b0a16", "#7fd0ff"],
   feel: { k: 90, c: 5, lean: 0.14, waddle: 0.03, bounce: 0.8, twirl: false },
   hand: L.hand,

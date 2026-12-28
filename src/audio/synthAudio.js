@@ -599,6 +599,7 @@ const POWER_SOUNDS = {
   power_ray: voice(...[392, 523, 659, 784].map((f, i) => ({ part: 0.25, type: "triangle", from: f, to: f, dur: 0.75 - i * 0.08, at: i * 0.07, attack: 0.05 }))),
   power_gulp: voice({ part: 0.7, from: 240, to: 48, dur: 0.6, attack: 0.03 }, { part: 0.3, boost: 3, filter: "lowpass", from: 1400, to: 120, dur: 0.6 }),
   power_mochi: voice({ part: 0.4, boost: 3, filter: "bandpass", from: 2600, to: 900, q: 1.2, dur: 0.16 }, ...[392, 494, 587, 740].map((f, i) => ({ part: 0.45, type: "triangle", from: f, to: f * 1.12, dur: 0.13, at: 0.14 + i * 0.07 }))),
+  power_hush: voice({ part: 0.5, from: 880, to: 220, dur: 0.5, attack: 0.02 }, { part: 0.3, from: 1319, to: 330, dur: 0.5, at: 0.04 }, { part: 0.25, boost: 2, filter: "lowpass", from: 900, to: 120, dur: 0.5 }),
   power_bite: voice(...[0, 0.09, 0.18, 0.27].map((at) => ({ part: 0.35, type: "square", from: 1500, to: 900, dur: 0.03, at })), { part: 0.6, from: 300, to: 90, dur: 0.14, at: 0.4 }, { part: 0.3, boost: 2, filter: "bandpass", from: 2400, to: 900, q: 1.2, dur: 0.08, at: 0.4 }),
   power_ready: voice({ part: 0.4, from: 1047, to: 1047, dur: 0.14 }, { part: 0.4, from: 1568, to: 1568, dur: 0.24, at: 0.09 }),
   pod_open: voice({ part: 0.3, type: "sine", from: 320, to: 760, dur: 0.16 }, { part: 0.25, type: "triangle", from: 1180, to: 1180, dur: 0.14, at: 0.1 }),

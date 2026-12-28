@@ -276,7 +276,7 @@ export class FormScene extends ScreenBase {
       } else if (f.form === 4) {
         this.kitLabel(ctx, FORM_WORDS.gives, r.x + r.width / 2, r.y + r.height - 20, { color: COLORS.accent, align: "center", owner: r });
       } else {
-        this.kitLabel(ctx, FORM_WORDS.meaning[1], r.x + r.width / 2, r.y + r.height - 20, { color: COLORS.mutedOn, align: "center", owner: r }); // its meaning in the story
+        this.kitLabel(ctx, FORM_WORDS.own[this.hero]?.meaning ?? FORM_WORDS.meaning[1], r.x + r.width / 2, r.y + r.height - 20, { color: COLORS.mutedOn, align: "center", owner: r }); // its meaning in the story
       }
     });
   }

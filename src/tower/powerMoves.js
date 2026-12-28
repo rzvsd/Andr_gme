@@ -25,6 +25,7 @@ const SLEEP_R = 7;
 const TEETH_SPEED = 15, TEETH_R = 0.85, TEETH_EAT = 1.3, TEETH_CHEW = 0.32; // m a second, how near they bite, how near they eat shots, s they stay shut
 const HOLE_AT = 3, HOLE_PULL = 9, HOLE_SPEED = 5, HOLE_EATS = 2.4;
 
+const HUSH_NEAR = 3.2; // how far the light reaches when he comes back
 const CAPS_MOST = 8, CAPS_FOR = 6, CAP_GAP = 1.7, CAP_NEAR = 1.15; // drawn at most, seconds they stand, units apart, how near a rival pops one
 
 // The highest floor under a point, however far down.
@@ -70,6 +71,15 @@ const teeth = (up, n = 6) => {
 };
 const ball = () => new THREE.SphereGeometry(1, 24, 16);
 const ring = (tube) => new THREE.TorusGeometry(1, tube, 8, 40);
+
+// Hush's smile alone: a wide thin moon.
+function smileShape() {
+  const shape = new THREE.Shape();
+  shape.moveTo(-1, 0.2);
+  shape.quadraticCurveTo(0, -0.35, 1, 0.2);
+  shape.quadraticCurveTo(0, -1.2, -1, 0.2);
+  return new THREE.ShapeGeometry(shape, 16);
+}
 
 export const MOVES = {
   dot: {
@@ -378,6 +388,36 @@ export const MOVES = {
         if (!c.gone || c.gone < 0.3) standing += 1;
       });
       return m.t < CAPS_FOR && standing > 0;
+    },
+  },
+  // Hush (LIGHTS OUT!): he is gone but for his smile. No shot finds him and no rival can aim; when he is back, a ring of
+  // light hits who stands near.
+  hush: {
+    lasts: true,
+    k: { size: 1, near: HUSH_NEAR },
+    props: { smile: [smileShape, 1, "#9adcff"], ring: [() => ring(0.08), 0.8] },
+    start(m) {
+      const { f, ctx } = m;
+      f.safe = Math.max(f.safe, m.value);
+      for (const g of ctx.rivalsOf(f)) g.blind = Math.max(g.blind ?? 0, m.value);
+      m.done = false;
+    },
+    tick(m) {
+      const { f, ctx } = m, left = m.value - m.t;
+      if (left > 0) {
+        m.prop("smile").at(0, 1.05 + 0.06 * Math.sin(m.t * 4), 0.6 * Math.min(1, m.t * 6) * m.k.size + 0.01);
+        return true;
+      }
+      if (!m.done) {
+        m.done = true;
+        m.prop("smile").hide();
+        ctx.flash(f.x, f.y + 1, 60);
+        for (const g of ctx.rivalsOf(f)) if (Math.abs(g.x - f.x) < m.k.near && Math.abs(g.y - f.y) < SLAM_LEVEL) ctx.hit(g, Math.sign(g.x - f.x) || f.facing, "power");
+      }
+      const k = -left / 0.35;
+      if (k >= 1) return false;
+      m.prop("ring").at(0, 1, m.k.near * k + 0.01, null, 0, 1 - k);
+      return true;
     },
   },
   // Bite (LIGHTS OUT!): his teeth fly out alone, chatter, eat every shot on their way and snap shut on the first rival.

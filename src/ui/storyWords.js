@@ -266,6 +266,18 @@ export const MEMORY_CARDS = Object.freeze({
     picture: "lamp",
     next: "So why does it feel wrong?",
   }),
+  110: Object.freeze({
+    level: 110,
+    kicker: "THE LAST MEMORY",
+    title: "MORNING",
+    story: "No one has to be the lamp. Everybody carries a little light now.",
+    hero: "hush",
+    who: "HUSH",
+    quote: "So that is what a sunrise is.",
+    joins: "HUSH JOINS YOU",
+    picture: "morning",
+    next: "Who is still knocking?",
+  }),
 });
 export const memoryCard = (level) => MEMORY_CARDS[Math.floor(Number(level))] ?? null;
 export const CONTINUE = "CONTINUE";
@@ -286,7 +298,7 @@ export const TALKS = Object.freeze({
   }),
   // Before the last level: Hush in the dark of the lantern room. Then he looks at Gulp, the only one who ever smiled at him.
   99: Object.freeze({
-    left: Object.freeze({ look: "hush", who: "HUSH" }),
+    left: Object.freeze({ look: "hushdark", who: "HUSH" }),
     right: Object.freeze({ look: "gulp1", who: "GULP" }),
     lines: Object.freeze([
       Object.freeze({ who: "HUSH", text: "They had sunlight." }),
@@ -303,6 +315,8 @@ export const NEXT_LINE = "NEXT";
 export const FORM_WORDS = Object.freeze({
   title: "FORMS",
   names: Object.freeze({ 1: "BABY", 4: "COSMIC" }),
+  // Hush is older than all of them: his first form is not a baby.
+  own: Object.freeze({ hush: Object.freeze({ name: "FREE", meaning: "NOBODY'S LAMP" }) }),
   // What each form means in the hero's own story (the ten-chapter story plan, "Evolutions in the story"). 2 Signature
   // (understanding your family) and 3 Mega (mastering your abilities) come with later chapters.
   meaning: Object.freeze({ 1: "DISCOVERING YOUR SPARK", 4: "SHARING YOUR LIGHT" }),

@@ -6,6 +6,7 @@ export const GLIM_NAME = "GLIM";
 
 export const GLIM_LINES = Object.freeze({
   hello: "Hi. I'm Glim. I'll light the way.",
+  back: "Missed me?",
   firstMap: "This way. I think.",
   next: (n) => `Level ${n}? Together.`,
   favourite: (hero) => `${hero} again? Good choice.`,
