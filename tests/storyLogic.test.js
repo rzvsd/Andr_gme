@@ -54,9 +54,9 @@ describe("the levels of the story", () => {
       for (const f of foes) expect(getMember(f.look)?.id).toBe(f.look); // each can be drawn
       if (!CARD_LEVELS.includes(n)) expect(foes.every((f) => f.look === (n < 10 ? "gulp1" : "nap1")), `level ${n}`).toBe(true);
     }
-    expect(levelFor(10).foes).toEqual([{ look: "gulpdark" }]); // a copy of Gulp, not Gulp (the ten-chapter story)
+    expect(levelFor(10).foes).toEqual([{ look: "gulpdark", trick: "echo" }]); // a copy of Gulp, not Gulp: it does what you did
     expect(levelFor(10).foes.map(foeName)).toEqual(["DARK GULP"]);
-    expect(levelFor(20).foes).toEqual([{ look: "boo" }, { look: "boo", shadow: true }]); // the copy shows only its eyes
+    expect(levelFor(20).foes).toEqual([{ look: "boo" }, { look: "boo", shadow: true, trick: "decoy" }]); // the copy shows only its eyes, never hurts
     expect(levelFor(20).foes.map(foeName)).toEqual(["BOO", "???"]);
   });
 
@@ -88,6 +88,10 @@ const CHAPTER_MAPS = [
   "SPIRE", "TOWER",
 ];
 describe("the ten chapters of the story", () => {
+  it("gives CAKE TOWN's first duels a goal, which lazy play cannot win; an old link keeps its duel", () => {
+    expect([21, 22, 23, 24].map((n) => levelFor(n).goal)).toEqual(["light", "stars", "stars", "light"]);
+    expect(levelFor(21, PILOT_RULES).goal).toBe(null); // the first level of an island is a duel
+  });
   it("fights each chapter on the map of its world, and goes on as before after level 100", () => {
     for (let chapter = 1; chapter < 10; chapter += 1) {
       for (let at = 0; at < 10; at += 1) {
@@ -116,9 +120,9 @@ describe("a story for players who never open the shop", () => {
     expect(championShort(save(29, championNeed(3)), 30)).toBe(true);
   });
 
-  it("its last two levels have a heart less, and at 20 it is the shadow's", () => {
+  it("its level 19 has a heart less; at 20 Boo has two more, because his copy never hurts", () => {
     expect(levelFor(19).rivals.map((r) => r.hp)).toEqual([4]);
-    expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([3, 2]);
+    expect(levelFor(20).rivals.map((r) => r.hp)).toEqual([5, 2]);
     expect(levelFor(20).foes[1].shadow).toBe(true);
   });
 

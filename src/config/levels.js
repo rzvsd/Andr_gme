@@ -235,6 +235,10 @@ const STORY_MAP_HEARTS = {
 // The end of the story (LIGHTS OUT!). On the first try, with nothing upgraded, a moving child won 19 about 1 time in 5:
 // with a little less power it wins about every second time. At 20 Boo's copy has no hearts that count (it never shoots
 // and a flash makes it go, tower/towerWorld.js TRICKS), so Boo himself has two more: lazy hopping won 10 of 12 without them.
+// A map of a story chapter where a duel on the floor is won by lazy play, whatever the hearts and power: those levels get a
+// round with a goal (tower/matchGoals.js), which only a hero who moves can win. By place in the chapter (from 0).
+// CAKE TOWN (chapter 3): standing and hopping won the duels of 21 and 23 nearly always; with these, never (4 seeds each).
+const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" } };
 const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] } } : {};
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
@@ -267,7 +271,7 @@ function makeLevel(n, rules = LINK_RULES) {
   const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
   const map = levelMap(chapter, at, rules);
   const extra = chapter === 0 ? 0 : ((storyChapter(chapter, rules) ? STORY_MAP_HEARTS[map]?.[kind] : null) ?? MAP_HEARTS[map]?.[kind] ?? 0); // the tour is tuned on its own maps
-  const goal = goalOf(chapter, at, kind); // null: a duel
+  const goal = (storyChapter(chapter, rules) ? STORY_MAP_GOALS[map]?.[at] : undefined) ?? goalOf(chapter, at, kind); // null: a duel
   const styles = chapter === 0 ? [TOUR_STYLES[at]].flat() : [];
   const soft = STORY_SOFT[n];
   const rivals = (kind === "champion" ? championRivals(chapter, rules) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
