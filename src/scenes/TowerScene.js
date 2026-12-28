@@ -1314,6 +1314,7 @@ export class TowerScene {
         }
       }
       else if (this.tutorial && roundHint(this.round)) over(roundHint(this.round), CENTER_X, INTRO_Y + 30, textFont(14, 700), COLORS.text, "center", trackingPx(13));
+      if (this.round > 0 && this.said) over(this.said.says, CENTER_X, INTRO_Y + 29, textFont(18, 700), STORY_COLORS[this.said.tint], "center", trackingPx(15)); // Hush, between the parts of the last fight
       if (this.tipLine && (this.hints || this.round > 0 || !this.level)) over(this.tipLine.text, CENTER_X, INTRO_Y + (this.round === 0 && this.hints ? 118 : 54), textFont(15, 700), COLORS.accent, "center", trackingPx(15));
     } else if (this.phase === "replay") {
       over("REPLAY", CENTER_X, 90, displayFont(20), COLORS.text, "center", trackingPx(20));

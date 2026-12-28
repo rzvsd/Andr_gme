@@ -292,7 +292,7 @@ export function createRing(ctx, f, T) {
 //   0 THE REFLECTION  he wears the player's own hero, blaster and speed, and does what the player did half a second ago
 //   1 THE FORGOTTEN   he shows himself, and plays the bosses he watched: a new trick every hushPlays seconds
 //   2 LIGHTS OUT      no lamp, no eyes, no smile. Only a golden spark in his chest, now and then. It is Glim, who helps
-//                     to aim: after each hit it is a floor higher. Three hits, and the last one is quiet.
+//                     to aim: after each hit it is a floor higher, and the last hit is quiet.
 export const HUSH_PARTS = Object.freeze(["mirror", "bosses", "dark"]);
 export const HUSH_PLAYS = Object.freeze(["swallow", "stone", "glitch", "echo"]);
 export function createHush(ctx, f, T) {
@@ -355,7 +355,7 @@ export function createHush(ctx, f, T) {
       turn = f.score; // after a lost round he starts with another trick
       t = part === 1 ? T.hushPlays : 0.8;
       f.part = part;
-      f.maxHp = f.hp = part === 0 ? Math.min(full, p1.maxHp) : part === 1 ? full : T.darkHits;
+      f.maxHp = f.hp = part === 0 ? Math.min(full, p1.maxHp) + T.hushHearts[0] : part === 1 ? full + T.hushHearts[1] : T.darkHits;
       f.speed = part === 0 ? p1.speed : part === 2 ? T.darkSpeed : 1;
       glitch.reset(1);
       ctx.lamps?.sleep(part === 2);

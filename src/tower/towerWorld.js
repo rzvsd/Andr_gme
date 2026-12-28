@@ -108,7 +108,7 @@ export const TRICKS = Object.freeze({
   eyeSees: 7.5, eyeStares: 1.1, eyeLocks: 0.4, eyeRests: 3, eyeGap: 1.7, eyeShut: 7, seedSpeed: 11, flashOpens: 7, bloomFor: 1.2,
   lieEvery: 2.8, lieFor: 0.6, crownTips: 0.22,
   ringLamps: 2, ringBurns: 7, ringRests: 5, ringFirst: 1.5, glimRests: 5, glimAhead: 3.2,
-  hushPlays: 7, hushBreath: 0.6, darkHits: 4, darkSpeed: 0.55, sparkEvery: 2.6, sparkFor: 1.1, sparkHold: 1.2,
+  hushPlays: 7, hushBreath: 0.6, hushHearts: Object.freeze([3, 5]), darkHits: 5, darkSpeed: 0.7, sparkEvery: 2.6, sparkFor: 1.1, sparkHold: 1.2,
   plateSwap: 4, plateHurry: 0.05, platesJoin: 1.5, plateClang: "#cfe4ff",
 });
 // T-469 (owners 3, 9 and 10 lost their first match): the first robot of all fires two shots, not three.

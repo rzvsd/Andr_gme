@@ -347,7 +347,7 @@ export const HUSH_WORDS = Object.freeze({
   part: Object.freeze([null, "\u201cI REMEMBER ALL OF THEM.\u201d", "\u201cDON'T GO.\u201d"].map((says) => says && Object.freeze({ says, tint: "hush" }))),
   tips: Object.freeze([null, "HE PLAYS EVERY BOSS. YOU BEAT THEM ALL!", null]),
   play: Object.freeze({ swallow: "LIKE MAW! HIT HIM WHILE HE CHEWS", stone: "LIKE RUBY! LIGHT A LAMP, THEN HIT HIM", glitch: "LIKE CRASH! LISTEN FOR THE GLITCH", echo: "LIKE DARK GULP! MOVE, THEN SHOOT" }),
-  aim: Object.freeze(["REMEMBER WHEN I TAUGHT YOU HOW TO AIM?", "A LITTLE HIGHER.", "THAT'S IT.", "I'M SORRY I DIDN'T TELL YOU."]),
+  aim: Object.freeze(["REMEMBER WHEN I TAUGHT YOU HOW TO AIM?", "A LITTLE HIGHER.", "THAT'S IT.", "ONE MORE. DON'T WORRY ABOUT ME.", "I'M SORRY I DIDN'T TELL YOU."]),
 });
 // The Keeper, once each: his ring stands, it is gone, and why he does not shoot.
 export const KEEPER_WORDS = Object.freeze({ feed: "HIS RING IS UP. SHOOT OUT HIS TWO LAMPS!", off: "NO MORE RING. HIT HIM NOW!", spared: "HE WON'T SHOOT WHILE GLIM IS IN THE WAY" });
