@@ -78,6 +78,9 @@ export const CONTINUE = "CONTINUE";
 export const FORM_WORDS = Object.freeze({
   title: "FORMS",
   names: Object.freeze({ 1: "BABY", 4: "COSMIC" }),
+  // What each form means in the hero's own story (the ten-chapter story plan, "Evolutions in the story"). 2 Signature
+  // (understanding your family) and 3 Mega (mastering your abilities) come with later chapters.
+  meaning: Object.freeze({ 1: "DISCOVERING YOUR SPARK", 4: "SHARING YOUR LIGHT" }),
   inUse: "IN USE",
   gives: "+1 HEART · STRONGER POWER",
   plain: "THE FIRST LOOK",

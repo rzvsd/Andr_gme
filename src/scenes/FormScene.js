@@ -163,7 +163,8 @@ export class FormScene extends ScreenBase {
     v.forms.forEach((f, i) => this.drawStage(ctx, f, L.stages[i], tint));
     // Bottom left: the hero's name, and what form 4 gives.
     this.kitLabel(ctx, name, GRID.left, L.nameY, { size: TYPE.d1, role: "display" });
-    if (!v.open4) this.kitLabel(ctx, `${FORM_WORDS.names[4]}: ${FORM_WORDS.gives}`, GRID.left, L.subY, { color: COLORS.mutedOn }); // once open, its stage says it
+    // Form 4's meaning in the story, and what it gives until it is open (then its stage says that).
+    this.kitLabel(ctx, `${FORM_WORDS.names[4]}: ${FORM_WORDS.meaning[4]}${v.open4 ? "" : ` · ${FORM_WORDS.gives}`}`, GRID.left, L.subY, { color: COLORS.mutedOn });
     this.primary(ctx, this.byId.get("key"), v.key.word);
     this.endBox(ctx);
     this.renderHeroes(game, L.rig, v.forms.map((f, i) => {
@@ -199,7 +200,7 @@ export class FormScene extends ScreenBase {
       } else if (f.form === 4) {
         this.kitLabel(ctx, FORM_WORDS.gives, r.x + r.width / 2, r.y + r.height - 20, { color: COLORS.accent, align: "center", owner: r });
       } else {
-        this.kitLabel(ctx, FORM_WORDS.plain, r.x + r.width / 2, r.y + r.height - 20, { color: COLORS.mutedOn, align: "center", owner: r });
+        this.kitLabel(ctx, FORM_WORDS.meaning[1], r.x + r.width / 2, r.y + r.height - 20, { color: COLORS.mutedOn, align: "center", owner: r }); // its meaning in the story
       }
     });
   }
