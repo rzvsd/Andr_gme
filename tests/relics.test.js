@@ -68,6 +68,7 @@ describe("relics in a challenge link", () => {
   it("are read only as this build writes them", () => {
     const code = encodeChallenge(duel);
     for (const bad of ["r", "rlj", "rjj", "rx", "rj.rl"]) expect(decodeChallenge(`${code}.${bad}`), bad).toBeNull();
+    expect(decodeChallenge(code + ".rj".repeat(10000))).toBeNull(); // a broken link never stops the game
   });
 });
 
