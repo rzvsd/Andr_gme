@@ -1,11 +1,12 @@
-"""The sound of the chapter-end films (scripts/film/blender/endings.py and endings_last.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart|screen|roots|door|key|open|lit out.wav
+"""The sound of the chapter-end films (scripts/film/blender/endings.py and endings_last.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart|screen|roots|door|key|open|lit|dawn out.wav
 Creepy for ages 8-12 as the intro: soft, then wrong; no scream, no sudden bang. Nobody speaks: a line is drawn by the game."""
 import sys
 import wave
 import numpy as np
 
 RATE = 48000
-LEN = {"door": 7.0, "key": 16.0, "open": 16.0, "lit": 17.0}.get(sys.argv[1] if len(sys.argv) > 1 else "", 6.0)
+LEN_DAWN = 39.6
+LEN = {"door": 7.0, "key": 16.0, "open": 16.0, "lit": 17.0, "dawn": 39.6}.get(sys.argv[1] if len(sys.argv) > 1 else "", 6.0)
 t = np.arange(int(RATE * LEN)) / RATE
 rng = np.random.default_rng(5)
 
@@ -206,9 +207,43 @@ def lit():
     return s * env(0, 17, 0.3, 1.0)
 
 
+def dawn():
+    voices = (523.3, 587.3, 659.3, 784.0, 880.0, 1046.5)
+    s = hiss(0.003) * env(0, LEN_DAWN, 0.8, 3.0)
+    s += drone((55.0, 82.4), 0.030) * env(0, 5.0, 0.6, 0.8)
+    s += thud(0.85, 210.0, 0.12, 26.0) + thud(1.35, 110.0, 0.26, 12.0)  # the key turns the other way
+    for k in range(26):  # and the chains fall
+        s += bell(1.95 + 0.028 * k + 0.05 * rng.random(), 1400 + 1900 * rng.random(), 9.0, 0.020)
+    s += thud(2.25, 70.0, 0.24, 9.0)
+    s += sweep(5.2, 5.9, 392.0, 98.0, 0.05)  # the lamp goes out
+    for at, f in zip((5.35, 5.95, 6.65, 7.25, 7.85, 8.45), reversed(voices)):  # one world after the other
+        s += bell(at, f, 1.6, 0.05) + sweep(at, at + 0.5, f, f * 0.5, 0.018)
+    for k in range(6):  # small steps in the dark; somebody sits down
+        s += thud(11.2 + 0.33 * k, 95.0, 0.055, 24.0)
+    s += thud(13.75, 62.0, 0.13, 14.0)
+    for at, f in ((15.6, 523.3), (16.4, 659.3), (17.0, 784.0)):  # three sparks, a chord
+        s += bell(at, f, 0.55, 0.075) + bell(at + 0.02, f * 2, 0.9, 0.035)
+    for i, (at, f) in enumerate(zip((18.4, 19.2, 20.0, 20.7, 21.3, 21.9), voices)):  # six suns, each with the voice of its relic
+        s += bell(at, f, 0.7, 0.075) + bell(at + 0.1, f * 1.5, 1.0, 0.035)
+        s += drone((f / 4, f / 2), 0.010) * env(at, 31.0, 1.6, 2.5)
+    s += drone((65.4, 130.8, 196.0, 261.6, 329.6), 0.020) * env(18.2, 31.0, 4.0, 2.5)
+    for i, f in enumerate((1046.5, 1318.5, 1568.0, 1318.5, 1046.5)):  # what he hummed behind the door, at last in the right chord
+        s += bell(26.2 + 0.62 * i, f, 1.0, 0.050)
+    s += drone((49.0, 73.4), 0.020) * env(29.8, 37.0, 1.0, 1.0)  # the empty lamp room
+    for at in (31.4, 31.95, 32.5):
+        s += thud(at, 150.0, 0.24, 20.0) + bell(at, 480.0, 16.0, 0.05)
+    s += bell(33.2, 880.0, 3.0, 0.030) + bell(33.3, 1174.7, 3.0, 0.030)  # two eyes open
+    for i in range(6):  # it speaks: small, high, a question
+        a = 34.0 + 0.19 * i
+        x = np.clip(t - a, 0, 0.12)
+        s += 0.030 * np.sin(2 * np.pi * ((620, 700, 660, 740, 700, 920)[i] + (0, 0, 0, 0, 0, 2600)[i] * x) * x) * np.sin(np.pi * x / 0.12) * ((t > a) & (t < a + 0.12))
+    s += thud(36.7, 55.0, 0.30, 4.0) + drone((65.4, 98.0, 130.8), 0.03) * env(36.7, LEN_DAWN, 0.1, 2.2)  # the title
+    return s * env(0, LEN_DAWN, 0.3, 1.2)
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
-    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart, "screen": screen, "roots": roots, "door": door, "key": key, "open": open_door, "lit": lit}[which]()
+    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart, "screen": screen, "roots": roots, "door": door, "key": key, "open": open_door, "lit": lit, "dawn": dawn}[which]()
     s = s / max(1e-6, np.abs(s).max()) * 0.6
     stereo = np.stack([s, np.roll(s, 240)], 1)  # a little width
     with wave.open(out, "wb") as w:
