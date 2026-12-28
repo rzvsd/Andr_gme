@@ -113,7 +113,7 @@ export const MEMORY_CARDS = Object.freeze({
     story: "Ruby's heart is a piece of the lamp's first spark.",
     hero: "clunk",
     who: "CLUNK",
-    quote: "Sorry about the lamps. All of them.",
+    quote: "Sorry about all the lamps.",
     joins: "CLUNK JOINS YOU",
     picture: "heart",
     next: "What have our worlds been living on?",
@@ -163,10 +163,10 @@ export const BOSS_WORDS = Object.freeze({
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
 export const END_FILM_WORDS = Object.freeze({
   1: Object.freeze([]),
   2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
-  3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d" })]),
+  3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d", x: 740, y: 248 })]),
   4: Object.freeze([Object.freeze({ at: 3.0, until: 5.8, who: "RUBY", text: "\u201cIT'S ALIVE.\u201d" })]),
 });

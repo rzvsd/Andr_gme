@@ -492,7 +492,7 @@ class Latch:
         rim_pts = [(self.CORE.x + 0.75 * math.cos(TAU * k / 64), self.CORE.y + 0.3, self.CORE.z + 0.75 * math.sin(TAU * k / 64)) for k in range(65)]
         tube("lamp.rim", rim_pts, [0.035] * 65, principled("lamp.rim", (0.35, 0.24, 0.1), 0.35, metal=1.0, emit=(1.0, 0.7, 0.35), power=0.06), 10, caps=False, across=(0, 1, 0))
         # Maw: at the right in the dark, two small yellow eyes and a row of teeth that light up
-        self.maw = empty("maw", None, (2.3, 1.6, 1.25))
+        self.maw = empty("maw", None, (2.2, 1.6, 0.82))  # below the SKIP button the game draws over the film
         eye = emission("maw.eyes", (1.0, 0.82, 0.2), 0.0)
         self.maw_eye = eye.node_tree.nodes["Emission"]
         for k, x in enumerate((-0.14, 0.14)):

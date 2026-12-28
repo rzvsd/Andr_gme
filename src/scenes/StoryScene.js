@@ -191,8 +191,8 @@ export class StoryScene extends ScreenBase {
     const { box, progress: p } = this;
     this.beginPlace(ctx, "book", paintBook);
     this.drawFrame(ctx);
-    const at = box.title.x + this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" }) + 14;
-    this.kitLabel(ctx, W.found(this.found, TOLD_LEVELS), at, box.title.y + 1, { size: TYPE.t1, color: COLORS.muted });
+    const at = box.title.x + this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" }) + 10;
+    this.kitLabel(ctx, W.found(this.found, TOLD_LEVELS), at, box.title.y + 1, { size: TYPE.t0, color: COLORS.muted });
     box.rows.forEach((r) => this.kitLabel(ctx, W.rows[r.chapter], r.x, r.y, { color: COLORS.muted }));
     for (const t of box.pages) this.drawPageTab(ctx, t);
     for (const s of box.stones) (s.card ? this.drawMemory : this.drawStone).call(this, ctx, s);

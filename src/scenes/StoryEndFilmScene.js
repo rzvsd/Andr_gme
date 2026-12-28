@@ -102,8 +102,9 @@ export class StoryEndFilmScene extends ScreenBase {
       if (t < w.at || t > w.until) continue;
       ctx.save();
       ctx.globalAlpha = Math.min(1, (t - w.at) / 0.3, (w.until - t) / 0.3);
-      this.kitLabel(ctx, w.who, GRID.left + (GRID.right - GRID.left) / 2, INTRO_LAYOUT.whoY, { color: STORY_COLORS.hush, align: "center" });
-      this.kitLabel(ctx, w.text, GRID.left + (GRID.right - GRID.left) / 2, INTRO_LAYOUT.captionY, { size: TYPE.t1, role: "body", align: "center", kind: "caption" });
+      const { x = GRID.left + (GRID.right - GRID.left) / 2, y = INTRO_LAYOUT.captionY } = w;
+      this.kitLabel(ctx, w.who, x, y - INTRO_LAYOUT.captionY + INTRO_LAYOUT.whoY, { color: STORY_COLORS.hush, align: "center" });
+      this.kitLabel(ctx, w.text, x, y, { size: TYPE.t1, role: "body", align: "center", kind: "caption" });
       ctx.restore();
     }
     this.secondary(ctx, this.controls[0], SKIP);

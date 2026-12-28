@@ -24,3 +24,11 @@ Builder's notes (report.md is the verifier's).
   Level 30: still 0/6, bouncer 0/6, child 3/7. Level 40: still 0/6, bouncer 3/6, child 3/6 (Ruby 5 hearts).
 - Note: thread "Fix what the kids found" changes the controls, doors, darkness and goal matches (no lights at 60 s):
   run the sims of 21-40 again after both are merged.
+
+## After the merge of PR 38 (kids' test fixes)
+- Full suite: 74 files, 2,330 tests pass.
+- Levels 21-40, 4 seeds: still 0%, bouncer 5%, child 91%. Level 30, 12 seeds: still 0, bouncer 0, child 7. Level 40,
+  12 seeds: still 0, bouncer 5, child 6.
+- Film 4: Ruby rebuilt (rough stone, molten round face with a brow). Film 3: Maw moved down, SKIP hid his eyes.
+- Story page: the count is shorter and smaller, clear of the page tabs. Clunk's quote fits its bubble.
+- Not checked: a real phone, Safari, Firefox, the films' sound by ear.
