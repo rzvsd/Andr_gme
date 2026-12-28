@@ -11,20 +11,24 @@ export const STORY_LEVELS = 20; // the levels that tell the story; later chapter
 export const CARD_LEVELS = Object.freeze([10, 20]);
 
 const foe = (look, more) => Object.freeze({ look, ...more });
-const GULP = foe("gulp1"), NAP = foe("nap1");
+const NAP = foe("nap1");
 const GULP4 = foe("gulp4"), NAP4 = foe("nap4");
 const DARK_GULP = foe("gulpdark", { trick: "echo" }); // the boss of chapter 1: a copy of Gulp, not Gulp; it does what you did half a second ago
 // Level 20: Boo, the boss of chapter 2, with a copy of himself: the copy shows its eyes in the dark and never its smile
 // or its body (the shadow rule of the match). It never shoots, and a flash makes it go (tower/towerWorld.js TRICKS).
 const BOO = foe("boo"), BOO_COPY = foe("boo", { shadow: true, trick: "decoy" });
+// Levels 1-9: a stranger in the dark (Razvan, 2026-12-28, after the first kids test: "we always fight him?"). One sees
+// only its eyes and its smile, even in the light: a black shape with Gulp's outline, so one suspects Gulp, and its name
+// stays "???". Level 10 shows who it was: Dark Gulp, the thing from the mirror.
+const STRANGER = foe("gulp1", { shadow: true, smile: true });
 const STORY = [
-  [GULP], [GULP], [GULP], [GULP], [GULP], [GULP, GULP], [GULP], [GULP], [GULP], [DARK_GULP],
+  [STRANGER], [STRANGER], [STRANGER], [STRANGER], [STRANGER], [STRANGER, STRANGER], [STRANGER], [STRANGER], [STRANGER], [DARK_GULP],
   [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [BOO, BOO_COPY],
 ].map(Object.freeze);
 const PAIR = Object.freeze([GULP4, NAP4]);
 const ALONE = Object.freeze([Object.freeze([NAP4]), Object.freeze([GULP4])]);
 
-// The rivals the story or a champion level sets, one { look, shadow? } per rival, or null where the ladder deals them out
+// The rivals the story or a champion level sets, one { look, shadow?, smile? } per rival, or null where the ladder deals them out
 // (levels.js rivalCreatures: any hero but the player's own). island: from 0. count: the rivals of the level.
 export function foesOf(n, { island, champion, count }) {
   if (n <= STORY_LEVELS) return STORY[n - 1];

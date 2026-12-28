@@ -95,6 +95,7 @@ const FIRST_CLIP = 2;
 const QUICK = 0.6;
 const FIRST_BURST_GAP = 0.8; // on level 1 there is time to jump each shot: the ninth owner lost 3 hearts in 2 s and its first match 0-3 (T-468)
 const STALK_AFTER = 4, STALK_SPEED = 0.5, OVERTIME = 60;
+const STRANGER_SMILE = 0.7; // how wide the stranger's smile is on its black shape (story/foes.js)
 const CALM = [8, 4];
 // Robot styles (T-462, levels.js TOUR_STYLES): how far it keeps from a hero with shots (in the light too, for a SNIPER),
 // how long it glows, how much further it shoots, how often it hops, and whether it runs in on an empty hero.
@@ -119,6 +120,7 @@ const EDGE_OPACITY = 0.35, RAIL_OPACITY = 0.25, RUNG_OPACITY = 0.18;
 const MAP_SFX = new Set(["pierce", "sprinkler", "fizz", "pop", "bell", "honk", "squeak", "cuckoo", "mug", "chair", "clock", "boing", "door", "munch", "sizzle", "fall"]);
 
 export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jumpEdge: false, shootEdge: false, powerEdge: false });
+// upClimbs: true in the input of a person (TowerScene): there up never jumps, and a door wants up held (worlds/toys.js DOOR_HOLD).
 
 export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const map = getMap(options.map ?? "tower");
@@ -305,6 +307,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.haunt = createHaunt();
       f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
+      f.smile = Boolean(dress.smile); // the stranger of levels 1-9: its smile shows on the black shape too
       f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp) or "decoy" (a copy of Boo), see TRICKS
     }
     return f;
@@ -1195,7 +1198,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         f.vx = Math.sign(input.moveX) * WALK;
       }
     } else {
-      const upTap = input.up && !f.prevUp && !upLadder;
+      // Up on the stick jumps only for the robots and the automatic player. A child's thumb slides up while it runs, so for
+      // a person (input.upClimbs) up climbs ladders and opens doors, and only the JUMP button jumps (Razvan, 2026-12-28).
+      const upTap = input.up && !input.upClimbs && !f.prevUp && !upLadder;
       const { jumped, landVy, threw } = stepMove(f, { moveX: input.moveX, jumpEdge: input.jumpEdge || upTap }, surfaces, dt);
       if (input.face) f.facing = input.face;
       if (threw) {
@@ -1478,7 +1483,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           f.linger = 0;
           f.face = seen = moment.eyes > 0.02 || moment.grin > 0.02;
         }
-        Object.assign(f.look, { eyes: 1, grin: 0, shade: false }, f.face ? moment : { shade: f.shadow });
+        Object.assign(f.look, { eyes: 1, grin: 0, shade: false }, f.face ? moment : { shade: f.shadow, grin: f.shadow && f.smile ? STRANGER_SMILE : 0 });
         f.view.rig.setHaunt(f.face || f.shadow ? f.look : null);
       }
       f.view.setVisible(seen);
@@ -1522,7 +1527,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     replay.frames = frames;
     replay.t = replay.end = replay.step = 0;
     replay.index = -1;
-    for (const f of fighters) f.view.rig.setHaunt?.(f.shadow ? { eyes: 1, grin: 0, shade: true } : null); // the lights are on: a shadow stays one
+    for (const f of fighters) f.view.rig.setHaunt?.(f.shadow ? { eyes: 1, grin: f.smile ? STRANGER_SMILE : 0, shade: true } : null); // the lights are on: a shadow stays one
     for (const b of bullets) b.mesh.visible = false;
     for (const f of fighters) f.view.startReplay();
     zoomTick.goal = 1;

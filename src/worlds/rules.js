@@ -51,7 +51,7 @@ export const RULES = {
 
   // Every door leads to another door.
   doors: {
-    tip: "PUSH UP TO USE A DOOR",
+    tip: "HOLD UP AT A DOOR",
     goUp: "door",
     env: {},
   },
