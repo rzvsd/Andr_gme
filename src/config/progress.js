@@ -296,7 +296,7 @@ export function normalizeProgress(raw) {
     arms: cleanArms(raw.arms),
     arm: KEPT_ARMS.includes(raw.arm) ? raw.arm : null,
     medals: idList(raw.medals).filter((id) => MEDAL_IDS.includes(id)),
-    ...(LIGHTS_OUT ? { story: cleanStory(raw.story) } : {}),
+    ...(LIGHTS_OUT ? { story: cleanStory(raw.story, levelsIn(raw).length) } : {}),
   };
   state.coins = count(raw.coins);
   if (raw.coins === undefined) { // from before there were coins: it gets what its beaten levels give today
@@ -595,7 +595,7 @@ export function islandCoins(island, { flames = 2, losses = 1 } = {}) {
 // A Daily Duel finished after midnight counts as a normal match: it must not use up the new day's try.
 // Returns a new state and a summary for the result screen. summary.cards: the ids of the cards earned in this match,
 // from its result, its road steps and the secrets found in it (foundEgg). summary.unlocked: its gifts, { kind, id }, the
-// night lights of the hero in use last. summary.story: { card, formOpened } of a level of LIGHTS OUT! (story/storyRules.js).
+// night lights of the hero in use last. summary.story: { card, formReady, relic } of a level of LIGHTS OUT! (story/storyRules.js).
 export function recordMatch(prev, result, key = dayKey()) {
   const state = normalizeProgress(JSON.parse(JSON.stringify(prev)));
   openDay(state, key);
@@ -652,7 +652,7 @@ export function recordMatch(prev, result, key = dayKey()) {
 
   const ladder = level ? recordLevel(state, level.n, won, result.botScore) : null;
   const event = played ? recordEvent(state, played, won) : null;
-  // LIGHTS OUT!: a memory card, a form 4 that opens (story/storyRules.js).
+  // LIGHTS OUT!: a memory card, a Cosmic form that can be opened, a relic (story/storyRules.js).
   const story = LIGHTS_OUT && ladder ? recordStory(state, before, { n: ladder.n, won, first: ladder.first, hero }) : null;
 
   let dailyCounted = false;

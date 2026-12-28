@@ -53,7 +53,7 @@ const scene = q.get("scene") ?? "intro";
 const payload = scene === "card"
   ? { level: Number(q.get("level") ?? 10) }
   : scene === "form"
-    ? { hero: q.get("hero") ?? "gulp", state: { wins: Number(q.get("wins") ?? 3), championBeaten: q.get("champion") === "1", form: Number(q.get("form") ?? 1) } }
+    ? { hero: q.get("hero") ?? "gulp", state: { open: q.get("open") === "1", ready: q.get("ready") === "1", level: 20, price: 300, light: Number(q.get("light") ?? 450), form: Number(q.get("form") ?? 1) } }
     : {};
 loadGameFonts(800).then(() => {
   game.switchScene(`story_${scene}`, payload);

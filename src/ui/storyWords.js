@@ -131,10 +131,11 @@ export const FORM_WORDS = Object.freeze({
   inUse: "IN USE",
   gives: "+1 HEART · STRONGER POWER",
   plain: "THE FIRST LOOK",
-  wins: (have, need) => `LEVELS WON ${Math.min(have, need)} / ${need}`,
-  champion: "BEAT A CHAMPION",
+  beat: (level) => `BEAT LEVEL ${level}`,
+  costs: (light) => `FOR ${light} LIGHT`,
+  short: (light) => `${light} LIGHT TO GO`,
+  open: "GO COSMIC",
   use: (form) => `USE ${FORM_WORDS.names[form]}`,
-  playToOpen: (left) => (left > 0 ? `WIN ${left} MORE` : "BEAT A CHAMPION"),
   play: "PLAY",
   notSaved: "NOT SAVED",
   back: "BACK",
@@ -197,4 +198,15 @@ export const END_FILM_WORDS = Object.freeze({
   2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
   3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d", x: 740, y: 248 })]),
   4: Object.freeze([Object.freeze({ at: 3.0, until: 5.8, who: "RUBY", text: "\u201cIT'S ALIVE.\u201d" })]),
+});
+
+// The relics (story/relics.js): name, what each does in a few words (its tile on the hero page) and what Glim says the
+// first time it works in a match.
+export const RELIC_WORDS = Object.freeze({
+  jar: Object.freeze({ name: "DREAM JAR", does: "LEAVES A COPY", tip: "YOUR JAR LEFT A COPY. RUN WHILE IT FOOLS THEM!" }),
+  latch: Object.freeze({ name: "BRASS LATCH", does: "EATS 1 SHOT A ROUND", tip: "YOUR LATCH ATE THAT SHOT! KEEP MOVING" }),
+  heart: Object.freeze({ name: "EMBER HEART", does: "+1 HEART ON THE MOVE", tip: "YOUR EMBER HEART WENT COLD. KEEP MOVING!" }),
+  cartridge: Object.freeze({ name: "CARTRIDGE", does: "FASTER POWER" }),
+  seed: Object.freeze({ name: "ROOT SEED", does: "GROWS A HEART" }),
+  lens: Object.freeze({ name: "CROWN LENS", does: "SEE IN THE DARK" }),
 });

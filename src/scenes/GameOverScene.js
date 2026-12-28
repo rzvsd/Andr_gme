@@ -13,7 +13,7 @@ import { itemName, KIND_NAMES } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
 import { EVENT_DUELS, eventNext, eventOf, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { shareText as shareCard } from "../platform/share.js";
-import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withArm, withDailyLink, withUpgrades } from "../config/challenge.js";
+import { challengeLink, challengePage, challengeText, compareToChallenge, verdict, withArm, withRelics, withDailyLink, withUpgrades } from "../config/challenge.js";
 import { levelFor, levelTitle, nextMatch, playPayload, playStarts } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
 import { flames } from "../ui/levelGlyphs.js";
@@ -219,7 +219,7 @@ export class GameOverScene extends ScreenBase {
     const cards = (gained.cards ?? []).map(cardDef).filter((c) => c?.ready);
     this.guest = cards.find((c) => c.kind === "creature")?.creature ?? null;
     const told = this.kept ? this.summary?.story : null; // LIGHTS OUT!: what the win did for the story (story/storyRules.js)
-    const gifts = giftsOf(told?.formOpened ? [...gained.unlocked, { kind: "form", id: formLook(told.formOpened, 4) }] : gained.unlocked, this.guest);
+    const gifts = giftsOf([...gained.unlocked, ...(told?.formReady ? [{ kind: "form", id: formLook(told.formReady, 4) }] : []), ...(told?.relic ? [{ kind: "relic", id: told.relic }] : [])], this.guest);
     // The large place: the card of a new hero, else the first gift, else a new card, else the next gift.
     this.card = cards.find((c) => c.creature === this.guest && c.kind === "creature") ?? (gifts.length ? null : cards[0] ?? null);
     this.gift = this.card ? null : gifts[0] ?? null;
@@ -444,7 +444,7 @@ export class GameOverScene extends ScreenBase {
     const score = [Number(payload.stats?.p1Kills) || 0, Number(payload.stats?.p2Kills) || 0];
     const rounds = Array.isArray(payload.rounds) ? payload.rounds.map(Boolean) : [];
     if (!payload.map || !payload.botKey || !Number.isFinite(payload.botRank) || rounds.length !== score[0] + score[1] || Math.max(...score) !== 3) return null;
-    const duel = { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds, ...withUpgrades(payload.upgrades), ...withArm(payload.arm) };
+    const duel = { map: payload.map, botHero: String(payload.botKey).split("~")[0], botRank: payload.botRank, twist: payload.twist ?? null, score, rounds, ...withUpgrades(payload.upgrades), ...withArm(payload.arm), ...withRelics(payload.relics) };
     return payload.level ? { ...duel, level: payload.level.n, ease: payload.level.ease, short: Boolean(payload.level.short), ...(payload.level.links ? { links: payload.level.links } : {}), botHeroes: payload.botKeys } : duel;
   }
 

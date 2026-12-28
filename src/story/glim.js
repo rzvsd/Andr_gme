@@ -11,6 +11,7 @@
 // the chapters, and `favourite` is the hero the player wins with most, which he remembers.
 
 import { GLIM_LINES } from "../ui/glimWords.js";
+import { cosmicWaits } from "./storyRules.js";
 
 export const GLIM_SLEEP_MS = 60000; // alone on Home this long, he falls asleep
 const MOODS = Object.freeze(["happy", "cheer", "sad", "sleep", "dim", "flat", "hum"]);
@@ -52,6 +53,8 @@ const pick = (list, seed) => list[Math.abs(Math.floor(seed)) % list.length];
 export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
   if (idleMs >= GLIM_SLEEP_MS) return { mood: "sleep", line: "" };
   if (glimStage(p) === 0) return { mood: "happy", line: GLIM_LINES.hello };
+  const waits = cosmicWaits(p);
+  if (waits) return { mood: "cheer", line: GLIM_LINES.cosmicWaits(waits.toUpperCase()) };
   const fav = favourite(p);
   if (fav && next % 3 === 0) return { mood: "happy", line: GLIM_LINES.favourite(fav.toUpperCase()) };
   return { mood: "happy", line: GLIM_LINES.next(next) };

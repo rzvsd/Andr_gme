@@ -188,6 +188,9 @@ export const HERO_PAGE = Object.freeze({
   allStrong: "ALL STRONG",
   weapon: (n) => `WEAPON${DOT}LEVEL ${n}`,
   hit: "HEARTS PER HIT",
+  relics: "RELICS",
+  relicsOn: (n, slots) => `${n} OF ${slots} ON`,
+  nextSlot: (level) => `NEXT SLOT: LEVEL ${level}`,
   beatLevel,
   getStars: (n) => `GET ${n} STARS`,
   eventColour: "EVENT COLOUR",
@@ -206,7 +209,7 @@ export const RESULT = Object.freeze({
   friendScore: (result) => `FRIEND ${score(result)}`,
   got: "YOU GOT",
   roadDone: "STAR ROAD DONE",
-  newKind: (kind) => `NEW ${kind}`,
+  newKind: (kind) => (kind === "FORM" ? "FORM READY" : `NEW ${kind}`), // Glim still has to open it
   newPower: "NEW POWER",
   cards: (n) => count(n, "CARD"),
   more: "MORE",
