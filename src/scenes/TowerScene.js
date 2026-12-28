@@ -25,10 +25,13 @@ import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
-import { foeName } from "../story/foes.js";
-import { BOSS_WORDS, bossOf } from "../ui/storyWords.js";
+import { facing, facingNames, foeName } from "../story/index.js";
+import { glimLook } from "../story/glim.js";
+import { relicsWorn } from "../story/relics.js";
+import { BOSS_WORDS, RELIC_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 import { drawGlim } from "../ui/glim.js";
+import { relicGlyph } from "../ui/relicGlyphs.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
 import { blasterSign, drawBars, drawHurt, faceSign, heart, inked, jumpSign, popIn, stepBars } from "./versus/matchHud.js";
@@ -46,6 +49,7 @@ const KILLS_TO_WIN = 3;
 const DAILY_OVER = 0.5; // how much stronger than the next level's robot the Daily robot may be
 const REPLAY_SPEED = 0.85;
 const INTRO_SECONDS = 1.6;
+const SAID_SECONDS = 3; // the first intro of a level where the rival says something
 const NEXT_INTRO = 1; // rounds after the first: the player knows the map (T-464, fifth owner: too much waiting)
 const LIGHTS_ON_AFTER = 60;
 const BOT_MODE = "human-vs-bot";
@@ -171,6 +175,7 @@ export class TowerScene {
     this.bars = new Map(); // the hearts and shots drawn over the heads (versus/matchHud.js)
     this.phaseAge = 0;
     this.pressed = { shoot: 0, jump: 0, power: 0 }; // seconds left of the flash of a pressed button
+    this.relics = []; // worn in this match (story/relics.js)
     this.armShown = { id: null, t: 0 }; // the weapon in the hand, and how long its name still shows
     this.powerNamed = false;
     this.exitRequested = false;
@@ -197,6 +202,7 @@ export class TowerScene {
     this.width = Math.max(1, Number(game?.viewWidth) || 1);
     this.height = Math.max(1, Number(game?.viewHeight) || 1);
     const progress = loadProgress();
+    this.glimLook = glimLook(progress); // how Glim looks in this chapter, beside a tip
     const today = dayKey();
     // A friend's challenge (config/challenge.js) sets the map, the bot and the twist, as the Daily does.
     this.challenge = !payload.daily && payload.challenge ? payload.challenge : null;
@@ -257,6 +263,8 @@ export class TowerScene {
     // save, the cards and a challenge link keep the creature ids of the level (botKeys).
     this.champions = this.level ? championsAt(this.level) : null;
     const foes = this.level?.foes ?? this.champions;
+    // A hero of the player's team is never the enemy: a dark copy stands in its place (story/team.js).
+    this.foes = LIGHTS_OUT ? facing(progress, this.botKeys.map((id, i) => foes?.[i] ?? id), this.event ? null : n) : null;
     const rivalLooks = this.botKeys.map((id, i) => foes?.[i]?.look ?? heroLookId(id, this.rivalWorld(id, i)));
     const menuDefs = [this.playerLook, ...rivalLooks].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
@@ -266,6 +274,8 @@ export class TowerScene {
     const base = baseOf(defs[0].id); // a form ("gulp4") has the power and the upgrades of its hero
     this.upgrades = setup ? setup.upgrades ?? NO_STEPS : matchSteps(progress, base);
     this.arm = setup ? setup.arm ?? null : matchArm(progress); // the weapon it keeps, by the same rule
+    // The relics it wears: the Daily has none, a challenge those of the match it answers.
+    this.relics = !LIGHTS_OUT ? [] : setup ? setup.relics ?? [] : relicsWorn(progress);
     this.kit = kitOf(progress, base, { steps: this.upgrades });
     // Form 4 has a stronger power, but not where the match is the same for everybody. Its heart rides in the HEARTS steps.
     const bonus = LIGHTS_OUT && !setup ? formBonus(progress, base) : null;
@@ -273,11 +283,12 @@ export class TowerScene {
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, base), // the save is read here, once, not in a game tick
-      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow), smile: Boolean(foes?.[i]?.smile), trick: foes?.[i]?.trick ?? null })) : undefined, // the rivals show only their eyes and grin in the dark
+      haunt: this.foes?.map((f) => ({ shadow: Boolean(f.shadow), smile: Boolean(f.smile), trick: f.trick ?? null, tint: f.tint })), // the rivals show only their eyes and grin in the dark
       botRank: this.botRank,
       botPower: this.botPower,
       kit: this.kit,
       arm: armForWorld(this.arm),
+      relics: this.relics,
       level: this.level,
       pickup: this.twist?.pickup,
       lampsOff: this.twist?.lampsOff,
@@ -300,12 +311,9 @@ export class TowerScene {
   // of robot it is.
   rivalName(bots) {
     if (LIGHTS_OUT) {
-      const names = [...new Set(this.botKeys)];
-      // Who the story sets by its own name ("DARK GULP", "BITE"); a shadow stays unsaid.
-      const told = this.level?.foes ? [...new Set(this.level.foes.filter((f) => !f.shadow).map(foeName))] : [];
-      if (told.length) return told.join(" + ");
-      if (this.level?.foes?.every((f) => f.shadow)) return foeName(this.level.foes[0]); // the stranger of levels 1-9: "???"
-      return names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
+      // By its own name ("BITE", "BOO", "DARK NAP" for a copy); a shadow beside a boss stays unsaid, one alone is "???".
+      const told = this.foes.filter((f) => !f.shadow || f.copy);
+      return facingNames(told.length ? told : this.foes.slice(0, 1));
     }
     return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
   }
@@ -313,7 +321,7 @@ export class TowerScene {
   // "GULP SCORES", "RIVALS SCORE"; Classic: "ROBOT SCORES".
   scoresWord() {
     const name = LIGHTS_OUT ? this.rivalName(this.world.bots) : "ROBOT";
-    return name === rivals("ROBOTS") ? `${name} SCORE` : `${name} SCORES`;
+    return name === rivals("ROBOTS") || name.includes(" + ") ? `${name} SCORE` : `${name} SCORES`;
   }
 
   // The world on a bot's head tells how strong it is. The champion of a level wears the design its fall gives away.
@@ -365,6 +373,11 @@ export class TowerScene {
     // LIGHTS OUT! A boss of the story: Glim first says how to beat its trick (its own line is in the intro).
     const boss = LIGHTS_OUT && this.round === 0 ? bossOf(this.level?.foes) : null;
     if (boss) this.onTip({ id: `boss.${boss.look}`, line: BOSS_WORDS[boss.look].tip, seconds: BOSS_TIP_SECONDS });
+    // What the boss or the rival says in the first intro, which then waits until a child has read it.
+    this.said = this.round > 0 || !this.level || this.hints ? null : boss ? BOSS_WORDS[boss.look] : rivalWords(this.level.n, this.foes);
+    // A dark copy of a hero of the team: Glim says so, once for each hero.
+    const copy = this.round === 0 ? this.foes?.find((f) => f.copy) : null;
+    if (copy) this.onTip({ id: `copy.${baseOf(copy.look)}`, line: copyTip(itemName("hero", baseOf(copy.look))), seconds: BOSS_TIP_SECONDS });
     if (this.round === 0 && !this.lesson) {
       // A world map says what its rule does, the first time the player meets that rule.
       if (map.tip) this.onTip({ id: `rule.${map.rules[0]}`, line: map.tip, seconds: RULE_TIP_SECONDS });
@@ -379,7 +392,7 @@ export class TowerScene {
     for (const [i, b] of this.world.bots.entries()) {
       if (!b.style || this.lesson) continue;
       // "SNIPER: SHOOTS FROM FAR", or "GULP SHOOTS FROM FAR" in LIGHTS OUT!.
-      const who = this.level?.foes?.[i] ? foeName(this.level.foes[i]) : itemName("hero", this.botKeys[i]);
+      const who = this.foes ? foeName(this.foes[i]) : "";
       const line = LIGHTS_OUT ? b.style.tip.replace(`${b.style.name}:`, who) : b.style.tip;
       const tip = { id: `style.${b.style.name}`, line, seconds: RULE_TIP_SECONDS + 1 };
       if (this.tipLine) this.laterTip ??= tip;
@@ -399,7 +412,7 @@ export class TowerScene {
     this.words = [];
     this.bars.clear();
     this.setPhase("intro");
-    this.phaseT = this.round === 0 ? INTRO_SECONDS : NEXT_INTRO;
+    this.phaseT = this.said ? SAID_SECONDS : this.round === 0 ? INTRO_SECONDS : NEXT_INTRO;
     this.roundT = 0;
     this.stillT = 0;
     this.roundEnded = false;
@@ -465,7 +478,18 @@ export class TowerScene {
       }
       const price = id === "stars" ? "1 STAR" : "2 SECONDS";
       this.downLine = { text: id === "rush" ? `${left} TO GO` : data.team === 0 ? rivals(`KNOCKED OUT: ${price} FOR THE ROBOT`) : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
-    } else if (kind === "heal") {
+    } else if (kind === "latch") { // the relics (tower/relicPowers.js)
+      bus?.emit("tower:sfx", { name: "clink" });
+      this.words.push({ text: "SWALLOWED!", x: data.x, y: data.y + 2, t: POP_SECONDS, color: STORY_COLORS.spark });
+      this.onTip({ id: "relic.latch", line: RELIC_WORDS.latch.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "cold") {
+      this.words.push({ text: "-2 HEARTS", x: data.x, y: data.y + 2, t: POP_SECONDS, color: TEAM[0] });
+      this.onTip({ id: "relic.heart", line: RELIC_WORDS.heart.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "jar") {
+      bus?.emit("tower:sfx", { name: "pop" });
+      this.onTip({ id: "relic.jar", line: RELIC_WORDS.jar.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "jar_pop") bus?.emit("tower:sfx", this.heard({ ...data, name: "pop" }));
+    else if (kind === "heal") {
       bus?.emit("tower:sfx", { name: "reloaded" });
       this.words.push({ text: "+1 HEART", x: data.x, y: data.y + 1.6, t: POP_SECONDS, color: TEAM[0] });
     } else if (kind === "goal") {
@@ -721,7 +745,7 @@ export class TowerScene {
       progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
       playerLook: this.playerLook, botKey: this.botKey,
       // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.
-      twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, challenge: this.challenge,
+      twist: this.twistId, rounds: [...this.stats.rounds], upgrades: this.upgrades, arm: this.arm, relics: this.relics, challenge: this.challenge,
       // A match on a level: its number, how much weaker its rivals were, and their creatures.
       event: this.event && { duel: this.event.duel, label: this.twist.label },
       level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra), ...(this.level.links ? { links: this.level.links } : {}) }, botKeys: this.botKeys,
@@ -1190,12 +1214,19 @@ export class TowerScene {
         const y = LINE_Y + (goal ? 9 : 3);
         const w = plate(line, y, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
         // LIGHTS OUT! A tip is Glim's: he floats at its left end.
-        if (LIGHTS_OUT && this.tipLine?.text === line) drawGlim(ctx, CENTER_X - w / 2 - 12, y + Math.sin(this.elapsed * 3) * 2, { mood: "happy", t: this.elapsed * 1000, r: 7, reduce: Boolean(this.settings.reduceFlashing) });
+        if (LIGHTS_OUT && this.tipLine?.text === line) drawGlim(ctx, CENTER_X - w / 2 - 12, y + Math.sin(this.elapsed * 3) * 2, { mood: "happy", t: this.elapsed * 1000, r: 7, look: this.glimLook, reduce: Boolean(this.settings.reduceFlashing) });
       }
     }
 
     scorePill([p1], 28, "YOU");
     scorePill(bots, DESIGN_BOX.width - 28 - PILL.w, this.rivalName(bots));
+    // The relics worn, under the hearts: pale while the jar fills, once the latch has eaten its shot, and when the heart went cold.
+    this.relics.forEach((id, i) => {
+      ctx.save();
+      ctx.globalAlpha = world.relics?.ready(id) >= 1 ? 1 : 0.35;
+      relicGlyph(ctx, id, 43 + i * 28, PILL.y + PILL.h + 17, 11);
+      ctx.restore();
+    });
     circleButton(BTN_PAUSE, false);
     ctx.fillStyle = COLORS.text;
     ctx.fillRect(BTN_PAUSE.x - 4.5, BTN_PAUSE.y - 5, 3, 10);
@@ -1232,12 +1263,11 @@ export class TowerScene {
         // T-470: what this match is about, large; a tip of the map waits for round 2.
         if (this.level?.goal && !this.event) over(GOALS[this.level.goal].line, CENTER_X, INTRO_Y + 54, textFont(18, 700), COLORS.text, "center", trackingPx(15));
         else if (this.level && !this.hints) {
-          const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
+          const news = this.champions ? `${this.champions.map((c, i) => (this.foes ? foeName(this.foes[i]) : c.name.toUpperCase())).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
           over(news, CENTER_X, INTRO_Y + 52, textFont(15, 700), COLORS.text, "center", trackingPx(14));
-          // LIGHTS OUT! The boss of the story says its one line, in its own colour.
-          const boss = LIGHTS_OUT ? bossOf(this.level.foes) : null;
-          if (boss) over(BOSS_WORDS[boss.look].says, CENTER_X, INTRO_Y + 76, textFont(16, 700), STORY_COLORS[BOSS_WORDS[boss.look].tint], "center", trackingPx(14));
         }
+        // LIGHTS OUT! The boss of the story, or its rival, says its one line, in its own colour.
+        if (this.said) over(this.said.says, CENTER_X, INTRO_Y + 78, textFont(16, 700), STORY_COLORS[this.said.tint], "center", trackingPx(14));
         // The first match ever teaches the controls; later matches show no hints.
         if (this.lesson) over(rivals("FIND THE ROBOT IN THE DARK"), CENTER_X, INTRO_Y + 56, textFont(14, 700), COLORS.text, "center", trackingPx(13));
         else if (this.hints) {

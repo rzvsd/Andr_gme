@@ -369,6 +369,7 @@ export class HeroLayer {
   //          arm (the weapon in its hand, an id of hero/dots/arms.js; null: none; left out: the blaster),
   //          hop (how high it jumps in a win and in its habits, default 1; 0: it has no habits, it breathes, blinks and
   //          looks around), tall (the most its body may stretch, 1 is its size at rest; no limit by default),
+  //          haunt (what rig.setHaunt gets, for a dark copy on a menu: story/team.js; none by default),
   //          turn (radians the hero is turned round, for the builder), poke (true: a finger touched it in this frame) }
   render(frame) {
     if (!this.isAvailable()) {
@@ -460,6 +461,7 @@ export class HeroLayer {
     motion.tall = entry.tall ?? Infinity;
     if (entry.poke) motion.poke();
     if (entry.glowUp !== undefined) wearGlowUp(actor, Boolean(entry.glowUp)); // skipped while a trim swaps the look
+    if ((entry.haunt ?? null) !== (actor.haunt ?? null)) rig.setHaunt?.(actor.haunt = entry.haunt ?? null);
     applyPose(rig, motion, this.clock / TICK, entry.rimColor, THREE.MathUtils.clamp(toNumber(entry.dim, 1), 0, 1));
     rig.setRimPx(RULES.rimPx, unitPx);
   }
@@ -469,7 +471,7 @@ export class HeroLayer {
   // def: from getHeroDef, with its look. pose: "idle" or "win".
   // glowUp: the night lights (the still of the "AT NIGHT" card). rim: hex colour, or null for the red of the player.
   // It draws on the layer's own canvas, copies the pixels, and draws the live picture again, all in one task.
-  snapshot(def, pose, w, h, { glowUp = false, rim = null } = {}) {
+  snapshot(def, pose, w, h, { glowUp = false, rim = null, haunt = null } = {}) {
     if (!this.isAvailable() || this.renderer.getContext().isContextLost()) return null; // a lost context draws nothing
     if (![meshesReady(def), this.#canDraw(def, true), !this.#isWarming()].every(Boolean)) { // asks for all at once
       if (this.smudged) this.#restore();
@@ -477,6 +479,7 @@ export class HeroLayer {
     }
     const { rig, motion } = buildActor(def);
     rig.setGlowUp(glowUp);
+    if (haunt) rig.setHaunt?.(haunt);
     rig.setArm(null);
     const state = createRigState();
     if (pose === "win") strikeWin(motion, state);

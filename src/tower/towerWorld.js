@@ -14,6 +14,7 @@ import { createEggs } from "./eggs.js";
 import { createMatchGoal } from "./matchGoals.js";
 import { createFighterView } from "./fighterView.js";
 import { createPower } from "./powerMoves.js";
+import { createRelics } from "./relicPowers.js";
 import { createMatchFx } from "./matchFx.js";
 import { armModel } from "../hero/dots/armModel.js";
 import { letGo } from "../hero/dots/load.js";
@@ -311,7 +312,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const dress = index > 0 ? options.haunt?.[index - 1] : null;
     if (dress) {
       f.haunt = createHaunt();
-      f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size }; // what rig.setHaunt gets
+      f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size, tint: dress.tint }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
       f.smile = Boolean(dress.smile); // the stranger of levels 1-9: its smile shows on the black shape too
       f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), see TRICKS
@@ -333,10 +334,34 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const rivalsOf = (f) => fighters.filter((g) => g.team !== f.team && g.ko <= 0);
   // The one a fighter fights: the player, or the nearest bot that stands.
   const rival = (f) => {
-    if (f !== p1) return p1;
+    if (f !== p1) return relics?.lure() ?? p1; // the copy of the Dream Jar
     const standing = rivalsOf(f);
     return standing.sort((g, h) => Math.hypot(g.x - f.x, g.y - f.y) - Math.hypot(h.x - f.x, h.y - f.y))[0] ?? p2;
   };
+
+  // Two eyes without a body, hidden until show(): what the copy of the Dream Jar shows.
+  function jarEyes() {
+    const group = new THREE.Group();
+    for (const side of [-1, 1]) {
+      const white = new THREE.Mesh(sphere(0.2, 14), sharedGlow("#fffbe8"));
+      white.scale.set(0.8, 1.15, 0.5);
+      white.position.set(side * 0.24, 0, 0);
+      const pupil = new THREE.Mesh(sphere(0.1, 10), sharedGlow("#1c1530"));
+      pupil.position.set(side * 0.24, -0.02, 0.12);
+      group.add(white, pupil);
+    }
+    group.visible = false;
+    scene.add(group);
+    return {
+      show(x, y, facing) {
+        group.position.set(x + facing * 0.12, y + 1.2, 0.5);
+        group.visible = true;
+      },
+      hide() {
+        group.visible = false;
+      },
+    };
+  }
 
   // ---------- effects ----------
   const bullets = [];
@@ -429,6 +454,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     f.shots -= 1;
     f.refill = f.reloadSeconds - (f.quick ?? 0);
     f.uses -= 1; // the base gun has no end of uses
+    if (f === p1 && f.shots <= 0) relics?.emptied();
     f.cool = 0.25;
     // A shot hard after the last one is a spray: a robot hears it coming and jumps it more often (T-461).
     f.spray = playT - (f.lastShot ?? -9) < SPRAY_GAP;
@@ -467,6 +493,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
     if (g.trick === "decoy") return vanish(g); // a copy of Boo has no hearts: a hit only makes it go
     if (g !== p1 && weapon !== "power" && weapon !== "trap" && shrugs(g)) return; // Maw eats it, Ruby is stone
+    if (g === p1 && relics?.swallows(weapon)) return; // the Brass Latch
     if (g === p1) by?.haunt?.hit(); // only the grin of the one that hit stays a moment
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
@@ -480,7 +507,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       Object.assign(g.bot, { aiming: false, charge: 0 });
       g.haunt?.clear();
     }
-    g.hp -= g === p1 || weapon === "trap" || camped ? 1 : damage; // T-469: what a weapon was upgraded for goes to who moves
+    g.hp = Math.max(0, g.hp - (g === p1 ? 1 + (relics?.chills() ?? 0) : weapon === "trap" || camped ? 1 : damage)); // T-469: what a weapon was upgraded for goes to who moves
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
     g.hitDir = dir;
@@ -529,6 +556,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, spotT: 0, spotX: f.spawn.x, spotY: f.spawn.y, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
+    if (f === p1) relics?.warm();
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
     if (level?.start) equip(f, level.start);
     else takeOwn(f);
@@ -679,6 +707,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   mapEvents = createMapEvents(map.look, ctx);
   const eggs = createEggs(map.id, ctx);
   const power = kit ? createPower(ctx, p1, kit) : null; // the superpower of the player's hero
+  // The relics the player wears (options.relics, story/relics.js). The copy of the Dream Jar is two eyes in the dark.
+  const relics = options.relics?.length ? createRelics({ ...ctx, stays }, options.relics, jarEyes()) : null;
   const toys = map.world ? createToys(map, surfaces, ctx) : null; // lifts, lava, wind ... of a world map
   const nav = toys ? createNav(map, surfaces, toys, random) : null; // the robots' way through it
   stage?.attach(ctx, toys);
@@ -1368,6 +1398,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     if (rule === "stop") return true;
     const target = fighters.find((g) => g.team !== b.owner.team && g.ko <= 0 && !(g.safe > 0) && meets(arm?.hits ?? bodyHit, b, g));
     b.from = null;
+    if (!target && relics?.stops(b)) return "hit";
     if (target) {
       if (b.volley?.has(target)) return "hit";
       b.volley?.add(target);
@@ -1434,6 +1465,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
     }
     power?.tick(dt, active && !decidedBy);
+    relics?.tick(dt, bots);
     if (goal && !decidedBy) {
       goal.tick(dt, active);
       if (goal.winner() >= 0) endRound(goal.winner(), null, { goal: goal.id, x: p1.x, y: p1.y });
@@ -1587,6 +1619,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     replay.index = -1;
     for (const f of fighters) f.view.rig.setHaunt?.(f.shadow ? { eyes: 1, grin: f.smile ? STRANGER_SMILE : 0, shade: true } : null); // the lights are on: a shadow stays one
     for (const b of bullets) b.mesh.visible = false;
+    relics?.hide();
     for (const f of fighters) f.view.startReplay();
     zoomTick.goal = 1;
     camSpot = null;
@@ -1715,6 +1748,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     endT = 0;
     sunT = 0;
     power?.reset();
+    relics?.reset();
     for (const f of fighters) {
       f.spawn = spawnOf(index, f.index);
       respawn(f);
@@ -1860,7 +1894,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   }
 
   return {
-    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power, goal, toys, stage, nav, camera,
+    canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power, relics, goal, toys, stage, nav, camera,
     // What a bot would do in the player's place (set p1.skill): to play a level without a person.
     autoInput: (dt) => botInput(p1, dt),
     hit, // a hit by hand (tests)

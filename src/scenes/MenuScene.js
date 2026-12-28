@@ -21,7 +21,8 @@ import { drawItem } from "../ui/itemPicture.js";
 import { goalLine } from "../config/challenge.js";
 import { championsAt, levelFor, nextMatch, playStarts } from "../config/levels.js";
 import { LIGHTS_OUT } from "../config/edition.js";
-import { glimOnHome, glimStage } from "../story/glim.js";
+import { facing, foeName } from "../story/index.js";
+import { glimOnHome, glimLook, glimStage } from "../story/glim.js";
 import { GLIM_TIME } from "../theme/storyTokens.js";
 import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 import { BRAND, COLORS, EASE, GRID, HIT, LOBBY, MOTION, RADII, TYPE } from "../theme/tokens.js";
@@ -266,7 +267,8 @@ export class MenuScene extends ScreenBase {
     this.wake(); // the sheet does not wait for the brand moment
     this.rivals = c.botHeroes ?? [c.botHero];
     const W = WORDS.HOME;
-    const robots = W.friendRobots([...new Set(this.rivals)].map((id) => sentence(itemName("hero", id)))); // the story may send the same hero twice
+    const names = LIGHTS_OUT ? facing(this.progress, (c.level && levelFor(c.level, c.links).foes) || this.rivals, c.level).map(foeName) : this.rivals.map((id) => itemName("hero", id));
+    const robots = W.friendRobots([...new Set(names)].map(sentence)); // the story may send the same hero twice
     const place = sentence(itemName("map", c.map));
     const twist = c.twist ? DAILY_TWISTS[c.twist].label.toLowerCase() : "";
     this.openDialog({
@@ -589,7 +591,7 @@ export class MenuScene extends ScreenBase {
   drawGlim(ctx, now, quiet) {
     const home = glimOnHome(this.progress, { idleMs: now - this.restAtMs });
     const at = glimFloat(GLIM_HOME.x, GLIM_HOME.y, now - this.firstMs, home.mood);
-    drawGlim(ctx, at.x, at.y, { mood: home.mood, t: now - this.firstMs, stage: glimStage(this.progress), reduce: quiet });
+    drawGlim(ctx, at.x, at.y, { mood: home.mood, t: now - this.firstMs, stage: glimStage(this.progress), look: glimLook(this.progress), reduce: quiet });
     const since = now - this.firstMs;
     const alpha = quiet ? (since < GLIM_TIME.sayMs ? 1 : 0) : clamp01(Math.min((since - GLIM_TIME.waitMs) / GLIM_TIME.inMs, (GLIM_TIME.sayMs - since) / GLIM_TIME.outMs));
     drawGlimSays(this, ctx, GLIM_HOME.x - 14, GLIM_HOME.bubbleY, home.line, { alpha });

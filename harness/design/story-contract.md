@@ -31,7 +31,10 @@ after it. There is no `story_v1` save and no story level type any more.
   `{ intro, cards: [n], wins: { hero: n }, forms: { hero: 4 } }`: `formOpen`, `formInUse` (4 only while open), `heroForm`
   (the look a match draws), `formState`, `chooseForm`, `formBonus` -> `FORM4_BONUS` `{ hearts: 1, power: 1.2 }` or null,
   `recordStory` (called by `recordMatch`; its answer is `summary.story` `{ card, formOpened }`), `introSeen`.
-- Form 4: `FORM_WINS` = 8 levels won with the hero AND a beaten champion (level 10 or later, by any hero).
+- Form 4, Cosmic (since T-493, Razvan 2026-12-28 "Build the whole plan"): ready one chapter after the hero joined
+  (`cosmicLevel`: Dot and Gulp 20, Nap 30, Bite 40, Clunk 50), then the player opens it on the form screen for Light
+  (`cosmicPrice` 300, +60 a chapter; `openCosmic`; kept in `story.cosmic`). Both forms stay selectable. A save from before
+  keeps what it had by the old rule (`FORM_WINS` = 8 levels won with the hero and level 10 or later): `cleanStory`.
 - `config/formSource.js` is the plug of the form screen; `config/introGate.js` leads the first way into level 1 over the intro.
 
 ## Screens (C) as the joiner uses them
@@ -41,7 +44,6 @@ Scenes `story_intro` `{ next }`, `story_card` `{ level, next }`, `story_form` `{
 from 17cd4e8): a new player's first PLAY and WATCH INTRO in the book open it; the drawn 12 s intro stands in where no film plays.
 
 ## Defaults taken (Razvan can overrule)
-- "A beaten champion" for form 4 = any champion level won on this phone (not per hero), so Gulp can open form 4 by replays.
 - Levels 6, 13 and 17 have two robots (Classic): all wear the level's look (Gulp f1 or Nap f1).
 - The shadow at 20 is the second of Classic's two champions, wearing Nap f1 and always in haunt mode.
 
@@ -107,3 +109,12 @@ its own cast and save. `GAME=lights-out npm test` runs the Classic tests on the 
 ## Open (for the verifier)
 - A whole run 1 to 20 by hand; a real phone.
 - Nobody has listened to the film's sound; the film on Android's WebView, Safari and Firefox.
+
+## Team, Light and relics (T-493)
+
+- A hero of the team is never the enemy, anywhere: `src/story/team.js` `facing()` puts a dark copy ("DARK NAP") in its place.
+  Only the picture and the words change, never the strength or a link.
+- Coins are called Light in this game (`src/config/moneyWord.js` MONEY); the save key stays `coins`, with the same numbers.
+- Relics (`src/story/relics.js`, `src/tower/relicPowers.js`): a boss gives one, slots at 20, 40 and 60, chosen in the Workshop.
+  Built: Dream Jar 20, Brass Latch 30, Ember Heart 40. All three help only a player who moves. To add one: `built: true`,
+  its power in relicPowers.js, its letter for links, a glyph and words.

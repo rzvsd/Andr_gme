@@ -4,6 +4,7 @@
 // (config/levels.js), upgrades (config/powers.js), rewards, goals and twists (config/progress.js), medals (config/awards.js).
 import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
+import { MONEY } from "../config/moneyWord.js";
 
 const DASH = "\u2013";
 const DOT = " \u00b7 ";
@@ -112,8 +113,8 @@ export const EVENT = Object.freeze({
   winAll: (n) => `WIN ALL ${n}`,
   colour: (name) => `COLOUR ${name}`,
   yours: "YOU WON IT",
-  coins: (n) => `+${n} COINS`,
-  again: (coins) => `AGAIN${DOT}+${coins} COINS`,
+  coins: (n) => `+${n} ${MONEY}`,
+  again: (coins) => `AGAIN${DOT}+${coins} ${MONEY}`,
   opens: (n) => (n === 1 ? "PLAY 1 MORE MATCH" : `PLAY ${n} MORE MATCHES`),
   winEvent: "WIN THE EVENT",
   back: (days) => (days === 1 ? "COMES TOMORROW" : `COMES IN ${count(days, "DAY")}`),
@@ -131,7 +132,7 @@ export const NEXT = Object.freeze({
   // the daily gift (config/dailyGift.js)
   dailyGift: (n, all) => `DAILY GIFT ${n}/${all}`,
   bigGift: (n, all) => `BIG GIFT ${n}/${all}`,
-  coins: (n) => `+${n} COINS`,
+  coins: (n) => `+${n} ${MONEY}`,
   nextOne: "NEXT GIFT",
   bigOne: "BIG GIFT",
   tomorrow: "TOMORROW",
@@ -151,7 +152,7 @@ export const CHALLENGE = Object.freeze({
 
 export const HALL = Object.freeze({
   medals: "MEDALS",
-  medalsWon: (n, coins) => `${n} WON${DOT}+${coins} COINS`,
+  medalsWon: (n, coins) => `${n} WON${DOT}+${coins} ${MONEY}`,
   noMedals: "PLAY TO WIN MEDALS",
   island: (n) => `ISLAND ${n}`,
   beatIsland: (n) => `BEAT ISLAND ${n}`,
@@ -187,6 +188,9 @@ export const HERO_PAGE = Object.freeze({
   allStrong: "ALL STRONG",
   weapon: (n) => `WEAPON${DOT}LEVEL ${n}`,
   hit: "HEARTS PER HIT",
+  relics: "RELICS",
+  relicsOn: (n, slots) => `${n} OF ${slots} ON`,
+  nextSlot: (level) => `NEXT SLOT: LEVEL ${level}`,
   beatLevel,
   getStars: (n) => `GET ${n} STARS`,
   eventColour: "EVENT COLOUR",
@@ -205,7 +209,7 @@ export const RESULT = Object.freeze({
   friendScore: (result) => `FRIEND ${score(result)}`,
   got: "YOU GOT",
   roadDone: "STAR ROAD DONE",
-  newKind: (kind) => `NEW ${kind}`,
+  newKind: (kind) => (kind === "FORM" ? "FORM READY" : `NEW ${kind}`), // Glim still has to open it
   newPower: "NEW POWER",
   cards: (n) => count(n, "CARD"),
   more: "MORE",
@@ -224,11 +228,11 @@ export const RESULT = Object.freeze({
   medals: (n) => count(n, "MEDAL"),
   rankUp: rivals("ROBOT RANK UP"),
   rankDown: rivals("ROBOT RANK DOWN"),
-  coins: "COINS",
-  tryCoins: "COINS FOR TRYING",
-  championCoins: "CHAMPION COINS",
-  levelCoins: (level) => `${level} COINS`,
-  dailyCoins: "DAILY COINS",
-  eventCoins: "EVENT COINS",
-  winCoins: "WIN COINS",
+  coins: MONEY,
+  tryCoins: `${MONEY} FOR TRYING`,
+  championCoins: `CHAMPION ${MONEY}`,
+  levelCoins: (level) => `${level} ${MONEY}`,
+  dailyCoins: `DAILY ${MONEY}`,
+  eventCoins: `EVENT ${MONEY}`,
+  winCoins: `WIN ${MONEY}`,
 });

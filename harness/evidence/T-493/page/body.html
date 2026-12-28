@@ -1,0 +1,103 @@
+<main id="maps">
+    <header><div class="in">
+      <h1>LIGHTS OUT! your team, Light and relics</h1>
+      <p>Private test, only you can see it. Turn your phone sideways. Each button sets up a save at that point of the story and opens it. Your real game on the phone is not touched.</p>
+      <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play from where this page left you</button></div>
+    </div></header>
+    <div class="in">
+      <h2>1. Who you fight, and why</h2>
+      <div class="grid" id="team"></div>
+      <h2>2. Light, and Glim's Workshop</h2>
+      <p class="soft">Touch Glim while the sparks drift to him.</p>
+      <div class="grid" id="light"></div>
+      <h2>3. Relics</h2>
+      <div class="grid" id="relics"></div>
+      <h2>4. Cosmic, opened by you</h2>
+      <div class="grid" id="cosmic"></div>
+      <footer></footer>
+    </div>
+  </main>
+  <button id="back" hidden>Back to the list</button>
+  <script>
+  {
+    const $ = (id) => document.getElementById(id);
+    const game = () => window.__game;
+    const KEY = "bullet-dodge-arena:progress_lights_out";
+    // won: levels won so far; then the scene to open and its payload.
+    const POINTS = {
+      team: [
+        [10, "versus", { level: 11 }, "Level 11: Nap", "He takes you for the dark copy"],
+        [12, "versus", { level: 13 }, "Level 13: two Naps", "One of them is not Nap"],
+        [20, "versus", { level: 21 }, "Level 21: Bite", "He says it was not him"],
+        [30, "story_card", { level: 30 }, "The memory after Maw", "Bite joins your team"],
+        [30, "versus", { level: 31 }, "Level 31: Clunk", "Orders from Ruby. He is sorry"],
+        [40, "versus", { level: 41 }, "Level 41 and up", "Never a hero from your own team"],
+        [32, "hall", { hero: "bite" }, "Bite in the hall", "BIG BITE is his power"],
+      ],
+      light: [
+        [5, "workshop", null, "Workshop in chapter 1", "Glim is a tiny spark"],
+        [15, "workshop", null, "Workshop in chapter 2", "Two little eyes"],
+        [25, "workshop", null, "Workshop in chapter 3", "A small smile"],
+        [35, "workshop", null, "Workshop in chapter 4", "A golden heart that beats"],
+        [35, "menu", null, "Home", "Your Light at the top"],
+      ],
+      relics: [
+        [19, "versus", { level: 20 }, "Level 20: Boo", "Win it: he gives you the Dream Jar"],
+        [22, "versus", { level: 23 }, "Dream Jar in a match", "Shoot until your clip is empty, then run: the copy fools them"],
+        [30, "workshop", { tab: "relics" }, "Choose: Jar or Latch", "One slot, two relics"],
+        [33, "versus", { level: 34 }, "Brass Latch in a match", "It eats the first shot of every round", { relics: ["latch"] }],
+        [42, "workshop", { tab: "relics" }, "Two slots, three relics", "The Ember Heart is one heart more"],
+        [42, "workshop", null, "Workshop with relics", "RELICS stands beside your weapon"],
+      ],
+      cosmic: [
+        [19, "versus", { level: 20 }, "Level 20: Boo", "Win it: Dot can go Cosmic"],
+        [20, "story_form", { hero: "dot" }, "Go Cosmic with Dot", "Glim passes your Light on"],
+        [24, "story_form", { hero: "nap" }, "Nap is not ready yet", "One chapter after he joined"],
+        [22, "menu", null, "Home", "Glim tells you a hero is ready"],
+      ],
+    };
+    for (const [id, list] of Object.entries(POINTS)) {
+      $(id).innerHTML = list.map(([, , , name, line], i) => `<button class="pick card-b" data-at="${id}:${i}"><strong>${name}</strong><small>${line}</small></button>`).join("");
+    }
+    const show = (open) => {
+      $("maps").hidden = !open;
+      if (open) game()?.stop(); else game()?.start();
+    };
+    const saveAt = (won, more = {}) => {
+      const cards = [10, 20, 30, 40].filter((n) => n <= won);
+      const old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
+      localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", coins: 5000, story: { intro: true, cards, wins: { dot: won }, forms: {}, cosmic: [], ...more } }));
+    };
+    $("maps").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-at]");
+      if (!b || !game()) return;
+      const [id, i] = b.dataset.at.split(":");
+      const [won, scene, payload, , , more] = POINTS[id][Number(i)];
+      try { saveAt(won, more); } catch { /* no storage: the game starts fresh */ }
+      show(false);
+      game().switchScene(scene, payload ?? undefined);
+    });
+    $("normal").addEventListener("click", () => { show(false); game()?.switchScene("menu", { restart: true }); });
+    $("fresh").addEventListener("click", () => {
+      try { for (const k of Object.keys(localStorage)) if (k.startsWith("bullet-dodge-arena:")) localStorage.removeItem(k); } catch { /* every start is new */ }
+      sessionStorage.setItem("story-test-fresh", "1");
+      location.reload();
+    });
+    $("back").addEventListener("click", () => { show(true); $("back").hidden = true; });
+    const ready = setInterval(() => {
+      if (!game()?.currentScene || !game().running) return;
+      clearInterval(ready);
+      if (sessionStorage.getItem("story-test-fresh")) { sessionStorage.removeItem("story-test-fresh"); show(false); }
+      else if (!$("maps").hidden) game().stop();
+      setInterval(() => {
+        const g = game(), open = !$("maps").hidden;
+        $("back").hidden = open || (g.currentSceneName === "versus" && !g.currentScene.paused);
+      }, 300);
+    }, 50);
+  }
+  </script>
+  <style>
+    #maps .card-b { display: block; min-height: 64px; padding: 10px 14px; border-radius: 14px; background: #1c2352; }
+    #maps .card-b strong { display: block; }
+    #maps .card-b small { display: block; font-weight: 500; font-size: 14px; color: #b9c2e6; margin-top: 3px; line-height: 1.3; }
+  </style>

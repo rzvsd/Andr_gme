@@ -11,6 +11,7 @@
 // the chapters, and `favourite` is the hero the player wins with most, which he remembers.
 
 import { GLIM_LINES } from "../ui/glimWords.js";
+import { cosmicWaits } from "./storyRules.js";
 
 export const GLIM_SLEEP_MS = 60000; // alone on Home this long, he falls asleep
 const MOODS = Object.freeze(["happy", "cheer", "sad", "sleep", "dim", "flat", "hum"]);
@@ -22,6 +23,19 @@ export const glimChapter = (p) => Math.min(9, Math.floor(levelsWon(p) / 10));
 // How far the friendship has come: 0 just met (no level won), 1 friends, 2 old friends (chapter 3 on). Later chapters add
 // more (his glow, his reflection turning blue in chapter 9).
 export const glimStage = (p) => (levelsWon(p) === 0 ? 0 : levelsWon(p) < 20 ? 1 : 2);
+
+// How Glim looks in each chapter (story plan, "How Glim changes"): he grows a little, because a few sparks of every upgrade
+// go to him. Nothing in the game explains it. One row a chapter; ui/glim.js draws it.
+//   size: of his body, 1 as in chapter 1; eyes, smile: his face; heart: a golden heart that beats on him
+export const FULL_LOOK = Object.freeze({ size: 1.2, eyes: true, smile: true, heart: true });
+export const GLIM_LOOKS = Object.freeze([
+  Object.freeze({ size: 0.85, eyes: false, smile: false, heart: false }), // 1: a tiny golden spark
+  Object.freeze({ size: 1, eyes: true, smile: false, heart: false }), // 2: two little eyes
+  Object.freeze({ size: 1.1, eyes: true, smile: true, heart: false }), // 3: a small smile
+  FULL_LOOK, // 4: a golden heart that beats
+  FULL_LOOK, FULL_LOOK, FULL_LOOK, FULL_LOOK, FULL_LOOK, FULL_LOOK, // 5 to 10: as in 4, until their chapters are built
+]);
+export const glimLook = (p) => GLIM_LOOKS[glimChapter(p)];
 
 // The hero the player has won most story levels with, or null before any win.
 export function favourite(p) {
@@ -39,6 +53,8 @@ const pick = (list, seed) => list[Math.abs(Math.floor(seed)) % list.length];
 export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
   if (idleMs >= GLIM_SLEEP_MS) return { mood: "sleep", line: "" };
   if (glimStage(p) === 0) return { mood: "happy", line: GLIM_LINES.hello };
+  const waits = cosmicWaits(p);
+  if (waits) return { mood: "cheer", line: GLIM_LINES.cosmicWaits(waits.toUpperCase()) };
   const fav = favourite(p);
   if (fav && next % 3 === 0) return { mood: "happy", line: GLIM_LINES.favourite(fav.toUpperCase()) };
   return { mood: "happy", line: GLIM_LINES.next(next) };

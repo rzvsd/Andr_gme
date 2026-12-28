@@ -2,6 +2,8 @@
 // hit sizes and motion across scenes and UI. Scenes must not hard-code colours or font strings.
 // Approved by the owner on 2026-10-31 from the mockups in harness/evidence/T-13/mockups/.
 
+import { LIGHTS_OUT } from "../config/edition.js";
+
 export const COLORS = Object.freeze({
   bg: "#05060a", // arena black
   surface: "rgba(255, 255, 255, 0.03)",
@@ -44,6 +46,10 @@ export const TEAM_COLORS = Object.freeze([
 // The light of each hero of the Dot family: behind it on its stage, in the window of its card, its eyes far away in the
 // menu world. Never on a card frame or in a badge.
 // Rules (tests/tokens.test.js): CIEDE2000 12+ between two heroes, 20+ from accent, P1 and P2; 7 : 1 on bg.
+// The heroes that are new in LIGHTS OUT!, by the same rules (tests/storyTeam.test.js).
+export const NEW_TINTS = Object.freeze({
+  bite: "#d29d79", // biscuit
+});
 export const TINTS = Object.freeze({
   dot: "#cde0ff", // sky
   clunk: "#c6f25c", // lime
@@ -53,6 +59,7 @@ export const TINTS = Object.freeze({
   nap: "#f3ead6", // cream
   ray: "#ffc078", // amber
   gulp: "#c9b0ff", // violet
+  ...(LIGHTS_OUT ? NEW_TINTS : {}),
 });
 
 export const FONTS = Object.freeze({

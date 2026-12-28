@@ -7,12 +7,14 @@
 // - Every hero starts each round with the newest blaster the ladder has given (config/levels.js `hand`); robots start
 //   with the plain BLASTER.
 // - In LIGHTS OUT! the three heroes start alike, and form 4 brings one heart (story/storyRules.js).
+// - The Ember Heart, a relic of LIGHTS OUT!, is one heart for every hero (story/relics.js).
 // - A new hero starts fair: at least FAIR_SHARE of the steps of the best hero (config/powers.js stepsOf).
 // These hearts go into the steps a match is played with (matchSteps), so a challenge link carries them and the friend
 // meets the same hero.
 import { DESIGNS, CHAMPION_EVERY } from "../hero/dots/world.js";
 import { championEntry, creatureId, heroOrder } from "../hero/roster.js";
 import { formBonus } from "../story/storyRules.js";
+import { relicHearts } from "../story/relics.js";
 import { LIGHTS_OUT } from "./edition.js";
 import { stepsMax, stepsOf } from "./powers.js";
 
@@ -35,7 +37,7 @@ export const designsWon = (progress) => {
 export const designHearts = (progress) => Math.floor(designsWon(progress) / 2);
 
 // All the hearts a hero has on top of its HEARTS steps.
-export const bonusHearts = (progress, hero) => tierHearts(hero) + designHearts(progress) + formHearts(progress, hero);
+export const bonusHearts = (progress, hero) => tierHearts(hero) + designHearts(progress) + formHearts(progress, hero) + (LIGHTS_OUT ? relicHearts(progress) : 0);
 // Form 4 of a LIGHTS OUT! hero is one heart more (story/storyRules.js); Classic has no forms.
 const formHearts = (progress, hero) => (LIGHTS_OUT ? formBonus(progress, creatureId(hero))?.hearts ?? 0 : 0);
 

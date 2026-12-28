@@ -1508,3 +1508,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - status: doing (built and checked on branch claude/project-thread-4x6kgp; waits for the merge and the phone)
 - owns: src/config/owner.js, src/config/introGate.js, src/platform/back.js, vite.config.js, tests/ownerBuild.test.js, tests/openAgain.test.js
 - check: `npm test`; `npm run build` holds no "progress_owner"; `npm run build:owner` at 844x390: film, SKIP, book, level 35, Settings ABOUT switch gives the real save back
+
+## T-493: Steps 1-3 of the story spine: chapters 1-4 make sense, Light and Glim's Workshop, relics, Cosmic (thread "Build your team, Light and relics")
+- status: doing (built and checked on branch claude/project-thread-ffqd22; the merge waits for Razvan's own yes; notes harness/evidence/T-493/build-notes.md)
+- depends: T-491, T-492; the plan https://claude.ai/artifact/3Kii6pf28v1qE36RSPmSEa, build order 1-3; Razvan 2026-12-28 20:01: "Build the whole plan"
+- owns: src/story/ (team, relics, glim, storyRules), src/tower/relicPowers.js, src/config/moneyWord.js, formSource.js, challenge.js, src/scenes/ (Form, Workshop), src/hero/roster.js (Bite joins at 30)
+- check: `npm test`, `npm run build`, design lint, `RELICS=latch,heart GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 50 5` against `RELICS=none`, 844x390 run of levels 11, 13, 21, 31, 41, the Workshop, the relics, the form screen, the result of 20 and 40

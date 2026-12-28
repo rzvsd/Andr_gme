@@ -2,6 +2,7 @@
 // gift that opens, and the paint. A gift stands here as on the Star Road: a ball of glass over a pad of light. A new one
 // comes wrapped, lands on its pad, shakes and pops open. Nothing here reads the save or a clock: the scene hands both in.
 
+import { relicGlyph } from "./relicGlyphs.js";
 import { pictureOf } from "../config/gifts.js";
 import { nearestPrize } from "../config/nextThing.js";
 import { GOALS } from "../config/progress.js";
@@ -73,7 +74,7 @@ export function coinLabel(s) {
 
 // The gifts of a match, the one for the large place first. guest: the new hero that steps out of its card. The night lights
 // come right after a hero: the large place counted down the wins to them.
-const LARGE_FIRST = ["hero", "form", "night", "map", "thing", "design", "palette"];
+const LARGE_FIRST = ["hero", "relic", "form", "night", "map", "thing", "design", "palette"];
 export function giftsOf(unlocked, guest = null) {
   return unlocked
     .filter((u) => !(u.kind === "hero" && u.id === guest))
@@ -92,7 +93,7 @@ export function slotsOf(gifts, cards) {
 }
 
 // The key under the large gift: [word, line under it]. A new hero is there only when an old save has its card already.
-export const giftKey = ({ kind }) => (kind === "map" ? [WORDS.KEYS.playHere, WORDS.RESULT.freeDuel] : [kind === "hero" ? WORDS.KEYS.seeHero : kind === "form" ? WORDS.KEYS.seeIt : kind === "night" ? WORDS.KEYS.turnOn : WORDS.KEYS.wearIt]);
+export const giftKey = ({ kind }) => (kind === "map" ? [WORDS.KEYS.playHere, WORDS.RESULT.freeDuel] : [kind === "hero" ? WORDS.KEYS.seeHero : kind === "form" || kind === "relic" ? WORDS.KEYS.seeIt : kind === "night" ? WORDS.KEYS.turnOn : WORDS.KEYS.wearIt]);
 
 // ---------- what comes next ----------
 // What a match without a gift shows: the nearest prize, by the rule and in the words of the bubble of Home
@@ -269,6 +270,7 @@ function drawPicture(c, { kind, id, glowUp = false }, r, { stills, progress, px,
     c.fillRect(0, 0, r * 2, r * 2);
     return true;
   }
+  if (kind === "relic") return relicGlyph(c, id, r, r, r * 0.6);
   if (kind === "map") {
     const image = mapPicture(id, r * 2, r * 2, px);
     if (image) c.drawImage(image, 0, 0, r * 2, r * 2);

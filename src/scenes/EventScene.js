@@ -10,6 +10,8 @@ import { drawArm } from "../ui/itemPicture.js";
 import { itemName } from "../ui/itemNames.js";
 import { menuStills } from "../ui/lanternCard.js";
 import { VisitClock } from "../ui/lobbyParts.js";
+import { LIGHTS_OUT } from "../config/edition.js";
+import { dressOfFoe, facing } from "../story/team.js";
 import * as WORDS from "../ui/words.js";
 import { CARD_COLORS, COLORS, GRID, HIT, RADII, TYPE } from "../theme/tokens.js";
 
@@ -90,6 +92,7 @@ export class EventScene extends ScreenBase {
     this.owned = isUnlocked(this.progress, "palette", this.event.colour);
     const { hero } = this.progress.equipped;
     this.rivals = this.levels().map((level) => rivalCreatures(level, hero)[0]);
+    this.foes = LIGHTS_OUT ? this.rivals.map((id) => facing(this.progress, [id])[0]) : null; // each is a duel of its own
     this.pick(this.next);
   }
 
@@ -166,7 +169,7 @@ export class EventScene extends ScreenBase {
     const dark = !this.open;
     const at = this.won ? DONE : { x: WAY[this.next - 1].x, y: WAY[this.next - 1].y - 10 };
     this.renderHeroes(game, RIG, [
-      { slot: "event-rival", heroId: this.rivals[this.picked - 1], x: box.rival.x, feetY: box.rival.feetY, facing: -1, rim: COLORS.p2, dim: dark || this.picked > this.next ? 0.3 : 1 },
+      { slot: "event-rival", heroId: this.rivals[this.picked - 1], x: box.rival.x, feetY: box.rival.feetY, facing: -1, rim: COLORS.p2, haunt: dressOfFoe(this.foes?.[this.picked - 1]), dim: dark || this.picked > this.next ? 0.3 : 1 },
       ...(dark ? [] : [{ slot: "event-me", heroId: lookOf(p), x: at.x, feetY: at.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null }]),
     ]);
   }
@@ -190,7 +193,7 @@ export class EventScene extends ScreenBase {
     if (won || now) return;
     const top = y - OVER_STOP + Math.sin(ms / 500 + n) * 2;
     drawTip(ctx, x, top, WINDOW_R + 2);
-    drawWindow(ctx, this, { kind: "hero", id: this.rivals[n - 1] }, x, top, WINDOW_R + 2);
+    drawWindow(ctx, this, { kind: this.foes?.[n - 1].copy ? "copy" : "hero", id: this.rivals[n - 1] }, x, top, WINDOW_R + 2);
   }
 
   drawTicket(ctx) {

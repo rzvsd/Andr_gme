@@ -20,7 +20,8 @@ import { CARD_COLORS, COLORS, DESIGN_BOX, EASE, GRID, HIT, MOTION, RADII, TYPE, 
 import { chevron } from "./WorkshopScene.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { chapterLine, chapterName } from "../ui/storyWords.js";
-import { glimOnMap, glimStage } from "../story/glim.js";
+import { dressOfFoe, facing } from "../story/team.js";
+import { glimOnMap, glimLook, glimStage } from "../story/glim.js";
 import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 
 // The level map (harness/design/hero-hall.md, rules of the levels: harness/design/level-ladder.md). One island in the sea
@@ -313,11 +314,12 @@ export class LevelsScene extends ScreenBase {
     // A champion level shows its champions (hero/champions.js), as the match draws them.
     const champions = championsAt(level);
     const heroes = champions?.map((c) => c.look) ?? rivalCreatures(level, p.equipped.hero);
+    const foes = LIGHTS_OUT ? facing(p, level.foes ?? heroes, level.n) : null; // a hero of the team waits there as a dark copy
     const { gap } = box.rivals;
     const feetY = box.rivals.feetY - this.lockUp;
     const x = heroes.length > 1 ? box.rivals.pair : box.rivals.x;
     const actors = heroes.map((heroId, i) => ({
-      slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, dim: (champions?.[i] ?? level.foes?.[i])?.shadow ? SHADOW_DIM : this.open ? 1 : 0.3,
+      slot: `levels-${i}`, heroId, x: x + (i - (heroes.length - 1) / 2) * gap, feetY, facing: -1, rim: COLORS.p2, haunt: dressOfFoe(foes?.[i]), dim: foes?.[i].shadow && !foes[i].copy ? SHADOW_DIM : this.open ? 1 : 0.3,
     }));
     const me = this.walkSpot(visitMs);
     if (me.x > 34 && me.x < 580) actors.push({ slot: "levels-me", heroId: lookOf(p), x: me.x, feetY: me.y, facing: 1, rim: COLORS.text, dim: 1, glowUp: wearsGlowUp(p, p.equipped.hero), arm: null });
@@ -330,7 +332,7 @@ export class LevelsScene extends ScreenBase {
     if (!(me.x > 34 && me.x < 560)) return;
     const say = glimOnMap(this.progress);
     const at = glimFloat(me.x + 20, me.y - RIG - 4, this.reduceFlashing ? 0 : ms, say.mood);
-    drawGlim(ctx, at.x, at.y, { mood: say.mood, t: ms, stage: glimStage(this.progress), reduce: this.reduceFlashing, r: 7 });
+    drawGlim(ctx, at.x, at.y, { mood: say.mood, t: ms, stage: glimStage(this.progress), look: glimLook(this.progress), reduce: this.reduceFlashing, r: 7 });
     drawGlimSays(this, ctx, me.x + 34, me.y - RIG - 4, say.line, { width: 140, alpha: this.reduceFlashing ? 1 : clamp((ms - 800) / 300, 0, 1) });
   }
 

@@ -16,6 +16,7 @@ import { EASE_MAX, LINK_RULES, READ_RULES, easedLevel, isLevel, levelFor, levelR
 import { baseOf } from "../hero/dots/lightsout/index.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { MAP_IDS } from "../tower/towerMaps.js";
+import { decodeRelics, encodeRelics, linkRelics } from "../story/relics.js";
 import { itemName } from "../ui/itemNames.js";
 import { CHALLENGE } from "../ui/words.js";
 
@@ -33,10 +34,12 @@ const HASH_KEY = "c";
 // With upgrades it also has { upgrades: their steps, as stepsOf() in powers.js }.
 // With a weapon of the player's own it ends with { arm: { id, level } }, written "twin3" (config/armoury.js); the upgrades
 // then always stand before it, "0000" for none.
+// With relics (LIGHTS OUT!, story/relics.js) it ends with { relics: [ids] }, written "r" and a letter each ("rjl"): last, after whatever
+// stands before it. A link without it is a match without relics, as every link from before them.
 export function encodeChallenge(c) {
   const rounds = c.rounds.map((r) => (r ? "1" : "0")).join("");
   const score = `${c.score[0]}${c.score[1]}`;
-  const upgrades = [...(c.upgrades || c.arm ? [encodeUpgrades(c.upgrades ?? NO_STEPS)] : []), ...(c.arm ? [`${c.arm.id}${c.arm.level}`] : [])];
+  const upgrades = [...(c.upgrades || c.arm ? [encodeUpgrades(c.upgrades ?? NO_STEPS)] : []), ...(c.arm ? [`${c.arm.id}${c.arm.level}`] : []), ...(encodeRelics(c.relics) ? [`r${encodeRelics(c.relics)}`] : [])];
   if (c.level) return [LEVEL_CHALLENGE_VERSION, c.links ?? LINK_RULES, c.level, `${c.ease}${c.short ? "s" : ""}`, c.botHeroes.join("-"), score, rounds, ...upgrades].join(".");
   return [CHALLENGE_VERSION, c.map, c.botHero, c.botRank, c.twist ?? "x", score, rounds, ...upgrades].join(".");
 }
@@ -70,6 +73,12 @@ function decodeArm(text) {
 // A match with the plain BLASTER of level 1 has no weapon to tell of.
 export const withArm = (arm) => (arm && !(arm.id === "base" && arm.level === 1) ? { arm } : {});
 
+// The relics of a match that a link has to tell of.
+export const withRelics = (worn) => (linkRelics(worn).length ? { relics: linkRelics(worn) } : {});
+
+// Before Bite joined the team (2026-12-28) a link named him by the rig he borrowed, Gulp's. Such links are out there.
+const NAMED_BEFORE = Object.freeze({ bite: "gulp" });
+
 // The hero of an id in a link, also of an old one; null when there is none.
 const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
 
@@ -77,6 +86,12 @@ const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
 // read by chat apps, so nothing in it is trusted.
 export function decodeChallenge(code) {
   const parts = String(code ?? "").trim().split(".");
+  if (parts.length > 10) return null; // nine parts and the relics: a broken link must not call itself without end
+  if (/^r[a-z]*$/.test(parts.at(-1))) {
+    const relics = decodeRelics(parts.pop().slice(1));
+    const rest = relics && decodeChallenge(parts.join("."));
+    return rest && !rest.relics ? Object.freeze({ ...rest, relics }) : null;
+  }
   if (parts.length < 7 || parts.length > 9) return null;
   if (parts[0] === String(LEVEL_CHALLENGE_VERSION)) return decodeLevel(parts);
   if (parts[0] !== String(CHALLENGE_VERSION)) return null;
@@ -99,9 +114,11 @@ function decodeLevel([, rulesText, levelText, easeText, heroesText, scoreText, r
   const level = easedLevel(Number(levelText), Number(easeText[0]), rules);
   const short = easeText.endsWith("s");
   if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
-  const botHeroes = heroesText.split("-").map(heroIn);
-  if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
-  if (level.foes?.some((f, i) => baseOf(f.look) !== botHeroes[i])) return null; // LIGHTS OUT!: the story says who waits there
+  const named = heroesText.split("-").map(heroIn);
+  if (named.length !== level.rivals.length || !named.every(Boolean)) return null;
+  const waits = level.foes?.map((f) => baseOf(f.look)); // LIGHTS OUT!: the story says who waits there
+  if (waits?.some((id, i) => named[i] !== id && named[i] !== NAMED_BEFORE[id])) return null;
+  const botHeroes = waits ?? named;
   const played = decodeResult(scoreText, roundsText, upgradesText, armText);
   return played && Object.freeze({
     level: level.n, ease: level.ease, ...(short ? { short } : {}), ...(level.links ? { links: level.links } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,

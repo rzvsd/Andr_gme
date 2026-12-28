@@ -71,26 +71,26 @@ export function cardAt(ms, { reduce = false } = {}) {
   };
 }
 
-export const FORM_WINS = 8; // the plan's rule: 8 story wins with the hero AND a beaten champion open form 4
-
-// What the form screen shows for one hero. state, from the story logic (src/story/, joined in T-489):
-//   { hero, form: 1 | 4, wins, winsNeeded?, championBeaten, open? }
-// `open` wins when the logic sends it; else the plan's rule is used. Returns the two forms and the one main key:
-//   forms: [{ form, name, open, inUse, look }], left: wins still to go, key: { word, act: "use" | "play", form }
+// What the form screen shows for one hero. state, from the story logic (story/storyRules.js formState):
+//   { hero, form: 1 | 4, open, ready, level, price, light }
+// open: Cosmic is the player's; ready: its chapter is won and it waits to be opened; level: the one that has to be won
+// for that; price and light: what Glim takes for it, and what the player has. Returns the two forms and the one main key:
+//   forms: [{ form, name, open, inUse, look }], short: Light still missing, key: { word, sub, act: "use" | "open" | "play", form }
 export function formView(state = {}) {
   const hero = String(state.hero ?? "gulp");
-  const need = Math.max(1, Math.floor(Number(state.winsNeeded) || FORM_WINS));
-  const wins = Math.max(0, Math.floor(Number(state.wins) || 0));
-  const champion = Boolean(state.championBeaten);
-  const open4 = typeof state.open === "boolean" ? state.open : wins >= need && champion;
+  const whole = (v) => Math.max(0, Math.floor(Number(v) || 0));
+  const [level, price, light] = [whole(state.level), whole(state.price), whole(state.light)];
+  const open4 = Boolean(state.open);
+  const ready = !open4 && Boolean(state.ready);
   const form = state.form === 4 && open4 ? 4 : 1;
-  const left = Math.max(0, need - wins);
+  const short = Math.max(0, price - light);
   const forms = [1, 4].map((f) => ({ form: f, name: FORM_WORDS.names[f], open: f === 1 || open4, inUse: f === form, look: `${hero}${f}` }));
   let key;
-  if (!open4) key = { word: FORM_WORDS.playToOpen(left), act: "play", form: 4 };
-  else {
+  if (open4) {
     const other = form === 4 ? 1 : 4;
-    key = { word: FORM_WORDS.use(other), act: "use", form: other };
-  }
-  return { hero, need, wins: Math.min(wins, need), champion, left, open4, form, forms, key };
+    key = { word: FORM_WORDS.use(other), sub: "", act: "use", form: other };
+  } else if (!ready) key = { word: FORM_WORDS.play, sub: FORM_WORDS.beat(level), act: "play", form: 4 };
+  else if (short) key = { word: FORM_WORDS.play, sub: FORM_WORDS.short(short), act: "play", form: 4 };
+  else key = { word: FORM_WORDS.open, sub: FORM_WORDS.costs(price), act: "open", form: 4 };
+  return { hero, open4, ready, level, price, light, short, form, forms, key };
 }

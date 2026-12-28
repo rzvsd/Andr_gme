@@ -14,12 +14,12 @@ import { LINK_RULES, PILOT_RULES, championCount, championsAt, easedLevel, island
 import { CLASSIC_STORAGE_KEY, PROGRESS_STORAGE_KEY, carryOver, createProgress, dailyFor, loadProgress, normalizeProgress, recordMatch, resetProgress, saveProgress } from "../src/config/progress.js";
 import { getMember } from "../src/hero/dots/family/index.js";
 import { CHAMPION_ROSTER, LATER, ROSTER, heroOrder, kindled, ownedChampions } from "../src/hero/roster.js";
-import { CARD_LEVELS, FORM4_BONUS, FORM_WINS, STORY_LEVELS, chooseForm, cleanStory, foeName, formBonus, formInUse, formOpen, formState, freshStory, heroForm, introSeen } from "../src/story/index.js";
+import { CARD_LEVELS, FORM4_BONUS, STORY_LEVELS, chooseForm, cleanStory, cosmicLevel, cosmicPrice, cosmicWaits, foeName, formBonus, formInUse, formOpen, formReady, formState, freshStory, heroForm, introSeen, openCosmic } from "../src/story/index.js";
 import { getMap } from "../src/tower/towerMaps.js";
 
 // LIGHTS OUT!: one ladder, one save, three heroes (Razvan, 2026-12-27; harness/design/story-contract.md).
 const KEY = (k) => `bullet-dodge-arena:${k}`;
-const HEROES = ["dot", "gulp", "nap", "clunk"]; // Clunk joins at 40
+const HEROES = ["dot", "gulp", "nap", "bite", "clunk"]; // Bite joins at 30, Clunk at 40
 
 // The plan's table (branch codex, 08-FIRST-20.md): map name and match kind of levels 1-20.
 const TABLE = [
@@ -67,7 +67,7 @@ describe("the levels of the story", () => {
       expect(level.foes.map((f) => f.look), `level ${n}`).toEqual(level.rivals.map(() => (n % 10 ? rival : boss)));
     }
     expect([levelFor(30).foes[0].trick, levelFor(40).foes[0].trick]).toEqual(["swallow", "stone"]);
-    expect(rivalCreatures(levelFor(25), "dot")).toEqual(["gulp"]); // a link names Bite by the rig he has, Gulp's
+    expect(rivalCreatures(levelFor(25), "dot")).toEqual(["bite"]); // an older link names him by the rig he had, Gulp's (storyTeam.test.js)
     expect(levelFor(25, PILOT_RULES).foes).toBeNull(); // an old link keeps the rivals it was sent with
   });
 
@@ -145,13 +145,14 @@ describe("a story for players who never open the shop", () => {
 });
 
 describe("the cast", () => {
-  it("has Dot from the start, Gulp with level 10, Nap with level 20, Clunk with 40, and nobody else at any level", () => {
+  it("has Dot from the start, Gulp with level 10, Nap with level 20, Bite with 30, Clunk with 40, and nobody else at any level", () => {
     expect(ROSTER.map((c) => c.id).sort()).toEqual([...HEROES].sort());
     expect(heroOrder()).toEqual(HEROES);
     expect(kindled(climb(9))).toEqual(["dot"]);
     expect(kindled(climb(10)).sort()).toEqual(["dot", "gulp"]);
-    expect(kindled(climb(39)).sort()).toEqual(["dot", "gulp", "nap"]);
-    expect(kindled(climb(40)).sort()).toEqual(["clunk", "dot", "gulp", "nap"]);
+    expect(kindled(climb(29)).sort()).toEqual(["dot", "gulp", "nap"]);
+    expect(kindled(climb(30)).sort()).toEqual(["bite", "dot", "gulp", "nap"]);
+    expect(kindled(climb(40)).sort()).toEqual(["bite", "clunk", "dot", "gulp", "nap"]);
     const far = { ...createProgress(), levels: "3".repeat(300) };
     expect(kindled(far).sort()).toEqual([...HEROES].sort());
     expect(ownedChampions({ ...far, unlocked: CHAMPION_ROSTER.map((c) => `hero:${c.id}`) })).toEqual([]);
@@ -189,7 +190,7 @@ describe("what a win of the story gives", () => {
     const won = play(createProgress(), 1), lost = play(climb(9), 10, { won: false });
     expect(won.state.coins).toBeGreaterThan(0);
     expect(won.state.stars).toBeGreaterThan(0);
-    expect(lost.summary.story).toEqual({ card: null, formOpened: null });
+    expect(lost.summary.story).toEqual({ card: null, formReady: null, relic: null });
     expect(lost.state.story.wins).toEqual({ dot: 9 });
     expect(lost.state.coins).toBeGreaterThan(climb(9).coins);
   });
@@ -202,24 +203,37 @@ describe("what a win of the story gives", () => {
 });
 
 describe("form 4", () => {
-  it(`opens after ${FORM_WINS} levels won with the hero AND a beaten champion`, () => {
-    const eight = climb(8);
-    expect(eight.story.wins.dot).toBe(FORM_WINS);
-    expect(formOpen(eight, "dot")).toBe(false); // no champion yet
-    const { state, summary } = play(climb(9), 10);
-    expect(summary.story.formOpened).toBe("dot");
-    expect(formOpen(state, "dot")).toBe(true);
-    expect(formState(state, "gulp")).toEqual({ hero: "gulp", form: 1, wins: 0, winsNeeded: FORM_WINS, championBeaten: true, open: false });
+  it("is ready one chapter after the hero joined: Dot and Gulp after 20, then one hero a chapter", () => {
+    expect(["dot", "gulp", "nap", "bite", "clunk"].map((h) => [cosmicLevel(h), cosmicPrice(h)])).toEqual([[20, 300], [20, 300], [30, 360], [40, 420], [50, 480]]);
+    const { state, summary } = play(climb(19), 20);
+    expect(summary.story.formReady).toBe("dot"); // the hero of the match first
+    expect([formReady(state, "dot"), formReady(state, "gulp"), formReady(state, "nap"), formOpen(state, "dot")]).toEqual([true, true, false, false]);
+    expect(play(climb(20), 21).summary.story.formReady).toBeNull();
+    expect(formState({ ...state, coins: 310 }, "gulp")).toEqual({ hero: "gulp", form: 1, open: false, ready: true, level: 20, price: 300, light: 310 });
   });
 
-  it("is the player's choice, both ways, and gives a heart and a stronger power", () => {
-    const p = climb(10);
-    expect(heroForm(p, "dot")).toBe("dot1"); // never alone
-    const cosmic = chooseForm(p, "dot", 4);
-    expect(heroForm(cosmic, "dot")).toBe("dot4");
+  it("is opened by the player, for Light, and stays the player's choice both ways", () => {
+    const p = { ...climb(20), coins: 299 };
+    expect(openCosmic(p, "dot")).toBe(p); // one Light short
+    expect(cosmicWaits(p)).toBeNull();
+    const rich = { ...p, coins: 350 };
+    expect(cosmicWaits(rich)).toBe("dot");
+    const cosmic = openCosmic(rich, "dot");
+    expect([cosmic.coins, heroForm(cosmic, "dot"), rich.coins]).toEqual([50, "dot4", 350]);
+    expect(openCosmic(cosmic, "dot")).toBe(cosmic); // paid once
     expect(formBonus(cosmic, "dot")).toEqual(FORM4_BONUS);
-    expect(bonusHearts(cosmic, "dot") - bonusHearts(p, "dot")).toBe(FORM4_BONUS.hearts);
-    expect(formInUse(chooseForm(cosmic, "dot", 1), "dot")).toBe(1);
+    expect(bonusHearts(cosmic, "dot") - bonusHearts(rich, "dot")).toBe(FORM4_BONUS.hearts);
+    const baby = chooseForm(cosmic, "dot", 1);
+    expect([formInUse(baby, "dot"), formInUse(chooseForm(baby, "dot", 4), "dot")]).toEqual([1, 4]);
+  });
+
+  it("stays free for a player who had it before it cost Light", () => {
+    const old = (wins, levels) => normalizeProgress({ version: 2, levels: "2".repeat(levels), story: { intro: true, wins: { dot: wins }, forms: { dot: 4 } } });
+    expect(formInUse(old(8, 12), "dot")).toBe(4);
+    expect(formOpen(old(7, 12), "dot")).toBe(false);
+    expect(formOpen(old(8, 9), "dot")).toBe(false);
+    // A save of this build is asked, not counted: eight wins open nothing by themselves any more.
+    expect(formOpen(normalizeProgress(JSON.parse(JSON.stringify(climb(25)))), "dot")).toBe(false);
   });
 
   it("is the only thing that sets the hearts of the three apart", () => {
@@ -236,9 +250,10 @@ describe("form 4", () => {
   });
 
   it("is read and kept through the save by the form screen", () => {
-    saveProgress(climb(10));
-    expect(formSource.read("dot")).toMatchObject({ form: 1, open: true });
-    expect(formSource.choose("dot", 4)).toBe(true);
+    saveProgress({ ...climb(20), coins: 320 });
+    expect(formSource.read("dot")).toMatchObject({ form: 1, open: false, ready: true });
+    expect(formSource.open("dot")).toBe(true);
+    expect(loadProgress().coins).toBe(20);
     expect(formSource.read("dot").form).toBe(4);
     expect(loadProgress().story.forms).toEqual({ dot: 4 });
   });
@@ -247,7 +262,7 @@ describe("form 4", () => {
 describe("the save", () => {
   it("cleans a broken story and drops what it does not know", () => {
     for (const raw of [null, 5, "x", [], { intro: "yes", cards: [3, "10"], wins: { zip: 4, gulp: -2, dot: "a" }, forms: { dot: 7, zip: 4 } }]) expect(cleanStory(raw)).toEqual(freshStory());
-    expect(normalizeProgress({ version: 2, story: { intro: true, cards: [20, 10], wins: { dot: 3.7 }, forms: { nap: 4 } } }).story).toEqual({ intro: true, cards: [10, 20], wins: { dot: 3 }, forms: { nap: 4 } });
+    expect(normalizeProgress({ version: 2, story: { intro: true, cards: [20, 10], wins: { dot: 3.7 }, forms: { nap: 4 } } }).story).toEqual({ intro: true, cards: [10, 20], wins: { dot: 3 }, forms: { nap: 4 }, cosmic: [] });
   });
 
   // A player of the game before: a new ladder, everything that still has a use, and the old save as it was.

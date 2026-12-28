@@ -1,13 +1,16 @@
 import { COLORS, TYPE } from "../theme/tokens.js";
+import { FULL_LOOK } from "../story/glim.js";
 import { glass, rect } from "./uiKit.js";
 
 // Glim as drawn (chapters 1-2 look, story plan "How Glim grows"): a tiny flickering golden spark with two dot eyes. Plain
 // 2D canvas, nothing to load. Moods (story/glim.js): happy, cheer (bounces, eyes as two arcs), sad (droops, eyes down),
 // sleep (dim, eyes shut, a small z), dim (his glow drops for a moment), flat (no smile), hum (eyes shut, a note floats).
-// `stage` 0-2 makes him a little steadier as the friendship grows; later chapters add a trail, a halo, tiny arms.
+// `stage` 0-2 makes him a little steadier as the friendship grows; `look` is his row of the chapter (story/glim.js
+// GLIM_LOOKS): first a spark without a face, then eyes, a smile, a heart. Without a face his moods show in how he moves
+// and glows.
 
 const TAU = Math.PI * 2;
-export const GLIM_COLORS = Object.freeze({ core: "#fffbe8", gold: "#ffd76a", deep: "#ffb43a", edge: "rgba(255, 196, 70, 0)", eye: "#3a2a10" });
+export const GLIM_COLORS = Object.freeze({ core: "#fffbe8", gold: "#ffd76a", deep: "#ffb43a", edge: "rgba(255, 196, 70, 0)", eye: "#3a2a10", heart: "#e8671a" });
 export const GLIM_R = 9; // his body, in design px
 
 // Where Glim floats at `t` ms: a slow bob and drift around (x, y), calmer when he sleeps.
@@ -16,7 +19,8 @@ export function glimFloat(x, y, t, mood = "happy") {
   return { x: x + Math.sin(t / 1300) * 4 * k, y: y + Math.sin(t / 520) * 3 * k - (mood === "cheer" ? Math.abs(Math.sin(t / 180)) * 6 : 0) };
 }
 
-export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage = 1, reduce = false } = {}) {
+export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage = 1, look = FULL_LOOK, reduce = false } = {}) {
+  r *= look.size;
   const time = reduce ? 0 : t;
   const flicker = reduce ? 1 : 0.86 + 0.14 * Math.sin(time / 90) * Math.sin(time / 37 + 1) * (stage >= 2 ? 0.5 : 1);
   const dimmed = mood === "sleep" ? 0.45 : mood === "dim" ? 0.3 + 0.3 * Math.abs(Math.sin(time / 120)) : 1;
@@ -54,23 +58,37 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
   ctx.beginPath();
   ctx.ellipse(x, y + (1 - squash) * r, r, r * squash, 0, 0, TAU);
   ctx.fill();
+  // the heart: two soft beats, then a rest
+  if (look.heart) {
+    const at = (time % 1200) / 1200;
+    const beat = reduce ? 0 : Math.max(0, Math.sin(at * TAU * 2)) * (at < 0.5 ? 1 : 0);
+    const s = r * (0.3 + 0.08 * beat), hx = x, hy = y + r * 0.62;
+    ctx.globalAlpha = Math.max(0.5, dimmed);
+    ctx.fillStyle = GLIM_COLORS.heart;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy + s);
+    ctx.bezierCurveTo(hx - s * 1.9, hy - s * 0.3, hx - s * 0.9, hy - s * 1.5, hx, hy - s * 0.5);
+    ctx.bezierCurveTo(hx + s * 0.9, hy - s * 1.5, hx + s * 1.9, hy - s * 0.3, hx, hy + s);
+    ctx.fill();
+  }
   // the face: two dot eyes, a small mouth
   ctx.globalAlpha = 1;
   ctx.fillStyle = GLIM_COLORS.eye;
   ctx.strokeStyle = GLIM_COLORS.eye;
   ctx.lineWidth = Math.max(1, r * 0.14);
   ctx.lineCap = "round";
-  const ey = y - r * 0.12 + (mood === "sad" ? r * 0.12 : 0), ex = r * 0.34;
+  const ey = y - r * (look.heart ? 0.26 : 0.12) + (mood === "sad" ? r * 0.12 : 0), ex = r * 0.34;
   const blink = !reduce && mood !== "sleep" && Math.sin(time / 1700) > 0.985;
-  for (const s of [-1, 1]) {
+  for (const s of look.eyes ? [-1, 1] : []) {
     ctx.beginPath();
     if (mood === "sleep" || mood === "hum" || blink) { ctx.moveTo(x + s * ex - r * 0.14, ey); ctx.lineTo(x + s * ex + r * 0.14, ey); ctx.stroke(); }
     else if (mood === "cheer") { ctx.arc(x + s * ex, ey + r * 0.06, r * 0.14, Math.PI, TAU); ctx.stroke(); }
     else { ctx.arc(x + s * ex, ey, r * 0.13, 0, TAU); ctx.fill(); }
   }
   ctx.beginPath();
-  const my = y + r * 0.3;
-  if (mood === "sad") ctx.arc(x, my + r * 0.18, r * 0.18, Math.PI * 1.15, Math.PI * 1.85);
+  const my = y + r * (look.heart ? 0.14 : 0.3);
+  if (!look.smile);
+  else if (mood === "sad") ctx.arc(x, my + r * 0.18, r * 0.18, Math.PI * 1.15, Math.PI * 1.85);
   else if (mood === "flat" || mood === "dim") { ctx.moveTo(x - r * 0.14, my); ctx.lineTo(x + r * 0.14, my); }
   else if (mood === "hum") ctx.arc(x, my, r * 0.08, 0, TAU);
   else if (mood !== "sleep") ctx.arc(x, my - r * 0.08, r * (mood === "cheer" ? 0.24 : 0.17), Math.PI * 0.15, Math.PI * 0.85);

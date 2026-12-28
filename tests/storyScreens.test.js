@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FORM_WINS, cardAt, formView, introAt } from "../src/ui/storyFlow.js";
+import { cardAt, formView, introAt } from "../src/ui/storyFlow.js";
 import { AFTER_WIN, INTRO_CAPTIONS, MEMORY_CARDS, afterWinLine, memoryCard } from "../src/ui/storyWords.js";
 import { INTRO } from "../src/theme/storyTokens.js";
 import { COLORS, HIT } from "../src/theme/tokens.js";
@@ -158,7 +158,7 @@ describe("the memory cards and the line after a win (T-487)", () => {
     expect(memoryCard(20).hero).toBe("nap");
     expect(memoryCard(20).title).toBe("IS IT MORNING YET?"); // the film already shows the crack: the card tells the voice inside
     expect(memoryCard(20).story).toMatch(/inside the lighthouse/i);
-    expect([memoryCard(30).picture, memoryCard(30).look, memoryCard(40).hero]).toEqual(["latch", "mawking", "clunk"]); // Maw speaks, Clunk joins
+    expect([memoryCard(30).picture, memoryCard(30).hero, memoryCard(40).hero]).toEqual(["latch", "bite", "clunk"]); // Bite joins, then Clunk
     expect(memoryCard(5)).toBe(null);
   });
 
@@ -248,22 +248,33 @@ describe("the form screen (T-488)", () => {
     setFormSource(null);
   });
 
-  it("opens form 4 only after 8 story wins AND a beaten champion", () => {
-    expect(FORM_WINS).toBe(8);
-    expect(formView({ wins: 8, championBeaten: false }).open4).toBe(false);
-    expect(formView({ wins: 7, championBeaten: true }).open4).toBe(false);
-    expect(formView({ wins: 8, championBeaten: true }).open4).toBe(true);
-    expect(formView({ wins: 2, championBeaten: false, open: true }).open4).toBe(true); // the story logic has the last word
+  const READY = { ready: true, level: 20, price: 300, light: 450 };
+
+  it("never shows a locked form in use, and its key says what Cosmic waits for", () => {
+    const locked = formView({ hero: "nap", form: 4, level: 30, price: 360, light: 900 });
+    expect([locked.form, locked.open4]).toEqual([1, false]);
+    expect(locked.key).toEqual({ word: "PLAY", sub: "BEAT LEVEL 30", act: "play", form: 4 });
+    expect(formView({ ...READY, light: 250 }).key).toEqual({ word: "PLAY", sub: "50 LIGHT TO GO", act: "play", form: 4 });
+    expect(formView(READY).key).toEqual({ word: "GO COSMIC", sub: "FOR 300 LIGHT", act: "open", form: 4 });
+    expect(formView({ open: true }).key).toEqual({ word: "USE COSMIC", sub: "", act: "use", form: 4 });
+    expect(formView({ open: true, form: 4 }).key).toEqual({ word: "USE BABY", sub: "", act: "use", form: 1 });
+    expect(formView({ hero: "dot" }).forms.map((f) => f.look)).toEqual(["dot1", "dot4"]);
   });
 
-  it("never shows a locked form in use, and the main key leads to the story until form 4 opens", () => {
-    const locked = formView({ hero: "nap", form: 4, wins: 5 });
-    expect(locked.form).toBe(1);
-    expect(locked.key).toEqual({ word: "WIN 3 MORE", act: "play", form: 4 });
-    expect(formView({ wins: 9 }).key.word).toBe("BEAT A CHAMPION");
-    expect(formView({ wins: 9, championBeaten: true }).key).toEqual({ word: "USE COSMIC", act: "use", form: 4 });
-    expect(formView({ wins: 9, championBeaten: true, form: 4 }).key).toEqual({ word: "USE BABY", act: "use", form: 1 });
-    expect(formView({ hero: "dot" }).forms.map((f) => f.look)).toEqual(["dot1", "dot4"]);
+  it("GO COSMIC opens it once, through the story logic, and shows only what the phone kept", () => {
+    let state = { ...READY, form: 1 };
+    let asked = 0;
+    setFormSource({ read: () => state, choose: () => true, open: () => { asked += 1; state = { ...state, open: true, form: 4, light: 150 }; return true; } });
+    const { s, tap, sounds, texts } = openScreen(new FormScene(), { payload: { hero: "gulp" } });
+    expect(texts()).toEqual(expect.arrayContaining(["GO COSMIC", "FOR 300 LIGHT", "450", "BEAT LEVEL 20", "300"]));
+    tap("key");
+    expect([asked, s.view.form, s.view.key.word]).toEqual([1, 4, "USE BABY"]);
+    expect(sounds).toContain("power_ready");
+    setFormSource({ read: () => ({ ...READY }), choose: () => true, open: () => true });
+    const refused = openScreen(new FormScene(), { payload: { hero: "gulp" } });
+    refused.tap("key");
+    expect(refused.s.view.open4).toBe(false);
+    expect(refused.texts()).toContain("NOT SAVED");
   });
 
   it("draws the two forms with the LIGHTS OUT looks, or the family hero where none exists", () => {
@@ -274,7 +285,7 @@ describe("the form screen (T-488)", () => {
   it("a tap on the open form puts it in use through the story logic, and the hero cheers", () => {
     const chosen = [];
     let form = 1;
-    setFormSource({ read: () => ({ form, wins: 8, championBeaten: true }), choose: (hero, f) => { chosen.push([hero, f]); form = f; return true; } });
+    setFormSource({ read: () => ({ form, open: true }), choose: (hero, f) => { chosen.push([hero, f]); form = f; return true; } });
     const { s, tap, sounds, texts } = openScreen(new FormScene(), { payload: { hero: "gulp" } });
     expect(texts()).toEqual(expect.arrayContaining(["FORMS", "BABY", "COSMIC", "IN USE", "USE COSMIC"]));
     tap("form:4");
@@ -288,7 +299,7 @@ describe("the form screen (T-488)", () => {
   });
 
   it("says NOT SAVED when the phone refuses, and keeps the form the phone has", () => {
-    setFormSource({ read: () => ({ form: 1, wins: 8, championBeaten: true }), choose: () => false });
+    setFormSource({ read: () => ({ form: 1, open: true }), choose: () => false });
     const { s, tap, texts } = openScreen(new FormScene(), { payload: { hero: "nap" } });
     tap("form:4");
     expect(s.view.form).toBe(1);
@@ -296,7 +307,7 @@ describe("the form screen (T-488)", () => {
   });
 
   it("believes only what it reads back: a choice the logic says yes to but does not keep is NOT SAVED, and no cheer", () => {
-    setFormSource({ read: () => ({ form: 1, wins: 8, championBeaten: true }), choose: () => true });
+    setFormSource({ read: () => ({ form: 1, open: true }), choose: () => true });
     const { s, tap, sounds, texts } = openScreen(new FormScene(), { payload: { hero: "gulp" } });
     tap("form:4");
     expect(s.view.form).toBe(1);
@@ -307,16 +318,16 @@ describe("the form screen (T-488)", () => {
   it("opens on the payload's state, and says NOT SAVED, when the story logic throws", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     setFormSource({ read: () => { throw new Error("broken save"); }, choose: () => { throw new Error("broken save"); } });
-    const { s, tap, texts } = openScreen(new FormScene(), { payload: { hero: "gulp", state: { wins: 8, championBeaten: true } } });
+    const { s, tap, texts } = openScreen(new FormScene(), { payload: { hero: "gulp", state: { open: true } } });
     expect(s.view.open4).toBe(true);
     expect(texts()).toContain("NOT SAVED");
     tap("form:4");
     expect(s.view.form).toBe(1);
   });
 
-  it("a locked form shakes, shows both counters, and the main key goes to the story", () => {
-    const { s, tap, went, texts } = openScreen(new FormScene(), { payload: { hero: "gulp", state: { wins: 5 }, play: { scene: "levels" } } });
-    expect(texts()).toEqual(expect.arrayContaining(["LEVELS WON 5 / 8", "BEAT A CHAMPION", "WIN 3 MORE"]));
+  it("a locked form shakes, shows what it waits for, and the main key goes to the story", () => {
+    const { s, tap, went, texts } = openScreen(new FormScene(), { payload: { hero: "gulp", state: { level: 20, price: 300, light: 5 }, play: { scene: "levels" } } });
+    expect(texts()).toEqual(expect.arrayContaining(["BEAT LEVEL 20", "300", "PLAY"]));
     tap("form:4");
     expect(s.view.form).toBe(1);
     expect(s.shakes.has("form:4")).toBe(true);

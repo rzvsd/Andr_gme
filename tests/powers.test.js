@@ -51,7 +51,7 @@ function duel(hero, { steps, gap = 4, map = "tower", kit } = {}) {
 
 describe("superpowers", () => {
   it("gives every hero of the roster one power, and a world without a kit none", () => {
-    expect(Object.keys(MOVES).sort()).toEqual(ROSTER.map((c) => c.id).sort());
+    expect(Object.keys(MOVES).sort()).toEqual([...ROSTER.map((c) => c.id), "bite"].sort()); // Bite is new in LIGHTS OUT!
     const { world } = duel("dot", { kit: null });
     expect(world.power).toBeNull();
     expect([world.p1.maxHp, world.p1.speed]).toEqual([FIGHTER.hp, 1]);
@@ -177,6 +177,28 @@ describe("superpowers", () => {
     run(1.5);
     expect(p2.x).toBeCloseTo(-3, 1); // from x 2 to the hole, 3 m before the place where the hero stood
     world.dispose();
+  });
+
+  it("Bite's teeth bite the first rival once, stop where the power ends, and eat shots on their way", () => {
+    // Classic draws no Bite; the power is asked for by its hero.
+    const kit = { hero: "bite", value: 7, chargeSeconds: 16, hearts: 0, speed: 1 };
+    const near = duel("dot", { gap: 5, kit });
+    near.press();
+    near.run(1.2);
+    expect(near.p2.hp).toBe(near.p2.maxHp - 1);
+    expect(near.world.power.running).toBe(false);
+    near.world.dispose();
+    const far = duel("dot", { gap: 11, kit });
+    far.p2.asleep = 9;
+    far.press();
+    far.run(1.5);
+    expect(far.p2.hp).toBe(far.p2.maxHp);
+    far.world.dispose();
+    const { stops } = MOVES.bite;
+    const m = { k: MOVES.bite.k, x: 0, y: 1, chew: 0, f: { shots: 1, maxShots: 3 } };
+    expect(stops(m, { x: 0.5, y: 1 }, 2, 1)).toBe(true);
+    expect(m.f.shots).toBe(2);
+    expect(stops({ ...m, chew: 0.2 }, { x: 0.5, y: 1 }, 2, 1)).toBe(false); // shut, they eat nothing
   });
 
   it("brings the upgrades: one more heart, more speed, a longer power, a faster ring", () => {

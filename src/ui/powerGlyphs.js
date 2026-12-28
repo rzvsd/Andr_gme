@@ -1,5 +1,6 @@
 // The signs of the superpowers (config/powers.js), of the four upgrades and of a coin. One picture each, the same in the
 // hall, in the workshop and on the POWER button of a match. `s`: px from the middle to the edge.
+import { LIGHTS_OUT } from "../config/edition.js";
 import { COLORS } from "../theme/tokens.js";
 import { championPower } from "../hero/championPowers.js";
 
@@ -122,6 +123,17 @@ const SIGNS = {
       ctx.stroke();
     }
   },
+  bite(ctx) { // two rows of teeth about to meet
+    for (const up of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-9, up * 1.6);
+      ctx.quadraticCurveTo(-9, up * 9.4, 0, up * 9.4);
+      ctx.quadraticCurveTo(9, up * 9.4, 9, up * 1.6);
+      for (const [x, y] of [[6, 5.4], [3, 1.6], [0, 5.4], [-3, 1.6], [-6, 5.4]]) ctx.lineTo(x, up * y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  },
   // The upgrades
   power(ctx) { // a flash
     ctx.beginPath();
@@ -179,7 +191,36 @@ export function powerGlyph(ctx, id, x, y, s, color) {
 }
 
 // A gold coin with a star on it.
+// LIGHTS OUT!: a spark of light in place of the coin: four long points round a white heart, so it reads as neither the
+// star (five points, mint) nor the flame.
+export function lightPath(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i += 1) {
+    const a = (i / 8) * TURN - TURN / 4;
+    const len = i % 2 ? r * 0.42 : r;
+    ctx[i ? "lineTo" : "moveTo"](x + Math.cos(a) * len, y + Math.sin(a) * len);
+  }
+  ctx.closePath();
+}
+
+function lightGlyph(ctx, x, y, r) {
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = COLORS.coinEdge;
+  ctx.lineWidth = r * 0.28;
+  lightPath(ctx, x, y, r * 0.98);
+  ctx.stroke();
+  ctx.fillStyle = COLORS.coin;
+  ctx.fill();
+  ctx.fillStyle = COLORS.text;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 0.24, 0, TURN);
+  ctx.fill();
+  ctx.restore();
+}
+
 export function coinGlyph(ctx, x, y, r) {
+  if (LIGHTS_OUT) return lightGlyph(ctx, x, y, r);
   ctx.save();
   ctx.fillStyle = COLORS.coinEdge;
   ctx.beginPath();

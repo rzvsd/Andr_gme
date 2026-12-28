@@ -4,29 +4,38 @@ import { FORM_WORDS } from "../ui/storyWords.js";
 import { nextMatch } from "../config/levels.js";
 import { getMember } from "../hero/dots/family/index.js";
 import { FRAME } from "../ui/frame.js";
-import { COLORS, GRID, MOTION, RADII, TINTS, TYPE } from "../theme/tokens.js";
-import { glowOf } from "../theme/storyTokens.js";
+import { COLORS, EASE, GRID, MOTION, RADII, TINTS, TYPE } from "../theme/tokens.js";
+import { COSMIC_FLIGHT as FLIGHT, GLIM_SHOP, glowOf } from "../theme/storyTokens.js";
+import { LIGHTS_OUT } from "../config/edition.js";
+import { loadProgress } from "../config/progress.js";
+import { glimLook, glimStage } from "../story/glim.js";
+import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
+import { GLIM_LINES } from "../ui/glimWords.js";
+import { coinGlyph } from "../ui/powerGlyphs.js";
 
 // LIGHTS OUT! form screen (T-488): one hero, its two forms side by side, BABY (form 1) and COSMIC (form 4). The player
-// chooses; a form never changes by itself (plan, "Regula formei 4"). Form 4 opens after 8 story wins with that hero AND a
-// beaten champion; until then it stands dark behind a lock with both counters, and the main key leads to the story.
+// chooses; a form never changes by itself. Cosmic is ready when its chapter is won (story/storyRules.js cosmicLevel); until
+// it is opened it stands dark behind a lock with what it waits for: the level, and the Light it costs. GO COSMIC is the
+// player's own step: Glim sends the Light to the hero, a few sparks stay with him, and the hero lights up.
 // Once open, a tap on a form or the main key puts it in use, and the hero cheers. Back to form 1 at any time.
 // Form 4 gives +1 heart and a slightly stronger power: the screen names it; the match applies it (not here).
 //
 // The data comes from the save of the player through setFormSource() (config/formSource.js, main.js plugs it in). Without
 // one the scene works on the state its payload carries, kept in memory only.
-// payload: { hero, state?: { form, wins, winsNeeded, championBeaten, open }, back?: { scene, payload, word },
+// payload: { hero, state?: { form, open, ready, level, price, light }, back?: { scene, payload, word },
 //            play?: { scene, payload } }. Without `back` it goes back to the hall, at this hero; without `play` the locked
 // main key plays the next level, as PLAY on every page. Registered as "story_form".
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 // The plug for the story logic: read(hero) -> state as formView() takes it; choose(hero, form) -> true when the phone
-// kept it. Null: the payload's state, in memory.
+// kept it; open(hero): the same for GO COSMIC. Null: the payload's state, in memory.
 let source = null;
 export function setFormSource(next) {
   source = next && typeof next.read === "function" && typeof next.choose === "function" ? next : null;
 }
+
+const GLIM = Object.freeze({ x: 534, y: 318, r: 13 }); // left of the main key, his words before him
 
 const STAGE_W = (GRID.right - GRID.left - 16) / 2;
 export const FORM_LAYOUT = Object.freeze({
@@ -69,7 +78,9 @@ export class FormScene extends ScreenBase {
     this.memory = { hero: this.hero, ...(payload?.state ?? {}) };
     this.backTo = payload?.back?.scene ? payload.back : { scene: "hall", payload: { hero: this.hero }, word: "HALL" };
     this.playTo = payload?.play?.scene ? payload.play : null;
+    this.story = source ? loadProgress() : null; // how Glim looks by now
     this.notSaved = false;
+    this.opened = 0; // when GO COSMIC was pressed: the sparks fly from then
     this.cheer = null; // { form, atMs }: the hero that was just put in use hops
     this.read();
   }
@@ -113,6 +124,7 @@ export class FormScene extends ScreenBase {
   pressMain(game) {
     const { key } = this.view;
     if (key.act === "use") return this.choose(key.form);
+    if (key.act === "open") return this.openCosmic();
     const to = this.playTo ?? { scene: "versus", payload: nextMatch() };
     return this.go(game ?? this.game, to.scene, to.payload);
   }
@@ -140,6 +152,30 @@ export class FormScene extends ScreenBase {
     return kept;
   }
 
+  // Glim opens Cosmic. As with a choice, only what the phone keeps is shown.
+  openCosmic() {
+    if (this.view.key.act !== "open") return false;
+    let asked = true;
+    if (source) {
+      try {
+        asked = Boolean(source.open) && source.open(this.hero) !== false;
+      } catch (e) {
+        console.error("[story_form] open failed", e);
+        asked = false;
+      }
+    } else this.memory = { ...this.memory, open: true, form: 4, light: this.view.light - this.view.price };
+    this.read();
+    const kept = asked && this.view.form === 4;
+    this.notSaved = !kept;
+    if (kept) {
+      this.opened = nowMs();
+      this.cheer = { form: 4, atMs: this.opened + (this.reduceFlashing ? 0 : FLIGHT.lightMs) };
+      this.guardTap(); // the key now says USE BABY: the second tap of a double tap presses nothing
+      this.sound("power_ready");
+    } else this.sound("pod_locked");
+    return kept;
+  }
+
   update(dt) {
     this.tickPress(dt);
   }
@@ -149,7 +185,7 @@ export class FormScene extends ScreenBase {
     const v = this.view;
     const tint = TINTS[this.hero] ?? COLORS.text;
     this.beginScreen(ctx);
-    // The bar: BACK named after where it goes, and the title. No stars or coins here: nothing is bought.
+    // The bar: BACK named after where it goes, the title, and the Light while there is something to open.
     const back = this.byId.get("back");
     this.kitPress(ctx, back, (r, st) => {
       glass(ctx, r);
@@ -160,18 +196,57 @@ export class FormScene extends ScreenBase {
     const name = getMember(this.hero)?.name?.toUpperCase?.() ?? this.hero.toUpperCase();
     this.kitLabel(ctx, FORM_WORDS.title, L.titleX, FRAME.titleY ?? 48, { size: TYPE.d2, role: "display" });
     if (this.notSaved) this.kitLabel(ctx, FORM_WORDS.notSaved, GRID.right, FRAME.titleY ?? 48, { align: "right", color: COLORS.p1 });
+    else if (!v.open4 || nowMs() - this.opened < MOTION.cheerMs * 2) this.kitLine(ctx, [{ glyph: "coin", r: 9 }, { text: String(v.light), size: TYPE.t1, role: "display" }], GRID.right, FRAME.titleY ?? 48, { align: "right" });
     v.forms.forEach((f, i) => this.drawStage(ctx, f, L.stages[i], tint));
     // Bottom left: the hero's name, and what form 4 gives.
     this.kitLabel(ctx, name, GRID.left, L.nameY, { size: TYPE.d1, role: "display" });
     // Form 4's meaning in the story, and what it gives until it is open (then its stage says that).
     this.kitLabel(ctx, `${FORM_WORDS.names[4]}: ${FORM_WORDS.meaning[4]}${v.open4 ? "" : ` · ${FORM_WORDS.gives}`}`, GRID.left, L.subY, { color: COLORS.mutedOn });
-    this.primary(ctx, this.byId.get("key"), v.key.word);
+    this.primary(ctx, this.byId.get("key"), v.key.word, { sub: v.key.sub });
+    if (LIGHTS_OUT && (v.ready || this.opened)) this.drawGlimAtWork(ctx);
     this.endBox(ctx);
     this.renderHeroes(game, L.rig, v.forms.map((f, i) => {
       const s = L.stages[i];
-      const cheering = this.cheer?.form === f.form && nowMs() - this.cheer.atMs < MOTION.cheerMs;
-      return { slot: `form-${f.form}`, heroId: formLook(this.hero, f.form), x: s.x + s.width / 2, feetY: L.feetY, facing: i ? -1 : 1, rim: f.inUse ? COLORS.accent : COLORS.text, dim: f.open ? 1 : 0.06, win: cheering && !this.reduceFlashing };
+      const since = this.cheer?.form === f.form ? nowMs() - this.cheer.atMs : -1; // below 0: the sparks still fly
+      const cheering = since >= 0 && since < MOTION.cheerMs;
+      return { slot: `form-${f.form}`, heroId: formLook(this.hero, f.form), x: s.x + s.width / 2, feetY: L.feetY, facing: i ? -1 : 1, rim: f.inUse ? COLORS.accent : COLORS.text, dim: this.lightOf(f), win: cheering && !this.reduceFlashing };
     }));
+  }
+
+  // How lit a hero stands: a locked form is dark, and one that was just opened lights up while the sparks reach it.
+  lightOf(f) {
+    if (!f.open) return 0.06;
+    if (f.form !== 4 || !this.opened || this.reduceFlashing) return 1;
+    return Math.max(0.06, Math.min(1, (nowMs() - this.opened - FLIGHT.ms * 0.6) / FLIGHT.lightMs));
+  }
+
+  // Glim beside the key: before, he says it is time; after GO COSMIC the Light flies from the count to him, on to the
+  // hero, and a few sparks stay with him (as in the Workshop; nobody says why).
+  drawGlimAtWork(ctx) {
+    const now = nowMs();
+    const since = this.opened ? now - this.opened : Infinity;
+    const cheer = since < MOTION.cheerMs * 2;
+    const at = this.reduceFlashing ? GLIM : glimFloat(GLIM.x, GLIM.y, now, "happy");
+    if (this.opened && !this.reduceFlashing) {
+      const stage = FORM_LAYOUT.stages[1];
+      const chest = [stage.x + stage.width / 2, FORM_LAYOUT.feetY - FORM_LAYOUT.rig * 0.5];
+      ctx.save();
+      for (let i = 0; i < FLIGHT.count; i += 1) {
+        const stays = i % FLIGHT.every === FLIGHT.every - 1;
+        const t = (since - i * FLIGHT.gapMs) / (stays ? FLIGHT.glimMs : FLIGHT.ms);
+        if (t <= 0 || t >= 1) continue;
+        const [from, to] = stays ? [chest, [at.x, at.y]] : [[at.x, at.y], chest];
+        const k = stays ? EASE.inOutCubic(t) : t * t;
+        ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 6);
+        coinGlyph(ctx, from[0] + (to[0] - from[0]) * k + Math.sin(i * 2.4) * 26 * Math.sin(Math.PI * k), from[1] + (to[1] - from[1]) * k - Math.sin(Math.PI * k) * 24, stays ? 6 : 8);
+      }
+      ctx.restore();
+    }
+    const p = this.story;
+    drawGlim(ctx, at.x, at.y, { mood: cheer ? "cheer" : "happy", t: now, r: GLIM.r, ...(p ? { stage: glimStage(p), look: glimLook(p) } : {}), reduce: this.reduceFlashing });
+    const line = this.opened ? GLIM_LINES.cosmic : this.view.short ? "" : GLIM_LINES.ready;
+    if (since > GLIM_SHOP.sayMs + 1500 && this.opened) return;
+    drawGlimSays(this, ctx, at.x - GLIM.r * 2, GLIM.y - 2, line, { side: -1, width: 268 });
   }
 
   drawStage(ctx, f, s, tint) {
@@ -195,8 +270,9 @@ export class FormScene extends ScreenBase {
         const v = this.view;
         const y1 = r.y + r.height - 44;
         const y2 = r.y + r.height - 20;
-        this.kitLine(ctx, [{ glyph: (c2, x, y, rr, col) => checkGlyph(c2, x, y, rr, col, v.left === 0), color: v.left === 0 ? COLORS.accent : COLORS.mutedOn }, { text: FORM_WORDS.wins(v.wins, v.need) }], r.x + 16, y1, { owner: r });
-        this.kitLine(ctx, [{ glyph: (c2, x, y, rr, col) => checkGlyph(c2, x, y, rr, col, v.champion), color: v.champion ? COLORS.accent : COLORS.mutedOn }, { text: FORM_WORDS.champion }], r.x + 16, y2, { owner: r });
+        const won = v.ready;
+        this.kitLine(ctx, [{ glyph: (c2, x, y, rr, col) => checkGlyph(c2, x, y, rr, col, won), color: won ? COLORS.accent : COLORS.mutedOn }, { text: FORM_WORDS.beat(v.level) }], r.x + 16, y1, { owner: r });
+        this.kitLine(ctx, [{ glyph: "coin", r: 7 }, { text: String(v.price), color: won && !v.short ? COLORS.accent : COLORS.text }], r.x + 16, y2, { owner: r });
       } else if (f.form === 4) {
         this.kitLabel(ctx, FORM_WORDS.gives, r.x + r.width / 2, r.y + r.height - 20, { color: COLORS.accent, align: "center", owner: r });
       } else {
