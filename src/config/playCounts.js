@@ -8,11 +8,13 @@ import { Capacitor } from "@capacitor/core";
 import { load, save } from "../utils/storage.js";
 import { getSettings, savedSetting } from "./settings.js";
 import { LEVEL_MAX, LINK_RULES } from "./levels.js";
+import { OWNER_BUILD } from "./owner.js";
 
 // Where the counts go: the address of our server (T-401, server/play-counts/README.md), or "" for none: then all stays on
 // the phone. The privacy text of the game follows it (SettingsScene.js). Change it only together with docs/PRIVACY.md and
 // docs/STORE.md.
-export const COUNT_SERVER = "https://play-counts.blind-duel.workers.dev/add";
+// The owner's build (owner.js) sends none: the counts are about the players.
+export const COUNT_SERVER = OWNER_BUILD ? "" : "https://play-counts.blind-duel.workers.dev/add";
 
 export const COUNT_FIELDS = Object.freeze(["level", "result", "seconds", "hero", "version", "platform"]);
 export const COUNT_MATCHES = Object.freeze(["duel", "daily", "friend", "event"]); // `level` of a match that is no level of the ladder

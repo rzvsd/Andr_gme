@@ -37,6 +37,11 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n com.andr.gme/.MainActivity
 ```
 
+## The owner's own phone
+
+`npm run build:owner && npx cap sync android`, then `./gradlew assembleDebug` as above. That build opens every told level
+(`src/config/owner.js`; the switch is in Settings, ABOUT). Never publish it: for the store always run `npm run build` first.
+
 ## Files You May Edit
 
 - `app/src/main/java/com/andr/gme/MainActivity.java` — fullscreen, back key

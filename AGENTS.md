@@ -15,6 +15,7 @@ built with Vite, wrapped for Android with Capacitor 7. No game engine, no TypeSc
 | Unit tests (Vitest) | `npm test` |
 | Production build | `npm run build` |
 | Sync web build to Android | `npm run build && npx cap sync android` |
+| The owner's phone (all levels open, never published) | `npm run build:owner && npx cap sync android` |
 | Android unit tests | `cd android && ./gradlew :app:testDebugUnitTest` |
 
 CI (`.github/workflows/ci.yml`) runs all of these on Node 22 / Java 21.

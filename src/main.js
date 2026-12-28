@@ -18,6 +18,7 @@ import { StoryCardScene } from "./scenes/StoryCardScene.js";
 import { FormScene, setFormSource } from "./scenes/FormScene.js";
 import { formSource } from "./config/formSource.js";
 import { LIGHTS_OUT } from "./config/edition.js";
+import { openGame } from "./config/introGate.js";
 import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
@@ -90,7 +91,7 @@ function boot() {
   bindAndroidBack(game);
   // Bounded wait for the bundled fonts so the first frame is not drawn in a fallback face.
   loadGameFonts(800).then(() => {
-    game.switchScene("menu", { restart: true });
+    openGame(game);
     game.start();
   });
 

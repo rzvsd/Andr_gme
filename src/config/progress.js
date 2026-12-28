@@ -18,6 +18,7 @@ import { MEDAL_IDS, grantMedals } from "./awards.js";
 import { EVENT_COINS, cleanEvent, recordEvent } from "./weeklyEvent.js";
 import { cleanStory, freshStory, recordStory } from "../story/storyRules.js";
 import { LIGHTS_OUT } from "./edition.js";
+import { OWNER_BUILD, OWNER_COINS, OWNER_SAVE, allLevelsOpen, withAllLevels } from "./owner.js";
 
 export { hashString, seededRandom };
 
@@ -360,7 +361,20 @@ export function carryOver(raw) {
   });
 }
 
+// The save in use: the player's, or in the owner's build with ALL LEVELS on a copy of it (config/owner.js).
+const saveKey = () => (OWNER_BUILD && allLevelsOpen() ? OWNER_SAVE : PROGRESS_STORAGE_KEY);
+
 export function loadProgress() {
+  if (OWNER_BUILD && allLevelsOpen()) {
+    const own = load(OWNER_SAVE, null);
+    if (own) return normalizeProgress(withAllLevels(normalizeProgress(own)));
+    const mine = loadPlayer();
+    return normalizeProgress(withAllLevels({ ...mine, coins: Math.max(mine.coins, OWNER_COINS) }));
+  }
+  return loadPlayer();
+}
+
+function loadPlayer() {
   const saved = load(PROGRESS_STORAGE_KEY, null);
   return LIGHTS_OUT && saved === null ? carryOver(load(CLASSIC_STORAGE_KEY, null)) : normalizeProgress(saved);
 }
@@ -371,13 +385,14 @@ export function saveProgress(state) {
   // Before the first version 2 write, keep the version 1 save as it was. Once: a later one never replaces it.
   // No backup, no write: the version 1 save stays, and the next save tries both again.
   // The cost is accepted: while the device refuses the backup, new progress is not kept.
-  const old = load(PROGRESS_STORAGE_KEY, null);
+  const key = saveKey();
+  const old = load(key, null);
   const needsBackup = old && !(old.version >= PROGRESS_VERSION) && load(PROGRESS_BACKUP_KEY, null) === null;
   if (needsBackup && !save(PROGRESS_BACKUP_KEY, old)) {
     lastSaveOk = false;
     return state;
   }
-  lastSaveOk = save(PROGRESS_STORAGE_KEY, state);
+  lastSaveOk = save(key, state);
   return state;
 }
 
@@ -403,7 +418,9 @@ export const RESET_STORAGE_KEYS = Object.freeze([
 // True when every key went; false when storage refused one (Settings then stays and says so). The progress key goes
 // last and only when the others went, so a false always means the stars are still there.
 // LIGHTS OUT! writes a new save in place of its own: an empty place would take over the save of before once more.
+// ALL LEVELS of the owner: only its copy goes, and the next load makes a new one from the player's save.
 export function resetProgress() {
+  if (OWNER_BUILD && allLevelsOpen()) return remove(OWNER_SAVE);
   if (LIGHTS_OUT) return save(PROGRESS_STORAGE_KEY, createProgress());
   const [progress, ...rest] = RESET_STORAGE_KEYS;
   return rest.map((key) => remove(key)).every(Boolean) && remove(progress);
