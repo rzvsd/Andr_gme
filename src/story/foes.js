@@ -9,10 +9,11 @@ import { STORY_COLORS } from "../theme/storyTokens.js";
 
 export const STORY_LEVELS = 20; // the first two chapters: their champions never wait for upgrades (config/championGate.js)
 export const TOLD_LEVELS = 100; // the ten chapters; the rest of the ladder goes on as before
+export const STORY_ENDS = 100; // the first ending: after its card the 90.9% screen (scenes/StoryFinaleScene.js)
 // The levels whose first win opens a memory card (ui/storyWords.js MEMORY_CARDS) and may bring a hero (hero/roster.js).
 export const CARD_LEVELS = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
 // The levels whose first win brings a talk of two friends (ui/storyWords.js TALKS).
-export const TALK_LEVELS = Object.freeze([59]);
+export const TALK_LEVELS = Object.freeze([59, 99]);
 
 const foe = (look, more) => Object.freeze({ look, ...more });
 const NAP = foe("nap1");

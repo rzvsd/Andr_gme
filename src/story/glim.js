@@ -34,6 +34,8 @@ const BRIGHT_LOOK = Object.freeze({ ...FULL_LOOK, size: 1.4, glow: 1.4 });
 const SHADOW_LOOK = Object.freeze({ ...BRIGHT_LOOK, shadow: 0.4 });
 const ALONE_LOOK = Object.freeze({ ...SHADOW_LOOK, shadow: 0.5, alone: true });
 const MIRROR_LOOK = Object.freeze({ ...ALONE_LOOK, mirror: true });
+const PALE_LOOK = Object.freeze({ ...MIRROR_LOOK, size: 1.5, glow: 1.6, pale: true });
+export const GONE_LOOK = Object.freeze({ ...PALE_LOOK, gone: true });
 export const GLIM_LOOKS = Object.freeze([
   Object.freeze({ size: 0.85, eyes: false, smile: false, heart: false }), // 1: a tiny golden spark
   Object.freeze({ size: 1, eyes: true, smile: false, heart: false }), // 2: two little eyes
@@ -43,9 +45,12 @@ export const GLIM_LOOKS = Object.freeze([
   SHADOW_LOOK, // 6: a faint shadow; blue for one second in the talk after level 59 only (scenes/StoryTalkScene.js)
   ALONE_LOOK, // 7: the shadow moves on its own
   MIRROR_LOOK, // 8: his reflection smiles before he does
-  MIRROR_LOOK, MIRROR_LOOK, // 9 and 10: as in 8, until their chapters are built
+  PALE_LOOK, // 9: almost white-gold
+  GONE_LOOK, // 10: gone. His place on every screen stays empty; he is a golden spark inside Hush (tower/bossTricks.js createHush)
 ]);
 export const glimLook = (p) => GLIM_LOOKS[glimChapter(p)];
+// From the lamp door (level 90) on he is not with the player any more: nothing is drawn, nothing is said.
+export const glimGone = (p) => Boolean(glimLook(p).gone);
 
 // The hero the player has won most story levels with, or null before any win.
 export function favourite(p) {
@@ -61,6 +66,7 @@ const pick = (list, seed) => list[Math.abs(Math.floor(seed)) % list.length];
 // What Glim does on Home: a greeting the first time, then a nudge to the next level or a word about the favourite hero.
 // `idleMs`: how long Home has had no touch. Asleep after GLIM_SLEEP_MS, with no line.
 export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
+  if (glimGone(p)) return { mood: "sleep", line: "" };
   if (idleMs >= GLIM_SLEEP_MS) return { mood: "sleep", line: "" };
   if (glimStage(p) === 0) return { mood: "happy", line: GLIM_LINES.hello };
   const waits = cosmicWaits(p);
@@ -70,8 +76,8 @@ export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
   return { mood: "happy", line: GLIM_LINES.next(next) };
 }
 
-// What Glim does on the result of a story level. Clue moments first (levels 5, 10, 15, 20, 30, 35, 50, 55, 60, 70, 75, 80: the clue
-// ladder of chapters 1 to 8), then a cheer for a win or comfort after a loss.
+// What Glim does on the result of a story level. Clue moments first (levels 5, 10, 15, 20, 30, 35, 50 ...: the clue
+// ladder of chapters 1 to 9), then a cheer for a win or comfort after a loss.
 export function glimOnResult({ n, won, losses = 0 }) {
   const clue = won ? GLIM_LINES.clues[n] : null;
   if (clue) return { mood: clue.mood, line: clue.line };
@@ -80,4 +86,4 @@ export function glimOnResult({ n, won, losses = 0 }) {
 }
 
 // The map: he floats by the next level.
-export const glimOnMap = (p) => ({ mood: "happy", line: glimStage(p) === 0 ? GLIM_LINES.firstMap : "" });
+export const glimOnMap = (p) => ({ mood: "happy", line: glimGone(p) ? "" : glimStage(p) === 0 ? GLIM_LINES.firstMap : "" });

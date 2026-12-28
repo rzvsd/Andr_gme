@@ -323,10 +323,11 @@ export function createHush(ctx, f, T) {
         if (this.now === "glitch") glitch.tick(dt, active);
       }
       const beat = (clock % T.sparkEvery) / T.sparkFor; // it glows, and is gone again
-      const shown = part === 2 && f.ko <= 0 && !f.locker && (beat < 1 || hold > 0);
+      const aims = Boolean(f.bot.aiming) || f.bot.charge > 0; // his shot is never without a sign
+      const shown = part === 2 && f.ko <= 0 && !f.locker && (beat < 1 || hold > 0 || aims);
       spark.visible = shown;
       if (shown) {
-        const k = hold > 0 ? 1 : Math.sin(Math.PI * beat);
+        const k = hold > 0 || aims ? 1 : Math.sin(Math.PI * beat);
         spark.scale.setScalar(0.4 + 0.7 * k);
         spark.position.set(f.x, f.y + 1.05, 1.1);
       }
@@ -357,6 +358,7 @@ export function createHush(ctx, f, T) {
       f.maxHp = f.hp = part === 0 ? Math.min(full, p1.maxHp) : part === 1 ? full : T.darkHits;
       f.speed = part === 0 ? p1.speed : part === 2 ? T.darkSpeed : 1;
       glitch.reset(1);
+      ctx.lamps?.sleep(part === 2);
       ctx.bend = 0;
       spark.visible = false;
       ctx.onEvent("part", { part, team: f.team });

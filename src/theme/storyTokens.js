@@ -97,6 +97,10 @@ export const GLIM_TIME = Object.freeze({ waitMs: 600, inMs: 300, outMs: 400, say
 // A talk of two friends (scenes/StoryTalkScene.js): a line fades in, stays at least so long, and Glim's blue second.
 export const TALK = Object.freeze({ inMs: 220, leastMs: 700, hideMs: 700, blueAfterMs: 900, blueMs: 1000, blueFadeMs: 180 });
 
+// 100% CAMPAIGN COMPLETED breaks to 90.9%, three knocks, ten new levels (scenes/StoryFinaleScene.js). No knock comes faster
+// than a third of a second, so nothing on the screen changes more than three times a second.
+export const FINALE_TIME = Object.freeze({ countMs: 1400, inMs: 300, breakMs: 3600, tearMs: 420, knockMs: Object.freeze([5200, 5750, 6300]), hitMs: 260, foundMs: 7400 });
+
 // The six relics (ui/relicGlyphs.js).
 export const RELIC_PAINT = Object.freeze({
   line: "#1c1530", white: "#fffbe8", glass: "#b9c8ff", cork: "#c08a55", brass: "#e0b04a", brassDeep: "#8a6420",

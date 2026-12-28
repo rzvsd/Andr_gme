@@ -251,7 +251,7 @@ describe("the menu tree", () => {
       }
     }
     // the result and the talk after level 59 come from a match
-    expect([...reached].sort()).toEqual(SCENES.filter((n) => !["game_over", "story_talk"].includes(n)).sort());
+    expect([...reached].sort()).toEqual(SCENES.filter((n) => !["game_over", "story_talk", "story_finale"].includes(n)).sort());
   });
 });
 

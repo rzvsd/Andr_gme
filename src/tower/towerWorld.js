@@ -755,12 +755,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     },
     clock: () => playT,
   };
-  const themeFx = map.world ? { update() {} } : theme.build(ctx, { propsOnly: Boolean(stage) });
+  const themeFx = map.world || (map.quiet && stage) ? { update() {} } : theme.build(ctx, { propsOnly: Boolean(stage) });
   lamps = createLamps(ctx, LAMPS, { burnSeconds: options.lampsOff ? 2 : 4, edge: theme.edge, stage });
   ctx.lamps = lamps;
   // Lit by a lamp, by the star or by the light of a goal (T-470).
   const litAt = (x, y) => lamps.isLitAt(x, y) || Boolean(goal?.lightsAt(x, y));
-  mapEvents = createMapEvents(map.look, ctx);
+  mapEvents = createMapEvents(map.quiet ? null : map.look, ctx);
   const eggs = createEggs(map.id, ctx);
   const power = kit ? createPower(ctx, p1, kit) : null; // the superpower of the player's hero
   // The relics the player wears (options.relics, story/relics.js). The copy of the Dream Jar is two eyes in the dark.
@@ -1646,6 +1646,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         Object.assign(f.look, { eyes: 1, grin: 0, crown: 0, shade: false }, f.face ? moment : { shade: f.shadow, grin: f.shadow && f.smile ? STRANGER_SMILE : 0 });
         f.view.rig.setHaunt(f.face || f.shadow ? f.look : null);
       }
+      if (f.part === 2 && !lit && f.ko <= 0) seen = f.face = false; // the last part of the last fight: only the spark in his chest
       f.view.setVisible(seen);
       f.view.endStep(f, dt, eyes || (f === p1 && !stage?.look && !lit && !f.lit)); // in a painted place the own hero keeps its colours
       fx.fighter(f, seen && !eyes && !f.face, dt);

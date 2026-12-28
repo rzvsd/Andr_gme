@@ -114,6 +114,7 @@ const STORY_MAPS = {
     name: "LANTERN ROOM",
     paint: "lantern",
     look: "tower",
+    quiet: true, // no valve, no sprinklers: nothing happens up here but the match
     half: 26,
     levels: 5,
     floors: [
@@ -164,6 +165,7 @@ export function buildMap(id) {
     name: def.name,
     paint: def.paint ?? null,
     look: def.look ?? key, // the hand-made map whose theme and surprise it has
+    quiet: Boolean(def.quiet),
     hue: def.hue ?? 0, // degrees the colours of that look turn
     made: Boolean(made),
     half: def.half,
