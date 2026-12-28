@@ -1,9 +1,9 @@
 #!/bin/sh
 # The intro film as the game plays it (public/film/lights-out-intro.mp4), from a recording of the film and its sound:
-#   node scripts/film/intro-record.cjs /tmp/film.mp4      (the dev server must run; about 15 minutes)
+#   node scripts/film/intro-record.cjs /tmp/pictures /tmp/film.mp4      (the dev server must run; blender/README.md)
 #   node scripts/film/intro-sound.cjs /tmp/film.wav
 #   sh scripts/film/intro-game.sh /tmp/film.mp4 /tmp/film.wav [out.mp4]
-# 1280 wide H.264 with AAC sound, about 3 MB for 47 seconds: every Android WebView and browser plays it, and it
+# 1280 wide H.264 with AAC sound, a few MB: every Android WebView and browser plays it, and it
 # starts before it has loaded to the end. The game reads the file's own length and shape. Only the still pictures of
 # REDUCE FLASHING follow the film's timing: FILM.stills in src/theme/storyTokens.js.
 set -e

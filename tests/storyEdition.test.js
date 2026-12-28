@@ -149,8 +149,12 @@ describe("a hero the player has dressed", () => {
     expect(lookWith(p, "form", "gulp4")).toBe(`gulp4~${code}`);
     expect(lookWith(p, "form", "gulp1")).toBe(lookOf(p, "gulp"));
     expect(lookWith(p, "form", "nap4")).toBe("nap4"); // nobody dressed Nap
-    const { picture } = nearestPrize(dressed(37)).thing; // the champion of level 40 is near
-    expect([picture, lookWith(p, picture.kind, picture.id)]).toEqual([{ kind: "foe", id: "gulp4" }, "gulp4"]);
+    // On one fixed day: each day has its own goals, their stars bring a gift of the Star Road nearer than the champion on some.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 27, 12) });
+    try {
+      const { picture } = nearestPrize(dressed(37)).thing; // the champion of level 40 is near
+      expect([picture, lookWith(p, picture.kind, picture.id)]).toEqual([{ kind: "foe", id: "gulp4" }, "gulp4"]);
+    } finally { vi.useRealTimers(); }
   });
 
   it("stands on Home, on the result and beside the next champion without a stop", () => {

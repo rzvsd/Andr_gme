@@ -7,7 +7,7 @@
 export const INTRO_CAPTIONS = Object.freeze([
   Object.freeze({ text: "One lighthouse lit the whole sky." }),
   Object.freeze({ text: "Then something took a bite." }),
-  Object.freeze({ who: "EVERYONE", text: "GULP!", who2: "GULP", text2: "It was already broken!" }),
+  Object.freeze({ who: "EVERYONE", text: "GULP!", who2: "GULP", text2: "I only wanted to help!" }),
   Object.freeze({ text: "Who ate the light?" }),
 ]);
 export const INTRO_TITLE = "LIGHTS OUT!";

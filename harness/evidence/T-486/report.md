@@ -88,3 +88,26 @@ Owner, 2026-12-27 21:28 (to the coordinator's question whether to add a seventh 
 
 **For the joining step**: `src/main.js` needs nothing new. On this branch the scene is not registered in the game yet
 (that is the joining step's), so `npm run build` here ships the film file but not the scene.
+
+## 2026-12-28: the film is "The smile in the glass"
+
+The painted 47-second film is replaced by a new one: 65.6 s, one camera move without a cut, characters that act. Story
+and rules: `harness/design/lights-out-film.md`; what a fresh judge said and what was fixed: `lights-out-film-review.md`
+beside it; how it is made: `scripts/film/blender/README.md`. The owner saw the rough whole film and said "Amazing merge
+and install" (00:34 local), then changed Gulp's line to "I only wanted to help." (01:15 local).
+
+**In the game**: `public/film/lights-out-intro.mp4` (1280x592, 24 pictures a second, 6.1 MB), `FILM.stills` for its
+timing, and Gulp's line in the drawn stand-in intro (`src/ui/storyWords.js`). Nothing else.
+
+**Checks**
+- All 1410 pictures of the final recording, compared one with the next: none missing, no cut; large changes of light only
+  where the lamp dies (30.7 s) and where the two shots meet (46.7 s).
+- `npx vitest run`: 71 files, 2291 of 2292 pass. The one that failed, in `tests/storyEdition.test.js`, has nothing to do
+  with the film: it depends on the goals of the day, so it passed on 27 and 29 December and failed on 26, 28 and 30 December and on
+  1 and 2 January. It now runs on one fixed day; it passes on six of the days tried.
+- New `tests/introFilmClock.test.js`: pictures, words and sound share one clock; at most three changes of light a second;
+  every caption stays long enough to read.
+- `npm run build` passes. The built game in Chromium at 844x390, a new player, no console errors: PLAY starts the film, it
+  runs to its end and level 1 starts by itself; SKIP goes to level 1 at once; REDUCE FLASHING shows still pictures; with
+  the film file refused the drawn intro plays, with the new line.
+- Loudness -16.3 LUFS. The sound is checked by numbers only; the owner's ears decide. Not checked: a real phone, Safari, Firefox.
