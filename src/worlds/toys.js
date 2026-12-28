@@ -155,6 +155,7 @@ function doors(map, surfaces, ctx) {
       if (f.door) {
         const go = f.door;
         go.t += dt;
+        if (input.upClimbs && !input.up) f.doorHold = 0; // let go on the way: a new hold after it opens the next door
         f.safe = Math.max(f.safe, 0.05);
         if (!go.there && go.t > DOOR_SECONDS / 2) {
           go.there = true;

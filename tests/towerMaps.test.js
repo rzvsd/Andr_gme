@@ -1403,6 +1403,15 @@ describe("movement in the world", () => {
     expect(p1.door).not.toBeNull();
     for (let i = 0; i < 60; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true }); // still held after the door
     expect(p1.y).toBeCloseTo(door.to.y, 1);
+    expect(p1.door).toBeNull(); // held all the way: no door straight back
+    // Let go only while going through, hold again on arrival: the door back opens.
+    const LET_GO = { ...IDLE, upClimbs: true };
+    world.step(1 / 60, LET_GO);
+    for (let i = 0; i < 40 && !p1.door; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true });
+    expect(p1.door).not.toBeNull();
+    while (p1.door) world.step(1 / 60, LET_GO);
+    for (let i = 0; i < 40 && !p1.door; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true });
+    expect(p1.door).not.toBeNull();
     world.dispose();
   });
 
