@@ -1358,9 +1358,9 @@ def grab(path):
     return px.reshape(h, w, 4)[::-1, :, :3].copy()
 
 
-if __name__ == "__main__":
+def render(films):
     which, out, w, h, spp, fps = sys.argv[1], sys.argv[2], *map(int, sys.argv[3:7])
-    F = FILMS[which]
+    F = films[which]
     t0, t1 = (float(sys.argv[7]), float(sys.argv[8])) if len(sys.argv) > 8 else (0.0, F.LEN)
     os.makedirs(out, exist_ok=True)
     film = F(w, h, spp)
@@ -1372,7 +1372,11 @@ if __name__ == "__main__":
         film.pose(t)
         a = grab(os.path.abspath(f"{out}/{i:05d}.exr"))
         a = develop(a, exposure=film.exposure(t))
-        if hasattr(film, "treat"):
+        if getattr(film, "treat", None):
             a = film.treat(a, t)
         Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(f"{out}/{i:05d}.jpg", quality=95)
     print("DONE", len(todo), "pictures", round((time.time() - start) / max(1, len(todo)), 2), "s each", flush=True)
+
+
+if __name__ == "__main__":
+    render(FILMS)

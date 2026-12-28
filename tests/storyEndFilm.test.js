@@ -25,7 +25,7 @@ describe("the film at the end of a chapter", () => {
       const file = `public/${END_FILMS[chapter].file}`;
       expect(existsSync(file), file).toBe(true);
       expect(statSync(file).size).toBeLessThan(1.5e6);
-      expect(END_FILMS[chapter].stills.every((s) => s > 0 && s < (chapter >= 8 ? 20 : 7))).toBe(true);
+      expect(END_FILMS[chapter].stills.every((s) => s > 0 && s < (chapter < 8 ? 7 : 17))).toBe(true);
     }
   });
 
