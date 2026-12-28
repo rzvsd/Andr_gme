@@ -18,7 +18,8 @@ import { LanternBookScene } from "../src/scenes/LanternBookScene.js";
 import { LevelsScene } from "../src/scenes/LevelsScene.js";
 import { MenuScene } from "../src/scenes/MenuScene.js";
 import { RoadScene } from "../src/scenes/RoadScene.js";
-import { SettingsScene } from "../src/scenes/SettingsScene.js";
+import { SettingsScene, resetDialogSpec } from "../src/scenes/SettingsScene.js";
+import * as WORDS from "../src/ui/words.js";
 import { StoryScene } from "../src/scenes/StoryScene.js";
 import { lookOf, lookWith } from "../src/scenes/versus/versusHeroLayer.js";
 import { WorkshopScene } from "../src/scenes/WorkshopScene.js";
@@ -245,5 +246,21 @@ describe("the menu tree", () => {
       }
     }
     expect([...reached].sort()).toEqual(SCENES.filter((n) => n !== "game_over").sort());
+  });
+});
+
+describe("Light in place of coins (the story plan, Getting stronger)", () => {
+  it("never says coins on a screen, and keeps the numbers and the save as they were", () => {
+    const said = [];
+    const read = (v) => {
+      if (typeof v === "string") said.push(v);
+      else if (typeof v === "function") said.push(String(v(2, 3, 4)));
+      else if (v && typeof v === "object") Object.values(v).forEach(read);
+    };
+    for (const group of [WORDS.EVENT, WORDS.NEXT, WORDS.HALL, WORDS.RESULT, WORDS.HERO_PAGE, WORDS.LEVELS]) for (const [k, v] of Object.entries(group)) if (!["friendScore", "score"].includes(k)) read(v);
+    expect(said.filter((t) => /coin/i.test(t))).toEqual([]);
+    expect(WORDS.NEXT.coins(30)).toBe("+30 LIGHT");
+    expect(resetDialogSpec({ ...createProgress(), coins: 12 }, () => {}).lines[0].text).toContain("12 Light");
+    expect(createProgress().coins).toBe(0);
   });
 });

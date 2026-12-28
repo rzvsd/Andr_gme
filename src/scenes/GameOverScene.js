@@ -34,7 +34,7 @@ import { heroTint } from "../hero/championPowers.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { formLook } from "../hero/dots/lightsout/index.js";
 import { afterWinLine } from "../ui/storyWords.js";
-import { glimOnResult, glimStage } from "../story/glim.js";
+import { glimOnResult, glimLook, glimStage } from "../story/glim.js";
 import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 import { GLIM_TIME } from "../theme/storyTokens.js";
 
@@ -503,7 +503,7 @@ export class GameOverScene extends ScreenBase {
   drawGlim(ctx, now) {
     const t = this.clock.ms;
     const at = glimFloat(GLIM_RESULT.x, GLIM_RESULT.y, this.quiet ? 0 : t, this.glim.mood);
-    drawGlim(ctx, at.x, at.y, { mood: this.glim.mood, t: this.quiet ? 0 : now, stage: glimStage(this.progress), reduce: this.quiet });
+    drawGlim(ctx, at.x, at.y, { mood: this.glim.mood, t: this.quiet ? 0 : now, stage: glimStage(this.progress), look: glimLook(this.progress), reduce: this.quiet });
     drawGlimSays(this, ctx, GLIM_RESULT.x + 18, GLIM_RESULT.y, this.glim.line, { width: GLIM_RESULT.width, alpha: this.reduceFlashing ? 1 : clamp01((t - GLIM_TIME.resultAfterMs) / GLIM_TIME.inMs) });
   }
 

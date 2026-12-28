@@ -84,6 +84,10 @@ export const END_FILMS = Object.freeze({
 // Glim's words on Home and on the Result: when they come and how long they stay.
 export const GLIM_TIME = Object.freeze({ waitMs: 600, inMs: 300, outMs: 400, sayMs: 6500, resultAfterMs: 900 });
 
+// Glim in his Workshop. Of a bought step `count` sparks fly to the hero in heroMs; every `every`th one goes to Glim, slowly
+// (glimMs), so a child can touch him while it is on its way.
+export const GLIM_SHOP = Object.freeze({ x: 298, y: 146, r: 14, touch: 30, sayMs: 3600, count: 12, every: 4, heroMs: 620, glimMs: 2600, gapMs: 45, spark: 7 });
+
 // A memory card (levels 10 and 20).
 export const CARD = Object.freeze({
   riseMs: 420, // the card rises and turns face up

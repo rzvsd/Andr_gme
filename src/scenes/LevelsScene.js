@@ -21,7 +21,7 @@ import { chevron } from "./WorkshopScene.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { chapterLine, chapterName } from "../ui/storyWords.js";
 import { dressOfFoe, facing } from "../story/team.js";
-import { glimOnMap, glimStage } from "../story/glim.js";
+import { glimOnMap, glimLook, glimStage } from "../story/glim.js";
 import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 
 // The level map (harness/design/hero-hall.md, rules of the levels: harness/design/level-ladder.md). One island in the sea
@@ -332,7 +332,7 @@ export class LevelsScene extends ScreenBase {
     if (!(me.x > 34 && me.x < 560)) return;
     const say = glimOnMap(this.progress);
     const at = glimFloat(me.x + 20, me.y - RIG - 4, this.reduceFlashing ? 0 : ms, say.mood);
-    drawGlim(ctx, at.x, at.y, { mood: say.mood, t: ms, stage: glimStage(this.progress), reduce: this.reduceFlashing, r: 7 });
+    drawGlim(ctx, at.x, at.y, { mood: say.mood, t: ms, stage: glimStage(this.progress), look: glimLook(this.progress), reduce: this.reduceFlashing, r: 7 });
     drawGlimSays(this, ctx, me.x + 34, me.y - RIG - 4, say.line, { width: 140, alpha: this.reduceFlashing ? 1 : clamp((ms - 800) / 300, 0, 1) });
   }
 

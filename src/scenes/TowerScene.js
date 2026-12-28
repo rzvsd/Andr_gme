@@ -26,6 +26,7 @@ import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
 import { facing, facingNames, foeName } from "../story/index.js";
+import { glimLook } from "../story/glim.js";
 import { BOSS_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 import { drawGlim } from "../ui/glim.js";
@@ -198,6 +199,7 @@ export class TowerScene {
     this.width = Math.max(1, Number(game?.viewWidth) || 1);
     this.height = Math.max(1, Number(game?.viewHeight) || 1);
     const progress = loadProgress();
+    this.glimLook = glimLook(progress); // how Glim looks in this chapter, beside a tip
     const today = dayKey();
     // A friend's challenge (config/challenge.js) sets the map, the bot and the twist, as the Daily does.
     this.challenge = !payload.daily && payload.challenge ? payload.challenge : null;
@@ -1195,7 +1197,7 @@ export class TowerScene {
         const y = LINE_Y + (goal ? 9 : 3);
         const w = plate(line, y, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
         // LIGHTS OUT! A tip is Glim's: he floats at its left end.
-        if (LIGHTS_OUT && this.tipLine?.text === line) drawGlim(ctx, CENTER_X - w / 2 - 12, y + Math.sin(this.elapsed * 3) * 2, { mood: "happy", t: this.elapsed * 1000, r: 7, reduce: Boolean(this.settings.reduceFlashing) });
+        if (LIGHTS_OUT && this.tipLine?.text === line) drawGlim(ctx, CENTER_X - w / 2 - 12, y + Math.sin(this.elapsed * 3) * 2, { mood: "happy", t: this.elapsed * 1000, r: 7, look: this.glimLook, reduce: Boolean(this.settings.reduceFlashing) });
       }
     }
 

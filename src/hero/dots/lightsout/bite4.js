@@ -11,7 +11,7 @@ const fuzz = (x, y, z) => 0.02 * Math.sin(x * 21 + 0.7) * Math.sin(y * 19 + 1.9)
 const ear = (s) => tube([[s * 0.24, 1.22, 0, 0.12], [s * 0.4, 1.52, -0.02, 0.08], [s * 0.46, 1.72, -0.03, 0.03], [s * 0.42, 1.84, -0.03, 0.01]], 0.03, 12);
 const ears = blend(0.04, ear(1), ear(-1));
 const star = blade(starOutline(0.11, 0.42), 0.025, 0.012, [0.02, 1.62, 0.06]);
-const ORBIT = { C: [0, 0.74, 0], R: 0.8, tilt: [10, 0, -12] };
+const ORBIT = { C: [0, 0.5, 0], R: 0.8, tilt: [10, 0, -12] };
 const [mx, my, mz] = onRing(ORBIT.C, ORBIT.R, ORBIT.tilt, 20);
 // A biscuit with a bite out of it: a thick open ring round a crumb reads as a bitten disc from every side.
 const biscuit = join(ball([mx, my, mz], 0.12), ball([mx - 0.07, my - 0.07, mz], 0.09), ball([mx + 0.08, my - 0.06, mz], 0.08));

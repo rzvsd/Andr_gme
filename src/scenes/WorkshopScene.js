@@ -28,6 +28,11 @@ import { NEXT_GAP_MS, WARM_GAP_MS } from "../ui/placeCache.js";
 import { itemName } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
 import { drawArm, drawItem } from "../ui/itemPicture.js";
+import { LIGHTS_OUT } from "../config/edition.js";
+import { glimLook, glimStage } from "../story/glim.js";
+import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
+import { GLIM_LINES } from "../ui/glimWords.js";
+import { GLIM_SHOP, GLIM_TIME } from "../theme/storyTokens.js";
 import { COLORS, EASE, GRID, HIT, MOTION, RADII, SPACE, TYPE } from "../theme/tokens.js";
 
 // The hero page (harness/design/hero-hall.md): a hero on a turntable, the one in use or the one its opener names. What is
@@ -174,6 +179,7 @@ export class WorkshopScene extends ScreenBase {
     this.waits.clear();
     this.bought = null; // { atMs, id }: the last upgrade, for its moment
     this.poor = null; // the upgrade that costs more than there is
+    this.said = { line: GLIM_LINES.workshop, atMs: null }; // what Glim says, from the first frame that stands
     this.marks.open(this.progress);
     this.lines = { tab: null, now: new Map(), was: new Map(), going: [] };
     this.left = null; // { tab, controls, atMs }: the tab before this one, for the first moment of a slide
@@ -344,6 +350,15 @@ export class WorkshopScene extends ScreenBase {
     this.sound("upgrade");
   }
 
+  // A touch on Glim. While sparks of a bought step are on their way to him he owns up to them.
+  touchGlim() {
+    const now = nowMs();
+    const hungry = this.bought && now - this.bought.atMs < GLIM_SHOP.glimMs + GLIM_SHOP.gapMs * GLIM_SHOP.count;
+    this.said = { line: hungry ? GLIM_LINES.keeps : GLIM_LINES.workshop, atMs: now };
+    this.sound("click");
+    return true;
+  }
+
   // The hero is glad about an upgrade.
   cheers(now, ms = MOTION.cheerMs) {
     return Boolean(this.bought) && now - this.bought.atMs < ms;
@@ -473,6 +488,7 @@ export class WorkshopScene extends ScreenBase {
 
   handlePointerDown(pointer) {
     const p = this.toDesign(pointer);
+    if (LIGHTS_OUT && !this.drag && Math.hypot(p.x - GLIM_SHOP.x, p.y - GLIM_SHOP.y) <= GLIM_SHOP.touch) return this.touchGlim();
     const on = p.x >= STAGE.x && p.x <= STAGE.x + STAGE.width && p.y >= STAGE.y && p.y <= STAGE.y + STAGE.height;
     if (!on || this.drag || !this.rig) return super.handlePointerDown(pointer);
     this.clearLines();
@@ -572,6 +588,7 @@ export class WorkshopScene extends ScreenBase {
     });
     this.drawLine(ctx, now);
     this.primary(ctx, c("play"), WORDS.KEYS.play, { sub: playLine(p, this.hero) });
+    if (LIGHTS_OUT) this.drawGlimAtWork(ctx, now);
     this.endBox(ctx);
 
     // The night lights and their trim moment (DDC 7.9).
@@ -584,6 +601,38 @@ export class WorkshopScene extends ScreenBase {
       glowUp: this.peek || wearsGlowUp(p, this.hero), trim, turn: this.turn, poke, arm: this.tab === ARMS ? armInUse(p) : null, hop: HOP, tall: TALL, win: this.cheers(now) ? this.bought.atMs : false,
     }]);
     this.stillsAhead(now);
+  }
+
+  // LIGHTS OUT! The Workshop is Glim's (story plan, "Getting stronger"): he floats by the turntable, and the Light of a
+  // bought step flies from its key to the hero. A few sparks go to him; nobody in the game says why.
+  drawGlimAtWork(ctx, now) {
+    const G = GLIM_SHOP;
+    const quiet = this.reduceFlashing;
+    const at = quiet ? G : glimFloat(G.x, G.y, now, this.cheers(now) ? "cheer" : "happy");
+    ctx.save();
+    if (this.bought && !quiet) {
+      const key = this.byId.get(`item:${this.bought.id}`)?.touch ?? this.byId.get("armBuy")?.touch;
+      const chest = [FIGHTER.x, FIGHTER.feetY - (this.rig ?? RIG_MAX) * 0.45];
+      for (let i = 0; key && i < G.count; i += 1) {
+        const mine = i % G.every === G.every - 1;
+        const t = (now - this.bought.atMs - i * G.gapMs) / (mine ? G.glimMs : G.heroMs);
+        if (t <= 0 || t >= 1) continue;
+        const k = mine ? EASE.inOutCubic(t) : t * t;
+        const [tx, ty] = mine ? [at.x, at.y] : chest;
+        const [fx, fy] = [key.x + key.width - 60 + (i % 3) * 14, key.y + key.height - 26];
+        const lift = Math.sin(Math.PI * k) * (mine ? 34 + i * 3 : 60 - i * 6);
+        ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 6);
+        coinGlyph(ctx, fx + (tx - fx) * k, fy + (ty - fy) * k - lift, G.spark * (mine ? 0.8 : 1));
+      }
+      ctx.globalAlpha = 1;
+    }
+    drawGlim(ctx, at.x, at.y, { mood: this.cheers(now) ? "cheer" : "happy", t: now, r: G.r, stage: glimStage(this.progress), look: glimLook(this.progress), reduce: quiet });
+    const { said } = this;
+    if (said.atMs === null && !this.game?.travelling) said.atMs = now;
+    const since = said.atMs === null ? 0 : now - said.atMs;
+    const alpha = quiet ? Number(since < G.sayMs) : Math.max(0, Math.min(1, since / GLIM_TIME.inMs, (G.sayMs - since) / GLIM_TIME.outMs));
+    drawGlimSays(this, ctx, at.x - G.r * 2, G.y - 34, said.line, { side: -1, width: 226, alpha });
+    ctx.restore();
   }
 
   // The tab or the hero is another: the pictures of the other tabs may be missing. They show the hero as it is now.
@@ -626,7 +675,7 @@ export class WorkshopScene extends ScreenBase {
       powerShow(ctx, hero, FIGHTER.x, FIGHTER.feetY - rig * 0.48, rig * 0.48, colors.tint, now, this.reduceFlashing, GRID.bandBottom);
       ctx.restore();
     }
-    if (this.bought) this.drawCheer(ctx, now - this.bought.atMs);
+    if (this.bought && !LIGHTS_OUT) this.drawCheer(ctx, now - this.bought.atMs);
     for (const [id, dir] of [["prev", -1], ["next", 1]]) this.tile(ctx, this.byId.get(id), (r) => chevron(ctx, r.x + r.width / 2, r.y + r.height / 2, dir));
     this.startLines();
     const line = (text, y, opts) => this.stageLine(ctx, y, text, now, () => this.kitLabel(ctx, text, FIGHTER.x, y, { align: "center", fit: this.lineRoom, ...opts }));

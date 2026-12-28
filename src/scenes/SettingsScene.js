@@ -1,3 +1,4 @@
+import { moneyOf } from "../config/moneyWord.js";
 import { FRAME } from "../ui/frame.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
@@ -42,7 +43,7 @@ export function resetDialogSpec(progress, onReset) {
   const lost = [
     ...(progress.levels.length ? [plural(progress.levels.length, "level", "levels")] : []),
     plural(progress.stars, "star", "stars"),
-    ...(progress.coins ? [plural(progress.coins, "coin", "coins")] : []),
+    ...(progress.coins ? [moneyOf(progress.coins)] : []),
   ];
   return {
     title: "START OVER?",

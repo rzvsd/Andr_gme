@@ -100,7 +100,7 @@ export const MEMORY_CARDS = Object.freeze({
     story: "Maw gave back the lock Gulp bit. Teeth marks outside. Scratches inside.",
     hero: "bite",
     who: "BITE",
-    quote: "It wasn't me! Let's find the real biter.",
+    quote: "It wasn't me! Who bit it, then?",
     joins: "BITE JOINS YOU",
     picture: "latch",
     next: "Something got out that night...",

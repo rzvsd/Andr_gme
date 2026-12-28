@@ -1,3 +1,4 @@
+import { MONEY } from "../config/moneyWord.js";
 import {
   BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, isUnlocked, itemKey, loadProgress, nextLevel, openDay, progressSaved, roadProgress, saveProgress, shareText, worldOf,
 } from "../config/progress.js";
@@ -930,7 +931,7 @@ export class RoadScene extends ScreenBase {
   // What a won Daily gives (recordMatch): its stars while they still open something, and its coins.
   dailyGives() {
     const coin = { glyph: "coin", r: 7 };
-    if (this.road.done) return [{ text: `A WIN GIVES ${COINS.dailyWin} COINS` }, coin];
+    if (this.road.done) return [{ text: `A WIN GIVES ${COINS.dailyWin} ${MONEY}` }, coin];
     const stars = STARS.win + STARS.dailyPlay + STARS.dailyWin;
     return [{ text: `A WIN GIVES ${stars}` }, { glyph: "star", r: 7 }, { text: String(COINS.dailyWin), gap: 10 }, coin];
   }
