@@ -138,6 +138,14 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
     return out.length > 0;
   }
 
+  // One burning lamp goes out (the lamps that feed the Keeper's ring).
+  function snuff(l) {
+    if (l.state !== "burn") return;
+    dropLight(l);
+    Object.assign(l, { state: "rest", t: REST });
+    show(l);
+  }
+
   function reset() {
     for (const l of items) {
       dropLight(l);
@@ -148,5 +156,5 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
   }
 
   reset();
-  return { items, update, onBullet, isLitAt, setLitPhase, putOut, reset, wake: (l) => l.state === "sleep" && wake(l) };
+  return { items, update, onBullet, isLitAt, setLitPhase, putOut, snuff, reset, wake: (l) => l.state === "sleep" && wake(l) };
 }

@@ -163,6 +163,208 @@ export function createPlates(ctx, f, T, colours) {
   };
 }
 
+// ---------- The Keeper: the ring of light ----------
+// He keeps a ring of light round him, and two lamps of his feed it: each has a thread of light to him. A shot through a
+// lamp puts it out (or it burns down by itself after ringBurns). When the last one is out the ring is gone for ringRests
+// seconds, and only then a shot reaches him. He never fires while Glim is in the line of the shot: Glim floats on the
+// player's floor, and behind him one is safe. The game says that he does it, and never why.
+export function createRing(ctx, f, T) {
+  const { THREE, scene, p1 } = ctx;
+  const gold = ctx.glow("#ffd98a", 0.55), thread = ctx.glow("#ffe6b0", 0.4), spark = ctx.glow("#ffce4a"), dark = ctx.glow("#3a2208");
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.07, 8, 40), gold);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.68, 0.03, 6, 40), thread);
+  ring.add(halo);
+  const bar = new THREE.BoxGeometry(1, 0.05, 0.02);
+  const threads = Array.from({ length: T.ringLamps }, () => new THREE.Mesh(bar, thread));
+  const glim = new THREE.Group();
+  const ball = new THREE.SphereGeometry(1, 14, 10);
+  const body = new THREE.Mesh(ball, spark);
+  body.scale.setScalar(0.26);
+  glim.add(body, ...[-1, 1].map((s) => {
+    const eye = new THREE.Mesh(ball, dark);
+    eye.scale.set(0.035, 0.055, 0.03);
+    eye.position.set(s * 0.09, 0.03, 0.25);
+    return eye;
+  }));
+  scene.add(ring, glim, ...threads);
+  ring.visible = glim.visible = false;
+  for (const m of threads) m.visible = false;
+  let his = [], t = 0, clock = 0, goal = 0, moveT = 0, woken = Infinity, told = false;
+
+  const up = () => his.length > 0;
+  function feed() { // the lamps nearest to the player, so that they can be reached
+    const all = ctx.lamps.items.filter((l) => l.state !== "burn");
+    all.sort((a, b) => Math.abs(a.y - p1.y) * 1.6 + Math.abs(a.x - p1.x) - Math.abs(b.y - p1.y) * 1.6 - Math.abs(b.x - p1.x));
+    his = all.slice(0, T.ringLamps);
+    for (const l of his) {
+      if (l.state === "rest") l.state = "sleep";
+      ctx.lamps.wake(l);
+      l.t = T.ringBurns;
+    }
+    if (his.length) ctx.onEvent("feed", { team: f.team, x: f.x, y: f.y });
+  }
+  function out(l) {
+    his = his.filter((o) => o !== l);
+    ctx.onEvent("snuff", { team: 0, x: l.x, y: l.y });
+    if (his.length) return;
+    t = T.ringRests;
+    f.haunt?.hit();
+    ctx.onEvent("ringoff", { team: f.team, x: f.x, y: f.y });
+  }
+  function draw(dt) {
+    clock += dt;
+    const here = f.ko <= 0 && !f.locker && !f.door;
+    ring.visible = up() && here;
+    ring.position.set(f.x, f.y + 1.05, 0.5);
+    ring.rotation.z += dt * 0.8;
+    ring.scale.setScalar(1 + 0.03 * Math.sin(clock * 5));
+    threads.forEach((m, i) => {
+      const l = his[i];
+      m.visible = Boolean(l) && here;
+      if (!l) return;
+      const lx = l.x, ly = l.y + 2.6, dx = f.x - lx, dy = f.y + 1.05 - ly;
+      m.position.set(lx + dx / 2, ly + dy / 2, -0.4);
+      m.scale.x = Math.hypot(dx, dy);
+      m.rotation.z = Math.atan2(dy, dx);
+    });
+  }
+  function float(dt, active) {
+    glim.visible = p1.ko <= 0;
+    const g = glim.position;
+    if ((moveT -= dt) <= 0 && active) { // he rests beside the player's way, on the side of the Keeper
+      moveT = T.glimRests;
+      goal = Math.max(-ctx.map.half + 1.5, Math.min(ctx.map.half - 1.5, p1.x + Math.sign(f.x - p1.x || 1) * T.glimAhead));
+    }
+    g.x += (goal - g.x) * Math.min(1, dt * 1.4);
+    g.y += (p1.y + 1.25 + 0.12 * Math.sin(clock * 2.3) - g.y) * Math.min(1, dt * 3);
+    g.z = 0.9;
+  }
+  return {
+    // Glim is between him and the player, on the line of a level shot.
+    spares: () => Math.abs(p1.y - f.y) < 1.4 && Math.abs(glim.position.y - f.y - 1.2) < 1.2 && (glim.position.x - f.x) * (glim.position.x - p1.x) < 0,
+    shields: up,
+    get lamps() { return his; },
+    glim: glim.position,
+    tick(dt, active) {
+      for (const l of [...his]) if (l.state !== "burn") out(l);
+      if (active && f.ko <= 0 && !up() && (t -= dt) <= 0) feed();
+      draw(dt);
+      float(dt, active);
+      if (active && !told && this.spares() && f.bot.lostShot) {
+        told = true;
+        ctx.onEvent("spared", { team: f.team, x: f.x, y: f.y });
+      }
+    },
+    onBullet(b, x0, y0, hits) { // a shot of the player through one of his lamps
+      if (b.owner !== p1) return;
+      for (const l of [...his]) if (hits(l, x0, y0, b.x, b.y)) {
+        ctx.lamps.snuff(l);
+        out(l);
+      }
+    },
+    // He comes with a lantern: the lamps light one after the other on his way, and go out behind him.
+    wakeUp(dt) {
+      const { items } = ctx.lamps;
+      if (woken >= items.length || (t -= dt) > 0) return;
+      t = 0.28;
+      if (woken > 0) ctx.lamps.snuff(items[woken - 1]);
+      ctx.lamps.wake(items[woken]);
+      woken += 1;
+      if (woken >= items.length) f.haunt?.still();
+    },
+    reset(index) {
+      his = [];
+      t = index === 0 ? 0.3 : T.ringFirst;
+      woken = index === 0 ? 0 : Infinity;
+      told = false;
+      moveT = 0;
+      goal = p1.x + 2;
+      glim.position.set(p1.x + 2, p1.y + 1.25, 0.9);
+      f.bot.lostShot = false;
+      draw(0);
+    },
+    hide() { ring.visible = glim.visible = false; for (const m of threads) m.visible = false; },
+  };
+}
+
+// ---------- Hush: one match in three parts ----------
+// The part is the number of rounds the player has won, so a lost round starts the same part again and nothing won is lost.
+//   0 THE REFLECTION  he wears the player's own hero, blaster and speed, and does what the player did half a second ago
+//   1 THE FORGOTTEN   he shows himself, and plays the bosses he watched: a new trick every hushPlays seconds
+//   2 LIGHTS OUT      no lamp, no eyes, no smile. Only a golden spark in his chest, now and then. It is Glim, who helps
+//                     to aim: after each hit it is a floor higher. Three hits, and the last one is quiet.
+export const HUSH_PARTS = Object.freeze(["mirror", "bosses", "dark"]);
+export const HUSH_PLAYS = Object.freeze(["swallow", "stone", "glitch", "echo"]);
+export function createHush(ctx, f, T) {
+  const { THREE, scene, p1 } = ctx;
+  const glitch = createGlitch(ctx, f, { ...T, crashEvery: 3, crashCurveFor: 2.4 });
+  const gold = ctx.glow("#ffce4a");
+  const spark = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 10), gold);
+  spark.visible = false;
+  scene.add(spark);
+  let part = 0, turn = 0, t = 0, clock = 0, hits = 0, full = f.maxHp, hold = 0;
+  const floorsUp = () => ctx.map.floors.filter((s) => s.y > f.y + 1).sort((a, b) => a.y - b.y || Math.abs((a.x0 + a.x1) / 2 - f.x) - Math.abs((b.x0 + b.x1) / 2 - f.x));
+  return {
+    get part() { return part; },
+    // Which trick of the older rivals he plays now (towerWorld.js asks with plays()).
+    get now() { return part === 0 ? "echo" : part === 1 && t > T.hushBreath ? HUSH_PLAYS[turn % HUSH_PLAYS.length] : null; },
+    tick(dt, active) {
+      clock += dt;
+      hold = Math.max(0, hold - dt);
+      if (part === 1) {
+        if (active && f.ko <= 0 && (t -= dt) <= 0) {
+          turn += 1;
+          t = T.hushPlays;
+          ctx.bend = 0;
+          f.maw = null;
+          f.haunt?.hit();
+          ctx.onEvent("play", { team: f.team, what: HUSH_PLAYS[turn % HUSH_PLAYS.length], x: f.x, y: f.y });
+        }
+        if (this.now === "glitch") glitch.tick(dt, active);
+      }
+      const beat = (clock % T.sparkEvery) / T.sparkFor; // it glows, and is gone again
+      const shown = part === 2 && f.ko <= 0 && !f.locker && (beat < 1 || hold > 0);
+      spark.visible = shown;
+      if (shown) {
+        const k = hold > 0 ? 1 : Math.sin(Math.PI * beat);
+        spark.scale.setScalar(0.4 + 0.7 * k);
+        spark.position.set(f.x, f.y + 1.05, 1.1);
+      }
+    },
+    // A hit in the dark: the spark goes a floor up, and Glim says a little (ui/storyWords.js HUSH_WORDS.aim).
+    struck() {
+      if (part !== 2) return;
+      hits += 1;
+      hold = T.sparkHold;
+      ctx.onEvent("aim", { team: f.team, step: hits, x: f.x, y: f.y });
+      const up = floorsUp()[0];
+      if (up) Object.assign(f, { x: Math.max(up.x0 + 1, Math.min(up.x1 - 1, f.x)), y: up.y, vy: 0, vx: 0, climbing: null, onGround: true });
+      Object.assign(f.bot, { aiming: false, burst: false, charge: 0 });
+    },
+    wakeUp(dt) {
+      if (part === 2 || t <= 0 || (t -= dt) > 0) return;
+      f.haunt?.hit(); // the smile first, then the eyes
+      f.haunt?.still();
+    },
+    reset() {
+      part = Math.min(2, p1.score);
+      clock = 0;
+      hits = 0;
+      hold = 0;
+      turn = f.score; // after a lost round he starts with another trick
+      t = part === 1 ? T.hushPlays : 0.8;
+      f.part = part;
+      f.maxHp = f.hp = part === 0 ? Math.min(full, p1.maxHp) : part === 1 ? full : T.darkHits;
+      f.speed = part === 0 ? p1.speed : part === 2 ? T.darkSpeed : 1;
+      glitch.reset(1);
+      ctx.bend = 0;
+      spark.visible = false;
+      ctx.onEvent("part", { part, team: f.team });
+    },
+    hide() { spark.visible = false; },
+  };
+}
+
 // ---------- Thorn: the garden of eyes ----------
 const EYE_Y = 1.35; // over the floor: a level shot passes through it
 const BIG = 1.75; // drawn this much larger than its parts are written, so a child sees where it looks
