@@ -341,7 +341,7 @@ export const END_FILM_WORDS = Object.freeze({
   5: Object.freeze([]), // the old screen says it all: 7 PLAYERS CONNECTED, then PLAYER 7 REMOVED
   6: Object.freeze([Object.freeze({ at: 3.2, until: 5.8, who: "DOT", text: "\u201cWE'VE BEEN TAKING ITS LIGHT.\u201d", x: 610, y: 226 })]),
   7: Object.freeze([]), // the door shuts on somebody who still waves, and three knocks say the rest
-  8: Object.freeze([Object.freeze({ at: 12.2, until: 15.6, who: "GLIM", text: "\u201cWE'RE ALMOST HOME.\u201d" })]),
+  8: Object.freeze([Object.freeze({ at: 12.2, until: 15.6, who: "GLIM", text: "\u201cWE'RE ALMOST HOME.\u201d", x: 716, y: 352 })]),
 });
 
 // The relics (story/relics.js): name, what each does in a few words (its tile on the hero page) and what Glim says the
