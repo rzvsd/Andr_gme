@@ -16,9 +16,8 @@
       <div class="grid" id="later"></div>
       <h2>Not done yet, or not checked</h2>
       <ul>
-        <li>Dark Gulp's trick (copying what you did half a second ago) and Boo's trick (copies that vanish in a flash): both look right, but fight like before.</li>
-        <li>The two films of 5 to 7 seconds after levels 10 and 20, the world looks, the family secrets, the seventh "?" in the hall, Boo as a friend in the champions wing.</li>
-        <li>CAKE TOWN, levels 21 and 23: an automatic player who only hops and taps still wins most times.</li>
+        <li>The world looks after a boss (the Tower clock lit, Ice Peak's feathers drifting up), the family secrets, the seventh "?" in the hall, Boo as a friend in the champions wing.</li>
+        <li>The films' sound was made from numbers and never heard by a person.</li>
         <li>No real phone yet, and no sound check.</li>
       </ul>
       <footer></footer>
@@ -35,14 +34,14 @@
       ch1: [
         [0, "story_intro", { next: { scene: "menu" } }, "The intro film", "Then Home, where Glim says hello"],
         [4, "versus", { level: 5 }, "Level 5", "Win it: Glim already knows where the next shard is"],
-        [9, "versus", { level: 10 }, "Level 10: Dark Gulp", "Gulp's copy, black with a blue grin"],
-        [10, "story_card", { level: 10, next: { scene: "menu" } }, "Memory 1", "The Gulp you beat melted into a blue grin"],
+        [9, "versus", { level: 10 }, "Level 10: Dark Gulp", "It copies what you did half a second ago. Win: the film, then the card"],
+        [10, "story_end_film", { chapter: 1, next: { scene: "story_card", payload: { level: 10, next: { scene: "menu" } } } }, "End of chapter 1", "6 s film, then memory card 1"],
       ],
       ch2: [
         [13, "levels", null, "The island map", "Islands now carry chapter names"],
         [14, "versus", { level: 15 }, "Level 15", "Win it: Glim goes quiet about the voice"],
-        [19, "versus", { level: 20 }, "Level 20: Boo", "The Nightmare Collector and his copy"],
-        [20, "story_card", { level: 20, next: { scene: "menu" } }, "Memory 2", "Is it morning yet?"],
+        [19, "versus", { level: 20 }, "Level 20: Boo", "His copy never hurts: a flash makes it go"],
+        [20, "story_end_film", { chapter: 2, next: { scene: "story_card", payload: { level: 20, next: { scene: "menu" } } } }, "End of chapter 2", "6 s film: Is it morning yet? Then memory card 2"],
       ],
       menus: [
         [20, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
@@ -52,7 +51,7 @@
         [6, "menu", null, "Home", "Glim by the hero; leave it a minute and he sleeps"],
       ],
       later: [
-        [20, "versus", { level: 21 }, "Level 21: Cake Town", "Chapter 3, Bottomless Kitchen"],
+        [20, "versus", { level: 21 }, "Level 21: Cake Town", "Chapter 3: now a light race, standing still no longer wins"],
         [30, "versus", { level: 31 }, "Level 31: Lava Temple", "Chapter 4, Mount Meltdown"],
         [40, "versus", { level: 41 }, "Level 41: Neon Arcade", "Chapter 5, Thunder Arcade"],
         [70, "versus", { level: 71 }, "Level 71: Sunken Ship", "Chapter 8, a tour of the Fractured Worlds"],
