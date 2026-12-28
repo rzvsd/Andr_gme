@@ -415,7 +415,6 @@ function drawDreamMemory(ctx, cx, cy, rad, r) {
     g.addColorStop(0, COLORS.text);
     g.addColorStop(0.5, LENS_COLORS[i % LENS_COLORS.length]);
     g.addColorStop(1, S.dream);
-    ctx.globalAlpha = 0.85;
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(bx, by, br, 0, TAU);

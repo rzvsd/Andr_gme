@@ -721,9 +721,10 @@ export class TowerScene {
       level: this.level && !this.event && { n: this.level.n, ease: this.level.ease, short: Boolean(this.level.extra), ...(this.level.links ? { links: this.level.links } : {}) }, botKeys: this.botKeys,
     };
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
-    // LIGHTS OUT!: a memory card comes before the Result (story/storyRules.js).
+    // LIGHTS OUT!: the chapter's end film and its memory card come before the Result (story/storyRules.js).
     const card = summary.story?.card;
-    if (card) game.switchScene("story_card", { level: card, next: { scene: "game_over", payload: { ...result, versus } } });
+    const toCard = card && { scene: "story_card", payload: { level: card, next: { scene: "game_over", payload: { ...result, versus } } } };
+    if (card) game.switchScene("story_end_film", { chapter: card / 10, next: toCard });
     else game.switchScene("game_over", { ...result, versus });
   }
 

@@ -111,3 +111,10 @@ export const BOSS_WORDS = Object.freeze({
 });
 // The boss of a level's foes ({ look, shadow }), or null.
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
+
+// What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
+// { at, until } in seconds of the film. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
+export const END_FILM_WORDS = Object.freeze({
+  1: Object.freeze([]),
+  2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
+});

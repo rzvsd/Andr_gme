@@ -158,7 +158,7 @@ export class StoryScene extends ScreenBase {
 
   openCard(game, n) {
     this.picked = n;
-    return this.go(game, "story_card", { level: n, next: this.here() });
+    return this.go(game, "story_end_film", { chapter: n / 10, next: { scene: "story_card", payload: { level: n, next: this.here() } } }); // its film first, as when it was won
   }
 
   play(game) {

@@ -36,6 +36,7 @@ import { formLook } from "../hero/dots/lightsout/index.js";
 import { afterWinLine } from "../ui/storyWords.js";
 import { glimOnResult, glimStage } from "../story/glim.js";
 import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
+import { GLIM_TIME } from "../theme/storyTokens.js";
 
 // Result, the page of the rewards: who won, what the match gave (YOU GOT), and the gift. A new hero steps out of its
 // card to the player's fighter; it is the "guest" below (DDC 7.8). Any other gift comes wrapped, lands on its pad and
@@ -71,7 +72,7 @@ const SENT = Object.freeze({ share: NOT_SENT, challenge: NOT_SENT }); // the lon
 const PICTURE_ALPHA = 0.92;
 
 const stageMiddle = (guest) => (guest ? (PAIR.x + PAIR.guestX) / 2 : ALONE.x);
-const GLIM_RESULT = Object.freeze({ x: 34, y: 40, width: 222, afterMs: 900 });
+const GLIM_RESULT = Object.freeze({ x: 34, y: 40, width: 222 });
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 const clamp01 = (k) => Math.min(1, Math.max(0, k));
 
@@ -503,7 +504,7 @@ export class GameOverScene extends ScreenBase {
     const t = this.clock.ms;
     const at = glimFloat(GLIM_RESULT.x, GLIM_RESULT.y, this.quiet ? 0 : t, this.glim.mood);
     drawGlim(ctx, at.x, at.y, { mood: this.glim.mood, t: this.quiet ? 0 : now, stage: glimStage(this.progress), reduce: this.quiet });
-    drawGlimSays(this, ctx, GLIM_RESULT.x + 18, GLIM_RESULT.y, this.glim.line, { width: GLIM_RESULT.width, alpha: this.reduceFlashing ? 1 : clamp01((t - GLIM_RESULT.afterMs) / 300) });
+    drawGlimSays(this, ctx, GLIM_RESULT.x + 18, GLIM_RESULT.y, this.glim.line, { width: GLIM_RESULT.width, alpha: this.reduceFlashing ? 1 : clamp01((t - GLIM_TIME.resultAfterMs) / GLIM_TIME.inMs) });
   }
 
   playCues() {
