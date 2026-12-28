@@ -15,6 +15,7 @@ import { AIR_ACCEL, BODY_H, JUMP, RUN, WALK, floorUnder } from "../tower/movemen
 const HOT = 2.2; // seconds that a fighter glows after it touched lava
 const SLIDE_MAX = 17, SLIDE_PULL = 20;
 const DOOR_SECONDS = 0.34;
+export const DOOR_HOLD = 0.25; // how long a person holds up at a door before it opens (the first kids went through by mistake)
 export const DOOR_REACH = 1.3; // how near one stands to go through a door (0.95 before T-466: the seventh owner missed it twice)
 const SWIM = 6, SWIM_ACCEL = 26, SWIM_SINK = 0.9, STROKE = 10;
 export const EAT_SECONDS = 0.26;
@@ -154,6 +155,7 @@ function doors(map, surfaces, ctx) {
       if (f.door) {
         const go = f.door;
         go.t += dt;
+        if (input.upClimbs && !input.up) f.doorHold = 0; // let go on the way: a new hold after it opens the next door
         f.safe = Math.max(f.safe, 0.05);
         if (!go.there && go.t > DOOR_SECONDS / 2) {
           go.there = true;
@@ -165,10 +167,18 @@ function doors(map, surfaces, ctx) {
         if (go.t >= DOOR_SECONDS) f.door = null;
         return { jumped: false, landVy: 0, busy: true };
       }
-      if (!input.up || f.prevUp || !f.onGround || f.climbing || f.locker) return null;
+      if (input.upClimbs) {
+        // A person holds up, standing, for DOOR_HOLD s: a thumb that slides up while running no longer opens a door.
+        // After a door up must be let go first (doorHold below 0), or the door would take one straight back.
+        const hold = f.doorHold ?? 0;
+        if (!input.up) f.doorHold = 0;
+        else f.doorHold = !input.moveX && f.onGround && !f.climbing && !f.locker && hold >= 0 ? hold + dt : Math.min(hold, 0);
+        if (f.doorHold < DOOR_HOLD) return null;
+      } else if (!input.up || f.prevUp || !f.onGround || f.climbing || f.locker) return null;
       const door = list.find((d) => Math.abs(d.x - f.x) < DOOR_REACH && Math.abs(d.y - f.y) < 0.1);
       if (!door) return null;
       f.door = { door, t: 0, there: false };
+      f.doorHold = -1;
       f.vx = 0;
       door.open = 1;
       ctx.sound(f.x, f.y, "door", f, false);

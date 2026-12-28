@@ -144,7 +144,7 @@ export const SHAPES = {
     return { half, top: levels * gap, ops, decks: joinMiddle(decks), links };
   },
 
-  // A house: storeys with walls between the rooms. Some walls have an open arch, the others none.
+  // A house: storeys with walls between the rooms. One wall of a storey is shut, the others have an open arch.
   rooms(d) {
     const half = d.int(32, 35), storey = 5.4, levels = 4, wall = 0.8, slab = 0.8;
     const top = levels * storey;
@@ -153,12 +153,14 @@ export const SHAPES = {
     for (let i = 0; i < levels; i += 1) {
       const y = half5(i * storey * 10) / 10;
       if (i > 0) ops.push(add(-half - 6, half + 6, y - slab, y));
-      const open = d.int(0, 2); // which of the walls of this storey is open
+      // Which wall of this storey stays shut; the others have an open arch. One shut wall only: with two the first kids
+      // got lost in a house of 19 rooms and 48 doors (2026-12-28).
+      const shut = d.int(0, 2);
       splits.forEach((x, k) => {
         if (k === 2 && i % 2 === 0) return; // every second storey has one big room in the middle
         const [a, b] = x === 0 ? [-wall / 2, wall / 2] : [x - wall / 2, x + wall / 2];
         ops.push(add(a, b, y, y + storey));
-        if (k === open || (k === 2 && open === 0)) ops.push(cut(a, b, y, y + 3.1));
+        if (k !== shut) ops.push(cut(a, b, y, y + 3.1));
       });
     }
     ops.push(add(-half - 6, half + 6, top, top + 6));

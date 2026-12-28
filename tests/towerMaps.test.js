@@ -1371,6 +1371,50 @@ describe.each(MAP_IDS)("run jumps over the gaps of %s", (id) => {
 });
 
 describe("movement in the world", () => {
+  // First kids test, 2026-12-28 (Razvan): only the JUMP button jumps; up climbs and opens doors, and a door wants up held.
+  it("a person's up never jumps; a robot's still does", () => {
+    const { world } = muzzleWorld("tower");
+    const { p1 } = world;
+    Object.assign(p1, { x: -6, y: 4.5, vx: 0, vy: 0 });
+    for (let i = 0; i < 4; i += 1) world.step(1 / 60, IDLE);
+    world.step(1 / 60, { ...IDLE, up: true, upClimbs: true });
+    expect(p1.vy).toBeLessThanOrEqual(0);
+    world.step(1 / 60, { ...IDLE });
+    world.step(1 / 60, { ...IDLE, up: true });
+    expect(p1.vy).toBeGreaterThan(0);
+    world.dispose();
+  });
+
+  it("a person goes through a door only after holding up, standing, and not straight back", () => {
+    const { world } = muzzleWorld("w6");
+    const { p1 } = world;
+    const door = world.map.doors.find((d) => d.y === 0);
+    expect(Math.abs(door.to.y - door.y)).toBeGreaterThan(1); // doors go up or down, never sideways
+    Object.assign(p1, { x: door.x, y: door.y, vx: 0, vy: 0 });
+    for (let i = 0; i < 4; i += 1) world.step(1 / 60, IDLE);
+    world.step(1 / 60, { ...IDLE, up: true, upClimbs: true, moveX: 1 }); // a thumb that slides up while running
+    world.step(1 / 60, { ...IDLE, up: true, upClimbs: true, moveX: 1 });
+    expect(p1.door).toBeNull();
+    Object.assign(p1, { x: door.x, y: door.y, vx: 0 });
+    world.step(1 / 60, IDLE);
+    for (let i = 0; i < 6; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true });
+    expect(p1.door).toBeNull(); // 0.1 s is not enough
+    for (let i = 0; i < 40 && !p1.door; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true });
+    expect(p1.door).not.toBeNull();
+    for (let i = 0; i < 60; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true }); // still held after the door
+    expect(p1.y).toBeCloseTo(door.to.y, 1);
+    expect(p1.door).toBeNull(); // held all the way: no door straight back
+    // Let go only while going through, hold again on arrival: the door back opens.
+    const LET_GO = { ...IDLE, upClimbs: true };
+    world.step(1 / 60, LET_GO);
+    for (let i = 0; i < 40 && !p1.door; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true });
+    expect(p1.door).not.toBeNull();
+    while (p1.door) world.step(1 / 60, LET_GO);
+    for (let i = 0; i < 40 && !p1.door; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true });
+    expect(p1.door).not.toBeNull();
+    world.dispose();
+  });
+
   it("a jump off a ladder gives no second jump in the air", () => {
     const { world, events } = muzzleWorld("tower");
     const { p1 } = world;

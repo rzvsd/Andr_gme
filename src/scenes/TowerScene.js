@@ -273,7 +273,7 @@ export class TowerScene {
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, base), // the save is read here, once, not in a game tick
-      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow), trick: foes?.[i]?.trick ?? null })) : undefined, // the rivals show only their eyes and grin in the dark
+      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow), smile: Boolean(foes?.[i]?.smile), trick: foes?.[i]?.trick ?? null })) : undefined, // the rivals show only their eyes and grin in the dark
       botRank: this.botRank,
       botPower: this.botPower,
       kit: this.kit,
@@ -304,6 +304,7 @@ export class TowerScene {
       // Who the story sets by its own name ("DARK GULP", "BITE"); a shadow stays unsaid.
       const told = this.level?.foes ? [...new Set(this.level.foes.filter((f) => !f.shadow).map(foeName))] : [];
       if (told.length) return told.join(" + ");
+      if (this.level?.foes?.every((f) => f.shadow)) return foeName(this.level.foes[0]); // the stranger of levels 1-9: "???"
       return names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
     }
     return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
@@ -471,6 +472,8 @@ export class TowerScene {
       if (data.what === "star") {
         bus?.emit("tower:sfx", { name: data.team === 0 ? "power_ready" : "dry" });
         this.words.push({ text: data.team === 0 ? "+1 STAR" : rivals("ROBOT GOT IT"), x: data.x, y: data.y + 1, t: POP_SECONDS, color: data.team === 0 ? WIN_INK : TEAM[1] });
+        // The rival's star is mostly out of sight: the line says it, so a child knows the stars win, not the fight (first kids test).
+        if (data.team !== 0) this.downLine = { text: `${LIGHTS_OUT ? this.rivalName(this.world.bots) : "ROBOT"} GOT A STAR! GET THE NEXT ONE`, t: RULE_TIP_SECONDS };
       } else if (data.what === "moved") this.downLine = { text: "THE LIGHT MOVES ON!", t: 1.4 };
       else if (data.team === 0) bus?.emit("tower:sfx", { name: "lamp" });
     } else if (kind === "round_end") this.roundEnded = true;
@@ -628,7 +631,9 @@ export class TowerScene {
       this.stepLesson(dt);
       if (!this.lesson?.holds) this.roundT += dt;
       if (this.world.p1.stillT > 0.9) this.stillT += dt; // how much of the round the player stood (T-460)
-      if (this.roundT >= this.lightsOnAfter && !this.world.isLit()) this.world.setLit(true);
+      // A match with a goal ends by its stars or its light, so it stays dark: there the clock is not shown, and the lights
+      // that came on at 60 s took the first kids by surprise ("all the lights opened in the whole house").
+      if (this.roundT >= this.lightsOnAfter && !this.world.goal && !this.world.isLit()) this.world.setLit(true);
     }
     // After a knockout time runs slowly for a moment, then it catches up.
     let speed = 1;
@@ -761,7 +766,8 @@ export class TowerScene {
       moveX: keyX !== 0 ? keyX * (slow ? 0.5 : 1) : stickX,
       up: keys.has("ArrowUp") || keys.has("KeyW") || touch.stickY < -0.6,
       down: keys.has("ArrowDown") || keys.has("KeyS") || touch.stickY > 0.6,
-      jumpEdge: latch.jump,
+      jumpEdge: latch.jump, // only the button jumps: up is for ladders and doors
+      upClimbs: true,
       // The world takes dt off the cool-down before it shoots.
       shootEdge: bufferShot(this.shotBuffer, latch.shoot, this.world.p1.cool - dt <= 0),
       powerEdge: latch.power && this.phase === "play",
