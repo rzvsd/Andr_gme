@@ -61,7 +61,7 @@ export const FILM = Object.freeze({
   stallMs: 6000, // a film that stands still this long has ended
   stillFadeMs: 700,
   hintMs: 6000, // TAP FOR SOUND shows this long
-  stills: Object.freeze([2.4, 5.0, 8.6, 12.9, 15.9, 17.6, 19.3, 21.2, 22.95, 24.5, 27.8, 33.3, 38.8, 40.8, 44.6, 46.3]),
+  stills: Object.freeze([2.9, 5.0, 9.2, 13.0, 14.9, 18.2, 21.2, 24.4, 26.7, 30.1, 33.9, 36.4, 40.05, 42.4, 45.3, 47.6, 49.4, 51.2, 55.1, 56.7, 58.3, 61.0, 63.3]),
 });
 
 // A memory card (levels 10 and 20).

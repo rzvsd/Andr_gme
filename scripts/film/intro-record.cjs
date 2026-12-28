@@ -1,40 +1,40 @@
-// Films the intro film (film-lab.html) by stepping its clock, one picture at a time, and hands the pictures to ffmpeg.
-// With the dev server running:
-//   node scripts/film/intro-record.cjs out.mp4 [--w 1688] [--h 780] [--fps 30] [--from 0] [--to <end>] [--crf 17] [--port 5173]
-// The film has no clock of its own: every picture is drawn from its time alone, so the result is the same on any machine.
+// Joins the built pictures of the intro film (scripts/film/blender/make.py) with its words, title and cracked screen
+// (src/film/smile.js) into a video. With the dev server running:
+//   node scripts/film/intro-record.cjs pictures_dir out.mp4 [--from 0] [--to end] [--w 1280] [--h 592] [--port 5173]
+//                                      [--wordless]  (no words: for people who judge the pictures alone)
+//                                      [--stills 2,5.5,9]  (writes JPEG files next to out instead of a video)
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
-
-const args = process.argv.slice(2);
-const out = args[0];
-const opt = (name, fallback) => { const i = args.indexOf(`--${name}`); return i > 0 ? Number(args[i + 1]) : fallback; };
-if (!out) { console.error('usage: node scripts/film/intro-record.cjs out.mp4 [--w 1688 --h 780 --fps 30 --from 0 --to 43.5 --crf 17]'); process.exit(1); }
+const fs = require('fs');
+const path = require('path');
+const arg = (name, or) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]; };
 
 (async () => {
-  const w = opt('w', 1688), h = opt('h', 780), fps = opt('fps', 30), crf = opt('crf', 17);
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
-  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(String(e).slice(0, 600)));
-  await page.goto(`http://localhost:${opt('port', 5173)}/film-lab.html?w=${w}&h=${h}&t=0`);
-  await page.waitForFunction(() => window.film && (window.film.done || window.film.error), null, { timeout: 180000 });
-  const state = await page.evaluate(() => ({ error: window.film.error ?? null, duration: window.film.duration }));
-  if (state.error) { console.error(state.error); await browser.close(); process.exit(1); }
-  const from = opt('from', 0), to = Math.min(opt('to', state.duration), state.duration);
-  const count = Math.round((to - from) * fps);
-  const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const closed = new Promise((resolve) => ffmpeg.on('close', resolve));
-  const t0 = Date.now();
-  for (let i = 0; i < count; i += 1) {
-    const data = await page.evaluate((t) => { window.film.seek(t); return document.getElementById('film').toDataURL('image/jpeg', 0.95); }, from + i / fps);
-    if (!ffmpeg.stdin.write(Buffer.from(data.slice(data.indexOf(',') + 1), 'base64'))) await new Promise((resolve) => ffmpeg.stdin.once('drain', resolve));
-    if (i % 60 === 59) console.log(`${i + 1}/${count} pictures, ${((Date.now() - t0) / (i + 1)).toFixed(0)} ms each`);
+  const [dir, out] = process.argv.slice(2);
+  if (!dir || !out) { console.error('usage: node scripts/film/intro-record.cjs pictures_dir out.mp4'); process.exit(1); }
+  const W = Number(arg('w', 1280)), H = Number(arg('h', 592)), FPS = 24;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  page.on('pageerror', (e) => console.log('PAGE ERROR', String(e).slice(0, 600)));
+  await page.goto(`http://localhost:${arg('port', 5173)}/film-lab.html?w=${W}&h=${H}`);
+  await page.waitForFunction(() => window.film && (window.film.done || window.film.error), null, { timeout: 60000 });
+  const length = await page.evaluate(() => window.film.length);
+  const options = { without: process.argv.includes('--wordless') };
+  const frame = async (i) => {
+    const file = path.join(dir, `${String(i).padStart(5, '0')}.jpg`);
+    const url = fs.existsSync(file) ? `data:image/jpeg;base64,${fs.readFileSync(file).toString('base64')}` : '';
+    const jpg = await page.evaluate(([t, u, o]) => window.film.frame(t, u, o), [i / FPS, url, options]);
+    return Buffer.from(jpg.slice(jpg.indexOf(',') + 1), 'base64');
+  };
+  const stills = arg('stills', '');
+  if (stills) {
+    for (const t of stills.split(',')) fs.writeFileSync(`${out}-${t}.jpg`, await frame(Math.round(Number(t) * FPS)));
+  } else {
+    const from = Math.round(Number(arg('from', 0)) * FPS), to = Math.round(Number(arg('to', length)) * FPS);
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+    for (let i = from; i < to; i += 1) if (!ff.stdin.write(await frame(i))) await new Promise((r) => ff.stdin.once('drain', r));
+    ff.stdin.end();
+    await new Promise((r) => ff.on('close', r));
   }
-  ffmpeg.stdin.end();
-  const code = await closed;
   await browser.close();
-  for (const e of [...new Set(errors)].slice(0, 8)) console.log('PAGE ERROR', e);
-  console.log(`${out}: ${count} pictures, ${(count / fps).toFixed(1)} s, ffmpeg ${code === 0 ? 'ok' : `failed (${code})`}`);
-  process.exit(code === 0 && !errors.length ? 0 : 1);
 })();
