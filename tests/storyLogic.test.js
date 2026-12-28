@@ -19,7 +19,7 @@ import { getMap } from "../src/tower/towerMaps.js";
 
 // LIGHTS OUT!: one ladder, one save, three heroes (Razvan, 2026-12-27; harness/design/story-contract.md).
 const KEY = (k) => `bullet-dodge-arena:${k}`;
-const HEROES = ["dot", "gulp", "nap", "bite", "clunk", "zip", "mochi", "ray", "nova"]; // Bite joins at 30, then one a chapter: Clunk, Zip, Mochi, Ray, Nova at 80
+const HEROES = ["dot", "gulp", "nap", "bite", "clunk", "zip", "mochi", "ray", "nova", "hoop"]; // Bite joins at 30, then one a chapter: Clunk, Zip, Mochi, Ray, Nova, Hoop at 90
 
 // The plan's table (branch codex, 08-FIRST-20.md): map name and match kind of levels 1-20.
 const TABLE = [
@@ -112,7 +112,7 @@ describe("the levels of the story", () => {
 
   it("after the story the ladder goes on with the same heroes: never the player's own hero, and never one that comes later", () => {
     const seen = new Set();
-    for (let n = 81; n <= 200; n += 1) {
+    for (let n = 101; n <= 220; n += 1) {
       const level = levelFor(n);
       if (n % 10 === 0) {
         const looks = championsAt(level).map((c) => c.look);
@@ -135,7 +135,7 @@ describe("the levels of the story", () => {
 const CHAPTER_MAPS = [
   null, "ICE PEAK", "CAKE TOWN", "LAVA TEMPLE", "NEON ARCADE", "BOUNCY WOOD", "SPOOKY MANOR",
   ["SUNKEN SHIP", "SUNKEN SHIP", "MOON HOP", "MOON HOP", "WINDY ISLES", "WINDY ISLES", "GEAR WORKS", "GEAR WORKS", "DEPOT", "DEPOT"],
-  "SPIRE", "TOWER",
+  "SPIRE", "LANTERN ROOM",
 ];
 describe("the ten chapters of the story", () => {
   it("gives CAKE TOWN's first duels a goal, which lazy play cannot win; an old link keeps its duel", () => {
@@ -170,7 +170,9 @@ describe("a story for players who never open the shop", () => {
     expect(championShort(save(29, championNeed(3) * 9), 30)).toBe(false); // Maw, chapter 3
     expect(championShort(save(59, championNeed(6) * 9), 60)).toBe(false); // Thorn, chapter 6
     expect(championShort(save(79, championNeed(8) * 9), 80)).toBe(false); // the Hollow King, chapter 8
-    expect(championShort(save(89, championNeed(9)), 90)).toBe(true);
+    expect(championShort(save(89, championNeed(9)), 90)).toBe(false); // the Keeper, chapter 9
+    expect(championShort(save(99, championNeed(10)), 100)).toBe(false); // Hush: nobody is sent to the shop before the last level
+    expect(championShort(save(109, championNeed(11)), 110)).toBe(true);
   });
 
   it("its level 19 has a heart less; at 20 Boo has two more, because his copy never hurts", () => {
@@ -180,13 +182,13 @@ describe("a story for players who never open the shop", () => {
   });
 
   it("a loss to a champion takes one of its hearts", () => {
-    for (const n of [10, 20, 30, 40, 50, 60, 70, 80]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
-    expect(easedLevel(90, 1).rivals.map((r) => r.hp)).toEqual(levelFor(90).rivals.map((r) => r.hp));
+    for (const n of [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
+    expect(easedLevel(110, 1).rivals.map((r) => r.hp)).toEqual(levelFor(110).rivals.map((r) => r.hp));
   });
 });
 
 describe("the cast", () => {
-  it("has Dot from the start, then one hero with each of the levels 10 to 80, and nobody else at any level", () => {
+  it("has Dot from the start, then one hero with each of the levels 10 to 90, and nobody else at any level", () => {
     expect(ROSTER.map((c) => c.id).sort()).toEqual([...HEROES].sort());
     expect(heroOrder()).toEqual(HEROES);
     expect(kindled(climb(9))).toEqual(["dot"]);
@@ -198,11 +200,12 @@ describe("the cast", () => {
     expect(kindled(climb(60)).sort()).toEqual(["bite", "clunk", "dot", "gulp", "mochi", "nap", "zip"]);
     expect(kindled(climb(70))).toContain("ray");
     expect(kindled(climb(79))).not.toContain("nova");
-    expect(kindled(climb(80)).sort()).toEqual([...HEROES].sort());
+    expect(kindled(climb(89))).not.toContain("hoop");
+    expect(kindled(climb(90)).sort()).toEqual([...HEROES].sort());
     const far = { ...createProgress(), levels: "3".repeat(300) };
     expect(kindled(far).sort()).toEqual([...HEROES].sort());
     expect(ownedChampions({ ...far, unlocked: CHAMPION_ROSTER.map((c) => `hero:${c.id}`) })).toEqual([]);
-    expect([...LATER].sort()).toEqual(["hoop"]);
+    expect([...LATER]).toEqual([]);
   });
 
   it("is all the Daily Duel and the weekly event deal from, never the hero in use", () => {
@@ -307,7 +310,7 @@ describe("form 4", () => {
 
 describe("the save", () => {
   it("cleans a broken story and drops what it does not know", () => {
-    for (const raw of [null, 5, "x", [], { intro: "yes", cards: [3, "10"], wins: { hoop: 4, gulp: -2, dot: "a" }, forms: { dot: 7, hoop: 4 } }]) expect(cleanStory(raw)).toEqual(freshStory());
+    for (const raw of [null, 5, "x", [], { intro: "yes", cards: [3, "10"], wins: { nobody: 4, gulp: -2, dot: "a" }, forms: { dot: 7, nobody: 4 } }]) expect(cleanStory(raw)).toEqual(freshStory());
     expect(normalizeProgress({ version: 2, story: { intro: true, cards: [20, 10], wins: { dot: 3.7 }, forms: { nap: 4 } } }).story).toEqual({ intro: true, cards: [10, 20], wins: { dot: 3 }, forms: { nap: 4 }, cosmic: [] });
   });
 
@@ -362,12 +365,12 @@ describe("the film before level 1", () => {
 describe("challenge links", () => {
   const hash = (c) => { const url = challengeLink(c, "https://game.test/"); return url.slice(url.indexOf("#")); };
   const DUEL = { map: "tower", botHero: "gulp", botRank: 1, twist: null, score: [3, 1], rounds: [true, false, true, true] };
-  const { rivals } = levelFor(84);
-  const LEVEL = { ...DUEL, level: 84, ease: 0, botHeroes: rivals.map(() => "nap") };
+  const { rivals } = levelFor(104);
+  const LEVEL = { ...DUEL, level: 104, ease: 0, botHeroes: rivals.map(() => "nap") };
 
   it("carry the three heroes, in a free duel and on a level", () => {
     expect(challengeFromHash(hash(DUEL))).toMatchObject({ map: "tower", botHero: "gulp", score: [3, 1] });
-    expect(challengeFromHash(hash(LEVEL))).toMatchObject({ level: 84, botHero: "nap", map: levelFor(84).map });
+    expect(challengeFromHash(hash(LEVEL))).toMatchObject({ level: 104, botHero: "nap", map: levelFor(104).map });
   });
 
   it("name on a level of the story only the rivals the story sets there", () => {
@@ -390,7 +393,7 @@ describe("challenge links", () => {
   });
 
   it("of the game before are known as links that cannot be opened: another cast, another ladder", () => {
-    const old = [hash({ ...DUEL, botHero: "hoop" }), hash(LEVEL).replace(`2.${LINK_RULES}.`, "2.7.")]; // 7: the ladder of Classic
+    const old = [hash({ ...DUEL, botHero: "gulp" }).replace("gulp", "juno"), hash(LEVEL).replace(`2.${LINK_RULES}.`, "2.7.")]; // 7: the ladder of Classic
     for (const h of old) {
       expect(hasChallenge(h), h).toBe(true);
       expect(challengeFromHash(h), h).toBeNull();

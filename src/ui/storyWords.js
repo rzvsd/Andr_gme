@@ -424,8 +424,7 @@ export const HUSH_LINES = Object.freeze({
   99: hush("LAST ONE. THEN YOU GO HOME, DON'T YOU?"),
 });
 // The line of level n for the foes the player meets there, or null.
-export const rivalWords = (n, foes) => (foes?.some((f) => f.copy) ? HUSH_LINES[n] ?? null
-  : RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look) ? RIVAL_WORDS[n] : null);
+export const rivalWords = (n, foes) => HUSH_LINES[n] ?? (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
 // Glim, the first time a copy of a hero of the team stands there.
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 

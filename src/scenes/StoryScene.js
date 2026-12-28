@@ -93,10 +93,10 @@ export function buildStoryLayout(page = 0) {
   });
   const right = rect(648, 0, GRID.right - 648, 0);
   return {
-    title: { x: GRID.left, y: 88, line: 20 },
+    title: { x: GRID.left, y: 94, line: 20 },
     page,
-    pages: Array.from({ length: PAGES }, (_, k) => ({ page: k, touch: rect(GRID.left + 9 * pitch - 16 - PAGES * HIT.min - (PAGES - 1) * HIT.gap + k * (HIT.min + HIT.gap), 74, HIT.min, HIT.min) })),
-    rows: [{ x: GRID.left, y: 134, chapter: 2 * page }, { x: GRID.left, y: 222, chapter: 2 * page + 1 }],
+    pages: Array.from({ length: PAGES }, (_, k) => ({ page: k, touch: rect(GRID.left + 9 * pitch - 16 - PAGES * HIT.min - (PAGES - 1) * HIT.gap + k * (HIT.min + HIT.gap), 84, HIT.min, HIT.min) })),
+    rows: [{ x: GRID.left, y: 139, chapter: 2 * page }, { x: GRID.left, y: 227, chapter: 2 * page + 1 }],
     count: { x: GRID.left + 9 * pitch - 16, y: 286 }, // the clues found, at the end of the album's line
     album: { x: GRID.left, y: 286 },
     stones,
