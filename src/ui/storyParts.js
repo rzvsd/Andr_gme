@@ -327,6 +327,8 @@ export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   else if (kind === "dream") drawDreamMemory(ctx, cx, cy, rad, r);
   else if (kind === "latch") drawLatchMemory(ctx, cx, cy, rad);
   else if (kind === "heart") drawHeartMemory(ctx, cx, cy, rad, replay);
+  else if (kind === "screen") drawScreenMemory(ctx, cx, cy, rad, replay);
+  else if (kind === "roots") drawRootsMemory(ctx, cx, cy, rad, r, replay);
   else drawClockMemory(ctx, cx, cy, rad);
   if (replay < 1) { // the light of the memory runs across once
     const x = r.x - 60 + (r.width + 120) * replay;
@@ -343,6 +345,85 @@ export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   ctx.beginPath();
   ctx.roundRect(r.x, r.y, r.width, r.height, SHAPE.pictureRadius);
   ctx.stroke();
+}
+
+// Level 50 (Crash): an old arcade screen with a row of players, one light for each family. The seventh has no colour, only
+// a gap with a faint blue edge; while the memory plays it is there for a moment, then it goes.
+function drawScreenMemory(ctx, cx, cy, rad, replay) {
+  const w = rad * 3, h = rad * 1.9;
+  ctx.fillStyle = S.shadow;
+  ctx.strokeStyle = S.voltHot;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+  const step = w / 8, y = cy - h * 0.02, k = rad * 0.13;
+  [...LENS_COLORS, null].forEach((color, i) => {
+    const x = cx + (i - 3) * step;
+    const here = color || replay < 0.75;
+    ctx.fillStyle = color ?? S.hush;
+    ctx.strokeStyle = S.hush;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); // a head and shoulders of square pixels
+    ctx.rect(x - k * 0.7, y - k * 2.1, k * 1.4, k * 1.4);
+    ctx.rect(x - k * 1.2, y - k * 0.5, k * 2.4, k * 2);
+    if (here) ctx.fill();
+    else ctx.stroke();
+  });
+  ctx.fillStyle = S.volt; // the line of text under them, as blocks
+  for (let i = 0; i < 9; i += 1) ctx.fillRect(cx - w * 0.34 + i * w * 0.077, cy + h * 0.28, w * 0.05, rad * 0.12);
+}
+
+// Level 60 (Thorn): the lamp above, and golden light that runs down its roots to six small worlds. In the lamp, a tiny
+// blue shape grows dimmer while it plays.
+function drawRootsMemory(ctx, cx, cy, rad, r, replay) {
+  const top = r.y + rad * 0.62;
+  const ends = LENS_COLORS.map((color, i) => ({ color, x: cx + (i - 2.5) * rad * 0.82, y: r.y + r.height - rad * (i % 2 ? 0.34 : 0.56) }));
+  ctx.lineCap = "round";
+  for (const { x, y } of ends) {
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(cx, top);
+      ctx.bezierCurveTo(cx, top + rad * 0.9, x, y - rad * 1.1, x, y);
+    };
+    ctx.strokeStyle = S.root;
+    ctx.lineWidth = 7;
+    path();
+    ctx.stroke();
+    ctx.strokeStyle = S.lampGlow; // the light on its way down
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 9]);
+    ctx.lineDashOffset = -replay * 60;
+    path();
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for (const { color, x, y } of ends) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad * 0.44);
+    g.addColorStop(0, glowOf(color).core);
+    g.addColorStop(1, glowOf(color).edge);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, rad * 0.44, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, rad * 0.2, 0, TAU);
+    ctx.fill();
+  }
+  const g = ctx.createRadialGradient(cx, top, 0, cx, top, rad * 0.8);
+  g.addColorStop(0, S.lamp);
+  g.addColorStop(0.45, glowOf(S.lampGlow).core);
+  g.addColorStop(1, glowOf(S.lampGlow).edge);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(cx, top, rad * 0.8, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = replay < 0.7 ? S.hush : glowOf(S.hush).core; // someone small in there, growing dim
+  ctx.beginPath();
+  ctx.ellipse(cx, top + 2, rad * 0.12, rad * 0.15, 0, 0, TAU);
+  ctx.fill();
 }
 
 // Level 10: the Tower clock stopped at the crunch, a bite out of its rim.

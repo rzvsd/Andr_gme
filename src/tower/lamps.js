@@ -148,5 +148,5 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
   }
 
   reset();
-  return { items, update, onBullet, isLitAt, setLitPhase, putOut, reset };
+  return { items, update, onBullet, isLitAt, setLitPhase, putOut, reset, wake: (l) => l.state === "sleep" && wake(l) };
 }

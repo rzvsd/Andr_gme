@@ -7,7 +7,7 @@
 import { formLook } from "../hero/dots/lightsout/index.js";
 import { CHAMPION_EVERY } from "../hero/dots/world.js";
 import { ROSTER, kindled } from "../hero/roster.js";
-import { CARD_LEVELS } from "./foes.js";
+import { CARD_LEVELS, TALK_LEVELS } from "./foes.js";
 
 // Form 4 opens for a hero with FORM_WINS wins on the ladder AND a beaten champion (level 10, by any hero). The player
 // chooses when to wear it and may go back to form 1 (the owner's plan, 2026-12-27).
@@ -57,16 +57,18 @@ export function chooseForm(p, hero, form) {
 }
 
 // A match on the ladder is written into `state` (config/progress.js recordMatch, a copy it owns): the level is recorded
-// already. Returns what it changed: { card: the memory card to show, formOpened: the hero whose form 4 just opened }.
+// already. Returns what it changed: { card: the memory card to show, formOpened: the hero whose form 4 just opened,
+// talk: the level whose talk to show }.
 export function recordStory(state, before, { n, won, first, hero }) {
-  if (!won) return { card: null, formOpened: null };
+  if (!won) return { card: null, formOpened: null, talk: null };
   const s = storyOf(state);
   const open = ROSTER.filter((c) => formOpen(before, c.id)).map((c) => c.id);
   const card = first && CARD_LEVELS.includes(n) && !s.cards.includes(n) ? n : null;
   state.story = { ...s, wins: { ...s.wins, [hero]: (s.wins[hero] ?? 0) + 1 }, cards: card ? [...s.cards, card] : s.cards };
+  const talk = first && TALK_LEVELS.includes(n) ? n : null;
   // The hero of the match first: its win is what the player just did.
   const formOpened = [hero, ...ROSTER.map((c) => c.id)].find((id) => has(state, id) && formOpen(state, id) && !open.includes(id)) ?? null;
-  return { card, formOpened };
+  return { card, formOpened, talk };
 }
 
 export const introSeen = (p) => (storyOf(p).intro ? p : { ...p, story: { ...storyOf(p), intro: true } });

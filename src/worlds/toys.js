@@ -37,8 +37,10 @@ function lifts(map, surfaces, ctx) {
   });
   surfaces.stand.push(...movers);
   let t = 0;
+  let up = 0; // where the lifts with `flip` are (0 down, 1 up): they move only when a boss throws them (tower/bossTricks.js)
   const place = (m) => {
     const { lift } = m;
+    if (lift.flip) return lift.y0 + (lift.y1 - lift.y0) * ease(m.u ?? 0);
     if (lift.loop) {
       const way = lift.y1 - lift.y0 + 5;
       const u = (m.offset + (t * lift.speed) / way) % 1;
@@ -50,15 +52,18 @@ function lifts(map, surfaces, ctx) {
     return lift.y0 + (lift.y1 - lift.y0) * ease(k);
   };
   const reset = () => {
-    t = 0;
+    t = up = 0;
+    for (const m of movers) m.u = 0;
     for (const m of movers) m.y = m.py = place(m);
   };
   reset();
   return {
     movers,
     reset,
+    flip: map.lifts.some((l) => l.flip) ? () => { up = 1 - up; } : null,
     tick(dt) {
       t += dt;
+      for (const m of movers) if (m.lift.flip) m.u = clamp(m.u + Math.sign(up - m.u) * Math.min(Math.abs(up - m.u), (dt * m.lift.speed) / (m.lift.y1 - m.lift.y0)), 0, 1);
       for (const m of movers) {
         m.py = m.y;
         m.y = place(m);
@@ -78,9 +83,10 @@ function lifts(map, surfaces, ctx) {
     after(f) {
       f.mount = f.onGround ? movers.find((m) => Math.abs(m.y - f.y) < 0.05 && f.x > m.x0 - 0.35 && f.x < m.x1 + 0.35) ?? null : null;
     },
-    state: () => t,
+    state: () => (movers[0]?.lift.flip ? movers[0].u : t),
     apply(s) {
-      t = s;
+      if (movers[0]?.lift.flip) for (const m of movers) m.u = s;
+      else t = s;
       for (const m of movers) m.py = m.y = place(m);
     },
   };

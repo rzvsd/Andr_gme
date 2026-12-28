@@ -44,8 +44,8 @@ export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
   return { mood: "happy", line: GLIM_LINES.next(next) };
 }
 
-// What Glim does on the result of a story level. Clue moments first (levels 5, 10, 15, 20, 30, 35: the clue ladder of
-// chapters 1 to 4), then a cheer for a win or comfort after a loss.
+// What Glim does on the result of a story level. Clue moments first (levels 5, 10, 15, 20, 30, 35, 50, 55, 60: the clue ladder
+// of chapters 1 to 6), then a cheer for a win or comfort after a loss.
 export function glimOnResult({ n, won, losses = 0 }) {
   const clue = won ? GLIM_LINES.clues[n] : null;
   if (clue) return { mood: clue.mood, line: clue.line };

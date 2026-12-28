@@ -383,6 +383,18 @@ export function playSfxBell(ctx, dest) {
   [[220, 0.12], [440, 0.06], [528, 0.05], [660, 0.03], [880, 0.02]].forEach(([f, g]) =>
     tone(ctx, dest, { t, dur: 1.0, type: "sine", from: f, to: f * 0.998, gain: g, attack: 0.003 }));
 }
+// Crash's glitch: a broken arcade voice, three wrong steps and a crackle. It comes a moment before he flips something.
+export function playSfxGlitch(ctx, dest) {
+  const t = ctx.currentTime;
+  [[880, 0], [233, 0.07], [1244, 0.13], [185, 0.2]].forEach(([f, at]) => tone(ctx, dest, { t: t + at, dur: 0.06, type: "square", from: f, to: f, gain: 0.07, attack: 0.002, curve: "lin" }));
+  noise(ctx, dest, { t, dur: 0.24, gain: 0.08, type: "bandpass", from: 5200, to: 1800, q: 4 });
+}
+// An eye of Thorn's garden stares: a dry creak that rises.
+export function playSfxStare(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.24, type: "triangle", from: 190, to: 420, gain: 0.13, attack: 0.03 });
+  tone(ctx, dest, { t: t + 0.03, dur: 0.2, type: "sawtooth", from: 95, to: 210, gain: 0.03, attack: 0.03 });
+}
 export function playSfxHonk(ctx, dest) {
   const t = ctx.currentTime;
   tone(ctx, dest, { t, dur: 0.26, type: "square", from: 330, to: 320, gain: 0.08, attack: 0.01, curve: "lin" });
@@ -604,6 +616,8 @@ export const SFX = Object.freeze({
   fizz: playSfxFizz,
   pop: playSfxPop,
   bell: playSfxBell,
+  glitch: playSfxGlitch,
+  stare: playSfxStare,
   honk: playSfxHonk,
   squeak: playSfxSqueak,
   cuckoo: playSfxCuckoo,

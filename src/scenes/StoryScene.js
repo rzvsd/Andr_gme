@@ -15,8 +15,8 @@ import { getMap } from "../tower/towerMaps.js";
 import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 
 // LIGHTS OUT! The first page of the star book, STORY: who ate the light? Every won level of the story told so far (1 to
-// TOLD_LEVELS) gave a clue; here they lie in rows, one per chapter, two chapters a page (CH 1-2, CH 3-4), and each row ends
-// in its memory card (10: the bite and the copy, 20: Boo's dream, 30: the latch, 40: the Ember Heart), which opens again. Under them the Memory Album. A tap on a clue reads it. Under them the film to watch again, the three heroes of
+// TOLD_LEVELS) gave a clue; here they lie in rows, one per chapter, two chapters a page (CH 1-2, CH 3-4, CH 5-6), and each row ends
+// in its memory card (10: the bite and the copy, 20: Boo's dream, 30: the latch, 40: the Ember Heart, 50: the old screen, 60: the roots), which opens again. Under them the Memory Album. A tap on a clue reads it. Under them the film to watch again, the three heroes of
 // the story (a tap leads to the hall) and PLAY: the level that is picked, else the next one of the ladder.
 // It reads the one save of the player (config/progress.js) and writes nothing.
 
@@ -27,7 +27,7 @@ const FEET_Y = 366;
 const RIG = 60;
 const PAGE = 2 * CHAPTER; // levels on one page
 const PAGES = Math.ceil(TOLD_LEVELS / PAGE);
-const HERO_PITCH = 78;
+const HEROES = Object.freeze({ from: 226, to: 640, pitch: 78 }); // the heroes share this room: the more there are, the closer they stand
 
 // A line of the panel, cut at the space nearest its middle when it is too long for one row.
 function inTwo(text) {
@@ -70,8 +70,10 @@ function drawShard(ctx, x, y, lit) {
   ctx.restore();
 }
 
-// page: 0 for chapters 1-2, 1 for 3-4.
+// page: 0 for chapters 1-2, 1 for 3-4, 2 for 5-6.
 export function buildStoryLayout(page = 0) {
+  const team = heroOrder();
+  const step = Math.min(HEROES.pitch, (HEROES.to - HEROES.from) / team.length);
   const pitch = HIT.min + HIT.gap;
   const x0 = GRID.left + HIT.min / 2;
   const stones = Array.from({ length: Math.min(PAGE, TOLD_LEVELS - page * PAGE) }, (_, j) => {
@@ -92,7 +94,7 @@ export function buildStoryLayout(page = 0) {
     stones,
     panel: rect(right.x, 92, right.width, 192),
     intro: rect(GRID.left, 318, 168, HIT.primary),
-    heroes: heroOrder().map((id, i) => ({ id, x: 264 + i * HERO_PITCH, touch: rect(264 + i * HERO_PITCH - (HERO_PITCH - HIT.gap) / 2, 300, HERO_PITCH - HIT.gap, 84) })),
+    heroes: team.map((id, i) => ({ id, x: HEROES.from + (i + 0.5) * step, touch: rect(HEROES.from + i * step + HIT.gap / 2, 302, step - HIT.gap, 82) })),
     play: rect(right.x, 304, right.width, 80),
   };
 }

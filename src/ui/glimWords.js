@@ -11,7 +11,7 @@ export const GLIM_LINES = Object.freeze({
   favourite: (hero) => `${hero} again? Good choice.`,
   win: Object.freeze(["You did it!", "Wow. Again!", "So bright!", "That was brave."]),
   loss: Object.freeze(["The dark is scary. You're not.", "Again? I'm right here.", "Almost. I saw it.", "It's okay. Breathe."]),
-  // The clue ladder of chapters 1 to 4 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
+  // The clue ladder of chapters 1 to 6 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
   clues: Object.freeze({
     5: Object.freeze({ mood: "happy", line: "The next shard is under the trees." }), // before anyone has found it: he has seen the lamp from inside
     10: Object.freeze({ mood: "dim", line: "That smile... Let's go." }), // Dark Gulp's blue grin: he knows it
@@ -19,6 +19,10 @@ export const GLIM_LINES = Object.freeze({
     20: Object.freeze({ mood: "hum", line: "Hm hm hm hmm." }), // the four notes of Boo's lost dream: he dreamed it
     // Chapters 3 and 4.
     30: Object.freeze({ mood: "dim", line: "Can I stay behind you? Just a bit." }), // Maw tells of the spark that flew out: he was that spark
+    // Chapters 5 and 6.
+    50: Object.freeze({ mood: "dim", line: "I'm back. I didn't like that film." }), // he hid while PLAYER 7 REMOVED played: it is about him
+    55: Object.freeze({ mood: "happy", line: "Darker here... and I feel bigger." }), // every light the garden loses goes home to him
+    60: Object.freeze({ mood: "dim", line: "It wasn't their fault. Not the little ones." }),
     35: Object.freeze({ mood: "happy", line: "Thump, thump. Like a heart. Mine." }), // his glow beats with Ruby's shard: the same heartbeat
   }),
 });

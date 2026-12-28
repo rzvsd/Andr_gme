@@ -1,4 +1,4 @@
-"""The sound of the chapter-end films (scripts/film/blender/endings.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart out.wav
+"""The sound of the chapter-end films (scripts/film/blender/endings.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart|screen|roots out.wav
 Creepy for ages 8-12 as the intro: soft, then wrong; no scream, no sudden bang. Nobody speaks: a line is drawn by the game."""
 import sys
 import wave
@@ -88,9 +88,43 @@ def heart():
     return s * env(0, 6, 0.3, 0.6)
 
 
+def blip(at, freq, dur=0.05, loud=0.05):
+    """A short square note of an old machine."""
+    x = np.clip(t - at, 0, dur)
+    return loud * np.tanh(4 * np.sin(2 * np.pi * freq * x)) * ((t > at) & (t < at + dur)) * (1 - x / dur)
+
+
+def screen():
+    s = drone((60.0, 120.0), 0.03) * env(0.2, 6, 0.4, 1.0)  # the tube hums
+    s += hiss(0.005) * env(0.2, 6, 0.3, 1.0)
+    for k in range(19):
+        s += blip(0.58 + 0.038 * k, 1480, 0.02, 0.03)  # the words are typed
+    for i, f in enumerate((523, 587, 659, 784, 880, 1047, 1175)):
+        s += blip(0.75 + 0.14 * i, f, 0.12, 0.06)  # a player joins, a note up: seven
+    for i, f in enumerate((1175, 830, 1109, 740, 987, 622)):
+        s += blip(2.35 + 0.11 * i, f, 0.09, 0.045)  # the picture breaks: the last note stumbles down
+    s += 0.25 * hiss(0.10, 0.004) * env(2.3, 3.2, 0.1, 0.4)
+    s += bell(3.0, 69.3, 0.9, 0.20, (1, 2.0, 3.0))  # REMOVED: a soft low note
+    s += drone((51.9, 77.8), 0.05) * env(3.0, 6, 0.5, 1.0)
+    s += bell(4.35, 1480.0, 1.8, 0.04) + bell(4.37, 1567.98, 1.8, 0.035)  # two eyes in the gap
+    return s * env(0, 6, 0.3, 0.6)
+
+
+def roots():
+    s = drone((65.4, 98.0, 146.8), 0.035) * env(0, 6, 0.8, 1.0)
+    s += hiss(0.003) * env(0, 6, 0.5, 1.0)
+    for k in range(10):  # the light runs down: soft drops, warm at first
+        f = (784.0, 659.3, 587.3, 523.3)[k % 4] * (1 if k < 5 else 0.944)  # and from the middle on a little out of tune
+        s += bell(0.25 + 0.55 * k, f, 2.4, 0.06 * (1 - 0.05 * k))
+    s += drone((46.2, 69.3), 0.06) * env(2.8, 6, 0.8, 1.0)
+    x = np.clip(t - 3.0, 0, 3)
+    s += 0.03 * np.sin(2 * np.pi * np.cumsum(880 * (1 - 0.08 * x)) / RATE) * env(3.0, 5.6, 0.5, 1.4)  # someone small, fading
+    return s * env(0, 6, 0.3, 0.6)
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
-    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart}[which]()
+    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart, "screen": screen, "roots": roots}[which]()
     s = s / max(1e-6, np.abs(s).max()) * 0.6
     stereo = np.stack([s, np.roll(s, 240)], 1)  # a little width
     with wave.open(out, "wb") as w:
