@@ -7,7 +7,7 @@ import { bonusHearts, matchSteps } from "../src/config/heroStrength.js";
 import { createProgress, recordMatch } from "../src/config/progress.js";
 import { RELICS, relicSlots, relicsWorn, tapRelic } from "../src/story/relics.js";
 import { cleanStory } from "../src/story/storyRules.js";
-import { CARTRIDGE, JAR, SEED, createRelics } from "../src/tower/relicPowers.js";
+import { CARTRIDGE, JAR, LENS, LENS, SEED, createRelics } from "../src/tower/relicPowers.js";
 import { RELIC_WORDS } from "../src/ui/storyWords.js";
 
 const at = (won, story = {}) => ({ ...createProgress(), levels: "2".repeat(won), story: { ...createProgress().story, ...story } });
@@ -23,7 +23,8 @@ describe("relics: which ones are worn (the story plan, six powers, three slots)"
     expect(relicsWorn(tapRelic(p, "latch"))).toEqual(["latch"]);
     expect(relicsWorn(tapRelic(p, "jar"))).toEqual([]);
     expect(tapRelic(p, "heart")).toBe(p);
-    expect(tapRelic(at(70), "lens").story.relics).toBeUndefined(); // its chapter is not built
+    expect(tapRelic(at(69), "lens").story?.relics).toBeUndefined(); // Eclipse still has it
+    expect(relicsWorn(tapRelic(at(70), "lens"))).toEqual(["heart", "seed", "lens"]);
     expect(relicsWorn(tapRelic(at(40), "latch"))).toEqual(["heart", "latch"]);
   });
 
@@ -129,6 +130,20 @@ describe("relics in the match", () => {
     expect(said).toEqual(["cold", "cold"]);
     p1.stays = true;
     expect(setUp(["latch"]).r.chills()).toBe(0);
+  });
+
+  it("the Crown Lens shows the rivals for a moment, only to who moves, and never a copy of Boo", () => {
+    const shown = [];
+    const p1 = { team: 0, x: 0, y: 0, ko: 0, hp: 5, maxHp: 5 };
+    const r = createRelics({ p1, fx: { pick() {} }, onEvent() {}, clock: () => 0, stays: (f) => Boolean(f.stays), reveal: (g, s) => shown.push([g.id, s]) }, ["lens"], { show() {}, hide() {} });
+    r.reset();
+    const rivals = [{ id: "ray", ko: 0 }, { id: "copy", ko: 0, trick: "decoy" }];
+    p1.stays = true;
+    for (let i = 0; i < 40; i += 1) r.tick(1, rivals);
+    expect(shown).toEqual([]);
+    p1.stays = false;
+    for (let i = 0; i < LENS.every; i += 1) r.tick(1, rivals);
+    expect(shown).toEqual([["ray", LENS.lasts]]);
   });
 
   it("the Root Seed grows one lost heart back a round, for who moves and is not hit", () => {

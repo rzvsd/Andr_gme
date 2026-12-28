@@ -61,8 +61,8 @@ describe("a hero of the team is never the enemy", () => {
 
   it("in the owner's build every level is met as for the first time", () => {
     const p = withAllLevels(save(3));
-    for (let n = 1; n <= TOLD_LEVELS; n += 1) expect(real(facing(p, levelFor(n).foes, n)).length, `level ${n}`).toBe(real(levelFor(n).foes).length - (n === 13 || n === 17 || (n > 20 && levelFor(n).foes.length > 1) ? 1 : 0));
-    expect(real(facing(p, rivalCreatures(levelFor(65), "dot"), 65))).toEqual([]);
+    for (let n = 1; n <= TOLD_LEVELS; n += 1) expect(real(facing(p, levelFor(n).foes, n)).length, `level ${n}`).toBe(real(levelFor(n).foes).length - (n === 13 || n === 17 || (n > 20 && n !== 73 && n !== 78 && levelFor(n).foes.length > 1) ? 1 : 0));
+    expect(real(facing(p, rivalCreatures(levelFor(85), "dot"), 85))).toEqual([]);
   });
 });
 
@@ -73,9 +73,9 @@ describe("the words of the rivals", () => {
       expect(levelFor(n).foes.map((f) => f.look), `level ${n}`).toContain(look);
       expect(says.length, says).toBeLessThanOrEqual(46);
       expect(rivalWords(n, facing(save(n - 1), levelFor(n).foes, n))).toBe(RIVAL_WORDS[n]);
-      if (n > 10) expect(rivalWords(n, facing(save(60), levelFor(n).foes, n))).toBeNull();
+      if (n > 10 && n < 71) expect(rivalWords(n, facing(save(80), levelFor(n).foes, n))).toBeNull();
     }
-    for (const n of [10, 20, 30, 40, 50, 60]) { expect(RIVAL_WORDS[n]).toBeUndefined(); expect(BOSS_WORDS[levelFor(n).foes[0].look]).toBeTruthy(); }
+    for (const n of [10, 20, 30, 40, 50, 60, 70, 80]) { expect(RIVAL_WORDS[n]).toBeUndefined(); expect(BOSS_WORDS[levelFor(n).foes[0].look]).toBeTruthy(); }
   });
 });
 

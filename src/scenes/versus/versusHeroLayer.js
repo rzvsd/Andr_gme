@@ -3,7 +3,7 @@ import { worldOf } from "../../config/progress.js";
 import { armModel } from "../../hero/dots/armModel.js";
 import { buildDot } from "../../hero/dots/buildDot.js";
 import { getMember } from "../../hero/dots/family/index.js";
-import { loadMesh, readyMesh } from "../../hero/dots/load.js";
+import { loadMesh, meshOf, readyMesh } from "../../hero/dots/load.js";
 import { createDotMotion, topOf } from "../../hero/dots/motion.js";
 import { COLOURS, EMPTY_WORLD, addThing, decodeWorld, encodeWorld, firstWorld } from "../../hero/dots/world.js";
 import { wearGlowUp } from "../../hero/lantern/glowups.js";
@@ -115,7 +115,7 @@ function applyPose(rig, motion, alpha, rim, dim) {
 }
 
 // The meshes a still needs. False starts to load them: a still waits, it never shows the stand-in.
-const meshesReady = (def) => [def.id, ...(def.world.things.length ? ["things"] : [])].map((id) => readyMesh(id, "big") ?? (loadMesh(id, "big"), null)).every(Boolean);
+const meshesReady = (def) => [meshOf(def), ...(def.world.things.length ? ["things"] : [])].map((id) => readyMesh(id, "big") ?? (loadMesh(id, "big"), null)).every(Boolean);
 
 // The view of a still: `box` fills w x h px, with the feet at the foot of it.
 function stillCamera(box, w, h) {

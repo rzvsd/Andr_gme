@@ -50,7 +50,7 @@ function paintCode(def) {
   if (ground.length) {
     s += `if(${on(ground)}){vec3 d=normalize(q-${V(def.centre)});float px=max(length(fwidth(d))*.7,1e-4);if(uDesign>0)col=mix(col,uPal[1],design(d,px));`;
     s += "if(uNight>0.){col=mix(col,col*col*.35+vec3(.008,.012,.05),uNight*.85);night=uNight*lamps(d,px);}";
-    s += "if(uHaunt.x>.5&&uHaunt.w>0.)lights=max(lights,windows(d,px));}\n"; // Dot's sign: the lights of its village
+    s += def.haunt?.crown ? "}\n" : "if(uHaunt.x>.5&&uHaunt.w>0.)lights=max(lights,windows(d,px));}\n"; // Dot's sign: the lights of its village
   }
   const e = def.eyes;
   if (e) s += "vec2 ep=vec2(0.);float es=0.,ea=1.;vec3 em=vec3(0.);\n"; // both eyes share one call: a shader is quicker to build so
@@ -66,6 +66,7 @@ function paintCode(def) {
   }
   // In the dark a hero without a painted grin shows its mouth as the grin; glowing parts of the things layer are lights.
   if (!(def.paint ?? []).some((m) => m.sign)) s += "grinOn=max(grinOn,mouthOn);\n";
+  if (def.haunt?.crown) s += `if(uHaunt.x>.5&&(${on(def.haunt.crown)}))lights=max(lights,uHaunt.w);\n`; // Eclipse: the crown glows by itself
   if (def.glowLights) s += "if(uHaunt.w>0.)lights=max(lights,step(.3,glow));\n";
   return s;
 }
@@ -181,7 +182,7 @@ void main(){
   c=c/(1.+max(max(c.r,max(c.g,c.b))-1.,0.)*.55);
   o=vec4(pow(clamp(c*uDim,0.,1.),vec3(1./2.2)),1.);
   if(uHaunt.x>.5){ // HAUNT: the body is gone, only the eyes, the grin and the lights glow out of the dark
-    float e=eyeOn*uHaunt.y,s=grinOn*uHaunt.z,li=lights*max(uHaunt.y,uHaunt.z),k=max(max(e,s),li);
+    float e=eyeOn*uHaunt.y,s=grinOn*uHaunt.z,li=lights*${def.haunt?.crown ? "1." : "max(uHaunt.y,uHaunt.z)"},k=max(max(e,s),li);
     if(k<.04){if(uHaunt.x<1.5)discard;o=vec4(.012,.010,.030,1.);return;} // 2: a shadow, its body black before the light
     vec3 h=s>e&&s>=li?mix(col,uHauntCol,.7)*1.25:li>e?vec3(1.,.8,.42)*1.2:mix(col,col*uHauntCol,.5)*1.3; // the pupils stay dark
     o=vec4(pow(clamp(h*k*uDim,0.,1.),vec3(1./2.2)),1.);

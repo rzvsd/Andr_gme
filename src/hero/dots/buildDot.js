@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { COLORS } from "../../theme/tokens.js";
 import { ARMS_DEF, ARM_IDS } from "./arms.js";
 import { bonesOf, partsOf, standInMesh } from "./body.js";
-import { keep, loadMesh, readyMesh } from "./load.js";
+import { keep, loadMesh, meshOf, readyMesh } from "./load.js";
 import { BONE_FLOATS as BONE, POSE, bendPoint, rootMatrix } from "./motion.js";
 import { fragmentShader, toLinear, vertexShader } from "./paint.js";
 import { THINGS, THINGS_DEF } from "./things.js";
@@ -126,7 +126,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     arms.show(mesh && ARM_IDS.includes(state.arm) ? cutOf(mesh, size, state.arm, (part) => partsOf(ARMS_DEF)[part].arm === state.arm) : null);
   }
   function showBody() {
-    const mesh = readyMesh(def.id, size);
+    const mesh = readyMesh(meshOf(def), size);
     state.ready = Boolean(mesh);
     body.show(geometryOf(mesh ?? ((def.standIn ??= {})[size] ??= standInMesh(def)), size).all);
   }
@@ -137,7 +137,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     showArm();
   }
   show();
-  const loaded = Promise.all([def.id, "things", "arms"].map((id) => loadMesh(id, size).then(show)));
+  const loaded = Promise.all([meshOf(def), "things", "arms"].map((id) => loadMesh(id, size).then(show)));
 
   const colour = new THREE.Color();
   const rig = {
@@ -180,13 +180,14 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     // `eyes`, 0..1), the grin (open from its middle by `grin`, 0..1) and, for a hero whose sign they are, its lights.
     // null draws the whole hero again. Only the look: never the fighter or its hit box.
     // shade: a shadow that light falls on: its body is a black shape, with its eyes. size: how much larger the face is.
+    // crown: 0..1, how bright its crown glows by itself (Eclipse: the honest sign before a shot).
     // tint: the colour its eyes and grin glow in, when it is not the hero's own (a copy: story/team.js); it stays.
     setHaunt(h) {
       if (h?.tint && h.tint !== hauntTint) uniforms.uHauntCol.value = toLinear(hauntTint = h.tint);
-      const on = Boolean(h) && (h.shade || h.eyes > 0 || h.grin > 0);
+      const on = Boolean(h) && (h.shade || h.eyes > 0 || h.grin > 0 || h.crown > 0);
       state.haunt = on && !h.shade;
       state.faceSize = state.haunt ? h.size ?? 1 : 1;
-      uniforms.uHaunt.value.set(on ? (h.shade ? 2 : 1) : 0, on ? clamp01(h.eyes) : 0, on ? clamp01(h.grin) : 0, def.haunt?.lights ? 1 : 0);
+      uniforms.uHaunt.value.set(on ? (h.shade ? 2 : 1) : 0, on ? clamp01(h.eyes) : 0, on ? clamp01(h.grin) : 0, def.haunt?.lights ? 1 : def.haunt?.crown ? clamp01(h?.crown ?? 0) : 0);
     },
     setDim(k) {
       uniforms.uDim.value = k;

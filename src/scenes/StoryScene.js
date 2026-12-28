@@ -15,8 +15,8 @@ import { getMap } from "../tower/towerMaps.js";
 import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 
 // LIGHTS OUT! The first page of the star book, STORY: who ate the light? Every won level of the story told so far (1 to
-// TOLD_LEVELS) gave a clue; here they lie in rows, one per chapter, two chapters a page (CH 1-2, CH 3-4, CH 5-6), and each row ends
-// in its memory card (10: the bite and the copy, 20: Boo's dream, 30: the latch, 40: the Ember Heart, 50: the old screen, 60: the roots), which opens again. Under them the Memory Album. A tap on a clue reads it. Under them the film to watch again, the three heroes of
+// TOLD_LEVELS) gave a clue; here they lie in rows, one per chapter, two chapters a page (CH 1-2, CH 3-4, CH 5-6, CH 7-8), and each row ends
+// in its memory card (10: the bite and the copy, 20: Boo's dream, 30: the latch, 40: the Ember Heart, 50: the old screen, 60: the roots, 70: the painting, 80: the key), which opens again. Under them the Memory Album. A tap on a clue reads it. Under them the film to watch again, the three heroes of
 // the story (a tap leads to the hall) and PLAY: the level that is picked, else the next one of the ladder.
 // It reads the one save of the player (config/progress.js) and writes nothing.
 

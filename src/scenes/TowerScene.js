@@ -148,7 +148,7 @@ function awaySign(ctx, x, y, way, scale, t) {
 }
 
 // What the tricks of the story's bosses sound like (tower/towerWorld.js TRICKS, tower/bossTricks.js), by their event.
-const BOSS_SOUNDS = Object.freeze({ glitch: "glitch", glitched: "bounce", stare: "stare", seed: "pop", shut: "squeak", swallow: "munch", blow: "gust", clink: "tile" });
+const BOSS_SOUNDS = Object.freeze({ glitch: "glitch", glitched: "bounce", stare: "stare", seed: "pop", shut: "squeak", swallow: "munch", blow: "gust", clink: "tile", crown: "bell", clang: "clink", plate: "tile" });
 // Dev query: ?fighters=hoop,ray draws the player and the bot as these heroes. Only the drawing: the result still counts
 // for the fighter of the menu. A missing or unknown id keeps that fighter.
 export function fighterDefs(search, defs) {
@@ -490,6 +490,9 @@ export class TowerScene {
     } else if (kind === "jar") {
       bus?.emit("tower:sfx", { name: "pop" });
       this.onTip({ id: "relic.jar", line: RELIC_WORDS.jar.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "lens") {
+      bus?.emit("tower:sfx", { name: "clink" });
+      this.onTip({ id: "relic.lens", line: RELIC_WORDS.lens.tip, seconds: RULE_TIP_SECONDS });
     } else if (kind === "grown") {
       bus?.emit("tower:sfx", { name: "reloaded" });
       this.words.push({ text: "+1 HEART", x: data.x, y: data.y + 1.6, t: POP_SECONDS, color: TEAM[0] });

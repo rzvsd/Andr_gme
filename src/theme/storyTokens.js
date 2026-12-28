@@ -36,6 +36,8 @@ export const STORY_COLORS = Object.freeze({
   emberGlow: "#ffb347",
   volt: "#38f5e0", // the screen of Crash and of Thunder Arcade, chapter 5
   voltHot: "#ff3fb4",
+  royal: "#ffe08a", // Eclipse's crown and the gold of his palace, chapter 7
+  hollow: "#cfe4ff", // the far light in the Hollow King's helmet, chapter 8
   leaf: "#9be36a", // Thorn's seedlings and the roots of the garden, chapter 6
   root: "#4a3423",
   rock: "#1d1513", // the black stone of Mount Meltdown
@@ -85,6 +87,8 @@ export const END_FILMS = Object.freeze({
   4: Object.freeze({ file: "film/chapter-4.mp4", stills: Object.freeze([0.8, 2.2, 4.0]) }),
   5: Object.freeze({ file: "film/chapter-5.mp4", stills: Object.freeze([1.0, 2.6, 4.6]) }),
   6: Object.freeze({ file: "film/chapter-6.mp4", stills: Object.freeze([0.8, 2.4, 4.4]) }),
+  7: Object.freeze({ file: "film/chapter-7.mp4", stills: Object.freeze([1.0, 3.0, 5.0]) }),
+  8: Object.freeze({ file: "film/chapter-8.mp4", stills: Object.freeze([1.5, 4.5, 8.0, 11.5, 14.5]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.

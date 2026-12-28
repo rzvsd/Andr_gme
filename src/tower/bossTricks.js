@@ -1,4 +1,4 @@
-// The tricks of the bosses of chapters 5 and 6 that need more than a rule for a hit (towerWorld.js TRICKS has the numbers).
+// The tricks of the bosses from chapter 5 on that need more than a rule for a hit (towerWorld.js TRICKS has the numbers).
 // Pure rules on the world's ctx, plus the few meshes of the garden. Each has:
 //   tick(dt, active)   once per step     reset(index)   a new round     wakeUp(dt)   the round intro (nobody moves)
 
@@ -64,6 +64,102 @@ export function createGlitch(ctx, f, T) {
       woken = index === 0 ? 0 : Infinity;
       wakeT = 0.5;
     },
+  };
+}
+
+// ---------- Eclipse: the lie ----------
+// His face lies: every few seconds it glows as if he aimed, and no shot comes. Before a real shot it stays dark, and the
+// crown tips and shines instead (f.tip: hero/dots/lightsout/eclking.js), with a chime. ctx: the world's.
+export function createLie(ctx, f, T) {
+  let t, seenGlim;
+  return {
+    tick(dt, active) {
+      const real = active && f.ko <= 0 && Boolean(f.bot.aiming || f.bot.burst);
+      f.tip = Math.max(0, Math.min(1, (f.tip ?? 0) + dt * (real ? 1 / T.crownTips : -3)));
+      if (!active || f.ko > 0 || real) return;
+      if ((t -= dt) > 0) return;
+      t = T.lieEvery;
+      f.haunt?.glow(T.lieFor);
+      ctx.onEvent("glow", { team: f.team });
+    },
+    // He smiles at the player. Then he sees who floats beside them, and his smile is gone: he steps back.
+    wakeUp(dt) {
+      if (seenGlim > 2) return;
+      if (seenGlim === 0) f.haunt?.hit();
+      const before = seenGlim;
+      seenGlim += dt;
+      if (before < 1 && seenGlim >= 1) {
+        f.haunt?.clear();
+        ctx.onEvent("glow", { team: f.team });
+      }
+      if (seenGlim >= 1 && seenGlim < 1.4) f.x = Math.max(-ctx.map.half + 1, Math.min(ctx.map.half - 1, f.x - f.facing * dt * 1.8));
+    },
+    reset(index) {
+      t = T.lieEvery * 0.6;
+      f.tip = 0;
+      seenGlim = index === 0 ? 0 : Infinity;
+    },
+  };
+}
+
+// ---------- The Hollow King: six plates ----------
+// One of his six plates glows, on his left or on his right, and changes sides every few seconds. A shot from the other side
+// only rings on the armour (shields()). Each sixth of his hearts is a plate: it flies off, he gets faster, and more of the
+// nothing inside shows (hero/dots/lightsout/hollow.js). colours: of the plates, in the order they go.
+export function createPlates(ctx, f, T, colours) {
+  const { THREE, scene } = ctx;
+  const geo = new THREE.SphereGeometry(1, 18, 12);
+  const colourOf = colours.map((c) => ctx.glow(c));
+  const plate = new THREE.Mesh(geo, colourOf[0]);
+  plate.visible = false;
+  scene.add(plate);
+  let side = 1, t = 0, swing = 1, pulse = 0;
+  const left = () => (f.ko > 0 ? 0 : Math.max(1, Math.ceil((f.hp / f.maxHp) * 6)));
+  function draw(dt) {
+    pulse += dt;
+    swing += (side - swing) * Math.min(1, dt * 10); // it slides round him to the other side
+    const beat = 1 + 0.08 * Math.sin(pulse * 7);
+    plate.visible = f.ko <= 0 && !f.locker && !f.door && f.join >= 1;
+    plate.material = colourOf[Math.min(5, 6 - left())];
+    plate.position.set(f.x + swing * 0.98, f.y + 1.25, 0.6);
+    plate.scale.set(0.13 * beat, 0.62 * beat, 0.34 * beat);
+  }
+  return {
+    tick(dt, active) {
+      const now = left();
+      if (now < f.left) {
+        ctx.fx.pick(f.x + side * 0.8, f.y + 1.2, colours[Math.min(5, 6 - f.left)]);
+        ctx.onEvent("plate", { team: f.team, x: f.x, y: f.y });
+        t = Math.min(t, 0.5); // a hit that takes a plate makes him turn the next one away soon
+      }
+      f.left = now;
+      f.speed = 1 + (6 - now) * T.plateHurry;
+      if (active && f.ko <= 0 && (t -= dt) <= 0) {
+        side = -side;
+        t = T.plateSwap;
+        ctx.onEvent("swap", { team: f.team, x: f.x, y: f.y });
+      }
+      draw(dt);
+    },
+    // A shot that flies toward `dir` meets the side he turns to where it came from: only the plate that glows gives way.
+    shields: (dir) => dir !== 0 && dir !== -side,
+    // The pieces fly together out of the dark from six sides, and only then the lights of his eyes go on.
+    wakeUp(dt) {
+      if (f.join >= 1) return;
+      const before = f.join;
+      f.join = Math.min(1, f.join + dt / T.platesJoin);
+      for (let i = 1; i <= 6; i += 1) if (before < i / 6 - 0.01 && f.join >= i / 6 - 0.01) ctx.onEvent("clang", { team: f.team, x: f.x, y: f.y });
+      if (f.join >= 1) f.haunt?.still();
+    },
+    reset(index) {
+      side = swing = index % 2 ? -1 : 1;
+      t = T.plateSwap;
+      f.left = 6;
+      f.speed = 1;
+      f.join = index === 0 ? 0 : 1;
+      draw(0);
+    },
+    hide() { plate.visible = false; },
   };
 }
 

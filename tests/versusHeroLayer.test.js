@@ -741,7 +741,7 @@ describe("Dot family motion", () => {
     expect(rigStateOf(f, out)).toBe(out);
     expect(out).toEqual({
       x: 3, y: 4.5, vx: -7, vy: 2, onGround: false, climbing: true, facing: -1, ko: true, locker: false, reveal: 0, team: 1, hitDir: -1,
-      ev: 3,
+      ev: 3, tip: 0, left: 6, join: 1,
     });
     // a world that does not set `ev` and `hitDir` yet
     expect(rigStateOf({ ...f, ev: undefined, hitDir: undefined, reveal: 0.3 }, out)).toBe(out);

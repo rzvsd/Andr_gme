@@ -1,4 +1,5 @@
 // LIGHTS OUT! heroes (T-483) and their eyes and grin in the dark (T-484, T-485).
+import { meshOf } from "../src/hero/dots/load.js";
 import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../src/config/progress.js";
@@ -16,7 +17,7 @@ import { heroTint } from "../src/hero/championPowers.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { HAUNT, createHaunt, createStillWatch, faceAt, hauntSign } from "../src/hero/haunt.js";
 
-const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "bite4", "mawking", "ruby", "zip1", "zip4", "crash", "mochi1", "mochi4", "thorn"]; // the heroes of LIGHTS OUT! and the bosses of chapters 1-6
+const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "bite4", "mawking", "ruby", "zip1", "zip4", "crash", "mochi1", "mochi4", "thorn", "ray1", "ray4", "eclking", "kragg", "boltg", "craterg", "frostg", "viperg", "zorgg", "hollow", "nova1", "nova4"]; // the heroes of LIGHTS OUT! and the bosses and guardians of chapters 1-8
 const run = (h, seconds, dt = 1 / 60) => {
   const faces = [];
   for (let t = 0; t < seconds; t += dt) { const f = h.step(dt); faces.push(f && { ...f }); }
@@ -49,7 +50,7 @@ describe("LIGHTS OUT! forms are ready to play (T-483)", () => {
     expect(look.height).toBe(base.height);
     expect(look.hand).toBeTruthy();
     for (const size of ["big", "small"]) {
-      const file = `src/hero/dots/baked/${id}.${size}.bin`;
+      const file = `src/hero/dots/baked/${meshOf(look)}.${size}.bin`; // a guardian wears the mesh of its champion
       expect(existsSync(file)).toBe(true);
       expect(statSync(file).size).toBeGreaterThan(10_000);
     }

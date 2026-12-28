@@ -10,7 +10,7 @@ import { THINGS_DEF } from "../src/hero/dots/things.js";
 import { LO_LOOKS } from "../src/hero/dots/lightsout/index.js";
 import { buildMesh, packMesh } from "../src/hero/dots/body.js";
 
-const DEFS = [...FAMILY, ...CHAMPION_LOOKS, ...LO_LOOKS, THINGS_DEF, ARMS_DEF];
+const DEFS = [...FAMILY, ...CHAMPION_LOOKS, ...LO_LOOKS, THINGS_DEF, ARMS_DEF].filter((d) => !d.mesh); // a look with `mesh` wears another one's
 const QUALITY = { big: 0.85, small: 0.45 };
 const out = new URL("../src/hero/dots/baked/", import.meta.url);
 
