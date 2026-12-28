@@ -201,6 +201,25 @@ describe("superpowers", () => {
     expect(stops({ ...m, chew: 0.2 }, { x: 0.5, y: 1 }, 2, 1)).toBe(false); // shut, they eat nothing
   });
 
+  it("Mochi's caps stand on the floor around her, light up, and pop under a rival who is near", () => {
+    const kit = { hero: "mochi", value: 3, chargeSeconds: 16, hearts: 0, speed: 1 };
+    const near = duel("dot", { gap: 4, kit });
+    near.p2.asleep = 9;
+    near.press();
+    near.run(0.5);
+    expect(near.p2.hp).toBe(near.p2.maxHp - 1);
+    expect(near.world.power.running).toBe(true); // the other caps still stand
+    near.run(6);
+    expect(near.world.power.running).toBe(false);
+    near.world.dispose();
+    const far = duel("dot", { gap: 11, kit });
+    far.p2.asleep = 9;
+    far.press();
+    far.run(1);
+    expect([far.p2.hp, far.world.power.running]).toEqual([far.p2.maxHp, true]);
+    far.world.dispose();
+  });
+
   it("brings the upgrades: one more heart, more speed, a longer power, a faster ring", () => {
     const plain = duel("dot");
     const full = duel("dot", { steps: { power: 3, charge: 3, hearts: 1, speed: 3 } });

@@ -1,4 +1,4 @@
-import { COLORS } from "../theme/tokens.js";
+import { COLORS, RADII } from "../theme/tokens.js";
 import { LENS_COLORS, STORY_COLORS as S, STORY_LIGHT as LIGHT, STORY_SHAPE as SHAPE, glowOf } from "../theme/storyTokens.js";
 
 // Drawing parts of the LIGHTS OUT! story screens (T-486..T-488), in design px of the 891 x 411 box. Plain 2D canvas,
@@ -355,7 +355,7 @@ function drawScreenMemory(ctx, cx, cy, rad, replay) {
   ctx.strokeStyle = S.voltHot;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 10);
+  ctx.roundRect(cx - w / 2, cy - h / 2, w, h, RADII.tag);
   ctx.fill();
   ctx.stroke();
   const step = w / 8, y = cy - h * 0.02, k = rad * 0.13;
