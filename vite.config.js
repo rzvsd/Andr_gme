@@ -4,9 +4,11 @@ import { configDefaults } from 'vitest/config';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // The About dialog shows this. Android versionName follows package.json too (launch thread, H-6).
-  define: { __APP_VERSION__: JSON.stringify(version) },
+  // __OWNER__: only `npm run build:owner` (vite build --mode owner), the owner's own phone (src/config/owner.js). Never for
+  // the web page or the store.
+  define: { __APP_VERSION__: JSON.stringify(version), __OWNER__: JSON.stringify(mode === 'owner') },
   // Vite 8 would only aim at Chrome 111 and later. Android 6 (minSdk 23) stops at an older WebView, so keep Vite 6's floor.
   build: { target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'] },
   server: {
@@ -20,4 +22,4 @@ export default defineConfig({
     // Worktrees under .claude/ carry their own tests/ copy; never run them twice.
     exclude: [...configDefaults.exclude, '.claude/**'],
   },
-});
+}));

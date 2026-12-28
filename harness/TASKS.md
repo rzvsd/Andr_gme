@@ -1503,3 +1503,8 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/story/foes.js, src/hero/dots/lightsout/ (bite1, mawking, clunk1, clunk4, ruby, embers.js), src/hero/roster.js (Clunk joins at 40), src/tower/towerWorld.js and lamps.js (Maw's and Ruby's tricks), src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (latch, heart), src/scenes/StoryScene.js (two chapters a page), scripts/film/blender/endings.py, scripts/film/endings-sound.py, public/film/chapter-3.mp4, chapter-4.mp4
 - check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 21 40 3` (lazy play loses, a moving child wins), 844x390 run of levels 25, 30, 40, cards 30 and 40, the story page
 - not in it: Bite as a playable hero (rival only), world looks after a boss, the Voids' and Embers' secrets
+
+## T-492: The owner's version (chapters 1-4 always open) and the film at every start (thread "Unlock all levels for me")
+- status: doing (built and checked on branch claude/project-thread-4x6kgp; waits for the merge and the phone)
+- owns: src/config/owner.js, src/config/introGate.js, src/platform/back.js, vite.config.js, tests/ownerBuild.test.js, tests/openAgain.test.js
+- check: `npm test`; `npm run build` holds no "progress_owner"; `npm run build:owner` at 844x390: film, SKIP, book, level 35, Settings ABOUT switch gives the real save back

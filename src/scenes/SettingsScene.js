@@ -4,6 +4,7 @@ import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
 import { getSettings, saveSettings, settingsStored } from "../config/settings.js";
 import { COUNT_SERVER, playCounts } from "../config/playCounts.js";
 import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
+import { OWNER_BUILD, allLevelsOpen, openAllLevels } from "../config/owner.js";
 import * as haptics from "../platform/haptics.js";
 
 // Settings (harness/DESIGN-DIRECTION.md 5.2, 5.3): one page, two 6-column columns of rows, the rare and
@@ -93,7 +94,8 @@ export function privacyDialogSpec({ server = COUNT_SERVER, on = false, onSwitch 
 }
 
 // The credit line ("Made by ...") is left out until the owner gives its text (direction 8.4).
-export function aboutDialogSpec(version = APP_VERSION) {
+// owner: only in the owner's build (config/owner.js), { on, onSwitch } of its switch ALL LEVELS.
+export function aboutDialogSpec(version = APP_VERSION, owner = null) {
   return {
     title: "ABOUT",
     height: 308,
@@ -102,8 +104,9 @@ export function aboutDialogSpec(version = APP_VERSION) {
       { text: version ? `Blind Duel ${version}.` : "Blind Duel." },
       { text: "Fonts: Chakra Petch, Inter (OFL 1.1)." },
       { text: "3D: Three.js (MIT License)." },
+      ...(OWNER_BUILD && owner ? [{ text: "Owner's version, for this phone only.", color: COLORS.accent }] : []),
     ],
-    buttons: [{ id: "about:close", text: "CLOSE", kind: "primary" }],
+    buttons: [...(OWNER_BUILD && owner ? [{ id: "about:levels", text: owner.on ? "ALL LEVELS: ON" : "ALL LEVELS: OFF", kind: "outline", width: 220, onPress: owner.onSwitch }] : []), { id: "about:close", text: "CLOSE", kind: "primary" }],
     safeId: "about:close",
   };
 }
@@ -138,7 +141,7 @@ export class SettingsScene extends ScreenBase {
       ...L.rows.map((r) => ({ ...r, onPress: (g) => (r.arrow ? this.startTutorial(g) : this.flip(r.key, g)) })),
       { id: "reset", touch: L.reset, disabled: isFreshProgress(this.progress), onPress: () => this.openDialog(resetDialogSpec(this.progress, (g) => this.startOver(g))) },
       { id: "privacy", touch: L.privacy, onPress: () => this.openPrivacy() },
-      { id: "about", touch: L.about, onPress: () => this.openDialog(aboutDialogSpec()) },
+      { id: "about", touch: L.about, onPress: () => this.openAbout() },
     ];
     this.controls = [...this.frameControls({ title: "SETTINGS" }), ...this.rows];
     globalThis.window?.addEventListener("keydown", this.onKeyDown); // no window in the node tests
@@ -152,6 +155,12 @@ export class SettingsScene extends ScreenBase {
   // Android back and Escape: an open dialog closes with its safe answer; otherwise the router goes Home.
   onBack() {
     return this.dialogBack();
+  }
+
+  // The owner's switch changes the save the game plays on, so it leads Home, where the other one shows.
+  openAbout() {
+    const owner = OWNER_BUILD ? { on: allLevelsOpen(), onSwitch: (g) => { openAllLevels(!allLevelsOpen()); this.go(g, "menu"); } } : null;
+    this.openDialog(aboutDialogSpec(APP_VERSION, owner));
   }
 
   openPrivacy({ instant = false } = {}) {

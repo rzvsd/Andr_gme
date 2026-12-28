@@ -471,7 +471,7 @@ export async function liveFighter(browser, helper, opts) {
   const rows = [];
   try {
     await page.goto(`${opts.url}/`);
-    await page.waitForFunction(() => window.__game?.currentSceneName === "menu", null, { timeout: 30000 });
+    await page.waitForFunction(() => { const g = window.__game; if (g?.currentSceneName === "story_intro") g.currentScene.finish(g); return g?.currentSceneName === "menu"; }, null, { timeout: 30000 });
     const steps = {
       "cold-start": async () => {},
       "after-match": async () => {

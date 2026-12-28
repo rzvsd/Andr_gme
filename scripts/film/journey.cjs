@@ -25,9 +25,10 @@ const SEEDS = {
   page.on("console", (m) => { if (m.type() === "error" && !/404/.test(m.text())) console.log("CONSOLE", m.text().slice(0, 300)); });
   await page.clock.install();
   const ready = () => page.waitForFunction("window.__game && window.__game.currentScene && window.__game.currentSceneName", null, { timeout: 30000 });
-  await page.goto(`${BASE}/`); await ready();
+  const skipFilm = () => page.evaluate(() => { if (window.__game.currentSceneName === "story_intro") window.__game.switchScene("menu"); });
+  await page.goto(`${BASE}/`); await ready(); await skipFilm();
   await page.evaluate(`(async () => { const m = await import("/src/config/progress.js"); const o = ${SEEDS[seed] ?? SEEDS.mid}; const p = { ...m.createProgress(), ...o }; if (o.goals === undefined) delete p.goals; m.saveProgress({ ...m.createProgress(), ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) }); })()`);
-  await page.reload(); await ready(); await page.waitForTimeout(2500);
+  await page.reload(); await ready(); await skipFilm(); await page.waitForTimeout(2500);
   let paused = false; let n = 0; let clockMs = 0;
   const pause = async () => { if (!paused) { await page.clock.pauseAt(await page.evaluate("Date.now() + 400")); paused = true; } };
   const spot = (id) => page.evaluate((id) => { const s = window.__game.currentScene; const c = (s.hitList ? s.hitList() : s.controls).find((k) => k.id === id); if (!c) return null; const r = c.touch ?? c.rect; const t = s.transform; return [t.offsetX + (r.x + r.width / 2) * t.scale, t.offsetY + (r.y + r.height / 2) * t.scale]; }, id);
@@ -45,7 +46,7 @@ const SEEDS = {
         await page.screenshot({ path: `${out}/cold-${String(i).padStart(3, "0")}-${String(at).padStart(5, "0")}.png` });
         const left = ms - (Date.now() - t0 - at); if (left > 0) await page.waitForTimeout(left);
       }
-      await ready(); await page.waitForTimeout(1500);
+      await ready(); await skipFilm(); await page.waitForTimeout(1500);
     } else if (op === "wait") { if (paused) await page.clock.runFor(Number(arg)); else await page.waitForTimeout(Number(arg)); clockMs += Number(arg); }
     else if (op === "shot") { await page.screenshot({ path: `${out}/${arg}.png` }); }
     else if (op === "scene") { await page.evaluate((s) => window.__game.switchScene(s), arg); clockMs = 0; }
