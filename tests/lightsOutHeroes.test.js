@@ -16,7 +16,7 @@ import { heroTint } from "../src/hero/championPowers.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { HAUNT, createHaunt, createStillWatch, faceAt, hauntSign } from "../src/hero/haunt.js";
 
-const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "gulpdark", "boo"]; // the bosses of chapters 1 and 2
+const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "mawking", "ruby"]; // the bosses of chapters 1-4 and Bite
 const run = (h, seconds, dt = 1 / 60) => {
   const faces = [];
   for (let t = 0; t < seconds; t += dt) { const f = h.step(dt); faces.push(f && { ...f }); }
@@ -24,7 +24,7 @@ const run = (h, seconds, dt = 1 / 60) => {
 };
 
 describe("LIGHTS OUT! forms are ready to play (T-483)", () => {
-  it("has forms 1 and 4 of Dot, Gulp and Nap, and maps them both ways", () => {
+  it("has forms 1 and 4 of Dot, Gulp, Nap and Clunk, and maps them both ways", () => {
     expect(LO_LOOKS.map((d) => d.id).sort()).toEqual([...IDS].sort());
     for (const [hero, forms] of Object.entries(FORMS)) {
       for (const form of forms) {
@@ -35,10 +35,11 @@ describe("LIGHTS OUT! forms are ready to play (T-483)", () => {
       }
     }
     expect(formLook("gulp", 2)).toBe("gulp");
-    expect(baseOf("clunk")).toBe("clunk");
+    expect(baseOf("zip")).toBe("zip");
     expect(formOf("gulp")).toBeNull();
     expect([baseOf("gulpdark"), formOf("gulpdark")]).toEqual(["gulp", 4]); // a boss look of Gulp's shape
     expect(baseOf("boo")).toBe("nap"); // a Dreamer on Nap's rig
+    expect([baseOf("bite1"), baseOf("mawking"), baseOf("ruby")]).toEqual(["gulp", "gulp", "clunk"]); // two Voids and an Ember
   });
 
   it.each(IDS)("%s has the rig, size and hit box of its hero, its meshes, a voice and a tell mark", (id) => {
@@ -314,6 +315,47 @@ describe("the match in the dark", () => {
     for (let i = 0; i < 60 * TRICKS.decoyBack + 10; i += 1) world.step(1 / 60, EMPTY_INPUT, true);
     expect(copy.out).toBe(false);
     expect(Math.abs(copy.x - boo.x)).toBeLessThan(3);
+    world.dispose();
+  });
+
+  it("Maw eats shots while his mouth is open, takes them while he chews, and spits back what he ate", () => {
+    const world = match(["mawking"], [{ trick: "swallow" }]);
+    const [maw] = world.bots;
+    world.p1.hp = 99;
+    const hp = maw.hp;
+    world.hit(maw, 1);
+    world.hit(maw, 1);
+    expect([maw.hp, maw.maw.held]).toEqual([hp, 2]); // eaten
+    for (let i = 0; i < 60 * TRICKS.mawOpen + 2; i += 1) world.step(1 / 60, EMPTY_INPUT, true);
+    expect(maw.maw.open).toBe(false);
+    world.hit(maw, 1);
+    expect(maw.hp).toBe(hp - 1); // chewing: it counts
+    let spat = 0;
+    for (let i = 0; i < 60 * (TRICKS.mawChew + 1); i += 1) {
+      const before = maw.shots;
+      world.step(1 / 60, EMPTY_INPUT, true);
+      if (maw.shots < before) spat += 1;
+    }
+    expect(spat).toBeGreaterThanOrEqual(2); // the two he ate
+    world.dispose();
+  });
+
+  it("Ruby is stone in the dark, soft while a lamp burns, and blows the lamps out", () => {
+    const world = match(["ruby"], [{ trick: "stone" }]);
+    const [ruby] = world.bots;
+    const hp = ruby.hp;
+    world.hit(ruby, 1);
+    expect(ruby.hp).toBe(hp); // the first hit in the dark only chips
+    world.hit(ruby, 1);
+    expect(ruby.hp).toBe(hp - 1); // the second counts
+    const lamp = world.lamps.items[0];
+    Object.assign(lamp, { state: "burn", t: 4 });
+    world.hit(ruby, 1);
+    world.hit(ruby, 1);
+    expect(ruby.hp).toBe(hp - 3); // a lamp burns: every hit counts
+    world.p1.hp = 99;
+    for (let i = 0; i < 60 * TRICKS.rubyBlow + 2; i += 1) world.step(1 / 60, EMPTY_INPUT, true);
+    expect(world.lamps.items.some((l) => l.state === "burn")).toBe(false); // she blew it out
     world.dispose();
   });
 

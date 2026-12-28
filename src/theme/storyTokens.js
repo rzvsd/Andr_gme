@@ -29,6 +29,12 @@ export const STORY_COLORS = Object.freeze({
   shadow: "#0b0716", // the shadow at level 20, a first hint of Hush
   hush: "#7fd0ff", // the cold blue of the smile in the film: Hush, and every copy he makes (Dark Gulp, Boo's copy)
   dream: "#d9c8ff", // a dream bubble of Pillow Kingdom
+  brass: "#c99a3a", // the Brass Latch of chapter 3, the lock Gulp bit
+  brassDeep: "#6e4a16",
+  spark: "#ffd76a", // the golden spark that flew out with the glass: Glim
+  ember: "#ff5a2a", // Ruby's Ember Heart, chapter 4
+  emberGlow: "#ffb347",
+  rock: "#1d1513", // the black stone of Mount Meltdown
   filmBlack: "#000000", // the black of the intro film: what stands beside it on a wider or taller screen is the same black
 });
 
@@ -71,6 +77,8 @@ export const FILM = Object.freeze({
 export const END_FILMS = Object.freeze({
   1: Object.freeze({ file: "film/chapter-1.mp4", stills: Object.freeze([1.2, 3.2, 4.2]) }),
   2: Object.freeze({ file: "film/chapter-2.mp4", stills: Object.freeze([1.2, 3.0, 4.6]) }),
+  3: Object.freeze({ file: "film/chapter-3.mp4", stills: Object.freeze([1.2, 2.4, 3.8]) }),
+  4: Object.freeze({ file: "film/chapter-4.mp4", stills: Object.freeze([0.8, 2.2, 4.0]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.

@@ -55,7 +55,7 @@ export class StoryCardScene extends ScreenBase {
 
   setUp(payload) {
     this.card = memoryCard(payload?.level) ?? memoryCard(10);
-    this.look = speakerLook(this.card, payload?.look);
+    this.look = speakerLook(this.card, payload?.look ?? this.card.look);
     this.next = payload?.next?.scene ? payload.next : { scene: "menu", payload: undefined };
     this.startMs = null;
     this.heroFade = 0; // the hero canvas fades in with the quote (Game reads it); never the rig dim (DESIGN.md)

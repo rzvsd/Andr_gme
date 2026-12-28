@@ -86,8 +86,14 @@ const HUD_BAND = 7.1; // T-469: units from the feet of the hero to the top of th
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 // The bosses' tricks (the ten-chapter story): the seconds Dark Gulp's copy of the player comes late, the seconds a copy of
-// Boo stays away, and the colour of the puff it leaves.
-export const TRICKS = Object.freeze({ echo: 0.5, decoyBack: 6, decoyPuff: "#d9c8ff" });
+// Boo stays away, and the colour of the puff it leaves. Maw (swallow): the seconds his mouth is open and eats shots, the
+// seconds he chews with it shut (then a hit counts), the most shots he keeps, the seconds between the ones he spits back.
+// Ruby (stone): the seconds between two puffs that blow every lamp out, and how fast she moves while a lamp burns.
+export const TRICKS = Object.freeze({
+  echo: 0.5, decoyBack: 6, decoyPuff: "#d9c8ff",
+  mawOpen: 2.6, mawChew: 2.2, mawHolds: 3, mawSpit: 0.3, mawCrumb: "#ffd23a",
+  rubyBlow: 5, rubySlow: 0.6, rubyClink: "#ff9a3c",
+});
 // T-469 (owners 3, 9 and 10 lost their first match): the first robot of all fires two shots, not three.
 const FIRST_CLIP = 2;
 // An aimed hit (not a spray, not from one who stands) makes the player's next reload shorter: skill gives the pace that
@@ -305,7 +311,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.haunt = createHaunt();
       f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
-      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp) or "decoy" (a copy of Boo), see TRICKS
+      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), see TRICKS
     }
     return f;
   }
@@ -457,6 +463,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function hit(g, dir, weapon = "base", aimed = false, camped = false, by = null) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
     if (g.trick === "decoy") return vanish(g); // a copy of Boo has no hearts: a hit only makes it go
+    if (g !== p1 && weapon !== "power" && weapon !== "trap" && shrugs(g)) return; // Maw eats it, Ruby is stone
     if (g === p1) by?.haunt?.hit(); // only the grin of the one that hit stays a moment
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
@@ -546,6 +553,55 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.haunt?.hit(); // its blue grin shows with the copied shot
     }
     return out;
+  }
+  // Maw opens wide for TRICKS.mawOpen seconds and eats every shot that hits him, then chews TRICKS.mawChew seconds with his
+  // mouth shut (only then a hit counts) and spits what he ate back at the player, one shot at a time. Ruby is stone while
+  // the arena is dark: only every second hit counts, the other one chips and clinks. While a shot's lamp burns (or the lights
+  // are on) she is soft, every hit counts, and slow. Every TRICKS.rubyBlow seconds she blows every lamp out. A POWER and a
+  // SNARE always count.
+  const burning = () => lit || lamps.items.some((l) => l.state === "burn");
+  function shrugs(g) {
+    if (g.trick === "swallow" && g.maw?.open) {
+      g.maw.held = Math.min(TRICKS.mawHolds, g.maw.held + 1);
+      fx.pick(g.x, g.y + 1.1, TRICKS.mawCrumb);
+      onEvent("swallow", { team: g.team, x: g.x, y: g.y });
+      return true;
+    }
+    if (g.trick === "stone" && !burning() && (g.chipped = !g.chipped)) { // the first hit only chips the stone
+      fx.pick(g.x, g.y + 1, TRICKS.rubyClink);
+      onEvent("clink", { team: g.team, x: g.x, y: g.y });
+      return true;
+    }
+    return false;
+  }
+  const mawFresh = () => ({ open: true, t: TRICKS.mawOpen, held: 0, spit: 0, gap: 0, show: 0 });
+  function mawInput(f, input, dt) {
+    const m = (f.maw ??= mawFresh());
+    if ((m.t -= dt) <= 0) {
+      if (m.open) Object.assign(m, { open: false, t: TRICKS.mawChew });
+      else Object.assign(m, { open: true, t: TRICKS.mawOpen, spit: m.held, held: 0, gap: 0, show: 0 });
+      onEvent(m.open ? "spit" : "chew", { team: f.team, x: f.x, y: f.y });
+    }
+    if (m.open && (m.show -= dt) <= 0) { // the open mouth: row after row of teeth in the dark
+      f.haunt?.hit();
+      m.show = HAUNT.hitFor;
+    }
+    const out = m.open ? { ...input, shootEdge: false } : input; // a full mouth does not shoot
+    if (m.spit > 0 && (m.gap -= dt) <= 0) {
+      m.spit -= 1;
+      m.gap = TRICKS.mawSpit;
+      Object.assign(f, { shots: Math.max(f.shots, 1), cool: 0 });
+      return { ...out, face: Math.sign(p1.x - f.x) || f.facing, shootEdge: true };
+    }
+    return out;
+  }
+  let rubyT = TRICKS.rubyBlow;
+  function rubyInput(f, input, dt) {
+    if ((rubyT -= dt) <= 0) {
+      rubyT = TRICKS.rubyBlow;
+      if (lamps.putOut()) onEvent("blow", { team: f.team, x: f.x, y: f.y });
+    }
+    return burning() ? { ...input, moveX: (input.moveX ?? 0) * TRICKS.rubySlow } : input;
   }
   function vanish(g) {
     if (g.out) return;
@@ -1367,6 +1423,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (f.trick === "decoy" && f.out) decoyBack(f, dt);
       let does = acts ? unstick(f, botInput(f, dt), dt) : EMPTY_INPUT;
       if (f.trick === "echo" && acts) does = echoInput(f, does);
+      if (f.trick === "swallow" && acts) does = mawInput(f, does, dt);
+      if (f.trick === "stone" && acts) does = rubyInput(f, does, dt);
       if (f.trick === "decoy") does = { ...does, shootEdge: false };
       updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
     }
@@ -1659,7 +1717,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.haunt?.clear();
       f.face = false;
       f.view.rig.setHaunt?.(null);
+      if (f.trick === "swallow") f.maw = mawFresh();
     }
+    rubyT = TRICKS.rubyBlow;
     stillWatch?.reset();
     playT = 0;
     pool.releaseAll();

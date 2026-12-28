@@ -20,10 +20,11 @@ const OLD_IDS = new Map(Object.entries({
 // Old id in, hero id out. Any other id passes unchanged, so it is safe to run again and again.
 export const creatureId = (id) => OLD_IDS.get(id) ?? id;
 
-// The cast of LIGHTS OUT! (config/edition.js): Dot from the start, Gulp joins when level 10 is won, Nap when level 20 is.
+// The cast of LIGHTS OUT! (config/edition.js): Dot from the start, Gulp joins when level 10 is won, Nap when level 20 is,
+// Clunk (an Ember now, the rival of chapter 4) when level 40 is.
 // The other heroes and all the champions come back later, each with a sign in the dark, weapons and a story of its own
 // (Razvan, 2026-12-27): until then they stand dark in the hall, are never played and are never a rival (LATER).
-const JOINS = Object.freeze({ dot: { kind: "free" }, gulp: { kind: "level", value: 10 }, nap: { kind: "level", value: 20 } });
+const JOINS = Object.freeze({ dot: { kind: "free" }, gulp: { kind: "level", value: 10 }, nap: { kind: "level", value: 20 }, clunk: { kind: "level", value: 40 } });
 const FAMILY_ROWS = FAMILY.map(({ id, name, kin, earn }) => ({ id, name, kin, earn: LIGHTS_OUT ? JOINS[id] : earn, ready: true }));
 
 export const STARTERS = Object.freeze(LIGHTS_OUT ? Object.keys(JOINS) : ["dot", "clunk", "zip", "hoop"]);

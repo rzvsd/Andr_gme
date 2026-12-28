@@ -15,7 +15,7 @@ import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { championsOf } from "../hero/champions.js";
 import { baseOf } from "../hero/dots/lightsout/index.js";
-import { STORY_LEVELS, foeName, foesOf } from "../story/foes.js";
+import { TOLD_LEVELS, foeName, foesOf } from "../story/foes.js";
 import { LIGHTS_OUT } from "./edition.js";
 import { createDice, hashString } from "../utils/seeded.js";
 import { BOT_RANKS, levelEase, loadProgress, nextLevel, saveProgress } from "./progress.js";
@@ -239,7 +239,7 @@ const STORY_MAP_HEARTS = {
 // round with a goal (tower/matchGoals.js), which only a hero who moves can win. By place in the chapter (from 0).
 // CAKE TOWN (chapter 3): standing and hopping won the duels of 21 and 23 nearly always; with these, never (4 seeds each).
 const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" } };
-const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] } } : {};
+const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] } } : {};
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.
@@ -286,7 +286,7 @@ function makeLevel(n, rules = LINK_RULES) {
     goal,
     rush: goal === "rush" ? rushSize(chapter) - (RUSH_FEWER[map] ?? 0) : 0,
     champion,
-    ...(LIGHTS_OUT ? { foes: foesOf(n, { island: chapter, champion, count: rivals.length }) } : {}), // who the story sets here, by look
+    ...(LIGHTS_OUT ? { foes: foesOf(n, { island: chapter, champion, count: rivals.length, story: storyChapter(chapter, rules) }) } : {}), // who the story sets here, by look
     creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
   });
 }
@@ -330,7 +330,7 @@ export function easedLevel(n, ease = 0, rules = LINK_RULES) {
       const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
       const style = r.style ? { style: r.style } : {};
       // The first champion gives a heart too; in LIGHTS OUT! every champion of the story does.
-      if (champion && LIGHTS_OUT && n <= STORY_LEVELS) return { power, hp: Math.max(STORY_LEAST, r.hp - steps), ...style };
+      if (champion && LIGHTS_OUT && n <= TOLD_LEVELS) return { power, hp: Math.max(STORY_LEAST, r.hp - steps), ...style };
       if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp, ...style };
       // The first island: one heart for each loss, never under two. (It took two at the first loss: then a hero who
       // only stood and tapped won level 1 in 23 of 24 matches, and the seventh owner did it 3-0. T-466.)

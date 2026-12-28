@@ -1,7 +1,7 @@
 import { CHAPTER, GOALS, levelFor, levelTitle, nextMatch, playStarts } from "../config/levels.js";
 import { isUnlocked, loadProgress, nextLevel } from "../config/progress.js";
 import { heroOrder, ROSTER } from "../hero/roster.js";
-import { CARD_LEVELS, STORY_LEVELS, foeName } from "../story/index.js";
+import { CARD_LEVELS, TOLD_LEVELS, foeName } from "../story/index.js";
 import { paintBook } from "../ui/bookWorld.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawShade } from "../ui/lanternCard.js";
@@ -14,9 +14,9 @@ import { COLORS, GRID, HIT, RADII, TINTS, TYPE } from "../theme/tokens.js";
 import { getMap } from "../tower/towerMaps.js";
 import { getHeroDef, lookOf } from "./versus/versusHeroLayer.js";
 
-// LIGHTS OUT! The first page of the star book, STORY: who ate the light? Every won level of the story (1 to 20) gave a
-// clue; here they lie in two rows, one per chapter, and each row ends in its memory card (level 10: the bite and the copy,
-// level 20: Boo's dream), which opens again. Under them the Memory Album. A tap on a clue reads it. Under them the film to watch again, the three heroes of
+// LIGHTS OUT! The first page of the star book, STORY: who ate the light? Every won level of the story told so far (1 to
+// TOLD_LEVELS) gave a clue; here they lie in rows, one per chapter, two chapters a page (CH 1-2, CH 3-4), and each row ends
+// in its memory card (10: the bite and the copy, 20: Boo's dream, 30: the latch, 40: the Ember Heart), which opens again. Under them the Memory Album. A tap on a clue reads it. Under them the film to watch again, the three heroes of
 // the story (a tap leads to the hall) and PLAY: the level that is picked, else the next one of the ladder.
 // It reads the one save of the player (config/progress.js) and writes nothing.
 
@@ -25,6 +25,9 @@ const STONE_R = 18;
 const ROW = CHAPTER; // clues in a row, the last one a memory card
 const FEET_Y = 366;
 const RIG = 60;
+const PAGE = 2 * CHAPTER; // levels on one page
+const PAGES = Math.ceil(TOLD_LEVELS / PAGE);
+const HERO_PITCH = 78;
 
 // A line of the panel, cut at the space nearest its middle when it is too long for one row.
 function inTwo(text) {
@@ -67,11 +70,13 @@ function drawShard(ctx, x, y, lit) {
   ctx.restore();
 }
 
-export function buildStoryLayout() {
+// page: 0 for chapters 1-2, 1 for 3-4.
+export function buildStoryLayout(page = 0) {
   const pitch = HIT.min + HIT.gap;
   const x0 = GRID.left + HIT.min / 2;
-  const stones = Array.from({ length: STORY_LEVELS }, (_, i) => {
-    const n = i + 1;
+  const stones = Array.from({ length: Math.min(PAGE, TOLD_LEVELS - page * PAGE) }, (_, j) => {
+    const i = j;
+    const n = page * PAGE + j + 1;
     const cy = 166 + Math.floor(i / ROW) * 88;
     if (CARD_LEVELS.includes(n)) return { n, card: true, touch: rect(GRID.left + 9 * pitch, cy - 40, 88, 80) };
     const cx = x0 + (i % ROW) * pitch;
@@ -80,12 +85,14 @@ export function buildStoryLayout() {
   const right = rect(648, 0, GRID.right - 648, 0);
   return {
     title: { x: GRID.left, y: 104 },
-    rows: [{ x: GRID.left, y: 134 }, { x: GRID.left, y: 222 }],
+    page,
+    pages: Array.from({ length: PAGES }, (_, k) => ({ page: k, touch: rect(GRID.left + 9 * pitch - 16 - PAGES * HIT.min - (PAGES - 1) * HIT.gap + k * (HIT.min + HIT.gap), 84, HIT.min, HIT.min) })),
+    rows: [{ x: GRID.left, y: 134, chapter: 2 * page }, { x: GRID.left, y: 222, chapter: 2 * page + 1 }],
     album: { x: GRID.left, y: 286 },
     stones,
     panel: rect(right.x, 92, right.width, 192),
     intro: rect(GRID.left, 318, 168, HIT.primary),
-    heroes: heroOrder().map((id, i) => ({ id, x: 296 + i * 100, touch: rect(296 + i * 100 - 44, 300, 88, 84) })),
+    heroes: heroOrder().map((id, i) => ({ id, x: 264 + i * HERO_PITCH, touch: rect(264 + i * HERO_PITCH - (HERO_PITCH - HIT.gap) / 2, 300, HERO_PITCH - HIT.gap, 84) })),
     play: rect(right.x, 304, right.width, 80),
   };
 }
@@ -120,16 +127,17 @@ export class StoryScene extends ScreenBase {
 
   setUp(payload) {
     this.progress = loadProgress();
-    this.found = Math.min(STORY_LEVELS, this.progress.levels.length);
+    this.found = Math.min(TOLD_LEVELS, this.progress.levels.length);
     const asked = Number(payload?.level);
     const next = nextLevel(this.progress);
-    this.picked = this.isOpen(asked) ? asked : next <= STORY_LEVELS ? next : null; // null: the story is read, PLAY goes on up the ladder
+    this.picked = this.isOpen(asked) ? asked : next <= TOLD_LEVELS ? next : null; // null: the story is read, PLAY goes on up the ladder
+    this.box = buildStoryLayout(Math.min(PAGES - 1, Math.floor(((this.picked ?? this.found) - 1) / PAGE)));
     this.layout();
   }
 
   // Found, or the one that waits.
   isOpen(n) {
-    return Number.isInteger(n) && n >= 1 && n <= Math.min(STORY_LEVELS, this.found + 1);
+    return Number.isInteger(n) && n >= 1 && n <= Math.min(TOLD_LEVELS, this.found + 1);
   }
 
   layout() {
@@ -140,6 +148,7 @@ export class StoryScene extends ScreenBase {
         id: `clue:${s.n}`, touch: s.touch, radius: s.card ? RADII.control : HIT.min / 2, locked: !this.isOpen(s.n),
         onPress: (g) => (s.card && s.n <= this.found ? this.openCard(g, s.n) : this.pick(s.n)),
       })),
+      ...box.pages.map((t) => ({ id: `page:${t.page}`, touch: t.touch, radius: RADII.control, onPress: () => this.turn(t.page) })),
       { id: "intro", touch: box.intro, onPress: (g) => this.go(g, "story_intro", { next: this.here() }) },
       ...box.heroes.map((h) => ({ id: `hero:${h.id}`, touch: h.touch, radius: RADII.panel, onPress: (g) => this.go(g, "hall", { hero: h.id }) })),
       { id: "play", kind: "primary", touch: box.play, onPress: (g) => this.play(g) },
@@ -150,6 +159,13 @@ export class StoryScene extends ScreenBase {
   // This page as it stands, for a scene that comes back to it.
   here() {
     return { scene: "story", payload: { ...(this.picked ? { level: this.picked } : {}), ...(this.payload?.back ? { back: this.payload.back } : {}) } };
+  }
+
+  // Another page of chapters; what is picked stays picked.
+  turn(page) {
+    if (page === this.box.page) return;
+    this.box = buildStoryLayout(page);
+    this.layout();
   }
 
   pick(n) {
@@ -176,8 +192,9 @@ export class StoryScene extends ScreenBase {
     this.beginPlace(ctx, "book", paintBook);
     this.drawFrame(ctx);
     const at = box.title.x + this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" }) + 14;
-    this.kitLabel(ctx, W.found(this.found, STORY_LEVELS), at, box.title.y + 1, { size: TYPE.t1, color: COLORS.muted });
-    box.rows.forEach((r, i) => this.kitLabel(ctx, W.rows[i], r.x, r.y, { color: COLORS.muted }));
+    this.kitLabel(ctx, W.found(this.found, TOLD_LEVELS), at, box.title.y + 1, { size: TYPE.t1, color: COLORS.muted });
+    box.rows.forEach((r) => this.kitLabel(ctx, W.rows[r.chapter], r.x, r.y, { color: COLORS.muted }));
+    for (const t of box.pages) this.drawPageTab(ctx, t);
     for (const s of box.stones) (s.card ? this.drawMemory : this.drawStone).call(this, ctx, s);
     this.drawPanel(ctx);
     this.drawAlbum(ctx);
@@ -190,6 +207,16 @@ export class StoryScene extends ScreenBase {
     this.renderHeroes(game, RIG, here.map((h) => ({
       slot: `story-${h.id}`, heroId: lookOf(p, h.id), x: h.x, feetY: FEET_Y, facing: 1, arm: null, rim: h.id === p.equipped.hero ? COLORS.accent : COLORS.text,
     })));
+  }
+
+  // A tab of a page of chapters: the page shown is lit.
+  drawPageTab(ctx, t) {
+    const on = t.page === this.box.page;
+    this.kitPress(ctx, this.byId.get(`page:${t.page}`), (r, st) => {
+      glass(ctx, r, { stroke: on ? COLORS.accent : COLORS.lineStrong, width: on ? 2 : 1 });
+      this.kitLabel(ctx, W.pages[t.page], r.x + r.width / 2, r.y + r.height / 2 + 1, { align: "center", color: on ? COLORS.text : COLORS.muted, owner: r });
+      this.highlight(ctx, r, st.pressed, RADII.control);
+    });
   }
 
   drawStone(ctx, s) {

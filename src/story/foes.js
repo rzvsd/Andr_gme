@@ -6,9 +6,10 @@
 
 import { baseOf, formOf, loLook } from "../hero/dots/lightsout/index.js";
 
-export const STORY_LEVELS = 20; // the levels that tell the story; later chapters go on from here
-// The levels whose first win brings a hero (hero/roster.js) and opens its memory card (ui/storyWords.js MEMORY_CARDS).
-export const CARD_LEVELS = Object.freeze([10, 20]);
+export const STORY_LEVELS = 20; // the first two chapters: their champions never wait for upgrades (config/championGate.js)
+export const TOLD_LEVELS = 40; // the chapters built so far (1-4); the rest of the ladder goes on as before
+// The levels whose first win opens a memory card (ui/storyWords.js MEMORY_CARDS) and may bring a hero (hero/roster.js).
+export const CARD_LEVELS = Object.freeze([10, 20, 30, 40]);
 
 const foe = (look, more) => Object.freeze({ look, ...more });
 const GULP = foe("gulp1"), NAP = foe("nap1");
@@ -17,6 +18,11 @@ const DARK_GULP = foe("gulpdark", { trick: "echo" }); // the boss of chapter 1: 
 // Level 20: Boo, the boss of chapter 2, with a copy of himself: the copy shows its eyes in the dark and never its smile
 // or its body (the shadow rule of the match). It never shoots, and a flash makes it go (tower/towerWorld.js TRICKS).
 const BOO = foe("boo"), BOO_COPY = foe("boo", { shadow: true, trick: "decoy" });
+// Chapter 3, Bottomless Kitchen: Bite on 21-29, Maw at 30, who swallows shots and spits them back. Chapter 4, Mount
+// Meltdown: Clunk, an Ember now, on 31-39, Ruby at 40, who is stone in the dark (tower/towerWorld.js TRICKS).
+const BITE = foe("bite1"), CLUNK = foe("clunk1");
+const MAW = foe("mawking", { trick: "swallow" }), RUBY = foe("ruby", { trick: "stone" });
+const CHAPTERS = Object.freeze({ 2: Object.freeze({ rival: BITE, boss: MAW }), 3: Object.freeze({ rival: CLUNK, boss: RUBY }) });
 const STORY = [
   [GULP], [GULP], [GULP], [GULP], [GULP], [GULP, GULP], [GULP], [GULP], [GULP], [DARK_GULP],
   [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [BOO, BOO_COPY],
@@ -26,8 +32,11 @@ const ALONE = Object.freeze([Object.freeze([NAP4]), Object.freeze([GULP4])]);
 
 // The rivals the story or a champion level sets, one { look, shadow? } per rival, or null where the ladder deals them out
 // (levels.js rivalCreatures: any hero but the player's own). island: from 0. count: the rivals of the level.
-export function foesOf(n, { island, champion, count }) {
+// story: the level is of today's story (config/levels.js storyChapter), not of an old link: those keep their rivals.
+export function foesOf(n, { island, champion, count, story = true }) {
   if (n <= STORY_LEVELS) return STORY[n - 1];
+  const told = story && n <= TOLD_LEVELS ? CHAPTERS[island] : null;
+  if (told) return Object.freeze(champion ? [told.boss] : Array.from({ length: count }, () => told.rival));
   if (!champion) return null;
   return count > 1 ? PAIR : ALONE[Math.floor(island / 2) % 2]; // one champion waits on islands 3, 5, 7 ...: they take turns
 }

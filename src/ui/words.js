@@ -167,13 +167,14 @@ export const HALL = Object.freeze({
 // LIGHTS OUT!: the page STORY of the book (scenes/StoryScene.js). The clues themselves: ui/storyWords.js.
 export const STORY = Object.freeze({
   title: "WHO ATE THE LIGHT?",
-  found: (n, all) => `${n} / ${all} CLUES`,
-  rows: ["CHAPTER 1 · THE BLACKOUT", "CHAPTER 2 · PILLOW KINGDOM"], // the ten-chapter story
+  found: (n, all) => `${n} / ${all}`, // clues found
+  rows: ["CHAPTER 1 · THE BLACKOUT", "CHAPTER 2 · PILLOW KINGDOM", "CHAPTER 3 · BOTTOMLESS KITCHEN", "CHAPTER 4 · MOUNT MELTDOWN"], // the ten-chapter story
+  pages: ["1\u20132", "3\u20134"], // two chapters a page (chapters 1-2, 3-4)
   memory: (n) => `MEMORY ${n}`,
   intro: "WATCH INTRO",
   again: "PLAY AGAIN",
   clue: "Win it to find a clue.",
-  all: ["ALL 20 CLUES", "Someone is still in there...", "Chapter 3 comes soon."],
+  all: ["ALL 40 CLUES", "What have our worlds been living on?", "Chapter 5 comes soon."],
   album: "MEMORY ALBUM", // the films and memories to see again; locked ones are glass shards
 });
 

@@ -1,6 +1,6 @@
 <main id="maps">
     <header><div class="in">
-      <h1>LIGHTS OUT! lined up with the ten chapters</h1>
+      <h1>LIGHTS OUT! chapters 1 to 4</h1>
       <p>Private test, only you can see it. Turn your phone sideways. Each button below sets up a save at that point of the story and opens it. Your real game on the phone is not touched.</p>
       <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play from where this page left you</button></div>
     </div></header>
@@ -9,13 +9,18 @@
       <div class="grid" id="ch1"></div>
       <h2>Chapter 2: Pillow Kingdom</h2>
       <div class="grid" id="ch2"></div>
+      <h2>Chapter 3: Bottomless Kitchen (new)</h2>
+      <div class="grid" id="ch3"></div>
+      <h2>Chapter 4: Mount Meltdown (new)</h2>
+      <div class="grid" id="ch4"></div>
       <h2>Menus</h2>
       <div class="grid" id="menus"></div>
-      <h2>After the story: chapters 3 to 10</h2>
-      <p class="soft">The maps now follow the story. The bosses of these chapters are not built yet: Cosmic Gulp and Cosmic Nap stand in for them.</p>
+      <h2>After the story: chapters 5 to 10</h2>
+      <p class="soft">The maps follow the story. The bosses of these chapters are not built yet: Cosmic Gulp and Cosmic Nap stand in for them.</p>
       <div class="grid" id="later"></div>
       <h2>Not done yet, or not checked</h2>
       <ul>
+        <li>Bite is a rival only: he joins as a hero later, with powers of his own.</li>
         <li>The world looks after a boss (the Tower clock lit, Ice Peak's feathers drifting up), the family secrets, the seventh "?" in the hall, Boo as a friend in the champions wing.</li>
         <li>The films' sound was made from numbers and never heard by a person.</li>
         <li>No real phone yet, and no sound check.</li>
@@ -43,16 +48,25 @@
         [19, "versus", { level: 20 }, "Level 20: Boo", "His copy never hurts: a flash makes it go"],
         [20, "story_end_film", { chapter: 2, next: { scene: "story_card", payload: { level: 20, next: { scene: "menu" } } } }, "End of chapter 2", "6 s film: Is it morning yet? Then memory card 2"],
       ],
+      ch3: [
+        [24, "versus", { level: 25 }, "Level 25: Bite", "A tiny Void with enormous teeth, the rival of chapter 3"],
+        [29, "versus", { level: 30 }, "Level 30: Maw", "Mouth open: he eats your shots and spits them back. Hit him while he chews"],
+        [30, "story_end_film", { chapter: 3, next: { scene: "story_card", payload: { level: 30, next: { scene: "menu" } } } }, "End of chapter 3", "6 s film: the glass flies out, and a golden spark. Then memory card 3"],
+      ],
+      ch4: [
+        [34, "versus", { level: 35 }, "Level 35: Clunk", "Back as an Ember, with lava brows. Win it: Glim's glow beats like a heart"],
+        [39, "versus", { level: 40 }, "Level 40: Ruby", "Stone in the dark: light a lamp with a shot, then hit her. She blows them out"],
+        [40, "story_end_film", { chapter: 4, next: { scene: "story_card", payload: { level: 40, next: { scene: "menu" } } } }, "End of chapter 4", "6 s film: Ruby's heart beats on its own. Then memory card 4, Clunk joins"],
+        [40, "story_form", { hero: "clunk" }, "Clunk's forms", "Baby, and Cosmic with gold-mended cracks and a teacup"],
+      ],
       menus: [
         [20, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
         [20, "hall", { tab: "champions" }, "Champions wing", "Maw and Eclipse are bosses, the rest guardians"],
-        [20, "story", null, "Story page", "Chapters and the Memory Album"],
+        [36, "story", null, "Story page", "Two chapters a page, the Memory Album"],
         [20, "story_form", { hero: "gulp" }, "Forms", "What Baby and Cosmic mean"],
         [6, "menu", null, "Home", "Glim by the hero; leave it a minute and he sleeps"],
       ],
       later: [
-        [20, "versus", { level: 21 }, "Level 21: Cake Town", "Chapter 3: now a light race, standing still no longer wins"],
-        [30, "versus", { level: 31 }, "Level 31: Lava Temple", "Chapter 4, Mount Meltdown"],
         [40, "versus", { level: 41 }, "Level 41: Neon Arcade", "Chapter 5, Thunder Arcade"],
         [70, "versus", { level: 71 }, "Level 71: Sunken Ship", "Chapter 8, a tour of the Fractured Worlds"],
         [80, "versus", { level: 81 }, "Level 81: Spire", "Chapter 9, The Lost Lighthouse"],
@@ -66,7 +80,7 @@
       if (open) game()?.stop(); else game()?.start();
     };
     const saveAt = (won) => {
-      const cards = [10, 20].filter((n) => n <= won);
+      const cards = [10, 20, 30, 40].filter((n) => n <= won);
       const old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
       localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", story: { intro: true, cards, wins: { dot: won }, forms: {} } }));
     };
