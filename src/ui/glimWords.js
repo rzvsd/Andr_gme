@@ -11,6 +11,10 @@ export const GLIM_LINES = Object.freeze({
   favourite: (hero) => `${hero} again? Good choice.`,
   win: Object.freeze(["You did it!", "Wow. Again!", "So bright!", "That was brave."]),
   loss: Object.freeze(["The dark is scary. You're not.", "Again? I'm right here.", "Almost. I saw it.", "It's okay. Breathe."]),
+  // In his Workshop (scenes/WorkshopScene.js): he turns Light into hearts and power. The second line only when he is touched
+  // while sparks drift to him (story plan: "That is true").
+  workshop: "Let's make you brighter.",
+  keeps: "I keep a little. I'm hungry too.",
   // The clue ladder of chapters 1 to 6 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
   clues: Object.freeze({
     5: Object.freeze({ mood: "happy", line: "The next shard is under the trees." }), // before anyone has found it: he has seen the lamp from inside

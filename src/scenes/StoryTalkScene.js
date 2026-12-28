@@ -1,5 +1,6 @@
 import { ScreenBase, glass, rect } from "../ui/uiKit.js";
 import { drawGlim, glimFloat } from "../ui/glim.js";
+import { GLIM_LOOKS } from "../story/glim.js";
 import { NEXT_LINE, TALKS } from "../ui/storyWords.js";
 import { loadProgress } from "../config/progress.js";
 import { getMember } from "../hero/dots/family/index.js";
@@ -128,6 +129,6 @@ export class StoryTalkScene extends ScreenBase {
     const k = !hidden ? 0 : reduce || !line.hides ? 1 : Math.min(1, since / TALK.hideMs);
     const from = { x: L.left.x + 96, y: 190 }, to = { x: L.left.x - 74, y: 214 };
     const at = glimFloat(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, reduce ? 0 : t, hidden ? "dim" : "happy");
-    drawGlim(ctx, at.x, at.y, { mood: line.who === "GLIM" ? "flat" : hidden ? "flat" : "happy", t, r: 12, stage: 2, reduce, blue: blueAt(since, line, { reduce }) });
+    drawGlim(ctx, at.x, at.y, { mood: line.who === "GLIM" ? "flat" : hidden ? "flat" : "happy", t, r: 12, stage: 2, look: GLIM_LOOKS[5], reduce, blue: blueAt(since, line, { reduce }) });
   }
 }

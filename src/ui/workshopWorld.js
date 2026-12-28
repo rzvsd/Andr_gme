@@ -1,6 +1,7 @@
 // The workshop (harness/design/hero-hall.md): a warm garage with tools on the wall and a lit turntable for the hero.
 // paintWorkshop() is the part that stands still (ScreenBase.beginPlace); drawTurntable() turns with the hero.
 // Coordinates are design px. The colours live here: they are paint, no UI part.
+import { LIGHTS_OUT } from "../config/edition.js";
 import { GRID, withAlpha } from "../theme/tokens.js";
 
 const PAINT = Object.freeze({
@@ -90,7 +91,7 @@ export function paintWorkshop(ctx, v) {
   ctx.stroke();
   for (let y = 104; y < 214; y += 14) for (let x = 54; x < 324; x += 14) oval(ctx, x, y, 1.3, 1.3, withAlpha(PAINT.dark, 0.45));
   at(ctx, 72, 154, 0.2, () => TOOLS.wrench(ctx));
-  at(ctx, 298, 150, -0.12, () => TOOLS.hammer(ctx));
+  if (!LIGHTS_OUT) at(ctx, 298, 150, -0.12, () => TOOLS.hammer(ctx)); // LIGHTS OUT!: Glim floats there (WorkshopScene)
   at(ctx, 262, 194, -0.08, () => TOOLS.saw(ctx));
   at(ctx, 110, 150, -0.1, () => TOOLS.brush(ctx));
   // The floor: boards that run to the wall

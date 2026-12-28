@@ -3,6 +3,7 @@
 // small picture (sprite) at the pixels of the screen and drawn as an image, so a frame at rest builds no gradient and
 // no path. The scene (scenes/MenuScene.js) owns the controls, the save and the hero; nothing here reads the save.
 
+import { LIGHTS_OUT } from "../config/edition.js";
 import { SECTIONS } from "../core/nav.js";
 import { RAIL as RAIL_WORDS } from "./words.js";
 import { roadProgress } from "../config/progress.js";
@@ -689,6 +690,7 @@ export function flyPicture(cache, px, kind) {
     c.shadowColor = kind === "star" ? COLORS.accentGlow : COLORS.coin;
     c.shadowBlur = fly.glow * px;
     if (kind === "star") star(c, r, r, r, COLORS.accent);
+    else if (LIGHTS_OUT) coinGlyph(c, r, r, r);
     else oval(c, r, r, r * 0.96, r * 0.96, COLORS.coin);
     c.shadowBlur = 0;
     if (kind === "star") star(c, r, r * 0.94, r * 0.62, COLORS.accentTop);

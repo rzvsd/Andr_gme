@@ -820,8 +820,15 @@ class Screen:
         a = self.draw(t)
         px = np.ones((self.H, self.W, 4), np.float32)
         px[..., :3] = a[::-1]
+        # a new image each time: one whose pixels are set again stays as it was in the renderer's memory
+        old, self.image = self.image, bpy.data.images.new("screen", self.W, self.H, alpha=False, float_buffer=True)
+        self.image.colorspace_settings.name = "Linear Rec.709"
         self.image.pixels.foreach_set(px.ravel())
         self.image.update()
+        for node in bpy.data.materials["picture"].node_tree.nodes:
+            if node.type == "TEX_IMAGE":
+                node.image = self.image
+        bpy.data.images.remove(old)
         gone = ramp(t, 2.6, 3.1)
         self.glow.data.color = (0.35 + 0.65 * gone, 0.85 - 0.55 * gone, 1.0 - 0.3 * gone)
         self.glow.data.energy = 46 * ramp(t, 0.25, 0.8) * (1 - 0.35 * bump(t, 2.3, 3.2))

@@ -23,6 +23,24 @@ export const glimChapter = (p) => Math.min(9, Math.floor(levelsWon(p) / 10));
 // more (his glow, his reflection turning blue in chapter 9).
 export const glimStage = (p) => (levelsWon(p) === 0 ? 0 : levelsWon(p) < 20 ? 1 : 2);
 
+// How Glim looks in each chapter (story plan, "How Glim changes"): he grows a little, because a few sparks of every upgrade
+// go to him. Nothing in the game explains it. One row a chapter; ui/glim.js draws it.
+//   size: of his body, 1 as in chapter 1; eyes, smile: his face; heart: a golden heart that beats on him
+//   glow: of his halo, 1 where left out; shadow: how dark a shadow lies behind him, though a light has none
+export const FULL_LOOK = Object.freeze({ size: 1.2, eyes: true, smile: true, heart: true });
+const BRIGHT_LOOK = Object.freeze({ ...FULL_LOOK, size: 1.4, glow: 1.4 });
+const SHADOW_LOOK = Object.freeze({ ...BRIGHT_LOOK, shadow: 0.4 });
+export const GLIM_LOOKS = Object.freeze([
+  Object.freeze({ size: 0.85, eyes: false, smile: false, heart: false }), // 1: a tiny golden spark
+  Object.freeze({ size: 1, eyes: true, smile: false, heart: false }), // 2: two little eyes
+  Object.freeze({ size: 1.1, eyes: true, smile: true, heart: false }), // 3: a small smile
+  FULL_LOOK, // 4: a golden heart that beats
+  BRIGHT_LOOK, // 5: bigger and brighter
+  SHADOW_LOOK, // 6: a faint shadow; blue for one second in the talk after level 59 only (scenes/StoryTalkScene.js)
+  SHADOW_LOOK, SHADOW_LOOK, SHADOW_LOOK, SHADOW_LOOK, // 7 to 10: as in 6, until their chapters are built
+]);
+export const glimLook = (p) => GLIM_LOOKS[glimChapter(p)];
+
 // The hero the player has won most story levels with, or null before any win.
 export function favourite(p) {
   const wins = p?.story?.wins ?? {};

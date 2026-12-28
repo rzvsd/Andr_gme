@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GLIM_SLEEP_MS, favourite, glimChapter, glimMoods, glimOnHome, glimOnMap, glimOnResult, glimStage } from "../src/story/glim.js";
+import { GLIM_LOOKS, GLIM_SLEEP_MS, favourite, glimChapter, glimLook, glimMoods, glimOnHome, glimOnMap, glimOnResult, glimStage } from "../src/story/glim.js";
 import { GLIM_LINES } from "../src/ui/glimWords.js";
 
 // Glim, the golden spark beside the player (LIGHTS OUT!, the ten-chapter story plan): chapters 1-2 version.
@@ -36,8 +36,16 @@ describe("Glim", () => {
     for (const c of Object.values(GLIM_LINES.clues)) expect(glimMoods).toContain(c.mood);
   });
 
+  it("grows a little in every chapter: a spark, then eyes, a smile, a heart (the story plan)", () => {
+    expect(GLIM_LOOKS).toHaveLength(10);
+    const parts = (won) => ["eyes", "smile", "heart"].filter((k) => glimLook(save(won))[k]);
+    expect([0, 9, 10, 20, 30, 99].map((n) => parts(n).length)).toEqual([0, 0, 1, 2, 3, 3]);
+    expect(parts(10)).toEqual(["eyes"]);
+    for (let i = 1; i < 10; i += 1) expect(GLIM_LOOKS[i].size).toBeGreaterThanOrEqual(GLIM_LOOKS[i - 1].size); // he never shrinks
+  });
+
   it("speaks in short plain lines a phone can show", () => {
-    const all = [GLIM_LINES.hello, GLIM_LINES.firstMap, GLIM_LINES.next(123), GLIM_LINES.favourite("GULP"), ...GLIM_LINES.win, ...GLIM_LINES.loss, ...Object.values(GLIM_LINES.clues).map((c) => c.line)];
+    const all = [GLIM_LINES.hello, GLIM_LINES.firstMap, GLIM_LINES.next(123), GLIM_LINES.favourite("GULP"), GLIM_LINES.workshop, GLIM_LINES.keeps, ...GLIM_LINES.win, ...GLIM_LINES.loss, ...Object.values(GLIM_LINES.clues).map((c) => c.line)];
     for (const line of all) expect(line.length, line).toBeLessThanOrEqual(34);
   });
 });
