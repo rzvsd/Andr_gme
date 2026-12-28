@@ -86,6 +86,7 @@ const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
 // read by chat apps, so nothing in it is trusted.
 export function decodeChallenge(code) {
   const parts = String(code ?? "").trim().split(".");
+  if (parts.length > 10) return null; // nine parts and the relics: a broken link must not call itself without end
   if (/^r[a-z]*$/.test(parts.at(-1))) {
     const relics = decodeRelics(parts.pop().slice(1));
     const rest = relics && decodeChallenge(parts.join("."));
