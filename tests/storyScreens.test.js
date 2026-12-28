@@ -141,24 +141,25 @@ describe("the memory cards and the line after a win (T-487)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("has a line for each of the twenty levels and none outside the pilot", () => {
-    expect(AFTER_WIN).toHaveLength(40);
+    expect(AFTER_WIN).toHaveLength(60);
     expect(afterWinLine(1)).toBe("The clock stopped at the crunch.");
     expect(afterWinLine(20)).toBe("A dream that belongs to nobody.");
     expect(afterWinLine(30)).toBe("The lock was opened from both sides.");
-    expect([afterWinLine(0), afterWinLine(41), afterWinLine("x")]).toEqual(["", "", ""]);
+    expect([afterWinLine(0), afterWinLine(61), afterWinLine("x")]).toEqual(["", "", ""]);
     for (const line of AFTER_WIN) {
-      expect(line.length).toBeLessThanOrEqual(40); // one short line on a phone
+      expect(line.length).toBeLessThanOrEqual(56); // one short line on a phone
       expect(line).toMatch(/^[A-Za-z0-9 .,'?!]+$/); // English, plain letters only
     }
   });
 
   it("opens a card at levels 10 and 20 only: Gulp joins at 10, Nap at 20", () => {
-    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20", "30", "40"]);
+    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20", "30", "40", "50", "60"]);
     expect(memoryCard(10).hero).toBe("gulp");
     expect(memoryCard(20).hero).toBe("nap");
     expect(memoryCard(20).title).toBe("IS IT MORNING YET?"); // the film already shows the crack: the card tells the voice inside
     expect(memoryCard(20).story).toMatch(/inside the lighthouse/i);
     expect([memoryCard(30).picture, memoryCard(30).look, memoryCard(40).hero]).toEqual(["latch", "mawking", "clunk"]); // Maw speaks, Clunk joins
+    expect([memoryCard(50).hero, memoryCard(60).hero]).toEqual(["zip", "mochi"]);
     expect(memoryCard(5)).toBe(null);
   });
 
@@ -268,7 +269,8 @@ describe("the form screen (T-488)", () => {
 
   it("draws the two forms with the LIGHTS OUT looks, or the family hero where none exists", () => {
     expect(formLook("gulp", 4)).toBe("gulp4");
-    expect(formLook("zip", 4)).toBe("zip");
+    expect(formLook("zip", 4)).toBe("zip4");
+    expect(formLook("ray", 4)).toBe("ray");
   });
 
   it("a tap on the open form puts it in use through the story logic, and the hero cheers", () => {

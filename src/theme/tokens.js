@@ -53,6 +53,7 @@ export const TINTS = Object.freeze({
   nap: "#f3ead6", // cream
   ray: "#ffc078", // amber
   gulp: "#c9b0ff", // violet
+  mochi: "#ffc4b8", // peach
 });
 
 export const FONTS = Object.freeze({

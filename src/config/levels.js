@@ -37,7 +37,7 @@ export const PILOT_RULES = 8;
 // 9: the story told up to level 40 (2026-12-28). Its links keep the duels of then on 41-60, before chapters 5 and 6.
 export const FOUR_RULES = 9;
 export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
-const TOLD_THEN = Object.freeze({ [FOUR_RULES]: 40 }); // the levels the story had told by those rules
+const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40 }); // the levels the story had told by those rules
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -243,7 +243,7 @@ const STORY_MAP_HEARTS = {
 // CAKE TOWN (chapter 3): standing and hopping won the duels of 21 and 23 nearly always; with these, never (4 seeds each).
 // NEON ARCADE (chapter 5): standing won 41 half the time, hopping and tapping 47 3 times in 5.
 const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" }, w10: { 0: "light", 6: "light" } };
-const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] } } : {};
+const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] }, 50: { hearts: [2], power: -0.3 }, 60: { hearts: [-2] } } : {};
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.
@@ -274,10 +274,11 @@ function makeLevel(n, rules = LINK_RULES) {
 
   const rival = { power: powerOf(chapter, at, kind), hp: tougher(heartsOf(kind, chapter, at), chapter, false) };
   const map = levelMap(chapter, at, rules);
+  const told = n <= (TOLD_THEN[rules] ?? LEVEL_MAX); // what was tuned later never changes the level of an old link
   const extra = chapter === 0 ? 0 : ((storyChapter(chapter, rules) ? STORY_MAP_HEARTS[map]?.[kind] : null) ?? MAP_HEARTS[map]?.[kind] ?? 0); // the tour is tuned on its own maps
-  const goal = (storyChapter(chapter, rules) && n <= (TOLD_THEN[rules] ?? LEVEL_MAX) ? STORY_MAP_GOALS[map]?.[at] : undefined) ?? goalOf(chapter, at, kind); // null: a duel
+  const goal = (storyChapter(chapter, rules) && told ? STORY_MAP_GOALS[map]?.[at] : undefined) ?? goalOf(chapter, at, kind); // null: a duel
   const styles = chapter === 0 ? [TOUR_STYLES[at]].flat() : [];
-  const soft = STORY_SOFT[n];
+  const soft = told ? STORY_SOFT[n] : null;
   const rivals = (kind === "champion" ? championRivals(chapter, rules) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
     .map((r, i) => ({ ...r, hp: goal === "rush" ? Math.max(1, Math.ceil((r.hp + extra) * RUSH_HEARTS)) : r.hp + extra + (soft?.hearts[i] ?? 0), ...(soft?.power ? { power: r.power + soft.power } : {}), ...(styles[i] ? { style: styles[i] } : {}) }));
   const champion = kind === "champion" ? { island: chapter, count: rivals.length } : null;

@@ -16,7 +16,7 @@ import { heroTint } from "../src/hero/championPowers.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { HAUNT, createHaunt, createStillWatch, faceAt, hauntSign } from "../src/hero/haunt.js";
 
-const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "mawking", "ruby"]; // the bosses of chapters 1-4 and Bite
+const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "mawking", "ruby", "zip1", "zip4", "crash", "mochi1", "mochi4", "thorn"]; // the bosses of chapters 1-6 and Bite
 const run = (h, seconds, dt = 1 / 60) => {
   const faces = [];
   for (let t = 0; t < seconds; t += dt) { const f = h.step(dt); faces.push(f && { ...f }); }
@@ -370,6 +370,55 @@ describe("the match in the dark", () => {
     world.p1.hp = 99;
     for (let i = 0; i < 60 * TRICKS.rubyBlow + 2; i += 1) world.step(1 / 60, EMPTY_INPUT, true);
     expect(world.lamps.items.some((l) => l.state === "burn")).toBe(false); // she blew it out
+    world.dispose();
+  });
+
+  it("Crash warns with a glitch, then flips one thing in turn: the light, the bridges, the way shots fly", () => {
+    const events = [];
+    const world = createTowerWorld(["dot1", "crash"].map(getHeroDef), (kind, data) => events.push([kind, data]), { map: "w10", botPower: -2, haunt: [{ trick: "glitch" }], random: seededRandom(5), makeRenderer: stub });
+    world.resize(844, 390, 1);
+    world.resetRound(0);
+    world.p1.hp = 99;
+    const flips = [], heights = new Set();
+    for (let i = 0; i < 60 * TRICKS.crashEvery * 3.2; i += 1) {
+      world.step(1 / 60, EMPTY_INPUT, true);
+      for (const m of world.toys.lifts.movers) heights.add(Math.round(m.y * 10) / 10);
+    }
+    let warned = 0;
+    for (const [kind, data] of events) {
+      if (kind === "glitch") warned += 1;
+      if (kind === "glitched") {
+        flips.push(data.what);
+        expect(warned).toBe(flips.length); // never without a warning
+      }
+    }
+    expect(flips.slice(0, 3)).toEqual(["light", "floor", "curve"]);
+    expect([heights.has(4.4), heights.has(7.1)]).toEqual([true, true]); // a bridge went up
+    world.dispose();
+  });
+
+  it("Thorn's flowers are eyes in the dark that shoot where they saw you; a shot shuts one, light opens them all", () => {
+    const events = [];
+    const world = createTowerWorld(["dot1", "thorn"].map(getHeroDef), (kind) => events.push(kind), { map: "w3", botPower: -2, haunt: [{ trick: "eyes" }], random: seededRandom(5), makeRenderer: stub });
+    world.resize(844, 390, 1);
+    world.resetRound(1);
+    const [thorn] = world.bots;
+    const { flowers } = world.garden;
+    expect(flowers.length).toBeGreaterThanOrEqual(6);
+    const [eye] = flowers;
+    const stand = (seconds) => { for (let i = 0; i < 60 * seconds; i += 1) { Object.assign(world.p1, { x: eye.x + 3, y: eye.y, vx: 0, vy: 0, hp: 99 }); Object.assign(thorn, { x: 30, y: 0, asleep: 1 }); world.step(1 / 60, EMPTY_INPUT, true); } };
+    stand(4.5);
+    expect(events).toContain("stare");
+    expect(events).toContain("seed");
+    expect(world.p1.hp).toBe(99);
+    world.setLit(true);
+    events.length = 0;
+    stand(4);
+    expect(events).not.toContain("stare"); // light is safe here
+    world.setLit(false);
+    for (const o of flowers) o.shut = 9;
+    stand(4);
+    expect(events).not.toContain("stare"); // shut
     world.dispose();
   });
 

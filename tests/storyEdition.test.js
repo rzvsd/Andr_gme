@@ -101,7 +101,7 @@ describe("the hall", () => {
 
 describe("the page STORY of the book", () => {
   it.each([[891, 411], [844, 390], [800, 360]])("keeps the touch rules at %i x %i, with every word in place", (width, height) => {
-    for (const n of [0, 7, 23]) {
+    for (const n of [0, 7, 23, 45, 60]) {
       const { s, texts } = openScreen(new StoryScene(), { state: climb(n), width, height });
       later(2000);
       checkTargets(s.controls.map((c) => [c.id, c.touch]));
@@ -133,10 +133,10 @@ describe("the page STORY of the book", () => {
   });
 
   it("goes on up the ladder with PLAY once the story is read", () => {
-    const story = openScreen(new StoryScene(), { state: climb(43) });
+    const story = openScreen(new StoryScene(), { state: climb(63) });
     expect(story.s.picked).toBeNull();
     press(story, "play");
-    expect(story.went.at(-1)).toEqual(["versus", { level: 44 }]);
+    expect(story.went.at(-1)).toEqual(["versus", { level: 64 }]);
   });
 });
 
@@ -183,8 +183,9 @@ describe("the result", () => {
   it("tells the clue of a won level of the story, and none after it", () => {
     expect(result(3).said).toContain(afterWinLine(3));
     expect(result(23).said).toContain(afterWinLine(23)); // chapter 3
-    expect(afterWinLine(43)).toBe("");
-    expect(result(43).s.clue).toBe("");
+    expect(result(43).said).toContain(afterWinLine(43)); // chapter 5
+    expect(afterWinLine(63)).toBe("");
+    expect(result(63).s.clue).toBe("");
   });
 
   it("makes a challenge link that a friend can open, on a level of the story and after it", () => {
@@ -244,6 +245,7 @@ describe("the menu tree", () => {
         }
       }
     }
-    expect([...reached].sort()).toEqual(SCENES.filter((n) => n !== "game_over").sort());
+    // the result and the talk after level 59 come from a match
+    expect([...reached].sort()).toEqual(SCENES.filter((n) => !["game_over", "story_talk"].includes(n)).sort());
   });
 });

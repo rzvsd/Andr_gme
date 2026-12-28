@@ -24,6 +24,8 @@ const STAR_SPEED = 13, STAR_RANGE = 12, STAR_TURN = 2.2;
 const SLEEP_R = 7;
 const HOLE_AT = 3, HOLE_PULL = 9, HOLE_SPEED = 5, HOLE_EATS = 2.4;
 
+const CAPS_MOST = 8, CAPS_FOR = 6, CAP_GAP = 1.7, CAP_NEAR = 1.15; // drawn at most, seconds they stand, units apart, how near a rival pops one
+
 const middle = (g) => g.y + BODY_H / 2;
 const meets = (g, x, y, r) => Math.abs(g.x - x) < 0.55 + r && y > g.y - r && y < g.y + BODY_H + r;
 
@@ -311,6 +313,49 @@ export const MOVES = {
       if (wayTo(x0, y0, b.x, b.y, m.x, m.y) > m.k.eats) return false;
       m.f.shots = Math.min(m.f.maxShots, m.f.shots + 1); // the shot is yours now
       return true;
+    },
+  },
+
+  // Mochi sneezes: glowing caps grow on the floor in front of her and behind her, light the place and pop under a rival.
+  mochi: {
+    k: { size: 1 },
+    props: Object.fromEntries(Array.from({ length: CAPS_MOST }, (_, i) => [[`cap${i}`, [() => new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0.95]], [`stem${i}`, [() => new THREE.CylinderGeometry(0.5, 0.7, 1, 8), 0.9, "#fbeedd"]]]).flat()),
+    start(m) {
+      const { f, ctx } = m;
+      m.caps = [];
+      for (let i = 0; m.caps.length < Math.min(m.value, CAPS_MOST) && i < 2 * CAPS_MOST; i += 1) {
+        const x = f.x + f.facing * (i % 2 ? -1 : 1) * CAP_GAP * (0.8 + Math.floor(i / 2));
+        const floor = floorUnder(ctx.surfaces, x, f.y + 0.1);
+        if (Math.abs(x) < ctx.map.half - 0.8 && floor && Math.abs(floor.y - f.y) < 3) m.caps.push({ x, y: floor.y, at: 0.08 * i, gone: 0 });
+      }
+      m.hits = new Map();
+      m.light = ctx.lights.claim({ x: f.x, y: f.y + 1, z: 1.6, color: m.tint, intensity: 26, range: 8, decay: 1.4, priority: PRIORITY.surprise, life: CAPS_FOR, fade: 0.6 });
+    },
+    tick(m, dt) {
+      const { f, ctx } = m;
+      let standing = 0;
+      m.caps.forEach((c, i) => {
+        const [cap, stem] = [m.prop(`cap${i}`), m.prop(`stem${i}`)];
+        const g = c.gone || m.t < c.at + 0.2 ? null : ctx.rivalsOf(f).find((r) => !r.locker && Math.abs(r.x - c.x) < CAP_NEAR && Math.abs(r.y - c.y) < BODY_H);
+        if (g) {
+          c.gone = 0.001;
+          ctx.flash(c.x, c.y + 0.5, 50);
+          const n = m.hits.get(g) ?? 0;
+          if (n < 2) ctx.hit(g, Math.sign(g.x - c.x) || f.facing, "power"); // at most two caps of one sneeze hurt a rival
+          m.hits.set(g, n + 1);
+        }
+        if (c.gone) c.gone += dt;
+        const grow = Math.min(1, Math.max(0, m.t - c.at) * 5, Math.max(0, CAPS_FOR - m.t) * 4) * (c.gone ? Math.max(0, 1 + 4 * c.gone - 40 * c.gone ** 2) : 1);
+        if (grow <= 0.02) {
+          cap.hide();
+          stem.hide();
+        } else {
+          cap.put(c.x, c.y + 0.42 * grow, 0.46 * grow, 0.4 * grow * (1 + 0.05 * Math.sin(m.t * 5 + i)));
+          stem.put(c.x, c.y + 0.22 * grow, 0.2 * grow, 0.44 * grow);
+        }
+        if (!c.gone || c.gone < 0.3) standing += 1;
+      });
+      return m.t < CAPS_FOR && standing > 0;
     },
   },
 };

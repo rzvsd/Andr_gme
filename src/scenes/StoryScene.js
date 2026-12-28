@@ -90,6 +90,7 @@ export function buildStoryLayout(page = 0) {
     page,
     pages: Array.from({ length: PAGES }, (_, k) => ({ page: k, touch: rect(GRID.left + 9 * pitch - 16 - PAGES * HIT.min - (PAGES - 1) * HIT.gap + k * (HIT.min + HIT.gap), 84, HIT.min, HIT.min) })),
     rows: [{ x: GRID.left, y: 134, chapter: 2 * page }, { x: GRID.left, y: 222, chapter: 2 * page + 1 }],
+    count: { x: GRID.left + 9 * pitch - 16, y: 286 }, // the clues found, at the end of the album's line
     album: { x: GRID.left, y: 286 },
     stones,
     panel: rect(right.x, 92, right.width, 192),
@@ -193,8 +194,8 @@ export class StoryScene extends ScreenBase {
     const { box, progress: p } = this;
     this.beginPlace(ctx, "book", paintBook);
     this.drawFrame(ctx);
-    const at = box.title.x + this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" }) + 10;
-    this.kitLabel(ctx, W.found(this.found, TOLD_LEVELS), at, box.title.y + 1, { size: TYPE.t0, color: COLORS.muted });
+    this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
+    this.kitLabel(ctx, W.found(this.found, TOLD_LEVELS), box.count.x, box.count.y, { align: "right", color: COLORS.muted });
     box.rows.forEach((r) => this.kitLabel(ctx, W.rows[r.chapter], r.x, r.y, { color: COLORS.muted }));
     for (const t of box.pages) this.drawPageTab(ctx, t);
     for (const s of box.stones) (s.card ? this.drawMemory : this.drawStone).call(this, ctx, s);

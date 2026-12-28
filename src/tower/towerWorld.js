@@ -1892,7 +1892,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // The world holds its breath after a hit (the scene decides how long): only the pieces of the hit go on, slowly.
     hold: (dt) => fx.step(dt * 0.35),
     fx,
-    step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
+    garden, step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
     // fighter: the camera shows it, null: the player again. jump: at once, else it eases there.
     setCameraFocus(fighter, { jump = false } = {}) {
       camFocus = fighter ?? null;

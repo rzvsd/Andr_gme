@@ -160,9 +160,24 @@ const SHOWS = {
     }
     ctx.lineCap = "butt";
   },
+  mochi(ctx, x, y, s, t, c) { // caps grow left and right of her, one after another, and pop
+    for (let i = 0; i < 6; i += 1) {
+      const k = Math.min(1, Math.max(0, t * 3.2 - i * 0.22));
+      const out = Math.max(0, t - 0.78) / 0.22;
+      const r = s * 0.24 * EASE.outQuad(k) * (1 + 0.5 * out);
+      if (r <= 0) continue;
+      const cx = x + (i % 2 ? -1 : 1) * s * (0.62 + 0.42 * Math.floor(i / 2)), cy = y + s * 0.78;
+      ctx.fillStyle = withAlpha(WHITE, 0.8 * (1 - out));
+      ctx.fillRect(cx - r * 0.3, cy, r * 0.6, r * 0.8);
+      ctx.fillStyle = withAlpha(c, 1 - out);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI, TURN);
+      ctx.fill();
+    }
+  },
 };
 
-const STILL = Object.freeze({ dot: 0.4, clunk: 0.4, zip: 0.3, hoop: 0.1, nap: 0.3, nova: 0.3, ray: 0, gulp: 0.3 }); // the moment that says it best
+const STILL = Object.freeze({ dot: 0.4, clunk: 0.4, zip: 0.3, hoop: 0.1, nap: 0.3, nova: 0.3, ray: 0, gulp: 0.3, mochi: 0.5 }); // the moment that says it best
 
 export function powerShow(ctx, id, x, y, s, color, ms, quiet = false, top = -1e6) {
   if (!SHOWS[id]) return;

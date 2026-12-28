@@ -68,7 +68,8 @@ export function createGlitch(ctx, f, T) {
 }
 
 // ---------- Thorn: the garden of eyes ----------
-const EYE_Y = 1.15; // over the floor: the height of a level shot
+const EYE_Y = 1.35; // over the floor: a level shot passes through it
+const BIG = 1.75; // drawn this much larger than its parts are written, so a child sees where it looks
 const SEE_UP = 1.4; // an eye sees only its own floor
 // Where the flowers stand: on every wide floor the free places, far apart, never on a crate, a mushroom, a lamp or a ladder.
 export function gardenSpots(map, most = 12) {
@@ -99,10 +100,12 @@ export function createGarden(ctx, f, T) {
   const flowers = gardenSpots(ctx.map).map(({ x, y }, i) => {
     const group = new THREE.Group();
     group.position.set(x, y, -0.35);
+    group.scale.setScalar(BIG);
     const stem = new THREE.Mesh(stemGeo, green);
-    stem.position.y = 0.5;
+    stem.scale.y = EYE_Y / BIG;
+    stem.position.y = EYE_Y / BIG / 2;
     const head = new THREE.Group();
-    head.position.y = EYE_Y;
+    head.position.y = EYE_Y / BIG;
     const petals = Array.from({ length: 7 }, (_, k) => {
       const m = new THREE.Mesh(petalGeo, pink);
       m.userData.a = (k / 7) * Math.PI * 2 + i;

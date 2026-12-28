@@ -591,6 +591,7 @@ const POWER_SOUNDS = {
   power_nova: voice(...[1047, 1319, 1568, 2093, 2637].map((f, i) => ({ part: 0.5, type: i % 2 ? "triangle" : "sine", from: f, to: f * 1.02, dur: 0.16, at: i * 0.05 }))),
   power_ray: voice(...[392, 523, 659, 784].map((f, i) => ({ part: 0.25, type: "triangle", from: f, to: f, dur: 0.75 - i * 0.08, at: i * 0.07, attack: 0.05 }))),
   power_gulp: voice({ part: 0.7, from: 240, to: 48, dur: 0.6, attack: 0.03 }, { part: 0.3, boost: 3, filter: "lowpass", from: 1400, to: 120, dur: 0.6 }),
+  power_mochi: voice({ part: 0.4, boost: 3, filter: "bandpass", from: 2600, to: 900, q: 1.2, dur: 0.16 }, ...[392, 494, 587, 740].map((f, i) => ({ part: 0.45, type: "triangle", from: f, to: f * 1.12, dur: 0.13, at: 0.14 + i * 0.07 }))),
   power_ready: voice({ part: 0.4, from: 1047, to: 1047, dur: 0.14 }, { part: 0.4, from: 1568, to: 1568, dur: 0.24, at: 0.09 }),
   pod_open: voice({ part: 0.3, type: "sine", from: 320, to: 760, dur: 0.16 }, { part: 0.25, type: "triangle", from: 1180, to: 1180, dur: 0.14, at: 0.1 }),
   pod_locked: voice({ part: 0.3, type: "triangle", from: 300, to: 210, dur: 0.12 }),
