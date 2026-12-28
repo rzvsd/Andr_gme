@@ -24,7 +24,7 @@ const NOTICE = { least: 0, more: 1.5 };
 const HERO_NOTICE = 1; // the automatic player of the checks: a child needs a second to see where the star is
 const noticeOf = (f, p1) => (f === p1 ? HERO_NOTICE : NOTICE.least + NOTICE.more * f.skill.reaction);
 
-export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }) {
+export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false, twist = null }) {
   const { THREE, scene, map, fighters, p1, lights } = ctx;
   const bots = fighters.slice(1);
   const got = [0, 0]; // stars, or seconds in the light, of the two sides
@@ -41,6 +41,7 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
 
   const group = new THREE.Group();
   const glow = (color, opacity, extra = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, ...extra });
+  const STAR_Y = twist === "smile" ? 2.3 : 1.5; // his smile floats over what lies there
   let star = null, disc = null, beam = null;
   if (id !== "rush") {
     const width = id === "light" ? LIGHT.half : 0.55;
@@ -52,16 +53,36 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
     disc = new THREE.Mesh(new THREE.PlaneGeometry(width * 2, 0.14), glow(GOLD, 0.95));
     disc.position.set(0, 0.07, 0.95);
     group.add(disc);
-    if (id === "stars") {
+    if (id === "stars" && twist === "smile") star = smile(); // level 107: his smile goes ahead
+    else if (id === "stars") {
       const points = Array.from({ length: 10 }, (_, i) => {
         const r = i % 2 ? 0.34 : 0.78, a = Math.PI / 2 + (i * Math.PI) / 5;
         return new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r);
       });
       star = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: 0.2, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 }), new THREE.MeshToonMaterial({ color: GOLD, emissive: GOLD, emissiveIntensity: 0.75 }));
-      star.position.set(0, 1.5, 0.8);
+    }
+    if (star) {
+      star.position.set(0, STAR_Y, twist === "smile" ? 1.4 : 0.8);
       group.add(star);
     }
     scene.add(group);
+  }
+
+  // Two eyes and a wide grin without a body.
+  function smile() {
+    const g = new THREE.Group();
+    const grin = new THREE.Shape();
+    grin.moveTo(-0.75, 0.05);
+    grin.quadraticCurveTo(0, -0.35, 0.75, 0.05);
+    grin.quadraticCurveTo(0, -1.15, -0.75, 0.05);
+    const bright = new THREE.MeshBasicMaterial({ color: "#fff1d6" }), eye = new THREE.CircleGeometry(0.2, 18);
+    g.add(new THREE.Mesh(new THREE.ShapeGeometry(grin, 16), bright));
+    for (const s of [-1, 1]) {
+      const m = new THREE.Mesh(eye, bright);
+      m.position.set(s * 0.32, 0.42, 0);
+      g.add(m);
+    }
+    return g;
   }
 
   const wayTo = (f, p) => Math.abs(f.x - p.x) + Math.abs(f.y - p.y) * LONG_WAY;
@@ -97,7 +118,7 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
     mark: () => mark,
     winner: () => winner,
     // For the HUD: what each side has, who is in the light, how many robots are left.
-    hud: () => ({ id, got, wins: id === "stars" ? STARS.wins : LIGHT.wins, holder, left: size - beaten, size, mark }),
+    hud: () => ({ id, twist, got, wins: id === "stars" ? STARS.wins : LIGHT.wins, holder, left: size - beaten, size, mark }),
     // Who stands at the star or in the light is seen.
     lightsAt: (x, y) => Boolean(mark) && Math.abs(x - mark.x) < (id === "light" ? LIGHT.half + 0.4 : 2) && Math.abs(y - mark.y) < 2,
     // Where a fighter goes for it: null when there is nothing, when it has not seen it yet, or when it is there.
@@ -129,7 +150,7 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
         mark.age += active ? dt : 0;
         if (star) {
           star.rotation.y = Math.sin(mark.age * 2.2) * 0.6;
-          star.position.y = 1.5 + Math.sin(mark.age * 3) * 0.12;
+          star.position.y = STAR_Y + Math.sin(mark.age * 3) * 0.12;
         }
         if (!light?.alive) light = lights.claim({ x: mark.x, y: mark.y + 2, z: 1.8, color: "#ffe9a8", intensity: id === "light" ? 46 : 30, range: id === "light" ? 9 : 7, decay: 1.2, priority: PRIORITY.surprise });
       }
@@ -165,7 +186,7 @@ export function createMatchGoal(id, ctx, { size = 4, random, wet = () => false }
         beam.material.color.set(color);
       }
       // Two who run after a light that always moves far away made a round without an end: the last one stays.
-      if (mark.age > LIGHT.stays && played < LIGHT.late) {
+      if (twist !== "still" && mark.age > LIGHT.stays && played < LIGHT.late) {
         place(mark);
         ctx.onEvent("goal", { what: "moved", team: -1, x: mark.x, y: mark.y });
       }

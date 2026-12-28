@@ -367,6 +367,21 @@ export function createHush(ctx, f, T) {
   };
 }
 
+// Level 106, a thousand years alone: only the first part, and no lamp answers.
+export function createAlone(ctx, f) {
+  return {
+    now: "echo",
+    tick() {},
+    wakeUp() {},
+    reset() {
+      f.part = 0;
+      f.speed = ctx.p1.speed;
+      ctx.lamps?.sleep(true);
+    },
+    hide() {},
+  };
+}
+
 // ---------- Thorn: the garden of eyes ----------
 const EYE_Y = 1.35; // over the floor: a level shot passes through it
 const BIG = 1.75; // drawn this much larger than its parts are written, so a child sees where it looks

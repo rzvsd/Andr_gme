@@ -102,6 +102,10 @@ export const TALK = Object.freeze({ inMs: 220, leastMs: 700, hideMs: 700, blueAf
 
 // 100% CAMPAIGN COMPLETED breaks to 90.9%, three knocks, ten new levels (scenes/StoryFinaleScene.js). No knock comes faster
 // than a third of a second, so nothing on the screen changes more than three times a second.
+// Level 108, the first smile (scenes/StorySmileScene.js). grins: how wide each of the three smiles is.
+export const SMILE_TIME = Object.freeze({ comeMs: 2200, grinMs: 500, stareMs: 1100, runMs: 1200, backMs: 1500, lastMs: 3600, grins: Object.freeze([1, 0.35, 0.65]) });
+// Level 110, the key (scenes/StoryKeyScene.js).
+export const KEY_TIME = Object.freeze({ turnMs: 700, fallMs: 900, endMs: 1900 });
 export const FINALE_TIME = Object.freeze({ countMs: 1400, inMs: 300, breakMs: 3600, tearMs: 420, knockMs: Object.freeze([5200, 5750, 6300]), hitMs: 260, foundMs: 7400 });
 
 // The six relics (ui/relicGlyphs.js).

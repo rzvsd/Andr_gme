@@ -24,12 +24,12 @@ export function onTeam(p, hero, n = null) {
 const copyOf = (foe) => Object.freeze({ ...foe, shadow: true, smile: true, copy: true, tint: STORY_COLORS.hush });
 
 // The foes a player meets: { look, shadow?, smile?, trick?, copy?, tint? } each. foes: who is set there, a look each, or
-// a hero id where no look is. Two of one hero cannot both be him: the second is a copy too.
+// a hero id where no look is. A faded figure of a memory (story/memories.js) lived long before the team: never a copy. Two of one hero cannot both be him: the second is a copy too.
 export function facing(p, foes, n = null) {
   const seen = new Set();
   return foes.map((f) => {
     const foe = typeof f === "string" ? { look: formLook(creatureId(f), 1) } : f;
-    if (foe.shadow || !isHeroLook(foe.look)) return foe;
+    if (foe.shadow || foe.faded || !isHeroLook(foe.look)) return foe;
     const hero = baseOf(foe.look);
     const twice = seen.has(hero);
     seen.add(hero);

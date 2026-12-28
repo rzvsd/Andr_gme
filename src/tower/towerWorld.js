@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { COLORS, designBoxTransform } from "../theme/tokens.js";
 import { FIGHTER, markedWeapons } from "./towerData.js";
 import { getMap, placeArms } from "./towerMaps.js";
-import { createGarden, createGlitch, createHush, createLie, createPlates, createRing, glitchMap } from "./bossTricks.js";
+import { createAlone, createGarden, createGlitch, createHush, createLie, createPlates, createRing, glitchMap } from "./bossTricks.js";
 import { botParams, powerParams } from "./botRanks.js";
 import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
 import { createLightPool, PRIORITY } from "./lightPool.js";
@@ -12,6 +12,7 @@ import { ARMS as MAP_ARMS, bodyHit } from "./mapArms.js";
 import { LEVEL_ARMS } from "./levelArms.js";
 import { createMapEvents } from "./mapEvents.js";
 import { createEggs } from "./eggs.js";
+import { MEMORY_GOALS, createMemoryGoal } from "./memoryGoals.js";
 import { createMatchGoal } from "./matchGoals.js";
 import { createFighterView } from "./fighterView.js";
 import { createPower } from "./powerMoves.js";
@@ -99,7 +100,8 @@ const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 // pods fly and when the place is set, how long it rests, the seconds between two eyes, how long a shot shuts one, the speed
 // of a pod, and how far and how long a flash opens the flowers.
 // The tricks with a life of their own (bossTricks.js); the others are rules of a hit or of the input, below.
-const TRICK_OF = Object.freeze({ glitch: createGlitch, eyes: createGarden, lie: createLie, plates: (ctx, f, T) => createPlates(ctx, f, T, PLATES), ring: createRing, hush: createHush });
+const TRICK_OF = Object.freeze({ glitch: createGlitch, eyes: createGarden, lie: createLie, plates: (ctx, f, T) => createPlates(ctx, f, T, PLATES), ring: createRing, hush: createHush, alone: createAlone });
+const WEARS = Object.freeze(["hush", "alone"]); // they can wear the player's own hero
 export const TRICKS = Object.freeze({
   echo: 0.5, decoyBack: 6, decoyPuff: "#d9c8ff",
   mawOpen: 2.6, mawChew: 2.2, mawHolds: 3, mawSpit: 0.3, mawCrumb: "#ffd23a",
@@ -188,6 +190,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   let litByScene = false;
   let sunT = 0;
   function setLit(on) {
+    on ||= Boolean(level?.memory?.lit); // level 101: the only match in full light
     litByScene = on;
     lit = on || sunT > 0;
     // In a painted place the dark is a dim night: what is not painted (weapons, props) keeps its form in it.
@@ -327,6 +330,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // LIGHTS OUT! (T-489): a rival in options.haunt shows only its eyes and its grin in the dark, at three moments
     // (hero/haunt.js), until light falls on it; a shadow (the Hush hint at level 20) is a black shape with eyes even then.
     const dress = index > 0 ? options.haunt?.[index - 1] : null;
+    if (dress?.faded) f.view.rig.setFaded?.(true); // a figure of a memory
     if (dress) {
       f.haunt = createHaunt();
       f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size, tint: dress.tint }; // what rig.setHaunt gets
@@ -334,7 +338,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.smile = Boolean(dress.smile); // the stranger of levels 1-9: its smile shows on the black shape too
       f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), "glitch" (Crash), "eyes" (Thorn), "lie" (Eclipse), "plates" (the Hollow King), "ring" (the Keeper), "hush" (Hush), see TRICKS
     }
-    if (f.trick === "hush") { // in the first part he wears the player's own hero
+    if (WEARS.includes(f.trick)) { // in the first part he wears the player's own hero
       f.own1 = createFighterView(scene, heroDefs[0], { reduceFlashing: options.reduceFlashing });
       f.self = f.view;
       f.own1.setVisible(false);
@@ -363,8 +367,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const stillWatch = options.haunt ? createStillWatch() : null; // the player who stands too long meets the eyes
   const [p1, p2] = fighters;
   const bots = fighters.slice(1);
-  const echoing = bots.some((b) => b.trick === "echo" || b.trick === "hush");
-  const plays = (f, what) => f.trick === what || (f.trick === "hush" && trick.now === what);
+  const echoing = bots.some((b) => b.trick === "echo" || WEARS.includes(b.trick));
+  const plays = (f, what) => f.trick === what || (WEARS.includes(f.trick) && trick.now === what);
   const rivalsOf = (f) => fighters.filter((g) => g.team !== f.team && g.ko <= 0);
   // The one a fighter fights: the player, or the nearest bot that stands.
   const rival = (f) => {
@@ -773,7 +777,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const trick = boss ? TRICK_OF[boss.trick](ctx, boss, TRICKS) : null;
   const garden = boss?.trick === "eyes" ? trick : null;
   // What a round is about besides the duel (matchGoals.js).
-  const goal = level?.goal ? createMatchGoal(level.goal, ctx, { size: level.rush, random, wet: (y) => Boolean(toys?.lava?.floods(y, 3)) }) : null;
+  const goal = MEMORY_GOALS.includes(level?.goal) ? createMemoryGoal(level.goal, ctx, { random }) : level?.goal ? createMatchGoal(level.goal, ctx, { size: level.rush, random, twist: level.memory?.twist ?? null, wet: (y) => Boolean(toys?.lava?.floods(y, 3)) }) : null;
 
   // ---------- bot ----------
   // It hunts: it walks to the last sound of the player it heard or to about where the player is, and sometimes to a weapon.
@@ -1832,7 +1836,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     rubyT = TRICKS.rubyBlow;
     trick?.reset(index);
-    for (const f of bots) if (f.trick === "hush") {
+    for (const f of bots) if (WEARS.includes(f.trick)) {
       wear(f);
       if (f.part === 0 && options.arm) equip(f, options.arm.id, true);
     }
