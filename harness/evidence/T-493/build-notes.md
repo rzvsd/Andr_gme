@@ -20,4 +20,10 @@ Builder's notes (report.md is the verifier's). Plan: https://claude.ai/artifact/
 ## Checks
 - Pictures looked at, 844x390: levels 11, 13, 21, 31, 41, card 30, hall, Workshop of chapters 1-4, relics page, all three
   relics' icons, form screen before / during / after GO COSMIC, results of 20 and 40.
-- Page to try it: `page/` (`npx vite build -c harness/evidence/T-493/page/vite.page.config.js`, sends no play counts).
+- `npm test` 78 files, 2,364 passed; `npm run build` passes; design lint 0 findings.
+- Automatic matches after the fix, 5 seeds (still / hopper / moving child): 41-45 without relics 12 / 12 / 96%, with two
+  relics 12 / 24-28 / 96-100%; 46-50 without 4 / 32 / 96%, with 4 / 20-27 / 96-100%; 51-60 with latch and heart 0 / 4-8 /
+  96%; 21-40 with the jar (3 seeds, before the fix, which the jar does not touch) 0 / 7 / 95%. Only level 47 passes the
+  70% limit for a hopper: 8 of 11 with jar and latch, 3 of 5 without any.
+- Not checked: a real phone, a child, the sound.
+- Private page: https://claude.ai/artifact/QhmfRv7Uv72uGyTS8TQsHd. Page to build it: `page/` (`npx vite build -c harness/evidence/T-493/page/vite.page.config.js`, sends no play counts).
