@@ -26,6 +26,7 @@ export function withAllLevels(p) {
   const wins = Object.fromEntries(ROSTER.map(({ id }) => [id, Math.max(FORM_WINS, p.story?.wins?.[id] ?? 0)]));
   return {
     ...p,
+    firstTimes: true, // every level is met as for the first time (story/team.js); never saved, set on each load
     levels: p.levels.padEnd(TOLD_LEVELS, "3"),
     tutorialDone: true,
     story: { ...p.story, intro: true, cards: [...CARD_LEVELS], wins },

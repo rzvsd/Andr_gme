@@ -30,6 +30,7 @@ import { heroOrder } from "../hero/roster.js";
 import { KIND_NAMES, itemName } from "../ui/itemNames.js";
 import { KEYS, NEXT, RESULT } from "../ui/words.js";
 import { LEVEL_GIFTS, nextLevelGift, pictureOf, wayTo } from "./gifts.js";
+import { facing, foeName } from "../story/index.js";
 import { levelFor, rivalCreatures } from "./levels.js";
 import { bookTabOf, idOf, kindOf, newLeaves } from "./marks.js";
 import { UPGRADES, firstSteps, isFull, priceOf, stepsOf } from "./powers.js";
@@ -147,7 +148,7 @@ function nextChampion(p) {
   // Of the story's champions the look is known: the form it fights in (COSMIC GULP).
   const foe = levelFor(level).foes?.[0];
   const [id] = rivalCreatures(levelFor(level), p.equipped.hero);
-  const [name, picture] = foe ? [itemName("form", foe.look), { kind: "foe", id: foe.look }] : [NEXT.champion(itemName("hero", id)), { kind: "hero", id }];
+  const [name, picture] = foe ? [foeName(facing(p, [foe], level)[0]), { kind: "foe", id: foe.look }] : [NEXT.champion(itemName("hero", id)), { kind: "hero", id }];
   return { ...atLevel(p, level, from, `champion:${level}`, name, picture), gift: false };
 }
 

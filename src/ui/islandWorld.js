@@ -6,7 +6,9 @@ import { islandMap } from "../config/levels.js";
 import { COLORS, withAlpha } from "../theme/tokens.js";
 import { recipeOf, worldNumber } from "../worlds/plan.js";
 import { POD_COLORS } from "./hallWorld.js";
+import { getHeroDef } from "../scenes/versus/versusHeroLayer.js";
 import { drawItem } from "./itemPicture.js";
+import { drawShade } from "./lanternCard.js";
 
 const LOW = 10; // the island lies this much under the place it is painted for: the flag of its castle stays under the top bar
 export const ISLAND = Object.freeze({ x: -8, y: 74 + LOW, width: 616, height: 348 }); // the box of its picture: the widest shallow water lies in it whole
@@ -450,13 +452,14 @@ export function drawWindow(ctx, { stills, progress, px }, { kind, id }, x, y, r,
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = kind === "hero" ? POD_COLORS[id] : COLORS.glass;
+  ctx.fillStyle = kind === "hero" || kind === "copy" ? POD_COLORS[id] : COLORS.glass;
   ctx.fill();
   ctx.clip();
   ctx.translate(x, y);
   ctx.scale(r / WINDOW_R, r / WINDOW_R);
   const [bottom, height] = kind === "design" ? [1.5, 4.2] : [0.95, 2.7]; // a design is seen on the planet, not on what stands on it
-  drawItem(ctx, { stills, progress, kind, id, x: 0, bottom: WINDOW_R * bottom, height: WINDOW_R * height, px: sharp ? (px * r) / WINDOW_R : px });
+  if (kind === "copy") drawShade(ctx, getHeroDef(id), 0, WINDOW_R * bottom, WINDOW_R * height, { dark: true }); // LIGHTS OUT!: a dark copy of a hero of the team
+  else drawItem(ctx, { stills, progress, kind, id, x: 0, bottom: WINDOW_R * bottom, height: WINDOW_R * height, px: sharp ? (px * r) / WINDOW_R : px });
   ctx.restore();
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);

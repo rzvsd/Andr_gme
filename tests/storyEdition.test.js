@@ -72,7 +72,7 @@ describe("Home", () => {
 describe("the hall", () => {
   it("lets Dot, Gulp and Nap be played, and shows those that come later as dark pods with no level", () => {
     const { s } = openScreen(new HallScene(), { state: climb(3), payload: { hero: "clunk" } });
-    expect(s.heroes).toEqual(["dot", "gulp", "nap", "clunk", "zip", "ray", "nova", "hoop"]); // by family: Sprouts, Voids, Dreamers, Embers, Bolts, Royals
+    expect(s.heroes).toEqual(["dot", "gulp", "bite", "nap", "clunk", "zip", "ray", "nova", "hoop"]); // by family: Sprouts, Voids, Dreamers, Embers, Bolts, Royals
     expect(ids(s)).toContain("play");
     for (const id of ["upgrade", "forms"]) expect(ids(s)).not.toContain(id);
   });

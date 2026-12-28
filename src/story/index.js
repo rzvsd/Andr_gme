@@ -2,3 +2,4 @@
 // The contract for screens and match: harness/design/story-contract.md.
 export * from "./foes.js";
 export * from "./storyRules.js";
+export * from "./team.js";

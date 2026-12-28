@@ -112,6 +112,7 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
   const arms = layer(ARMS_DEF, weapon);
   weapon.scale.setScalar(ARM_SIZE / def.size);
 
+  let hauntTint = def.haunt?.tint ?? HAUNT_TINT;
   const state = { team: 0, dark: false, haunt: false, faceSize: 1, glowUp: false, world: null, arm: "base", disposed: false, ready: false, front: 0 }; // front: how far it stands before the others (z)
   const handBone = bonesOf(def).findIndex((b) => b.name === "armL");
 
@@ -179,7 +180,9 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
     // `eyes`, 0..1), the grin (open from its middle by `grin`, 0..1) and, for a hero whose sign they are, its lights.
     // null draws the whole hero again. Only the look: never the fighter or its hit box.
     // shade: a shadow that light falls on: its body is a black shape, with its eyes. size: how much larger the face is.
+    // tint: the colour its eyes and grin glow in, when it is not the hero's own (a copy: story/team.js); it stays.
     setHaunt(h) {
+      if (h?.tint && h.tint !== hauntTint) uniforms.uHauntCol.value = toLinear(hauntTint = h.tint);
       const on = Boolean(h) && (h.shade || h.eyes > 0 || h.grin > 0);
       state.haunt = on && !h.shade;
       state.faceSize = state.haunt ? h.size ?? 1 : 1;

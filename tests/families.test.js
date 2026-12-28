@@ -7,7 +7,7 @@ import { CHAMPION_IDS } from "../src/hero/champions.js";
 describe("the seven families", () => {
   it("place every hero of the Dot family in one family, and keep the seventh empty until the end", () => {
     expect(FAMILIES.map((f) => f.name)).toEqual(["SPROUTS", "VOIDS", "DREAMERS", "EMBERS", "BOLTS", "ROYALS", "THE FORGOTTEN"]);
-    expect([...FAMILY_ORDER].sort()).toEqual(FAMILY.map((d) => d.id).sort());
+    expect([...FAMILY_ORDER].sort()).toEqual([...FAMILY.map((d) => d.id), "bite"].sort()); // Bite is new in LIGHTS OUT!
     expect([familyOf("gulp").name, familyOf("nap").name, familyOf("dot").name]).toEqual(["VOIDS", "DREAMERS", "SPROUTS"]);
     expect(FAMILIES.at(-1).heroes).toEqual([]);
   });

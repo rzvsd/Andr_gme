@@ -45,5 +45,6 @@ export function foesOf(n, { island, champion, count, story = true }) {
   return count > 1 ? PAIR : ALONE[Math.floor(island / 2) % 2]; // one champion waits on islands 3, 5, 7 ...: they take turns
 }
 
-// The name of a rival by its look: "GULP", "COSMIC GULP", a boss by its own name ("DARK GULP"), and "???" for the shadow.
-export const foeName = ({ look, shadow }) => (shadow ? "???" : loLook(look)?.foeName ?? `${formOf(look) === 4 ? "COSMIC " : ""}${baseOf(look).toUpperCase()}`);
+// The name of a rival by its look: "GULP", "COSMIC GULP", a boss by its own name ("DARK GULP"), "DARK NAP" for a copy of a
+// hero of the team (team.js), and "???" for the shadow.
+export const foeName = ({ look, shadow, copy }) => (copy ? `DARK ${baseOf(look).toUpperCase()}` : shadow ? "???" : loLook(look)?.foeName ?? `${formOf(look) === 4 ? "COSMIC " : ""}${baseOf(look).toUpperCase()}`);

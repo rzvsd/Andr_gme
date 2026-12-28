@@ -22,6 +22,7 @@ const DASH_SPEED = 32;
 const RING_OUT = 17, RING_BACK = 21, RING_R = 0.6;
 const STAR_SPEED = 13, STAR_RANGE = 12, STAR_TURN = 2.2;
 const SLEEP_R = 7;
+const TEETH_SPEED = 15, TEETH_R = 0.85, TEETH_EAT = 1.3, TEETH_CHEW = 0.32; // m a second, how near they bite, how near they eat shots, s they stay shut
 const HOLE_AT = 3, HOLE_PULL = 9, HOLE_SPEED = 5, HOLE_EATS = 2.4;
 
 const middle = (g) => g.y + BODY_H / 2;
@@ -44,6 +45,25 @@ function starShape(points = 5, inner = 0.45) {
   return new THREE.ShapeGeometry(shape);
 }
 const starProps = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`star${i}`, [starShape, 1]]));
+// One jaw, seen from the front: a flat half disc of gum, or its row of pointed teeth under it. up: 1 the upper, -1 the lower.
+const jaw = (up) => {
+  const shape = new THREE.Shape();
+  shape.moveTo(-1, 0);
+  shape.absarc(0, 0, 1, Math.PI, 0, up > 0);
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape, 20);
+};
+const teeth = (up, n = 6) => {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.92, up * 0.18);
+  shape.lineTo(0.92, up * 0.18);
+  for (let i = n - 1; i >= 0; i -= 1) {
+    shape.lineTo(-0.92 + ((i + 0.5) * 1.84) / n, -up * 0.42);
+    shape.lineTo(-0.92 + (i * 1.84) / n, up * 0.1);
+  }
+  shape.closePath();
+  return new THREE.ShapeGeometry(shape).translate(0, 0, 0.1); // before the gum
+};
 const ball = () => new THREE.SphereGeometry(1, 24, 16);
 const ring = (tube) => new THREE.TorusGeometry(1, tube, 8, 40);
 
@@ -310,6 +330,45 @@ export const MOVES = {
     stops(m, b, x0, y0) {
       if (wayTo(x0, y0, b.x, b.y, m.x, m.y) > m.k.eats) return false;
       m.f.shots = Math.min(m.f.maxShots, m.f.shots + 1); // the shot is yours now
+      return true;
+    },
+  },
+
+  // Bite (LIGHTS OUT!): his teeth fly out alone, chatter, eat every shot on their way and snap shut on the first rival.
+  bite: {
+    k: { speed: TEETH_SPEED, r: TEETH_R, eats: TEETH_EAT },
+    props: { gumUp: [() => jaw(1), 1], gumDown: [() => jaw(-1), 1], teethUp: [() => teeth(1), 1, COLORS.text], teethDown: [() => teeth(-1), 1, COLORS.text] },
+    start(m) {
+      const { f, ctx } = m;
+      Object.assign(m, { x: f.x, y: middle(f), dir: f.facing, way: 0, chew: 0 });
+      m.light = ctx.lights.claim({ color: m.tint, intensity: 22, range: 7, decay: 1.4, priority: PRIORITY.surprise, follow: m.prop("gumUp").mesh, z: 0.9 });
+    },
+    tick(m, dt) {
+      const { f, ctx } = m;
+      if (m.chew > 0) {
+        m.chew -= dt;
+        if (m.chew <= 0) return false;
+      } else {
+        m.x += m.dir * m.k.speed * dt;
+        m.way += m.k.speed * dt;
+        const g = ctx.rivalsOf(f).find((r) => meets(r, m.x, m.y, m.k.r));
+        if (g) {
+          ctx.hit(g, m.dir, "power");
+          ctx.sound(m.x, m.y, "pop", f, true);
+        }
+        if (g || m.way >= m.value || Math.abs(m.x) > ctx.map.half - m.k.r) m.chew = TEETH_CHEW; // they snap shut, on a rival or on nothing
+      }
+      const open = m.chew > 0 ? 0.05 : 0.3 + 0.2 * Math.sin(m.t * 26); // they chatter as they fly
+      const size = m.k.r * Math.min(1, 0.4 + m.t * 5) * (m.chew > 0 ? Math.min(1, m.chew / 0.12) : 1) + 0.01;
+      m.prop("gumUp").put(m.x, m.y + open + size * 0.2, size, size * 0.62);
+      m.prop("gumDown").put(m.x, m.y - open - size * 0.2, size, size * 0.62);
+      m.prop("teethUp").put(m.x, m.y + open + size * 0.1, size, size * 0.8);
+      m.prop("teethDown").put(m.x, m.y - open - size * 0.1, size, size * 0.8);
+      return true;
+    },
+    stops(m, b, x0, y0) {
+      if (m.chew > 0 || wayTo(x0, y0, b.x, b.y, m.x, m.y) > m.k.eats) return false;
+      m.f.shots = Math.min(m.f.maxShots, m.f.shots + 1);
       return true;
     },
   },

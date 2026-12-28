@@ -3,8 +3,8 @@ import { limbs } from "../limbs.js";
 
 // LIGHTS OUT! Bite, the rival of chapter 3, Bottomless Kitchen (the ten-chapter story plan): a tiny Void with enormous
 // teeth, new to the game (codex hero). Long ago he ate the first page of the lighthouse plans (the Voids' secret). A Void,
-// so he has Gulp's rig, hit box and moves (base "gulp"): a level link still names him "gulp". Worn only by rivals for now:
-// his own powers come when he joins.
+// so he has Gulp's rig and hit box. He joins when Maw is beaten (level 30), with a power of his own, BIG BITE; bite4 is his
+// Cosmic form. A level link sent before he joined names him "gulp" (config/challenge.js).
 const CENTRE = [0, 0.74, 0], R = 0.44;
 const L = limbs({ hip: [0.17, 0.32], shoulder: [0.36, 0.58, 0.1], hand: [0.6, 0.5, 0.18], thick: 0.85, foot: 1.05 });
 const fuzz = (x, y, z) => 0.02 * Math.sin(x * 23 + 0.7) * Math.sin(y * 21 + 1.9) * Math.sin(z * 22 + 0.3);
@@ -14,7 +14,7 @@ const ears = blend(0.04,
   tube([[-0.2, 1.06, 0, 0.09], [-0.3, 1.26, -0.02, 0.05], [-0.36, 1.36, -0.03, 0.012]], 0.03, 10));
 
 export default {
-  id: "bite1", base: "gulp", form: 1, name: "Bite", kind: "RIVAL", foeName: "BITE", kin: "shiny", size: 0.98, top: 1.42, height: 1.9, centre: CENTRE, radius: R, yaw: [0.45, 0.55],
+  id: "bite1", base: "bite", form: 1, name: "Bite", kind: "RIVAL", foeName: "BITE", kin: "shiny", size: 0.98, top: 1.42, height: 1.9, centre: CENTRE, radius: R, yaw: [0.45, 0.55],
   pal: ["#24324f", "#3f5a8a", "#1a2440", "#ffd23a"],
   feel: { k: 170, c: 5, lean: 0.14, waddle: 0.16, bounce: 1.35 },
   hand: L.hand,

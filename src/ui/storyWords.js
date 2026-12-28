@@ -97,12 +97,11 @@ export const MEMORY_CARDS = Object.freeze({
     level: 30,
     kicker: "MEMORY 3",
     title: "THE BRASS LATCH",
-    story: "Maw gave back the lock Gulp bit. It is bent outward.",
-    hero: "maw",
-    look: "mawking",
-    who: "MAW",
-    quote: "Teeth outside. Scratches inside.",
-    joins: "MAW LETS YOU PASS",
+    story: "Maw gave back the lock Gulp bit. Teeth marks outside. Scratches inside.",
+    hero: "bite",
+    who: "BITE",
+    quote: "It wasn't me! Let's find the real biter.",
+    joins: "BITE JOINS YOU",
     picture: "latch",
     next: "Something got out that night...",
   }),
@@ -161,6 +160,35 @@ export const BOSS_WORDS = Object.freeze({
 });
 // The boss of a level's foes ({ look, shadow }), or null.
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
+
+// Why the rival fights, in its own words (the plan, "Why he fights"): one line in the intro of some levels, only while the
+// rival himself stands there and not a copy of him (story/team.js). `look`: who says it; the stranger of chapter 1 cannot
+// speak, so its lines say what one feels. Four a chapter: the first says who he takes you for, the last that he doubts it.
+const strange = (says) => Object.freeze({ look: "gulp1", says, tint: "hush" });
+const nap = (says) => Object.freeze({ look: "nap1", says: `\u201c${says}\u201d`, tint: "dream" });
+const bite = (says) => Object.freeze({ look: "bite1", says: `\u201c${says}\u201d`, tint: "spark" });
+const clunk = (says) => Object.freeze({ look: "clunk1", says: `\u201c${says}\u201d`, tint: "emberGlow" });
+export const RIVAL_WORDS = Object.freeze({
+  3: strange("IT WATCHES HOW YOU MOVE."),
+  6: strange("IT JUMPS WHEN YOU JUMP."),
+  9: strange("IT KNOWS YOU NOW."),
+  11: nap("A DARK YOU POPPED ALL OUR DREAMS. STOP!"),
+  13: nap("TWO OF ME? I MUST BE DREAMING."),
+  16: nap("YAWN... YOU DON'T SMELL LIKE THE DARK ONE."),
+  19: nap("IF YOU'RE REAL... WHO WOKE THEM?"),
+  21: bite("I DIDN'T CHEW THAT DOOR! YOU DID!"),
+  24: bite("EVERY TOOTH MARK, THEY BLAME ME."),
+  27: bite("IF I CATCH YOU, I'M CLEARED!"),
+  29: bite("WAIT. YOUR TEETH ARE TOO SMALL."),
+  31: clunk("SORRY. RUBY SAYS NOBODY GOES UP."),
+  34: clunk("DID THAT HURT? SORRY. I HAVE ORDERS."),
+  37: clunk("PLEASE GO HOME. I DON'T LIKE THIS."),
+  39: clunk("RUBY IS SO COLD. PLEASE BE KIND TO HER."),
+});
+// The line of level n for the foes the player meets there, or null.
+export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
+// Glim, the first time a copy of a hero of the team stands there.
+export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
 // { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.

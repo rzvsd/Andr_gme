@@ -2,6 +2,8 @@ import {
   BOT_RANKS, COINS, DAILY_TWISTS, GOALS, ROAD, STARS, dailyFor, dayKey, isUnlocked, itemKey, loadProgress, nextLevel, openDay, progressSaved, roadProgress, saveProgress, shareText, worldOf,
 } from "../config/progress.js";
 import { challengePage, withDailyLink } from "../config/challenge.js";
+import { LIGHTS_OUT } from "../config/edition.js";
+import { dressOfFoe, facing, foeName } from "../story/index.js";
 import { nextLevelGift, useGift, wayTo } from "../config/gifts.js";
 import { levelFor, levelTitle, nextMatch, playPayload, playStarts } from "../config/levels.js";
 import { seeLeaves } from "../config/marks.js";
@@ -112,13 +114,15 @@ const heroOnRoad = (progress, px, stills, more) => {
   return drawItem(more.ctx, { stills, progress, kind: "hero", id: hero, x: more.x, bottom: more.y, height: heroUnit(getHeroDef(lookOf(progress))) * STILL_BOX.h, px, glowUp: wearsGlowUp(progress, hero), ready: more.ready });
 };
 
+// LIGHTS OUT!: who the player meets in the Daily, a dark copy where the hero of the day is on the team (story/team.js).
+const dailyFoe = (p, daily) => (LIGHTS_OUT ? facing(p, [daily.botHero])[0] : null);
 // The rival of the Daily, as tall as its place on TODAY lets it be.
 const RIVAL_PLACE = Object.freeze({ x: 332, feetY: 292 }); // x: in its window
 export const rivalHeight = (def) => Math.min(RIVAL / HERO_RIG_HEIGHT_UNITS, (RIVAL_PLACE.feetY - GRID.top) / def.top) * STILL_BOX.h;
-function rivalStill(stills, id, px, ready = () => true) {
+function rivalStill(stills, id, px, ready = () => true, haunt = null) {
   const def = getHeroDef(id);
   const h = Math.round(rivalHeight(def) * px);
-  return stills.get(`rival|${id}|${h}`, () => (ready() ? heroLayer.snapshot(def, "idle", Math.round((h * STILL_BOX.w) / STILL_BOX.h), h, { rim: COLORS.text }) : null));
+  return stills.get(`rival|${id}|${haunt ? "copy|" : ""}${h}`, () => (ready() ? heroLayer.snapshot(def, "idle", Math.round((h * STILL_BOX.w) / STILL_BOX.h), h, { rim: COLORS.text, haunt }) : null));
 }
 
 // The twist of the Daily in large letters, a word on a line: the longest would run into the rival on one line.
@@ -146,7 +150,7 @@ registerWarm((view) => {
   return [
     ...tilesAhead(view.dpr, view.scale, cameraFor(x), x).map((t, i) => ({ key: t.key, rank: 6.1 + i / 100, build: t.build })),
     still("road:hero", 0.5, () => heroOnRoad(p, px, menuStills, { ctx: NO_CTX, x: 0, y: 0 })), // before all: the lobby has its shader already
-    still("road:rival", 2.6, () => rivalStill(menuStills, dailyFor(dayKey()).botHero, px)),
+    still("road:rival", 2.6, () => rivalStill(menuStills, dailyFor(dayKey()).botHero, px, undefined, dressOfFoe(dailyFoe(p, dailyFor(dayKey()))))),
     ...gifts.map((s, i) => still(`road:${s.key}`, 6.5 + far(s) + i / 100, () => drawGift(NO_CTX, { stills: menuStills, progress: p, kind: s.kind, id: s.id, r: s.look === "next" ? BUBBLE.next : BUBBLE.r, px }))),
   ];
 });
@@ -889,7 +893,7 @@ export class RoadScene extends ScreenBase {
     this.kitLabel(ctx, `DAILY DUEL #${d.number}`, x, r.y + 28, { ...o, color: COLORS.mutedOn });
     const twist = DAILY_TWISTS[d.twist].label;
     const map = `MAP · ${itemName("map", d.map)}`;
-    const vs = `VS ${itemName("hero", d.botHero)} · ${BOT_RANKS[d.rank]}`;
+    const vs = `VS ${dailyFoe(p, d) ? foeName(dailyFoe(p, d)) : itemName("hero", d.botHero)} · ${BOT_RANKS[d.rank]}`;
     if (p.daily.played && !shut) {
       const [mine, theirs] = p.daily.score ?? [0, 0];
       this.kitLabel(ctx, `${p.daily.won ? "WON" : "LOST"} ${mine}\u2013${theirs}`, x, r.y + 60, { ...o, size: TYPE.d1, role: "display", color: p.daily.won ? COLORS.accent : COLORS.text });
@@ -943,7 +947,7 @@ export class RoadScene extends ScreenBase {
     const def = getHeroDef(this.daily.botHero);
     const height = rivalHeight(def);
     const still = () => {
-      const image = rivalStill(this.stills, this.daily.botHero, this.px, this.readyFor(now));
+      const image = rivalStill(this.stills, this.daily.botHero, this.px, this.readyFor(now), dressOfFoe(dailyFoe(this.progress, this.daily)));
       if (!image) return false;
       const width = (height * STILL_BOX.w) / STILL_BOX.h;
       ctx.drawImage(image, -width / 2, -height + (STILL_BOX.floor * height) / STILL_BOX.h, width, height);

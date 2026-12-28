@@ -824,6 +824,7 @@ export class ScreenBase {
         rimColor: a.rim,
         size: a.size,
         dim: a.dim,
+        haunt: a.haunt,
         win: a.win,
         glowUp: a.glowUp,
         trim: a.trim,

@@ -158,7 +158,7 @@ describe("the memory cards and the line after a win (T-487)", () => {
     expect(memoryCard(20).hero).toBe("nap");
     expect(memoryCard(20).title).toBe("IS IT MORNING YET?"); // the film already shows the crack: the card tells the voice inside
     expect(memoryCard(20).story).toMatch(/inside the lighthouse/i);
-    expect([memoryCard(30).picture, memoryCard(30).look, memoryCard(40).hero]).toEqual(["latch", "mawking", "clunk"]); // Maw speaks, Clunk joins
+    expect([memoryCard(30).picture, memoryCard(30).hero, memoryCard(40).hero]).toEqual(["latch", "bite", "clunk"]); // Bite joins, then Clunk
     expect(memoryCard(5)).toBe(null);
   });
 
