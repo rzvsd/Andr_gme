@@ -7,6 +7,8 @@ intro film. The game only gets the finished videos (public/film/); the words ove
     python endings.py heart out 1280 592 8 24 [from to]    chapter 4: Ruby lifts the Ember Heart, it beats on its own (6 s)
     python endings.py screen out 1280 592 8 24 [from to]   chapter 5: the old screen, 7 PLAYERS CONNECTED, PLAYER 7 REMOVED (6 s)
     python endings.py roots out 1280 592 8 24 [from to]    chapter 6: gold runs down the roots; in the lamp someone dims (6 s)
+    python endings.py door out 1280 592 8 24 [from to]     chapter 7: the six shut the door on one who still waves; three knocks (7 s)
+    python endings.py key out 1280 592 8 24 [from to]      chapter 8: the six relics become a key; Glim (16 s)
 
 Pictures already in `out` are left out, so a stopped run goes on where it stopped."""
 import math
@@ -16,6 +18,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from acting import *
+from world import glow_disc, set_glow, face_to
 
 HUSH = (0.42, 0.80, 1.0)  # the cold blue of the smile (src/theme/storyTokens.js hush)
 
@@ -978,7 +981,367 @@ class Roots:
         return ramp(t, 0.0, 0.6) * (1 - ramp(t, 5.6, 6.0))
 
 
-FILMS = {"glass": Glass, "jar": Jar, "latch": Latch, "heart": Heart, "screen": Screen, "roots": Roots}
+FAMILY_COLS = ((0.33, 0.77, 0.14), (0.46, 0.26, 1.0), (0.90, 0.80, 0.65), (1.0, 0.32, 0.07), (0.21, 0.69, 1.0), (1.0, 0.62, 0.05))
+
+
+class Door:
+    """Chapter 7 (after Eclipse): an old recording. Six families, one of each, push the great door of the lighthouse shut.
+    Inside, small and blue, one family still waves: it thinks this is a game. The door closes. Three knocks. Nobody speaks."""
+    LEN = 7.0
+    SHUT = 4.1
+    KNOCKS = (4.95, 5.4, 5.85)
+
+    def __init__(self, w, h, spp):
+        reset(w, h, spp)
+        sky((0.003, 0.004, 0.008))
+        stone_m = rough_stone("wall.stone", (0.075, 0.070, 0.085), 5.0)
+        mesh("ground", [(-10, -9, 0), (10, -9, 0), (10, 9, 0), (-10, 9, 0)], [(0, 1, 2, 3)], rough_stone("ground.stone", (0.045, 0.042, 0.050), 3.0), smooth=False)
+        W, H = 1.3, 2.35  # half width of the doorway, and where its arch begins
+        # the wall: blocks beside the opening and over the arch
+        for sx in (-1, 1):
+            box("wall", (3.2, 0.3, 3.4), stone_m, (sx * (W + 3.2), 0.3, 3.4))
+            for k in range(7):
+                box("block", (0.2, 0.36, 0.155), stone_m, (sx * (W + 0.16 + 0.05 * (k % 2)), 0.25, 0.17 + 0.335 * k))
+        n = 24
+        arch = [(W * math.cos(math.pi * k / n), H + W * 0.8 * math.sin(math.pi * k / n)) for k in range(n + 1)]
+        vs = [(x, 0.0, z) for x, z in arch] + [(x, 0.0, 6.8) for x, _ in arch]
+        mesh("over", vs, [(k, k + 1, n + 2 + k, n + 1 + k) for k in range(n)], stone_m, smooth=False)
+        for k in range(9):
+            a = math.pi * (k + 0.5) / 9
+            box("arch", (0.2, 0.36, 0.2), stone_m, ((W + 0.13) * math.cos(a), 0.25, H + (W * 0.8 + 0.13) * math.sin(a))).rotation_euler = (0, math.pi / 2 - a, 0)
+        # the room behind: dark, with a blue light in it
+        inner = principled("inner", (0.10, 0.12, 0.18), 0.8)
+        mesh("back", [(-3, 4.5, 0), (3, 4.5, 0), (3, 4.5, 5), (-3, 4.5, 5)], [(0, 1, 2, 3)], inner, smooth=False)
+        self.inside = area("inside", (0, 3.6, 3.2), (0, 0.4, 0.4), 1.6, HUSH, 0)
+        self.crack_l = area("crack", (0, 0.35, 1.3), (0, -4, 0.6), 0.5, HUSH, 0)
+        for l in (self.inside, self.crack_l):
+            l.visible_camera = False
+        # two leaves of old wood with brass bands
+        wood = principled("wood", (0.085, 0.040, 0.022), 0.6)
+        brass = principled("brass", (0.62, 0.40, 0.16), 0.32, metal=1.0)
+        self.leaves = []
+        for sx in (-1, 1):
+            e = empty("leaf", None, (sx * W, -0.02, 0))
+            m = 14
+            top = [(-sx * W * k / m, H + W * 0.8 * math.sqrt(max(0.0, 1 - (1 - k / m) ** 2))) for k in range(m + 1)]
+            vs = [(x, y, z) for y in (-0.06, 0.06) for x, zt in top for z in (0.02, zt)]
+            q = 2 * (m + 1)
+            fs = [f for k in range(m) for f in ((2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1), (q + 2 * k, q + 2 * k + 1, q + 2 * k + 3, q + 2 * k + 2), (2 * k + 1, 2 * k + 3, q + 2 * k + 3, q + 2 * k + 1))]
+            fs += [(q - 2, 2 * q - 2, 2 * q - 1, q - 1), (0, 1, q + 1, q)]
+            mesh("leaf.wood", vs, fs, wood, smooth=False, parent=e)
+            for y in (-0.075, 0.075):
+                for z in (0.45, 1.35, 2.2):
+                    box("band", (W * 0.47, 0.018, 0.055), brass, (-sx * W * 0.5, y, z), e)
+                    for k in range(4):
+                        ball("stud", 0.034, brass, (-sx * W * (0.14 + 0.24 * k), y * 1.3, z), seg=12, parent=e)
+                tube("ring", [(-sx * W * 0.86 + 0.09 * math.cos(a), y * 1.6, 1.12 + 0.09 * math.sin(a)) for a in np.linspace(0, TAU, 25)], [0.016] * 25, brass, 8, parent=e, caps=False, across=(0, 1, 0))
+            self.leaves.append((sx, e))
+        self.W = W
+        # the six, seen from behind: a round one of each family, told apart by its head
+        self.six = []
+        for i, col in enumerate(FAMILY_COLS):
+            sx = -1 if i < 3 else 1
+            e = empty(f"family{i}", None, (0, 0, 0))
+            m = principled(f"family{i}", tuple(0.75 * c for c in col), 0.35, coat=0.5)
+            d = principled(f"family.dark{i}", tuple(0.28 * c for c in col), 0.5)
+            ball("body", 0.33, m, (0, 0, 0.42), (1, 0.95, 1.08), 40, e)
+            for s in (-1, 1):
+                ball("foot", 0.1, d, (0.14 * s, -0.02, 0.07), (0.9, 1.3, 0.7), 20, e)
+                tube("arm", [(0.26 * s, 0.08, 0.5), (0.27 * s, 0.24, 0.6), (0.2 * s, 0.38, 0.66)], [0.07, 0.062, 0.075], d, 12, e)
+            if i == 0:
+                tube("leaf", [(0, 0, 0.74), (0.03, 0, 0.95), (0.16, 0, 1.08)], [0.03, 0.06, 0.008], m, 12, e, flat=0.5)
+            elif i == 1:
+                for s in (-1, 1):
+                    tube("horn", [(0.14 * s, 0, 0.7), (0.24 * s, 0, 0.88), (0.2 * s, 0, 1.0)], [0.06, 0.045, 0.006], d, 12, e)
+            elif i == 2:
+                tube("cap", [(0, 0, 0.66), (0.02, -0.04, 0.9), (0.2, -0.08, 1.0), (0.34, -0.08, 0.84)], [0.27, 0.15, 0.08, 0.03], principled("cap", (0.3, 0.32, 0.75), 0.8), 20, e)
+                ball("bobble", 0.06, m, (0.35, -0.08, 0.8), seg=16, parent=e)
+            elif i == 3:
+                fl = principled("flame", (1.0, 0.45, 0.1), 0.5, emit=(1.0, 0.35, 0.06), power=1.2)
+                for x, z in ((-0.12, 0.92), (0.02, 1.08), (0.14, 0.9)):
+                    tube("flame", [(x, 0, 0.66), (x + 0.03, 0, (0.66 + z) / 2), (x, 0, z)], [0.08, 0.06, 0.005], fl, 12, e)
+            elif i == 4:
+                for s in (-1, 1):
+                    tube("aerial", [(0.1 * s, 0, 0.72), (0.2 * s, 0, 0.88), (0.13 * s, 0, 0.92), (0.24 * s, 0, 1.08)], [0.02] * 4, d, 8, e)
+                    ball("tip", 0.04, m, (0.24 * s, 0, 1.1), seg=14, parent=e)
+            else:
+                gold = principled("crown", (1.0, 0.72, 0.2), 0.25, metal=0.6, emit=(1.0, 0.6, 0.1), power=0.5)
+                lathe("crown", [(0.2, 0.0), (0.22, 0.1), (0.2, 0.1), (0.18, 0.0)], gold, 40, parent=e).location = (0, 0, 0.72)
+                for k in range(6):
+                    a = TAU * k / 6
+                    tube("point", [(0.21 * math.cos(a), 0.21 * math.sin(a), 0.8), (0.23 * math.cos(a), 0.23 * math.sin(a), 0.96)], [0.045, 0.004], gold, 8, e)
+            self.six.append((sx, i % 3, e, i * 1.3))
+        # the one inside: plain, round, small, with a smile, and an arm that waves
+        self.small = empty("small", None, (0.0, 1.5, 0.0))
+        skin = principled("small.skin", (0.10, 0.22, 0.42), 0.4, emit=HUSH, power=0.12)
+        ball("small.body", 0.36, skin, (0, 0, 0.45), (1, 0.95, 1.05), 40, self.small)
+        lit = emission("small.face", (0.75, 0.93, 1.0), 5.0)
+        for s in (-1, 1):
+            ghost(ball("small.eye", 0.05, lit, (0.12 * s, -0.33, 0.54), (1, 0.5, 1.25), 20, self.small))
+            ball("small.foot", 0.1, skin, (0.15 * s, -0.03, 0.07), (0.9, 1.3, 0.7), 20, self.small)
+        ghost(tube("small.smile", [(0.15 * math.sin(a), -0.345 - 0.012 * math.cos(a), 0.44 - 0.09 * math.cos(a)) for a in np.linspace(-1.15, 1.15, 17)], [0.016] * 17, lit, 8, self.small))
+        self.wave = empty("small.arm", self.small, (0.3, -0.05, 0.56))
+        tube("small.arm", [(0, 0, 0), (0.1, -0.04, 0.16), (0.13, -0.06, 0.36)], [0.065, 0.055, 0.07], skin, 12, self.wave)
+        ball("small.hand", 0.085, skin, (0.13, -0.06, 0.4), seg=20, parent=self.wave)
+        tube("small.arm2", [(-0.3, -0.05, 0.52), (-0.4, -0.1, 0.4), (-0.42, -0.16, 0.28)], [0.065, 0.055, 0.07], skin, 12, self.small)
+        self.lights = [
+            (area("lantern", (-3.4, -4.6, 3.6), (0, -0.6, 0.8), 1.4, (1.0, 0.68, 0.36), 290), 290),
+            (area("moon", (4.2, -3.0, 5.2), (0.2, -0.4, 1.0), 2.4, (0.5, 0.6, 1.0), 170), 170),
+        ]
+        for l, _ in self.lights:
+            l.visible_camera = l.visible_glossy = False
+        self.dust = [(ghost(ball(f"dust{k}", 0.012, emission(f"dust{k}", (0.7, 0.75, 0.9), 0.5), seg=8)), 2.6 * math.sin(2.4 * k), 0.4 + 0.27 * k % 1.0) for k in range(24)]
+        self.cam = camera((0.55, -6.4, 1.75), (0, 0, 1.25), 34, 4.5, 6.0)
+
+    def pose(self, t):
+        # the leaves: nearly shut, a stop (somebody there is not sure), then shut
+        a = math.radians(keys(t, [(0.0, 76), (0.5, 74), (2.7, 24), (3.25, 21), (self.SHUT, 0)]))
+        hit = sum(bump(t, k, k + 0.16) for k in self.KNOCKS)
+        for sx, e in self.leaves:
+            e.rotation_euler = (0, 0, sx * a)
+            e.location.y = -0.02 - 0.02 * hit
+        doubt = bump(t, 2.55, 3.5)
+        startled = ramp(t, self.KNOCKS[0], self.KNOCKS[0] + 0.25)
+        away = ramp(t, self.SHUT + 0.15, self.SHUT + 0.6)
+        for sx, j, e, ph in self.six:
+            r = 0.3 + 0.4 * j
+            push = 0.52 + 0.45 * away + 0.12 * startled
+            x = sx * (self.W - r * math.cos(a)) + sx * math.sin(a) * push
+            y = -r * math.sin(a) - math.cos(a) * push - 0.1 * (j % 2)
+            step = abs(math.sin(5.5 * t + ph)) * (1 - ramp(t, self.SHUT - 0.1, self.SHUT + 0.1)) * (1 - 0.8 * doubt)
+            e.location = (x, y, 0.035 * step + 0.05 * bump(t, self.KNOCKS[0], self.KNOCKS[0] + 0.3))
+            e.rotation_euler = (-0.20 * (1 - away) + 0.05 * step, 0, sx * a + (sx * -0.5 * doubt if j == 2 else 0))
+        # the small one waves, both feet hopping, right until the gap is gone
+        self.wave.rotation_euler = (0, 0.55 * math.sin(9.5 * t), 0)
+        self.small.location = (0.0, 1.45 - 0.35 * ramp(t, 1.0, 3.4), 0.05 * abs(math.sin(4.7 * t)))
+        gap = math.sin(a) ** 0.5
+        self.inside.data.energy = 260 * (0.25 + 0.75 * gap)
+        self.crack_l.data.energy = 26 * gap
+        for o, x, z in self.dust:
+            k = max(0.0, t - self.KNOCKS[0])
+            o.location = (x * 0.5, -0.15 - 0.1 * abs(math.sin(x * 5)), max(0.0, 3.2 * z - 0.55 * k * (1 + 0.5 * math.sin(3 * x))))
+            hide(o, k <= 0)
+        for l, power in self.lights:
+            l.data.energy = power
+        near = ramp(t, 0.0, 4.2, glide)
+        shake = 0.012 * hit
+        aim(self.cam, (0.55 - 0.4 * near, -6.4 + 1.0 * near, 1.75 - 0.2 * near + shake), (0, 0, 1.2 - 0.32 * near + shake))
+        self.cam.data.dof.focus_distance = 6.2 - 0.6 * near
+
+    def exposure(self, t):
+        flick = 1 + 0.05 * math.sin(t * 47) * math.sin(t * 13)
+        return 1.5 * flick * ramp(t, 0.1, 0.7) * (1 - ramp(t, 6.4, 6.95))
+
+    def treat(self, a, t):
+        """An old recording: the colours have faded, the edges are worn, now and then a scratch runs down."""
+        h, w = a.shape[:2]
+        grey = a.mean(-1, keepdims=True)
+        blue = np.clip((a[..., 2:3] - a[..., 0:1]) * 3, 0, 1)  # the blue inside is the one colour that has not faded
+        faded = (0.45 * a + 0.55 * grey) * np.array([1.06, 0.98, 0.84], np.float32)
+        a = faded * (1 - blue) + a * blue
+        R = np.random.default_rng(int(t * 12))
+        a = a + R.normal(0, 0.018, (h, w, 1)).astype(np.float32)
+        if R.random() < 0.45:
+            x = int(R.integers(0, w - 3))
+            a[:, x:x + max(1, w // 900)] += 0.07
+        y, x = np.mgrid[0:h, 0:w]
+        far = np.maximum(np.abs(x / w - 0.5), np.abs(y / h - 0.5)) * 2
+        return np.clip(a * (1 - 0.5 * np.clip((far - 0.86) / 0.14, 0, 1))[..., None], 0, 1)
+
+
+class Key:
+    """Chapter 8 (after the Hollow King): his empty armour lies on black glass. The six relics rise, circle, and click one by
+    one into the ring of a key. It turns by itself, and points at a far light. Glim, very quietly (drawn by the game):
+    "We're almost home.". In the black glass under him his reflection smiles first."""
+    LEN = 16.0
+    HUB = Vector((0.0, 0.0, 1.75))
+    CLICK = (6.0, 6.55, 7.1, 7.65, 8.2, 8.75)
+
+    def __init__(self, w, h, spp):
+        reset(w, h, spp)
+        sky((0.002, 0.003, 0.008))
+        glass = principled("black.glass", (0.006, 0.007, 0.012), 0.07, coat=0.5)
+        mesh("glass", [(-40, -12, 0), (40, -12, 0), (40, 70, 0), (-40, 70, 0)], [(0, 1, 2, 3)], glass, smooth=False)
+        R = np.random.default_rng(4)
+        steel = principled("steel", (0.32, 0.35, 0.44), 0.34, metal=1.0)
+        # the empty helmet, on its side, and his plates around it
+        he = empty("helmet", None, (-1.75, 0.8, 0.36))
+        he.rotation_euler = (0.5, 1.15, 0.5)
+        lathe("helmet", [(0.36, -0.36), (0.42, -0.1), (0.40, 0.14), (0.28, 0.34), (0.0, 0.42)], steel, 40, 0.65, TAU - 0.65, he).rotation_euler = (0, 0, -math.pi / 2)
+        for s in (-1, 1):
+            tube("horn", [(0.34 * s, 0, 0.2), (0.6 * s, 0, 0.34), (0.68 * s, 0, 0.62), (0.56 * s, 0, 0.8)], [0.09, 0.07, 0.045, 0.006], steel, 14, he)
+        for i, col in enumerate(FAMILY_COLS):
+            a = 0.5 + i * 1.03
+            m = principled(f"plate{i}", tuple(0.5 * c for c in col), 0.25, metal=0.8)
+            p = Boulder(40 + i, (0, 0, 0), (0.42, 0.30, 0.09), 24).mesh(f"plate{i}", m, 40)
+            p.location = (2.5 * math.cos(a) + (0.5 if i == 1 else 0), 0.9 + 1.5 * math.sin(a), 0.09)
+            p.rotation_euler = (R.uniform(-0.12, 0.12), R.uniform(-0.12, 0.12), a)
+        gold = principled("gold", (1.0, 0.66, 0.22), 0.18, metal=1.0, emit=(1.0, 0.6, 0.2), power=0.0)
+        self.gold = gold.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
+        brass = principled("brass", (0.8, 0.52, 0.2), 0.22, metal=1.0)
+        self.relics = []
+        for i in range(6):
+            e = empty(f"relic{i}", None, (0, 0, 0))
+            l = bpy.data.lights.new(f"relic.light{i}", "POINT")
+            l.color, l.shadow_soft_size = FAMILY_COLS[(2, 1, 3, 4, 0, 5)[i]], 0.12
+            o = bpy.data.objects.new(l.name, l)
+            bpy.context.scene.collection.objects.link(o)
+            o.parent, o.location = e, (0, -0.35, 0.1)
+            o.visible_glossy = False
+            self.relics.append((e, l))
+        e = [r[0] for r in self.relics]
+        # Dream Jar
+        lathe("jar", [(0.0, -0.17), (0.12, -0.17), (0.15, -0.1), (0.15, 0.06), (0.09, 0.13), (0.09, 0.17)], glint_glass("jar.glass"), 40, parent=e[0])
+        ball("jar.dream", 0.09, emission("jar.dream", (0.62, 0.52, 1.0), 2.4), (0, 0, -0.04), seg=24, parent=e[0])
+        lathe("jar.cork", [(0, 0.15), (0.085, 0.15), (0.095, 0.24), (0, 0.24)], principled("cork", (0.35, 0.18, 0.08), 0.9), 24, parent=e[0])
+        # Brass Latch
+        box("latch", (0.19, 0.035, 0.11), brass, (0, 0, 0), e[1])
+        tube("latch.bolt", [(-0.16, -0.06, 0), (0.12, -0.06, 0), (0.24, -0.06, 0.02), (0.27, -0.06, 0.11)], [0.032] * 4, brass, 14, e[1])
+        ball("latch.eye", 0.035, emission("latch.eye", (0.6, 0.35, 1.0), 3.0), (-0.1, -0.075, 0.06), seg=14, parent=e[1])
+        # Ember Heart
+        hm, self.ember = molten("ember", (1.0, 0.22, 0.05), (0.4, 0.02, 0.01), 3.0)
+        q = lathe("ember", [(0.0, -0.2), (0.10, -0.06), (0.13, 0.05), (0.07, 0.15), (0.0, 0.19)], hm, 7, parent=e[2])
+        for f in q.data.polygons:
+            f.use_smooth = False
+        # Power Cartridge
+        box("cart", (0.15, 0.045, 0.17), principled("cart", (0.10, 0.06, 0.32), 0.3, coat=0.8), (0, 0, 0), e[3])
+        box("cart.label", (0.11, 0.008, 0.08), emission("cart.label", (0.21, 0.92, 0.80), 1.7), (0, -0.05, 0.05), e[3])
+        # Root Seed
+        ball("seed", 0.13, principled("seed", (0.34, 0.15, 0.05), 0.45, coat=0.5), (0, 0, -0.03), (0.85, 0.85, 1.2), 28, e[4])
+        leaf = principled("seed.leaf", (0.12, 0.55, 0.08), 0.5, emit=(0.3, 0.9, 0.2), power=0.5)
+        for s in (-1, 1):
+            tube("seed.leaf", [(0, 0, 0.1), (0.05 * s, 0, 0.2), (0.17 * s, 0, 0.26)], [0.015, 0.05, 0.005], leaf, 12, e[4], flat=0.5)
+        # Crown Lens
+        lathe("lens.rim", [(0.13, -0.025), (0.17, -0.025), (0.17, 0.025), (0.13, 0.025)], gold, 40, parent=e[5]).rotation_euler = (math.pi / 2, 0, 0)
+        ball("lens.glass", 0.135, emission("lens.glass", (1.0, 0.85, 0.5), 0.9), (0, 0, 0), (1, 0.2, 1), 28, e[5])
+        for x in (-0.1, 0, 0.1):
+            tube("lens.point", [(x, 0, 0.14), (x * 1.3, 0, 0.29 if x == 0 else 0.24)], [0.03, 0.003], gold, 8, e[5])
+        # the key: a ring for the six, then a stem with teeth that grows out of it
+        self.key = empty("key", None, tuple(self.HUB))
+        self.bow = lathe("bow", [(0.40, -0.05), (0.52, -0.05), (0.55, 0.0), (0.52, 0.05), (0.40, 0.05), (0.37, 0.0), (0.40, -0.05)], gold, 72, parent=self.key)
+        self.bow.rotation_euler = (math.pi / 2, 0, 0)
+        self.stem = empty("stem", self.key, (0.5, 0, 0))
+        tube("stem", [(0, 0, 0), (1.35, 0, 0)], [0.065, 0.06], gold, 24, self.stem)
+        for x, z in ((0.92, 0.24), (1.1, 0.34), (1.28, 0.27)):
+            box("tooth", (0.055, 0.05, z / 2), gold, (x, 0, -z / 2), self.stem)
+        ball("stem.end", 0.09, gold, (1.38, 0, 0), seg=24, parent=self.stem)
+        self.flash = bpy.data.lights.new("flash", "POINT")
+        self.flash.color, self.flash.shadow_soft_size = (1.0, 0.78, 0.42), 0.3
+        fl = bpy.data.objects.new("flash", self.flash)
+        bpy.context.scene.collection.objects.link(fl)
+        fl.location = self.HUB + Vector((0, -0.7, 0))
+        # Glim, and the face that only the black glass shows
+        gm, self.glim_core = molten("glim", (1.0, 0.74, 0.26), (1.0, 0.40, 0.06), 1.3)
+        dark = principled("glim.eye", (0.03, 0.015, 0.004), 0.6)
+        blue = emission("under.face", (0.7, 0.92, 1.0), 6.0)
+        self.under_face = blue.node_tree.nodes["Emission"].inputs[1]
+        self.glims = []
+        for k in range(2):
+            g = empty(f"glim{k}", None, (0, 0, 0))
+            if k == 0:
+                ball("glim.body", 0.17, gm, seg=40, parent=g)
+            eyes = [ball("glim.eye", 0.023, dark if k == 0 else blue, (0.062 * s, -0.158, 0.03), (1, 0.6, 1.3), 16, g) for s in (-1, 1)]
+            smile = tube("glim.smile", [(0.062 * math.sin(a), -0.168, -0.035 - 0.032 * math.cos(a)) for a in np.linspace(-1.2, 1.2, 15)], [0.0095] * 15, dark if k == 0 else blue, 8, g)
+            for o in (*eyes, smile):
+                ghost(o)
+                if k == 0:
+                    o.visible_glossy = False
+                else:
+                    o.visible_camera = False  # only the glass shows it
+            self.glims.append((g, eyes, smile))
+        self.gl = bpy.data.lights.new("glim.light", "POINT")
+        self.gl.color, self.gl.shadow_soft_size = GOLD, 0.15
+        o = bpy.data.objects.new("glim.light", self.gl)
+        bpy.context.scene.collection.objects.link(o)
+        o.parent, o.location = self.glims[0][0], (0, -0.4, 0.1)
+        o.visible_glossy = fl.visible_glossy = False
+        # far away over the glass, the lighthouse: a thin dark tower with one light
+        T = empty("tower", None, (3.2, 42, 0))
+        tm = principled("tower", (0.020, 0.022, 0.040), 0.9, emit=(0.10, 0.14, 0.30), power=0.12)
+        lathe("tower", [(1.6, 0), (1.05, 7.0), (1.3, 7.1), (1.3, 7.3), (0.75, 7.3)], tm, 32, parent=T)
+        lathe("tower.cap", [(1.0, 8.6), (0.5, 9.3), (0, 9.7)], tm, 32, parent=T)
+        self.far = glow_disc("far", (0.75, 0.86, 1.0), 0.0, 3.6)
+        self.far.location = (3.2, 40.5, 8.0)
+        self.far_lamp = ball("far.lamp", 0.6, emission("far.lamp", (0.85, 0.93, 1.0), 6.0), (3.2, 42, 8.0), seg=24)
+        star = emission("star", (0.75, 0.82, 1.0), 2.2)
+        for k in range(90):
+            ghost(ball(f"star{k}", R.uniform(0.02, 0.055), star, (R.uniform(-34, 34), 58, R.uniform(1.5, 26)), seg=6))
+        self.lights = [
+            (area("cool", (-3.6, 2.4, 3.4), (0, 0.4, 0.8), 2.5, (0.45, 0.55, 1.0), 620), 620),
+            (area("warm", (3.0, -3.4, 3.0), (0, 0, 1.2), 2.2, (1.0, 0.75, 0.5), 300), 300),
+        ]
+        for l, _ in self.lights:
+            l.visible_camera = l.visible_glossy = False
+        self.cam = camera((0.0, -5.2, 1.0), (0, 0, 0.9), 34, 4.0, 5.0)
+
+    def pose(self, t):
+        turned = ramp(t, 9.4, 10.6, glide)  # the key turns to point into the distance
+        done = ramp(t, 8.9, 9.4)
+        gone = ramp(t, 10.4, 12.0, glide)
+        base = self.HUB + Vector((-0.15 * done, 0, 0.05 * math.sin(1.3 * t)))
+        # it lies on its side, then swings round toward the far light, and floats ahead a little
+        self.key.location = base + Vector((0.95 * gone, 1.7 * gone, -0.35 * gone))
+        self.key.rotation_euler = (0.5 * bump(t, 9.4, 10.6), 0, 1.05 * turned)
+        bow = ramp(t, 5.0, 5.9, pop)
+        self.bow.scale = (max(0.001, bow),) * 3
+        hide(self.bow, bow <= 0.01)
+        out = ramp(t, 8.95, 9.45, pop)
+        self.stem.scale = (max(0.001, out), 1, 1)
+        for o in self.stem.children:
+            hide(o, out <= 0.01)
+        for i, (e, l) in enumerate(self.relics):
+            a0 = math.pi / 2 - TAU * i / 6
+            rise = ramp(t, 0.8 + 0.28 * i, 2.6 + 0.28 * i, glide)
+            spin = 0.75 * max(0.0, t - 1.6)
+            a = a0 + spin * 0.55
+            low = Vector((1.7 * math.cos(a0 + 0.3), 0.2 + 0.7 * math.sin(a0 + 0.3), 0.2))
+            high = self.HUB + Vector((1.45 * math.cos(a), 0.55 * math.sin(a), 0.62 * math.sin(a) - 0.05 + 0.06 * math.sin(2 * t + i)))
+            at = low.lerp(high, rise)
+            c = self.CLICK[i]
+            snap = max(0.0, min(1.0, (t - c + 0.5) / 0.5)) ** 3
+            seat = self.key.location + self.key.rotation_euler.to_matrix() @ Vector((0.46 * math.cos(a0), -0.09, 0.46 * math.sin(a0)))
+            e.location = at.lerp(seat, snap)
+            loose = 1 - snap
+            e.rotation_euler = (0.25 * math.sin(1.1 * t + i) * loose, 0.2 * math.sin(0.9 * t + 2 * i) * loose, 0.7 * math.sin(0.7 * t + i) * loose * rise + self.key.rotation_euler.z * snap)
+            e.scale = (1.35 * (1 - 0.45 * snap),) * 3
+            click = bump(t, c - 0.04, c + 0.4)
+            l.energy = 3 + 9 * rise * (1 - 0.6 * snap) + 45 * click
+        self.ember.default_value = 2.2 + 1.8 * abs(math.sin(3.6 * t))
+        self.gold.default_value = 0.05 + 0.35 * done + 1.6 * bump(t, 8.9, 9.9)
+        self.flash.energy = 260 * bump(t, 8.85, 9.8)
+        # Glim comes from below the picture's edge when the key is whole, and looks where it points; then at us
+        come = ramp(t, 9.9, 11.6, glide)
+        g, eyes, smile = self.glims[0]
+        gx = Vector((-1.5 + 0.55 * come, -1.5 + 0.35 * come, -0.06 + 0.38 * come + 0.025 * math.sin(2.1 * t)))
+        hide_it = come <= 0.001
+        look = 0.95 * (ramp(t, 11.0, 11.6) - ramp(t, 11.9, 12.5))
+        first, late = ramp(t, 12.7, 13.4), ramp(t, 13.9, 14.7)  # the one in the glass smiles first
+        for k, (gg, ee, ss) in enumerate(self.glims):
+            gg.location = gx
+            gg.scale = (1.35,) * 3
+            gg.rotation_euler = (0, 0, look if k == 0 else look * (1 - first))
+            for o in gg.children:
+                if o.type == "MESH":
+                    hide(o, hide_it)
+            ss.scale = (0.55 + 0.6 * (late if k == 0 else first), 1, 0.25 + 0.95 * (late if k == 0 else first))
+        self.gl.energy = 16 * come
+        self.glim_core.default_value = 1.2 + 0.1 * math.sin(9 * t)
+        set_glow(self.far, 0.55 * ramp(t, 9.2, 11.2) + 0.1)
+        face_to(self.far, self.cam)
+        for l, power in self.lights:
+            l.data.energy = power * (1 - 0.55 * ramp(t, 9.5, 11.5))
+        near = ramp(t, 0.0, 5.0, glide)
+        tight = ramp(t, 5.0, 8.8, glide)
+        wide = ramp(t, 9.6, 12.2, glide)
+        x = -0.5 + 0.5 * near + 0.25 * tight - 0.35 * wide
+        aim(self.cam, (x, -5.4 + 0.3 * near + 0.75 * tight - 1.45 * wide, 0.85 + 0.55 * near + 0.2 * tight - 0.7 * wide), (0.05 + 0.15 * tight - 0.25 * wide, 0, 0.75 + 0.75 * near + 0.15 * tight - 1.1 * wide))
+        self.cam.data.dof.focus_distance = 5.3 - 0.8 * tight + 0.3 * wide
+
+    def exposure(self, t):
+        return ramp(t, 0.0, 0.9) * (1 - ramp(t, 15.2, 15.95))
+
+
+FILMS = {"glass": Glass, "jar": Jar, "latch": Latch, "heart": Heart, "screen": Screen, "roots": Roots, "door": Door, "key": Key}
 
 
 def grab(path):
@@ -1008,5 +1371,8 @@ if __name__ == "__main__":
         t = i / fps
         film.pose(t)
         a = grab(os.path.abspath(f"{out}/{i:05d}.exr"))
-        Image.fromarray((develop(a, exposure=film.exposure(t)) * 255 + 0.5).astype(np.uint8)).save(f"{out}/{i:05d}.jpg", quality=95)
+        a = develop(a, exposure=film.exposure(t))
+        if hasattr(film, "treat"):
+            a = film.treat(a, t)
+        Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(f"{out}/{i:05d}.jpg", quality=95)
     print("DONE", len(todo), "pictures", round((time.time() - start) / max(1, len(todo)), 2), "s each", flush=True)

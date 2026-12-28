@@ -57,7 +57,7 @@ export default {
       const gone = i < 6 - left;
       const away = gone ? 1 : 1 - Math.min(1, Math.max(0, on * 2.4 - i * 0.28));
       const k = away * away;
-      b.toMove = FROM[i].map((v) => v * k);
+      b.toMove = gone ? [0, 0, 0] : FROM[i].map((v) => v * k); // a lost plate has no size: keep it inside him, not a dot far away
       b.toRot = [0, 0, k * 3];
       b.toScale = gone ? 0 : 1 - 0.3 * k;
     }

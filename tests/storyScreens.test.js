@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardAt, formView, introAt } from "../src/ui/storyFlow.js";
 import { AFTER_WIN, INTRO_CAPTIONS, MEMORY_CARDS, afterWinLine, memoryCard } from "../src/ui/storyWords.js";
 import { INTRO } from "../src/theme/storyTokens.js";
+import { STORY } from "../src/ui/words.js";
+import { TOLD_LEVELS } from "../src/story/foes.js";
 import { COLORS, HIT } from "../src/theme/tokens.js";
 import { INTRO_LAYOUT, StoryIntroScene } from "../src/scenes/StoryIntroScene.js";
 import { CARD_LAYOUT, StoryCardScene, speakerLook } from "../src/scenes/StoryCardScene.js";
@@ -358,5 +360,14 @@ describe("the form screen (T-488)", () => {
       const g = Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
       expect(g, `${rects[i][0]} vs ${rects[j][0]}`).toBeGreaterThanOrEqual(HIT.touchGap);
     }
+  });
+});
+
+describe("the story page keeps up with the chapters", () => {
+  it("has a name for each chapter told, a tab for each two, and the right count at the end", () => {
+    expect(STORY.rows).toHaveLength(TOLD_LEVELS / 10);
+    expect(STORY.pages).toHaveLength(TOLD_LEVELS / 20);
+    expect(STORY.all[0]).toContain(String(TOLD_LEVELS));
+    expect(STORY.all[2]).toContain(`Chapter ${TOLD_LEVELS / 10 + 1}`);
   });
 });

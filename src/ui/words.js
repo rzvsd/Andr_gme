@@ -167,15 +167,15 @@ export const HALL = Object.freeze({
 
 // LIGHTS OUT!: the page STORY of the book (scenes/StoryScene.js). The clues themselves: ui/storyWords.js.
 export const STORY = Object.freeze({
-  title: "WHO ATE THE LIGHT?",
+  title: ["WHO ATE", "THE LIGHT?"], // two lines: the tabs of the pages stand beside it
   found: (n, all) => `${n}/${all}`, // clues found
-  rows: ["CHAPTER 1 · THE BLACKOUT", "CHAPTER 2 · PILLOW KINGDOM", "CHAPTER 3 · BOTTOMLESS KITCHEN", "CHAPTER 4 · MOUNT MELTDOWN", "CHAPTER 5 · THUNDER ARCADE", "CHAPTER 6 · UPSIDE-DOWN GARDEN"], // the ten-chapter story
-  pages: ["1\u20132", "3\u20134", "5\u20136"], // two chapters a page
+  rows: ["CHAPTER 1 · THE BLACKOUT", "CHAPTER 2 · PILLOW KINGDOM", "CHAPTER 3 · BOTTOMLESS KITCHEN", "CHAPTER 4 · MOUNT MELTDOWN", "CHAPTER 5 · THUNDER ARCADE", "CHAPTER 6 · UPSIDE-DOWN GARDEN", "CHAPTER 7 · GOLDEN PALACE", "CHAPTER 8 · FRACTURED WORLDS"], // the ten-chapter story
+  pages: ["1\u20132", "3\u20134", "5\u20136", "7\u20138"], // two chapters a page
   memory: (n) => `MEMORY ${n}`,
   intro: "WATCH INTRO",
   again: "PLAY AGAIN",
   clue: "Win it to find a clue.",
-  all: ["ALL 60 CLUES", "Are we the bad ones?", "Chapter 7 comes soon."],
+  all: ["ALL 80 CLUES", "Whose home is it?", "Chapter 9 comes soon."],
   album: "MEMORY ALBUM", // the films and memories to see again; locked ones are glass shards
 });
 

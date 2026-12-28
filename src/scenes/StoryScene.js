@@ -93,7 +93,7 @@ export function buildStoryLayout(page = 0) {
   });
   const right = rect(648, 0, GRID.right - 648, 0);
   return {
-    title: { x: GRID.left, y: 104 },
+    title: { x: GRID.left, y: 94, line: 20 },
     page,
     pages: Array.from({ length: PAGES }, (_, k) => ({ page: k, touch: rect(GRID.left + 9 * pitch - 16 - PAGES * HIT.min - (PAGES - 1) * HIT.gap + k * (HIT.min + HIT.gap), 84, HIT.min, HIT.min) })),
     rows: [{ x: GRID.left, y: 134, chapter: 2 * page }, { x: GRID.left, y: 222, chapter: 2 * page + 1 }],
@@ -201,7 +201,7 @@ export class StoryScene extends ScreenBase {
     const { box, progress: p } = this;
     this.beginPlace(ctx, "book", paintBook);
     this.drawFrame(ctx);
-    this.kitLabel(ctx, W.title, box.title.x, box.title.y, { size: TYPE.d2, role: "display" });
+    W.title.forEach((line, i) => this.kitLabel(ctx, line, box.title.x, box.title.y + i * box.title.line, { size: TYPE.t1, role: "display" }));
     this.kitLabel(ctx, W.found(this.found, TOLD_LEVELS), box.count.x, box.count.y, { align: "right", color: COLORS.muted });
     box.rows.forEach((r) => this.kitLabel(ctx, W.rows[r.chapter], r.x, r.y, { color: COLORS.muted }));
     for (const t of box.pages) this.drawPageTab(ctx, t);

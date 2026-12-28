@@ -105,7 +105,7 @@ export const RELIC_PAINT = Object.freeze({
 
 // Glim in his Workshop. Of a bought step `count` sparks fly to the hero in heroMs; every `every`th one goes to Glim, slowly
 // (glimMs), so a child can touch him while it is on its way.
-export const GLIM_SHOP = Object.freeze({ x: 298, y: 146, r: 14, touch: 30, sayMs: 3600, count: 12, every: 4, heroMs: 620, glimMs: 2600, gapMs: 45, spark: 7 });
+export const GLIM_SHOP = Object.freeze({ x: 298, y: 146, sayY: 80, r: 14, touch: 30, sayMs: 3600, count: 12, every: 4, heroMs: 620, glimMs: 2600, gapMs: 45, spark: 7 });
 // GO COSMIC on the form screen: the sparks fly from Glim to the hero, who lights up in lightMs; every fifth stays with Glim.
 export const COSMIC_FLIGHT = Object.freeze({ count: 16, every: 5, gapMs: 55, ms: 720, glimMs: 1800, lightMs: 900 });
 
