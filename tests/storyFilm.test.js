@@ -249,7 +249,7 @@ describe("the film with REDUCE FLASHING", () => {
     const { video, film, show, clock } = player(true, { calm: true, makeCanvas });
     const { ctx, calls } = drawn();
     film.play();
-    for (let ms = 0; ms <= 47000; ms += 50) { // the whole film, twenty frames a second
+    for (let ms = 0; ms <= 1000 * (FILM.stills.at(-1) + 1); ms += 50) { // the whole film, twenty frames a second
       show(ms / 1000);
       clock.ms = 1000 + ms;
       film.tick();

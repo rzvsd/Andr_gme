@@ -4,7 +4,7 @@ import { FILM } from "../theme/storyTokens.js";
 // The intro film in the game: one video file (public/film/), drawn into the game's own canvas by the intro scene, so
 // SKIP, the travel to the match and the size of the screen stay the game's.
 //   To put another cut of the film in: replace the file. Only when its timing changed, change FILM.stills
-//   (theme/storyTokens.js) as well. How the file is made: scripts/film/intro-game.sh.
+//   (theme/storyTokens.js) as well. How the file is made: scripts/film/blender/README.md.
 //   No picture after FILM.waitMs, or a browser that cannot play it: the scene plays the drawn intro instead.
 //   REDUCE FLASHING: the film is shown as still pictures (FILM.stills) that fade into each other; its sound plays on.
 //   Sound: where a browser lets a film start by itself only without sound, it starts so, and the first touch or key

@@ -6,15 +6,16 @@ import { INTRO_CAPTIONS, INTRO_TITLE, SKIP, TAP_FOR_SOUND } from "../ui/storyWor
 import { COLORS, GRID, HIT, TYPE } from "../theme/tokens.js";
 import { FILM, STORY_COLORS } from "../theme/storyTokens.js";
 
-// LIGHTS OUT! intro. It is a film (ui/storyFilm.js, 47 seconds, the owner's storyboard of 2026-12-27): its pictures are
-// drawn into this canvas, with SKIP over them. With REDUCE FLASHING the film shows as still pictures that fade into
-// each other. Where a browser starts it without sound, TAP FOR SOUND shows and the first touch or key turns it on.
+// LIGHTS OUT! intro. It is a film, "The smile in the glass" (ui/storyFilm.js; harness/design/lights-out-film.md): its
+// pictures are drawn into this canvas, with SKIP over them. With REDUCE FLASHING the film shows as still pictures that
+// fade into each other. Where a browser starts it without sound, TAP FOR SOUND shows and the first touch or key turns
+// it on.
 // The film cannot play, or shows no picture in time: the drawn intro below plays instead, as it did before the film.
 //
 // The drawn intro (T-486, docs/lights-out/03-STORY.md "First minute"): twelve seconds, four beats, captions always on.
 //   0-3 s  the lighthouse lights the sky, six family windows glow, a hairline crack runs down the lamp
 //   3-6 s  a violet hand reaches out of the dark, CRUNCH, black
-//   6-9 s  two odd eyes in the dark: "GULP!" / GULP: "It was already broken!"
+//   6-9 s  two odd eyes in the dark: "GULP!" / GULP: "I only wanted to help!"
 //   9-12 s the chipped grin draws itself, then flies to where SHOOT stands in the match: the grin is the fire prompt
 // SKIP (top right), Enter, Space, Escape and Android Back end it at once. REDUCE FLASHING: four still cards that
 // cross-fade, no white frame, no shake, no flight. It can be replayed: it keeps nothing in the save.
