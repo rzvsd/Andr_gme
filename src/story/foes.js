@@ -13,10 +13,10 @@ export const CARD_LEVELS = Object.freeze([10, 20]);
 const foe = (look, more) => Object.freeze({ look, ...more });
 const GULP = foe("gulp1"), NAP = foe("nap1");
 const GULP4 = foe("gulp4"), NAP4 = foe("nap4");
-const DARK_GULP = foe("gulpdark"); // the boss of chapter 1: a copy of Gulp, not Gulp (the ten-chapter story)
+const DARK_GULP = foe("gulpdark", { trick: "echo" }); // the boss of chapter 1: a copy of Gulp, not Gulp; it does what you did half a second ago
 // Level 20: Boo, the boss of chapter 2, with a copy of himself: the copy shows its eyes in the dark and never its smile
-// or its body (the shadow rule of the match).
-const BOO = foe("boo"), BOO_COPY = foe("boo", { shadow: true });
+// or its body (the shadow rule of the match). It never shoots, and a flash makes it go (tower/towerWorld.js TRICKS).
+const BOO = foe("boo"), BOO_COPY = foe("boo", { shadow: true, trick: "decoy" });
 const STORY = [
   [GULP], [GULP], [GULP], [GULP], [GULP], [GULP, GULP], [GULP], [GULP], [GULP], [DARK_GULP],
   [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [NAP], [NAP, NAP], [NAP], [NAP], [BOO, BOO_COPY],

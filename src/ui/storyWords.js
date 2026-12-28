@@ -102,3 +102,12 @@ export const CHAPTER_NAMES = Object.freeze([
 // The name of chapter `index` (from 0), or null after the story.
 export const chapterName = (index) => CHAPTER_NAMES[index] ?? null;
 export const chapterLine = (index, first, last) => `CHAPTER ${index + 1} · LEVELS ${first}\u2013${last}`;
+
+// The bosses show themselves in the match (no film before a boss): one line of their own in the first round's intro, in
+// their colour (STORY_COLORS[tint]), and Glim's tip on how to beat their trick (tower/towerWorld.js TRICKS). Keyed by look.
+export const BOSS_WORDS = Object.freeze({
+  gulpdark: Object.freeze({ says: "\u201cYOU SMILE. I SMILE.\u201d", tint: "hush", tip: "IT DOES WHAT YOU DID. MOVE, THEN SHOOT!" }),
+  boo: Object.freeze({ says: "\u201cSHH... WHICH ONE OF US IS REAL?\u201d", tint: "dream", tip: "LIGHT MAKES COPIES GO. ONLY BOO HURTS" }),
+});
+// The boss of a level's foes ({ look, shadow }), or null.
+export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;

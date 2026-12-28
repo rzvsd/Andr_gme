@@ -26,6 +26,8 @@ import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
 import { foeName } from "../story/foes.js";
+import { BOSS_WORDS, bossOf } from "../ui/storyWords.js";
+import { STORY_COLORS } from "../theme/storyTokens.js";
 import { drawGlim } from "../ui/glim.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { rivals } from "../config/rivalWord.js";
@@ -74,6 +76,7 @@ const SECRET_LINES = {
 };
 const SECRET_SECONDS = 1.5;
 const TIP_SECONDS = 2;
+const BOSS_TIP_SECONDS = 5; // how to beat the trick of a story boss
 const RULE_TIP_SECONDS = 3; // what is special about a world map: a child reads it while the match runs
 // The world holds its breath when somebody is hit: 3 ticks, and longer with a slow moment after a knockout.
 const HOLD = { hit: 0.05, down: 0.1, ko: 0.13 };
@@ -270,7 +273,7 @@ export class TowerScene {
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, base), // the save is read here, once, not in a game tick
-      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow) })) : undefined, // the rivals show only their eyes and grin in the dark
+      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow), trick: foes?.[i]?.trick ?? null })) : undefined, // the rivals show only their eyes and grin in the dark
       botRank: this.botRank,
       botPower: this.botPower,
       kit: this.kit,
@@ -358,6 +361,9 @@ export class TowerScene {
     this.lesson = null;
     if (this.round === 0 && this.tutorial && this.mapId === "tower" && !this.champions) this.lesson = createLesson(this.world.map);
     const { map } = this.world;
+    // LIGHTS OUT! A boss of the story: Glim first says how to beat its trick (its own line is in the intro).
+    const boss = LIGHTS_OUT && this.round === 0 ? bossOf(this.level?.foes) : null;
+    if (boss) this.onTip({ id: `boss.${boss.look}`, line: BOSS_WORDS[boss.look].tip, seconds: BOSS_TIP_SECONDS });
     if (this.round === 0 && !this.lesson) {
       // A world map says what its rule does, the first time the player meets that rule.
       if (map.tip) this.onTip({ id: `rule.${map.rules[0]}`, line: map.tip, seconds: RULE_TIP_SECONDS });
@@ -1220,6 +1226,9 @@ export class TowerScene {
         else if (this.level && !this.hints) {
           const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
           over(news, CENTER_X, INTRO_Y + 52, textFont(15, 700), COLORS.text, "center", trackingPx(14));
+          // LIGHTS OUT! The boss of the story says its one line, in its own colour.
+          const boss = LIGHTS_OUT ? bossOf(this.level.foes) : null;
+          if (boss) over(BOSS_WORDS[boss.look].says, CENTER_X, INTRO_Y + 76, textFont(16, 700), STORY_COLORS[BOSS_WORDS[boss.look].tint], "center", trackingPx(14));
         }
         // The first match ever teaches the controls; later matches show no hints.
         if (this.lesson) over(rivals("FIND THE ROBOT IN THE DARK"), CENTER_X, INTRO_Y + 56, textFont(14, 700), COLORS.text, "center", trackingPx(13));

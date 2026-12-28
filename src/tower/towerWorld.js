@@ -85,6 +85,9 @@ const CRATE_HOP = 0.6; // seconds of running into a crate before the player hops
 const HUD_BAND = 7.1; // T-469: units from the feet of the hero to the top of the view, at least: 2.5 for the body and its hearts, the rest for the minimap and the clock
 const EDGE_ROOM = 0.14; // share of the view the camera may look past a side of the map (T-465, sixth owner) // a rival on the floor nearer than this turns the player when it shoots (T-464)
 const LINE_WAIT = 0.6, BURST_GAP = 0.42;
+// The bosses' tricks (the ten-chapter story): the seconds Dark Gulp's copy of the player comes late, the seconds a copy of
+// Boo stays away, and the colour of the puff it leaves.
+export const TRICKS = Object.freeze({ echo: 0.5, decoyBack: 6, decoyPuff: "#d9c8ff" });
 // T-469 (owners 3, 9 and 10 lost their first match): the first robot of all fires two shots, not three.
 const FIRST_CLIP = 2;
 // An aimed hit (not a spray, not from one who stands) makes the player's next reload shorter: skill gives the pace that
@@ -302,6 +305,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.haunt = createHaunt();
       f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
+      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp) or "decoy" (a copy of Boo), see TRICKS
     }
     return f;
   }
@@ -316,6 +320,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const stillWatch = options.haunt ? createStillWatch() : null; // the player who stands too long meets the eyes
   const [p1, p2] = fighters;
   const bots = fighters.slice(1);
+  const echoing = bots.some((b) => b.trick === "echo");
   const rivalsOf = (f) => fighters.filter((g) => g.team !== f.team && g.ko <= 0);
   // The one a fighter fights: the player, or the nearest bot that stands.
   const rival = (f) => {
@@ -451,6 +456,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const damage = options.arm?.damage ?? 1;
   function hit(g, dir, weapon = "base", aimed = false, camped = false, by = null) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
+    if (g.trick === "decoy") return vanish(g); // a copy of Boo has no hearts: a hit only makes it go
     if (g === p1) by?.haunt?.hit(); // only the grin of the one that hit stays a moment
     if (g !== p1 && weapon !== "power") power?.landed();
     g.asleep = 0; // a hit wakes it
@@ -488,7 +494,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         return;
       }
       if (fate === "end") return endRound(g === p1 ? 1 : 0, g, { weapon, voice: g.def.id, x: g.x, y: g.y, dir });
-      if (g !== p1 && (fate === "out" || bots.some((b) => b.ko <= 0))) { // in a RUSH the last one may still be on its way in
+      if (g !== p1 && (fate === "out" || bots.some((b) => b.ko <= 0 && b.trick !== "decoy"))) { // in a RUSH the last one may still be on its way in
         g.ko = DOWN_SECONDS; // the other one fights on: this one makes room soon
         onEvent("down", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
         return;
@@ -516,6 +522,45 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // A NEW BLASTERS level hands everybody its new weapon; else the player starts with its own.
     if (level?.start) equip(f, level.start);
     else takeOwn(f);
+  }
+  // The tricks of the story's bosses (the ten-chapter plan). Dark Gulp, the copy made from Gulp's reflection, does what
+  // the player did TRICKS.echo seconds ago: the same jump, the same shot, the same step as in a mirror. The copies of Boo
+  // have eyes and no smile, glow as if they aimed and never shoot; the flash of a shot or a hit makes one go, and it comes
+  // back beside Boo TRICKS.decoyBack seconds later. Only the real Boo hurts, and when he falls the round is his.
+  const echoes = []; // what the player did: { due, moveX, jump, shoot }
+  function echoInput(f, input) {
+    let moveX = null, jump = false, shoot = false;
+    while (echoes.length && echoes[0].due <= playT) {
+      const e = echoes.shift();
+      moveX = e.moveX;
+      jump ||= e.jump;
+      shoot ||= e.shoot;
+    }
+    if (f.bot.aiming || f.bot.burst) return input; // its own attack is the plain one
+    const out = { ...input };
+    if (moveX !== null && Math.abs(moveX) > 0.15) out.moveX = -moveX; // a mirror: you come, it comes
+    if (jump) out.jumpEdge = true;
+    if (shoot && f.shots > 0) {
+      out.face = Math.sign(p1.x - f.x) || f.facing;
+      out.shootEdge = true;
+      f.haunt?.hit(); // its blue grin shows with the copied shot
+    }
+    return out;
+  }
+  function vanish(g) {
+    if (g.out) return;
+    Object.assign(g, { out: true, ko: 0.001, hp: 0, vanishT: TRICKS.decoyBack });
+    Object.assign(g.bot, { aiming: false, burst: false, charge: 0 });
+    g.haunt?.clear();
+    fx.pick(g.x, g.y + 0.9, TRICKS.decoyPuff);
+    onEvent("vanish", { team: g.team, x: g.x, y: g.y });
+  }
+  function decoyBack(g, dt) {
+    const boss = bots.find((b) => b.trick !== "decoy" && b.ko <= 0 && !b.out);
+    if (!boss || decidedBy || (g.vanishT -= dt) > 0) return;
+    respawn(g);
+    Object.assign(g, { x: boss.x - boss.facing * 1.2, y: boss.y, facing: boss.facing, evNext: 0 });
+    g.view.respawn(g);
   }
   const takeOwn = (f) => (f.index === 0 && options.arm ? equip(f, options.arm.id, true) : equip(f, "base"));
   function leaveLocker(f) {
@@ -1312,10 +1357,17 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     toys?.tick(dt, active);
     slideApart();
     updateFighter(p1, active ? input : EMPTY_INPUT, dt);
+    if (echoing && active) {
+      echoes.push({ due: playT + TRICKS.echo, moveX: input?.moveX ?? 0, jump: Boolean(input?.jumpEdge), shoot: Boolean(input?.shootEdge) });
+      if (echoes.length > 600) echoes.shift();
+    }
     // A bot that knocked the player out stands still, so its win shows.
     for (const f of bots) {
       const acts = active && (p1.ko <= 0 || p1.back) && !decidedBy?.goal && f.ko <= 0 && !(f.asleep > 0);
-      const does = acts ? unstick(f, botInput(f, dt), dt) : EMPTY_INPUT;
+      if (f.trick === "decoy" && f.out) decoyBack(f, dt);
+      let does = acts ? unstick(f, botInput(f, dt), dt) : EMPTY_INPUT;
+      if (f.trick === "echo" && acts) does = echoInput(f, does);
+      if (f.trick === "decoy") does = { ...does, shootEdge: false };
       updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
     }
     power?.tick(dt, active && !decidedBy);
@@ -1408,6 +1460,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // In the dark the rival shows only for a reason: a shot, a hit, a flare, a burning lamp overhead, a shot that passes.
     for (const f of fighters) {
       f.lit = litAt(f.x, f.y);
+      if (f.trick === "decoy" && active && !f.out && f.ko <= 0 && (f.lit || f.glimpse > 0 || lit)) vanish(f); // light makes a copy go
       f.glimpse = bullets.some((b) => b.light && b.owner.team !== f.team && Math.abs(b.x - f.x) < GLIMPSE && Math.abs(b.y - f.y - 1) < 2) ? 0.1 : Math.max(0, f.glimpse - dt);
       const found = lit || f === p1 || f.reveal > 0 || f.ko > 0 || f.lit || f.glimpse > 0 || madeOut(f);
       f.linger = found ? LINGER : f.linger - dt;
@@ -1587,7 +1640,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const fl of flares) scene.remove(fl.mesh);
     for (const t of traps) scene.remove(t.mesh);
     for (const fl of flashes) scene.remove(fl.spark);
-    bullets.length = flares.length = traps.length = flashes.length = events.length = 0;
+    bullets.length = flares.length = traps.length = flashes.length = events.length = echoes.length = 0;
     for (const l of lockers) l.occupant = null;
     for (const p of pickups) {
       p.wait = withPickups ? 0 : Infinity;
@@ -1745,6 +1798,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     canvas, view, cam, map, fighters, bots, p1, p2, pickups, lamps, lockers, events, weapons: WEAPONS, power, goal, toys, stage, nav, camera,
     // What a bot would do in the player's place (set p1.skill): to play a level without a person.
     autoInput: (dt) => botInput(p1, dt),
+    hit, // a hit by hand (tests)
     // 1: the usual picture. More: closer, for a knockout.
     zoomTo(zoom, at = null) {
       zoomTick.goal = zoom;

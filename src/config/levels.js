@@ -232,10 +232,10 @@ const STORY_MAP_HEARTS = {
   w10: { rival: 1 }, // NEON ARCADE as chapter 5: tapping and hopping won 47
   spire: { champion: -1 }, // the Keeper's chapter: a moving child won 90 1 time in 3
 };
-// The end of the story (LIGHTS OUT!). On the first try, with nothing upgraded, a moving child won 19 about 1 time in 5 and
-// 20 about 3 in 10, after 16 levels that were won almost always. With a heart less (at 20 the shadow's) and a little less
-// power at 19 it wins both about every second time.
-const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [0, -1] } } : {};
+// The end of the story (LIGHTS OUT!). On the first try, with nothing upgraded, a moving child won 19 about 1 time in 5:
+// with a little less power it wins about every second time. At 20 Boo's copy has no hearts that count (it never shoots
+// and a flash makes it go, tower/towerWorld.js TRICKS), so Boo himself has two more: lazy hopping won 10 of 12 without them.
+const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] } } : {};
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.

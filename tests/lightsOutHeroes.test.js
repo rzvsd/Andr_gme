@@ -2,7 +2,7 @@
 import { existsSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { seededRandom } from "../src/config/progress.js";
-import { EMPTY_INPUT, createTowerWorld } from "../src/tower/towerWorld.js";
+import { EMPTY_INPUT, TRICKS, createTowerWorld } from "../src/tower/towerWorld.js";
 import { useBakedMeshes } from "./helpers/menuScreens.js";
 import { FAMILY, getMember } from "../src/hero/dots/family/index.js";
 import { FORMS, LO_LOOKS, baseOf, formLook, formOf, loLook } from "../src/hero/dots/lightsout/index.js";
@@ -275,6 +275,57 @@ describe("the match in the dark", () => {
     world.startReplay(0.2, 0);
     world.replayStep(1 / 60);
     expect(shade()).toEqual([0, 2]);
+    world.dispose();
+  });
+
+  it("Dark Gulp does what the player did half a second ago (TRICKS.echo)", () => {
+    const world = match(["gulp1"], [{ trick: "echo" }]);
+    const { p1, p2 } = world;
+    const presses = [60, 140, 220, 300, 380, 460];
+    const jumps = [];
+    for (let i = 0; i < 60 * 9; i += 1) {
+      p1.hp = p2.hp = 99;
+      const wasDown = p2.onGround;
+      world.step(1 / 60, presses.includes(i) ? { ...EMPTY_INPUT, jumpEdge: true } : EMPTY_INPUT, true);
+      if (wasDown && !p2.onGround && p2.vy > 0) jumps.push(i);
+    }
+    // When it stands on the floor at that moment (its own hops come too), it jumps TRICKS.echo s after the player.
+    const late = Math.round(TRICKS.echo * 60);
+    const echoed = presses.filter((i) => jumps.some((j) => j >= i + late - 1 && j <= i + late + 2));
+    expect(echoed.length, `its jumps: ${jumps}`).toBeGreaterThanOrEqual(2);
+    world.dispose();
+  });
+
+  it("a copy of Boo never shoots, goes in a light and comes back beside Boo", () => {
+    const world = match(["nap1", "nap1"], [{}, { shadow: true, trick: "decoy" }]);
+    const [boo, copy] = world.bots;
+    world.p1.hp = 99;
+    let shots = 0;
+    for (let i = 0; i < 60 * 8; i += 1) {
+      const before = copy.shots;
+      world.step(1 / 60, EMPTY_INPUT, true);
+      if (copy.shots < before) shots += 1;
+    }
+    expect(shots).toBe(0);
+    world.setLit(true);
+    world.step(1 / 60, EMPTY_INPUT, true);
+    expect(copy.out).toBe(true);
+    world.setLit(false);
+    for (let i = 0; i < 60 * TRICKS.decoyBack + 10; i += 1) world.step(1 / 60, EMPTY_INPUT, true);
+    expect(copy.out).toBe(false);
+    expect(Math.abs(copy.x - boo.x)).toBeLessThan(3);
+    world.dispose();
+  });
+
+  it("when the real Boo falls the round is won, whatever his copy does", () => {
+    const events = [];
+    const world = createTowerWorld(["dot1", "nap1", "nap1"].map(getHeroDef), (kind) => events.push(kind), { map: "tower", botPower: -2, haunt: [{}, { shadow: true, trick: "decoy" }], random: seededRandom(5), makeRenderer: stub });
+    world.resize(844, 390, 1);
+    world.resetRound(0);
+    const [boo] = world.bots;
+    boo.hp = 0.01;
+    world.hit(boo, 1);
+    expect(events).toContain("ko");
     world.dispose();
   });
 });
