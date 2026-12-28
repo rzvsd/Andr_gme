@@ -42,7 +42,7 @@ function markFloors(floors, rules, d) {
   }
 }
 
-// Pairs of doors that join the floors: first until all are one house, then a few more for surprise.
+// Pairs of doors that join the floors until all are one house, and no more (the first kids found too many, 2026-12-28).
 function setDoors(floors, half, d, isFree) {
   const doors = [];
   const rooms = floors.filter((f) => f.x1 - f.x0 > 4);
@@ -86,12 +86,13 @@ function setDoors(floors, half, d, isFree) {
   const apart = () => new Set(rooms.map(root)).size > 1;
   for (let round = 0; round < 3 || (round < 12 && apart()); round += 1) {
     for (const f of list) {
-      const others = d.shuffle(rooms).filter((g) => root(g) !== root(f)).sort((a, b) => Math.abs(a.y - f.y) - Math.abs(b.y - f.y) + (Math.abs(a.y - f.y) < 0.1 ? 3 : 0) - (Math.abs(b.y - f.y) < 0.1 ? 3 : 0));
-      others.slice(0, 5).some((g) => join(f, g)); // the nearest that has a place for a door
+      const others = d.shuffle(rooms).filter((g) => root(g) !== root(f)).sort((a, b) => Math.abs(a.y - f.y) - Math.abs(b.y - f.y));
+      // A door is a way up or down. One to the next room of the same floor only where no other one fits: the first
+      // kids lost their way in a manor where most doors led sideways (2026-12-28).
+      const [up, side] = [others.filter((g) => Math.abs(g.y - f.y) >= 0.1), others.filter((g) => Math.abs(g.y - f.y) < 0.1)];
+      if (!up.slice(0, 5).some((g) => join(f, g)) && round >= 3) side.slice(0, 5).some((g) => join(f, g));
     }
   }
-  const more = d.shuffle(rooms.filter((f) => f.x0 < 0.02)).slice(0, 2);
-  for (const f of more) join(f, d.pick(rooms.filter((g) => Math.abs(g.y - f.y) > 4)));
   return doors;
 }
 

@@ -1803,7 +1803,9 @@ describe("the level ladder", () => {
     }).join();
     // T-399 changed the champions of rules 3 before any build with rules 3 was public (harness/evidence/T-399/tuning.md).
     // T-460 (rules 6): the first island became a tour of maps, robots of 4 hearts, the first champion eases a heart.
-    expect([LEVEL_RULES, hashString(digest)]).toEqual([7, 288624893]);
+    // 2026-12-28 (first kids test): the house of the door maps has fewer rooms and its doors go only up and down. Links
+    // still open their level, on the simpler house; the rules stay, so no shared link turns "too old".
+    expect([LEVEL_RULES, hashString(digest)]).toEqual([7, 2946445377]);
   });
 
   it("goes on after a win, keeps the best result, and makes the rivals weaker after losses", () => {

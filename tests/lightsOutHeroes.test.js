@@ -278,6 +278,20 @@ describe("the match in the dark", () => {
     world.dispose();
   });
 
+  // Razvan, 2026-12-28: on levels 1-9 one fights a stranger: eyes and a smile, a black shape even in the light, "???".
+  it("the stranger of levels 1-9 is a black shape with eyes and a smile, also with the lights on", async () => {
+    const { foesOf, foeName } = await import("../src/story/foes.js");
+    for (let n = 1; n <= 9; n += 1) for (const f of foesOf(n, {})) expect([f.shadow, f.smile, foeName(f)], `level ${n}`).toEqual([true, true, "???"]);
+    expect(foesOf(10, {})[0].shadow).toBeFalsy(); // level 10 shows who it was
+    const world = match(["gulp1"], [{ shadow: true, smile: true }]);
+    world.setLit(true);
+    for (let i = 0; i < 120; i += 1) world.step(1 / 60, EMPTY_INPUT, true);
+    const haunt = world.p2.view.rig.meshes[1].material.uniforms.uHaunt.value;
+    expect([haunt.x, haunt.y]).toEqual([2, 1]);
+    expect(haunt.z).toBeGreaterThan(0.3);
+    world.dispose();
+  });
+
   it("Dark Gulp does what the player did half a second ago (TRICKS.echo)", () => {
     const world = match(["gulp1"], [{ trick: "echo" }]);
     const { p1, p2 } = world;
