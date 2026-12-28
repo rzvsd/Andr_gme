@@ -11,3 +11,8 @@ What the kids found (Razvan, thread "Fix what the kids found") and what changed,
 | Even more dark | NIGHT_DIM 0.14 | 0.08 |
 
 Checks: npm test 2318 passed; npm run build ok; check-worlds 1000 good; check-lessons levels 1-10 (child 97%, still 0%) and 61-70 (child 87%, still 0%) in sim-*.txt. Pictures: before-after.jpg (top left old manor, top right new manor, bottom left darker, bottom right the stranger).
+
+## Follow-up, 2026-12-28 13:01: "UP no longer opens the doors" (Razvan, on the phone)
+Cause: the new hold wanted no sideways push at all, so it opened only when the thumb pushed within about 15 degrees of straight up.
+Fix: up to 45 degrees of lean counts, the feet wait at the door, and 0.15 s is enough (was 0.25). Checked with the scene's own touch
+handlers in Chromium: before, 20/30/45 degrees never opened; after, all open in 9 ticks. Running past with the stick at 50 to 75 degrees still opens nothing.

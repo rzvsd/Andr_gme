@@ -1404,6 +1404,14 @@ describe("movement in the world", () => {
     for (let i = 0; i < 60; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true }); // still held after the door
     expect(p1.y).toBeCloseTo(door.to.y, 1);
     expect(p1.door).toBeNull(); // held all the way: no door straight back
+    // A real thumb leans: up to 45 degrees off straight up opens the door too, and the feet wait for it.
+    for (const lean of [-0.7, -0.35, 0.35, 0.7]) {
+      Object.assign(p1, { x: door.x, y: door.y, vx: 0, vy: 0, door: null, onGround: true });
+      world.step(1 / 60, { ...IDLE, upClimbs: true });
+      for (let i = 0; i < 12 && !p1.door; i += 1) world.step(1 / 60, { ...IDLE, up: true, upClimbs: true, moveX: lean });
+      expect(p1.door, `lean ${lean}`).not.toBeNull();
+      while (p1.door) world.step(1 / 60, { ...IDLE, upClimbs: true });
+    }
     // Let go only while going through, hold again on arrival: the door back opens.
     const LET_GO = { ...IDLE, upClimbs: true };
     world.step(1 / 60, LET_GO);
