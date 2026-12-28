@@ -43,7 +43,7 @@ You play against the computer.
 ## Graphics (all in `docs/store/`, pictures made 2026-12-23 from the current game; **the video is older and still shows the old heroes: do not upload it, record a new one first**)
 | Play Console field | File | Size | Alt text |
 |---|---|---|---|
-| App icon | `icon-512.png` | 512x512 PNG | Dot, a small planet with a house and a tree on its head, in front of a big orange moon |
+| App icon | `icon-512.png` | 512x512 PNG | One glowing blue eye and a wide grin with one tooth, in the dark |
 | Feature graphic | `feature-1024x500.png` | 1024x500 PNG, no transparency | Blind Duel: Dot, a small planet with a house on its head, faces Clunk, a green meteor, at night |
 | Phone screenshot 1 | `1-every-shot.jpg` | 1920x1080 | Dot jumps over Zip, a comet, in the dark tower |
 | Phone screenshot 2 | `2-pick-your-hero.jpg` | 1920x1080 | The hero screen with all eight heroes |
@@ -57,7 +57,8 @@ You play against the computer.
 - The video goes on YouTube first (public or unlisted, ads off, no age limit). Then paste the YouTube link in Play Console.
 - The pictures and the video are real frames of the game. The matches are staged: start places and rival health were set by a script.
 - The save in the menu pictures is an example save with everything unlocked.
-- The app icon (`android/app/src/main/res/mipmap-*`) shows the same picture as the store icon.
+- The app icon (`android/app/src/main/res/mipmap-*`) shows the same picture as the store icon. Both are drawn from `docs/store/icon.svg` by `node scripts/make-icons.mjs`.
+- Since 2026-12-28 the app on the phone is called LIGHTS OUT!; the store name and texts on this page still say Blind Duel.
 
 ## Content rating and policy answers (Play Console)
 - Violence: cartoon fighters with blasters, no blood, no death shown (a fighter falls over and stands up next round).
