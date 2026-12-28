@@ -19,7 +19,7 @@ const spores = join(...[0, 72, 144, 216, 288].map((a) => {
 }));
 
 export default {
-  id: "mochi4", base: "dot", form: 4, name: "Mochi", kind: "COSMIC", foeName: "COSMIC MOCHI", kin: "rocky", size: 1.12, top: 1.92, height: 1.9, centre: CENTRE, radius: 0.46, yaw: [0.4, 0.5],
+  id: "mochi4", base: "mochi", form: 4, name: "Mochi", kind: "COSMIC", foeName: "COSMIC MOCHI", kin: "rocky", size: 1.12, top: 1.92, height: 1.9, centre: CENTRE, radius: 0.46, yaw: [0.4, 0.5],
   pal: ["#fbeedd", "#8a4fd8", "#e6c9f2", "#a8ffcf"],
   feel: { k: 180, c: 6, lean: 0.12, waddle: 0.16, bounce: 1.2 },
   hand: L.hand,

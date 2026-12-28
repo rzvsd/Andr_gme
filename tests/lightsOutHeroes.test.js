@@ -16,7 +16,7 @@ import { heroTint } from "../src/hero/championPowers.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { HAUNT, createHaunt, createStillWatch, faceAt, hauntSign } from "../src/hero/haunt.js";
 
-const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "mawking", "ruby", "zip1", "zip4", "crash", "mochi1", "mochi4", "thorn"]; // the bosses of chapters 1-6 and Bite
+const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "bite4", "mawking", "ruby", "zip1", "zip4", "crash", "mochi1", "mochi4", "thorn"]; // the heroes of LIGHTS OUT! and the bosses of chapters 1-6
 const run = (h, seconds, dt = 1 / 60) => {
   const faces = [];
   for (let t = 0; t < seconds; t += dt) { const f = h.step(dt); faces.push(f && { ...f }); }
@@ -24,7 +24,7 @@ const run = (h, seconds, dt = 1 / 60) => {
 };
 
 describe("LIGHTS OUT! forms are ready to play (T-483)", () => {
-  it("has forms 1 and 4 of Dot, Gulp, Nap and Clunk, and maps them both ways", () => {
+  it("has forms 1 and 4 of Dot, Gulp, Nap, Clunk and Bite, and maps them both ways", () => {
     expect(LO_LOOKS.map((d) => d.id).sort()).toEqual([...IDS].sort());
     for (const [hero, forms] of Object.entries(FORMS)) {
       for (const form of forms) {
@@ -39,12 +39,12 @@ describe("LIGHTS OUT! forms are ready to play (T-483)", () => {
     expect(formOf("gulp")).toBeNull();
     expect([baseOf("gulpdark"), formOf("gulpdark")]).toEqual(["gulp", 4]); // a boss look of Gulp's shape
     expect(baseOf("boo")).toBe("nap"); // a Dreamer on Nap's rig
-    expect([baseOf("bite1"), baseOf("mawking"), baseOf("ruby")]).toEqual(["gulp", "gulp", "clunk"]); // two Voids and an Ember
+    expect([baseOf("bite1"), baseOf("mawking"), baseOf("ruby")]).toEqual(["bite", "gulp", "clunk"]); // Bite is a hero of his own; a Void and an Ember
   });
 
   it.each(IDS)("%s has the rig, size and hit box of its hero, its meshes, a voice and a tell mark", (id) => {
     const look = loLook(id);
-    const base = FAMILY.find((d) => d.id === look.base);
+    const base = FAMILY.find((d) => d.id === ({ bite: "gulp", mochi: "dot" }[look.base] ?? look.base)); // Bite and Mochi are new: a Void sized as Gulp, a Sprout sized as Dot
     expect(base).toBeTruthy();
     expect(look.height).toBe(base.height);
     expect(look.hand).toBeTruthy();

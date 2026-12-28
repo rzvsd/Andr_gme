@@ -319,7 +319,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     const dress = index > 0 ? options.haunt?.[index - 1] : null;
     if (dress) {
       f.haunt = createHaunt();
-      f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size }; // what rig.setHaunt gets
+      f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size, tint: dress.tint }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
       f.smile = Boolean(dress.smile); // the stranger of levels 1-9: its smile shows on the black shape too
       f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), "glitch" (Crash), "eyes" (Thorn), see TRICKS

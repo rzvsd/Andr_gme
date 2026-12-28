@@ -19,7 +19,7 @@ import { getMap } from "../src/tower/towerMaps.js";
 
 // LIGHTS OUT!: one ladder, one save, three heroes (Razvan, 2026-12-27; harness/design/story-contract.md).
 const KEY = (k) => `bullet-dodge-arena:${k}`;
-const HEROES = ["dot", "gulp", "nap", "clunk", "zip"]; // Clunk joins at 40, Zip at 50
+const HEROES = ["dot", "gulp", "nap", "bite", "clunk", "zip", "mochi"]; // Bite joins at 30, Clunk at 40, Zip at 50, Mochi at 60
 
 // The plan's table (branch codex, 08-FIRST-20.md): map name and match kind of levels 1-20.
 const TABLE = [
@@ -67,7 +67,7 @@ describe("the levels of the story", () => {
       expect(level.foes.map((f) => f.look), `level ${n}`).toEqual(level.rivals.map(() => (n % 10 ? rival : boss)));
     }
     expect([levelFor(30).foes[0].trick, levelFor(40).foes[0].trick]).toEqual(["swallow", "stone"]);
-    expect(rivalCreatures(levelFor(25), "dot")).toEqual(["gulp"]); // a link names Bite by the rig he has, Gulp's
+    expect(rivalCreatures(levelFor(25), "dot")).toEqual(["bite"]); // an older link names him by the rig he had, Gulp's (storyTeam.test.js)
     expect(levelFor(25, PILOT_RULES).foes).toBeNull(); // an old link keeps the rivals it was sent with
   });
 
@@ -167,14 +167,16 @@ describe("a story for players who never open the shop", () => {
 });
 
 describe("the cast", () => {
-  it("has Dot from the start, Gulp with level 10, Nap with level 20, Clunk with 40, Zip with 50, and nobody else at any level", () => {
+  it("has Dot from the start, then one hero with each of the levels 10 to 60, and nobody else at any level", () => {
     expect(ROSTER.map((c) => c.id).sort()).toEqual([...HEROES].sort());
     expect(heroOrder()).toEqual(HEROES);
     expect(kindled(climb(9))).toEqual(["dot"]);
     expect(kindled(climb(10)).sort()).toEqual(["dot", "gulp"]);
-    expect(kindled(climb(39)).sort()).toEqual(["dot", "gulp", "nap"]);
-    expect(kindled(climb(40)).sort()).toEqual(["clunk", "dot", "gulp", "nap"]);
-    expect(kindled(climb(50)).sort()).toEqual(["clunk", "dot", "gulp", "nap", "zip"]);
+    expect(kindled(climb(29)).sort()).toEqual(["dot", "gulp", "nap"]);
+    expect(kindled(climb(30)).sort()).toEqual(["bite", "dot", "gulp", "nap"]);
+    expect(kindled(climb(40)).sort()).toEqual(["bite", "clunk", "dot", "gulp", "nap"]);
+    expect(kindled(climb(50)).sort()).toEqual(["bite", "clunk", "dot", "gulp", "nap", "zip"]);
+    expect(kindled(climb(60)).sort()).toEqual([...HEROES].sort());
     const far = { ...createProgress(), levels: "3".repeat(300) };
     expect(kindled(far).sort()).toEqual([...HEROES].sort());
     expect(ownedChampions({ ...far, unlocked: CHAMPION_ROSTER.map((c) => `hero:${c.id}`) })).toEqual([]);

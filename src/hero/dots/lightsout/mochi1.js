@@ -12,7 +12,7 @@ const cap = cut(blend(0.08, egg([0, 1.14, -0.02], [0.74, 0.46, 0.7]), egg([0, 1.
 export const SPOTS = [[0.02, 1.52, 0.3, 0.15], [0.42, 1.34, 0.36, 0.12], [-0.4, 1.4, 0.34, 0.13], [0.66, 1.16, 0.1, 0.09], [-0.64, 1.16, 0.18, 0.1], [0.1, 1.62, -0.2, 0.14], [0.4, 1.4, -0.4, 0.13], [-0.36, 1.4, -0.44, 0.13]];
 
 export default {
-  id: "mochi1", base: "dot", form: 1, name: "Mochi", kind: "BABY", foeName: "MOCHI", kin: "rocky", size: 1.04, top: 1.66, height: 1.9, centre: CENTRE, radius: 0.44, yaw: [0.4, 0.5],
+  id: "mochi1", base: "mochi", form: 1, name: "Mochi", kind: "BABY", foeName: "MOCHI", kin: "rocky", size: 1.04, top: 1.66, height: 1.9, centre: CENTRE, radius: 0.44, yaw: [0.4, 0.5],
   pal: ["#fbeedd", "#ff6f8f", "#f0cfb4", "#fff6c8"],
   feel: { k: 180, c: 6, lean: 0.12, waddle: 0.16, bounce: 1.25 },
   hand: L.hand,

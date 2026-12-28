@@ -70,6 +70,9 @@ function decodeArm(text) {
 // A match with the plain BLASTER of level 1 has no weapon to tell of.
 export const withArm = (arm) => (arm && !(arm.id === "base" && arm.level === 1) ? { arm } : {});
 
+// Before Bite joined the team (2026-12-28) a link named him by the rig he borrowed, Gulp's. Such links are out there.
+const NAMED_BEFORE = Object.freeze({ bite: "gulp" });
+
 // The hero of an id in a link, also of an old one; null when there is none.
 const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;
 
@@ -99,9 +102,11 @@ function decodeLevel([, rulesText, levelText, easeText, heroesText, scoreText, r
   const level = easedLevel(Number(levelText), Number(easeText[0]), rules);
   const short = easeText.endsWith("s");
   if (short && level.kind !== "champion") return null; // only a champion waits: one way to write each link
-  const botHeroes = heroesText.split("-").map(heroIn);
-  if (botHeroes.length !== level.rivals.length || !botHeroes.every(Boolean)) return null;
-  if (level.foes?.some((f, i) => baseOf(f.look) !== botHeroes[i])) return null; // LIGHTS OUT!: the story says who waits there
+  const named = heroesText.split("-").map(heroIn);
+  if (named.length !== level.rivals.length || !named.every(Boolean)) return null;
+  const waits = level.foes?.map((f) => baseOf(f.look)); // LIGHTS OUT!: the story says who waits there
+  if (waits?.some((id, i) => named[i] !== id && named[i] !== NAMED_BEFORE[id])) return null;
+  const botHeroes = waits ?? named;
   const played = decodeResult(scoreText, roundsText, upgradesText, armText);
   return played && Object.freeze({
     level: level.n, ease: level.ease, ...(short ? { short } : {}), ...(level.links ? { links: level.links } : {}), botHeroes, map: level.map, botHero: botHeroes[0], botRank: levelRank(level), twist: null, ...played,

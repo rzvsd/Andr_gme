@@ -175,9 +175,35 @@ const SHOWS = {
       ctx.fill();
     }
   },
+  bite(ctx, x, y, s, t, c) { // teeth fly out to both sides, chatter, and snap
+    for (const [side, from] of [[1, 0.05], [-1, 0.5]]) {
+      const k = rise(t, from, from + 0.42);
+      if (k <= 0 || k >= 1) continue;
+      const shut = k > 0.72;
+      const xx = x + side * s * (0.35 + 1.05 * EASE.outQuad(Math.min(1, k / 0.72)));
+      const w = s * 0.42 * Math.min(1, k * 6) * (shut ? rise(1 - k, 0, 0.12) : 1);
+      const open = shut ? 0.02 * s : s * (0.12 + 0.07 * Math.sin(k * 40));
+      for (const up of [-1, 1]) {
+        const yy = y + up * open;
+        ctx.beginPath();
+        ctx.ellipse(xx, yy + up * w * 0.18, w, w * 0.62, 0, up > 0 ? 0 : Math.PI, up > 0 ? Math.PI : TURN);
+        ctx.fillStyle = c;
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(xx - w * 0.9, yy + up * w * 0.3);
+        for (let i = 0; i < 5; i += 1) {
+          ctx.lineTo(xx - w * 0.9 + (i + 0.5) * w * 0.36, yy - up * w * 0.12);
+          ctx.lineTo(xx - w * 0.9 + (i + 1) * w * 0.36, yy + up * w * 0.3);
+        }
+        ctx.closePath();
+        ctx.fillStyle = WHITE;
+        ctx.fill();
+      }
+    }
+  },
 };
 
-const STILL = Object.freeze({ dot: 0.4, clunk: 0.4, zip: 0.3, hoop: 0.1, nap: 0.3, nova: 0.3, ray: 0, gulp: 0.3, mochi: 0.5 }); // the moment that says it best
+const STILL = Object.freeze({ dot: 0.4, clunk: 0.4, zip: 0.3, hoop: 0.1, nap: 0.3, nova: 0.3, ray: 0, gulp: 0.3, bite: 0.3, mochi: 0.5 }); // the moment that says it best
 
 export function powerShow(ctx, id, x, y, s, color, ms, quiet = false, top = -1e6) {
   if (!SHOWS[id]) return;

@@ -22,7 +22,7 @@ export const GLIM_LINES = Object.freeze({
     // Chapters 5 and 6.
     50: Object.freeze({ mood: "dim", line: "I'm back. I didn't like that film." }), // he hid while PLAYER 7 REMOVED played: it is about him
     55: Object.freeze({ mood: "happy", line: "Darker here... and I feel bigger." }), // every light the garden loses goes home to him
-    60: Object.freeze({ mood: "dim", line: "It wasn't their fault. Not the little ones." }),
+    60: Object.freeze({ mood: "dim", line: "It wasn't the little ones' fault." }),
     35: Object.freeze({ mood: "happy", line: "Thump, thump. Like a heart. Mine." }), // his glow beats with Ruby's shard: the same heartbeat
   }),
 });

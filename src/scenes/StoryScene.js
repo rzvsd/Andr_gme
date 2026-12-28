@@ -1,7 +1,7 @@
 import { CHAPTER, GOALS, levelFor, levelTitle, nextMatch, playStarts } from "../config/levels.js";
 import { isUnlocked, loadProgress, nextLevel } from "../config/progress.js";
 import { heroOrder, ROSTER } from "../hero/roster.js";
-import { CARD_LEVELS, TOLD_LEVELS, foeName } from "../story/index.js";
+import { CARD_LEVELS, TOLD_LEVELS, facing, facingNames } from "../story/index.js";
 import { paintBook } from "../ui/bookWorld.js";
 import { itemName } from "../ui/itemNames.js";
 import { drawShade } from "../ui/lanternCard.js";
@@ -27,7 +27,8 @@ const FEET_Y = 366;
 const RIG = 60;
 const PAGE = 2 * CHAPTER; // levels on one page
 const PAGES = Math.ceil(TOLD_LEVELS / PAGE);
-const HEROES = Object.freeze({ from: 226, to: 640, pitch: 78 }); // the heroes share this room: the more there are, the closer they stand
+// The heroes stand between the key of the film and PLAY: closer together as the team grows, and past seven the newest.
+const HERO_ROW = Object.freeze({ left: 225, right: 640, pitch: 78, most: 7, y: 302, height: 82 });
 
 // A line of the panel, cut at the space nearest its middle when it is too long for one row.
 function inTwo(text) {
@@ -70,10 +71,16 @@ function drawShard(ctx, x, y, lit) {
   ctx.restore();
 }
 
+function heroRow(ids) {
+  const pitch = Math.min(HERO_ROW.pitch, (HERO_ROW.right - HERO_ROW.left) / ids.length);
+  return ids.map((id, i) => {
+    const x = HERO_ROW.left + (i + 0.5) * pitch;
+    return { id, x, touch: rect(x - (pitch - HIT.gap) / 2, HERO_ROW.y, pitch - HIT.gap, HERO_ROW.height) };
+  });
+}
+
 // page: 0 for chapters 1-2, 1 for 3-4, 2 for 5-6.
 export function buildStoryLayout(page = 0) {
-  const team = heroOrder();
-  const step = Math.min(HEROES.pitch, (HEROES.to - HEROES.from) / team.length);
   const pitch = HIT.min + HIT.gap;
   const x0 = GRID.left + HIT.min / 2;
   const stones = Array.from({ length: Math.min(PAGE, TOLD_LEVELS - page * PAGE) }, (_, j) => {
@@ -95,7 +102,7 @@ export function buildStoryLayout(page = 0) {
     stones,
     panel: rect(right.x, 92, right.width, 192),
     intro: rect(GRID.left, 318, 168, HIT.primary),
-    heroes: team.map((id, i) => ({ id, x: HEROES.from + (i + 0.5) * step, touch: rect(HEROES.from + i * step + HIT.gap / 2, 302, step - HIT.gap, 82) })),
+    heroes: heroRow(heroOrder().slice(-HERO_ROW.most)),
     play: rect(right.x, 304, right.width, 80),
   };
 }
@@ -275,7 +282,7 @@ export class StoryScene extends ScreenBase {
     this.kitLabel(ctx, WORDS.LEVEL(this.picked), x, panel.y + 26, { ...o, color: COLORS.accent });
     this.kitLabel(ctx, getMap(level.map).name, x, panel.y + 56, { ...o, size: TYPE.d2, role: "display", kind: "title" });
     this.kitLabel(ctx, level.goal ? GOALS[level.goal].name : levelTitle(level), x, panel.y + 88, o);
-    this.kitLabel(ctx, WORDS.RESULT.vs([...new Set(level.foes.map(foeName))].join(" + ")), x, panel.y + 110, { ...o, color: COLORS.mutedOn });
+    this.kitLabel(ctx, WORDS.RESULT.vs(facingNames(facing(this.progress, level.foes, this.picked))), x, panel.y + 110, { ...o, color: COLORS.mutedOn });
     ctx.fillStyle = COLORS.line;
     ctx.fillRect(x, panel.y + 128, panel.width - 32, 1);
     inTwo(found ? afterWinLine(this.picked) : W.clue).forEach((line, i, all) => this.kitLabel(ctx, line, x, panel.y + (all.length > 1 ? 150 : 160) + i * 20, { ...o, role: "body", color: found ? COLORS.text : COLORS.muted }));

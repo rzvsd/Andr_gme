@@ -135,6 +135,17 @@ const SIGNS = {
     }
     ctx.stroke();
   },
+  bite(ctx) { // two rows of teeth about to meet
+    for (const up of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-9, up * 1.6);
+      ctx.quadraticCurveTo(-9, up * 9.4, 0, up * 9.4);
+      ctx.quadraticCurveTo(9, up * 9.4, 9, up * 1.6);
+      for (const [x, y] of [[6, 5.4], [3, 1.6], [0, 5.4], [-3, 1.6], [-6, 5.4]]) ctx.lineTo(x, up * y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  },
   // The upgrades
   power(ctx) { // a flash
     ctx.beginPath();

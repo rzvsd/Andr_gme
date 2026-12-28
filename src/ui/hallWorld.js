@@ -1,6 +1,7 @@
 // The hero hall (harness/design/hero-hall.md): a long steel hall with a row of glass pods. paintHall() is the part that
 // stands still: the walls, the lamps and the shining floor, painted once per screen size (ScreenBase.beginPlace).
 // drawPod() and drawGlass() draw one pod, live. Coordinates are design px. The colours live here: they are paint, no UI part.
+import { LIGHTS_OUT } from "../config/edition.js";
 import { EASE, GRID, withAlpha } from "../theme/tokens.js";
 import { vertical } from "./sprites.js";
 
@@ -10,7 +11,8 @@ const STEEL = Object.freeze({
 });
 // The light in the pod of each hero.
 export const POD_COLORS = Object.freeze({
-  dot: "#2f6bff", clunk: "#7fae12", zip: "#12a8d6", hoop: "#e0479b", nap: "#8a6bd1", nova: "#f0a800", ray: "#ff6a1f", gulp: "#6a2fe0", mochi: "#d8456a",
+  dot: "#2f6bff", clunk: "#7fae12", zip: "#12a8d6", hoop: "#e0479b", nap: "#8a6bd1", nova: "#f0a800", ray: "#ff6a1f", gulp: "#6a2fe0",
+  ...(LIGHTS_OUT ? { bite: "#a85a24", mochi: "#d8456a" } : {}), // the heroes that are new in LIGHTS OUT!
 });
 // The light in the pod of each champion (T-396): deeper, hotter lights than the family's, so their wing looks stronger.
 // Apart from POD_COLORS, which holds the eight heroes only (tests/result.test.js).

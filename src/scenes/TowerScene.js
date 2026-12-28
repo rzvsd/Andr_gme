@@ -25,8 +25,8 @@ import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
-import { foeName } from "../story/foes.js";
-import { BOSS_WORDS, GLITCH_WORDS, bossOf } from "../ui/storyWords.js";
+import { facing, facingNames, foeName } from "../story/index.js";
+import { BOSS_WORDS, GLITCH_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 import { drawGlim } from "../ui/glim.js";
 import { LIGHTS_OUT } from "../config/edition.js";
@@ -46,6 +46,7 @@ const KILLS_TO_WIN = 3;
 const DAILY_OVER = 0.5; // how much stronger than the next level's robot the Daily robot may be
 const REPLAY_SPEED = 0.85;
 const INTRO_SECONDS = 1.6;
+const SAID_SECONDS = 3; // the first intro of a level where the rival says something
 const NEXT_INTRO = 1; // rounds after the first: the player knows the map (T-464, fifth owner: too much waiting)
 const LIGHTS_ON_AFTER = 60;
 const BOT_MODE = "human-vs-bot";
@@ -259,6 +260,8 @@ export class TowerScene {
     // save, the cards and a challenge link keep the creature ids of the level (botKeys).
     this.champions = this.level ? championsAt(this.level) : null;
     const foes = this.level?.foes ?? this.champions;
+    // A hero of the player's team is never the enemy: a dark copy stands in its place (story/team.js).
+    this.foes = LIGHTS_OUT ? facing(progress, this.botKeys.map((id, i) => foes?.[i] ?? id), this.event ? null : n) : null;
     const rivalLooks = this.botKeys.map((id, i) => foes?.[i]?.look ?? heroLookId(id, this.rivalWorld(id, i)));
     const menuDefs = [this.playerLook, ...rivalLooks].map(getHeroDef);
     const defs = import.meta.env.DEV ? fighterDefs(window.location.search, menuDefs) : menuDefs;
@@ -275,7 +278,7 @@ export class TowerScene {
     this.world = createTowerWorld(defs, (kind, data) => this.onWorldEvent(kind, data), {
       map: this.mapId,
       glowUp: wearsGlowUp(progress, base), // the save is read here, once, not in a game tick
-      haunt: LIGHTS_OUT ? this.botKeys.map((_, i) => ({ shadow: Boolean(foes?.[i]?.shadow), smile: Boolean(foes?.[i]?.smile), trick: foes?.[i]?.trick ?? null })) : undefined, // the rivals show only their eyes and grin in the dark
+      haunt: this.foes?.map((f) => ({ shadow: Boolean(f.shadow), smile: Boolean(f.smile), trick: f.trick ?? null, tint: f.tint })), // the rivals show only their eyes and grin in the dark
       botRank: this.botRank,
       botPower: this.botPower,
       kit: this.kit,
@@ -302,12 +305,9 @@ export class TowerScene {
   // of robot it is.
   rivalName(bots) {
     if (LIGHTS_OUT) {
-      const names = [...new Set(this.botKeys)];
-      // Who the story sets by its own name ("DARK GULP", "BITE"); a shadow stays unsaid.
-      const told = this.level?.foes ? [...new Set(this.level.foes.filter((f) => !f.shadow).map(foeName))] : [];
-      if (told.length) return told.join(" + ");
-      if (this.level?.foes?.every((f) => f.shadow)) return foeName(this.level.foes[0]); // the stranger of levels 1-9: "???"
-      return names.length === 1 ? itemName("hero", names[0]) : rivals("ROBOTS");
+      // By its own name ("BITE", "BOO", "DARK NAP" for a copy); a shadow beside a boss stays unsaid, one alone is "???".
+      const told = this.foes.filter((f) => !f.shadow || f.copy);
+      return facingNames(told.length ? told : this.foes.slice(0, 1));
     }
     return bots.length > 1 ? "ROBOTS" : this.world.bots[0]?.style?.name ?? "ROBOT";
   }
@@ -315,7 +315,7 @@ export class TowerScene {
   // "GULP SCORES", "RIVALS SCORE"; Classic: "ROBOT SCORES".
   scoresWord() {
     const name = LIGHTS_OUT ? this.rivalName(this.world.bots) : "ROBOT";
-    return name === rivals("ROBOTS") ? `${name} SCORE` : `${name} SCORES`;
+    return name === rivals("ROBOTS") || name.includes(" + ") ? `${name} SCORE` : `${name} SCORES`;
   }
 
   // The world on a bot's head tells how strong it is. The champion of a level wears the design its fall gives away.
@@ -367,6 +367,11 @@ export class TowerScene {
     // LIGHTS OUT! A boss of the story: Glim first says how to beat its trick (its own line is in the intro).
     const boss = LIGHTS_OUT && this.round === 0 ? bossOf(this.level?.foes) : null;
     if (boss) this.onTip({ id: `boss.${boss.look}`, line: BOSS_WORDS[boss.look].tip, seconds: BOSS_TIP_SECONDS });
+    // What the boss or the rival says in the first intro, which then waits until a child has read it.
+    this.said = this.round > 0 || !this.level || this.hints ? null : boss ? BOSS_WORDS[boss.look] : rivalWords(this.level.n, this.foes);
+    // A dark copy of a hero of the team: Glim says so, once for each hero.
+    const copy = this.round === 0 ? this.foes?.find((f) => f.copy) : null;
+    if (copy) this.onTip({ id: `copy.${baseOf(copy.look)}`, line: copyTip(itemName("hero", baseOf(copy.look))), seconds: BOSS_TIP_SECONDS });
     if (this.round === 0 && !this.lesson) {
       // A world map says what its rule does, the first time the player meets that rule.
       if (map.tip) this.onTip({ id: `rule.${map.rules[0]}`, line: map.tip, seconds: RULE_TIP_SECONDS });
@@ -381,7 +386,7 @@ export class TowerScene {
     for (const [i, b] of this.world.bots.entries()) {
       if (!b.style || this.lesson) continue;
       // "SNIPER: SHOOTS FROM FAR", or "GULP SHOOTS FROM FAR" in LIGHTS OUT!.
-      const who = this.level?.foes?.[i] ? foeName(this.level.foes[i]) : itemName("hero", this.botKeys[i]);
+      const who = this.foes ? foeName(this.foes[i]) : "";
       const line = LIGHTS_OUT ? b.style.tip.replace(`${b.style.name}:`, who) : b.style.tip;
       const tip = { id: `style.${b.style.name}`, line, seconds: RULE_TIP_SECONDS + 1 };
       if (this.tipLine) this.laterTip ??= tip;
@@ -401,7 +406,7 @@ export class TowerScene {
     this.words = [];
     this.bars.clear();
     this.setPhase("intro");
-    this.phaseT = this.round === 0 ? INTRO_SECONDS : NEXT_INTRO;
+    this.phaseT = this.said ? SAID_SECONDS : this.round === 0 ? INTRO_SECONDS : NEXT_INTRO;
     this.roundT = 0;
     this.stillT = 0;
     this.roundEnded = false;
@@ -1239,12 +1244,11 @@ export class TowerScene {
         // T-470: what this match is about, large; a tip of the map waits for round 2.
         if (this.level?.goal && !this.event) over(GOALS[this.level.goal].line, CENTER_X, INTRO_Y + 54, textFont(18, 700), COLORS.text, "center", trackingPx(15));
         else if (this.level && !this.hints) {
-          const news = this.champions ? `${this.champions.map((c) => c.name.toUpperCase()).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
+          const news = this.champions ? `${this.champions.map((c, i) => (this.foes ? foeName(this.foes[i]) : c.name.toUpperCase())).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
           over(news, CENTER_X, INTRO_Y + 52, textFont(15, 700), COLORS.text, "center", trackingPx(14));
-          // LIGHTS OUT! The boss of the story says its one line, in its own colour.
-          const boss = LIGHTS_OUT ? bossOf(this.level.foes) : null;
-          if (boss) over(BOSS_WORDS[boss.look].says, CENTER_X, INTRO_Y + 76, textFont(16, 700), STORY_COLORS[BOSS_WORDS[boss.look].tint], "center", trackingPx(14));
         }
+        // LIGHTS OUT! The boss of the story, or its rival, says its one line, in its own colour.
+        if (this.said) over(this.said.says, CENTER_X, INTRO_Y + 78, textFont(16, 700), STORY_COLORS[this.said.tint], "center", trackingPx(14));
         // The first match ever teaches the controls; later matches show no hints.
         if (this.lesson) over(rivals("FIND THE ROBOT IN THE DARK"), CENTER_X, INTRO_Y + 56, textFont(14, 700), COLORS.text, "center", trackingPx(13));
         else if (this.hints) {
