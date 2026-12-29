@@ -119,7 +119,13 @@ export class StoryTalkScene extends ScreenBase {
       { slot: "talk-dot", heroId: this.dotLook, x: L.left.x, feetY: L.left.feetY, facing: 1, arm: null, rim: speaks("DOT") ? COLORS.accent : COLORS.text, dim: 1 },
       { slot: "talk-friend", heroId: getMember(this.talk.friend) ? this.talk.friend : "dot", x: L.right.x, feetY: L.right.feetY, facing: -1, arm: null, rim: speaks("MOCHI") ? COLORS.accent : COLORS.text, dim: 1 },
     ]);
+    // Over the heroes, so after endBox: back to the coordinates of the design box.
+    const { scale, offsetX, offsetY } = this.transform;
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
     this.drawGlim(ctx, t, since, line, reduce);
+    ctx.restore();
   }
 
   // Beside Dot, or behind Dot where a line says he hides.
