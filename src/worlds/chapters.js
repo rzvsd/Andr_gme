@@ -107,7 +107,7 @@ const RECIPES = {
 const ID = /^s([1-9]\d{0,2})$/;
 export function storyRecipe(id) {
   const n = Number(ID.exec(id)?.[1] ?? 0);
-  return Object.hasOwn(RECIPES, n) ? { ...RECIPES[n], id, n, ...(process.env.TS ? { seed: Number(process.env.TS) } : {}) } : null;
+  return Object.hasOwn(RECIPES, n) ? { ...RECIPES[n], id, n } : null;
 }
 // The map a level has of its own, or null: then it is one of the maps that every player knows from a boss or the tour.
 export const storyMapId = (n) => (Object.hasOwn(RECIPES, n) ? `s${n}` : null);
