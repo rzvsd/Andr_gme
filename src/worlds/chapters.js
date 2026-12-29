@@ -81,7 +81,7 @@ const RECIPES = {
   // 9 The Lost Lighthouse
   81: row("TWO LIGHTS", "lighthouse", "towers", "calm", 121),
   82: row("SHIPWRECK", "lighthouse", "wreck", "swim"),
-  83: row("STORM BAY", "lighthouse", "valley", "wind"),
+  83: row("STORM BAY", "lighthouse", "valley", "wind", 41),
   84: row("BOAT LIFTS", "lighthouse", "shafts", "lifts"),
   85: row("SEA CAVES", "lighthouse", "caves", "swim"),
   86: row("ROPE BRIDGES", "lighthouse", "bridges", "wind"),
