@@ -1,6 +1,6 @@
 # Automatic matches (T-499)
 
-`check-lessons.mjs -- levels 1 110 8`: still and bouncer are lazy players and must lose (at most 50% and 70%), child is a moving child (at least 34%). Levels 17, 27, 83 and 103 were changed after the sweep and played 24 to 30 times each. Fewer hearts or less power did not make 98 easier: its stars hang high.
+`check-lessons.mjs -- levels 1 110 8`: still and bouncer are lazy players and must lose (at most 50% and 70%), child is a moving child (at least 34%). Levels 17, 27, 83 and 103 were changed after the sweep and played 24 to 30 times each. Fewer hearts or less power did not make 98 easier.
 
 ```
 1	map	tower	still 0/8	bouncer 1/8	child 8/8
