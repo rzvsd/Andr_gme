@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="76 66 452 452" width="1024" height="1024">
+  <!-- The LIGHTS OUT! app icon: one glowing eye and the grin with one tooth, in the dark.
+       Source of every icon file. After a change run: node scripts/make-icons.mjs -->
+  <defs>
+    <radialGradient id="eye" gradientUnits="userSpaceOnUse" cx="296" cy="228" r="84">
+      <stop offset="0" stop-color="#adf8fc"/><stop offset="1" stop-color="#88f3fa"/>
+    </radialGradient>
+    <radialGradient id="grin" gradientUnits="userSpaceOnUse" cx="304" cy="392" r="200" gradientTransform="translate(0 78) scale(1 .8)">
+      <stop offset="0" stop-color="#e0fbfc"/><stop offset=".5" stop-color="#c4f9fb"/><stop offset="1" stop-color="#8ceafa"/>
+    </radialGradient>
+    <g id="face">
+      <path fill-rule="evenodd" d="M227.3 215a73.7 73.3 0 1 0 147.4 0a73.7 73.3 0 1 0-147.4 0zM290.7 204.5a35 37.2 0 1 0 70 0a35 37.2 0 1 0-70 0z"/>
+      <path d="M133.5 261C193.9 381.6 402.2 371.6 471.5 253C455.4 365.2 386.6 422 304 422C220.8 422 148.1 360.5 133.5 261z"/>
+    </g>
+    <!-- the gap of the one tooth -->
+    <mask id="tooth" maskUnits="userSpaceOnUse" x="0" y="0" width="604" height="584">
+      <rect width="604" height="584" fill="#fff"/><path d="M366 321L373.3 333L390 360.5L404.5 318L409 300L372 300z" fill="#000"/>
+    </mask>
+    <filter id="edge" filterUnits="userSpaceOnUse" x="-120" y="-120" width="844" height="824" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="near" filterUnits="userSpaceOnUse" x="-120" y="-120" width="844" height="824" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="far" filterUnits="userSpaceOnUse" x="-120" y="-120" width="844" height="824" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="36"/></filter>
+  </defs>
+  <rect id="night" x="-200" y="-200" width="1004" height="984" fill="#00011f"/>
+  <!-- the glow: three blurred copies, added to the night -->
+  <g filter="url(#far)" style="mix-blend-mode:plus-lighter"><g mask="url(#tooth)" fill="rgb(20,78,120)"><use href="#face"/></g></g>
+  <g filter="url(#near)" style="mix-blend-mode:plus-lighter"><g mask="url(#tooth)" fill="rgb(80,170,250)"><use href="#face"/></g></g>
+  <g filter="url(#edge)" style="mix-blend-mode:plus-lighter"><g mask="url(#tooth)" fill="rgb(30,60,70)"><use href="#face"/></g></g>
+  <ellipse cx="325.7" cy="204.5" rx="35" ry="37.2" fill="#00020f" opacity=".5"/>
+  <g mask="url(#tooth)">
+    <path fill="url(#eye)" fill-rule="evenodd" d="M227.3 215a73.7 73.3 0 1 0 147.4 0a73.7 73.3 0 1 0-147.4 0zM290.7 204.5a35 37.2 0 1 0 70 0a35 37.2 0 1 0-70 0z"/>
+    <path fill="url(#grin)" d="M133.5 261C193.9 381.6 402.2 371.6 471.5 253C455.4 365.2 386.6 422 304 422C220.8 422 148.1 360.5 133.5 261z"/>
+  </g>
+  <circle cx="334.3" cy="183.8" r="9.6" fill="#fff"/>
+</svg>

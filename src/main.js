@@ -27,6 +27,8 @@ import { AudioManager } from "./audio/AudioManager.js";
 import { MusicManager } from "./audio/MusicManager.js";
 import { loadGameFonts } from "./theme/fonts.js";
 import { bindAndroidBack } from "./platform/back.js";
+import { watchUpdates } from "./platform/updates.js";
+import { OWNER_BUILD } from "./config/owner.js";
 import * as haptics from "./platform/haptics.js";
 import { challengeFromHash, hasChallenge } from "./config/challenge.js";
 
@@ -101,6 +103,7 @@ function boot() {
   loadGameFonts(800).then(() => {
     openGame(game);
     game.start();
+    if (OWNER_BUILD) watchUpdates(game);
   });
 
   window.addEventListener(

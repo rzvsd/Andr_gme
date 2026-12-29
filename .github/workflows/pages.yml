@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build:site
+      # The update for the owner's phone, locked: only that phone can open it (docs/PHONE_UPDATES.md)
+      - run: npm run build:owner-update
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist-site

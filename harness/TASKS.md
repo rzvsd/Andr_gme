@@ -1539,3 +1539,8 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - depends: T-496; the whole-game story plan, step 7; Razvan 2026-12-28 20:01: "Build the whole plan"
 - owns: src/story/memories.js, src/tower/memoryGoals.js, src/scenes/StorySmileScene.js, src/scenes/StoryKeyScene.js, src/hero/dots/lightsout/ (hush1, hush4, hushdark), src/story/glim.js, src/ui/storyWords.js, scripts/film/ (film 11), public/film/chapter-11.mp4, tests/memories.test.js
 - check: `npm test`, `npm run build`, design lint, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 101 110 4` (lazy play loses, a moving child wins), 844x390 run of levels 101-110, the smile, the key, card 110, Home after 110, a match as Hush
+
+## T-498: The owner's phone updates itself after each merge (thread "Update the phone app automatically")
+- status: doing (built on branch claude/project-thread-jygqdo; waits for the merge and one install by USB)
+- owns: scripts/pack-owner.mjs, src/platform/updates.js, android/app/src/main/java/com/andr/gme/, .github/workflows/pages.yml, docs/PHONE_UPDATES.md, tests/phoneUpdates.test.js
+- check: `npm test`; `cd android && ./gradlew :app:testDebugUnitTest`; `npm run build` holds no "progress_owner"; on Android: an update, a broken update, no internet (harness/evidence/T-498/report.md)

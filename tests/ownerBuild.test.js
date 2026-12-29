@@ -53,8 +53,11 @@ describe("ALL LEVELS of the owner's build", () => {
   it("is in no build that others get", () => {
     const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
     const { scripts } = JSON.parse(read("package.json"));
-    for (const [name, line] of Object.entries(scripts)) if (name !== "build:owner") expect(line, name).not.toContain("owner");
-    expect(read(".github/workflows/pages.yml")).not.toContain("owner");
+    for (const [name, line] of Object.entries(scripts)) if (!name.startsWith("build:owner")) expect(line, name).not.toContain("owner");
+    // The public page holds it only locked, for the owner's phone (docs/PHONE_UPDATES.md).
+    expect(scripts["build:owner-update"]).toMatch(/--outDir dist-owner && node scripts\/pack-owner\.mjs dist-owner dist-site\/app$/);
+    const runs = read(".github/workflows/pages.yml").match(/run: .*/g).filter((l) => l.includes("owner"));
+    expect(runs).toEqual(["run: npm run build:owner-update"]);
   });
 });
 
