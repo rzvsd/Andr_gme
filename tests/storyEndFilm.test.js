@@ -5,7 +5,7 @@ import { END_FILMS } from "../src/theme/storyTokens.js";
 import { END_FILM_WORDS } from "../src/ui/storyWords.js";
 import { openScreen, useBakedMeshes } from "./helpers/menuScreens.js";
 
-// The film at the end of each chapter told (scripts/film/blender/endings.py), before the memory card.
+// The film at the end of each chapter told (scripts/film/codex/), before the memory card.
 useBakedMeshes();
 
 const fakeFilm = (more = {}) => ({ state: "wait", needsTap: false, playMs: null, video: { currentTime: 0 }, play: vi.fn(), draw: vi.fn(), gesture: vi.fn(), hide: vi.fn(), close: vi.fn(), tick() { return this.state; }, ...more });
@@ -17,15 +17,14 @@ function open(film, chapter = 2) {
 }
 
 describe("the film at the end of a chapter", () => {
-  it("has a short film, 5 to 7 seconds, for each chapter told (1-6), in the game's files", () => {
+  it("has a painted film of about 20 seconds for each chapter told (1-6), in the game's files, its four pictures for REDUCE FLASHING", () => {
     expect(Object.keys(END_FILMS)).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(Object.keys(END_FILM_WORDS)).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect([END_FILM_WORDS[3][0].who, END_FILM_WORDS[4][0].who]).toEqual(["MAW", "RUBY"]); // one spoken line each
     for (const chapter of [1, 2, 3, 4, 5, 6]) {
       const file = `public/${END_FILMS[chapter].file}`;
       expect(existsSync(file), file).toBe(true);
-      expect(statSync(file).size).toBeLessThan(1.5e6);
-      expect(END_FILMS[chapter].stills.every((s) => s > 0 && s < 6)).toBe(true);
+      expect(statSync(file).size).toBeLessThan(5e6);
+      expect(END_FILMS[chapter].stills).toHaveLength(4);
+      expect(END_FILMS[chapter].stills.every((s) => s > 0 && s < 19)).toBe(true);
     }
   });
 
@@ -45,13 +44,13 @@ describe("the film at the end of a chapter", () => {
     expect(went).toEqual([[toCard.scene, toCard.payload]]);
   });
 
-  it("says the tiny voice's line while it is spoken, and nothing in chapter 1", () => {
-    const [line] = END_FILM_WORDS[2];
-    const film = fakeFilm({ state: "play", video: { currentTime: (line.at + line.until) / 2 } });
-    expect(open(film).texts()).toEqual(expect.arrayContaining([line.who, line.text, "SKIP"]));
-    film.video.currentTime = line.until + 0.5;
-    expect(open(film).texts()).toEqual(["SKIP"]);
-    expect(END_FILM_WORDS[1]).toEqual([]);
+  it("draws no words of its own over chapters 1 to 6: their lines are in the video", () => {
+    for (const chapter of [1, 2, 3, 4, 5, 6]) {
+      expect(END_FILM_WORDS[chapter]).toBeUndefined();
+      for (const currentTime of END_FILMS[chapter].stills) {
+        expect(open(fakeFilm({ state: "play", video: { currentTime } }), chapter).texts()).toEqual(["SKIP"]);
+      }
+    }
   });
 
   it("goes straight on to the card where no film can play, or the film fails; SKIP goes on at once", () => {

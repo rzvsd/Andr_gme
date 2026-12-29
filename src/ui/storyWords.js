@@ -122,7 +122,7 @@ export const MEMORY_CARDS = Object.freeze({
     story: "Maw gave back the lock Gulp bit. Teeth marks outside. Scratches inside.",
     hero: "bite",
     who: "BITE",
-    quote: "It wasn't me! Who bit it, then?",
+    quote: "It wasn't me! So who knocked?",
     joins: "BITE JOINS YOU",
     picture: "latch",
     next: "Something got out that night...",
@@ -131,7 +131,7 @@ export const MEMORY_CARDS = Object.freeze({
     level: 40,
     kicker: "MEMORY 4",
     title: "THE EMBER HEART",
-    story: "Ruby's heart is a piece of the lamp's first spark.",
+    story: "Ruby's heart is a spark from the lamp. It beats.",
     hero: "clunk",
     who: "CLUNK",
     quote: "Sorry about all the lamps.",
@@ -270,15 +270,8 @@ export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.lo
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
-export const END_FILM_WORDS = Object.freeze({
-  1: Object.freeze([]),
-  2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
-  3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d", x: 740, y: 248 })]),
-  4: Object.freeze([Object.freeze({ at: 3.0, until: 5.8, who: "RUBY", text: "\u201cIT'S ALIVE.\u201d" })]),
-  5: Object.freeze([]), // the old screen says it all: 7 PLAYERS CONNECTED, then PLAYER 7 REMOVED
-  6: Object.freeze([Object.freeze({ at: 3.2, until: 5.8, who: "DOT", text: "\u201cWE'VE BEEN TAKING ITS LIGHT.\u201d", x: 610, y: 226 })]),
-});
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 6 have none here: their lines are in the video.
+export const END_FILM_WORDS = Object.freeze({});
 
 // The relics (story/relics.js): name, what each does in a few words (its tile on the hero page) and what Glim says the
 // first time it works in a match.
