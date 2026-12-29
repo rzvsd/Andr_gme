@@ -311,9 +311,9 @@ export class LevelsScene extends ScreenBase {
     this.endBox(ctx);
 
     // The hero stands on the next level; the rivals on the ticket. Behind a lock they stay in the dark.
-    // A champion level shows its champions (hero/champions.js), as the match draws them.
+    // A champion level and a level of the story show who waits there in its own look, as the match draws them.
     const champions = championsAt(level);
-    const heroes = champions?.map((c) => c.look) ?? rivalCreatures(level, p.equipped.hero);
+    const heroes = (champions ?? level.foes)?.map((c) => c.look) ?? rivalCreatures(level, p.equipped.hero);
     const foes = LIGHTS_OUT ? facing(p, level.foes ?? heroes, level.n) : null; // a hero of the team waits there as a dark copy
     const { gap } = box.rivals;
     const feetY = box.rivals.feetY - this.lockUp;
