@@ -8,15 +8,30 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
+// Automatic updates of the owner's phone (docs/PHONE_UPDATES.md): android/owner-update.properties (git-ignored, on the
+// owner's PC) holds the key. Only the debug build reads it, so no store build can carry it.
+def ownerUpdate = new Properties()
+def ownerUpdateFile = rootProject.file('owner-update.properties')
+if (ownerUpdateFile.exists()) {
+    ownerUpdateFile.withInputStream { ownerUpdate.load(it) }
+}
+def appShell = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).appShell
+
 android {
     namespace "com.andr.gme"
     compileSdk rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig true
+    }
     defaultConfig {
         applicationId "com.andr.gme"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0.0"
+        buildConfigField 'int', 'APP_SHELL', "${appShell}"
+        buildConfigField 'String', 'UPDATE_KEY', '""'
+        buildConfigField 'String', 'UPDATE_URL', '"https://rzvsd.github.io/Andr_gme/app/"'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -35,6 +50,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            buildConfigField 'String', 'UPDATE_KEY', "\"${ownerUpdate.getProperty('key', '')}\""
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

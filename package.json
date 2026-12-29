@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "appShell": 1,
   "scripts": {
     "dev": "vite",
     "lab": "vite --open /hero-lab.html",
     "build": "vite build",
     "build:owner": "vite build --mode owner",
+    "build:owner-update": "vite build --mode owner --outDir dist-owner && node scripts/pack-owner.mjs dist-owner dist-site/app",
     "build:site": "vite build -c vite.site.config.js && vite build --base ./ --outDir dist-site/play",
     "test": "vitest run",
     "test:watch": "vitest",

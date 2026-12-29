@@ -42,6 +42,8 @@ adb shell am start -n com.andr.gme/.MainActivity
 `npm run build:owner && npx cap sync android`, then `./gradlew assembleDebug` as above. That build opens every told level
 (`src/config/owner.js`; the switch is in Settings, ABOUT). Never publish it: for the store always run `npm run build` first.
 
+It then updates itself after each merge into `main_2`, when `android/owner-update.properties` was there at the build: `docs/PHONE_UPDATES.md`.
+
 ## Files You May Edit
 
 - `app/src/main/java/com/andr/gme/MainActivity.java` — fullscreen, back key
