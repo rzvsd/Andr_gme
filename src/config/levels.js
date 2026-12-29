@@ -261,7 +261,7 @@ const STORY_MAP_HEARTS = {
 const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" }, w10: { 0: "light", 6: "light" } };
 const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] }, 50: { hearts: [2], power: -0.3 }, 60: { hearts: [-2] }, 80: { hearts: [-5], power: -0.4 }, 93: { hearts: [-4], power: -0.5 }, 94: { hearts: [-2] } } : {};
 // The same for the levels on a map of their own (worlds/chapters.js; harness/evidence/T-499/tuning.md).
-const OWN_SOFT = { 93: { hearts: [-4], power: -0.5 } };
+const OWN_SOFT = { 17: { hearts: [1, 0] }, 27: { hearts: [1, 1] }, 93: { hearts: [-4], power: -0.5 } };
 // Where hopping and tapping on one spot won every duel, the level gets a goal; its neighbours change, so no goal follows itself.
 const OWN_GOALS = { 13: "stars", 14: "light", 15: "stars", 22: "light", 23: "stars", 79: "stars", 81: "light", 83: "light", 84: "stars" };
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss

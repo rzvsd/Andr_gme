@@ -1,6 +1,6 @@
 # Automatic matches (T-499)
 
-`check-lessons.mjs -- levels 1 110 8`: still and bouncer are lazy players and must lose (at most 50% and 70%), child is a moving child (at least 34%). Levels 83 and 103 were changed after the sweep and played 30 times each.
+`check-lessons.mjs -- levels 1 110 8`: still and bouncer are lazy players and must lose (at most 50% and 70%), child is a moving child (at least 34%). Levels 17, 27, 83 and 103 were changed after the sweep and played 24 to 30 times each. Fewer hearts or less power did not make 98 easier: its stars hang high.
 
 ```
 1	map	tower	still 0/8	bouncer 1/8	child 8/8
@@ -19,7 +19,7 @@
 14	light	s14	still 0/8	bouncer 0/8	child 8/8
 15	stars	s15	still 0/8	bouncer 0/8	child 7/8
 16	light	s16	still 0/8	bouncer 0/8	child 8/8
-17	duo	s17	still 4/8	bouncer 1/8	child 7/8
+17	duo	s17	still 1/24	bouncer 0/24	child 20/24
 18	stars	s18	still 0/8	bouncer 0/8	child 6/8
 19	more	s19	still 1/8	bouncer 2/8	child 8/8
 20	champion	w1	still 1/8	bouncer 2/8	child 7/8
@@ -29,7 +29,7 @@
 24	light	s24	still 0/8	bouncer 0/8	child 7/8
 25	rival	s25	still 0/8	bouncer 0/8	child 8/8
 26	stars	s26	still 0/8	bouncer 0/8	child 8/8
-27	duo	s27	still 4/8	bouncer 5/8	child 8/8
+27	duo	s27	still 0/24	bouncer 2/24	child 24/24
 28	light	s28	still 0/8	bouncer 0/8	child 8/8
 29	more	s29	still 0/8	bouncer 0/8	child 8/8
 30	champion	w8	still 0/8	bouncer 0/8	child 5/8
@@ -100,7 +100,7 @@
 95	rival	s95	still 0/8	bouncer 0/8	child 7/8
 96	light	s96	still 0/8	bouncer 0/8	child 7/8
 97	rival	s97	still 0/8	bouncer 1/8	child 7/8
-98	stars	s98	still 0/8	bouncer 0/8	child 3/8
+98	stars	s98	still 0/30	bouncer 0/30	child 11/30
 99	duo	s99	still 0/8	bouncer 0/8	child 5/8
 100	champion	lantern	still 0/8	bouncer 0/8	child 4/8
 101	stars	w3	still 0/8	bouncer 0/8	child 7/8
