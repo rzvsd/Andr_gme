@@ -8,7 +8,7 @@ import { COLORS, EASE, GRID, MOTION, RADII, TINTS, TYPE } from "../theme/tokens.
 import { COSMIC_FLIGHT as FLIGHT, GLIM_SHOP, glowOf } from "../theme/storyTokens.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { loadProgress } from "../config/progress.js";
-import { glimLook, glimStage } from "../story/glim.js";
+import { glimGone, glimLook, glimStage } from "../story/glim.js";
 import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 import { GLIM_LINES } from "../ui/glimWords.js";
 import { coinGlyph } from "../ui/powerGlyphs.js";
@@ -244,7 +244,7 @@ export class FormScene extends ScreenBase {
     }
     const p = this.story;
     drawGlim(ctx, at.x, at.y, { mood: cheer ? "cheer" : "happy", t: now, r: GLIM.r, ...(p ? { stage: glimStage(p), look: glimLook(p) } : {}), reduce: this.reduceFlashing });
-    const line = this.opened ? GLIM_LINES.cosmic : this.view.short ? "" : GLIM_LINES.ready;
+    const line = p && glimGone(p) ? "" : this.opened ? GLIM_LINES.cosmic : this.view.short ? "" : GLIM_LINES.ready;
     if (since > GLIM_SHOP.sayMs + 1500 && this.opened) return;
     drawGlimSays(this, ctx, at.x - GLIM.r * 2, GLIM.y - 2, line, { side: -1, width: 268 });
   }

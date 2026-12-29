@@ -389,6 +389,13 @@ export function playSfxGlitch(ctx, dest) {
   [[880, 0], [233, 0.07], [1244, 0.13], [185, 0.2]].forEach(([f, at]) => tone(ctx, dest, { t: t + at, dur: 0.06, type: "square", from: f, to: f, gain: 0.07, attack: 0.002, curve: "lin" }));
   noise(ctx, dest, { t, dur: 0.24, gain: 0.08, type: "bandpass", from: 5200, to: 1800, q: 4 });
 }
+// Somebody knocks from the other side of the glass: a dull, close blow with a little ring in it.
+export function playSfxKnock(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.16, type: "sine", from: 170, to: 92, gain: 0.42, attack: 0.002 });
+  tone(ctx, dest, { t, dur: 0.3, type: "sine", from: 1420, to: 1400, gain: 0.025, attack: 0.002 });
+  noise(ctx, dest, { t, dur: 0.05, gain: 0.16, type: "lowpass", from: 900, to: 300, q: 0.8 });
+}
 // An eye of Thorn's garden stares: a dry creak that rises.
 export function playSfxStare(ctx, dest) {
   const t = ctx.currentTime;
@@ -619,6 +626,7 @@ export const SFX = Object.freeze({
   pop: playSfxPop,
   bell: playSfxBell,
   glitch: playSfxGlitch,
+  knock: playSfxKnock,
   stare: playSfxStare,
   honk: playSfxHonk,
   squeak: playSfxSqueak,

@@ -13,6 +13,8 @@ const TAU = Math.PI * 2;
 export const GLIM_COLORS = Object.freeze({ core: "#fffbe8", gold: "#ffd76a", deep: "#ffb43a", edge: "rgba(255, 196, 70, 0)", eye: "#3a2a10", halo: "255, 215, 106", heart: "#e8671a" });
 // What he is underneath: the cold blue of Hush. It shows for one second in chapter 6 and never before.
 export const GLIM_BLUE = Object.freeze({ core: "#f2fbff", gold: "#7fd0ff", deep: "#3f8fe0", edge: "rgba(90, 170, 255, 0)", eye: "#0d2340", halo: "127, 208, 255", heart: "#dff4ff" });
+// Chapter 9: all the light of the way has gone to him. Almost white.
+export const GLIM_PALE = Object.freeze({ ...GLIM_COLORS, core: "#ffffff", gold: "#fff0c0", deep: "#ffd98a", halo: "255, 238, 190" });
 export const GLIM_R = 9; // his body, in design px
 
 // Where Glim floats at `t` ms: a slow bob and drift around (x, y), calmer when he sleeps.
@@ -25,7 +27,8 @@ export function glimFloat(x, y, t, mood = "happy") {
 const smile = (t) => Math.max(0, Math.sin(t / 1500)) ** 0.5;
 
 export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage = 1, look = FULL_LOOK, reduce = false, blue = 0 } = {}) {
-  const C = blue > 0.5 ? GLIM_BLUE : GLIM_COLORS;
+  if (look.gone) return; // after the lamp door his place stays empty
+  const C = blue > 0.5 ? GLIM_BLUE : look.pale ? GLIM_PALE : GLIM_COLORS;
   r *= look.size;
   const time = reduce ? 0 : t;
   const flicker = reduce ? 1 : 0.86 + 0.14 * Math.sin(time / 90) * Math.sin(time / 37 + 1) * (stage >= 2 ? 0.5 : 1);

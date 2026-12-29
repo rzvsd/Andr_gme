@@ -18,7 +18,7 @@ const RESULT = { won: true, stats: { p1Kills: 3, p2Kills: 1 } };
 const FROM_RESULT = { card: "moment.firstWin", back: { scene: "game_over", payload: { ...RESULT, seen: true } } }; // GameOverScene.openBook
 const FROM_HALL = { back: { scene: "hall", payload: { hero: "zip" } } }; // the BOOK key of the hall
 
-const STORY_SCENES = ["story", "story_form", "story_intro", "story_card", "story_end_film", "story_talk"];
+const STORY_SCENES = ["story", "story_form", "story_intro", "story_card", "story_end_film", "story_talk", "story_finale"];
 
 describe("the menu tree", () => {
   it("knows the eleven scenes of the brief, and every scene the game registers", () => {

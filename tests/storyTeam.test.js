@@ -15,7 +15,11 @@ import { familyOf } from "../src/story/families.js";
 import { TINTS } from "../src/theme/tokens.js";
 import { MOVES } from "../src/tower/powerMoves.js";
 import { POD_COLORS } from "../src/ui/hallWorld.js";
-import { BOSS_WORDS, MEMORY_CARDS, RIVAL_WORDS, rivalWords } from "../src/ui/storyWords.js";
+import { finaleAt } from "../src/scenes/StoryFinaleScene.js";
+import { glimGone, glimOnHome, glimOnMap } from "../src/story/glim.js";
+import { HUSH_PARTS, HUSH_PLAYS } from "../src/tower/bossTricks.js";
+import { TRICKS } from "../src/tower/towerWorld.js";
+import { BOSS_WORDS, HUSH_LINES, HUSH_WORDS, MEMORY_CARDS, RIVAL_WORDS, TALKS, bossOf, rivalWords } from "../src/ui/storyWords.js";
 
 // The first rule of the whole-game story (the plan, 2026-12-28): a hero of your team is never the enemy, anywhere.
 const save = (levels, hero = "dot") => ({ ...createProgress(), levels: "2".repeat(levels), equipped: { ...createProgress().equipped, hero } });
@@ -61,7 +65,7 @@ describe("a hero of the team is never the enemy", () => {
 
   it("in the owner's build every level is met as for the first time", () => {
     const p = withAllLevels(save(3));
-    for (let n = 1; n <= TOLD_LEVELS; n += 1) expect(real(facing(p, levelFor(n).foes, n)).length, `level ${n}`).toBe(real(levelFor(n).foes).length - (n === 13 || n === 17 || (n > 20 && n !== 73 && n !== 78 && levelFor(n).foes.length > 1) ? 1 : 0));
+    for (let n = 1; n <= TOLD_LEVELS; n += 1) expect(real(facing(p, levelFor(n).foes, n)).length, `level ${n}`).toBe(real(levelFor(n).foes).length - (n === 13 || n === 17 || (n > 20 && n < 81 && n !== 73 && n !== 78 && levelFor(n).foes.length > 1) ? 1 : 0));
     expect(real(facing(p, rivalCreatures(levelFor(85), "dot"), 85))).toEqual([]);
   });
 });
@@ -75,7 +79,37 @@ describe("the words of the rivals", () => {
       expect(rivalWords(n, facing(save(n - 1), levelFor(n).foes, n))).toBe(RIVAL_WORDS[n]);
       if (n > 10 && n < 71) expect(rivalWords(n, facing(save(80), levelFor(n).foes, n))).toBeNull();
     }
-    for (const n of [10, 20, 30, 40, 50, 60, 70, 80]) { expect(RIVAL_WORDS[n]).toBeUndefined(); expect(BOSS_WORDS[levelFor(n).foes[0].look]).toBeTruthy(); }
+    for (const n of [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) { expect(RIVAL_WORDS[n]).toBeUndefined(); expect(BOSS_WORDS[levelFor(n).foes[0].look]).toBeTruthy(); }
+  });
+});
+
+describe("Hush speaks through his copies", () => {
+  it("on every level of chapters 9 and 10 but their bosses, where all the rivals are copies", () => {
+    expect(Object.keys(HUSH_LINES).map(Number)).toEqual([81, 82, 83, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 98, 99]);
+    for (const [n, line] of Object.entries(HUSH_LINES)) {
+      const { foes } = levelFor(Number(n));
+      expect(real(foes), `level ${n}`).toEqual([]);
+      expect(bossOf(foes), `level ${n}`).toBeNull();
+      expect(rivalWords(Number(n), foes)).toBe(line);
+      expect(line.says.length, line.says).toBeLessThanOrEqual(46);
+    }
+  });
+
+  it("and Glim is with the player until the lamp door, then nowhere", () => {
+    const at = (n) => ({ levels: "2".repeat(n) });
+    expect([glimGone(at(0)), glimGone(at(89)), glimGone(at(90)), glimGone(at(130))]).toEqual([false, false, true, true]);
+    expect(glimOnHome(at(95)).line).toBe("");
+    expect(glimOnMap(at(95)).line).toBe("");
+  });
+
+  it("the last fight has a line for each hit in the dark, and the 90.9% comes after it", () => {
+    expect(HUSH_WORDS.aim).toHaveLength(TRICKS.darkHits);
+    expect(HUSH_PARTS).toHaveLength(HUSH_WORDS.part.length);
+    expect(Object.keys(HUSH_WORDS.play).sort()).toEqual([...HUSH_PLAYS].sort());
+    expect(TALKS[99].lines.at(-1)).toMatchObject({ who: "HUSH", text: "And you.", to: "GULP" });
+    expect(finaleAt(3000)).toMatchObject({ number: "100%", broken: false, knock: 0, done: false });
+    expect(finaleAt(8000)).toMatchObject({ number: "90.9%", broken: true, knock: 3, tear: 0, done: true });
+    expect(finaleAt(3700, { reduce: true })).toMatchObject({ number: "90.9%", tear: 0, hit: 0 });
   });
 });
 

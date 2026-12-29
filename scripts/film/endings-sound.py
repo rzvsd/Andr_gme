@@ -1,11 +1,11 @@
-"""The sound of the chapter-end films (scripts/film/blender/endings.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart|screen|roots|door|key out.wav
+"""The sound of the chapter-end films (scripts/film/blender/endings.py and endings_last.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart|screen|roots|door|key|open|lit out.wav
 Creepy for ages 8-12 as the intro: soft, then wrong; no scream, no sudden bang. Nobody speaks: a line is drawn by the game."""
 import sys
 import wave
 import numpy as np
 
 RATE = 48000
-LEN = {"door": 7.0, "key": 16.0}.get(sys.argv[1] if len(sys.argv) > 1 else "", 6.0)
+LEN = {"door": 7.0, "key": 16.0, "open": 16.0, "lit": 17.0}.get(sys.argv[1] if len(sys.argv) > 1 else "", 6.0)
 t = np.arange(int(RATE * LEN)) / RATE
 rng = np.random.default_rng(5)
 
@@ -162,9 +162,53 @@ def key():
     return s * env(0, 16, 0.4, 0.8)
 
 
+def sweep(a, b, f0, f1, loud):
+    x = np.clip((t - a) / (b - a), 0, 1)
+    return loud * np.sin(2 * np.pi * np.cumsum(f0 + (f1 - f0) * x) / RATE) * env(a, b, 0.3 * (b - a), 0.4 * (b - a))
+
+
+def open_door():
+    s = drone((55.0, 82.4), 0.035) * env(0, 9, 1.0, 2.0) + hiss(0.004) * env(0, 16, 0.8, 1.5)
+    for at in (1.0, 2.2, 5.0):  # the lantern swings
+        s += bell(at, 1760.0, 3.0, 0.02)
+    s += bell(4.35, 196.0, 0.8, 0.10, (1, 2.0, 3.0))  # he has said it
+    for i, f in enumerate((523.3, 587.3, 659.3, 784.0, 880.0, 1046.5)):  # the six voices of the key, close together
+        s += bell(6.0 + 0.22 * i, f * 2, 1.8, 0.035)
+    s += thud(7.95, 210.0, 0.16, 26.0) + thud(8.3, 120.0, 0.20, 14.0)
+    wob = 84.0 * (1 + 0.10 * np.sin(2 * np.pi * 1.3 * t) + 0.05 * np.sin(2 * np.pi * 4.7 * t))
+    ph = 2 * np.pi * np.cumsum(wob) / RATE  # the same hinges as long ago, slower
+    s += 0.05 * (np.sin(ph) + 0.5 * np.sin(2.02 * ph) + 0.3 * np.sin(5.1 * ph) * np.abs(np.sin(2 * np.pi * 9 * t))) * env(8.7, 11.2, 0.6, 0.7)
+    s += drone((130.8, 196.0, 246.9), 0.022) * env(9.0, 16, 1.5, 2.5)  # cold light falls out
+    s += sweep(9.8, 11.3, 1046.5, 784.0, 0.03)  # the gold runs out of him
+    for i, f in enumerate((1046.5, 1318.5, 1568.0, 1318.5)):  # what the small one hummed behind the door: he hums it now
+        s += bell(11.4 + 0.62 * i, f, 1.3, 0.055)
+    s += bell(14.2, 1046.5, 0.8, 0.045) + bell(14.26, 1108.7, 0.8, 0.02)
+    return s * env(0, 16, 0.4, 0.9)
+
+
+def lit():
+    s = hiss(0.003) * env(0, 17, 0.5, 1.5)
+    s += thud(0.55, 60.0, 0.25, 5.0) + sweep(0.45, 1.6, 196.0, 392.0, 0.05)  # the lamp takes
+    for i, f in enumerate((523.3, 587.3, 659.3, 784.0, 880.0, 1046.5)):  # each world wakes with the voice of its relic
+        at = 1.25 + 0.52 * i
+        s += bell(at, f, 1.0, 0.08) + bell(at + 0.12, f * 1.5, 1.4, 0.04)
+        for k in range(5):  # and cheers: small bright chirps
+            a = at + 0.35 + 0.17 * k + 0.05 * rng.random()
+            x = np.clip(t - a, 0, 0.09)
+            s += 0.028 * np.sin(2 * np.pi * (700 + 40 * i + 4200 * x) * x) * ((t > a) & (t < a + 0.09))
+    s += drone((130.8, 164.8, 196.0, 261.6), 0.024) * env(1.2, 8.5, 1.5, 2.0)  # a warm chord: it sounds like the end
+    s += bell(8.0, 784.0, 1.4, 0.05) + bell(8.12, 1046.5, 1.4, 0.05)  # he smiles
+    for k in range(4):
+        s += bell(9.1 + 0.3 * k, 1318.5 if k % 2 else 1174.7, 3.0, 0.025)  # he waves
+    s += drone((98.0, 146.8), 0.018) * env(8.5, 17, 2.0, 2.5)  # the chord has lost its middle: nobody answers
+    s += thud(14.35, 150.0, 0.09, 20.0)  # his hand on the glass
+    s += bell(15.0, 523.3, 0.8, 0.035)
+    return s * env(0, 17, 0.3, 1.0)
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
-    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart, "screen": screen, "roots": roots, "door": door, "key": key}[which]()
+    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart, "screen": screen, "roots": roots, "door": door, "key": key, "open": open_door, "lit": lit}[which]()
     s = s / max(1e-6, np.abs(s).max()) * 0.6
     stereo = np.stack([s, np.roll(s, 240)], 1)  # a little width
     with wave.open(out, "wb") as w:

@@ -29,7 +29,7 @@ import { itemName } from "../ui/itemNames.js";
 import * as WORDS from "../ui/words.js";
 import { drawArm, drawItem } from "../ui/itemPicture.js";
 import { LIGHTS_OUT } from "../config/edition.js";
-import { glimLook, glimStage } from "../story/glim.js";
+import { glimGone, glimLook, glimStage } from "../story/glim.js";
 import { RELICS, hasRelic, nextSlot, relicSlots, relicsWorn, tapRelic } from "../story/relics.js";
 import { relicGlyph } from "../ui/relicGlyphs.js";
 import { RELIC_WORDS } from "../ui/storyWords.js";
@@ -506,7 +506,7 @@ export class WorkshopScene extends ScreenBase {
 
   handlePointerDown(pointer) {
     const p = this.toDesign(pointer);
-    if (LIGHTS_OUT && !this.drag && Math.hypot(p.x - GLIM_SHOP.x, p.y - GLIM_SHOP.y) <= GLIM_SHOP.touch) return this.touchGlim();
+    if (LIGHTS_OUT && !this.drag && Math.hypot(p.x - GLIM_SHOP.x, p.y - GLIM_SHOP.y) <= GLIM_SHOP.touch && !glimGone(this.progress)) return this.touchGlim();
     const on = p.x >= STAGE.x && p.x <= STAGE.x + STAGE.width && p.y >= STAGE.y && p.y <= STAGE.y + STAGE.height;
     if (!on || this.drag || !this.rig) return super.handlePointerDown(pointer);
     this.clearLines();
@@ -650,7 +650,7 @@ export class WorkshopScene extends ScreenBase {
     if (said.atMs === null && !this.game?.travelling) said.atMs = now;
     const since = said.atMs === null ? 0 : now - said.atMs;
     const alpha = quiet ? Number(since < G.sayMs) : Math.max(0, Math.min(1, since / GLIM_TIME.inMs, (G.sayMs - since) / GLIM_TIME.outMs));
-    drawGlimSays(this, ctx, at.x - G.r * 2, G.sayY, said.line, { side: -1, width: 226, alpha });
+    drawGlimSays(this, ctx, at.x - G.r * 2, G.sayY, glimGone(this.progress) ? "" : said.line, { side: -1, width: 226, alpha });
     ctx.restore();
   }
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { createLie, createPlates } from "../src/tower/bossTricks.js";
+import { createHush, createLie, createPlates, createRing, HUSH_PLAYS } from "../src/tower/bossTricks.js";
 import { TRICKS } from "../src/tower/towerWorld.js";
 import { PLATES } from "../src/hero/dots/lightsout/hollow.js";
 
-// The bosses of chapters 7 and 8 (tower/bossTricks.js), the rules alone.
+// The bosses of chapters 7 to 10 (tower/bossTricks.js), the rules alone.
 const DT = 1 / 60;
 const run = (trick, s, active = true) => { for (let t = 0; t < s; t += DT) trick.tick(DT, active); };
 const world = () => {
@@ -79,5 +79,72 @@ describe("the Hollow King hides behind six plates", () => {
     expect(f.join).toBe(0);
     for (let t = 0; t < TRICKS.platesJoin + 0.1; t += DT) trick.wakeUp(DT);
     expect([f.join, said.filter((k) => k === "clang").length]).toEqual([1, 6]);
+  });
+});
+
+describe("the Keeper's ring lives on two lamps", () => {
+  const make = () => {
+    const { ctx, said } = world();
+    const items = [[-8, 0], [6, 0], [2, 4], [12, 8]].map(([x, y]) => ({ x, y, state: "sleep", t: 0 }));
+    ctx.p1 = { x: 0, y: 0, ko: 0 };
+    ctx.lamps = { items, wake: (l) => { l.state = "burn"; }, snuff: (l) => { l.state = "rest"; } };
+    const f = { x: 5, y: 0, ko: 0, team: 1, bot: {}, haunt: { hit() {}, still() {} } };
+    const trick = createRing(ctx, f, TRICKS);
+    trick.reset(1);
+    return { ctx, f, said, trick };
+  };
+  it("no shot reaches him until both lamps are shot out, and the ring comes back later", () => {
+    const { ctx, said, trick } = make();
+    run(trick, TRICKS.ringFirst + 0.1);
+    expect(trick.lamps).toHaveLength(TRICKS.ringLamps);
+    const shoot = (lamp, owner = ctx.p1) => trick.onBullet({ owner, x: lamp.x, y: lamp.y }, 0, 0, (l) => l === lamp);
+    shoot(trick.lamps[0], {}); // his own shot does nothing
+    shoot(trick.lamps[0]);
+    expect(trick.shields()).toBe(true);
+    shoot(trick.lamps[0]);
+    expect(trick.shields()).toBe(false);
+    expect(said.at(-1)).toBe("ringoff");
+    run(trick, TRICKS.ringRests + 0.1);
+    expect(trick.shields()).toBe(true);
+  });
+  it("he spares Glim: no level shot while Glim floats between the two", () => {
+    const { f, trick } = make();
+    trick.glim.set(2, 1.2, 0);
+    expect(trick.spares()).toBe(true);
+    f.x = -5; // now Glim is behind the player
+    expect(trick.spares()).toBe(false);
+  });
+});
+
+describe("Hush, one match in three parts", () => {
+  const make = (won) => {
+    const { ctx, said } = world();
+    const slept = [];
+    Object.assign(ctx, { p1: { x: 0, y: 0, ko: 0, score: won, maxHp: 9, speed: 1.1 }, lamps: { items: [], sleep: (on) => slept.push(on) }, map: { half: 20, floors: [{ x0: -10, x1: 10, y: 0 }, { x0: 2, x1: 10, y: 4 }] } });
+    const f = { x: 0, y: 0, ko: 0, hp: 13, maxHp: 13, score: 0, team: 1, bot: {}, haunt: { hit() {}, still() {}, clear() {} } };
+    const trick = createHush(ctx, f, TRICKS);
+    trick.reset();
+    return { ctx, f, said, slept, trick };
+  };
+  it("the part is the number of rounds the player has won, so a lost round takes nothing away", () => {
+    for (const won of [0, 1, 2]) expect(make(won).trick.part).toBe(won);
+    const { f, trick } = make(1);
+    f.score = 2; // he won two rounds
+    trick.reset();
+    expect(trick.part).toBe(1);
+    expect(f.maxHp).toBe(13 + TRICKS.hushHearts[1]); // his hearts do not add up from round to round
+  });
+  it("part 1 moves as fast as the player, part 2 plays every old boss in turn", () => {
+    const first = make(0);
+    expect([first.trick.now, first.f.speed]).toEqual(["echo", 1.1]);
+    const { trick } = make(1), seen = new Set();
+    for (let t = 0; t < HUSH_PLAYS.length * TRICKS.hushPlays; t += DT) { trick.tick(DT, true); if (trick.now) seen.add(trick.now); }
+    expect([...seen].sort()).toEqual([...HUSH_PLAYS].sort());
+  });
+  it("in the last dark no lamp works, and each hit carries the spark a floor up", () => {
+    const { f, said, slept, trick } = make(2);
+    expect([slept.at(-1), f.maxHp]).toEqual([true, TRICKS.darkHits]);
+    trick.struck();
+    expect([f.y, said.at(-1)]).toEqual([4, "aim"]);
   });
 });

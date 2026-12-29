@@ -17,7 +17,7 @@ import { heroTint } from "../src/hero/championPowers.js";
 import { ROSTER } from "../src/hero/roster.js";
 import { HAUNT, createHaunt, createStillWatch, faceAt, hauntSign } from "../src/hero/haunt.js";
 
-const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "bite4", "mawking", "ruby", "zip1", "zip4", "crash", "mochi1", "mochi4", "thorn", "ray1", "ray4", "eclking", "kragg", "boltg", "craterg", "frostg", "viperg", "zorgg", "hollow", "nova1", "nova4"]; // the heroes of LIGHTS OUT! and the bosses and guardians of chapters 1-8
+const IDS = ["gulp1", "gulp4", "nap1", "nap4", "dot1", "dot4", "clunk1", "clunk4", "gulpdark", "boo", "bite1", "bite4", "mawking", "ruby", "zip1", "zip4", "crash", "mochi1", "mochi4", "thorn", "ray1", "ray4", "eclking", "kragg", "boltg", "craterg", "frostg", "viperg", "zorgg", "hollow", "nova1", "nova4", "hoop1", "hoop4", "keeper", "hush"]; // the heroes of LIGHTS OUT! and the bosses and guardians of its ten chapters
 const run = (h, seconds, dt = 1 / 60) => {
   const faces = [];
   for (let t = 0; t < seconds; t += dt) { const f = h.step(dt); faces.push(f && { ...f }); }

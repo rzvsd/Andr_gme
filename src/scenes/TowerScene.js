@@ -25,10 +25,10 @@ import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
-import { facing, facingNames, foeName } from "../story/index.js";
+import { STORY_ENDS, facing, facingNames, foeName } from "../story/index.js";
 import { glimLook } from "../story/glim.js";
 import { relicsWorn } from "../story/relics.js";
-import { BOSS_WORDS, GLITCH_WORDS, RELIC_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
+import { BOSS_WORDS, GLITCH_WORDS, HUSH_WORDS, KEEPER_WORDS, RELIC_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 import { drawGlim } from "../ui/glim.js";
 import { relicGlyph } from "../ui/relicGlyphs.js";
@@ -148,7 +148,8 @@ function awaySign(ctx, x, y, way, scale, t) {
 }
 
 // What the tricks of the story's bosses sound like (tower/towerWorld.js TRICKS, tower/bossTricks.js), by their event.
-const BOSS_SOUNDS = Object.freeze({ glitch: "glitch", glitched: "bounce", stare: "stare", seed: "pop", shut: "squeak", swallow: "munch", blow: "gust", clink: "tile", crown: "bell", clang: "clink", plate: "tile" });
+const GLIM_SAYS_SECONDS = 4; // a line of Glim in the last dark (ui/storyWords.js HUSH_WORDS.aim)
+const BOSS_SOUNDS = Object.freeze({ glitch: "glitch", glitched: "bounce", stare: "stare", seed: "pop", shut: "squeak", swallow: "munch", blow: "gust", clink: "tile", crown: "bell", clang: "clink", plate: "tile", feed: "lamp", snuff: "pop", ringoff: "bell", play: "glitch", aim: "upgrade" });
 // Dev query: ?fighters=hoop,ray draws the player and the bot as these heroes. Only the drawing: the result still counts
 // for the fighter of the menu. A missing or unknown id keeps that fighter.
 export function fighterDefs(search, defs) {
@@ -242,6 +243,7 @@ export class TowerScene {
     this.secretLine = null;
     this.tipLine = null;
     this.downLine = null;
+    this.glimSays = null;
     this.powerLine = null; // the name of the superpower, large, for a moment
     game.sceneData = {
       ...game.sceneData,
@@ -367,6 +369,7 @@ export class TowerScene {
     this.secretLine = null;
     this.tipLine = null;
     this.downLine = null;
+    this.glimSays = null;
     this.powerLine = null;
     // The first match ever starts with a lesson (tower/firstMinutes.js) that shows what the tip of TOWER only says.
     this.lesson = null;
@@ -379,7 +382,9 @@ export class TowerScene {
     this.said = this.round > 0 || !this.level || this.hints ? null : boss ? BOSS_WORDS[boss.look] : rivalWords(this.level.n, this.foes);
     // A dark copy of a hero of the team: Glim says so, once for each hero.
     const copy = this.round === 0 ? this.foes?.find((f) => f.copy) : null;
-    if (copy) this.onTip({ id: `copy.${baseOf(copy.look)}`, line: copyTip(itemName("hero", baseOf(copy.look))), seconds: BOSS_TIP_SECONDS });
+    // The copy of a boss has its trick again, and the same tip helps.
+    const trick = copy && BOSS_WORDS[copy.look]?.tip;
+    if (copy) this.onTip({ id: `copy.${trick ? copy.look : baseOf(copy.look)}`, line: trick ?? copyTip(itemName("hero", baseOf(copy.look))), seconds: BOSS_TIP_SECONDS });
     if (this.round === 0 && !this.lesson) {
       // A world map says what its rule does, the first time the player meets that rule.
       if (map.tip) this.onTip({ id: `rule.${map.rules[0]}`, line: map.tip, seconds: RULE_TIP_SECONDS });
@@ -553,13 +558,29 @@ export class TowerScene {
       if (kind === "lamp") this.lessonLamp();
       bus?.emit("tower:sfx", { name: kind });
     }
+    else if (kind === "part") this.onHushPart(data.part);
+    else if (kind === "spared") this.onTip({ id: "keeper.spared", line: KEEPER_WORDS.spared, seconds: BOSS_TIP_SECONDS });
     else if (BOSS_SOUNDS[kind]) {
       bus?.emit("tower:sfx", { ...this.heard(data), name: BOSS_SOUNDS[kind] });
+      if (kind === "feed") this.onTip({ id: "keeper.feed", line: KEEPER_WORDS.feed, seconds: BOSS_TIP_SECONDS });
+      if (kind === "ringoff") this.downLine = { text: KEEPER_WORDS.off, t: 2 };
+      if (kind === "play") this.downLine = { text: HUSH_WORDS.play[data.what], t: 2.4 };
+      if (kind === "aim" && HUSH_WORDS.aim[data.step]) this.glimSays = { text: HUSH_WORDS.aim[data.step], t: GLIM_SAYS_SECONDS };
       if (kind === "glitched") this.downLine = { text: GLITCH_WORDS[data.what === "light" && !data.on ? "dark" : data.what], t: 1.6 };
     }
     else if (kind === "egg") this.onEgg(data);
     else if (kind === "tip") this.onTip(data);
     else if (kind === "surprise") bus?.emit("tower:surprise", data); // its HUD line comes from world.hud()
+  }
+
+  // The last fight goes into its next part (tower/bossTricks.js createHush): what Hush says in the intro, and in the dark
+  // the voice of Glim from inside him.
+  onHushPart(part) {
+    if (part > 0 && !this.level) return;
+    this.glimSays = null;
+    if (part > 0) this.said = HUSH_WORDS.part[part];
+    if (HUSH_WORDS.tips[part]) this.onTip({ id: `hush.${part}`, line: HUSH_WORDS.tips[part], seconds: BOSS_TIP_SECONDS });
+    if (part === 2) this.glimSays = { text: HUSH_WORDS.aim[0], t: SAID_SECONDS + GLIM_SAYS_SECONDS };
   }
 
   // Where a sound comes from: left (-1) to right (1) of the player, and how near (1) it is.
@@ -630,6 +651,7 @@ export class TowerScene {
     if (this.goT > 0) this.goT -= dt;
     this.stepButtons(dt);
     if (this.hurt && (this.hurt.t -= dt) <= 0) this.hurt = null;
+    if (this.glimSays && this.phase !== "ko" && (this.glimSays.t -= dt) <= 0) this.glimSays = null;
     this.pops = this.pops.filter((p) => (p.t -= dt) > 0);
     this.words = this.words.filter((p) => (p.t -= dt) > 0);
     // The breath after a hit: no tick of the world. The presses of the player wait in their latches.
@@ -766,7 +788,9 @@ export class TowerScene {
     game.sceneData = { ...game.sceneData, ...result, versusResult: versus };
     // LIGHTS OUT!: the chapter's end film and its memory card come before the Result (story/storyRules.js).
     const card = summary.story?.card;
-    const toCard = card && { scene: "story_card", payload: { level: card, next: { scene: "game_over", payload: { ...result, versus } } } };
+    const toResult = { scene: "game_over", payload: { ...result, versus } };
+    // After the last chapter the game says it is over, and then it is not (scenes/StoryFinaleScene.js).
+    const toCard = card && { scene: "story_card", payload: { level: card, next: card === STORY_ENDS ? { scene: "story_finale", payload: { next: toResult } } : toResult } };
     if (card) game.switchScene("story_end_film", { chapter: card / 10, next: toCard });
     else if (summary.story?.talk) game.switchScene("story_talk", { talk: summary.story.talk, next: { scene: "game_over", payload: { ...result, versus } } });
     else game.switchScene("game_over", { ...result, versus });
@@ -1223,10 +1247,10 @@ export class TowerScene {
     // One small line under the clock: a rival is down, who started a surprise, a secret found, a tip, a wet floor underfoot.
     if (this.phase === "play" && !this.lesson?.words) {
       const wet = Number.isFinite(fx.wetLevel) && p1.onGround && Math.abs(p1.y - fx.wetLevel * world.map.floorGap) < 0.05;
-      const line = [this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null].find(Boolean);
+      const line = [this.glimSays?.text, this.downLine?.text, fx.line, this.secretLine?.text, this.tipLine?.text, wet ? "WET FLOOR" : null].find(Boolean);
       if (line && !this.paused) {
         const y = LINE_Y + (goal ? 9 : 3);
-        const w = plate(line, y, this.tipLine?.text === line ? WIN_INK : COLORS.text, 17);
+        const w = plate(line, y, this.tipLine?.text === line || this.glimSays?.text === line ? WIN_INK : COLORS.text, 17);
         // LIGHTS OUT! A tip is Glim's: he floats at its left end.
         if (LIGHTS_OUT && this.tipLine?.text === line) drawGlim(ctx, CENTER_X - w / 2 - 12, y + Math.sin(this.elapsed * 3) * 2, { mood: "happy", t: this.elapsed * 1000, r: 7, look: this.glimLook, reduce: Boolean(this.settings.reduceFlashing) });
       }
@@ -1290,6 +1314,7 @@ export class TowerScene {
         }
       }
       else if (this.tutorial && roundHint(this.round)) over(roundHint(this.round), CENTER_X, INTRO_Y + 30, textFont(14, 700), COLORS.text, "center", trackingPx(13));
+      if (this.round > 0 && this.said) over(this.said.says, CENTER_X, INTRO_Y + 29, textFont(18, 700), STORY_COLORS[this.said.tint], "center", trackingPx(15)); // Hush, between the parts of the last fight
       if (this.tipLine && (this.hints || this.round > 0 || !this.level)) over(this.tipLine.text, CENTER_X, INTRO_Y + (this.round === 0 && this.hints ? 118 : 54), textFont(15, 700), COLORS.accent, "center", trackingPx(15));
     } else if (this.phase === "replay") {
       over("REPLAY", CENTER_X, 90, displayFont(20), COLORS.text, "center", trackingPx(20));

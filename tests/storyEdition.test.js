@@ -135,10 +135,10 @@ describe("the page STORY of the book", () => {
   });
 
   it("goes on up the ladder with PLAY once the story is read", () => {
-    const story = openScreen(new StoryScene(), { state: climb(83) });
+    const story = openScreen(new StoryScene(), { state: climb(103) });
     expect(story.s.picked).toBeNull();
     press(story, "play");
-    expect(story.went.at(-1)).toEqual(["versus", { level: 84 }]);
+    expect(story.went.at(-1)).toEqual(["versus", { level: 104 }]);
   });
 });
 
@@ -187,8 +187,8 @@ describe("the result", () => {
     expect(result(23).said).toContain(afterWinLine(23)); // chapter 3
     expect(result(43).said).toContain(afterWinLine(43)); // chapter 5
     expect(result(63).said).toContain(afterWinLine(63)); // chapter 7
-    expect(afterWinLine(83)).toBe("");
-    expect(result(83).s.clue).toBe("");
+    expect(afterWinLine(103)).toBe("");
+    expect(result(103).s.clue).toBe("");
   });
 
   it("makes a challenge link that a friend can open, on a level of the story and after it", () => {
@@ -251,7 +251,7 @@ describe("the menu tree", () => {
       }
     }
     // the result and the talk after level 59 come from a match
-    expect([...reached].sort()).toEqual(SCENES.filter((n) => !["game_over", "story_talk"].includes(n)).sort());
+    expect([...reached].sort()).toEqual(SCENES.filter((n) => !["game_over", "story_talk", "story_finale"].includes(n)).sort());
   });
 });
 

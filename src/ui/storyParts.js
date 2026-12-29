@@ -1,4 +1,4 @@
-import { COLORS, RADII } from "../theme/tokens.js";
+import { COLORS, RADII, textFont } from "../theme/tokens.js";
 import { LENS_COLORS, STORY_COLORS as S, STORY_LIGHT as LIGHT, STORY_SHAPE as SHAPE, glowOf } from "../theme/storyTokens.js";
 
 // Drawing parts of the LIGHTS OUT! story screens (T-486..T-488), in design px of the 891 x 411 box. Plain 2D canvas,
@@ -306,7 +306,7 @@ export function drawPaper(ctx, r) {
   ctx.restore();
 }
 
-// The picture of a memory in its window r. kind "clock" (level 10), "dream" (level 20), "latch" (30), "heart" (40), "screen" (50), "roots" (60), "painting" (70), "key" (80) or "lens"
+// The picture of a memory in its window r. kind "clock" (level 10), "dream" (level 20), "latch" (30), "heart" (40), "screen" (50), "roots" (60), "painting" (70), "key" (80), "names" (90), "lamp" (100) or "lens"
 // (the old level 20). replay 0..1: a band of light
 // crosses it once, as the memory plays.
 export function drawMemoryPicture(ctx, r, kind, replay = 1) {
@@ -331,6 +331,8 @@ export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   else if (kind === "roots") drawRootsMemory(ctx, cx, cy, rad, r, replay);
   else if (kind === "painting") drawPaintingMemory(ctx, cx, cy, rad, replay);
   else if (kind === "key") drawKeyMemory(ctx, cx, cy, rad, replay);
+  else if (kind === "names") drawNamesMemory(ctx, cx, cy, rad, replay);
+  else if (kind === "lamp") drawLampMemory(ctx, cx, cy, rad, replay);
   else drawClockMemory(ctx, cx, cy, rad);
   if (replay < 1) { // the light of the memory runs across once
     const x = r.x - 60 + (r.width + 120) * replay;
@@ -420,6 +422,97 @@ function drawPaintingMemory(ctx, cx, cy, rad, replay) {
 
 // Level 80 (the Hollow King): a key made of the six relics. Its bow is a ring with a stone of each family; while the
 // memory plays they come in from outside and click into place.
+// Memory 9: the lamp door with seven name plates. Six are gold, the seventh was scratched out; the light writes it again.
+function drawNamesMemory(ctx, cx, cy, rad, replay) {
+  const w = rad * 1.5, top = cy - rad * 1.25, foot = cy + rad * 1.3, on = Math.min(1, replay * 1.3);
+  ctx.fillStyle = S.shadow;
+  ctx.strokeStyle = S.royal;
+  ctx.lineWidth = rad * 0.12;
+  ctx.beginPath();
+  ctx.moveTo(cx - w, foot);
+  ctx.lineTo(cx - w, cy - rad * 0.4);
+  ctx.quadraticCurveTo(cx - w, top, cx, top);
+  ctx.quadraticCurveTo(cx + w, top, cx + w, cy - rad * 0.4);
+  ctx.lineTo(cx + w, foot);
+  ctx.stroke();
+  ctx.fill();
+  LENS_COLORS.forEach((color, i) => {
+    const x = cx + (i % 2 ? 1 : -1) * w * 0.48, y = cy - rad * 0.62 + Math.floor(i / 2) * rad * 0.42;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x - w * 0.36, y - rad * 0.13, w * 0.72, rad * 0.26, rad * 0.06);
+    ctx.fill();
+  });
+  const y = cy + rad * 0.86;
+  const g = ctx.createRadialGradient(cx, y, 0, cx, y, rad * 1.3);
+  g.addColorStop(0, glowOf(S.hush).core);
+  g.addColorStop(1, glowOf(S.hush).edge);
+  ctx.save();
+  ctx.globalAlpha *= on;
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - rad * 1.3, y - rad * 1.3, rad * 2.6, rad * 2.6);
+  ctx.restore();
+  ctx.strokeStyle = S.hush;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - w * 0.78, y - rad * 0.26, w * 1.56, rad * 0.52, rad * 0.08);
+  ctx.stroke();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx - w * 0.78, y - rad * 0.4, w * 1.56 * on, rad * 0.8);
+  ctx.clip();
+  ctx.fillStyle = S.hush;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = textFont(Math.round(rad * 0.42), 700);
+  ctx.fillText("HUSH", cx, y);
+  ctx.restore();
+}
+
+// Memory 10: the lamp burns, its rays run to six small worlds. In the dark glass below there is Gulp's smile, and none answers.
+function drawLampMemory(ctx, cx, cy, rad, replay) {
+  const on = Math.min(1, replay * 1.4), ly = cy - rad * 0.35;
+  LENS_COLORS.forEach((color, i) => {
+    const a = Math.PI * (1.08 + (i / 5) * 0.84), x = cx + Math.cos(a) * rad * 2.3, y = ly + Math.sin(a) * rad * 1.05 + rad * 0.35;
+    ctx.save();
+    ctx.globalAlpha *= 0.4 * on;
+    ctx.strokeStyle = S.lampGlow;
+    ctx.lineWidth = rad * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(cx, ly);
+    ctx.lineTo(cx + (x - cx) * on, ly + (y - ly) * on);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = on > 0.8 ? color : S.shadow;
+    ctx.beginPath();
+    ctx.arc(x, y, rad * 0.2, 0, TAU);
+    ctx.fill();
+  });
+  const g = ctx.createRadialGradient(cx, ly, 0, cx, ly, rad * 1.4);
+  g.addColorStop(0, glowOf(S.lampGlow).core);
+  g.addColorStop(1, glowOf(S.lampGlow).edge);
+  ctx.save();
+  ctx.globalAlpha *= on;
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - rad * 1.4, ly - rad * 1.4, rad * 2.8, rad * 2.8);
+  ctx.restore();
+  ctx.fillStyle = S.lampGlow;
+  ctx.beginPath();
+  ctx.ellipse(cx, ly, rad * 0.36, rad * 0.5, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = S.shadow; // the glass, empty
+  ctx.strokeStyle = S.hush;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(cx - rad * 0.9, cy + rad * 0.42, rad * 1.8, rad * 0.9, rad * 0.12);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath(); // a pale streak on it and nothing else
+  ctx.moveTo(cx - rad * 0.55, cy + rad * 1.15);
+  ctx.lineTo(cx - rad * 0.2, cy + rad * 0.6);
+  ctx.stroke();
+}
+
 function drawKeyMemory(ctx, cx, cy, rad, replay) {
   const bx = cx - rad * 0.85, ring = rad * 0.62, on = Math.min(1, replay * 1.4), far = (1 - on) ** 2 * rad * 1.6;
   const g = ctx.createRadialGradient(bx, cy, 0, bx, cy, rad * 1.5);
