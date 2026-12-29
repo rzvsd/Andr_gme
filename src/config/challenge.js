@@ -205,5 +205,5 @@ export function withDailyLink(text, daily, result, page) {
 // The text the share sheet sends. No name, no account, no place: the duel, the score and the link.
 export function challengeText(c, link) {
   const grid = c.rounds.map((r) => (r ? "🟥" : "🟦")).join("");
-  return ["BLIND DUEL · CHALLENGE", challengeSummary(c).replace(/\u2013/g, "-"), grid, `Can you beat it? ${link}`].join("\n");
+  return ["LIGHTS OUT! · CHALLENGE", challengeSummary(c).replace(/\u2013/g, "-"), grid, `Can you beat it? ${link}`].join("\n");
 }

@@ -61,7 +61,7 @@ export const TABS = Object.freeze({
 });
 
 export const HOME = Object.freeze({
-  brand: LIGHTS_OUT ? "LIGHTS OUT!" : "BLIND DUEL", // the name in the store stays BLIND DUEL
+  brand: LIGHTS_OUT ? "LIGHTS OUT!" : "BLIND DUEL", // BLIND DUEL: only the old edition, which players do not get
   daily: "DAILY DUEL",
   dailyPlayed: "DAILY PLAYED",
   dailyLocked: "PLAY 1 MATCH",

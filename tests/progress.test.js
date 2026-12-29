@@ -1715,7 +1715,7 @@ describe("challenge a friend", () => {
 
   it("shares no personal data, and the Daily card carries its duel as a link", () => {
     const text = challengeText(duel, "https://example.test/play/#c=x");
-    expect(text.split("\n")).toEqual(["BLIND DUEL · CHALLENGE", "WON 3-1 · SPIRE · VS RANGER ZIP · FLARE NIGHT", "🟥🟦🟥🟥", "Can you beat it? https://example.test/play/#c=x"]);
+    expect(text.split("\n")).toEqual(["LIGHTS OUT! · CHALLENGE", "WON 3-1 · SPIRE · VS RANGER ZIP · FLARE NIGHT", "🟥🟦🟥🟥", "Can you beat it? https://example.test/play/#c=x"]);
     const s = recordMatch(openDay(createProgress(), DAY), win({ daily: true }), DAY).state;
     const daily = dailyFor(DAY);
     const card = withDailyLink(shareText(s), daily, s.daily, "https://example.test/play/");

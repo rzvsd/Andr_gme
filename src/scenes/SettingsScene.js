@@ -103,7 +103,7 @@ export function aboutDialogSpec(version = APP_VERSION, owner = null) {
     height: 308,
     bodyTop: 96,
     lines: [
-      { text: version ? `Blind Duel ${version}.` : "Blind Duel." },
+      { text: version ? `LIGHTS OUT! ${version}` : "LIGHTS OUT!" },
       { text: "Fonts: Chakra Petch, Inter (OFL 1.1)." },
       { text: "3D: Three.js (MIT License)." },
       ...(OWNER_BUILD && owner ? [{ text: updateLine(), color: COLORS.accent }] : []),

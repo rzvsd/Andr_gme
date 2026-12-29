@@ -1,8 +1,8 @@
-# Blind Duel: privacy policy
+# LIGHTS OUT!: privacy policy
 
-Last updated: 2026-12-26
+Last updated: 2026-12-29
 
-Blind Duel is a game you play on your phone or in your browser against a computer opponent.
+LIGHTS OUT! is a game you play on your phone or in your browser against a computer opponent.
 
 - **We do not know who you are.** The game has no accounts, no sign-in, no ads and no tracking.
 - **Your progress stays on your phone.** Stars, coins, unlocks, bot rank, days played, how far you are and your settings
@@ -23,7 +23,7 @@ Blind Duel is a game you play on your phone or in your browser against a compute
   may log the internet address (IP) of visitors. We add no cookies and no tracking to it; the browser
   game sends the play counts above.
 - **Sharing is your choice.** The Daily Duel has a SHARE button. It opens your phone's own share sheet with a short
-  text such as `BLIND DUEL · Daily #9 / WON 3-2 · SPIRE · FLARE NIGHT / 🟥🟦🟥🟥`. Nothing is sent unless you pick
+  text such as `LIGHTS OUT! · Daily #9 / WON 3-2 · SPIRE · FLARE NIGHT / 🟥🟦🟥🟥`. Nothing is sent unless you pick
   an app and send it yourself. The text holds no name, no account and no location.
 - **Challenge links.** After a match, CHALLENGE (and the Daily SHARE) can add a link such as
   `.../play/#c=1.spire.fizz.3.flares.31.1011`. The link holds the duel (map, bot, twist) and its score. A
@@ -34,6 +34,6 @@ Blind Duel is a game you play on your phone or in your browser against a compute
 - **No purchases.** Everything in the game is earned by playing.
 - **Children.** The game asks nobody, including children, for personal information, and the play counts hold none.
 
-Contact: Blind Duel is made by the developer named on its Google Play listing (`rzvsd` on GitHub). Write to the developer email
+Contact: LIGHTS OUT! is made by the developer named on its Google Play listing (`rzvsd` on GitHub). Write to the developer email
 shown there. The [page of the project](https://github.com/rzvsd/Andr_gme/issues) works too, also before the app is in the
 store; everybody can read it, so write no personal details there.

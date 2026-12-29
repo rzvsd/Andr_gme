@@ -3,6 +3,12 @@
   "files": {},
   "entries": [
     {
+      "file": "src/scenes/SettingsScene.js",
+      "rule": "copy-bang",
+      "match": "LIGHTS OUT!",
+      "reason": "The name of the game (Razvan, 2026-12-29), on the ABOUT page."
+    },
+    {
       "file": "src/scenes/GameOverScene.js",
       "rule": "duration",
       "match": "SKIP_GUARD_SECONDS",
