@@ -1521,3 +1521,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/story/foes.js, src/tower/bossTricks.js, src/hero/dots/lightsout/ (zip1, zip4, crash, mochi1, mochi4, thorn), src/scenes/StoryTalkScene.js, src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (screen, roots), scripts/film/ (films 5, 6), public/film/chapter-5.mp4, chapter-6.mp4
 - check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 60 3` (lazy play loses, a moving child wins), 844x390 run of levels 41, 50, 51, 60, the talk after 59, cards 50 and 60, the story page
 - not in it: Light, the Workshop, the first three relics and the new Cosmic rule (T-493, thread "Build your team, Light and relics")
+## T-498: The owner's phone updates itself after each merge (thread "Update the phone app automatically")
+- status: doing (built on branch claude/project-thread-jygqdo; waits for the merge and one install by USB)
+- owns: scripts/pack-owner.mjs, src/platform/updates.js, android/app/src/main/java/com/andr/gme/, .github/workflows/pages.yml, docs/PHONE_UPDATES.md, tests/phoneUpdates.test.js
+- check: `npm test`; `cd android && ./gradlew :app:testDebugUnitTest`; `npm run build` holds no "progress_owner"; on Android: an update, a broken update, no internet (harness/evidence/T-498/report.md)
