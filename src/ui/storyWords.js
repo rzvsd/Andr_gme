@@ -429,7 +429,7 @@ export const rivalWords = (n, foes) => HUSH_LINES[n] ?? (RIVAL_WORDS[n] && foes?
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 9 have none here: their lines are in the video. Nobody speaks in 10.
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 10 have none here: their lines are in the video.
 export const END_FILM_WORDS = Object.freeze({});
 
 // After the first ending (scenes/StoryFinaleScene.js): it looks as if the game were over, and then it is not.
