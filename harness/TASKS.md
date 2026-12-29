@@ -1528,6 +1528,12 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/story/foes.js, src/tower/bossTricks.js, src/hero/dots/lightsout/ (ray1, ray4, nova1, nova4, eclking, hollow, guardians), src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (painting, key), the Crown Lens in src/tower/relicPowers.js, scripts/film/ (films 7, 8), public/film/chapter-7.mp4, chapter-8.mp4
 - check: `npm test`, `npm run build`, design lint, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 61 80 3` (lazy play loses, a moving child wins), 844x390 run of levels 61, 70, 71, 73, 80, cards 70 and 80, the hall, the Workshop, the story page
 
+## T-496: Chapters 9 and 10 of the story (thread "Align the game to the new story")
+- status: doing (built on top of T-495, not merged; notes harness/evidence/T-496/build-notes.md)
+- depends: T-495; the whole-game story plan, step 6; Razvan 2026-12-28 20:01: "Build the whole plan"
+- owns: src/story/foes.js, src/tower/bossTricks.js, src/worlds/look/lighthouse.js, src/hero/dots/lightsout/ (keeper, hush, hoop1, hoop4), src/scenes/StoryTalkScene.js, src/scenes/StoryFinaleScene.js, src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (names, lamp), scripts/film/ (films 9, 10), public/film/chapter-9.mp4, chapter-10.mp4
+- check: `npm test`, `npm run build`, design lint, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 81 100 3` (lazy play loses, a moving child wins), 844x390 run of levels 81, 90, 91, 100 (all three parts), the talk before 100, cards 90 and 100, the 90.9% screen
+
 ## T-498: The owner's phone updates itself after each merge (thread "Update the phone app automatically")
 - status: doing (built on branch claude/project-thread-jygqdo; waits for the merge and one install by USB)
 - owns: scripts/pack-owner.mjs, src/platform/updates.js, android/app/src/main/java/com/andr/gme/, .github/workflows/pages.yml, docs/PHONE_UPDATES.md, tests/phoneUpdates.test.js

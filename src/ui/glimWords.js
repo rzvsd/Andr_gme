@@ -19,8 +19,9 @@ export const GLIM_LINES = Object.freeze({
   ready: "Ready? I pass it on. You shine.",
   cosmic: "Look at you. Share it well.",
   cosmicWaits: (hero) => `${hero} is ready to go Cosmic!`,
-  // The clue ladder of chapters 1 to 8 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
+  // The clue ladder of chapters 1 to 9 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
   clues: Object.freeze({
+    2: Object.freeze({ mood: "happy", line: "Aim a little higher. That's it." }), // the last fight remembers this one (ui/storyWords.js HUSH_WORDS)
     5: Object.freeze({ mood: "happy", line: "The next shard is under the trees." }), // before anyone has found it: he has seen the lamp from inside
     10: Object.freeze({ mood: "dim", line: "That smile... Let's go." }), // Dark Gulp's blue grin: he knows it
     15: Object.freeze({ mood: "flat", line: "A voice? I... didn't hear it." }), // it was his voice; he did not hear it, he said it
@@ -36,6 +37,9 @@ export const GLIM_LINES = Object.freeze({
     70: Object.freeze({ mood: "dim", line: "He looked at me. Not at you." }), // Eclipse knows his family's face
     75: Object.freeze({ mood: "flat", line: "When I was inside... Look! A star!" }), // he said the truth and stopped
     80: Object.freeze({ mood: "happy", line: "We're almost home." }), // his home is the lighthouse
+    // Chapter 9. After 90 he is gone: he went through the lamp door, and nobody says a word for him.
+    85: Object.freeze({ mood: "happy", line: "They've waited so long." }), // Hush, who never had anyone to play with
+    89: Object.freeze({ mood: "dim", line: "Whatever happens... good game." }),
     35: Object.freeze({ mood: "happy", line: "Thump, thump. Like a heart. Mine." }), // his glow beats with Ruby's shard: the same heartbeat
   }),
 });

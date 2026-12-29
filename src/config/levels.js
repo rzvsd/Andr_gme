@@ -29,7 +29,7 @@ export const LEVEL_RULES = 7; // it also seeds the dice of every level: another 
 // What a level link says (config/challenge.js). The levels of LIGHTS OUT! are the same but for who waits there, so its
 // links have a number of their own: a link of the game before it is another duel.
 // 9: the ten chapters of the story put the maps of levels 21-100 in story order.
-export const LINK_RULES = LIGHTS_OUT ? 11 : LEVEL_RULES;
+export const LINK_RULES = LIGHTS_OUT ? 12 : LEVEL_RULES;
 // Links of the first LIGHTS OUT! (rules 8: the maps of levels 21-100 in file order, champion pairs at 40, 60, 80, 100) still
 // open the duel they were sent with (Razvan, 2026-12-28: "preserve old challenge links"): levelFor(n, PILOT_RULES) makes
 // the level as it was then. Every link a build has read stays readable.
@@ -37,8 +37,9 @@ export const PILOT_RULES = 8;
 // 9: the story told up to level 40 (2026-12-28). Its links keep the duels of then on 41-60, before chapters 5 and 6.
 export const FOUR_RULES = 9;
 export const SIX_RULES = 10; // chapters 1 to 6 told
-export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, SIX_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
-const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40, [SIX_RULES]: 60 }); // the levels the story had told by those rules
+export const EIGHT_RULES = 11; // chapters 1 to 8 told
+export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, EIGHT_RULES, SIX_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
+const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40, [SIX_RULES]: 60, [EIGHT_RULES]: 80 }); // the levels the story had told by those rules
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -122,8 +123,8 @@ export const mapIdOf = (index) => {
   return MAP_IDS[old] ?? `m${old}`;
 };
 // LIGHTS OUT! (the ten-chapter story, 2026-12-27): chapters 1-10 are levels 1-100, each on the map of its world, in story
-// order. Chapter 1 is the tour (TOUR_MAPS), chapter 8 a tour of the Fractured Worlds, two levels a map, and chapter 10 waits
-// on TOWER until the lantern room exists. After level 100 the ladder goes on as before (mapIdOf).
+// order. Chapter 1 is the tour (TOUR_MAPS), chapter 8 a tour of the Fractured Worlds, two levels a map, and chapter 10 is
+// fought in the lantern room. After level 100 the ladder goes on as before (mapIdOf).
 export const STORY_CHAPTERS = 10;
 const CHAPTER_MAPS = Object.freeze([
   "tower", // 1 The Blackout (the tour; the champion waits on TOWER)
@@ -135,15 +136,16 @@ const CHAPTER_MAPS = Object.freeze([
   "w6", // 7 Golden Palace: SPOOKY MANOR
   "w4", // 8 Fractured Worlds: the tour below, SUNKEN SHIP first (MOON HOP as its first map was won by hopping and tapping)
   "spire", // 9 The Lost Lighthouse: SPIRE
-  "tower", // 10 The Last Light: a stand-in for the lantern room
+  "lantern", // 10 The Last Light: the lantern room (links of before: TOWER)
 ]);
 const FRACTURED_MAPS = Object.freeze(["w4", "w4", "w2", "w2", "w9", "w9", "w5", "w5", "warehouse", "warehouse"]);
-const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && (rules === LINK_RULES || rules === SIX_RULES || rules === FOUR_RULES) && chapter < STORY_CHAPTERS;
+const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && (rules === LINK_RULES || rules === EIGHT_RULES || rules === SIX_RULES || rules === FOUR_RULES) && chapter < STORY_CHAPTERS;
 export const islandMap = (chapter) => (storyChapter(chapter) ? CHAPTER_MAPS[chapter] : mapIdOf(chapter));
 // The map of one level of a chapter (at: 0-9).
 function levelMap(chapter, at, rules) {
   if (chapter === 0) return TOUR_MAPS[at];
   if (!storyChapter(chapter, rules)) return mapIdOf(chapter);
+  if (chapter === 9 && rules !== LINK_RULES) return "tower"; // before the lantern room was built
   return chapter === 7 ? FRACTURED_MAPS[at] : CHAPTER_MAPS[chapter];
 }
 
@@ -244,7 +246,7 @@ const STORY_MAP_HEARTS = {
 // CAKE TOWN (chapter 3): standing and hopping won the duels of 21 and 23 nearly always; with these, never (4 seeds each).
 // NEON ARCADE (chapter 5): standing won 41 half the time, hopping and tapping 47 3 times in 5.
 const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" }, w10: { 0: "light", 6: "light" } };
-const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] }, 50: { hearts: [2], power: -0.3 }, 60: { hearts: [-2] }, 80: { hearts: [-5], power: -0.4 } } : {};
+const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] }, 50: { hearts: [2], power: -0.3 }, 60: { hearts: [-2] }, 80: { hearts: [-5], power: -0.4 }, 93: { hearts: [-4], power: -0.5 }, 94: { hearts: [-2] } } : {};
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.

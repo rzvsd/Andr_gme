@@ -34,7 +34,7 @@ import { heroTint } from "../hero/championPowers.js";
 import { LIGHTS_OUT } from "../config/edition.js";
 import { formLook } from "../hero/dots/lightsout/index.js";
 import { afterWinLine } from "../ui/storyWords.js";
-import { glimOnResult, glimLook, glimStage } from "../story/glim.js";
+import { glimGone, glimOnResult, glimLook, glimStage } from "../story/glim.js";
 import { drawGlim, drawGlimSays, glimFloat } from "../ui/glim.js";
 import { GLIM_TIME } from "../theme/storyTokens.js";
 
@@ -232,7 +232,7 @@ export class GameOverScene extends ScreenBase {
     // LIGHTS OUT!: the clue of a won level of the story has the line of the answer to a friend.
     this.clue = LIGHTS_OUT && !this.answer && this.won && this.ladder ? afterWinLine(this.ladder.n) : "";
     // Glim cheers a won level of the story, comforts after a lost one, and has his quiet moments at 5, 10, 15, 20.
-    this.glim = LIGHTS_OUT && !this.answer && this.ladder?.n ? glimOnResult({ n: this.ladder.n, won: this.won }) : null;
+    this.glim = LIGHTS_OUT && !this.answer && this.ladder?.n && !glimGone(this.progress) ? glimOnResult({ n: this.ladder.n, won: this.won }) : null;
     const second = Boolean(this.answer || this.clue); // the head has this second line
     this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !this.event && !theirs, max: second ? ROWS_MAX - 1 : ROWS_MAX }) : [];
     this.panel = gotPanel(this.rows.length, { answer: second, key: Boolean(this.rows.at(-1)?.grows) });

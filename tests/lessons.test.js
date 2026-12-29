@@ -107,3 +107,24 @@ describe("the start and the climb", () => {
     expect(world.p1.refill).toBeLessThan(2.2);
   });
 });
+
+describe("the last part of the last fight", () => {
+  it("takes five hits with any blaster, so Glim says each of his lines", () => {
+    for (const damage of [1, 2, 6]) {
+      const { world, events } = make({ map: "tower", level: easedLevel(1, 0), haunt: [{ trick: "hush" }], arm: { ...armForWorld({ id: "quiet", level: 1 }), id: "quiet", damage } });
+      world.p1.score = 2;
+      world.resetRound(2);
+      const hush = world.p2;
+      let hits = 0;
+      for (let i = 0; i < 60 * 40 && hush.ko <= 0; i += 1) {
+        Object.assign(world.p1, { x: -6, y: 0, vy: 0, facing: 1, hp: 5, safe: 9 });
+        Object.assign(hush, { x: -2, y: 0, vx: 0, vy: 0, asleep: 9 });
+        const hp = hush.hp;
+        // It counts for one who moves, not for one who camps (T-469).
+        world.step(1 / 60, { ...EMPTY_INPUT, moveX: i % 20 < 10 ? 1 : -1, shootEdge: i % 30 === 0 }, true);
+        if (hush.hp < hp) hits += 1;
+      }
+      expect([damage, hits, events.filter((e) => e.kind === "aim").length]).toEqual([damage, 5, 4]);
+    }
+  });
+});

@@ -105,6 +105,28 @@ export const AFTER_WIN = Object.freeze([
   "They were never guarding the relics from thieves.",
   "Sir Crater lowers his lance. He looks sad.",
   "Nobody was inside the armour. Only orders.",
+  // Chapter 9, The Lost Lighthouse: dark copies of the player's own friends, and somebody who counted the days.
+  "Your copy waved before it melted.",
+  "One bunk. One cup. One old raincoat.",
+  "The copies laugh when you win.",
+  "Two chairs. Nobody ever sat in the second.",
+  "Days counted on the wall. Thousands of them.",
+  "The glass is cracked. From the inside.",
+  "Every copy has the same blue smile.",
+  "A book of names. The seventh is torn out.",
+  "The light under the door is blue.",
+  "Six relics, and they want to go up.",
+  // Chapter 10, The Last Light: the lantern room, and the matches somebody loved to watch.
+  "It wore Gulp's face. It didn't eat a thing.",
+  "Somebody watched every match you played.",
+  "Six empty places. One for each relic.",
+  "He remembers it better than you do.",
+  "From up here the worlds look very small.",
+  "One window. It faces all six worlds.",
+  "He knows every trick. Nobody taught him.",
+  "He could have won. He wanted one more game.",
+  "It's quiet. You keep looking for Glim.",
+  "The lamp is lit. The glass is empty.",
 ]);
 
 // The line after a won level, or "" for a level outside the pilot.
@@ -210,6 +232,30 @@ export const MEMORY_CARDS = Object.freeze({
     picture: "key",
     next: "Home? Whose home?",
   }),
+  90: Object.freeze({
+    level: 90,
+    kicker: "MEMORY 9",
+    title: "HIS NAME IS HUSH",
+    story: "Six families locked the seventh in the lamp. They promised to come back.",
+    hero: "hoop",
+    who: "HOOP",
+    quote: "I know his name. I'm coming too.",
+    joins: "HOOP JOINS YOU",
+    picture: "names",
+    next: "And who was Glim, all along?",
+  }),
+  100: Object.freeze({
+    level: 100,
+    kicker: "MEMORY 10",
+    title: "THE LAMP IS LIT",
+    story: "Six worlds wake up. Everybody cheers. Behind the glass it is quiet.",
+    hero: "gulp",
+    who: "GULP",
+    quote: "He didn't smile back.",
+    joins: "THE LIGHT IS BACK",
+    picture: "lamp",
+    next: "So why does it feel wrong?",
+  }),
 });
 export const memoryCard = (level) => MEMORY_CARDS[Math.floor(Number(level))] ?? null;
 export const CONTINUE = "CONTINUE";
@@ -218,12 +264,26 @@ export const CONTINUE = "CONTINUE";
 // second his gold is blue. After 59 Mochi says why she stood in the way. Glim's answer is true: the light goes home, to him.
 export const TALKS = Object.freeze({
   59: Object.freeze({
-    friend: "mochi1",
+    left: Object.freeze({ look: null, who: "DOT" }), // Dot in the form the player chose
+    right: Object.freeze({ look: "mochi1", who: "MOCHI" }),
+    glim: true,
     lines: Object.freeze([
       Object.freeze({ who: "DOT", text: "You thought I was the other me?" }),
       Object.freeze({ who: "MOCHI", text: "No. I knew it was you. I was trying to stop him." }),
       Object.freeze({ who: "MOCHI", text: "Ask him where all that light goes.", hides: true, blue: true }),
       Object.freeze({ who: "GLIM", text: "Home. It goes home." }),
+    ]),
+  }),
+  // Before the last level: Hush in the dark of the lantern room. Then he looks at Gulp, the only one who ever smiled at him.
+  99: Object.freeze({
+    left: Object.freeze({ look: "hush", who: "HUSH" }),
+    right: Object.freeze({ look: "gulp1", who: "GULP" }),
+    lines: Object.freeze([
+      Object.freeze({ who: "HUSH", text: "They had sunlight." }),
+      Object.freeze({ who: "HUSH", text: "They had families." }),
+      Object.freeze({ who: "HUSH", text: "They had everything." }),
+      Object.freeze({ who: "HUSH", text: "I had a window." }),
+      Object.freeze({ who: "HUSH", text: "And you.", to: "GULP" }),
     ]),
   }),
 });
@@ -274,9 +334,23 @@ export const BOSS_WORDS = Object.freeze({
   thorn: Object.freeze({ says: "\u201cDON'T OPEN THAT DOOR.\u201d", tint: "leaf", tip: "RED EYES SHOOT SEEDS. LIGHT OR A SHOT SHUTS THEM!" }),
   eclking: Object.freeze({ says: "\u201cLEAVE IT SHUT. PLEASE.\u201d", tint: "royal", tip: "HIS FACE LIES. WHEN THE CROWN TIPS, JUMP!" }),
   hollow: Object.freeze({ says: "\u201cNOBODY PASSES. NOBODY... TOLD ME WHY.\u201d", tint: "hollow", tip: "HIT THE SIDE THAT GLOWS! IT CHANGES SIDES" }),
+  keeper: Object.freeze({ says: "\u201cASK HIM HIS NAME.\u201d", tint: "lampGlow", tip: "HIS RING LIVES ON TWO LAMPS. SHOOT THEM OUT!" }),
+  hush: Object.freeze({ says: "\u201cPLAY WITH ME.\u201d", tint: "hush", tip: "HE IS YOU. HE DOES WHAT YOU JUST DID!" }),
 });
-// The boss of a level's foes ({ look, shadow }), or null.
-export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
+// The boss of a level's foes ({ look, shadow }), or null. The copies of chapter 10 are not bosses: Hush speaks there.
+export const bossOf = (foes) => foes?.find((f) => !f.shadow && !f.copy && BOSS_WORDS[f.look]) ?? null;
+
+// The last fight, one match in three parts (tower/bossTricks.js createHush). part: his line in the intro of a part, by its
+// number; the first is BOSS_WORDS.hush. tips: what helps there. play: whose trick he plays now. aim: Glim, from inside him,
+// one line for every hit in the dark; the first when the part begins.
+export const HUSH_WORDS = Object.freeze({
+  part: Object.freeze([null, "\u201cI REMEMBER ALL OF THEM.\u201d", "\u201cDON'T GO.\u201d"].map((says) => says && Object.freeze({ says, tint: "hush" }))),
+  tips: Object.freeze([null, "HE PLAYS EVERY BOSS. YOU BEAT THEM ALL!", null]),
+  play: Object.freeze({ swallow: "LIKE MAW! HIT HIM WHILE HE CHEWS", stone: "LIKE RUBY! LIGHT A LAMP, THEN HIT HIM", glitch: "LIKE CRASH! LISTEN FOR THE GLITCH", echo: "LIKE DARK GULP! MOVE, THEN SHOOT" }),
+  aim: Object.freeze(["REMEMBER WHEN I TAUGHT YOU HOW TO AIM?", "A LITTLE HIGHER.", "THAT'S IT.", "ONE MORE. DON'T WORRY ABOUT ME.", "I'M SORRY I DIDN'T TELL YOU."]),
+});
+// The Keeper, once each: his ring stands, it is gone, and why he does not shoot.
+export const KEEPER_WORDS = Object.freeze({ feed: "HIS RING IS UP. SHOOT OUT HIS TWO LAMPS!", off: "NO MORE RING. HIT HIM NOW!", spared: "HE WON'T SHOOT WHILE GLIM IS IN THE WAY" });
 
 // Why the rival fights, in its own words (the plan, "Why he fights"): one line in the intro of some levels, only while the
 // rival himself stands there and not a copy of him (story/team.js). `look`: who says it; the stranger of chapter 1 cannot
@@ -326,14 +400,40 @@ export const RIVAL_WORDS = Object.freeze({
   77: guardian("craterg", "I SWORE TO KEEP IT SHUT. SO I WILL."),
   79: guardian("craterg", "ASK YOURSELF WHO WANTS THAT DOOR OPEN."),
 });
+// Chapters 9 and 10: Hush speaks through his copies. He thinks this is a game two friends play, and he is never cruel. In
+// chapter 10 the copies are the bosses, and he plays back the matches he liked best.
+const hush = (says) => Object.freeze({ says: `\u201c${says}\u201d`, tint: "hush" });
+export const HUSH_LINES = Object.freeze({
+  81: hush("LOOK! I MADE YOU A FRIEND. IT'S YOU!"),
+  82: hush("I LEARNED HIS SMILE. IS IT GOOD?"),
+  83: hush("IT YAWNS TOO. I GOT THAT RIGHT."),
+  84: hush("YOU WIN SO WELL. DO IT AGAIN!"),
+  85: hush("DID IT SAY SORRY? I TAUGHT IT SORRY."),
+  86: hush("FASTER! YOU LIKED FASTER."),
+  87: hush("TWO TODAY. TWO IS MORE FUN!"),
+  88: hush("HER FAMILY SHUT MY DOOR. I MADE HER SMILE."),
+  89: hush("YOU'RE SO CLOSE. ONE MORE GAME?"),
+  91: hush("REMEMBER THIS ONE? IT WAS OUR FIRST."),
+  92: hush("SHH. THIS ONE I LOVED."),
+  93: hush("HE ATE YOUR SHOTS! I WATCHED IT TWICE."),
+  94: hush("SHE WAS SO COLD. THEN YOU CAME."),
+  95: hush("SEVEN PLAYERS. I WAS NUMBER SEVEN."),
+  96: hush("HE KEPT MY SECRET. IT MADE HIM SAD."),
+  97: hush("HER EYES SAW ME. NOBODY ELSE LOOKED."),
+  98: hush("HE STOOD AT MY DOOR. I KNOCKED."),
+  99: hush("LAST ONE. THEN YOU GO HOME, DON'T YOU?"),
+});
 // The line of level n for the foes the player meets there, or null.
-export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
+export const rivalWords = (n, foes) => HUSH_LINES[n] ?? (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
 // Glim, the first time a copy of a hero of the team stands there.
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 8 have none here: their lines are in the video.
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 10 have none here: their lines are in the video.
 export const END_FILM_WORDS = Object.freeze({});
+
+// After the first ending (scenes/StoryFinaleScene.js): it looks as if the game were over, and then it is not.
+export const FINALE = Object.freeze({ done: "CAMPAIGN COMPLETED", found: "10 NEW LEVELS DISCOVERED", knock: "KNOCK", go: "CONTINUE" });
 
 // The relics (story/relics.js): name, what each does in a few words (its tile on the hero page) and what Glim says the
 // first time it works in a match.

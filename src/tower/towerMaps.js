@@ -74,6 +74,7 @@ const MAP_DEFS = {
   // Tall and narrow: eight floors, short runs, a fight about who is above whom.
   spire: {
     name: "SPIRE",
+    paint: "lighthouse",
     half: 22,
     levels: 8,
     floors: [
@@ -106,6 +107,39 @@ const MAP_DEFS = {
   },
 };
 
+// The maps of the story only (config/levels.js CHAPTER_MAPS): never in a list of maps to choose from, nor in the ladder after it.
+const STORY_MAPS = {
+  // The lantern room at the top of the lighthouse: glass all round, galleries that climb to the lamp in the middle.
+  lantern: {
+    name: "LANTERN ROOM",
+    paint: "lantern",
+    look: "tower",
+    quiet: true, // no valve, no sprinklers: nothing happens up here but the match
+    half: 26,
+    levels: 5,
+    floors: [
+      [[-26, 0]],
+      [[-26, -15], [-10, -3]],
+      [[-20, -6], [-2.5, 0]],
+      [[-26, -13], [-9, 0]],
+      [[-19, -4]],
+    ],
+    ladders: [
+      { x: -21, level: 0 }, { x: -6, level: 0 }, { x: -17, level: 1 }, { x: -8, level: 1 }, { x: -15, level: 2 },
+      { x: -7.5, level: 2 }, { x: -17, level: 3 }, { x: -6, level: 3 },
+    ],
+    lockers: [{ x: -24, level: 1 }, { x: -12, level: 4 }],
+    crates: [{ x: -13, level: 0, stack: 1 }, { x: -10.5, level: 2, stack: 1 }, { x: -22, level: 3, stack: 1 }],
+    lamps: [{ x: -16, level: 0 }, { x: -6, level: 1 }, { x: -12, level: 2 }, { x: -20, level: 3 }, { x: -9, level: 4 }],
+    pickups: [
+      { x: -24, level: 0, weapon: "wide" }, { x: -18, level: 2, weapon: "quiet" }, { x: 0, level: 3, weapon: "flare" },
+      { x: -16, level: 4, weapon: "trap" }, { x: -20, level: 1, weapon: "punch" },
+    ],
+    more: [{ x: -4, level: 0 }, { x: -7, level: 4 }, { x: 0, level: 2 }],
+    spawns: [{ x: -20, level: 0 }, { x: -17, level: 3 }, { x: -20, level: 1 }, { x: -15, level: 2 }],
+  },
+};
+
 export const MAP_IDS = Object.freeze(Object.keys(MAP_DEFS));
 
 const mirror = (items) => items.flatMap((item) => (item.x === 0 ? [item] : [item, { ...item, x: -item.x }]));
@@ -117,8 +151,9 @@ export function buildMap(id) {
   const world = worldNumber(id) ? makeWorld(recipeOf(worldNumber(id))) : null;
   if (world) return Object.freeze(world);
   const made = MADE.test(id) ? makeMapDef(Number(id.slice(1))) : null;
-  const key = made || Object.hasOwn(MAP_DEFS, id) ? id : "tower";
-  const def = made ?? MAP_DEFS[key];
+  const story = Object.hasOwn(STORY_MAPS, id) ? STORY_MAPS[id] : null;
+  const key = made || story || Object.hasOwn(MAP_DEFS, id) ? id : "tower";
+  const def = made ?? story ?? MAP_DEFS[key];
   const floors = def.floors.flatMap((segments, level) => {
     const y = level * FLOOR_GAP;
     return segments.flatMap(([x0, x1]) =>
@@ -130,6 +165,7 @@ export function buildMap(id) {
     name: def.name,
     paint: def.paint ?? null,
     look: def.look ?? key, // the hand-made map whose theme and surprise it has
+    quiet: Boolean(def.quiet),
     hue: def.hue ?? 0, // degrees the colours of that look turn
     made: Boolean(made),
     half: def.half,

@@ -2,11 +2,11 @@ import * as THREE from "three";
 import { COLORS, designBoxTransform } from "../theme/tokens.js";
 import { FIGHTER, markedWeapons } from "./towerData.js";
 import { getMap, placeArms } from "./towerMaps.js";
-import { createGarden, createGlitch, createLie, createPlates, glitchMap } from "./bossTricks.js";
+import { createGarden, createGlitch, createHush, createLie, createPlates, createRing, glitchMap } from "./bossTricks.js";
 import { botParams, powerParams } from "./botRanks.js";
 import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
 import { createLightPool, PRIORITY } from "./lightPool.js";
-import { createLamps } from "./lamps.js";
+import { createLamps, lampZoneHit } from "./lamps.js";
 import { getTheme } from "./mapThemes.js";
 import { ARMS as MAP_ARMS, bodyHit } from "./mapArms.js";
 import { LEVEL_ARMS } from "./levelArms.js";
@@ -99,7 +99,7 @@ const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 // pods fly and when the place is set, how long it rests, the seconds between two eyes, how long a shot shuts one, the speed
 // of a pod, and how far and how long a flash opens the flowers.
 // The tricks with a life of their own (bossTricks.js); the others are rules of a hit or of the input, below.
-const TRICK_OF = Object.freeze({ glitch: createGlitch, eyes: createGarden, lie: createLie, plates: (ctx, f, T) => createPlates(ctx, f, T, PLATES) });
+const TRICK_OF = Object.freeze({ glitch: createGlitch, eyes: createGarden, lie: createLie, plates: (ctx, f, T) => createPlates(ctx, f, T, PLATES), ring: createRing, hush: createHush });
 export const TRICKS = Object.freeze({
   echo: 0.5, decoyBack: 6, decoyPuff: "#d9c8ff",
   mawOpen: 2.6, mawChew: 2.2, mawHolds: 3, mawSpit: 0.3, mawCrumb: "#ffd23a",
@@ -107,6 +107,8 @@ export const TRICKS = Object.freeze({
   crashEvery: 5.5, crashWarn: 0.9, crashLight: 1.8, crashCurveFor: 3.6, crashCurve: 34,
   eyeSees: 7.5, eyeStares: 1.1, eyeLocks: 0.4, eyeRests: 3, eyeGap: 1.7, eyeShut: 7, seedSpeed: 11, flashOpens: 7, bloomFor: 1.2,
   lieEvery: 2.8, lieFor: 0.6, crownTips: 0.22,
+  ringLamps: 2, ringBurns: 7, ringRests: 5, ringFirst: 1.5, glimRests: 5, glimAhead: 3.2,
+  hushPlays: 7, hushBreath: 0.6, hushHearts: Object.freeze([3, 5]), darkHits: 5, darkSpeed: 0.7, sparkEvery: 2.6, sparkFor: 1.1, sparkHold: 1.2,
   plateSwap: 4, plateHurry: 0.05, platesJoin: 1.5, plateClang: "#cfe4ff",
 });
 // T-469 (owners 3, 9 and 10 lost their first match): the first robot of all fires two shots, not three.
@@ -330,9 +332,25 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size, tint: dress.tint }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
       f.smile = Boolean(dress.smile); // the stranger of levels 1-9: its smile shows on the black shape too
-      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), "glitch" (Crash), "eyes" (Thorn), "lie" (Eclipse), "plates" (the Hollow King), see TRICKS
+      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), "glitch" (Crash), "eyes" (Thorn), "lie" (Eclipse), "plates" (the Hollow King), "ring" (the Keeper), "hush" (Hush), see TRICKS
+    }
+    if (f.trick === "hush") { // in the first part he wears the player's own hero
+      f.own1 = createFighterView(scene, heroDefs[0], { reduceFlashing: options.reduceFlashing });
+      f.self = f.view;
+      f.own1.setVisible(false);
     }
     return f;
+  }
+  // Which body Hush wears: the player's hero as a dark copy in part 0, his own after it.
+  function wear(f) {
+    const view = f.part === 0 ? f.own1 : f.self;
+    f.shadow = f.smile = f.part === 0;
+    if (f.view === view) return;
+    f.view.rig.setHaunt?.(null);
+    f.view.setVisible(false);
+    f.view = view;
+    f.rig = view.rig;
+    f.view.setWeapon(f.weapon);
   }
   // own: the weapon the player keeps (options.arm, config/armoury.js), not a find of the map.
   function equip(f, id, own = false) {
@@ -345,7 +363,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const stillWatch = options.haunt ? createStillWatch() : null; // the player who stands too long meets the eyes
   const [p1, p2] = fighters;
   const bots = fighters.slice(1);
-  const echoing = bots.some((b) => b.trick === "echo");
+  const echoing = bots.some((b) => b.trick === "echo" || b.trick === "hush");
+  const plays = (f, what) => f.trick === what || (f.trick === "hush" && trick.now === what);
   const rivalsOf = (f) => fighters.filter((g) => g.team !== f.team && g.ko <= 0);
   // The one a fighter fights: the player, or the nearest bot that stands.
   const rival = (f) => {
@@ -523,7 +542,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       Object.assign(g.bot, { aiming: false, charge: 0 });
       g.haunt?.clear();
     }
-    g.hp = Math.max(0, g.hp - (g === p1 ? 1 + (relics?.chills() ?? 0) : weapon === "trap" || camped ? 1 : damage)); // T-469: what a weapon was upgraded for goes to who moves
+    g.hp = Math.max(0, g.hp - (g === p1 ? 1 + (relics?.chills() ?? 0) : weapon === "trap" || camped || g.part === 2 ? 1 : damage)); // T-469: what a weapon was upgraded for goes to who moves. Hush's last part is five hits, one line of Glim for each
     if (g === p1) relics?.struck();
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
@@ -556,6 +575,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       endRound(g === p1 ? 1 : 0, g, { weapon, voice: g.def.id, x: g.x, y: g.y, dir });
     } else {
       onEvent("hit", { team: g.team, weapon, voice: g.def.id, x: g.x, y: g.y, dir });
+      if (g.trick === "hush") trick.struck();
     }
   }
   // The round has a winner: `loser` lies there, or null when a star or the light decided it (T-470).
@@ -614,13 +634,18 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       onEvent("clang", { team: g.team, x: g.x, y: g.y });
       return true;
     }
-    if (g.trick === "swallow" && g.maw?.open) {
+    if (g.trick === "ring" && trick.shields()) {
+      fx.pick(g.x - Math.sign(dir) * 1.5, g.y + 1.1, TRICKS.mawCrumb);
+      onEvent("clang", { team: g.team, x: g.x, y: g.y });
+      return true;
+    }
+    if (plays(g, "swallow") && g.maw?.open) {
       g.maw.held = Math.min(TRICKS.mawHolds, g.maw.held + 1);
       fx.pick(g.x, g.y + 1.1, TRICKS.mawCrumb);
       onEvent("swallow", { team: g.team, x: g.x, y: g.y });
       return true;
     }
-    if (g.trick === "stone" && !burning() && (g.chipped = !g.chipped)) { // the first hit only chips the stone
+    if (plays(g, "stone") && !burning() && (g.chipped = !g.chipped)) { // the first hit only chips the stone
       fx.pick(g.x, g.y + 1, TRICKS.rubyClink);
       onEvent("clink", { team: g.team, x: g.x, y: g.y });
       return true;
@@ -655,6 +680,13 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (lamps.putOut()) onEvent("blow", { team: f.team, x: f.x, y: f.y });
     }
     return burning() ? { ...input, moveX: (input.moveX ?? 0) * TRICKS.rubySlow } : input;
+  }
+  // The Keeper lowers his arm while Glim is in the line of his shot.
+  function sparesGlim(f, input) {
+    if (!trick.spares()) return input;
+    if (f.bot.aiming || f.bot.burst || input.shootEdge) f.bot.lostShot = true;
+    Object.assign(f.bot, { aiming: false, burst: false, charge: 0 });
+    return { ...input, shootEdge: false };
   }
   function vanish(g) {
     if (g.out) return;
@@ -723,12 +755,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     },
     clock: () => playT,
   };
-  const themeFx = map.world ? { update() {} } : theme.build(ctx, { propsOnly: Boolean(stage) });
+  const themeFx = map.world || (map.quiet && stage) ? { update() {} } : theme.build(ctx, { propsOnly: Boolean(stage) });
   lamps = createLamps(ctx, LAMPS, { burnSeconds: options.lampsOff ? 2 : 4, edge: theme.edge, stage });
   ctx.lamps = lamps;
   // Lit by a lamp, by the star or by the light of a goal (T-470).
   const litAt = (x, y) => lamps.isLitAt(x, y) || Boolean(goal?.lightsAt(x, y));
-  mapEvents = createMapEvents(map.look, ctx);
+  mapEvents = createMapEvents(map.quiet ? null : map.look, ctx);
   const eggs = createEggs(map.id, ctx);
   const power = kit ? createPower(ctx, p1, kit) : null; // the superpower of the player's hero
   // The relics the player wears (options.relics, story/relics.js). The copy of the Dream Jar is two eyes in the dark.
@@ -1421,6 +1453,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     if (rule !== "stop") lamps.onBullet(b, x0, y0);
     garden?.onBullet(b, x0);
+    if (boss?.trick === "ring") trick.onBullet(b, x0, y0, (l, ax, ay, bx, by) => lampZoneHit(l, ax, ay, bx, by, map.floorGap));
     if (rule !== "stop") {
       // A shot that skims a crate's top meets the crate (shotCrates), so the surprises see it at the real top: the
       // firework crate starts. The box edges count: a BOUNCER shot is back on the side it met.
@@ -1491,9 +1524,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       const acts = active && (p1.ko <= 0 || p1.back) && !decidedBy?.goal && f.ko <= 0 && !(f.asleep > 0);
       if (f.trick === "decoy" && f.out) decoyBack(f, dt);
       let does = acts ? unstick(f, botInput(f, dt), dt) : EMPTY_INPUT;
-      if (f.trick === "echo" && acts) does = echoInput(f, does);
-      if (f.trick === "swallow" && acts) does = mawInput(f, does, dt);
-      if (f.trick === "stone" && acts) does = rubyInput(f, does, dt);
+      if (plays(f, "echo") && acts) does = echoInput(f, does);
+      if (plays(f, "swallow") && acts) does = mawInput(f, does, dt);
+      if (plays(f, "stone") && acts) does = rubyInput(f, does, dt);
+      if (f.trick === "ring" && acts) does = sparesGlim(f, does);
       if (f.trick === "decoy") does = { ...does, shootEdge: false };
       updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
     }
@@ -1612,6 +1646,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         Object.assign(f.look, { eyes: 1, grin: 0, crown: 0, shade: false }, f.face ? moment : { shade: f.shadow, grin: f.shadow && f.smile ? STRANGER_SMILE : 0 });
         f.view.rig.setHaunt(f.face || f.shadow ? f.look : null);
       }
+      if (f.part === 2 && !lit && f.ko <= 0) seen = f.face = false; // the last part of the last fight: only the spark in his chest
       f.view.setVisible(seen);
       f.view.endStep(f, dt, eyes || (f === p1 && !stage?.look && !lit && !f.lit)); // in a painted place the own hero keeps its colours
       fx.fighter(f, seen && !eyes && !f.face, dt);
@@ -1797,6 +1832,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     }
     rubyT = TRICKS.rubyBlow;
     trick?.reset(index);
+    for (const f of bots) if (f.trick === "hush") {
+      wear(f);
+      if (f.part === 0 && options.arm) equip(f, options.arm.id, true);
+    }
     stillWatch?.reset();
     playT = 0;
     pool.releaseAll();
@@ -1919,7 +1958,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
 
   function dispose() {
     fx.dispose();
-    for (const f of fighters) f.view.dispose();
+    for (const f of fighters) for (const v of f.self ? [f.self, f.own1] : [f.view]) v.dispose();
     const free = (resource) => resource?.userData.shared || resource?.dispose();
     scene.traverse((node) => {
       free(node.geometry);
@@ -1955,7 +1994,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     render(alpha = 1) {
       draw(alpha);
       stage?.draw(alpha, cam);
-      for (const f of fighters) f.view.setRim(view.px * view.zoom);
+      for (const f of fighters) for (const v of f.self ? [f.self, f.own1] : [f.view]) v.setRim(view.px * view.zoom);
       renderer.render(scene, camera);
     },
   };

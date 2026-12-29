@@ -90,6 +90,8 @@ export const END_FILMS = Object.freeze({
   6: Object.freeze({ file: "film/chapter-6.mp4", stills: Object.freeze([1.2, 6.2, 11.7, 17.6]) }),
   7: Object.freeze({ file: "film/chapter-7.mp4", stills: Object.freeze([1.2, 7, 11.2, 16.6]) }),
   8: Object.freeze({ file: "film/chapter-8.mp4", stills: Object.freeze([1.2, 6.2, 11.5, 15.9]) }),
+  9: Object.freeze({ file: "film/chapter-9.mp4", stills: Object.freeze([1.2, 6, 11.2, 18.3]) }),
+  10: Object.freeze({ file: "film/chapter-10.mp4", stills: Object.freeze([1.2, 9.4, 13, 17.6, 21]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.
@@ -97,6 +99,10 @@ export const GLIM_TIME = Object.freeze({ waitMs: 600, inMs: 300, outMs: 400, say
 
 // A talk of two friends (scenes/StoryTalkScene.js): a line fades in, stays at least so long, and Glim's blue second.
 export const TALK = Object.freeze({ inMs: 220, leastMs: 700, hideMs: 700, blueAfterMs: 900, blueMs: 1000, blueFadeMs: 180 });
+
+// 100% CAMPAIGN COMPLETED breaks to 90.9%, three knocks, ten new levels (scenes/StoryFinaleScene.js). No knock comes faster
+// than a third of a second, so nothing on the screen changes more than three times a second.
+export const FINALE_TIME = Object.freeze({ countMs: 1400, inMs: 300, breakMs: 3600, tearMs: 420, knockMs: Object.freeze([5200, 5750, 6300]), hitMs: 260, foundMs: 7400 });
 
 // The six relics (ui/relicGlyphs.js).
 export const RELIC_PAINT = Object.freeze({
