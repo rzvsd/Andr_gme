@@ -166,7 +166,7 @@ export const MEMORY_CARDS = Object.freeze({
     story: "Maw gave back the lock Gulp bit. Teeth marks outside. Scratches inside.",
     hero: "bite",
     who: "BITE",
-    quote: "It wasn't me! Who bit it, then?",
+    quote: "It wasn't me! So who knocked?",
     joins: "BITE JOINS YOU",
     picture: "latch",
     next: "Something got out that night...",
@@ -175,7 +175,7 @@ export const MEMORY_CARDS = Object.freeze({
     level: 40,
     kicker: "MEMORY 4",
     title: "THE EMBER HEART",
-    story: "Ruby's heart is a piece of the lamp's first spark.",
+    story: "Ruby's heart is a spark from the lamp. It beats.",
     hero: "clunk",
     who: "CLUNK",
     quote: "Sorry about all the lamps.",
@@ -429,22 +429,8 @@ export const rivalWords = (n, foes) => HUSH_LINES[n] ?? (RIVAL_WORDS[n] && foes?
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
-export const END_FILM_WORDS = Object.freeze({
-  1: Object.freeze([]),
-  2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
-  3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d", x: 740, y: 248 })]),
-  4: Object.freeze([Object.freeze({ at: 3.0, until: 5.8, who: "RUBY", text: "\u201cIT'S ALIVE.\u201d" })]),
-  5: Object.freeze([]), // the old screen says it all: 7 PLAYERS CONNECTED, then PLAYER 7 REMOVED
-  6: Object.freeze([Object.freeze({ at: 3.2, until: 5.8, who: "DOT", text: "\u201cWE'VE BEEN TAKING ITS LIGHT.\u201d", x: 610, y: 226 })]),
-  7: Object.freeze([]), // the door shuts on somebody who still waves, and three knocks say the rest
-  8: Object.freeze([Object.freeze({ at: 12.2, until: 15.6, who: "GLIM", text: "\u201cWE'RE ALMOST HOME.\u201d", x: 716, y: 352 })]),
-  9: Object.freeze([
-    Object.freeze({ at: 3.0, until: 6.2, who: "THE KEEPER", text: "\u201cASK HIM HIS NAME.\u201d" }),
-    Object.freeze({ at: 11.6, until: 15.6, who: "GLIM", text: "\u201cTHANK YOU FOR PLAYING WITH ME.\u201d" }),
-  ]),
-  10: Object.freeze([]), // the lamp burns, everybody cheers, Gulp smiles at the glass. Nothing smiles back
-});
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 9 have none here: their lines are in the video. Nobody speaks in 10.
+export const END_FILM_WORDS = Object.freeze({});
 
 // After the first ending (scenes/StoryFinaleScene.js): it looks as if the game were over, and then it is not.
 export const FINALE = Object.freeze({ done: "CAMPAIGN COMPLETED", found: "10 NEW LEVELS DISCOVERED", knock: "KNOCK", go: "CONTINUE" });
