@@ -28,7 +28,7 @@ export default defineConfig({
     },
     transformIndexHtml: (html) => {
       const head = readFileSync(here("head.html"), "utf8"), body = readFileSync(here("body.html"), "utf8");
-      return swap(swap(html, "<title>Blind Duel</title>", head), "</body>", `${body}\n</body>`);
+      return swap(swap(html, "<title>LIGHTS OUT!</title>", head), "</body>", `${body}\n</body>`);
     },
   }],
   build: { outDir: process.env.PAGE_OUT ?? "/tmp/story-page", emptyOutDir: true, assetsInlineLimit: 0 },

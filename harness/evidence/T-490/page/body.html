@@ -3,6 +3,9 @@
       <h1>LIGHTS OUT! the whole story, levels 1 to 110</h1>
       <p>Private test, only you can see it. Turn your phone sideways. Each button below sets up a save at that point of the story and opens it. Your real game on the phone is not touched.</p>
       <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play from where this page left you</button></div>
+      <h2>Every level, each on its own map</h2>
+      <p>New: the levels of a chapter no longer share one map. Tap a level to play it.</p>
+      <div id="every"></div>
     </div></header>
     <div class="in">
       <h2>Chapter 1: The Blackout</h2>
@@ -140,6 +143,11 @@
     for (const [id, list] of Object.entries(POINTS)) {
       $(id).innerHTML = list.map(([, , , name, line], i) => `<button class="pick card-b" data-at="${id}:${i}"><strong>${name}</strong><small>${line}</small></button>`).join("");
     }
+    // T-499: every level has a map of its own, so every level has a button.
+    const MAPS = ["TOWER","SPOOKY MANOR","GEAR WORKS","SKY BRIDGES","LAVA TEMPLE","FROZEN POND","MOON HOP","BOUNCY WOOD","COOKIE STAIRS","TWIN TOWERS","FROZEN LAKE","SNOW VALLEY","SNOW BURROW","PILLOW HILLS","SKI LIFT","COLD BRIDGES","SNOWY PINE","ICE PILLARS","SNOWFLAKES","ICE PEAK","JELLY BOWL","GINGERBREAD","MARSHMALLOWS","TEA TROLLEYS","CHEESE CAVES","HOT CHOCOLATE","LOLLY TREE","ICE CREAM BOX","WAFER BRIDGES","CAKE TOWN","FIRE TOWERS","LAVA BOWL","FORGE LIFTS","HOT CAVES","ASH FIELD","COAL STEPS","SMOKE ROCKS","HOT SPRINGS","GLASS PEAK","LAVA TEMPLE","PIXEL TOWERS","SPACE GAME","BLOCK STAIRS","LASER BRIDGES","COIN SLOTS","PINBALL","SECRET LEVEL","BRICK BREAKER","JOYSTICK","NEON ARCADE","GREEN VALLEY","VINE BRIDGES","ROOT CAVES","CAP STEPS","LILY POND","HEDGE MAZE","LEAF NET","SNAIL LIFTS","TALL GRASS","BOUNCY WOOD","PALACE TOWERS","THRONE HALL","GRAND STAIRS","SECRET TUNNEL","BALCONIES","MAGIC CARPETS","LIFT HALL","BOOKSHELVES","MARBLE HALL","SPOOKY MANOR","SUNKEN SHIP","WINDY ISLES","MOON VALLEY","GEAR MINE","BROKEN ICE","TORN FOREST","BURNING FIELD","CAKE RUINS","GLITCH ROCKS","DEPOT","TWO LIGHTS","SHIPWRECK","STORM BAY","BOAT LIFTS","SEA CAVES","ROPE BRIDGES","WET ROCKS","LONELY HOUSE","GULL NEST","SPIRE","GLASS BOWL","COLD GLASS","LOST PIECES","LAMP LIFTS","MIRROR DOORS","SPRING LAMPS","BROKEN PANES","HIGH LAMP","LAST BRIDGES","LANTERN ROOM","BOUNCY WOOD","SPIRE","OLD HARBOR","SPOOKY MANOR","ICE PEAK","THE DARK BELOW","MOON HOP","LANTERN ROOM","TOWER","LANTERN ROOM"];
+    const CHAPTERS = ["The Blackout", "Pillow Kingdom", "Bottomless Kitchen", "Mount Meltdown", "Thunder Arcade", "Upside-Down Garden", "Golden Palace", "Fractured Worlds", "The Lost Lighthouse", "The Last Light", "Hush's memories"];
+    POINTS.every = MAPS.map((_, i) => (i === 107 ? [107, "story_smile", { level: 108 }] : [i, "versus", { level: i + 1 }]));
+    $("every").innerHTML = CHAPTERS.map((c, k) => `<details${k === 4 ? " open" : ""}><summary>${k < 10 ? `${k + 1}. ` : ""}${c} (${k * 10 + 1} to ${k * 10 + 10})</summary><div class="lv">${MAPS.slice(k * 10, k * 10 + 10).map((m, i) => `<button class="card-b" data-at="every:${k * 10 + i}"><strong>${k * 10 + i + 1}</strong><small>${m}</small></button>`).join("")}</div></details>`).join("");
     const show = (open) => {
       $("maps").hidden = !open;
       if (open) game()?.stop(); else game()?.start();
@@ -179,6 +187,10 @@
   </script>
   <style>
     #maps .card-b { display: block; min-height: 64px; padding: 10px 14px; border-radius: 14px; background: #1c2352; }
+    #every details { margin: 8px 0; }
+    #every summary { min-height: 44px; padding: 11px 4px; font-weight: 700; cursor: pointer; }
+    #every .lv { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+    #every .card-b { width: 100%; text-align: left; font: inherit; color: inherit; border: 0; cursor: pointer; }
     #maps .card-b strong { display: block; }
     #maps .card-b small { display: block; font-weight: 500; font-size: 14px; color: #b9c2e6; margin-top: 3px; line-height: 1.3; }
   </style>

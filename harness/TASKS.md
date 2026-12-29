@@ -1544,3 +1544,8 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - status: doing (built on branch claude/project-thread-jygqdo; waits for the merge and one install by USB)
 - owns: scripts/pack-owner.mjs, src/platform/updates.js, android/app/src/main/java/com/andr/gme/, .github/workflows/pages.yml, docs/PHONE_UPDATES.md, tests/phoneUpdates.test.js
 - check: `npm test`; `cd android && ./gradlew :app:testDebugUnitTest`; `npm run build` holds no "progress_owner"; on Android: an update, a broken update, no internet (harness/evidence/T-498/report.md)
+
+## T-499: A map of its own for every level of the story (thread "Align the game to the new story")
+- status: doing (built and checked, not merged; notes harness/evidence/T-499/build-notes.md)
+- depends: T-497; Razvan 2026-12-29 17:51Z on a card: "A new map on every level"
+- check: no map twice in a chapter; ten shapes, no trick twice in a row; every map without a fault (tests/storyMaps.test.js); check-lessons passes on 1-110; links of rules 8-13 open the same level as before
