@@ -6,6 +6,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
@@ -24,7 +26,7 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "Updates")
 public class UpdatesPlugin extends Plugin {
     static final boolean ON = !BuildConfig.UPDATE_KEY.isEmpty();
-    private static final int MAX_BYTES = 80 * 1024 * 1024;
+    private static final int MAX_BYTES = 40 * 1024 * 1024;
     private static WebUpdate store;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -64,7 +66,14 @@ public class UpdatesPlugin extends Plugin {
                     }
                     PrivateKey key = KeyFactory.getInstance("RSA")
                         .generatePrivate(new PKCS8EncodedKeySpec(Base64.decode(BuildConfig.UPDATE_KEY, Base64.DEFAULT)));
-                    updates.install(build, WebUpdate.decrypt(get(page + "owner.bin?" + build), key));
+                    String index = new String(WebUpdate.decrypt(get(page + "owner.bin?" + build), key), StandardCharsets.UTF_8);
+                    updates.install(build, index, this::inApp, (hash) -> {
+                        try {
+                            return new ByteArrayInputStream(WebUpdate.decrypt(get(page + "files/" + hash + ".bin?" + build), key));
+                        } catch (GeneralSecurityException e) {
+                            throw new IOException(e);
+                        }
+                    });
                 }
                 answer(call, updates.waiting() ? "waiting" : "none");
             } catch (Exception | OutOfMemoryError e) {
@@ -98,6 +107,14 @@ public class UpdatesPlugin extends Plugin {
     @Override
     protected void handleOnDestroy() {
         worker.shutdown();
+    }
+
+    private InputStream inApp(String path) {
+        try {
+            return getContext().getAssets().open("public/" + path);
+        } catch (IOException e) {
+            return null; // not in the app
+        }
     }
 
     private static void answer(PluginCall call, String state) {

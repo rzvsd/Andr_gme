@@ -5,10 +5,11 @@ Razvan, 2026-12-29: the server should update the app on the phone by itself, as 
 ## What happens
 1. Something is merged into `main_2`. GitHub (`.github/workflows/pages.yml`) tests it, publishes the public game, and builds
    the owner's version (`npm run build:owner-update`).
-2. That version goes to `https://rzvsd.github.io/Andr_gme/app/`: `owner.json` (which version) and `owner.bin` (the game,
-   locked). The page is public, the game in it is not: only the owner's phone has the key that opens it.
+2. That version goes to `https://rzvsd.github.io/Andr_gme/app/`: `owner.json` (which version), `owner.bin` (the
+   list of files) and `files/` (the game), all but the first locked. The page is public, the game in it is not: only the owner's phone has the key that opens it.
 3. The phone looks for it when the game opens and when it comes back to the screen (at most every 10 minutes), fetches it
-   quietly, and shows it at the next start. Never in the middle of a match. Saves stay.
+   quietly, and shows it at the next start. Never in the middle of a match. Saves stay. It downloads only the files that changed,
+   one at a time, and goes on after a broken download: new films cost their own size, not the whole game.
 4. Settings, ABOUT says which version runs. "New version ready" means: close the game and open it again.
 
 A version that does not start is dropped at the next opening, and the one before it comes back. Without internet the game

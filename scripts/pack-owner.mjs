@@ -1,11 +1,12 @@
 // The owner's version as an automatic update for the owner's phone (docs/PHONE_UPDATES.md):
 //   node scripts/pack-owner.mjs <built game> <out folder>   (npm run build:owner-update)
-// Writes owner.json (which version) and owner.bin (the game, locked). The page it lands on is public, so the game is
-// locked with android/owner-update.pub.pem; only the owner's phone has the key that opens it (WebUpdate.java).
-import { spawnSync } from "node:child_process";
-import { constants, createCipheriv, publicEncrypt, randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+// Writes owner.json (which version), owner.bin (the list of its files) and files/<sha-256>.bin (each file). The page they
+// land on is public, so all but owner.json is locked with android/owner-update.pub.pem; only the owner's phone has the key
+// that opens it (WebUpdate.java). One file at a time: the phone needs little memory and downloads only what changed.
+import { execFileSync } from "node:child_process";
+import { constants, createCipheriv, createHash, publicEncrypt, randomBytes } from "node:crypto";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const MAGIC = "LOU1";
@@ -21,10 +22,24 @@ export function lock(data, publicKey) {
   return Buffer.concat([Buffer.from(MAGIC), size, wrapped, nonce, aes.update(data), aes.final(), aes.getAuthTag()]);
 }
 
-function run(command, args, options) {
-  const r = spawnSync(command, args, { maxBuffer: 2 ** 28, ...options });
-  if (r.status !== 0) throw new Error(`${command} failed: ${r.error?.message ?? r.stderr}`);
-  return r.stdout;
+// Every file below `dir`, with its path as the phone writes it.
+const filesIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile())
+  .map((f) => join(f.parentPath, f.name).slice(join(dir, "/").length).replaceAll("\\", "/"))
+  .sort();
+
+export function pack(game, out, publicKey) {
+  mkdirSync(join(out, "files"), { recursive: true });
+  let size = 0;
+  const index = filesIn(game).map((path) => {
+    const data = readFileSync(join(game, path));
+    const hash = createHash("sha256").update(data).digest("hex");
+    writeFileSync(join(out, "files", `${hash}.bin`), lock(data, publicKey));
+    size += data.length;
+    return `${hash} ${path}\n`;
+  });
+  writeFileSync(join(out, "owner.bin"), lock(Buffer.from(index.join("")), publicKey));
+  return { files: index.length, size };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -33,11 +48,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const root = new URL("../", import.meta.url);
   const { appShell } = JSON.parse(readFileSync(new URL("package.json", root), "utf8"));
   const publicKey = process.env.OWNER_UPDATE_PUB ?? readFileSync(new URL("android/owner-update.pub.pem", root), "utf8");
-  const build = Number(run("git", ["log", "-1", "--format=%ct"], { encoding: "utf8" })); // as __BUILD__ in vite.config.js
-  const zip = run("zip", ["-q", "-r", "-", "."], { cwd: resolve(game) });
-  const bin = lock(zip, publicKey);
-  mkdirSync(out, { recursive: true });
-  writeFileSync(`${out}/owner.bin`, bin);
-  writeFileSync(`${out}/owner.json`, `${JSON.stringify({ build, app: appShell })}\n`);
-  console.log(`owner update ${build}, app ${appShell}, ${(bin.length / 1e6).toFixed(1)} MB`);
+  const build = Number(execFileSync("git", ["log", "-1", "--format=%ct"], { encoding: "utf8" })); // as __BUILD__ in vite.config.js
+  const { files, size } = pack(game, out, publicKey);
+  writeFileSync(join(out, "owner.json"), `${JSON.stringify({ build, app: appShell })}\n`);
+  console.log(`owner update ${build}, app ${appShell}, ${files} files, ${(size / 1e6).toFixed(1)} MB`);
 }

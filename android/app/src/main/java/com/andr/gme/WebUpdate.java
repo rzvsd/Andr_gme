@@ -1,6 +1,5 @@
 package com.andr.gme;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -10,11 +9,13 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.spec.MGF1ParameterSpec;
+import java.util.HashSet;
 import java.util.Properties;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.Set;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.OAEPParameterSpec;
@@ -28,6 +29,7 @@ import javax.crypto.spec.SecretKeySpec;
  */
 final class WebUpdate {
     static final String MAGIC = "LOU1";
+    private static final String PART = "part"; // a version that is still coming
 
     private final File root;
     private final File stateFile;
@@ -92,18 +94,48 @@ final class WebUpdate {
         return !get("next").isEmpty();
     }
 
-    /** Unpacks a downloaded version. It is shown from the next start on. */
-    synchronized void install(long build, byte[] zip) throws IOException {
-        String id = String.valueOf(build);
-        File part = new File(root, "part");
-        delete(part);
-        unzip(zip, part);
+    /** Where a file of a version comes from: the public page (opened with the key), or the game inside the app. */
+    interface Source {
+        /** The file, or null when it is not there. */
+        InputStream open(String name) throws IOException;
+    }
+
+    /**
+     * Puts a version together, one file at a time, and shows it from the next start on. `index` has a line for each file:
+     * its SHA-256, a space, its path. A file the phone already has is copied, so an update downloads only what changed.
+     * What a broken download brought stays in "part" for the next try. Not synchronized: it can take minutes.
+     */
+    void install(long build, String index, Source inApp, Source page) throws IOException {
+        File part = new File(root, PART);
+        File running;
+        synchronized (this) {
+            running = folder(get("current"));
+        }
+        Set<String> wanted = new HashSet<>();
+        for (String line : index.split("\n")) {
+            if (line.isEmpty()) continue;
+            if (!line.matches("[0-9a-f]{64} .+")) throw new IOException("not a list of files");
+            String hash = line.substring(0, 64);
+            String path = line.substring(65);
+            File file = new File(part, path);
+            if (!file.getCanonicalPath().startsWith(part.getCanonicalPath() + File.separator)) throw new IOException("a path outside the update");
+            wanted.add(file.getCanonicalPath());
+            if (hash.equals(hashOf(file))) continue;
+            File here = running == null ? null : new File(running, path);
+            Source onPhone = (name) -> here != null && here.isFile() ? new FileInputStream(here) : null;
+            if (hash.equals(copy(onPhone, path, file)) || hash.equals(copy(inApp, path, file))) continue;
+            if (!hash.equals(copy(page, hash, file))) throw new IOException("a file is missing or broken: " + path);
+        }
+        keepOnly(wanted, part);
         if (!new File(part, "index.html").isFile()) throw new IOException("no index.html in the update");
-        File dir = new File(root, id);
-        delete(dir);
-        if (!part.renameTo(dir)) throw new IOException("cannot keep the update");
-        set("next", id);
-        write();
+        synchronized (this) {
+            String id = String.valueOf(build);
+            File dir = new File(root, id);
+            delete(dir);
+            if (!part.renameTo(dir)) throw new IOException("cannot keep the update");
+            set("next", id);
+            write();
+        }
     }
 
     /** Opens what scripts/pack-owner.mjs made: magic, length and RSA-wrapped AES key, 12-byte nonce, AES-GCM text. */
@@ -128,20 +160,47 @@ final class WebUpdate {
         }
     }
 
-    private static void unzip(byte[] zip, File dir) throws IOException {
-        String inside = dir.getCanonicalPath() + File.separator;
-        byte[] buffer = new byte[65536];
-        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(zip))) {
-            for (ZipEntry entry; (entry = in.getNextEntry()) != null; ) {
-                File file = new File(dir, entry.getName());
-                if (!(file.getCanonicalPath() + File.separator).startsWith(inside)) throw new IOException("a path outside the update");
-                File folder = entry.isDirectory() ? file : file.getParentFile();
-                if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("cannot make a folder");
-                if (entry.isDirectory()) continue;
-                try (OutputStream out = new FileOutputStream(file)) {
-                    for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
-                }
+    /** Copies a file and answers its SHA-256, or null when the source does not have it. */
+    private static String copy(Source source, String name, File to) throws IOException {
+        try (InputStream in = source.open(name)) {
+            if (in == null) return null;
+            File folder = to.getParentFile();
+            if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("cannot make a folder");
+            try (OutputStream out = new FileOutputStream(to)) {
+                return hash(in, out);
             }
+        }
+    }
+
+    private static String hashOf(File file) throws IOException {
+        if (!file.isFile()) return null;
+        try (InputStream in = new FileInputStream(file)) {
+            return hash(in, null);
+        }
+    }
+
+    private static String hash(InputStream in, OutputStream out) throws IOException {
+        try {
+            MessageDigest sha = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[65536];
+            for (int n; (n = in.read(buffer)) > 0; ) {
+                sha.update(buffer, 0, n);
+                if (out != null) out.write(buffer, 0, n);
+            }
+            StringBuilder text = new StringBuilder();
+            for (byte b : sha.digest()) text.append(Character.forDigit((b >> 4) & 15, 16)).append(Character.forDigit(b & 15, 16));
+            return text.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
+    }
+
+    private static void keepOnly(Set<String> wanted, File dir) throws IOException {
+        File[] inside = dir.listFiles();
+        if (inside == null) return;
+        for (File f : inside) {
+            if (f.isDirectory()) keepOnly(wanted, f);
+            else if (!wanted.contains(f.getCanonicalPath())) f.delete();
         }
     }
 
@@ -150,7 +209,7 @@ final class WebUpdate {
         if (files == null) return;
         for (File f : files) {
             String id = f.getName();
-            if (!id.equals(get("current")) && !id.equals(get("previous")) && !id.equals(get("next"))) delete(f);
+            if (!id.equals(get("current")) && !id.equals(get("previous")) && !id.equals(get("next")) && !id.equals(PART)) delete(f);
         }
     }
 
