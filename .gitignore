@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-site/
+dist-owner/
 .DS_Store
 Thumbs.db
 npm-debug.log*
@@ -15,6 +16,7 @@ pnpm-debug.log*
 *.jks
 *.keystore
 keystore.properties
+owner-update.properties
 
 # Harness evidence (reports are committed; screenshots and logs stay local)
 harness/evidence/*/*

@@ -5,7 +5,7 @@ import { COLORS, GRID, HIT, TYPE } from "../theme/tokens.js";
 import { END_FILMS, FILM, STORY_COLORS } from "../theme/storyTokens.js";
 import { INTRO_LAYOUT } from "./StoryIntroScene.js";
 
-// LIGHTS OUT! The film at the end of a chapter (Razvan, 2026-12-28: one per chapter end, 5 to 7 seconds), before its
+// LIGHTS OUT! The film at the end of a chapter (Razvan, 2026-12-28: one per chapter end), before its
 // memory card: chapter 1 after Dark Gulp, chapter 2 after Boo (theme/storyTokens.js END_FILMS). Its pictures are drawn
 // into the canvas with SKIP over them, as the intro's; a spoken line is drawn by the game (ui/storyWords.js
 // END_FILM_WORDS). REDUCE FLASHING: still pictures that fade into each other. A film that cannot play, or shows no picture

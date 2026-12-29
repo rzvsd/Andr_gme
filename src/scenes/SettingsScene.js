@@ -5,6 +5,7 @@ import { COLORS, GRID, HIT, colX, span } from "../theme/tokens.js";
 import { getSettings, saveSettings, settingsStored } from "../config/settings.js";
 import { COUNT_SERVER, playCounts } from "../config/playCounts.js";
 import { isFreshProgress, loadProgress, replayTutorial, resetProgress } from "../config/progress.js";
+import { updateLine } from "../platform/updates.js";
 import { OWNER_BUILD, allLevelsOpen, openAllLevels } from "../config/owner.js";
 import * as haptics from "../platform/haptics.js";
 
@@ -105,7 +106,7 @@ export function aboutDialogSpec(version = APP_VERSION, owner = null) {
       { text: version ? `Blind Duel ${version}.` : "Blind Duel." },
       { text: "Fonts: Chakra Petch, Inter (OFL 1.1)." },
       { text: "3D: Three.js (MIT License)." },
-      ...(OWNER_BUILD && owner ? [{ text: "Owner's version, for this phone only.", color: COLORS.accent }] : []),
+      ...(OWNER_BUILD && owner ? [{ text: updateLine(), color: COLORS.accent }] : []),
     ],
     buttons: [...(OWNER_BUILD && owner ? [{ id: "about:levels", text: owner.on ? "ALL LEVELS: ON" : "ALL LEVELS: OFF", kind: "outline", width: 220, onPress: owner.onSwitch }] : []), { id: "about:close", text: "CLOSE", kind: "primary" }],
     safeId: "about:close",
