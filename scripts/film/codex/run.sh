@@ -9,7 +9,7 @@ mkdir -p /tmp/w/fr /tmp/w/cut /tmp/w/pl /tmp/w/seg
 cp "$here"/*.py /tmp/w/
 cd /tmp/w
 python3 -c "import cv2,glob,os; [cv2.imwrite('fr/'+os.path.basename(f)[:-5]+'.png',cv2.imread(f)) for f in glob.glob('$here/fr/*.webp')]"
-for s in cells hush plates balc cast dawn; do python3 $s.py; done # the heroes cut out, the empty places
+for s in cells hush hushd plates balc cast dawn; do python3 $s.py; done # the heroes cut out, the empty places
 python3 e36.py # chapter 3 (its chapter 6 is made again below)
 for c in 1 2 4 6 7 8 9; do python3 build.py $c; done
 python3 f10.py make

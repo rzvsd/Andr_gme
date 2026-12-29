@@ -8,10 +8,10 @@ def shadow(items):     # soft contact shadows
     for x,y,rx,ry in items: cv2.ellipse(m,(int(x),int(y)),(int(rx),int(ry)),-2,0,360,255,-1)
     return cv2.GaussianBlur(m,(0,0),9)[...,None]/255.*.72
 # 1. the door: Hush behind the keyhole, and the gold closes over him
-KH,HOLE=keyhole(); SAD=cutout('hush_sad')
+KH,HOLE=keyhole(); SAD=cutout('hush_sad_door')
 def s1(i,n):
     p=i/n; g=ease((p-.52)/.42); s=.992+.093*p
-    inn=np.array([26,10,6],np.float32)+rad(640,330,190)*np.array([150,70,26])*(1-.6*g); st=sprite(SAD,480,440,640,322+3*np.sin(i/11.),.285); inn=lay(add(inn,rad(640,322,120)*np.array([190,110,45])*(.55+.1*np.sin(i/9.))*(1-g)),st)
+    inn=np.array([26,10,6],np.float32)+rad(640,330,190)*np.array([150,70,26])*(1-.6*g); st=sprite(SAD,500,460,640,190+3*np.sin(i/11.),.41); inn=lay(add(inn,rad(640,240,170)*np.array([190,108,44])*(.48+.1*np.sin(i/9.))*(1-g)),st)
     light=np.clip((rad(638,-20,330,2)*1.1+rad(638,600,240,2)*.7+.35)*g,0,1.)*np.array([70,185,255]); inn=add(inn,light*1.05)
     h=HOLE[...,None]; X=KH*(1-.10*g)*(1-h)+inn*h; X=add(X,cv2.GaussianBlur(HOLE,(0,0),26)[...,None]*(1-h)*np.array([30,120,220])*.55*g)
     X=cam(X,s,640,300); return Du1(X,i)
