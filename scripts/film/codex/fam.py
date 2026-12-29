@@ -53,7 +53,9 @@ def d72(i): return planet(i,(441,560,138,128),[[(300,470),(420,430),(560,440),(6
 def d73(i): return planet(i,(417,520,138,128),[[(290,430),(395,392),(520,425),(535,592),(290,592)]],[LENS,[(180,350),(330,350),(400,400),(400,418),(330,470),(200,500)],ell(419,511,31,33),ell(470,484,22,27)],[],(.35,-.25,.5),seed=21,thr=.3,hue=(14,70),smin=35,vmin=6)
 def f71(i): return e71(d71(e71p(smear(i))))
 def f72(i): return d72(e72(i))
-def f73(i): return d73(e73(i))
+def f73(i):
+    from lens import lens
+    return lens(d73(e73(i)))
 def wide(ed):       # a camera that moves out: paint on its last, widest picture, in the coordinates of the first one
     import dot,ecl,fam
     def go(ref,at,z):

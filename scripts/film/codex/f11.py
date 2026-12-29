@@ -2,14 +2,14 @@ from f10 import *
 C11=(255,232,170)
 c11=lambda w,t:caption(w,t,C11)
 NGT,MOR,SKM=np.load('pl/night.npy'),np.load('pl/morning.npy'),np.load('pl/skymask.npy')[...,None]
-SOFT=cutout('hush_soft')
+SOFTD,SADN,SOFTN,WARM=(cutout('hush_'+q) for q in ('soft_door','sad_night','soft_night','warm_dawn'))
 camL=lambda L,s,cx,cy:np.dstack([cam(L[...,:3],s,cx,cy),cv2.warpAffine(L[...,3],np.float32([[s,0,cx-s*cx],[0,s,cy-s*cy]]),(W,H))])
 glow=lambda L,col,k:np.dstack([np.minimum(L[...,:3]+L[...,3:]*np.array(col)*k,255*L[...,3:]),L[...,3:]]).astype(np.float32)
 # 1. the key turned the other way: the light lets go of him
 def t1(i,n):
     p=i/n; g=1-ease((p-.10)/.40); q=ease((p-.25)/.6); s=.995+.30*ease(p)*1.; t=ease((p-.38)/.14)
-    inn=np.array([26,10,6],np.float32)+rad(640,330,200)*np.array([150,70,26]); a=sprite(SAD,480,440,640,322+3*np.sin(i/11.),.285+.045*q); b=sprite(SOFT,480,440,640,322+3*np.sin(i/11.),.285+.045*q)
-    inn=lay(add(inn,rad(640,322,120)*np.array([190,110,45])*(.55+.1*np.sin(i/9.)))*(1-.0*g),a*(1-t)+b*t); light=np.clip((rad(638,-20,330,2)*1.1+rad(638,600,240,2)*.7+.35)*g,0,1.)*np.array([70,185,255]); inn=add(inn,light)
+    inn=np.array([26,10,6],np.float32)+rad(640,330,200)*np.array([150,70,26]); a=sprite(SAD,500,460,640,190+3*np.sin(i/11.),.41+.03*q); b=sprite(SOFTD,500,460,640,190+3*np.sin(i/11.),.41+.03*q)
+    inn=lay(add(inn,rad(640,240,170)*np.array([190,108,44])*(.46+.1*np.sin(i/9.)))*(1-.0*g),a*(1-t)+b*t); light=np.clip((rad(638,-20,330,2)*1.1+rad(638,600,240,2)*.7+.35)*g,0,1.)*np.array([70,185,255]); inn=add(inn,light)
     h=HOLE[...,None]; X=KH*(.90+.10*g)*(1-h)+inn*h; X=add(X,cv2.GaussianBlur(HOLE,(0,0),26)[...,None]*(1-h)*(np.array([30,120,220])*.55*g+np.array([150,80,40])*.40*(1-g))); return Du1(cam(X,s,640,310),i)
 # 2. the lamp goes out, and one world after the other
 def nolamp(X):      # nobody in the lamp any more: no blue light, no rays
@@ -22,10 +22,10 @@ def t2(i,n):
     th=np.arctan2(YY-62,XX-1092); r=np.hypot(YY-62,XX-1092); b=np.exp(-((np.angle(np.exp(1j*(th-np.pi))))/.085)**2)*np.exp(-r/620.)*(r>14); X=add(X,b[...,None]*np.array([70,165,235])*.62*on); return Du2(cam(X,s,760,200),i)
 # 3. Gulp sits down next to him
 NT=(1.02,.90,.84)
-def hush(i,x,y,s,c=SOFT,tint=(1,1,1)): return sprite(c,480,870,x,y,s*(1+.006*np.sin(i/13.)),rot=1.2*np.sin(i/24.),tint=tint)
+def hush(i,x,y,s,c,tint=(1,1,1)): return sprite(c,500,962,x,y,s*(1+.006*np.sin(i/13.)),rot=1.2*np.sin(i/24.),tint=tint)
 def t3(i,n):
     p=i/n; s=1.085-.088*p; q=ease((i-8)/40.); gx=250+(428-250)*q; gy=506-abs(np.sin(q*np.pi*3))*10*(1-q); X=NGT*(1-shadow([(gx+4,500,118,17),(690,506,88,14)])); X=add(X,rad(690,400,230,1.4)*np.array([120,62,26])*.55)
-    F=stack([sprite(GS,517,690,gx,gy,.60,rot=2.5*np.sin(q*np.pi*3)*(1-q),tint=NT),hush(i,690,512,.30,SAD)]); return Du3b(cam(lay(X,F),s,600,330),i)
+    F=stack([sprite(GS,517,690,gx,gy,.60,rot=2.5*np.sin(q*np.pi*3)*(1-q),tint=NT),hush(i,690,512,.315,SADN)]); return Du3b(cam(lay(X,F),s,600,330),i)
 Du3b=Dust(14,36,(220,150,110),up=-.2,a=.4)
 # 4. a spark in Gulp, then in Nap, then in Ruby
 SPK=[(352,392,30,'g'),(884,404,58,'n'),(1046,452,84,'r')]
@@ -35,7 +35,7 @@ def spark(X,x,y,a,i):
 def t4(i,n):
     p=i/n; s=.995+.075*p; A=[ease((i-k)/12.) for _,_,k,_ in SPK]; w=sum(A)/3; X=NGT*(1-shadow([(330,500,104,16),(600,508,84,14),(870,508,78,14),(1085,508,84,14),(752,516,56,11)])); X=add(X,sum(rad(x,500,190,1.3)*np.array([20,80,160])*.34*a for (x,_,_,_),a in zip(SPK,A)))
     mix=lambda a:tuple(np.array(NT)*(1-a)+np.array((.96,1.03,1.12))*a); t=ease((i-SPK[0][2]-8)/14.); b=lambda k,ph:-abs(np.sin(i/8.+ph))*7*A[k]
-    hs=hush(i,600,514,.285,SAD)*(1-t)+hush(i,600,514,.285,SOFT)*t; F=stack([hs,sprite(GS,517,690,330,506,.53,tint=mix(A[0])),sprite(CCn('nap'),*anc('nap'),870,512+b(1,1),.43,tint=mix(A[1])),sprite(CCn('rubyf'),*anc('rubyf'),1085,512+b(2,2),.46,tint=mix(A[2])),sprite(CCn('dotleaf'),*anc('dotleaf'),752,522-abs(np.sin(i/8.))*8*ease((i-86)/10.),.34,tint=mix(w))]); X=lay(X,F)
+    hs=hush(i,600,514,.30,SADN)*(1-t)+hush(i,600,514,.30,SOFTN)*t; F=stack([hs,sprite(GS,517,690,330,506,.53,tint=mix(A[0])),sprite(CCn('nap'),*anc('nap'),870,512+b(1,1),.43,tint=mix(A[1])),sprite(CCn('rubyf'),*anc('rubyf'),1085,512+b(2,2),.46,tint=mix(A[2])),sprite(CCn('dotleaf'),*anc('dotleaf'),752,522-abs(np.sin(i/8.))*8*ease((i-86)/10.),.34,tint=mix(w))]); X=lay(X,F)
     for (x,y,_,_),a in zip(SPK,A): X=spark(X,x,y,a,i)
     return Du3b(cam(X,s,660,330),i)
 def CCn(n): return CC.setdefault(n,big1(cutout(n)))
@@ -61,12 +61,11 @@ JOY=cutout('gulpjoy')
 CAST6=[('clunk',480,408,.44,0,0,MT),('ray2',905,392,.42,1,.7,MT),('hoop2',1138,416,.38,0,0,MT),('rubyf',1190,516,.33,1,2.5,MT),('nap',392,506,.37,0,0,MT),('mochi2',512,512,.42,1,1.9,MT),('bite2',930,514,.44,1,3.1,MT),('nova2',1062,514,.40,1,4.4,MT),('dotleaf',800,518,.46,1,5.2,MT)]
 def t6(i,n):
     p=i/n; s=.994+.085*p; X=suns(MOR,i,ease(i/70.)); X=X*(1-.8*shadow([(392,504,60,12),(512,512,76,13),(800,516,78,14),(930,512,84,14),(1062,512,74,13),(1190,512,74,12),(656,514,88,15),(1150,440,70,12),(206,502,94,15)])); X=cam(X,s*.997,640,330)
-    z=sprite(ZIP,200,265,300+8*np.sin(i/20.),130+7*np.sin(i/9.),.40,rot=8*np.sin(i/14.),flip=True,tint=MT); F=stack([sprite(JOY,190,612,206,512-abs(np.sin(i/7.5+1))*7,.42,tint=(.92,.95,1.05)),figures(CAST6,i,7),z,hush(i,656,520,.325,SOFT,(.97,1.0,1.06))]); return Du6(lay(X,camL(F,s*1.005,640,330)),i)
+    z=sprite(ZIP,200,265,300+8*np.sin(i/20.),130+7*np.sin(i/9.),.40,rot=8*np.sin(i/14.),flip=True,tint=MT); F=stack([sprite(JOY,190,612,206,512-abs(np.sin(i/7.5+1))*7,.42,tint=(.92,.95,1.05)),figures(CAST6,i,7),z,hush(i,652,520,.335,WARM,(1.05,1.05,1.05))]); return Du6(lay(X,camL(F,s*1.005,640,330)),i)
 Du6=Dust(18,54,(130,215,255),up=-.35)
 BGH=cv2.GaussianBlur(cv2.resize(MOR[40:430,470:1314],(W,H),interpolation=cv2.INTER_CUBIC),(0,0),7)
 def t7(i,n):       # Hush, close
-    p=i/n; s=1.0+.085*p; X=add(BGH,rad(980,150,420,1.3)*np.array([60,140,235])*.75); X=add(X,rad(980,150,60,3)*np.array([170,235,255])); L=sprite(SOFT,480,440,560,318+4*np.sin(i/13.),.66*(1+.008*np.sin(i/13.)),rot=2*np.sin(i/26.)-3); w=np.clip(((XX-560)*.85-(YY-300)*.55)/260.+.25,0,1)[...,None]*ease((i-6)/40.)
-    L[...,:3]=np.clip(L[...,:3]*(1-w*np.array([.42,.10,-.10]))+L[...,3:]*w*np.array([10,46,104]),0,255*L[...,3:]+1e-3); X=lay(add(X,rad(560,310,330,1.6)*np.array([120,70,40])*.25),L); return Du7(cam(X,s,580,300),i)
+    p=i/n; s=1.0+.085*p; X=add(BGH,rad(980,150,420,1.3)*np.array([60,140,235])*.75); X=add(X,rad(980,150,60,3)*np.array([170,235,255])); w=ease((i-6)/44.); k=dict(rot=1.6*np.sin(i/26.)-2); q=.69*(1+.007*np.sin(i/13.)); y=258+4*np.sin(i/13.); L=sprite(SOFTN,500,400,560,y,q,**k)*(1-w)+sprite(WARM,500,400,560,y,q,**k)*w; X=lay(add(X,rad(560,310,330,1.6)*np.array([120,70,40])*.25),L); return Du7(cam(X,s,580,300),i)
 Du7=Dust(21,60,(140,220,255),up=-.4,size=(1.4,3.6))
 # 7. the empty lamp room in the morning. Knock, knock, knock
 from plates import PLN
