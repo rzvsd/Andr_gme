@@ -37,7 +37,7 @@ import {
 } from "../theme/tokens.js";
 import { getSettings } from "../config/settings.js";
 import { loadProgress } from "../config/progress.js";
-import { introShown, introWaits } from "../config/introGate.js";
+import { introShown, introWaits, specialScene } from "../config/introGate.js";
 import { backTarget, goTo, sectionOf, travelKind } from "../core/nav.js";
 import { FRAME, buildFrame } from "./frame.js";
 import { originFrom } from "../core/travel.js";
@@ -337,6 +337,7 @@ export class ScreenBase {
       if (shown) introShown();
       return shown;
     }
+    name = specialScene(name, payload) ?? name;
     const kind = opts.kind ?? travelKind(this.sceneName, name, payload, this.payload);
     const fired = this.fired;
     const key = fired ? originFrom(fired.rect, this.transform) : undefined;

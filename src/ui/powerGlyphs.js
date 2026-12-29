@@ -136,6 +136,18 @@ const SIGNS = {
     }
     ctx.stroke();
   },
+  hush(ctx) { // only a smile
+    ctx.beginPath();
+    ctx.moveTo(-9, -1);
+    ctx.quadraticCurveTo(0, 4, 9, -1);
+    ctx.quadraticCurveTo(0, 14, -9, -1);
+    ctx.fill();
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(s * 4, -5.5, 1.9, 0, TURN);
+      ctx.fill();
+    }
+  },
   bite(ctx) { // two rows of teeth about to meet
     for (const up of [-1, 1]) {
       ctx.beginPath();

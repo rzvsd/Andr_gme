@@ -143,11 +143,11 @@ describe("the memory cards and the line after a win (T-487)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("has a line for each of the twenty levels and none outside the pilot", () => {
-    expect(AFTER_WIN).toHaveLength(100);
+    expect(AFTER_WIN).toHaveLength(110);
     expect(afterWinLine(1)).toBe("The clock stopped at the crunch.");
     expect(afterWinLine(20)).toBe("A dream that belongs to nobody.");
     expect(afterWinLine(30)).toBe("The lock was opened from both sides.");
-    expect([afterWinLine(0), afterWinLine(101), afterWinLine("x")]).toEqual(["", "", ""]);
+    expect([afterWinLine(0), afterWinLine(111), afterWinLine("x")]).toEqual(["", "", ""]);
     for (const line of AFTER_WIN) {
       expect(line.length).toBeLessThanOrEqual(56); // one short line on a phone
       expect(line).toMatch(/^[A-Za-z0-9 .,'?!]+$/); // English, plain letters only
@@ -155,7 +155,7 @@ describe("the memory cards and the line after a win (T-487)", () => {
   });
 
   it("opens a card at levels 10 and 20 only: Gulp joins at 10, Nap at 20", () => {
-    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20", "30", "40", "50", "60", "70", "80", "90", "100"]);
+    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20", "30", "40", "50", "60", "70", "80", "90", "100", "110"]);
     expect(memoryCard(10).hero).toBe("gulp");
     expect(memoryCard(20).hero).toBe("nap");
     expect(memoryCard(20).title).toBe("IS IT MORNING YET?"); // the film already shows the crack: the card tells the voice inside
@@ -163,7 +163,7 @@ describe("the memory cards and the line after a win (T-487)", () => {
     expect([memoryCard(30).picture, memoryCard(30).hero, memoryCard(40).hero]).toEqual(["latch", "bite", "clunk"]); // Bite joins, then Clunk
     expect([memoryCard(50).hero, memoryCard(60).hero]).toEqual(["zip", "mochi"]);
     expect([memoryCard(70).hero, memoryCard(80).hero]).toEqual(["ray", "nova"]);
-    expect([memoryCard(90).hero, memoryCard(100).hero]).toEqual(["hoop", "gulp"]);
+    expect([memoryCard(90).hero, memoryCard(100).hero, memoryCard(110).hero]).toEqual(["hoop", "gulp", "hush"]);
     expect(memoryCard(5)).toBe(null);
   });
 
@@ -368,8 +368,7 @@ describe("the form screen (T-488)", () => {
 describe("the story page keeps up with the chapters", () => {
   it("has a name for each chapter told, a tab for each two, and the right count at the end", () => {
     expect(STORY.rows).toHaveLength(TOLD_LEVELS / 10);
-    expect(STORY.pages).toHaveLength(TOLD_LEVELS / 20);
-    expect(STORY.all[0]).toContain(String(TOLD_LEVELS));
-    expect(STORY.all[2]).toContain(TOLD_LEVELS < 100 ? `Chapter ${TOLD_LEVELS / 10 + 1}` : "101 to 110");
+    expect(STORY.pages).toHaveLength(Math.ceil(TOLD_LEVELS / 20));
+    expect(STORY.all).toHaveLength(3); // the whole story is told
   });
 });

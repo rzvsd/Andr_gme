@@ -76,8 +76,8 @@ export const withArm = (arm) => (arm && !(arm.id === "base" && arm.level === 1) 
 // The relics of a match that a link has to tell of.
 export const withRelics = (worn) => (linkRelics(worn).length ? { relics: linkRelics(worn) } : {});
 
-// Before Bite joined the team (2026-12-28) a link named him by the rig he borrowed, Gulp's. Such links are out there.
-const NAMED_BEFORE = Object.freeze({ bite: "gulp" });
+// Before Bite and Hush joined the team a link named them by the rig they borrowed, Gulp's. Such links are out there.
+const NAMED_BEFORE = Object.freeze({ bite: "gulp", hush: "gulp" });
 
 // The hero of an id in a link, also of an old one; null when there is none.
 const heroIn = (id) => ROSTER.find((c) => c.id === creatureId(id))?.id ?? null;

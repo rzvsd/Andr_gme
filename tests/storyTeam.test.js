@@ -23,7 +23,7 @@ import { BOSS_WORDS, HUSH_LINES, HUSH_WORDS, MEMORY_CARDS, RIVAL_WORDS, TALKS, b
 
 // The first rule of the whole-game story (the plan, 2026-12-28): a hero of your team is never the enemy, anywhere.
 const save = (levels, hero = "dot") => ({ ...createProgress(), levels: "2".repeat(levels), equipped: { ...createProgress().equipped, hero } });
-const real = (foes) => foes.filter((f) => !f.shadow).map((f) => f.look);
+const real = (foes) => foes.filter((f) => !f.shadow && !f.faded).map((f) => f.look);
 
 describe("a hero of the team is never the enemy", () => {
   it("on any level of the ladder, played on the way up or again later, with any hero", () => {
@@ -97,7 +97,7 @@ describe("Hush speaks through his copies", () => {
 
   it("and Glim is with the player until the lamp door, then nowhere", () => {
     const at = (n) => ({ levels: "2".repeat(n) });
-    expect([glimGone(at(0)), glimGone(at(89)), glimGone(at(90)), glimGone(at(130))]).toEqual([false, false, true, true]);
+    expect([glimGone(at(0)), glimGone(at(89)), glimGone(at(90)), glimGone(at(130))]).toEqual([false, false, true, false]); // and back after 110
     expect(glimOnHome(at(95)).line).toBe("");
     expect(glimOnMap(at(95)).line).toBe("");
   });

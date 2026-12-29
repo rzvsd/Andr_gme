@@ -55,14 +55,14 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
   }
   // From chapter 8 on a reflection under him, as on dark glass: it smiles a moment before he does, and in blue
   if (look.mirror) {
-    const early = reduce ? 1 : smile(time + 700), ry = y + r * 3.1;
+    const early = reduce ? 1 : smile(time + (look.sync ? 0 : 700)), ry = y + r * 3.1;
     ctx.globalAlpha = 0.34 * dimmed;
     ctx.fillStyle = C.gold;
     ctx.beginPath();
     ctx.ellipse(x, ry, r * 0.95, r * 0.6, 0, 0, TAU);
     ctx.fill();
     ctx.globalAlpha = 0.75 * early * dimmed;
-    ctx.strokeStyle = GLIM_BLUE.core;
+    ctx.strokeStyle = look.sync ? C.gold : GLIM_BLUE.core;
     ctx.lineWidth = Math.max(1, r * 0.14);
     ctx.lineCap = "round";
     ctx.beginPath();

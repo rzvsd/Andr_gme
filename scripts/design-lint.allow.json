@@ -55,6 +55,12 @@
       "rule": "font-string",
       "match": "\"0px\"",
       "reason": "The words of a card turn and grow with it, so the kit draws them with label() and not with kitLabel(). This only measures them, with the fonts and the tracking label() takes from the tokens."
+    },
+    {
+      "file": "src/ui/storyParts.js",
+      "rule": "font-string",
+      "match": "rad * 0.42",
+      "reason": "The name HUSH on the plate of memory card 9: letters inside a picture, sized with it, not text of the page."
     }
   ]
 }

@@ -198,8 +198,7 @@ export function createRing(ctx, f, T) {
     his = all.slice(0, T.ringLamps);
     for (const l of his) {
       if (l.state === "rest") l.state = "sleep";
-      ctx.lamps.wake(l);
-      l.t = T.ringBurns;
+      ctx.lamps.wake(l, T.ringBurns);
     }
     if (his.length) ctx.onEvent("feed", { team: f.team, x: f.x, y: f.y });
   }
@@ -364,6 +363,21 @@ export function createHush(ctx, f, T) {
       ctx.onEvent("part", { part, team: f.team });
     },
     hide() { spark.visible = false; },
+  };
+}
+
+// Level 106, a thousand years alone: only the first part, and no lamp answers.
+export function createAlone(ctx, f) {
+  return {
+    now: "echo",
+    tick() {},
+    wakeUp() {},
+    reset() {
+      f.part = 0;
+      f.speed = ctx.p1.speed;
+      ctx.lamps?.sleep(true);
+    },
+    hide() {},
   };
 }
 

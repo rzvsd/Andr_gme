@@ -15,6 +15,7 @@ export const POWERS = Object.freeze({
   ray: { name: "SUNRISE", line: rivals("YOU SEE ALL, ROBOTS CANNOT SHOOT"), gain: { label: "SHINES", unit: " S", steps: [2.5, 3, 3.5, 4] } },
   gulp: { name: "BLACK HOLE", line: rivals("PULLS ROBOTS IN AND EATS SHOTS"), gain: { label: "LASTS", unit: " S", steps: [2, 2.5, 3, 3.5] } },
   mochi: { name: "SPORE CAPS", line: rivals("GLOWING CAPS POP UNDER ROBOTS"), gain: { label: "CAPS", unit: "", steps: [3, 4, 5, 6] } },
+  hush: { name: "LIGHTS OUT", line: rivals("ONLY YOUR SMILE STAYS. ROBOTS LOSE YOU"), gain: { label: "LASTS", unit: " S", steps: [2, 2.4, 2.8, 3.2] } }, // LIGHTS OUT! only
   bite: { name: "BIG BITE", line: rivals("TEETH FLY OUT, EAT SHOTS, BITE ROBOTS"), gain: { label: "FLIES", unit: " M", steps: [7, 8.5, 10, 11.5] } }, // LIGHTS OUT! only
 });
 

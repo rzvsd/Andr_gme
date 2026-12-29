@@ -281,7 +281,7 @@ export class WorkshopScene extends ScreenBase {
 
   // The heroes the player has, as they stand in the hall: the family, then the champions beaten (T-399).
   get open() {
-    return [...heroOrder(this.roster).filter((id) => isUnlocked(this.progress, "hero", id)), ...ownedChampions(this.progress)];
+    return [...heroOrder(this.roster, this.progress).filter((id) => isUnlocked(this.progress, "hero", id)), ...ownedChampions(this.progress)];
   }
 
   get hero() {

@@ -25,6 +25,8 @@ import { shortWay } from "../worlds/ways.js";
 import { heroTint } from "../hero/championPowers.js";
 import { baseOf, loLook } from "../hero/dots/lightsout/index.js";
 import { formBonus } from "../story/storyRules.js";
+import { MEMORY_GOALS } from "../tower/memoryGoals.js";
+import { KEY_LEVEL } from "../story/memories.js";
 import { STORY_ENDS, facing, facingNames, foeName } from "../story/index.js";
 import { glimLook } from "../story/glim.js";
 import { relicsWorn } from "../story/relics.js";
@@ -376,7 +378,7 @@ export class TowerScene {
     if (this.round === 0 && this.tutorial && this.mapId === "tower" && !this.champions) this.lesson = createLesson(this.world.map);
     const { map } = this.world;
     // LIGHTS OUT! A boss of the story: Glim first says how to beat its trick (its own line is in the intro).
-    const boss = LIGHTS_OUT && this.round === 0 ? bossOf(this.level?.foes) : null;
+    const boss = LIGHTS_OUT && this.round === 0 && !this.level?.memory ? bossOf(this.level?.foes) : null;
     if (boss) this.onTip({ id: `boss.${boss.look}`, line: BOSS_WORDS[boss.look].tip, seconds: BOSS_TIP_SECONDS });
     // What the boss or the rival says in the first intro, which then waits until a child has read it.
     this.said = this.round > 0 || !this.level || this.hints ? null : boss ? BOSS_WORDS[boss.look] : rivalWords(this.level.n, this.foes);
@@ -484,7 +486,8 @@ export class TowerScene {
         this.hurt = { t: HURT_SECONDS, dir: data.dir ?? 0 };
       }
       const price = id === "stars" ? "1 STAR" : "2 SECONDS";
-      this.downLine = { text: id === "rush" ? `${left} TO GO` : data.team === 0 ? rivals(`KNOCKED OUT: ${price} FOR THE ROBOT`) : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
+      const free = MEMORY_GOALS.includes(id); // Hush's memories: a knockout costs nothing but time, or one of three falls
+      this.downLine = { text: id === "rush" ? `${left} TO GO` : free ? (data.team === 0 ? (id === "six" ? "KNOCKED OUT! THREE TIMES LOSE THE ROUND" : "KNOCKED OUT! GO ON") : "KNOCKOUT! NOW THE LAMPS") : data.team === 0 ? rivals(`KNOCKED OUT: ${price} FOR THE ROBOT`) : `KNOCKOUT: ${price} FOR YOU!`, t: TIP_SECONDS };
     } else if (kind === "latch") { // the relics (tower/relicPowers.js)
       bus?.emit("tower:sfx", { name: "clink" });
       this.words.push({ text: "SWALLOWED!", x: data.x, y: data.y + 2, t: POP_SECONDS, color: STORY_COLORS.spark });
@@ -512,6 +515,12 @@ export class TowerScene {
         this.words.push({ text: data.team === 0 ? "+1 STAR" : rivals("ROBOT GOT IT"), x: data.x, y: data.y + 1, t: POP_SECONDS, color: data.team === 0 ? WIN_INK : TEAM[1] });
         // The rival's star is mostly out of sight: the line says it, so a child knows the stars win, not the fight (first kids test).
         if (data.team !== 0) this.downLine = { text: `${LIGHTS_OUT ? this.rivalName(this.world.bots) : "ROBOT"} GOT A STAR! GET THE NEXT ONE`, t: RULE_TIP_SECONDS };
+      } else if (data.what === "lit") {
+        bus?.emit("tower:sfx", data.team === 0 ? { name: "lamp" } : this.heard({ ...data, name: "lamp" }));
+        if (data.team === 0) this.words.push({ text: "+1 LAMP", x: data.x, y: data.y + 1, t: POP_SECONDS, color: WIN_INK });
+      } else if (data.what === "blown") {
+        bus?.emit("tower:sfx", { ...this.heard(data), name: "gust" });
+        this.downLine = { text: "A LAMP WENT OUT. LIGHT IT AGAIN!", t: RULE_TIP_SECONDS };
       } else if (data.what === "moved") this.downLine = { text: "THE LIGHT MOVES ON!", t: 1.4 };
       else if (data.team === 0) bus?.emit("tower:sfx", { name: "lamp" });
     } else if (kind === "round_end") this.roundEnded = true;
@@ -791,7 +800,9 @@ export class TowerScene {
     const toResult = { scene: "game_over", payload: { ...result, versus } };
     // After the last chapter the game says it is over, and then it is not (scenes/StoryFinaleScene.js).
     const toCard = card && { scene: "story_card", payload: { level: card, next: card === STORY_ENDS ? { scene: "story_finale", payload: { next: toResult } } : toResult } };
-    if (card) game.switchScene("story_end_film", { chapter: card / 10, next: toCard });
+    const film = card && { scene: "story_end_film", payload: { chapter: card / 10, next: toCard } };
+    if (card === KEY_LEVEL) game.switchScene("story_key", { next: film }); // the player turns the key back before the true ending
+    else if (card) game.switchScene(film.scene, film.payload);
     else if (summary.story?.talk) game.switchScene("story_talk", { talk: summary.story.talk, next: { scene: "game_over", payload: { ...result, versus } } });
     else game.switchScene("game_over", { ...result, versus });
   }
@@ -1299,7 +1310,7 @@ export class TowerScene {
         over(head, CENTER_X, INTRO_Y + 30, textFont(14, 700), COLORS.accent, "center", trackingPx(13));
         // One more line: what is special here, or what is new. A champion level names its champions and their hearts.
         // T-470: what this match is about, large; a tip of the map waits for round 2.
-        if (this.level?.goal && !this.event) over(GOALS[this.level.goal].line, CENTER_X, INTRO_Y + 54, textFont(18, 700), COLORS.text, "center", trackingPx(15));
+        if (this.level?.goal && !this.event) over(this.level.memory ? levelNews(this.level) : GOALS[this.level.goal].line, CENTER_X, INTRO_Y + 54, textFont(18, 700), COLORS.text, "center", trackingPx(15));
         else if (this.level && !this.hints) {
           const news = this.champions ? `${this.champions.map((c, i) => (this.foes ? foeName(this.foes[i]) : c.name.toUpperCase())).join(" + ")} · ${levelNews(this.level)}` : this.tipLine?.text ?? (this.event ? this.twist.line : levelNews(this.level));
           over(news, CENTER_X, INTRO_Y + 52, textFont(15, 700), COLORS.text, "center", trackingPx(14));

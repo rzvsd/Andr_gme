@@ -1,17 +1,17 @@
 import { ScreenBase } from "../ui/uiKit.js";
 import { filmUrl, openFilm } from "../ui/storyFilm.js";
-import { END_FILM_WORDS, SKIP, TAP_FOR_SOUND } from "../ui/storyWords.js";
-import { COLORS, GRID, HIT, TYPE } from "../theme/tokens.js";
+import { SKIP, TAP_FOR_SOUND } from "../ui/storyWords.js";
+import { COLORS, GRID, HIT } from "../theme/tokens.js";
 import { END_FILMS, FILM, STORY_COLORS } from "../theme/storyTokens.js";
 import { INTRO_LAYOUT } from "./StoryIntroScene.js";
 
 // LIGHTS OUT! The film at the end of a chapter (Razvan, 2026-12-28: one per chapter end), before its
-// memory card: chapter 1 after Dark Gulp, chapter 2 after Boo (theme/storyTokens.js END_FILMS). Its pictures are drawn
-// into the canvas with SKIP over them, as the intro's; a spoken line is drawn by the game (ui/storyWords.js
-// END_FILM_WORDS). REDUCE FLASHING: still pictures that fade into each other. A film that cannot play, or shows no picture
-// in time, is passed over: the memory card tells the same moment.
+// memory card: chapter 1 after Dark Gulp, chapter 2 after Boo, 11 the true ending (theme/storyTokens.js END_FILMS). Its
+// pictures are drawn into the canvas with SKIP over them, as the intro's; the spoken lines are in the video. REDUCE FLASHING:
+// still pictures that fade into each other. A film that cannot play, or shows no picture in time, is passed over: the memory
+// card tells the same moment.
 //
-// payload: { chapter: 1 | 2, next: { scene, payload } }. Registered as "story_end_film".
+// payload: { chapter: 1 to 11, next: { scene, payload } }. Registered as "story_end_film".
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -96,16 +96,6 @@ export class StoryEndFilmScene extends ScreenBase {
     ctx.scale(scale, scale);
     if (film?.needsTap && film.playMs != null && nowMs() - film.playMs < FILM.hintMs) {
       this.kitLabel(ctx, TAP_FOR_SOUND, GRID.left, GRID.bandTop + HIT.touch / 2, { color: COLORS.mutedOn, kind: "caption" });
-    }
-    const t = film?.video?.currentTime ?? 0;
-    for (const w of END_FILM_WORDS[this.chapter] ?? []) {
-      if (t < w.at || t > w.until) continue;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (t - w.at) / 0.3, (w.until - t) / 0.3);
-      const { x = GRID.left + (GRID.right - GRID.left) / 2, y = INTRO_LAYOUT.captionY } = w;
-      this.kitLabel(ctx, w.who, x, y - INTRO_LAYOUT.captionY + INTRO_LAYOUT.whoY, { color: STORY_COLORS.hush, align: "center" });
-      this.kitLabel(ctx, w.text, x, y, { size: TYPE.t1, role: "body", align: "center", kind: "caption" });
-      ctx.restore();
     }
     this.secondary(ctx, this.controls[0], SKIP);
     ctx.restore();

@@ -79,7 +79,7 @@ export const FILM = Object.freeze({
 });
 
 // The films at the end of a chapter: codex's painted films, about 20 s each (Razvan, 2026-12-29: "use these"), four pictures and a
-// line under each, already in the video. scripts/film/codex/ holds our edits to them.
+// line under each, already in the video. scripts/film/codex/ holds our edits to them and makes the two endings (10, 11) in the same way.
 // stills: the seconds REDUCE FLASHING keeps, as for the intro.
 export const END_FILMS = Object.freeze({
   1: Object.freeze({ file: "film/chapter-1.mp4", stills: Object.freeze([1.2, 6, 10.5, 15.4]) }),
@@ -92,6 +92,8 @@ export const END_FILMS = Object.freeze({
   8: Object.freeze({ file: "film/chapter-8.mp4", stills: Object.freeze([1.2, 6.2, 11.5, 15.9]) }),
   9: Object.freeze({ file: "film/chapter-9.mp4", stills: Object.freeze([1.2, 6, 11.2, 18.3]) }),
   10: Object.freeze({ file: "film/chapter-10.mp4", stills: Object.freeze([1.2, 9.4, 13, 17.6, 21]) }),
+  // The true ending, after level 110.
+  11: Object.freeze({ file: "film/chapter-11.mp4", stills: Object.freeze([1.2, 4, 8.6, 12.5, 18.6, 24, 28, 33, 40.2, 45]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.
@@ -102,6 +104,10 @@ export const TALK = Object.freeze({ inMs: 220, leastMs: 700, hideMs: 700, blueAf
 
 // 100% CAMPAIGN COMPLETED breaks to 90.9%, three knocks, ten new levels (scenes/StoryFinaleScene.js). No knock comes faster
 // than a third of a second, so nothing on the screen changes more than three times a second.
+// Level 108, the first smile (scenes/StorySmileScene.js). grins: how wide each of the three smiles is.
+export const SMILE_TIME = Object.freeze({ comeMs: 2200, grinMs: 500, stareMs: 1100, runMs: 1200, backMs: 1500, lastMs: 3600, grins: Object.freeze([1, 0.35, 0.65]) });
+// Level 110, the key (scenes/StoryKeyScene.js).
+export const KEY_TIME = Object.freeze({ turnMs: 700, fallMs: 900, endMs: 1900 });
 export const FINALE_TIME = Object.freeze({ countMs: 1400, inMs: 300, breakMs: 3600, tearMs: 420, knockMs: Object.freeze([5200, 5750, 6300]), hitMs: 260, foundMs: 7400 });
 
 // The six relics (ui/relicGlyphs.js).
@@ -153,4 +159,5 @@ export const STORY_SHAPE = Object.freeze({
   pictureRadius: 10, // the window of its picture
   crackBlur: 6, // the glow of the hairline crack
   reflection: 0.8, // how bright the grin far off in the frozen lens is
+  rays: 0.4, // the lamp's rays on memory card 10
 });

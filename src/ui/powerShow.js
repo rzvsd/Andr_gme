@@ -175,6 +175,21 @@ const SHOWS = {
       ctx.fill();
     }
   },
+  hush(ctx, x, y, s, t, c) { // the dark comes over him, only the smile stays, then a ring of light
+    const dark = Math.min(1, t * 5, Math.max(0, 0.78 - t) * 8), out = Math.max(0, t - 0.76) / 0.24;
+    ctx.fillStyle = withAlpha(WHITE, dark);
+    ctx.beginPath();
+    ctx.moveTo(x - s * 0.5, y);
+    ctx.quadraticCurveTo(x, y + s * 0.22, x + s * 0.5, y);
+    ctx.quadraticCurveTo(x, y + s * 0.75, x - s * 0.5, y);
+    ctx.fill();
+    if (out <= 0) return;
+    ctx.beginPath();
+    ctx.arc(x, y, s * (0.3 + 1.1 * EASE.outQuad(out)), 0, TURN);
+    ctx.strokeStyle = withAlpha(c, 1 - out);
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  },
   bite(ctx, x, y, s, t, c) { // teeth fly out to both sides, chatter, and snap
     for (const [side, from] of [[1, 0.05], [-1, 0.5]]) {
       const k = rise(t, from, from + 0.42);
@@ -203,7 +218,7 @@ const SHOWS = {
   },
 };
 
-const STILL = Object.freeze({ dot: 0.4, clunk: 0.4, zip: 0.3, hoop: 0.1, nap: 0.3, nova: 0.3, ray: 0, gulp: 0.3, bite: 0.3, mochi: 0.5 }); // the moment that says it best
+const STILL = Object.freeze({ dot: 0.4, clunk: 0.4, zip: 0.3, hoop: 0.1, nap: 0.3, nova: 0.3, ray: 0, gulp: 0.3, bite: 0.3, mochi: 0.5, hush: 0.4 }); // the moment that says it best
 
 export function powerShow(ctx, id, x, y, s, color, ms, quiet = false, top = -1e6) {
   if (!SHOWS[id]) return;

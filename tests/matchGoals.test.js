@@ -41,6 +41,7 @@ function play(goal) {
   return { world, events, run, put, sleep, knock, kinds, level };
 }
 const shoot = { ...EMPTY_INPUT, shootEdge: true };
+const MEMORY_ONLY = ["build", "last", "climb", "six"];
 
 describe("which level has a goal", () => {
   it("gives every second level of every island one, never two in a row, and all three on the first island", () => {
@@ -53,6 +54,7 @@ describe("which level has a goal", () => {
   });
   it("names the level by its goal and says what wins", () => {
     for (const [id, goal] of Object.entries(GOALS)) {
+      if (MEMORY_ONLY.includes(id)) continue; // played on 101-110 only (tests/memories.test.js)
       const level = Array.from({ length: 40 }, (_, i) => levelFor(i + 1)).find((l) => l.goal === id);
       expect([levelTitle(level), levelNews(level)]).toEqual([goal.name, goal.line]);
       if (id === "rush") expect(level.rivals).toHaveLength(2);

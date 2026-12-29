@@ -2,6 +2,7 @@
 // the sign that shows the way to the star or the light.
 
 import { COLORS, textFont, trackingPx, withAlpha } from "../../theme/tokens.js";
+import { LENS_COLORS } from "../../theme/storyTokens.js";
 
 export function star(ctx, x, y, r, fill, stroke = null) {
   ctx.beginPath();
@@ -39,10 +40,49 @@ export function drawGoalStrip(ctx, goal, x, y, { team, gold }) {
     }
     return;
   }
+  if (goal.id === "last" || goal.id === "climb") { // one bar: the time that is up, or how high the hero is, with the dark behind it
+    const [bw, bh] = [160, 10], x0 = x - bw / 2, part = Math.min(1, goal.id === "last" ? goal.got[0] / goal.wins : goal.got[0]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x0, y - bh / 2, bw, bh, bh / 2);
+    ctx.fillStyle = none;
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = gold;
+    ctx.fillRect(x0, y - bh / 2, part * bw, bh);
+    ctx.fillStyle = team[1];
+    ctx.fillRect(x0, y - bh / 2, goal.late * bw, bh);
+    ctx.restore();
+    return;
+  }
+  if (goal.id === "six") { // six lamps, and the three falls
+    goal.lamps.forEach((lamp, i) => {
+      ctx.beginPath();
+      ctx.arc(x - 76 + i * 19, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = lamp >= 0 ? LENS_COLORS[i] : none;
+      ctx.fill();
+    });
+    for (let i = 0; i < goal.falls; i += 1) {
+      ctx.beginPath();
+      ctx.arc(x + 50 + i * 15, y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = i < goal.falls - goal.got[1] ? team[0] : none;
+      ctx.fill();
+    }
+    return;
+  }
   for (const side of [0, 1]) {
     const dir = side ? 1 : -1;
     if (goal.id === "stars") {
       for (let i = 0; i < goal.wins; i += 1) star(ctx, x + dir * (24 + i * 24), y, 9, i < goal.got[side] ? team[side] : none, i < goal.got[side] ? COLORS.text : null);
+      continue;
+    }
+    if (goal.id === "build") {
+      for (let i = 0; i < goal.wins; i += 1) {
+        ctx.beginPath();
+        ctx.arc(x + dir * (22 + i * 19), y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = i < goal.got[side] ? team[side] : none;
+        ctx.fill();
+      }
       continue;
     }
     // Seconds in the light, filled from the middle out.
@@ -64,7 +104,7 @@ export function drawGoalStrip(ctx, goal, x, y, { team, gold }) {
       ctx.stroke();
     }
   }
-  if (goal.id === "stars") {
+  if (goal.id === "stars" || goal.id === "build") {
     ctx.font = textFont(10, 700);
     ctx.letterSpacing = `${trackingPx(10)}px`;
     ctx.fillStyle = COLORS.mutedOn;

@@ -8,10 +8,10 @@ import { FORMS, baseOf, formOf, loLook } from "../hero/dots/lightsout/index.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 
 export const STORY_LEVELS = 20; // the first two chapters: their champions never wait for upgrades (config/championGate.js)
-export const TOLD_LEVELS = 100; // the ten chapters; the rest of the ladder goes on as before
+export const TOLD_LEVELS = 110; // the ten chapters and Hush's memories (story/memories.js); the rest of the ladder goes on as before
 export const STORY_ENDS = 100; // the first ending: after its card the 90.9% screen (scenes/StoryFinaleScene.js)
 // The levels whose first win opens a memory card (ui/storyWords.js MEMORY_CARDS) and may bring a hero (hero/roster.js).
-export const CARD_LEVELS = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+export const CARD_LEVELS = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]);
 // The levels whose first win brings a talk of two friends (ui/storyWords.js TALKS).
 export const TALK_LEVELS = Object.freeze([59, 99]);
 
@@ -51,7 +51,7 @@ const AGAIN = Object.freeze([
   [copy("gulpdark", ECHO)], [copy("boo")], [copy("mawking", { trick: "swallow" })], [copy("ruby", { trick: "stone" })], [copy("crash", { trick: "glitch" })],
   [copy("eclking", { trick: "lie" })], [copy("thorn", { trick: "eyes" })], [copy("hollow", { trick: "plates" })], [copy("boo"), copy("keeper")],
 ].map(Object.freeze));
-const KEEPER = foe("keeper", { trick: "ring" }), HUSH = foe("hush", { trick: "hush" });
+const KEEPER = foe("keeper", { trick: "ring" }), HUSH = foe("hushdark", { trick: "hush" });
 // rival: who waits on the nine levels before the boss: one hero for all, or a list with the rivals of each.
 const chapter = (rival, boss) => Object.freeze({ rival, boss });
 const CHAPTERS = Object.freeze({ 2: chapter(BITE, MAW), 3: chapter(CLUNK, RUBY), 4: chapter(ZIP, CRASH), 5: chapter(MOCHI, THORN), 6: chapter(RAY, ECLIPSE), 7: chapter(GUARD, HOLLOW), 8: chapter(TEAM, KEEPER), 9: chapter(AGAIN, HUSH) });
@@ -81,4 +81,4 @@ export function foesOf(n, { island, champion, count, story = true, toldTo = TOLD
 
 // The name of a rival by its look: "GULP", "COSMIC GULP", a boss by its own name ("DARK GULP"), "DARK NAP" for a copy of a
 // hero of the team (team.js), and "???" for the shadow.
-export const foeName = ({ look, shadow, copy }) => (copy ? `DARK ${FORMS[baseOf(look)] && look === `${baseOf(look)}${formOf(look)}` ? baseOf(look).toUpperCase() : loLook(look).foeName.replace("DARK ", "")}` : shadow ? "???" : loLook(look)?.foeName ?? `${formOf(look) === 4 ? "COSMIC " : ""}${baseOf(look).toUpperCase()}`);
+export const foeName = ({ look, shadow, copy, faded }) => (faded && FORMS[baseOf(look)] && look === `${baseOf(look)}${formOf(look)}` ? `OLD ${baseOf(look).toUpperCase()}` : copy ? `DARK ${FORMS[baseOf(look)] && look === `${baseOf(look)}${formOf(look)}` ? baseOf(look).toUpperCase() : loLook(look).foeName.replace("DARK ", "")}` : shadow ? "???" : loLook(look)?.foeName ?? `${formOf(look) === 4 ? "COSMIC " : ""}${baseOf(look).toUpperCase()}`);

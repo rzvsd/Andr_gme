@@ -11,6 +11,7 @@
 // the chapters, and `favourite` is the hero the player wins with most, which he remembers.
 
 import { GLIM_LINES } from "../ui/glimWords.js";
+import { LAST_MEMORY } from "./memories.js";
 import { cosmicWaits } from "./storyRules.js";
 
 export const GLIM_SLEEP_MS = 60000; // alone on Home this long, he falls asleep
@@ -18,8 +19,8 @@ const MOODS = Object.freeze(["happy", "cheer", "sad", "sleep", "dim", "flat", "h
 export const glimMoods = MOODS;
 
 const levelsWon = (p) => (typeof p?.levels === "string" ? p.levels.length : 0);
-// The chapter the player is in (0-9), from the levels won.
-export const glimChapter = (p) => Math.min(9, Math.floor(levelsWon(p) / 10));
+// The chapter the player is in (0-9), from the levels won; 10 once Hush is free (level 110): Glim is back.
+export const glimChapter = (p) => (levelsWon(p) >= LAST_MEMORY ? 10 : Math.min(9, Math.floor(levelsWon(p) / 10)));
 // How far the friendship has come: 0 just met (no level won), 1 friends, 2 old friends (chapter 3 on). Later chapters add
 // more (his glow, his reflection turning blue in chapter 9).
 export const glimStage = (p) => (levelsWon(p) === 0 ? 0 : levelsWon(p) < 20 ? 1 : 2);
@@ -35,6 +36,7 @@ const SHADOW_LOOK = Object.freeze({ ...BRIGHT_LOOK, shadow: 0.4 });
 const ALONE_LOOK = Object.freeze({ ...SHADOW_LOOK, shadow: 0.5, alone: true });
 const MIRROR_LOOK = Object.freeze({ ...ALONE_LOOK, mirror: true });
 const PALE_LOOK = Object.freeze({ ...MIRROR_LOOK, size: 1.5, glow: 1.6, pale: true });
+const BACK_LOOK = Object.freeze({ ...BRIGHT_LOOK, size: 1.5, glow: 1.6, mirror: true, sync: true });
 export const GONE_LOOK = Object.freeze({ ...PALE_LOOK, gone: true });
 export const GLIM_LOOKS = Object.freeze([
   Object.freeze({ size: 0.85, eyes: false, smile: false, heart: false }), // 1: a tiny golden spark
@@ -47,6 +49,7 @@ export const GLIM_LOOKS = Object.freeze([
   MIRROR_LOOK, // 8: his reflection smiles before he does
   PALE_LOOK, // 9: almost white-gold
   GONE_LOOK, // 10: gone. His place on every screen stays empty; he is a golden spark inside Hush (tower/bossTricks.js createHush)
+  BACK_LOOK, // after level 110: gold again, and his reflection smiles at the very same moment he does
 ]);
 export const glimLook = (p) => GLIM_LOOKS[glimChapter(p)];
 // From the lamp door (level 90) on he is not with the player any more: nothing is drawn, nothing is said.
@@ -69,6 +72,7 @@ export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
   if (glimGone(p)) return { mood: "sleep", line: "" };
   if (idleMs >= GLIM_SLEEP_MS) return { mood: "sleep", line: "" };
   if (glimStage(p) === 0) return { mood: "happy", line: GLIM_LINES.hello };
+  if (levelsWon(p) === LAST_MEMORY) return { mood: "cheer", line: GLIM_LINES.back }; // the first thing he says
   const waits = cosmicWaits(p);
   if (waits) return { mood: "cheer", line: GLIM_LINES.cosmicWaits(waits.toUpperCase()) };
   const fav = favourite(p);

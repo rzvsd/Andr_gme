@@ -333,6 +333,7 @@ export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   else if (kind === "key") drawKeyMemory(ctx, cx, cy, rad, replay);
   else if (kind === "names") drawNamesMemory(ctx, cx, cy, rad, replay);
   else if (kind === "lamp") drawLampMemory(ctx, cx, cy, rad, replay);
+  else if (kind === "morning") drawMorningMemory(ctx, cx, cy, rad, replay);
   else drawClockMemory(ctx, cx, cy, rad);
   if (replay < 1) { // the light of the memory runs across once
     const x = r.x - 60 + (r.width + 120) * replay;
@@ -475,7 +476,7 @@ function drawLampMemory(ctx, cx, cy, rad, replay) {
   LENS_COLORS.forEach((color, i) => {
     const a = Math.PI * (1.08 + (i / 5) * 0.84), x = cx + Math.cos(a) * rad * 2.3, y = ly + Math.sin(a) * rad * 1.05 + rad * 0.35;
     ctx.save();
-    ctx.globalAlpha *= 0.4 * on;
+    ctx.globalAlpha *= on * SHAPE.rays;
     ctx.strokeStyle = S.lampGlow;
     ctx.lineWidth = rad * 0.16;
     ctx.beginPath();
@@ -836,4 +837,32 @@ export function drawStoryLine(scene, ctx, r, text, { ms = Infinity, reduce = fal
   ctx.fillRect(cx - r.height / 2, cy - r.height / 2, r.height, r.height);
   scene.kitLabel(ctx, text, r.x + r.height + 4, cy, { role: "body", color: COLORS.text, owner: r, fit: r.width - r.height - 16 });
   ctx.restore();
+}
+
+// Level 110: the lighthouse stands dark and open, and behind it six small suns rise, one for each family.
+function drawMorningMemory(ctx, cx, cy, rad, replay) {
+  const up = Math.min(1, replay * 1.3), ground = cy + rad * 0.75;
+  LENS_COLORS.forEach((color, i) => {
+    const x = cx + (i - 2.5) * rad * 0.86, y = ground - up * rad * (1.05 + 0.22 * Math.sin((i + 0.5) * 1.05));
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rad * 0.75);
+    g.addColorStop(0, glowOf(color).core);
+    g.addColorStop(1, glowOf(color).edge);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - rad * 0.75, y - rad * 0.75, rad * 1.5, rad * 1.5);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, rad * 0.2, 0, TAU);
+    ctx.fill();
+  });
+  ctx.fillStyle = S.shadow;
+  ctx.fillRect(cx - rad * 3, ground, rad * 6, rad);
+  ctx.beginPath(); // the tower, its room open and empty
+  ctx.moveTo(cx - rad * 0.24, ground);
+  ctx.lineTo(cx - rad * 0.15, cy - rad * 0.45);
+  ctx.lineTo(cx + rad * 0.15, cy - rad * 0.45);
+  ctx.lineTo(cx + rad * 0.24, ground);
+  ctx.fill();
+  ctx.strokeStyle = S.shadow;
+  ctx.lineWidth = rad * 0.05;
+  ctx.strokeRect(cx - rad * 0.13, cy - rad * 0.75, rad * 0.26, rad * 0.3);
 }

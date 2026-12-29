@@ -141,7 +141,7 @@ export class HallScene extends ScreenBase {
     this.roster = roster;
     // LIGHTS OUT! The heroes stand by family (story/families.js): Sprouts, Voids, Dreamers, Embers, Bolts, Royals.
     const heroes = [...heroOrder(roster), ...LATER];
-    const byFamily = (list) => [...list].sort((a, b) => FAMILY_ORDER.indexOf(a) - FAMILY_ORDER.indexOf(b));
+    const byFamily = this.byFamily = (list) => [...list].sort((a, b) => FAMILY_ORDER.indexOf(a) - FAMILY_ORDER.indexOf(b));
     // The old champions: the bosses of chapters 3 and 7 first, then the relic guardians of chapter 8.
     const byRole = (list) => [...list].sort((a, b) => championRole(a).chapter - championRole(b).chapter);
     this.lists = Object.freeze({ heroes: LIGHTS_OUT ? byFamily(heroes) : heroes, champions: LIGHTS_OUT ? byRole(championOrder()) : championOrder() });
@@ -174,6 +174,7 @@ export class HallScene extends ScreenBase {
   // payload.tab "champions", or a champion as payload.hero, opens the champions' wing.
   setUp(payload) {
     this.progress = loadProgress();
+    if (LIGHTS_OUT) this.lists = Object.freeze({ ...this.lists, heroes: this.byFamily([...heroOrder(this.roster, this.progress), ...LATER]) }); // Hush once he has joined
     this.notSaved = false;
     this.waits.clear();
     this.marks.open(this.progress);

@@ -1,12 +1,17 @@
-"""The films at the end of chapters 9 and 10. They use sets that already exist: the great door of chapter 7 and the lamp room
+"""The films at the end of chapters 9 and 10, and the true ending after level 110. They use sets that already exist: the great door of chapter 7 and the lamp room
 of the opening film, so a player knows both places again.
-python endings_last.py open|lit <outdir> <width> <height> <samples> <fps> [from to, in seconds]"""
+python endings_last.py open|lit|dawn <outdir> <width> <height> <samples> <fps> [from to, in seconds]"""
 import math
 import sys
 from endings import *
 from endings import Door, render
 from story import Story
-from film import WIDE, SMILE, FROWN, SMIRK, TOUCH, on_glass
+from film import WIDE, SMILE, FROWN, SMIRK, FLAT, TOUCH, on_glass
+from heroes import Eyes
+from kit import BODY, on_body
+from acting import soft_out, path, drift
+from story import G
+from world import WORLDS
 
 BLUE = (0.34, 0.74, 1.0)
 
@@ -241,8 +246,381 @@ class Lit(Story):
     def exposure(self, t):
         return ramp(t, 0.0, 0.8) * (1 - ramp(t, 16.0, 16.9))
 
+class Hush:
+    """Hush as he becomes a hero: a drop of night with feet, two eyes and the smile. The front is -y, as with Gulp."""
+
+    def __init__(self):
+        self.root = empty("hush")
+        self.body = empty("hush.body", self.root, (0, 0, 1.30))
+        night_ = principled("hush.skin", (0.020, 0.022, 0.060), 0.38, coat=0.35)
+        ball("hush.core", 1.0, night_, scale=tuple(BODY), seg=64, parent=self.body)
+        tip = [Vector((0.0, 0.02, 0.38)), Vector((0.02, 0.04, 1.10)), Vector((0.34, 0.10, 1.42)), Vector((0.62, 0.10, 1.40))]
+        q = [tip[0].lerp(tip[1], s).lerp(tip[1].lerp(tip[2], s), s).lerp(tip[1].lerp(tip[2], s).lerp(tip[2].lerp(tip[3], s), s), s) for s in np.linspace(0, 1, 24).tolist()]
+        tube("hush.tip", q, [0.84 * (1 - s) ** 1.15 + 0.03 for s in np.linspace(0, 1, 24).tolist()], night_, 28, self.body)
+        self.feet = [ball("hush.foot", 0.26, night_, (0.40 * s, -0.05, 0.16), (1, 1.35, 0.72), 28, self.root) for s in (-1, 1)]
+        self.arms = [empty("hush.arm", self.body, (0.90 * s, -0.10, -0.12)) for s in (-1, 1)]
+        for s, a in zip((-1, 1), self.arms):
+            tube("hush.limb", [(0, 0, 0), (0.16 * s, -0.06, -0.24), (0.20 * s, -0.16, -0.46)], [0.15, 0.13, 0.16], night_, 18, a)
+            ball("hush.hand", 0.18, night_, (0.20 * s, -0.17, -0.50), seg=24, parent=a)
+        self.glow = emission("hush.glow", (0.62, 0.84, 1.0), 2.2)
+        self.power = self.glow.node_tree.nodes["Emission"].inputs[1]
+        self.na, self.nr, self.nx, self.ny = 44, 8, 48, 8
+        faces = [(0, 1 + j, 1 + (j + 1) % self.na) for j in range(self.na)]
+        faces += [(1 + i * self.na + j, 1 + (i + 1) * self.na + j, 1 + (i + 1) * self.na + (j + 1) % self.na, 1 + i * self.na + (j + 1) % self.na) for i in range(self.nr - 1) for j in range(self.na)]
+        zero = [(0, 0, 0)] * (1 + self.nr * self.na)
+        self.eyes = [ghost(mesh("hush.eye", zero, faces, self.glow, parent=self.body)) for _ in (0, 1)]
+        f = [(i * self.ny + j, (i + 1) * self.ny + j, (i + 1) * self.ny + j + 1, i * self.ny + j + 1) for i in range(self.nx - 1) for j in range(self.ny - 1)]
+        self.mouth = ghost(mesh("hush.mouth", [(0, 0, 0)] * (self.nx * self.ny), f, self.glow, parent=self.body))
+
+    def show(self, on):
+        for o in self.root.children_recursive:
+            hide(o, not on)
+
+    def face(self, w, up, low, end, blink=0.0, soft=0.0, look=(0.0, 0.0)):
+        """w: half the width of the mouth; up, low: how far its two edges hang in the middle; end: how high its corners are.
+        soft: the lower lids rise, as in a real smile."""
+        ring = np.concatenate([[0], np.repeat((np.arange(self.nr) + 1) / self.nr, self.na)])
+        ang = np.concatenate([[0], np.tile(np.arange(self.na) * TAU / self.na, self.nr)])
+        for s, o in zip((-1, 1), self.eyes):
+            ex, ey = 0.150 * ring * np.cos(ang), 0.215 * ring * np.sin(ang)
+            low_ = -0.215 * (1 - 1.15 * soft) + 0.16 * soft * (1 - (ex / 0.15) ** 2)
+            shut = 0.02 + 0.07 * (1 - (ex / 0.15) ** 2)  # a closed eye is a little bow, as when one is happy
+            low_ = low_ + (shut - 0.018 - low_) * blink
+            ey = np.minimum(np.maximum(ey, low_), 0.215 + (shut + 0.018 - 0.215) * blink)
+            ey = np.maximum(ey, low_)
+            o.data.vertices.foreach_set("co", on_body(0.29 * s + 0.07 * look[0] + ex, 0.30 + 0.06 * look[1] + ey, 0.02).ravel())
+            o.data.update()
+        s = np.linspace(0, 1, self.nx)
+        x = -w + 2 * w * s + 0.05 * look[0]
+        base, bow = end * (2 * s - 1) ** 2 - 0.12, 4 * s * (1 - s)
+        a, b = base + up * bow, base + low * bow ** 0.75
+        q = np.linspace(0, 1, self.ny)
+        self.mouth.data.vertices.foreach_set("co", on_body(np.repeat(x[:, None], self.ny, 1), a[:, None] + (b - a)[:, None] * q[None], 0.02).ravel())
+        self.mouth.data.update()
+
+
+class Dawn(Story):
+    """After level 110, the true ending. The key turns the other way and the chains fall. The lighthouse and the six worlds go
+    dark. Gulp sits down beside Hush and says nothing. A spark in Gulp, then in Nap, then in Ruby: light grows when it is
+    shared. Six suns rise, and the wide smile of the opening film becomes a small, real one. Then the empty lamp room, three
+    knocks, and somebody small: "Where did everybody go?"."""
+    LEN = 39.6
+    CUT = (4.6, 9.6, 17.8, 25.0, 29.6)  # chains | the light goes out | side by side | six suns | his smile | the empty lamp
+    KNOCK = (31.4, 31.95, 32.5)
+    SEAT, FRIEND = Vector((0.95, 0.0, 0.0)), Vector((-1.45, 0.05, 0.0))
+    NAP, RUBY = Vector((-3.75, 1.15, 1.15)), Vector((3.55, 1.0, 0.0))
+    SUNS = (18.4, 19.2, 20.0, 20.7, 21.3, 21.9)  # when each sun comes up
+
+    def __init__(self, w, h, spp):
+        super().__init__(w, h, spp)
+        self.hush = Hush()
+        brass, iron = bpy.data.materials["brass"], principled("chain", (0.16, 0.17, 0.22), 0.32, 0.9)
+        self.links = []
+        for k, side in enumerate((-1, 1)):  # two chains, from the floor on one side over his body to the other side
+            pts = [Vector((-2.5 * side, 0.1, 0.05)), Vector((-1.5 * side, -0.60, 0.42)), Vector((-0.80 * side, -1.12, 0.62)), Vector((0.0, -1.24, 0.68)), Vector((0.80 * side, -1.12, 0.62)), Vector((1.5 * side, -0.60, 0.42)), Vector((2.5 * side, 0.1, 0.05))] if k else \
+                  [Vector((-2.2, 0.5, 0.05)), Vector((-1.40, -0.40, 1.15)), Vector((-0.86, -0.98, 0.98)), Vector((0.0, -1.27, 0.74)), Vector((0.86, -1.05, 0.52)), Vector((1.45, -0.45, 0.30)), Vector((2.2, 0.5, 0.05))]
+            ks = [(i, tuple(p)) for i, p in enumerate(pts)]
+            for i in range(30):
+                u = 6 * i / 29
+                p, q = Vector(path(u, ks)), Vector(path(min(6, u + 0.05), ks)) - Vector(path(max(0, u - 0.05), ks))
+                o = tube("link", [(0.115 * math.cos(a), 0.070 * math.sin(a), 0) for a in np.linspace(0, TAU, 17).tolist()], [0.026] * 17, iron, 8, caps=False)
+                rot = q.to_track_quat("X", "Z") @ Matrix.Rotation(math.pi / 2 * (i % 2), 3, "X").to_quaternion()
+                a = 2.399 * i + k
+                rest = Vector((p.x * 1.1 + 0.18 * math.cos(a), min(-0.9, p.y) - 0.28 - 0.22 * math.sin(a), 0.03 + 0.03 * (i % 3)))
+                self.links.append((o, p, rot, rest, 0.10 * abs(u - 3) / 3 + 0.05 * (i % 3) / 3))
+        self.lock = empty("lock")
+        box("lock.body", (0.27, 0.10, 0.22), brass, parent=self.lock)
+        tube("lock.bow", [(0.17 * math.cos(a), 0, 0.20 + 0.22 * math.sin(a)) for a in np.linspace(0, math.pi, 16).tolist()], [0.040] * 16, iron, 10, self.lock, across=(0, 1, 0))
+        self.hole = emission("lock.hole", BLUE, 3.0)
+        ghost(ball("lock.hole", 0.055, self.hole, (0, -0.10, 0.0), (1, 0.2, 1), 20, self.lock))
+        self.turnkey = empty("turnkey", self.lock, (0, -0.12, 0))
+        gold = principled("turnkey.gold", (1.0, 0.66, 0.22), 0.2, metal=1.0, emit=(1.0, 0.6, 0.2), power=0.35)
+        tube("turnkey.stem", [(0, 0.05, 0), (0, -0.34, 0)], [0.030, 0.030], gold, 12, self.turnkey)
+        o = lathe("turnkey.ring", [(0.13, -0.03), (0.18, -0.03), (0.19, 0), (0.18, 0.03), (0.13, 0.03), (0.12, 0), (0.13, -0.03)], gold, 48, parent=self.turnkey)
+        o.location, o.rotation_euler = (0, -0.42, 0.10), (math.pi / 2, 0, 0)
+        for i, col in enumerate(FAMILY_COLS):
+            a = TAU * i / 6
+            ghost(ball("turnkey.gem", 0.030, emission(f"turnkey.gem{i}", col, 3.0), (0.155 * math.cos(a), -0.455, 0.10 + 0.155 * math.sin(a)), seg=14, parent=self.turnkey))
+        # the sparks: Gulp's, Nap's, Ruby's
+        self.sparks = []
+        for i, col in enumerate(((1.0, 0.70, 0.26), (1.0, 0.86, 0.48), (1.0, 0.46, 0.16))):
+            m = emission(f"spark{i}", col, 9.0)
+            core = ghost(ball("spark", 0.10, m, seg=20))
+            halo = glow_disc(f"spark.halo{i}", col, 0.0, 1.5)
+            l = bpy.data.lights.new("spark.l", "POINT")
+            l.color, l.shadow_soft_size = col, 0.35
+            lo = bpy.data.objects.new("spark.l", l)
+            bpy.context.scene.collection.objects.link(lo)
+            self.sparks.append((core, halo, lo))
+        self.stage = [
+            area("st.rim", tuple(self.at((3.5, 5.0, 5.0))), tuple(self.at((0, 0, 1.2))), 5, (0.36, 0.42, 1.0), 1.0),
+            area("st.fill", tuple(self.at((-3.0, -7.0, 3.5))), tuple(self.at((0, 0, 1.2))), 5, (0.34, 0.44, 1.0), 1.0),
+            area("st.sun", tuple(self.at((0.0, -16.0, 6.0))), tuple(self.at((0, 0, 1.2))), 9, (1.0, 0.74, 0.44), 1.0),
+        ]
+        self.stage_at = [Vector(l.location) for l in self.stage]
+        self.suns = []
+        for w_ in self.worlds.w:
+            at = Vector(w_["e"].location)
+            col = tuple(0.45 * c + 0.55 * g for c, g in zip(dict((k, c) for _, _, k, c in WORLDS)[w_["kind"]], (1.0, 0.74, 0.40)))
+            h_ = glow_disc("sun." + w_["kind"], col, 0.0, w_["r"] * 5.2)
+            self.suns.append((h_, at, w_["r"]))
+        # the last one: a pair of eyes nobody has seen before
+        self.other = empty("other")
+        self.other_eyes = Eyes("other", self.other, 0.42, (0, 0, 0), [dict(x=-0.125, y=0.0, rx=0.075, ry=0.105, pupil=0.5), dict(x=0.125, y=0.0, rx=0.075, ry=0.105, pupil=0.5)], (1.0, 0.82, 0.55), 1.6)
+        for o in bpy.data.objects:
+            if o.type == "LIGHT":
+                o.visible_camera = o.visible_glossy = False
+        self.gulp_parts = [o for o in self.gulp.root.children_recursive]
+
+    drop = 0.0  # from behind, the stone lies lower: all six worlds stand over it
+
+    def at(self, p):
+        """A place on the stone. Its front looks at the six worlds."""
+        return G + Vector((-p[0], -p[1], p[2] - self.drop))
+
+    def view(self, eye, at, lens, t):
+        e, a = self.at(eye), self.at(at)
+        aim(self.cam, tuple(e + Vector((0.015 * drift(t, 5, 0.8), 0, 0.012 * drift(t, 6, 0.8)))), tuple(a))
+        self.cam.data.lens = lens
+
+    def nobody(self):
+        self.hush.show(False)
+        self.gulp.show(False)
+        self.echo.show(False)
+        self.gulp.on = self.echo.on = False
+        for h in self.heroes.values():
+            h.show(False)
+            h.eyes.set(0)
+        for o in (*[q[0] for q in self.links], *self.lock.children_recursive, *[o for s in self.sparks for o in s], *[s[0] for s in self.suns]):
+            hide(o, True)
+        for o, _, _ in self.waves:
+            hide(o, True)
+        for o in (*self.lantern.children_recursive, self.lantern_l, self.rag, self.rag2, self.out["beam"], self.out["blue"], self.out["blue.halo"], self.behind):
+            hide(o, True)
+        self.shard.show(False)
+        for s in self.shots:
+            s.at((0, 0, 0), (1, 0, 0), -1)
+        self.crack.grow(0)
+        self.rim.data.energy = 0
+        for l in self.stage:
+            l.data.energy = 0
+        self.other_eyes.set(0)
+        self.lamp(0)
+        self.room["moon"].data.energy = self.room["fill"].data.energy = 0
+        self.lens.location.z, self.lens.scale = 0, (1, 1, 1)
+
+    def pose(self, t):
+        a, b, c, d, e = self.CUT
+        if a <= t < b:
+            self.goes_out(t)
+        elif t >= e:
+            self.empty_lamp(t)
+        else:
+            self.on_the_stone(t)
+
+    # ----- the lighthouse and the six worlds go dark -----
+    def goes_out(self, t):
+        s = 34.75 + (t - self.CUT[0]) * 0.68
+        Story.pose(self, s)
+        self.nobody()
+        lamp = 1 - ramp(t, 5.3, 5.6)
+        self.out["windows"].node_tree.nodes["Emission"].inputs[1].default_value = 1.6 * lamp
+        set_glow(self.out["halo"], 0.75 * lamp)
+        self.out["warm"].data.energy = 2500 * lamp
+        self.bg.inputs[1].default_value = 0.8 - 0.55 * ramp(t, 5.4, 9.2)
+
+    # ----- the stone in the dark -----
+    def on_the_stone(self, t):
+        a, b, c, d, e = self.CUT
+        self.nobody()
+        self.group(self.room_parts, False)
+        far = c <= t < d  # from behind: the worlds are in the picture
+        self.group(self.outside, far)
+        for o in (self.out["beam"], self.out["blue"], self.out["blue.halo"]):
+            hide(o, True)
+        self.group([self.disc], True)
+        self.drop = 30.0 if far else 0.0
+        self.disc.location = G + Vector((0, 0, -self.drop))
+        for l, p in zip(self.stage, self.stage_at):
+            l.location = p + Vector((0, 0, -self.drop))
+        rim, fill, sun = self.stage
+        up = sum(ramp(t, s, s + 1.4) for s in self.SUNS) / 6
+        h = self.hush
+        h.show(True)
+        sit = 0.0 if t < a else 1.0
+        h.root.location, h.root.rotation_euler = self.at((0, 0, 0) if t < a else self.SEAT), (0, 0, math.pi)
+        for f, s in zip(h.feet, (-1, 1)):
+            f.location, f.rotation_euler = (0.40 * s, -0.05 - 0.72 * sit, 0.16 + 0.10 * sit), (-1.05 * sit, 0, 0.12 * s * sit)
+        breath = 0.012 * math.sin(2.2 * t)
+        if t < a:
+            free = ramp(t, 1.75, 2.5, pop)
+            h.body.location, h.body.rotation_euler = (0, 0, 1.30 - 0.10 * (1 - free) + 0.10 * bump(t, 2.0, 2.7)), (0.10 * (1 - free), 0.02 * math.sin(1.1 * t), 0)
+            h.body.scale = (1 + breath, 1 + breath, 1 - breath + 0.03 * free - 0.03)
+            for arm, s in zip(h.arms, (-1, 1)):
+                arm.rotation_euler = (0, -s * (0.05 + 0.75 * ramp(t, 2.3, 3.0, pop)), 0)
+            look = keys(t, [(0.0, (0, -0.9)), (1.5, (0, -0.9)), (2.6, (0, -0.4)), (3.1, (0, 0.1))])
+            wide = ramp(t, 2.7, 3.6, glide)
+            h.face(0.36 + 0.24 * wide, -0.16 - 0.10 * wide, -0.26 - 0.36 * wide, 0.06 + 0.10 * wide, bump(t, 2.45, 2.65), 0.0, look)
+            h.power.default_value = 2.2
+            fall = lambda late: max(0.0, t - 1.75 - late)
+            for o, p, rot, rest, late in self.links:
+                hide(o, False)
+                k = min(1.0, (fall(late) / 0.55) ** 2)
+                q = p.lerp(rest, k)
+                q.z = p.z + (rest.z - p.z) * k
+                o.location = self.at(q)
+                o.rotation_mode = "QUATERNION"
+                o.rotation_quaternion = Matrix.Rotation(math.pi, 3, "Z").to_quaternion() @ rot.slerp((Matrix.Rotation(late * 40, 3, "Z") @ Matrix.Rotation(1.3 * (o.name.__len__() % 2), 3, "X")).to_quaternion(), k)
+            for o in self.lock.children_recursive:
+                hide(o, False)
+            k = min(1.0, (fall(0) / 0.5) ** 2)
+            self.lock.location = self.at(Vector((0, -1.42, 0.62)).lerp(Vector((0.35, -1.9, 0.12)), k))
+            self.lock.rotation_euler = (-1.35 * k, 0.15 * k, math.pi)
+            self.turnkey.rotation_euler = (0, -math.pi * 0.75 * ramp(t, 0.75, 1.35, glide), 0)
+            self.hole.node_tree.nodes["Emission"].inputs[1].default_value = 3 + 14 * bump(t, 1.2, 1.8)
+            rim.data.energy, fill.data.energy, sun.data.energy = 620, 200, 0
+            self.bg.inputs[1].default_value = 0.35
+            q = ramp(t, 0.0, 3.4, glide)
+            self.view((0.5 - 0.5 * q, -6.6 - 0.9 * q, 1.5), (0, 0, 1.22 + 0.10 * q), 40, t)
+            return
+        # Gulp comes, sits down, says nothing
+        come = ramp(t, 11.0, 13.2)
+        low = ramp(t, 13.3, 14.1)
+        g = self.gulp
+        g.show(t > 10.9)
+        g.on = t > 10.9
+        for o in (*self.lantern.children_recursive, self.lantern_l, self.rag, self.rag2):
+            hide(o, True)
+        at = Vector((-5.6, -0.3, 0)).lerp(self.FRIEND, come)
+        st = 3 * TAU * come
+        hd = keys(t, [(11.0, 1.15), (12.9, 1.15), (13.3, 0.0)])  # he walks sideways, then turns to the front
+        g.root.location, g.root.rotation_euler = self.at(at), (0, 0, math.pi + hd)
+        walking = come * (1 - come) * 4 > 0.02
+        for i, bt in enumerate(g.boots):
+            w = st + math.pi * i
+            sx = (-1, 1)[i]
+            bt.location = (0.40 * sx, 0.20 * math.cos(w) * walking * (1 - low) - 0.62 * low, 0.16 * max(0, math.sin(w)) * walking * (1 - low) + 0.16 * low)
+            bt.rotation_euler = (-1.15 * low, 0, 0.14 * sx * low)
+        glance = keys(t, [(9.6, 0.0), (14.2, 0.0), (14.7, 1.0, glide), (15.4, 1.0), (15.9, 0.0, glide), (26.6, 0.0), (27.1, 1.0, glide), (29.6, 1.0)])
+        warm = ramp(t, 15.6, 16.4)
+        g.body_at(0.05 * math.sin(st) * walking * (1 - low) + 0.10 * glance, 0.03, 0.10 * glance, 0.012 * math.sin(t * 2.4) + 0.06 * bump(t, 13.9, 14.5), -0.40 * low + 0.05 * abs(math.sin(st)) * walking)
+        mouth = keys(t, [(9.6, FLAT), (15.6, FLAT), (16.4, SMIRK, glide), (24.9, SMIRK), (26.9, SMIRK), (27.6, SMILE, glide)])
+        g.face(mouth, (0.85 * glance, 0.05 - 0.10 * low * (1 - glance) + 0.35 * up * (1 - glance)), max(bump(t, 12.0, 12.2), bump(t, 14.35, 14.55), bump(t, 16.9, 17.1)), 0.35 * ramp(t, 27.0, 27.6), 0)
+        z = 0.62 * low
+        g.reach(1, (1.10, -0.34 - 0.20 * low, 1.0 - z), (0.2, -2.7, -0.3))
+        g.reach(0, (-1.12, -0.34 - 0.20 * low, 1.0 - z), (0.2, 2.7, 0.3))
+        g.bead_at(-2.0 + 0.3 * math.sin(t * 0.8))
+        self.glows("gulp", ramp(t, 10.9, 11.4))
+        # Hush: alone at first, the smile nearly gone. He looks at Gulp, at the sparks, at the sky
+        look = keys(t, [(9.6, (0, -0.7)), (11.6, (0, -0.7)), (12.0, (-1.0, 0.0)), (14.4, (-1.0, 0.0)), (14.9, (0.0, -0.4)), (15.8, (0.0, -0.4)), (16.1, (-1.0, -0.5)), (16.7, (-1.0, 0.2)), (17.2, (1.0, 0.1)), (18.0, (0.0, 0.9)), (27.0, (0.0, 0.8)), (28.6, (0.0, 0.5))])
+        soft = ramp(t, 26.2, 28.2, glide)
+        if t < c:
+            q = ramp(t, 15.9, 16.6)
+            mouth = (0.26 + 0.04 * q, -0.05 - 0.02 * q, -0.10 - 0.03 * q, 0.03)
+        else:  # the old wide smile; then his own
+            mouth = mix((0.56, -0.24, -0.50, 0.17), (0.27, -0.10, -0.165, 0.045), soft)
+        h.face(*mouth, max(bump(t, 10.6, 10.8), bump(t, 13.6, 13.8), bump(t, 25.9, 26.15), 0.9 * bump(t, 28.5, 28.95)), 0.42 * soft, look)
+        h.power.default_value = 2.0 + 0.2 * warm - 0.6 * soft
+        h.body.location, h.body.rotation_euler, h.body.scale = (0, 0, 0.92), (0.10 - 0.16 * up, -0.07 * ramp(t, 16.0, 17.0), 0), (1 + breath, 1 + breath, 1 - breath)
+        for arm, s in zip(h.arms, (-1, 1)):
+            arm.rotation_euler = (-0.25, -0.10 * s, 0)
+        # the three sparks: his own light, then Nap's, then Ruby's
+        born = (15.6, 16.4, 17.0)
+        nap, ruby = (Vector((-5.3, 0.6, 0.15)), Vector((4.6, 0.6, 0))) if far else (self.NAP, self.RUBY)
+        for kind, home, late, i in (("nap", nap, born[1], 1), ("lava", ruby, born[2], 2)):
+            w = self.heroes[kind]
+            there = t > late - 0.25
+            w.show(there)
+            w.root.location = self.at(home + Vector((0, 0, 0.06 * math.sin(1.7 * t + i) if kind == "nap" else 0)))
+            w.root.rotation_euler = (0, 0, math.pi + (0.25 if kind == "nap" else -0.25))
+            w.eyes.set(ramp(t, late - 0.25, late + 0.05) * (1 - bump(t, late + 0.9, late + 1.1)), (0.5 if kind == "nap" else -0.5, 0.2 * up), 0.0)
+        for m, k in (("h.lava", 3.0), ("h.fire", 2.0)):
+            nt = bpy.data.materials[m].node_tree.nodes
+            (nt["lit"].inputs[1] if "lit" in nt else nt["Emission"].inputs[1]).default_value = k * (0.15 + 0.85 * up) * ramp(t, born[2], born[2] + 0.4)
+        chest = (self.FRIEND + Vector((0.0, -1.20, 0.52)), nap + Vector((0.12, -0.98, 0.42)), ruby + Vector((-0.12, -1.10, 0.42)))
+        for i, ((core, halo, l), p, s) in enumerate(zip(self.sparks, chest, born)):
+            k = ramp(t, s, s + 0.35, pop)
+            for o in (core, halo, l):
+                hide(o, k <= 0.01)
+            core.location = self.at(p + Vector((0, 0, 0.02 * math.sin(3 * t + i))))
+            core.scale = (max(0.001, k * (1 + 0.12 * math.sin(5 * t + 2 * i))),) * 3
+            halo.location = self.at(p + Vector((0, 0.02, 0)))
+            set_glow(halo, (0.55 * k + 0.5 * bump(t, s, s + 0.7)) * (1 - 0.7 * up))
+            l.location = self.at(p + Vector((0, -0.75, 0.25)))
+            l.data.energy = (46 * k + 90 * bump(t, s, s + 0.7)) * (1 - 0.75 * up)
+        if far:  # from behind: six suns
+            for w, (o, p, r), s in zip(self.worlds.w, self.suns, self.SUNS):
+                k = ramp(t, s, s + 1.4)
+                hide(o, k <= 0)
+                o.location = p + Vector((0, r * 1.3, -1.6 * r * (1 - k)))
+                set_glow(o, 0.75 * k)
+                face_to(o, self.cam)
+            self.worlds.light([ramp(t, s, s + 0.9) for s in self.SUNS], self.cam, 0.5 + 0.5 * up, t)
+            self.out["windows"].node_tree.nodes["Emission"].inputs[1].default_value = 0
+            set_glow(self.out["halo"], 0)
+            self.out["warm"].data.energy = 0
+            self.out["sky"].data.energy = 9000 + 26000 * up
+            rim.data.energy, fill.data.energy, sun.data.energy = 60, 60, 2600 * up
+            self.bg.inputs[1].default_value = 0.30 + 0.75 * up
+            q = ramp(t, c, d, glide)
+            self.view((-0.1, 11.0 + 1.5 * q, 1.9), (-0.1, 0, 2.95 + 0.15 * q), 32, t)
+            for o, _, _ in self.suns:
+                face_to(o, self.cam)
+        elif t < c:
+            rim.data.energy, fill.data.energy, sun.data.energy = 150, 26 + 40 * warm, 0
+            self.bg.inputs[1].default_value = 0.22
+            q = ramp(t, 14.2, 17.2, glide)
+            self.view((0.4 - 0.2 * q, -6.0 - 1.9 * q, 1.35 + 0.2 * q), (0.35 - 0.35 * q, 0, 1.05 + 0.10 * q), 36, t)
+        else:  # his face in the first morning
+            q = ramp(t, d, e, glide)
+            rim.data.energy, fill.data.energy, sun.data.energy = 260, 40, 700 + 300 * q
+            self.bg.inputs[1].default_value = 0.9
+            self.view((-0.05 + 0.25 * q, -6.6 + 0.9 * q, 1.35), (-0.15 + 0.35 * q, 0, 1.08), 38, t)
+        for _, halo, _ in self.sparks:
+            face_to(halo, self.cam)
+
+    # ----- the last seconds: nobody is there -----
+    def empty_lamp(self, t):
+        self.nobody()
+        self.group(self.room_parts, True)
+        self.group(self.outside, True)
+        for o in (self.out["beam"], self.out["blue"], self.out["blue.halo"]):
+            hide(o, True)
+        self.group([self.disc], False)
+        self.crack.grow(1.0)
+        self.crack.mat.node_tree.nodes["Emission"].inputs[1].default_value = 0.55
+        jolt = sum(math.exp(-(t - q) * 9) * math.sin((t - q) * 44) for q in self.KNOCK if t > q)
+        self.room["moon"].data.energy, self.room["fill"].data.energy = self.base["moon"] * 0.8, self.base["fill"] * 1.3
+        self.bg.inputs[1].default_value = 0.8
+        self.worlds.light([1] * 6, self.cam, 1.0, t)
+        self.out["windows"].node_tree.nodes["Emission"].inputs[1].default_value = 0
+        self.out["warm"].data.energy = 0
+        set_glow(self.out["halo"], 0)
+        for i, (o, m, late) in enumerate(self.waves):
+            x = (t - self.KNOCK[i // 6] - late) / 0.42 if i // 6 < 3 else -1
+            hide(o, not 0 < x < 1)
+            if 0 < x < 1:
+                o.location = on_glass(TOUCH, 1.78, 0.03)
+                o.rotation_euler = (0, 0, TOUCH + math.pi / 2)
+                o.scale = [0.24 + 0.42 * soft_out(x)] * 3
+                m.node_tree.nodes["veil"].inputs[0].default_value = 0.95 * (1 - x) ** 1.2
+        near = ramp(t, 29.6, 33.4, glide)
+        aim(self.cam, (1.9, -9.8 + 2.4 * near, 2.0 - 0.2 * near + 0.02 * jolt), (1.7 + 0.3 * near, 0, 1.75 - 0.15 * near))
+        self.cam.data.lens = 40
+        # somebody small is in the lamp now
+        peep = keys(t, [(33.0, 0.0), (33.5, 1.0, pop), (36.2, 1.0), (36.4, 0.0)])
+        self.other.location = Vector((2.75, -3.0, 1.45 + 0.10 * peep))
+        self.other.rotation_euler = (0, 0.16 * bump(t, 34.0, 35.4), 0.0)
+        self.other_eyes.set(peep * (1 - bump(t, 33.75, 33.95) - bump(t, 34.1, 34.3)), keys(t, [(33.4, (0, 0)), (34.4, (0, 0)), (34.65, (-0.9, 0.2)), (35.1, (-0.9, 0.2)), (35.4, (0.9, 0.2)), (35.7, (0.9, 0.2)), (35.95, (0.0, 0.0))]))
+
+    def exposure(self, t):
+        k = ramp(t, 0.0, 0.5) * (1 - ramp(t, 36.4, 36.9))
+        for q in self.CUT:  # a breath between two places
+            k *= 1 - bump(t, q - 0.22, q + 0.22)
+        return 1.12 * k
+
 
 from story import WAKE as WAKE_AT  # noqa: E402
 
 if __name__ == "__main__":
-    render({"open": Open, "lit": Lit})
+    render({"open": Open, "lit": Lit, "dawn": Dawn})

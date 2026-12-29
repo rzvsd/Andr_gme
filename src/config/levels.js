@@ -15,6 +15,7 @@ import { MAP_IDS, getMap } from "../tower/towerMaps.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { championsOf } from "../hero/champions.js";
 import { baseOf } from "../hero/dots/lightsout/index.js";
+import { memoryOf } from "../story/memories.js";
 import { TOLD_LEVELS, foeName, foesOf } from "../story/foes.js";
 import { LIGHTS_OUT } from "./edition.js";
 import { createDice, hashString } from "../utils/seeded.js";
@@ -29,7 +30,7 @@ export const LEVEL_RULES = 7; // it also seeds the dice of every level: another 
 // What a level link says (config/challenge.js). The levels of LIGHTS OUT! are the same but for who waits there, so its
 // links have a number of their own: a link of the game before it is another duel.
 // 9: the ten chapters of the story put the maps of levels 21-100 in story order.
-export const LINK_RULES = LIGHTS_OUT ? 12 : LEVEL_RULES;
+export const LINK_RULES = LIGHTS_OUT ? 13 : LEVEL_RULES;
 // Links of the first LIGHTS OUT! (rules 8: the maps of levels 21-100 in file order, champion pairs at 40, 60, 80, 100) still
 // open the duel they were sent with (Razvan, 2026-12-28: "preserve old challenge links"): levelFor(n, PILOT_RULES) makes
 // the level as it was then. Every link a build has read stays readable.
@@ -38,8 +39,9 @@ export const PILOT_RULES = 8;
 export const FOUR_RULES = 9;
 export const SIX_RULES = 10; // chapters 1 to 6 told
 export const EIGHT_RULES = 11; // chapters 1 to 8 told
-export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, EIGHT_RULES, SIX_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
-const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40, [SIX_RULES]: 60, [EIGHT_RULES]: 80 }); // the levels the story had told by those rules
+export const TEN_RULES = 12; // chapters 1 to 10 told, before Hush's memories
+export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, TEN_RULES, EIGHT_RULES, SIX_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
+const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40, [SIX_RULES]: 60, [EIGHT_RULES]: 80, [TEN_RULES]: 100 }); // the levels the story had told by those rules
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -59,6 +61,11 @@ export const GOALS = Object.freeze({
   stars: Object.freeze({ name: "STAR HUNT", line: "CATCH 3 STARS TO WIN" }),
   light: Object.freeze({ name: "LIGHT RACE", line: "HOLD THE LIGHT 8 SECONDS" }),
   rush: Object.freeze({ name: rivals("ROBOT RUSH"), line: "BEAT THEM ALL WITH ONE LIFE" }),
+  // Hush's memories (tower/memoryGoals.js)
+  build: Object.freeze({ name: "LAMP RACE", line: "LIGHT 4 LAMPS BEFORE THEY DO" }),
+  last: Object.freeze({ name: "LAST LIGHT", line: "STAY UP FOR 30 SECONDS" }),
+  climb: Object.freeze({ name: "WAY OUT", line: "CLIMB TO THE LIGHT AT THE TOP" }),
+  six: Object.freeze({ name: "SIX LAMPS", line: "LIGHT ALL SIX LAMPS AT ONCE" }),
 });
 const RUSH_LEAST = 2;
 const RUSH_FEWER = { w6: 1 }; // through the doors of the manor they come from all sides: level 64 with 4 was won 6 times in 16
@@ -139,13 +146,13 @@ const CHAPTER_MAPS = Object.freeze([
   "lantern", // 10 The Last Light: the lantern room (links of before: TOWER)
 ]);
 const FRACTURED_MAPS = Object.freeze(["w4", "w4", "w2", "w2", "w9", "w9", "w5", "w5", "warehouse", "warehouse"]);
-const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && (rules === LINK_RULES || rules === EIGHT_RULES || rules === SIX_RULES || rules === FOUR_RULES) && chapter < STORY_CHAPTERS;
+const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && (rules === LINK_RULES || rules === TEN_RULES || rules === EIGHT_RULES || rules === SIX_RULES || rules === FOUR_RULES) && chapter < STORY_CHAPTERS;
 export const islandMap = (chapter) => (storyChapter(chapter) ? CHAPTER_MAPS[chapter] : mapIdOf(chapter));
 // The map of one level of a chapter (at: 0-9).
 function levelMap(chapter, at, rules) {
   if (chapter === 0) return TOUR_MAPS[at];
   if (!storyChapter(chapter, rules)) return mapIdOf(chapter);
-  if (chapter === 9 && rules !== LINK_RULES) return "tower"; // before the lantern room was built
+  if (chapter === 9 && rules !== LINK_RULES && rules !== TEN_RULES) return "tower"; // before the lantern room was built
   return chapter === 7 ? FRACTURED_MAPS[at] : CHAPTER_MAPS[chapter];
 }
 
@@ -253,6 +260,19 @@ const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 const usualHearts = (kind) => (isTwo(kind) ? 2 : 3);
 
 function makeLevel(n, rules = LINK_RULES) {
+  const memory = LIGHTS_OUT && rules === LINK_RULES ? memoryOf(n) : null;
+  const level = makeLadderLevel(n, rules);
+  return memory ? makeMemory(level, memory) : level;
+}
+// A level of Hush's memories (story/memories.js): the weapons and marks of the ladder, the rest its own.
+function makeMemory(level, memory) {
+  const { n, chapter } = level, at = (n - 1) % CHAPTER, two = memory.foes.length > 1;
+  const rival = { power: powerOf(chapter, at, two ? "duo" : "map") + memory.power, hp: tougher(heartsOf(two ? "duo" : "map", chapter, at), chapter, false) + memory.hearts };
+  if (memory.goal === "rush") rival.hp = Math.max(1, Math.ceil(rival.hp * RUSH_HEARTS));
+  return Object.freeze({ ...level, kind: two ? "duo" : "map", map: memory.map, goal: memory.goal, rush: memory.rush, champion: null, memory, foes: memory.foes, rivals: memory.foes.map(() => ({ ...rival })) });
+}
+
+function makeLadderLevel(n, rules) {
   const chapter = Math.floor((n - 1) / CHAPTER);
   const at = (n - 1) % CHAPTER;
   const kinds = chapterKinds(chapter);
@@ -295,7 +315,7 @@ function makeLevel(n, rules = LINK_RULES) {
     rush: goal === "rush" ? rushSize(chapter) - (RUSH_FEWER[map] ?? 0) : 0,
     champion,
     ...(LIGHTS_OUT ? { foes: foesOf(n, { island: chapter, champion, count: rivals.length, story: storyChapter(chapter, rules), toldTo: TOLD_THEN[rules] }) } : {}), // who the story sets here, by look
-    creatures: d.shuffle(ROSTER.filter((c) => c.ready).map((c) => c.id)), // in the order they are asked for
+    creatures: d.shuffle(ROSTER.filter((c) => c.ready && !c.secret).map((c) => c.id)), // in the order they are asked for
   });
 }
 
@@ -379,10 +399,11 @@ export function powerName(power) {
 }
 
 // The name of a level: its goal when it has one, else what is new in it.
-export const levelTitle = (level) => (level.goal ? GOALS[level.goal].name : KINDS[level.kind]);
+export const levelTitle = (level) => level.memory?.name ?? (level.goal ? GOALS[level.goal].name : KINDS[level.kind]);
 
 // What is new in a level, in a few words, to go with its name.
 export function levelNews(level) {
+  if (level.memory?.twist === "smile") return "CATCH HIS SMILE 3 TIMES";
   if (level.goal) return GOALS[level.goal].line;
   const { kind, news, only, marks, arms, rivals } = level;
   const map = getMap(level.map).name;

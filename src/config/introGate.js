@@ -3,6 +3,7 @@
 // A player who starts over (RESET PROGRESS) without closing the game meets it on the first way into level 1: introWaits,
 // which ScreenBase.go asks. It is also in the book (scenes/StoryScene.js).
 import { introSeen } from "../story/storyRules.js";
+import { SMILE_LEVEL } from "../story/memories.js";
 import { LIGHTS_OUT } from "./edition.js";
 import { loadProgress, saveProgress } from "./progress.js";
 
@@ -12,6 +13,10 @@ export function introWaits(scene, payload) {
   const p = loadProgress();
   return !p.story.intro && !p.levels.length;
 }
+
+// A level that is no match: level 108, where the player is Hush (scenes/StorySmileScene.js). The scene to open in place
+// of the match, or null.
+export const specialScene = (scene, payload) => (LIGHTS_OUT && scene === "versus" && payload?.level === SMILE_LEVEL && !payload.challenge ? "story_smile" : null);
 
 // The start of the game: the film, then the lobby.
 export function openGame(game) {

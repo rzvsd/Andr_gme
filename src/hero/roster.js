@@ -27,10 +27,10 @@ export const creatureId = (id) => OLD_IDS.get(id) ?? id;
 // rival of chapter 7) when level 70 is, Nova (a Royal too) when level 80 is, Hoop (the Keeper's helper) when level 90 is.
 // The other heroes and all the champions come back later, each with a sign in the dark, weapons and a story of its own
 // (Razvan, 2026-12-27): until then they stand dark in the hall, are never played and are never a rival (LATER).
-const JOINS = Object.freeze({ dot: { kind: "free" }, gulp: { kind: "level", value: 10 }, nap: { kind: "level", value: 20 }, bite: { kind: "level", value: 30 }, clunk: { kind: "level", value: 40 }, zip: { kind: "level", value: 50 }, mochi: { kind: "level", value: 60 }, ray: { kind: "level", value: 70 }, nova: { kind: "level", value: 80 }, hoop: { kind: "level", value: 90 } });
+const JOINS = Object.freeze({ dot: { kind: "free" }, gulp: { kind: "level", value: 10 }, nap: { kind: "level", value: 20 }, bite: { kind: "level", value: 30 }, clunk: { kind: "level", value: 40 }, zip: { kind: "level", value: 50 }, mochi: { kind: "level", value: 60 }, ray: { kind: "level", value: 70 }, nova: { kind: "level", value: 80 }, hoop: { kind: "level", value: 90 }, hush: { kind: "level", value: 110, secret: true } }); // secret: named and shown nowhere before it joins
 // A hero that is new in LIGHTS OUT! (Bite, Mochi) is not in FAMILY, the cast of Classic: its name and kin come from its first form.
 const NEW_HEROES = LIGHTS_OUT ? Object.keys(JOINS).filter((id) => !FAMILY.some((d) => d.id === id)).map((id) => ({ ...loLook(formLook(id, 1)), id })) : [];
-const FAMILY_ROWS = [...FAMILY, ...NEW_HEROES].map(({ id, name, kin, earn }) => ({ id, name, kin, earn: LIGHTS_OUT ? JOINS[id] : earn, ready: true }));
+const FAMILY_ROWS = [...FAMILY, ...NEW_HEROES].map(({ id, name, kin, earn }) => ({ id, name, kin, earn: LIGHTS_OUT ? JOINS[id] : earn, ready: true, ...(LIGHTS_OUT && JOINS[id]?.secret ? { secret: true } : {}) }));
 
 export const STARTERS = Object.freeze(LIGHTS_OUT ? Object.keys(JOINS) : ["dot", "clunk", "zip", "hoop"]);
 
@@ -41,7 +41,8 @@ export const LATER = Object.freeze(FAMILY_ROWS.filter((c) => !c.earn).map((c) =>
 
 // The ids of the heroes in the order they open: those from the start, then by the level that opens each. The hall, the
 // marks and RECORDS show them so.
-export const heroOrder = (roster = ROSTER) => roster.filter((c) => c.ready).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id);
+// state: a save. A secret hero (Hush) is in the list only for a player who has him.
+export const heroOrder = (roster = ROSTER, state = null) => roster.filter((c) => c.ready && (!c.secret || (state && kindled(state).includes(c.id)))).sort((a, b) => (a.earn.value ?? 0) - (b.earn.value ?? 0)).map((c) => c.id);
 
 // One rule per earn kind, over the progress state. A hero opens when its level of the ladder is beaten.
 const RULES = {
@@ -59,7 +60,7 @@ export function kindled(state) {
 // The bot's creature (DDC 7.6): starters for the first two ranks (index 0 and 1), then the whole roster.
 // Never the player's own creature. `random` gives 0 to 1.
 export function pickBotCreature(rank, playerId, random = Math.random, roster = ROSTER) {
-  const pool = roster.filter((c) => c.ready && c.id !== creatureId(playerId) && (rank >= 2 || STARTERS.includes(c.id)));
+  const pool = roster.filter((c) => c.ready && !c.secret && c.id !== creatureId(playerId) && (rank >= 2 || STARTERS.includes(c.id)));
   return pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))].id;
 }
 

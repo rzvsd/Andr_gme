@@ -9,7 +9,7 @@ export const FAMILIES = Object.freeze([
   Object.freeze({ id: "embers", name: "EMBERS", stands: "PASSION", heroes: Object.freeze(["clunk"]), chapter: 4 }),
   Object.freeze({ id: "bolts", name: "BOLTS", stands: "ENERGY", heroes: Object.freeze(["zip"]), chapter: 5 }),
   Object.freeze({ id: "royals", name: "ROYALS", stands: "PRIDE", heroes: Object.freeze(["ray", "nova", "hoop"]), chapter: 7 }),
-  Object.freeze({ id: "forgotten", name: "THE FORGOTTEN", stands: "MEMORY", heroes: Object.freeze([]), chapter: null }), // revealed at the end
+  Object.freeze({ id: "forgotten", name: "THE FORGOTTEN", stands: "MEMORY", heroes: Object.freeze(["hush"]), chapter: null }), // revealed at the end
 ]);
 
 // The chapter (1-10) whose end brings a hero who comes later (the plan's "Joins you" column).

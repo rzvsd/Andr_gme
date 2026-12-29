@@ -127,6 +127,16 @@ export const AFTER_WIN = Object.freeze([
   "He could have won. He wanted one more game.",
   "It's quiet. You keep looking for Glim.",
   "The lamp is lit. The glass is empty.",
+  "Seven families. One long table.",
+  "They built it together. All seven.",
+  "The lamp would not burn on its own.",
+  "Six hands went up. Nobody asked the seventh.",
+  "They said it was only for a little while.",
+  "He counted the stars. Then he counted again.",
+  "Somebody small came up the stairs.",
+  "He practised for a thousand years. It worked.",
+  "One spark got out. You know his name.",
+  "The key turns both ways.",
 ]);
 
 // The line after a won level, or "" for a level outside the pilot.
@@ -256,6 +266,18 @@ export const MEMORY_CARDS = Object.freeze({
     picture: "lamp",
     next: "So why does it feel wrong?",
   }),
+  110: Object.freeze({
+    level: 110,
+    kicker: "THE LAST MEMORY",
+    title: "MORNING",
+    story: "No one has to be the lamp. Everybody carries a little light now.",
+    hero: "hush",
+    who: "HUSH",
+    quote: "So that is what a sunrise is.",
+    joins: "HUSH JOINS YOU",
+    picture: "morning",
+    next: "Who is still knocking?",
+  }),
 });
 export const memoryCard = (level) => MEMORY_CARDS[Math.floor(Number(level))] ?? null;
 export const CONTINUE = "CONTINUE";
@@ -276,7 +298,7 @@ export const TALKS = Object.freeze({
   }),
   // Before the last level: Hush in the dark of the lantern room. Then he looks at Gulp, the only one who ever smiled at him.
   99: Object.freeze({
-    left: Object.freeze({ look: "hush", who: "HUSH" }),
+    left: Object.freeze({ look: "hushdark", who: "HUSH" }),
     right: Object.freeze({ look: "gulp1", who: "GULP" }),
     lines: Object.freeze([
       Object.freeze({ who: "HUSH", text: "They had sunlight." }),
@@ -293,6 +315,8 @@ export const NEXT_LINE = "NEXT";
 export const FORM_WORDS = Object.freeze({
   title: "FORMS",
   names: Object.freeze({ 1: "BABY", 4: "COSMIC" }),
+  // Hush is older than all of them: his first form is not a baby.
+  own: Object.freeze({ hush: Object.freeze({ name: "FREE", meaning: "NOBODY'S LAMP" }) }),
   // What each form means in the hero's own story (the ten-chapter story plan, "Evolutions in the story"). 2 Signature
   // (understanding your family) and 3 Mega (mastering your abilities) come with later chapters.
   meaning: Object.freeze({ 1: "DISCOVERING YOUR SPARK", 4: "SHARING YOUR LIGHT" }),
@@ -335,13 +359,13 @@ export const BOSS_WORDS = Object.freeze({
   eclking: Object.freeze({ says: "\u201cLEAVE IT SHUT. PLEASE.\u201d", tint: "royal", tip: "HIS FACE LIES. WHEN THE CROWN TIPS, JUMP!" }),
   hollow: Object.freeze({ says: "\u201cNOBODY PASSES. NOBODY... TOLD ME WHY.\u201d", tint: "hollow", tip: "HIT THE SIDE THAT GLOWS! IT CHANGES SIDES" }),
   keeper: Object.freeze({ says: "\u201cASK HIM HIS NAME.\u201d", tint: "lampGlow", tip: "HIS RING LIVES ON TWO LAMPS. SHOOT THEM OUT!" }),
-  hush: Object.freeze({ says: "\u201cPLAY WITH ME.\u201d", tint: "hush", tip: "HE IS YOU. HE DOES WHAT YOU JUST DID!" }),
+  hushdark: Object.freeze({ says: "\u201cPLAY WITH ME.\u201d", tint: "hush", tip: "HE IS YOU. HE DOES WHAT YOU JUST DID!" }),
 });
 // The boss of a level's foes ({ look, shadow }), or null. The copies of chapter 10 are not bosses: Hush speaks there.
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && !f.copy && BOSS_WORDS[f.look]) ?? null;
 
 // The last fight, one match in three parts (tower/bossTricks.js createHush). part: his line in the intro of a part, by its
-// number; the first is BOSS_WORDS.hush. tips: what helps there. play: whose trick he plays now. aim: Glim, from inside him,
+// number; the first is BOSS_WORDS.hushdark. tips: what helps there. play: whose trick he plays now. aim: Glim, from inside him,
 // one line for every hit in the dark; the first when the part begins.
 export const HUSH_WORDS = Object.freeze({
   part: Object.freeze([null, "\u201cI REMEMBER ALL OF THEM.\u201d", "\u201cDON'T GO.\u201d"].map((says) => says && Object.freeze({ says, tint: "hush" }))),
@@ -423,14 +447,30 @@ export const HUSH_LINES = Object.freeze({
   98: hush("HE STOOD AT MY DOOR. I KNOCKED."),
   99: hush("LAST ONE. THEN YOU GO HOME, DON'T YOU?"),
 });
+// Levels 101-110: Hush remembers (story/memories.js).
+export const MEMORY_LINES = Object.freeze({
+  101: hush("THERE WERE SEVEN OF US. LOOK HOW BRIGHT!"),
+  102: hush("WE ALL BUILT IT. I CARRIED THE GLASS."),
+  103: hush("THE LAMP KEPT DYING. IT NEEDED SOMEBODY."),
+  104: hush("THEY ALL SAID YES. I DIDN'T SAY ANYTHING."),
+  105: hush("THEY PROMISED TO COME BACK. KEEP IT BURNING."),
+  106: hush("I ONLY HAD MY REFLECTION TO PLAY WITH."),
+  107: hush("THEN SOMEBODY CAME. I FOLLOWED HIS SMILE."),
+  109: hush("HE BIT THE LOCK. A SPARK OF ME GOT OUT!"),
+  110: hush("WHAT IF NOBODY HAS TO BE THE LAMP?"),
+});
+// Level 108 (scenes/StorySmileScene.js) and the key after 110 (scenes/StoryKeyScene.js).
+export const SMILE_WORDS = Object.freeze({
+  button: "SMILE", next: "NEXT",
+  comes: Object.freeze(["Somebody is out there.", "He came back.", "He is so close."]),
+  smiled: Object.freeze(["Oh no. That was too much.", "Smaller. That was better.", "He smiled back!"]),
+  after: "Nobody had smiled at him for a thousand years.",
+});
+export const KEY_WORDS = Object.freeze({ button: "TURN", lines: Object.freeze(["This key has only ever locked the door.", "Two chains fall.", "Two more. The lamp flickers.", "\u201cIs it morning yet?\u201d"]) });
 // The line of level n for the foes the player meets there, or null.
-export const rivalWords = (n, foes) => HUSH_LINES[n] ?? (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
+export const rivalWords = (n, foes) => HUSH_LINES[n] ?? MEMORY_LINES[n] ?? (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
 // Glim, the first time a copy of a hero of the team stands there.
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
-
-// What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 10 have none here: their lines are in the video.
-export const END_FILM_WORDS = Object.freeze({});
 
 // After the first ending (scenes/StoryFinaleScene.js): it looks as if the game were over, and then it is not.
 export const FINALE = Object.freeze({ done: "CAMPAIGN COMPLETED", found: "10 NEW LEVELS DISCOVERED", knock: "KNOCK", go: "CONTINUE" });

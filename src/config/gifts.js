@@ -9,7 +9,7 @@ import { dressWorld, equip, isUnlocked, switchGlowUp, worldOf } from "./progress
 
 // { level: the level to beat, kind, id }: in the order they are won, a hero before the design of the same level.
 export const LEVEL_GIFTS = Object.freeze([
-  ...ROSTER.filter((c) => c.ready && c.earn.kind === "level").map((c) => ({ level: c.earn.value, kind: "hero", id: c.id })),
+  ...ROSTER.filter((c) => c.ready && !c.secret && c.earn.kind === "level").map((c) => ({ level: c.earn.value, kind: "hero", id: c.id })),
   ...DESIGNS.map((d, id) => ({ level: d.champions * CHAMPION_EVERY, kind: "design", id })).filter((g) => g.level > 0),
 ].sort((a, b) => a.level - b.level).map(Object.freeze));
 

@@ -1,6 +1,6 @@
 <main id="maps">
     <header><div class="in">
-      <h1>LIGHTS OUT! chapters 1 to 8</h1>
+      <h1>LIGHTS OUT! the whole story, levels 1 to 110</h1>
       <p>Private test, only you can see it. Turn your phone sideways. Each button below sets up a save at that point of the story and opens it. Your real game on the phone is not touched.</p>
       <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play from where this page left you</button></div>
     </div></header>
@@ -17,19 +17,24 @@
       <div class="grid" id="ch5"></div>
       <h2>Chapter 6: Upside-Down Garden</h2>
       <div class="grid" id="ch6"></div>
-      <h2>Chapter 7: Golden Palace (new)</h2>
+      <h2>Chapter 7: Golden Palace</h2>
       <div class="grid" id="ch7"></div>
-      <h2>Chapter 8: Fractured Worlds (new)</h2>
+      <h2>Chapter 8: Fractured Worlds</h2>
       <div class="grid" id="ch8"></div>
+      <h2>Chapter 9: The Lost Lighthouse (new)</h2>
+      <div class="grid" id="ch9"></div>
+      <h2>Chapter 10: The Last Light (new)</h2>
+      <div class="grid" id="ch10"></div>
+      <h2>Levels 101 to 110: Hush's memories (new)</h2>
+      <div class="grid" id="ch11"></div>
+      <h2>After the end (new)</h2>
+      <div class="grid" id="after"></div>
       <h2>Menus</h2>
       <div class="grid" id="menus"></div>
-      <h2>After the story: chapters 9 and 10</h2>
-      <p class="soft">The maps follow the story. The bosses of these chapters are not built yet: Cosmic Gulp and Cosmic Nap stand in for them.</p>
-      <div class="grid" id="later"></div>
       <h2>Not done yet, or not checked</h2>
       <ul>
         <li>The world looks after a boss (the Tower clock lit, Ice Peak's feathers drifting up), the family secrets, the seventh "?" in the hall, Boo as a friend in the champions wing.</li>
-        <li>The films' sound was made from numbers and never heard by a person.</li>
+        <li>All eleven films are in codex's painted style.</li>
         <li>No real phone yet, and no sound check.</li>
       </ul>
       <footer></footer>
@@ -47,61 +52,89 @@
         [0, "story_intro", { next: { scene: "menu" } }, "The intro film", "Then Home, where Glim says hello"],
         [4, "versus", { level: 5 }, "Level 5", "Win it: Glim already knows where the next shard is"],
         [9, "versus", { level: 10 }, "Level 10: Dark Gulp", "It copies what you did half a second ago. Win: the film, then the card"],
-        [10, "story_end_film", { chapter: 1, next: { scene: "story_card", payload: { level: 10, next: { scene: "menu" } } } }, "End of chapter 1", "6 s film, then memory card 1"],
+        [10, "story_end_film", { chapter: 1, next: { scene: "story_card", payload: { level: 10, next: { scene: "menu" } } } }, "End of chapter 1", "20 s film, then memory card 1"],
       ],
       ch2: [
         [13, "levels", null, "The island map", "Islands now carry chapter names"],
         [14, "versus", { level: 15 }, "Level 15", "Win it: Glim goes quiet about the voice"],
         [19, "versus", { level: 20 }, "Level 20: Boo", "His copy never hurts: a flash makes it go"],
-        [20, "story_end_film", { chapter: 2, next: { scene: "story_card", payload: { level: 20, next: { scene: "menu" } } } }, "End of chapter 2", "6 s film: Is it morning yet? Then memory card 2"],
+        [20, "story_end_film", { chapter: 2, next: { scene: "story_card", payload: { level: 20, next: { scene: "menu" } } } }, "End of chapter 2", "20 s film: Is it morning yet? Then memory card 2"],
       ],
       ch3: [
         [24, "versus", { level: 25 }, "Level 25: Bite", "A tiny Void with enormous teeth, the rival of chapter 3"],
         [29, "versus", { level: 30 }, "Level 30: Maw", "Mouth open: he eats your shots and spits them back. Hit him while he chews"],
-        [30, "story_end_film", { chapter: 3, next: { scene: "story_card", payload: { level: 30, next: { scene: "menu" } } } }, "End of chapter 3", "6 s film: the glass flies out, and a golden spark. Then memory card 3"],
+        [30, "story_end_film", { chapter: 3, next: { scene: "story_card", payload: { level: 30, next: { scene: "menu" } } } }, "End of chapter 3", "20 s film: who bit the lock, and who knocked. Then memory card 3"],
       ],
       ch4: [
         [34, "versus", { level: 35 }, "Level 35: Clunk", "Back as an Ember, with lava brows. Win it: Glim's glow beats like a heart"],
         [39, "versus", { level: 40 }, "Level 40: Ruby", "Stone in the dark: light a lamp with a shot, then hit her. She blows them out"],
-        [40, "story_end_film", { chapter: 4, next: { scene: "story_card", payload: { level: 40, next: { scene: "menu" } } } }, "End of chapter 4", "6 s film: Ruby's heart beats on its own. Then memory card 4, Clunk joins"],
+        [40, "story_end_film", { chapter: 4, next: { scene: "story_card", payload: { level: 40, next: { scene: "menu" } } } }, "End of chapter 4", "20 s film: Ruby's heart beats on its own. Then memory card 4, Clunk joins"],
         [40, "story_form", { hero: "clunk" }, "Clunk's forms", "Baby, and Cosmic with gold-mended cracks and a teacup"],
       ],
       ch5: [
         [40, "versus", { level: 41 }, "Level 41: Zip", "Every score says DOT, and he wants them back"],
         [49, "versus", { level: 50 }, "Level 50: Crash", "Hear the glitch? He flips the light, the bridges, then how shots fly"],
-        [50, "story_end_film", { chapter: 5, next: { scene: "story_card", payload: { level: 50, next: { scene: "menu" } } } }, "End of chapter 5", "6 s film: 7 players connected. Then memory card 5, Zip joins"],
+        [50, "story_end_film", { chapter: 5, next: { scene: "story_card", payload: { level: 50, next: { scene: "menu" } } } }, "End of chapter 5", "20 s film: 7 players connected. Then memory card 5, Zip joins"],
       ],
       ch6: [
         [50, "versus", { level: 51 }, "Level 51: Mochi", "Dot's oldest friend. She knows it is you, and still fights"],
         [58, "versus", { level: 59 }, "Level 59", "Win it to hear why Mochi fought you"],
         [59, "story_talk", { talk: 59 }, "Mochi's scene", "The talk after level 59. Watch Glim"],
         [59, "versus", { level: 60 }, "Level 60: Thorn", "Red eyes in the flowers shoot seeds. Light or a shot shuts them"],
-        [60, "story_end_film", { chapter: 6, next: { scene: "story_card", payload: { level: 60, next: { scene: "menu" } } } }, "End of chapter 6", "6 s film: where the light comes from. Then memory card 6, Mochi joins"],
+        [60, "story_end_film", { chapter: 6, next: { scene: "story_card", payload: { level: 60, next: { scene: "menu" } } } }, "End of chapter 6", "20 s film: where the light comes from. Then memory card 6, Mochi joins"],
         [60, "versus", { level: 51 }, "Level 51 again, on your team", "She is your friend now, so a dark copy stands there"],
         [60, "workshop", { hero: "mochi" }, "Mochi's power", "Spore Caps: glowing mushrooms pop under rivals. RELICS stands here too: tap to put them on"],
       ],
       ch7: [
         [60, "versus", { level: 61 }, "Level 61: Ray", "He guards the old paintings and was never told why"],
         [69, "versus", { level: 70 }, "Level 70: Eclipse", "In the dark: only eyes and a grin that come nearer. Jump, or hit first"],
-        [70, "story_end_film", { chapter: 7, next: { scene: "story_card", payload: { level: 70, next: { scene: "menu" } } } }, "End of chapter 7", "7 s film: an old recording of a door. Then memory card 7, Ray joins"],
+        [70, "story_end_film", { chapter: 7, next: { scene: "story_card", payload: { level: 70, next: { scene: "menu" } } } }, "End of chapter 7", "20 s film: somebody is painted over. Then memory card 7, Ray joins"],
         [70, "workshop", { hero: "ray" }, "Ray and the Crown Lens", "RELICS: the sixth one shows where rivals hide, for a moment"],
       ],
       ch8: [
         [70, "versus", { level: 71 }, "Level 71: Viper", "The six old champions stand guard over their worlds"],
         [72, "versus", { level: 73 }, "Level 73: Viper and Frostbite", "Two guardians at once"],
         [79, "versus", { level: 80 }, "Level 80: Hollow King", "Armour with nobody in it. Hit the side that glows"],
-        [80, "story_end_film", { chapter: 8, next: { scene: "story_card", payload: { level: 80, next: { scene: "menu" } } } }, "End of chapter 8", "16 s film: six relics become a key. Watch the glass under Glim. Then memory card 8, Nova joins"],
+        [80, "story_end_film", { chapter: 8, next: { scene: "story_card", payload: { level: 80, next: { scene: "menu" } } } }, "End of chapter 8", "20 s film: six relics become a key. Then memory card 8, Nova joins"],
         [80, "hall", { hero: "nova" }, "Nova in the hall", "Star Burst: stars that find the rivals"],
       ],
       menus: [
-        [80, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
+        [100, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
         [20, "hall", { tab: "champions" }, "Champions wing", "Maw and Eclipse are bosses, the rest guardians"],
         [80, "story", null, "Story page", "Two chapters a page, the Memory Album"],
         [20, "story_form", { hero: "gulp" }, "Forms", "What Baby and Cosmic mean"],
         [6, "menu", null, "Home", "Glim by the hero; leave it a minute and he sleeps"],
       ],
-      later: [
-        [80, "versus", { level: 81 }, "Level 81: Spire", "Chapter 9, The Lost Lighthouse"],
+      ch9: [
+        [80, "versus", { level: 81 }, "Level 81: dark copies", "They smile, and say what somebody wants to tell you"],
+        [89, "versus", { level: 90 }, "Level 90: the Keeper", "His ring holds while two lamps burn. Shoot the lamps out"],
+        [90, "story_end_film", { chapter: 9, next: { scene: "story_card", payload: { level: 90, next: { scene: "menu" } } } }, "End of chapter 9", "20 s film: ask Glim his name. Then memory card 9, Hoop joins"],
+        [90, "menu", null, "Home without Glim", "Look at the spot where he used to be"],
+      ],
+      ch10: [
+        [90, "versus", { level: 91 }, "Level 91: old bosses, again", "His favourite memories, each with its old trick"],
+        [99, "story_talk", { talk: 99, next: { scene: "versus", payload: { level: 100 } } }, "The talk before level 100", "Then the last fight"],
+        [99, "versus", { level: 100 }, "Level 100: Hush", "One match in three parts. In the dark, aim at the golden spark"],
+        [100, "story_end_film", { chapter: 10, next: { scene: "story_card", payload: { level: 100, next: { scene: "menu" } } } }, "End of chapter 10", "22 s film: the lamp is lit. It looks like the end"],
+        [100, "story_finale", { next: { scene: "menu" } }, "100% completed?", "The screen after the first ending"],
+      ],
+      ch11: [
+        [100, "versus", { level: 101 }, "101: Everybody together", "The only match in full light"],
+        [101, "versus", { level: 102 }, "102: The lighthouse", "Light four lamps to build it"],
+        [102, "versus", { level: 103 }, "103: Who will be the light?", "The lamps go out one by one. Stay up"],
+        [103, "versus", { level: 104 }, "104: Six against one", "They keep coming"],
+        [104, "versus", { level: 105 }, "105: The promise", "One lamp that never moves"],
+        [105, "versus", { level: 106 }, "106: A thousand years", "Nobody there but his reflection"],
+        [106, "versus", { level: 107 }, "107: Somebody came", "Catch the smile"],
+        [107, "story_smile", { level: 108 }, "108: The first smile", "You are Hush. There is one button"],
+        [108, "versus", { level: 109 }, "109: The spark gets out", "Climb before the dark reaches you"],
+        [109, "versus", { level: 110 }, "110: The other way", "Six lamps, all burning at once"],
+        [110, "story_key", { next: { scene: "story_end_film", payload: { chapter: 11, next: { scene: "story_card", payload: { level: 110, next: { scene: "menu" } } } } } }, "The key and the true ending", "Turn it three times, then a 47 s film"],
+      ],
+      after: [
+        [110, "menu", null, "Home after the end", "Somebody is back"],
+        [110, "hall", { hero: "hush" }, "Hush in the hall", "He joins you after level 110. His power: only his smile stays"],
+        [110, "story", null, "The whole story", "Eleven chapters and the Memory Album"],
       ],
     };
     for (const [id, list] of Object.entries(POINTS)) {
@@ -112,7 +145,7 @@
       if (open) game()?.stop(); else game()?.start();
     };
     const saveAt = (won) => {
-      const cards = [10, 20, 30, 40, 50, 60, 70, 80].filter((n) => n <= won);
+      const cards = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110].filter((n) => n <= won);
       const old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
       localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", story: { intro: true, cards, wins: { dot: won }, forms: {} } }));
     };

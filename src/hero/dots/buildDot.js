@@ -154,6 +154,12 @@ export function buildDot(def, { size = "big", light = "menu" } = {}) {
       uniforms.uDesign.value = world?.design ?? 0;
       showThings();
     },
+    // A figure of a memory (levels 101-110): its colours are nearly washed out.
+    setFaded(on) {
+      const pal = uniforms.uPal.value, wash = toLinear("#cfc8e6");
+      rig.setWorld(state.world);
+      if (on) for (let i = 0; i < pal.length; i += 1) pal[i] += (wash[i % 3] - pal[i]) * 0.62;
+    },
     // The weapon in the hand: an id of arms.js, or null for a bare hand.
     setArm(id) {
       state.arm = id;

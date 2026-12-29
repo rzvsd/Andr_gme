@@ -8,7 +8,7 @@ import { giftThing, takeGift, tomorrowThing } from "../config/dailyGift.js";
 import { EVENT_DUELS, eventOf, eventOpen, eventWon, weekKey } from "../config/weeklyEvent.js";
 import { wearsGlowUp } from "../hero/lantern/glowups.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, bodyOf, getHeroDef, heroLayer, lookOf, lookWith } from "./versus/versusHeroLayer.js";
-import { heroOrder } from "../hero/roster.js";
+import { ROSTER, heroOrder } from "../hero/roster.js";
 import { ScreenBase, rect } from "../ui/uiKit.js";
 import { drawShade, fadeInStill, menuStills } from "../ui/lanternCard.js";
 import * as haptics from "../platform/haptics.js";
@@ -256,7 +256,7 @@ export class MenuScene extends ScreenBase {
     if (this.prepared) return;
     this.prepared = true;
     const champions = championsAt(levelFor(nextLevel(this.progress)))?.map((c) => c.look) ?? [];
-    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...(LIGHTS_OUT ? champions : []), ...heroOrder().map((id) => bodyOf(this.progress, id))])]);
+    heroLayer.prepare([...new Set([...(this.rivals ?? []), ...(LIGHTS_OUT ? champions : []), ...heroOrder(ROSTER, this.progress).map((id) => bodyOf(this.progress, id))])]);
   }
 
   // A friend's challenge (config/challenge.js), opened from a link: PLAY starts it, LATER (safe) drops it.
@@ -393,7 +393,7 @@ export class MenuScene extends ScreenBase {
     };
     // The rest of the family is out there on the roofs: a pair of eyes in the dark until a hero is opened.
     // Those met on an earlier visit stand there at once.
-    this.friends = heroOrder().filter((id) => id !== hero).map((id) => {
+    this.friends = heroOrder(ROSTER, p).filter((id) => id !== hero).map((id) => {
       const look = lookOf(p, id);
       const met = this.parts.get(`friend:${look}@${this.px}`);
       return { hero: id, open: isUnlocked(p, "hero", id), look, picture: met ? { ...FRIEND, canvas: met.canvas } : null, atMs: 0, alpha: met ? 1 : 0 };

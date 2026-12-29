@@ -73,13 +73,13 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
     l.light = null;
   }
   let dead = false; // the last dark of level 100: no lamp answers
-  function wake(l) {
+  function wake(l, seconds = burnSeconds) { // its light in the pool lasts as long as it burns
     if (dead) return;
     l.state = "burn";
-    l.t = burnSeconds;
+    l.t = seconds;
     if (!litPhase) {
       l.light = ctx.lights.claim({
-        color: ARENA_COLORS.lampGlow, intensity: 26, range: 8.5, decay: 1.6, life: burnSeconds, fade: FADE,
+        color: ARENA_COLORS.lampGlow, intensity: 26, range: 8.5, decay: 1.6, life: seconds, fade: FADE,
         priority: PRIORITY.lamp, follow: l.bulb, z: 1.5,
       });
     }
@@ -158,5 +158,5 @@ export function createLamps(ctx, defs, { burnSeconds = 4, edge = "#8fa3bf", stag
   }
 
   reset();
-  return { items, update, onBullet, isLitAt, setLitPhase, putOut, snuff, reset, sleep: (on) => { dead = on; }, wake: (l) => l.state === "sleep" && wake(l) };
+  return { items, update, onBullet, isLitAt, setLitPhase, putOut, snuff, reset, sleep: (on) => { dead = on; }, wake: (l, seconds) => l.state === "sleep" && wake(l, seconds) };
 }

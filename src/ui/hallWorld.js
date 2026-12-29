@@ -12,7 +12,7 @@ const STEEL = Object.freeze({
 // The light in the pod of each hero.
 export const POD_COLORS = Object.freeze({
   dot: "#2f6bff", clunk: "#7fae12", zip: "#12a8d6", hoop: "#e0479b", nap: "#8a6bd1", nova: "#f0a800", ray: "#ff6a1f", gulp: "#6a2fe0",
-  ...(LIGHTS_OUT ? { bite: "#a85a24", mochi: "#d8456a" } : {}), // the heroes that are new in LIGHTS OUT!
+  ...(LIGHTS_OUT ? { bite: "#a85a24", mochi: "#d8456a", hush: "#3a4fd0" } : {}), // the heroes that are new in LIGHTS OUT!
 });
 // The light in the pod of each champion (T-396): deeper, hotter lights than the family's, so their wing looks stronger.
 // Apart from POD_COLORS, which holds the eight heroes only (tests/result.test.js).
