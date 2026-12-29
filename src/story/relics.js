@@ -1,6 +1,6 @@
 // LIGHTS OUT! The relics (the story plan, "Relics: six powers, three slots"): what the bosses of chapters 2 to 7 guard. Each
 // gives a small power in the match, and a player wears up to three. Pure: a save in, answers or a new save out. What they do
-// in the match: tower/relicPowers.js (Dream Jar, Brass Latch) and config/heroStrength.js (Ember Heart, a heart more, which
+// in the match: tower/relicPowers.js (all but the heart itself) and config/heroStrength.js (Ember Heart, a heart more, which
 // rides in the HEARTS steps). How they look: ui/relicGlyphs.js.
 //
 // A save holds only a choice: story.relics, the relics worn, the one put on first at the front. Without it they are put on
@@ -11,8 +11,8 @@ export const RELICS = Object.freeze([
   { id: "jar", level: 20, built: true },
   { id: "latch", level: 30, built: true },
   { id: "heart", level: 40, built: true },
-  { id: "cartridge", level: 50, built: false },
-  { id: "seed", level: 60, built: false },
+  { id: "cartridge", level: 50, built: true },
+  { id: "seed", level: 60, built: true },
   { id: "lens", level: 70, built: false },
 ].map(Object.freeze));
 export const SLOT_LEVELS = Object.freeze([20, 40, 60]); // a slot opens when that level is won
@@ -64,7 +64,7 @@ export const relicHearts = (p) => (relicsWorn(p).includes("heart") ? RELIC_HEART
 
 // The relics of a match as a challenge link holds them. The Ember Heart's heart is one of
 // the HEARTS steps already; its letter says that it goes cold for who stands (tower/relicPowers.js).
-const LETTERS = Object.freeze({ jar: "j", latch: "l", heart: "h" });
+const LETTERS = Object.freeze({ jar: "j", latch: "l", heart: "h", cartridge: "c", seed: "s" });
 export const linkRelics = (worn) => (worn ?? []).filter((id) => LETTERS[id]);
 export const encodeRelics = (worn) => Object.entries(LETTERS).filter(([id]) => worn?.includes(id)).map(([, c]) => c).join("");
 // "jl" -> ["jar", "latch"]; null for anything else than a link this build writes.

@@ -61,6 +61,28 @@ export const AFTER_WIN = Object.freeze([
   "Stone that feels warm, like skin.",
   "Ruby counts the lamps every night.",
   "A heart that beats on its own.",
+  // Chapter 5, Thunder Arcade: Zip races whoever has the top score, and someone wipes the machines every night.
+  "The top score reads DOT. Dot never played.",
+  "Zip was here first. He says so himself.",
+  "A machine that plays with nobody in it.",
+  "The scores were wiped again at midnight.",
+  "Six chairs at the big machine. Room for seven.",
+  "The coins in the slot are still warm.",
+  "Zip races the high score, not you.",
+  "Whoever wiped the scores drew a smile.",
+  "One wire runs all the way to the lighthouse.",
+  "Seven players connected. Then six.",
+  // Chapter 6, Upside-Down Garden: Dot's own home, Mochi, and the light that went down the roots.
+  "Home. The flowers don't look up any more.",
+  "Mochi waves. Then she blocks the way.",
+  "Roots that glow, and all run one way.",
+  "A watering can filled with light.",
+  "Mochi never looks at you. She looks at Glim.",
+  "The oldest tree has seven rings. One is painted over.",
+  "Every visitor took a light. Nobody left one.",
+  "A seedling grows toward the lighthouse.",
+  "Mochi knew it was you all along.",
+  "The lamp fed the worlds. Who feeds the lamp?",
 ]);
 
 // The line after a won level, or "" for a level outside the pilot.
@@ -100,7 +122,7 @@ export const MEMORY_CARDS = Object.freeze({
     story: "Maw gave back the lock Gulp bit. Teeth marks outside. Scratches inside.",
     hero: "bite",
     who: "BITE",
-    quote: "It wasn't me! Who bit it, then?",
+    quote: "It wasn't me! So who knocked?",
     joins: "BITE JOINS YOU",
     picture: "latch",
     next: "Something got out that night...",
@@ -109,7 +131,7 @@ export const MEMORY_CARDS = Object.freeze({
     level: 40,
     kicker: "MEMORY 4",
     title: "THE EMBER HEART",
-    story: "Ruby's heart is a piece of the lamp's first spark.",
+    story: "Ruby's heart is a spark from the lamp. It beats.",
     hero: "clunk",
     who: "CLUNK",
     quote: "Sorry about all the lamps.",
@@ -117,9 +139,49 @@ export const MEMORY_CARDS = Object.freeze({
     picture: "heart",
     next: "What have our worlds been living on?",
   }),
+  50: Object.freeze({
+    level: 50,
+    kicker: "MEMORY 5",
+    title: "PLAYER 7 REMOVED",
+    story: "Crash's oldest game counts seven families. Someone took one out.",
+    hero: "zip",
+    who: "ZIP",
+    quote: "So who really beat me?",
+    joins: "ZIP JOINS YOU",
+    picture: "screen",
+    next: "Who was the seventh family?",
+  }),
+  60: Object.freeze({
+    level: 60,
+    kicker: "MEMORY 6",
+    title: "THE ROOT SEED",
+    story: "Golden light runs down the roots to every world. It comes from the lamp.",
+    hero: "mochi",
+    look: "mochi1",
+    who: "MOCHI",
+    quote: "I'm coming too. To watch Glim.",
+    joins: "MOCHI JOINS YOU",
+    picture: "roots",
+    next: "Are we the bad ones?",
+  }),
 });
 export const memoryCard = (level) => MEMORY_CARDS[Math.floor(Number(level))] ?? null;
 export const CONTINUE = "CONTINUE";
+
+// The talks after a level, one line at a time (scenes/StoryTalkScene.js). hides: Glim moves behind Dot; blue: for one
+// second his gold is blue. After 59 Mochi says why she stood in the way. Glim's answer is true: the light goes home, to him.
+export const TALKS = Object.freeze({
+  59: Object.freeze({
+    friend: "mochi1",
+    lines: Object.freeze([
+      Object.freeze({ who: "DOT", text: "You thought I was the other me?" }),
+      Object.freeze({ who: "MOCHI", text: "No. I knew it was you. I was trying to stop him." }),
+      Object.freeze({ who: "MOCHI", text: "Ask him where all that light goes.", hides: true, blue: true }),
+      Object.freeze({ who: "GLIM", text: "Home. It goes home." }),
+    ]),
+  }),
+});
+export const NEXT_LINE = "NEXT";
 
 // The form screen (T-488). Forms 1 and 4 of codex's four; 2 and 3 come after the pilot.
 export const FORM_WORDS = Object.freeze({
@@ -151,6 +213,9 @@ export const CHAPTER_NAMES = Object.freeze([
 export const chapterName = (index) => CHAPTER_NAMES[index] ?? null;
 export const chapterLine = (index, first, last) => `CHAPTER ${index + 1} · LEVELS ${first}\u2013${last}`;
 
+// What Crash just flipped (tower/bossTricks.js), one short line in the match.
+export const GLITCH_WORDS = Object.freeze({ light: "GLITCH! LIGHTS ON", dark: "GLITCH! LIGHTS OUT", floor: "GLITCH! THE BRIDGES MOVE", curve: "GLITCH! SHOTS FLY UP. GET CLOSE!" });
+
 // The bosses show themselves in the match (no film before a boss): one line of their own in the first round's intro, in
 // their colour (STORY_COLORS[tint]), and Glim's tip on how to beat their trick (tower/towerWorld.js TRICKS). Keyed by look.
 export const BOSS_WORDS = Object.freeze({
@@ -158,6 +223,9 @@ export const BOSS_WORDS = Object.freeze({
   boo: Object.freeze({ says: "\u201cSHH... WHICH ONE OF US IS REAL?\u201d", tint: "dream", tip: "LIGHT MAKES COPIES GO. ONLY BOO HURTS" }),
   mawking: Object.freeze({ says: "\u201cLEAVE THE BOY ALONE. GO HOME.\u201d", tint: "spark", tip: "MOUTH OPEN: HE EATS SHOTS. HIT HIM WHILE HE CHEWS!" }),
   ruby: Object.freeze({ says: "\u201cYOU CAME FOR MY LAST WARMTH.\u201d", tint: "ember", tip: "SHE IS STONE IN THE DARK. LIGHT A LAMP, THEN HIT HER!" }),
+  // From chapter 5 on every boss warns the player first (the plan of the whole game).
+  crash: Object.freeze({ says: "\u201cSOME PLAYERS WERE REMOVED FOR A REASON.\u201d", tint: "volt", tip: "HEAR THE GLITCH? HE FLIPS LIGHT, BRIDGES OR SHOTS!" }),
+  thorn: Object.freeze({ says: "\u201cDON'T OPEN THAT DOOR.\u201d", tint: "leaf", tip: "RED EYES SHOOT SEEDS. LIGHT OR A SHOT SHUTS THEM!" }),
 });
 // The boss of a level's foes ({ look, shadow }), or null.
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
@@ -169,6 +237,8 @@ const strange = (says) => Object.freeze({ look: "gulp1", says, tint: "hush" });
 const nap = (says) => Object.freeze({ look: "nap1", says: `\u201c${says}\u201d`, tint: "dream" });
 const bite = (says) => Object.freeze({ look: "bite1", says: `\u201c${says}\u201d`, tint: "spark" });
 const clunk = (says) => Object.freeze({ look: "clunk1", says: `\u201c${says}\u201d`, tint: "emberGlow" });
+const zip = (says) => Object.freeze({ look: "zip1", says: `\u201c${says}\u201d`, tint: "volt" });
+const mochi = (says) => Object.freeze({ look: "mochi1", says: `\u201c${says}\u201d`, tint: "leaf" });
 export const RIVAL_WORDS = Object.freeze({
   3: strange("IT WATCHES HOW YOU MOVE."),
   6: strange("IT JUMPS WHEN YOU JUMP."),
@@ -185,6 +255,14 @@ export const RIVAL_WORDS = Object.freeze({
   34: clunk("DID THAT HURT? SORRY. I HAVE ORDERS."),
   37: clunk("PLEASE GO HOME. I DON'T LIKE THIS."),
   39: clunk("RUBY IS SO COLD. PLEASE BE KIND TO HER."),
+  41: zip("EVERY SCORE SAYS DOT. THOSE WERE MINE!"),
+  44: zip("CATCH ME AND I'LL BELIEVE YOU. MAYBE."),
+  47: zip("YOU'RE FAST. NOT THAT FAST."),
+  49: zip("HANG ON. DOT WAS HERE WHILE I RACED DOT?"),
+  51: mochi("HI, DOT. SORRY. I CAN'T LET HIM GO UP."),
+  54: mochi("IT'S NOT YOU I'M STOPPING."),
+  57: mochi("LOOK AT THE FLOWERS. THEY WERE BRIGHT."),
+  59: mochi("PLEASE, DOT. TURN BACK HOME."),
 });
 // The line of level n for the foes the player meets there, or null.
 export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
@@ -192,13 +270,8 @@ export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.lo
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
-export const END_FILM_WORDS = Object.freeze({
-  1: Object.freeze([]),
-  2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
-  3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d", x: 740, y: 248 })]),
-  4: Object.freeze([Object.freeze({ at: 3.0, until: 5.8, who: "RUBY", text: "\u201cIT'S ALIVE.\u201d" })]),
-});
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 6 have none here: their lines are in the video.
+export const END_FILM_WORDS = Object.freeze({});
 
 // The relics (story/relics.js): name, what each does in a few words (its tile on the hero page) and what Glim says the
 // first time it works in a match.
@@ -206,7 +279,7 @@ export const RELIC_WORDS = Object.freeze({
   jar: Object.freeze({ name: "DREAM JAR", does: "LEAVES A COPY", tip: "YOUR JAR LEFT A COPY. RUN WHILE IT FOOLS THEM!" }),
   latch: Object.freeze({ name: "BRASS LATCH", does: "EATS 1 SHOT A ROUND", tip: "YOUR LATCH ATE THAT SHOT! KEEP MOVING" }),
   heart: Object.freeze({ name: "EMBER HEART", does: "+1 HEART ON THE MOVE", tip: "YOUR EMBER HEART WENT COLD. KEEP MOVING!" }),
-  cartridge: Object.freeze({ name: "CARTRIDGE", does: "FASTER POWER" }),
-  seed: Object.freeze({ name: "ROOT SEED", does: "GROWS A HEART" }),
+  cartridge: Object.freeze({ name: "CARTRIDGE", does: "FASTER POWER BUTTON" }),
+  seed: Object.freeze({ name: "ROOT SEED", does: "GROWS A HEART BACK", tip: "YOUR SEED GREW A HEART. KEEP MOVING!" }),
   lens: Object.freeze({ name: "CROWN LENS", does: "SEE IN THE DARK" }),
 });

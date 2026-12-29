@@ -14,6 +14,7 @@ export const POWERS = Object.freeze({
   nova: { name: "STAR BURST", line: rivals("STARS FLY OUT AND FIND ROBOTS"), gain: { label: "STARS", unit: "", steps: [5, 6, 7, 8] } },
   ray: { name: "SUNRISE", line: rivals("YOU SEE ALL, ROBOTS CANNOT SHOOT"), gain: { label: "SHINES", unit: " S", steps: [2.5, 3, 3.5, 4] } },
   gulp: { name: "BLACK HOLE", line: rivals("PULLS ROBOTS IN AND EATS SHOTS"), gain: { label: "LASTS", unit: " S", steps: [2, 2.5, 3, 3.5] } },
+  mochi: { name: "SPORE CAPS", line: rivals("GLOWING CAPS POP UNDER ROBOTS"), gain: { label: "CAPS", unit: "", steps: [3, 4, 5, 6] } },
   bite: { name: "BIG BITE", line: rivals("TEETH FLY OUT, EAT SHOTS, BITE ROBOTS"), gain: { label: "FLIES", unit: " M", steps: [7, 8.5, 10, 11.5] } }, // LIGHTS OUT! only
 });
 

@@ -123,6 +123,19 @@ const SIGNS = {
       ctx.stroke();
     }
   },
+  mochi(ctx) { // a glowing cap
+    ctx.beginPath();
+    ctx.arc(0, 0.5, 8.6, Math.PI, TURN);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(-2.6, 2.6, 5.2, 6.4);
+    ctx.beginPath();
+    for (const s of [-1, 1]) {
+      ctx.moveTo(s * 6, 5);
+      ctx.lineTo(s * 8.4, 8);
+    }
+    ctx.stroke();
+  },
   bite(ctx) { // two rows of teeth about to meet
     for (const up of [-1, 1]) {
       ctx.beginPath();

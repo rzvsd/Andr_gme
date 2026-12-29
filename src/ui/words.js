@@ -50,7 +50,7 @@ export const KEYS = Object.freeze({
 });
 
 // The places of the menu, on BACK, the rail of Home and the tabs (core/nav.js).
-export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", event: "EVENT", game_over: "RESULT", story: "BOOK", story_form: "FORMS", story_intro: "STORY", story_card: "STORY", story_end_film: "STORY" });
+export const PLACES = Object.freeze({ menu: "HOME", levels: "MAP", duel: "DUEL", hall: "HALL", workshop: "HERO", road: "ROAD", book: "BOOK", settings: "SETTINGS", event: "EVENT", game_over: "RESULT", story: "BOOK", story_form: "FORMS", story_intro: "STORY", story_card: "STORY", story_end_film: "STORY", story_talk: "STORY" });
 export const RAIL = Object.freeze({ map: "MAP", heroes: "HEROES", road: "ROAD", book: "BOOK", event: "EVENT" }); // event: the door on the other side
 export const TABS = Object.freeze({
   islands: "ISLANDS", event: "EVENT", duel: "FREE DUEL",
@@ -169,13 +169,13 @@ export const HALL = Object.freeze({
 export const STORY = Object.freeze({
   title: "WHO ATE THE LIGHT?",
   found: (n, all) => `${n}/${all}`, // clues found
-  rows: ["CHAPTER 1 · THE BLACKOUT", "CHAPTER 2 · PILLOW KINGDOM", "CHAPTER 3 · BOTTOMLESS KITCHEN", "CHAPTER 4 · MOUNT MELTDOWN"], // the ten-chapter story
-  pages: ["1\u20132", "3\u20134"], // two chapters a page (chapters 1-2, 3-4)
+  rows: ["CHAPTER 1 · THE BLACKOUT", "CHAPTER 2 · PILLOW KINGDOM", "CHAPTER 3 · BOTTOMLESS KITCHEN", "CHAPTER 4 · MOUNT MELTDOWN", "CHAPTER 5 · THUNDER ARCADE", "CHAPTER 6 · UPSIDE-DOWN GARDEN"], // the ten-chapter story
+  pages: ["1\u20132", "3\u20134", "5\u20136"], // two chapters a page
   memory: (n) => `MEMORY ${n}`,
   intro: "WATCH INTRO",
   again: "PLAY AGAIN",
   clue: "Win it to find a clue.",
-  all: ["ALL 40 CLUES", "What have our worlds been living on?", "Chapter 5 comes soon."],
+  all: ["ALL 60 CLUES", "Are we the bad ones?", "Chapter 7 comes soon."],
   album: "MEMORY ALBUM", // the films and memories to see again; locked ones are glass shards
 });
 

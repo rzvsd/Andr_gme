@@ -49,6 +49,7 @@ export const TEAM_COLORS = Object.freeze([
 // The heroes that are new in LIGHTS OUT!, by the same rules (tests/storyTeam.test.js).
 export const NEW_TINTS = Object.freeze({
   bite: "#d29d79", // biscuit
+  mochi: "#ffc4b8", // peach
 });
 export const TINTS = Object.freeze({
   dot: "#cde0ff", // sky

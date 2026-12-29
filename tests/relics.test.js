@@ -7,7 +7,7 @@ import { bonusHearts, matchSteps } from "../src/config/heroStrength.js";
 import { createProgress, recordMatch } from "../src/config/progress.js";
 import { RELICS, relicSlots, relicsWorn, tapRelic } from "../src/story/relics.js";
 import { cleanStory } from "../src/story/storyRules.js";
-import { JAR, createRelics } from "../src/tower/relicPowers.js";
+import { CARTRIDGE, JAR, SEED, createRelics } from "../src/tower/relicPowers.js";
 import { RELIC_WORDS } from "../src/ui/storyWords.js";
 
 const at = (won, story = {}) => ({ ...createProgress(), levels: "2".repeat(won), story: { ...createProgress().story, ...story } });
@@ -15,7 +15,7 @@ const at = (won, story = {}) => ({ ...createProgress(), levels: "2".repeat(won),
 describe("relics: which ones are worn (the story plan, six powers, three slots)", () => {
   it("opens a slot at 20, 40 and 60, and an older save wears what it has won", () => {
     expect([19, 20, 39, 40, 60, 100].map((n) => relicSlots(at(n)))).toEqual([0, 1, 1, 2, 3, 3]);
-    expect([19, 20, 30, 40].map((n) => relicsWorn(at(n)))).toEqual([[], ["jar"], ["jar"], ["jar", "heart"]]);
+    expect([19, 20, 30, 40, 50, 60].map((n) => relicsWorn(at(n)))).toEqual([[], ["jar"], ["jar"], ["jar", "heart"], ["jar", "heart"], ["jar", "heart", "seed"]]);
   });
 
   it("a tap puts one on in place of the one worn longest, or takes it off; one that is not won does nothing", () => {
@@ -129,6 +129,30 @@ describe("relics in the match", () => {
     expect(said).toEqual(["cold", "cold"]);
     p1.stays = true;
     expect(setUp(["latch"]).r.chills()).toBe(0);
+  });
+
+  it("the Root Seed grows one lost heart back a round, for who moves and is not hit", () => {
+    const { r, p1, said, tick } = setUp(["seed"]);
+    Object.assign(p1, { hp: 3, maxHp: 5 });
+    tick(SEED.grows - 1);
+    r.struck();
+    tick(SEED.grows - 1);
+    expect(p1.hp).toBe(3);
+    tick(1.1);
+    tick(3 * SEED.grows);
+    expect([p1.hp, said, r.ready("seed")]).toEqual([4, ["grown"], 0]);
+    r.reset();
+    p1.stays = true;
+    tick(3 * SEED.grows);
+    expect(p1.hp).toBe(4);
+  });
+
+  it("the Power Cartridge fills the power faster while the player moves", () => {
+    const { r, p1 } = setUp(["cartridge"]);
+    expect(r.hurries()).toBe(1 + CARTRIDGE);
+    p1.stays = true;
+    expect(r.hurries()).toBe(1);
+    expect(setUp(["jar"]).r.hurries()).toBe(1);
   });
 
   it("neither helps a player who stays on one spot", () => {

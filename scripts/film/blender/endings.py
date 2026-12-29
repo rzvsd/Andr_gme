@@ -5,6 +5,8 @@ intro film. The game only gets the finished videos (public/film/); the words ove
     python endings.py jar out 1280 592 8 24 [from to]      chapter 2: the dark bubble from Boo's broken jar (6 s)
     python endings.py latch out 1280 592 8 24 [from to]    chapter 3: the Brass Latch, the glass flies out, a golden spark (6 s)
     python endings.py heart out 1280 592 8 24 [from to]    chapter 4: Ruby lifts the Ember Heart, it beats on its own (6 s)
+    python endings.py screen out 1280 592 8 24 [from to]   chapter 5: the old screen, 7 PLAYERS CONNECTED, PLAYER 7 REMOVED (6 s)
+    python endings.py roots out 1280 592 8 24 [from to]    chapter 6: gold runs down the roots; in the lamp someone dims (6 s)
 
 Pictures already in `out` are left out, so a stopped run goes on where it stopped."""
 import math
@@ -672,7 +674,311 @@ class Heart:
         return ramp(t, 0.0, 0.6) * (1 - ramp(t, 5.6, 6.0))
 
 
-FILMS = {"glass": Glass, "jar": Jar, "latch": Latch, "heart": Heart}
+def picture_mat(name, image, power):
+    """A screen that shows `image`, pixel by pixel, over x -1..1 and z -1..1 of its object, under a little shine."""
+    def b(n, link):
+        g = n("ShaderNodeTexCoord")
+        sep = n("ShaderNodeSeparateXYZ")  # x and z of the screen are u and v
+        link(g.outputs["Generated"], sep.inputs[0])
+        com = n("ShaderNodeCombineXYZ")
+        link(sep.outputs[0], com.inputs[0])
+        link(sep.outputs[2], com.inputs[1])
+        tex = n("ShaderNodeTexImage", interpolation="Closest", extension="EXTEND")
+        tex.image = image
+        link(com.outputs[0], tex.inputs[0])
+        p = n("ShaderNodeBsdfPrincipled")
+        p.inputs["Base Color"].default_value = (0.004, 0.004, 0.008, 1)
+        p.inputs["Roughness"].default_value = 0.12
+        p.inputs["Coat Weight"].default_value = 0.6
+        link(tex.outputs[0], p.inputs["Emission Color"])
+        p.inputs["Emission Strength"].default_value = power
+        return p
+    return mat(name, b)
+
+
+# The seven players of the old screen, 11 x 11 pixels each: one for every family, and the seventh, plain and round.
+PLAYERS = (
+    ("9be36a", "....##.....|...####....|.....#.....|..#######..|.#########.|.##o###o##.|.#########.|.#########.|..#######..|...##.##...|...##.##..."),  # Sprouts: a leaf
+    ("b48cff", "...........|..#######..|.#########.|.##o###o##.|.#########.|.#.......#.|.#.......#.|.##.....##.|..#######..|...##.##...|...##.##..."),  # Voids: a big mouth
+    ("f3ead6", "......###..|....#####.#|...######..|..#######..|.#########.|.#ooo#ooo#.|.#########.|.#########.|..#######..|...##.##...|...##.##..."),  # Dreamers: a nightcap
+    ("ff9a4a", "....#......|...##..#...|..###.##...|..#######..|.#########.|.##o###o##.|.#########.|.#########.|..#######..|...##.##...|...##.##..."),  # Embers: flames
+    ("7fd8ff", "#.........#|##.......##|.##.....##.|..#######..|.#########.|.##o###o##.|.#########.|.#########.|..#######..|...##.##...|...##.##..."),  # Bolts: two sparks
+    ("ffd23f", ".#...#...#.|.##.###.##.|.#########.|...........|.#########.|.##o###o##.|.#########.|.#########.|..#######..|...##.##...|...##.##..."),  # Royals: a crown
+    ("7fd0ff", "...........|...........|...#####...|..#######..|.#########.|.##o###o##.|.#########.|.#o#####o#.|.##ooooo##.|..#######..|...##.##..."),  # the seventh: only a smile
+)
+
+
+class Screen:
+    """Chapter 5 (after Crash): the oldest machine of the arcade counts its players: 7 PLAYERS CONNECTED, seven small
+    figures. The picture breaks; PLAYER 7 REMOVED, and there is a gap at the end of the row. Nobody speaks."""
+    LEN = 6.0
+    W, H = 176, 112
+
+    def __init__(self, w, h, spp):
+        reset(w, h, spp)
+        sky((0.002, 0.001, 0.005))
+        from PIL import ImageFont
+        self.font = ImageFont.load_default_imagefont() if hasattr(ImageFont, "load_default_imagefont") else ImageFont.load_default()
+        floor = principled("floor", (0.020, 0.012, 0.035), 0.16)
+        mesh("floor", [(-12, -8, 0), (12, -8, 0), (12, 10, 0), (-12, 10, 0)], [(0, 1, 2, 3)], floor, smooth=False)
+        mesh("wall", [(-12, 2.2, 0), (12, 2.2, 0), (12, 2.2, 7), (-12, 2.2, 7)], [(0, 1, 2, 3)], principled("wall", (0.020, 0.012, 0.030), 0.8), smooth=False)
+        case = principled("case", (0.030, 0.012, 0.060), 0.35, coat=0.6)
+        trim = principled("trim", (0.35, 0.05, 0.22), 0.3, emit=(1.0, 0.12, 0.55), power=1.6)
+        self.trim = trim.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
+        black = principled("black", (0.006, 0.006, 0.010), 0.5)
+        self.image = bpy.data.images.new("screen", self.W, self.H, alpha=False, float_buffer=True)
+        self.image.colorspace_settings.name = "Linear Rec.709"
+        # three machines side by side: the middle one is the old one that wakes
+        for x in (-2.55, 0.0, 2.55):
+            me = x == 0
+            c = empty(f"machine{x}", None, (x, 0.35 if not me else 0.0, 0))
+            box("base", (0.92, 0.62, 0.72), case, (0, 0.1, 0.72), c)
+            box("back", (0.92, 0.35, 1.45), case, (0, 0.62, 1.9), c)
+            for s in (-1, 1):
+                box("side", (0.05, 0.62, 1.05), case, (s * 0.97, 0.1, 2.25), c)
+                box("edge", (0.012, 0.015, 1.05), trim if me else black, (s * 0.97, -0.53, 2.25), c)
+            box("shelf", (0.92, 0.34, 0.05), case, (0, -0.32, 1.42), c).rotation_euler = (0.22, 0, 0)
+            box("top", (0.98, 0.5, 0.16), case, (0, -0.02, 3.36), c)
+            box("sign", (0.82, 0.03, 0.10), trim if me else black, (0, -0.54, 3.36), c)
+            stick = principled("stick", (0.6, 0.04, 0.10), 0.2, coat=1.0)
+            tube("rod", [(-0.45, -0.38, 1.46), (-0.42, -0.42, 1.68)], [0.022, 0.022], black, 10, c)
+            ball("knob", 0.065, stick, (-0.42, -0.43, 1.72), parent=c)
+            for k in range(3):
+                ball("button", 0.05, principled(f"button{k}", ((0.7, 0.5, 0.05), (0.05, 0.5, 0.6), (0.6, 0.05, 0.35))[k], 0.25, coat=1.0), (0.12 + 0.2 * k, -0.42 + 0.04 * k, 1.475), (1, 1, 0.45), parent=c)
+            # the screen: a bulged glass, leaning back a little
+            n = 24
+            vs = [((i / n * 2 - 1) * 0.86, -0.10 * (1 - (i / n * 2 - 1) ** 2) * (1 - (j / n * 2 - 1) ** 2), (j / n * 2 - 1) * 0.70) for j in range(n + 1) for i in range(n + 1)]
+            fs = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]
+            glass = mesh("screen", vs, fs, picture_mat("picture", self.image, 1.7) if me else principled("off", (0.006, 0.006, 0.012), 0.1, coat=1.0), parent=c)
+            glass.location, glass.rotation_euler = (0, 0.02, 2.38), (-0.10, 0, 0)
+            for part, loc in (((0.92, 0.06, 0.07), (0, 0.0, 1.61)), ((0.92, 0.06, 0.07), (0, 0.10, 3.14)), ((0.05, 0.06, 0.80), (-0.90, 0.05, 2.38)), ((0.05, 0.06, 0.80), (0.90, 0.05, 2.38))):
+                box("bezel", part, black, loc, c)
+        self.glow = area("screen.light", (0, -0.35, 2.35), (0, -3.5, 1.0), 1.4, (0.35, 0.85, 1.0), 40)
+        self.lights = [
+            (area("pink", (-4.5, -1.5, 4.0), (-0.5, 0.3, 1.8), 2.5, (1.0, 0.2, 0.6), 150), 150),
+            (area("blue", (4.5, -1.0, 3.8), (0.5, 0.3, 1.6), 2.5, (0.25, 0.4, 1.0), 170), 170),
+        ]
+        for l in [self.glow] + [x for x, _ in self.lights]:
+            l.visible_camera = l.visible_glossy = False
+        self.cam = camera((0.9, -5.4, 2.3), (0, 0, 2.2), 36, 4.0, 5.0)
+
+    def draw(self, t):
+        """The picture on the screen at t, in linear colour: H x W x 3."""
+        from PIL import Image, ImageDraw
+        im = Image.new("RGB", (self.W, self.H), (3, 4, 12))
+        d = ImageDraw.Draw(im)
+        d.fontmode = "1"
+        gone = t > 2.95
+        say = lambda text, y, col: d.text(((self.W - d.textlength(text, font=self.font)) / 2, y), text, fill=col, font=self.font)
+        on = t > 0.55
+        if on:
+            shown = "PLAYER 7 REMOVED" if gone else "7 PLAYERS CONNECTED"
+            typed = shown if gone else shown[: int((t - 0.55) * 26)]
+            blink = gone and (int((t - 2.95) * 2.2) % 2 == 1) and t < 4.4
+            if not blink:
+                say(typed, 20, (255, 70, 150) if gone else (70, 245, 225))
+        for i, (col, art) in enumerate(PLAYERS):
+            at = 0.75 + 0.14 * i
+            if t < at:
+                continue
+            rgb = tuple(int(col[k:k + 2], 16) for k in (0, 2, 4))
+            x0, y0 = 12 + i * 22, 56 - (2 if int(t * 3 + i) % 2 else 0)
+            for y, row in enumerate(art.split("|")):
+                for x, ch in enumerate(row):
+                    if ch != "#":
+                        continue
+                    if i == 6 and t > 2.35:  # it breaks: its pixels slide away sideways and go out, one by one
+                        h = ((x * 7 + y * 13) % 11) / 11
+                        k = max(0.0, (t - 2.35 - 0.7 * h) / 0.5)
+                        if k >= 1:
+                            continue
+                        d.rectangle((x0 + x + int(k * 14 * (1 if y % 2 else -1)), y0 + y, x0 + x + int(k * 14 * (1 if y % 2 else -1)), y0 + y), fill=rgb)
+                    else:
+                        d.point((x0 + x, y0 + y), fill=rgb)
+            if i < 6 or not gone:
+                d.rectangle((x0, 72, x0 + 10, 72), fill=tuple(c // 3 for c in rgb))
+        if gone and 4.35 < t < 5.3:  # in the gap, for a moment, two eyes
+            for x in (2, 7):
+                d.rectangle((12 + 6 * 22 + x, 60, 12 + 6 * 22 + x + 1, 61), fill=(110, 200, 255))
+        if on:
+            for i in range(7):
+                d.rectangle((44 + i * 13, 92, 52 + i * 13, 94), fill=(40, 50, 90) if (gone and i == 6) else (70, 90, 170))
+        a = np.asarray(im, np.float32) / 255
+        tear = bump(t, 2.3, 3.25)  # the glitch: rows slip, colours part
+        if tear > 0.02:
+            R = np.random.default_rng(int(t * 12))
+            for _ in range(int(3 + 9 * tear)):
+                y, n = R.integers(0, self.H - 8), R.integers(2, 9)
+                a[y:y + n] = np.roll(a[y:y + n], int(R.integers(-26, 27) * tear), axis=1)
+            a[..., 0] = np.roll(a[..., 0], int(3 * tear), axis=1)
+            a[..., 2] = np.roll(a[..., 2], -int(3 * tear), axis=1)
+        a = a ** 2.2
+        a[::2] *= 0.72  # the lines of an old tube
+        return a * ramp(t, 0.25, 0.6)
+
+    def pose(self, t):
+        a = self.draw(t)
+        px = np.ones((self.H, self.W, 4), np.float32)
+        px[..., :3] = a[::-1]
+        # a new image each time: one whose pixels are set again stays as it was in the renderer's memory
+        old, self.image = self.image, bpy.data.images.new("screen", self.W, self.H, alpha=False, float_buffer=True)
+        self.image.colorspace_settings.name = "Linear Rec.709"
+        self.image.pixels.foreach_set(px.ravel())
+        self.image.update()
+        for node in bpy.data.materials["picture"].node_tree.nodes:
+            if node.type == "TEX_IMAGE":
+                node.image = self.image
+        bpy.data.images.remove(old)
+        gone = ramp(t, 2.6, 3.1)
+        self.glow.data.color = (0.35 + 0.65 * gone, 0.85 - 0.55 * gone, 1.0 - 0.3 * gone)
+        self.glow.data.energy = 46 * ramp(t, 0.25, 0.8) * (1 - 0.35 * bump(t, 2.3, 3.2))
+        self.trim.default_value = 1.6 * ramp(t, 0.1, 0.5) * (1 - 0.6 * gone)
+        dark = ramp(t, 4.9, 5.8)
+        for l, power in self.lights:
+            l.data.energy = power * (1 - 0.5 * gone) * (1 - dark)
+        g = glide(t / self.LEN)
+        near = ramp(t, 0.4, 3.0, glide)
+        aim(self.cam, (0.9 - 0.7 * near, -5.4 + 2.35 * near + 0.25 * g, 2.3 + 0.1 * near), (0.0 + 0.12 * near, 0, 2.2 + 0.16 * near))
+        self.cam.data.dof.focus_distance = 5.4 - 2.3 * near - 0.25 * g
+
+    def exposure(self, t):
+        return ramp(t, 0.0, 0.5) * (1 - ramp(t, 5.6, 6.0))
+
+
+class Roots:
+    """Chapter 6 (after Thorn): the garden's roots hang from the great lamp and hold six small worlds. Golden light runs
+    down them. We follow it up to where it comes from: in the lamp sits someone tiny, and with every wave it is dimmer.
+    Dot (drawn by the game): "We've been taking its light."."""
+    LEN = 6.0
+    LAMP = Vector((0.0, 0.0, 4.35))
+
+    def __init__(self, w, h, spp):
+        reset(w, h, spp)
+        sky((0.003, 0.004, 0.010))
+        R = np.random.default_rng(11)
+        bark = rough_stone("bark", (0.085, 0.045, 0.026), 14.0)
+        gold = emission("sap", GOLD, 9.0)
+        vein, self.vein = molten("vein", (1.0, 0.62, 0.18), (0.7, 0.25, 0.04), 0.8)
+        tints = ((0.70, 0.45, 1.0), (0.95, 0.88, 0.75), (1.0, 0.42, 0.16), (0.30, 0.70, 1.0), (0.45, 0.85, 0.30), (1.0, 0.70, 0.12))
+        spots = ((-3.3, 0.5, 0.75), (-2.05, -0.55, 0.35), (-0.72, -0.1, 0.72), (0.72, -0.5, 0.30), (2.0, 0.1, 0.70), (3.25, 0.6, 0.45))
+        self.roots, self.worlds = [], []
+        for i, ((x, y, z), tint) in enumerate(zip(spots, tints)):
+            a = self.LAMP + Vector((0.16 * math.copysign(1, x) * min(1, abs(x)), 0, -0.62))
+            pts = []
+            for k in range(41):
+                u = k / 40
+                p = Vector((a.x + (x - a.x) * u ** 1.5, a.y + (y - a.y) * u, a.z + (z + 0.42 - a.z) * u ** 0.85))
+                wob = math.sin(math.pi * u) * 0.12
+                pts.append(p + Vector((wob * math.sin(7 * u + i), wob * math.cos(5 * u + 2 * i), 0)))
+            thick = [0.13 - 0.075 * k / 40 + 0.012 * math.sin(k * 1.7 + i) for k in range(41)]
+            tube(f"root{i}", pts, thick, bark, 14)
+            front = [p + Vector((0, -r * 0.98, 0)) for p, r in zip(pts, thick)]
+            tube(f"vein{i}", front, [0.014] * 41, vein, 8)
+            for k in range(6):  # small roots that go nowhere
+                j = int(R.integers(8, 36))
+                d = Vector((R.uniform(-0.5, 0.5), R.uniform(-0.2, 0.3), R.uniform(-0.5, -0.1)))
+                tube(f"hair{i}.{k}", [pts[j], pts[j] + d * 0.5 + Vector((0.05, 0, 0)), pts[j] + d], [0.03, 0.018, 0.004], bark, 8)
+            beads = [ghost(ball(f"bead{i}.{k}", 0.05, gold, seg=16)) for k in range(4)]
+            self.roots.append((front, beads, 0.09 * i))
+            # the world at its end: a small round land that glows from inside
+            wm, power = molten(f"world{i}", tuple(0.34 * c for c in tint), tuple(0.03 * c for c in tint), 0.4, 0.8)
+            ball(f"world{i}", 0.40, wm, (x, y, z), (1, 1, 0.94), 48)
+            land = rough_stone(f"land{i}", tuple(0.22 * c + 0.01 for c in tint), 6.0)
+            for k in range(7):
+                th, ph = R.uniform(0, TAU), R.uniform(0.2, 1.3)
+                n = Vector((math.cos(th) * math.sin(ph), math.sin(th) * math.sin(ph) - 0.15, math.cos(ph)))
+                h_ = ball(f"hill{i}.{k}", R.uniform(0.07, 0.13), land, tuple(Vector((x, y, z)) + n * 0.37), (1, 1, 0.8), 16)
+            for k in range(16):  # the windows of the ones who live there, lit by it
+                th, ph = R.uniform(math.pi * 1.1, math.pi * 1.9), R.uniform(0.7, 2.2)
+                n = Vector((math.cos(th) * math.sin(ph), math.sin(th) * math.sin(ph), 0.94 * math.cos(ph)))
+                ghost(ball(f"window{i}.{k}", 0.011, gold, tuple(Vector((x, y, z)) + n * 0.402), seg=8))
+            l = bpy.data.lights.new(f"world.light{i}", "POINT")
+            l.color, l.shadow_soft_size = tint, 0.3
+            o = bpy.data.objects.new(l.name, l)
+            bpy.context.scene.collection.objects.link(o)
+            o.location = (x, y - 0.7, z + 0.2)
+            self.worlds.append((power, l))
+        # the lamp: a round glass in a brass cage, gold inside
+        brass = principled("brass", (0.62, 0.40, 0.16), 0.28, metal=1.0)
+        L = self.LAMP
+        ghost(ball("lamp.glass", 0.60, glint_glass("lamp.glass"), tuple(L), seg=64))
+        for k in range(6):
+            a = TAU * k / 6  # no bar in front of the one inside
+            tube(f"cage{k}", [tuple(L + Vector((0.63 * math.sin(p) * math.cos(a), 0.63 * math.sin(p) * math.sin(a), 0.63 * math.cos(p)))) for p in np.linspace(0.25, math.pi - 0.25, 24)], [0.018] * 24, brass, 8)
+        for z, r in ((0.60, 0.26), (-0.60, 0.30)):
+            o = lathe("lamp.cap", [(0, 0.08), (r, 0.05), (r + 0.03, 0), (r, -0.06), (0, -0.08)], brass, 40)
+            o.location = L + Vector((0, 0, z))
+        back, self.back = molten("lamp.gold", (1.0, 0.60, 0.18), (0.16, 0.04, 0.005), 1.6, 0.25)
+        ghost(ball("lamp.back", 0.42, back, tuple(L + Vector((0, 0.16, 0))), (1, 0.5, 1), 48))  # the light behind it
+        # the one inside: small, round, blue, sitting; two eyes and nothing more
+        self.it = empty("it", None, tuple(L + Vector((0, -0.10, -0.13))))
+        skin, self.skin = molten("it.skin", (0.03, 0.11, 0.30), (0.20, 0.62, 1.0), 1.3)
+        # sitting, its arms round its knees, the head low between them
+        ghost(fused("it.body", [((0, 0.02, -0.06), (0, 0.0, 0.03), 0.135, 0.115), ((0, -0.02, 0.15), (0, -0.02, 0.17), 0.125, 0.12)]
+                    + [((x * 0.09, -0.06, -0.12), (x * 0.075, -0.14, 0.0), 0.048, 0.045) for x in (-1, 1)]
+                    + [((x * 0.12, -0.02, 0.05), (x * 0.03, -0.17, -0.02), 0.036, 0.032) for x in (-1, 1)], skin, 0.012, self.it))
+        em = emission("it.eye", (0.80, 0.95, 1.0), 6.0)
+        self.eye = em.node_tree.nodes["Emission"].inputs[1]
+        self.eyes = [ghost(ball(f"it.eye{k}", 0.024, em, (x, -0.150, 0.165), (1, 0.4, 1.25), 16, self.it)) for k, x in enumerate((-0.055, 0.055))]
+        self.lamp = bpy.data.lights.new("lamp.light", "POINT")
+        self.lamp.color, self.lamp.shadow_soft_size = (1.0, 0.75, 0.35), 0.4
+        lo = bpy.data.objects.new("lamp.light", self.lamp)
+        bpy.context.scene.collection.objects.link(lo)
+        lo.location = L + Vector((0, -0.9, -0.2))
+        lo.visible_glossy = False  # no white disc on the glass
+        self.specks = []
+        for i in range(36):
+            o = ghost(ball(f"speck{i}", 0.010, gold, seg=8))
+            self.specks.append((o, R.uniform(-3.5, 3.5), R.uniform(-1.5, 2.5), R.uniform(0, 5), R.uniform(0.1, 0.3), R.random() * TAU))
+        self.lights = [
+            (area("rim", (3.5, 3.0, 4.0), (0, 0, 2.0), 4.0, (0.35, 0.50, 1.0), 420), 420),
+            (area("rim2", (-3.5, 2.5, 3.0), (0, 0, 1.8), 4.0, (0.30, 0.65, 0.55), 300), 300),
+            (area("fill", (-1.0, -5.0, 2.5), (0, 0, 1.6), 4.0, (0.55, 0.60, 0.8), 70), 70),
+        ]
+        for l, _ in self.lights:
+            l.visible_camera = l.visible_glossy = False
+        self.cam = camera((0.4, -6.2, 1.5), (0, 0, 1.6), 32, 4.0, 6.0)
+
+    def pose(self, t):
+        for i, (path_, beads, off) in enumerate(self.roots):
+            for k, o in enumerate(beads):
+                u = (t * 0.42 + k / len(beads) + off) % 1.0
+                j = u * (len(path_) - 1)
+                a = int(j)
+                o.location = path_[a].lerp(path_[min(a + 1, len(path_) - 1)], j - a) + Vector((0, -0.02, 0))
+                s = min(1.0, 6 * u, 8 * (1 - u))
+                o.scale = (0.7 * s, 0.7 * s, 1.5 * s)
+            power, l = self.worlds[i]
+            hitting = max(bump((t * 0.42 + k / len(beads) + off) % 1.0, 0.88, 1.0) for k in range(len(beads)))
+            power.default_value = 0.7 + 0.12 * t + 0.5 * hitting  # the worlds grow brighter
+            l.energy = 5 + 1.2 * t + 7 * hitting
+        # the one in the lamp: each wave takes a little
+        left = 1 - ramp(t, 2.6, 5.2)
+        beat = 0.5 + 0.5 * math.cos(TAU * 0.42 * 4 * t)
+        self.skin.default_value = 0.35 + 1.25 * left * (0.8 + 0.2 * beat)
+        self.eye.default_value = 1.2 + 5.5 * left
+        lids = 1 - bump(t, 3.0, 3.25) - 0.62 * ramp(t, 4.3, 5.0)
+        for e in self.eyes:
+            e.scale = (1, 0.4, max(0.05, 1.25 * lids))
+        self.it.rotation_euler = (0.10 + 0.22 * (1 - left), 0, 0.06 * math.sin(t))
+        self.it.scale = (1, 1, 1 - 0.06 * (1 - left))
+        self.back.default_value = 0.85 + 0.2 * beat
+        self.lamp.energy = 22 + 5 * beat
+        for o, x, y, z0, speed, ph in self.specks:
+            o.location = (x + 0.12 * math.sin(t + ph), y, (z0 - speed * t) % 5.0)
+        dark = ramp(t, 5.0, 5.8)
+        for l, power in self.lights:
+            l.data.energy = power * (1 - dark)
+        up = ramp(t, 0.9, 3.1, glide)
+        g = glide(t / self.LEN)
+        aim(self.cam, (0.4 - 0.25 * up, -6.2 + 3.55 * up + 0.3 * (1 - g), 1.5 + 2.65 * up), (0.72 * up, 0.0, 1.55 + 2.62 * up))  # the lamp at the left, room for the words beside it
+        self.cam.data.dof.focus_distance = 6.2 - 3.6 * up
+
+    def exposure(self, t):
+        return ramp(t, 0.0, 0.6) * (1 - ramp(t, 5.6, 6.0))
+
+
+FILMS = {"glass": Glass, "jar": Jar, "latch": Latch, "heart": Heart, "screen": Screen, "roots": Roots}
 
 
 def grab(path):

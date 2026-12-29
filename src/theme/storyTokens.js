@@ -34,6 +34,10 @@ export const STORY_COLORS = Object.freeze({
   spark: "#ffd76a", // the golden spark that flew out with the glass: Glim
   ember: "#ff5a2a", // Ruby's Ember Heart, chapter 4
   emberGlow: "#ffb347",
+  volt: "#38f5e0", // the screen of Crash and of Thunder Arcade, chapter 5
+  voltHot: "#ff3fb4",
+  leaf: "#9be36a", // Thorn's seedlings and the roots of the garden, chapter 6
+  root: "#4a3423",
   rock: "#1d1513", // the black stone of Mount Meltdown
   filmBlack: "#000000", // the black of the intro film: what stands beside it on a wider or taller screen is the same black
 });
@@ -72,17 +76,23 @@ export const FILM = Object.freeze({
   stills: Object.freeze([2.9, 5.0, 9.2, 13.0, 14.9, 18.2, 21.2, 24.4, 26.7, 30.1, 33.9, 36.4, 40.05, 42.4, 45.3, 47.6, 49.4, 51.2, 55.1, 56.7, 58.3, 61.0, 63.3]),
 });
 
-// The films at the end of a chapter (Razvan, 2026-12-28: one per chapter end, 5 to 7 s; scripts/film/blender/endings.py).
+// The films at the end of a chapter: codex's painted films, about 20 s each (Razvan, 2026-12-29: "use these"), four pictures and a
+// line under each, already in the video. scripts/film/codex/ holds our edits to them.
 // stills: the seconds REDUCE FLASHING keeps, as for the intro.
 export const END_FILMS = Object.freeze({
-  1: Object.freeze({ file: "film/chapter-1.mp4", stills: Object.freeze([1.2, 3.2, 4.2]) }),
-  2: Object.freeze({ file: "film/chapter-2.mp4", stills: Object.freeze([1.2, 3.0, 4.6]) }),
-  3: Object.freeze({ file: "film/chapter-3.mp4", stills: Object.freeze([1.2, 2.4, 3.8]) }),
-  4: Object.freeze({ file: "film/chapter-4.mp4", stills: Object.freeze([0.8, 2.2, 4.0]) }),
+  1: Object.freeze({ file: "film/chapter-1.mp4", stills: Object.freeze([1.2, 6, 10.5, 15.4]) }),
+  2: Object.freeze({ file: "film/chapter-2.mp4", stills: Object.freeze([1.2, 6.2, 11.2, 16.3]) }),
+  3: Object.freeze({ file: "film/chapter-3.mp4", stills: Object.freeze([1.2, 5.2, 10.8, 15.6]) }),
+  4: Object.freeze({ file: "film/chapter-4.mp4", stills: Object.freeze([1.2, 6, 10, 15.7]) }),
+  5: Object.freeze({ file: "film/chapter-5.mp4", stills: Object.freeze([1.2, 6, 11.6, 17.6]) }),
+  6: Object.freeze({ file: "film/chapter-6.mp4", stills: Object.freeze([1.2, 6.2, 11.7, 17.6]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.
 export const GLIM_TIME = Object.freeze({ waitMs: 600, inMs: 300, outMs: 400, sayMs: 6500, resultAfterMs: 900 });
+
+// A talk of two friends (scenes/StoryTalkScene.js): a line fades in, stays at least so long, and Glim's blue second.
+export const TALK = Object.freeze({ inMs: 220, leastMs: 700, hideMs: 700, blueAfterMs: 900, blueMs: 1000, blueFadeMs: 180 });
 
 // The six relics (ui/relicGlyphs.js).
 export const RELIC_PAINT = Object.freeze({

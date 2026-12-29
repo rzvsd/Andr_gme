@@ -38,9 +38,9 @@ describe("a hero of the team is never the enemy", () => {
   });
 
   it("the first time each rival is himself; played again, a copy stands there", () => {
-    for (const [n, name] of [[11, "NAP"], [21, "BITE"], [31, "CLUNK"]]) {
+    for (const [n, name] of [[11, "NAP"], [21, "BITE"], [31, "CLUNK"], [41, "ZIP"], [51, "MOCHI"]]) {
       expect(facingNames(facing(save(n - 1), levelFor(n).foes, n))).toBe(name);
-      expect(facingNames(facing(save(40), levelFor(n).foes, n))).toBe(`DARK ${name}`);
+      expect(facingNames(facing(save(60), levelFor(n).foes, n))).toBe(`DARK ${name}`);
     }
   });
 
@@ -49,7 +49,7 @@ describe("a hero of the team is never the enemy", () => {
   });
 
   it("leaves the stranger and the bosses as they are", () => {
-    for (const n of [1, 6, 10, 20, 30, 40]) expect(facing(save(120), levelFor(n).foes, n)).toEqual(levelFor(n).foes);
+    for (const n of [1, 6, 10, 20, 30, 40, 50, 60]) expect(facing(save(120), levelFor(n).foes, n)).toEqual(levelFor(n).foes);
   });
 
   it("in the Daily and in a duel too, where only an id is known", () => {
@@ -62,7 +62,7 @@ describe("a hero of the team is never the enemy", () => {
   it("in the owner's build every level is met as for the first time", () => {
     const p = withAllLevels(save(3));
     for (let n = 1; n <= TOLD_LEVELS; n += 1) expect(real(facing(p, levelFor(n).foes, n)).length, `level ${n}`).toBe(real(levelFor(n).foes).length - (n === 13 || n === 17 || (n > 20 && levelFor(n).foes.length > 1) ? 1 : 0));
-    expect(real(facing(p, rivalCreatures(levelFor(45), "dot"), 45))).toEqual([]);
+    expect(real(facing(p, rivalCreatures(levelFor(65), "dot"), 65))).toEqual([]);
   });
 });
 
@@ -73,9 +73,9 @@ describe("the words of the rivals", () => {
       expect(levelFor(n).foes.map((f) => f.look), `level ${n}`).toContain(look);
       expect(says.length, says).toBeLessThanOrEqual(46);
       expect(rivalWords(n, facing(save(n - 1), levelFor(n).foes, n))).toBe(RIVAL_WORDS[n]);
-      if (n > 10) expect(rivalWords(n, facing(save(40), levelFor(n).foes, n))).toBeNull();
+      if (n > 10) expect(rivalWords(n, facing(save(60), levelFor(n).foes, n))).toBeNull();
     }
-    for (const n of [10, 20, 30, 40]) { expect(RIVAL_WORDS[n]).toBeUndefined(); expect(BOSS_WORDS[levelFor(n).foes[0].look]).toBeTruthy(); }
+    for (const n of [10, 20, 30, 40, 50, 60]) { expect(RIVAL_WORDS[n]).toBeUndefined(); expect(BOSS_WORDS[levelFor(n).foes[0].look]).toBeTruthy(); }
   });
 });
 

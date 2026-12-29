@@ -10,7 +10,9 @@ import { glass, rect } from "./uiKit.js";
 // and glows.
 
 const TAU = Math.PI * 2;
-export const GLIM_COLORS = Object.freeze({ core: "#fffbe8", gold: "#ffd76a", deep: "#ffb43a", edge: "rgba(255, 196, 70, 0)", eye: "#3a2a10", heart: "#e8671a" });
+export const GLIM_COLORS = Object.freeze({ core: "#fffbe8", gold: "#ffd76a", deep: "#ffb43a", edge: "rgba(255, 196, 70, 0)", eye: "#3a2a10", halo: "255, 215, 106", heart: "#e8671a" });
+// What he is underneath: the cold blue of Hush. It shows for one second in chapter 6 and never before.
+export const GLIM_BLUE = Object.freeze({ core: "#f2fbff", gold: "#7fd0ff", deep: "#3f8fe0", edge: "rgba(90, 170, 255, 0)", eye: "#0d2340", halo: "127, 208, 255", heart: "#dff4ff" });
 export const GLIM_R = 9; // his body, in design px
 
 // Where Glim floats at `t` ms: a slow bob and drift around (x, y), calmer when he sleeps.
@@ -19,7 +21,8 @@ export function glimFloat(x, y, t, mood = "happy") {
   return { x: x + Math.sin(t / 1300) * 4 * k, y: y + Math.sin(t / 520) * 3 * k - (mood === "cheer" ? Math.abs(Math.sin(t / 180)) * 6 : 0) };
 }
 
-export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage = 1, look = FULL_LOOK, reduce = false } = {}) {
+export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage = 1, look = FULL_LOOK, reduce = false, blue = 0 } = {}) {
+  const C = blue > 0.5 ? GLIM_BLUE : GLIM_COLORS;
   r *= look.size;
   const time = reduce ? 0 : t;
   const flicker = reduce ? 1 : 0.86 + 0.14 * Math.sin(time / 90) * Math.sin(time / 37 + 1) * (stage >= 2 ? 0.5 : 1);
@@ -28,15 +31,23 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
   ctx.save();
   // the glow around him
   const halo = ctx.createRadialGradient(x, y, r * 0.3, x, y, r * 3.2);
-  halo.addColorStop(0, `rgba(255, 215, 106, ${0.55 * glow})`);
-  halo.addColorStop(1, GLIM_COLORS.edge);
+  halo.addColorStop(0, `rgba(${C.halo}, ${Math.min(0.9, 0.55 * glow * (look.glow ?? 1))})`);
+  halo.addColorStop(1, C.edge);
   ctx.fillStyle = halo;
   ctx.beginPath();
   ctx.arc(x, y, r * 3.2, 0, TAU);
   ctx.fill();
+  // his shadow, where he has one: a dark round shape behind him, down to the right
+  if (look.shadow) {
+    ctx.globalAlpha = look.shadow * dimmed;
+    ctx.fillStyle = C.eye;
+    ctx.beginPath();
+    ctx.ellipse(x + r * 0.75, y + r * 0.7, r * 1.05, r * 0.95, 0, 0, TAU);
+    ctx.fill();
+  }
   // four soft rays, turning slowly: a spark, not a ball
   ctx.globalAlpha = 0.7 * glow;
-  ctx.fillStyle = GLIM_COLORS.gold;
+  ctx.fillStyle = C.gold;
   const turn = time / 2400;
   for (let i = 0; i < 4; i += 1) {
     const a = turn + (i * TAU) / 4, len = r * (i % 2 ? 1.7 : 2.1);
@@ -50,9 +61,9 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
   // the body
   ctx.globalAlpha = Math.max(0.5, glow);
   const body = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 1, x, y, r);
-  body.addColorStop(0, GLIM_COLORS.core);
-  body.addColorStop(0.6, GLIM_COLORS.gold);
-  body.addColorStop(1, GLIM_COLORS.deep);
+  body.addColorStop(0, C.core);
+  body.addColorStop(0.6, C.gold);
+  body.addColorStop(1, C.deep);
   ctx.fillStyle = body;
   const squash = mood === "sad" ? 0.9 : 1;
   ctx.beginPath();
@@ -64,7 +75,7 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
     const beat = reduce ? 0 : Math.max(0, Math.sin(at * TAU * 2)) * (at < 0.5 ? 1 : 0);
     const s = r * (0.3 + 0.08 * beat), hx = x, hy = y + r * 0.62;
     ctx.globalAlpha = Math.max(0.5, dimmed);
-    ctx.fillStyle = GLIM_COLORS.heart;
+    ctx.fillStyle = C.heart;
     ctx.beginPath();
     ctx.moveTo(hx, hy + s);
     ctx.bezierCurveTo(hx - s * 1.9, hy - s * 0.3, hx - s * 0.9, hy - s * 1.5, hx, hy - s * 0.5);
@@ -73,8 +84,8 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
   }
   // the face: two dot eyes, a small mouth
   ctx.globalAlpha = 1;
-  ctx.fillStyle = GLIM_COLORS.eye;
-  ctx.strokeStyle = GLIM_COLORS.eye;
+  ctx.fillStyle = C.eye;
+  ctx.strokeStyle = C.eye;
   ctx.lineWidth = Math.max(1, r * 0.14);
   ctx.lineCap = "round";
   const ey = y - r * (look.heart ? 0.26 : 0.12) + (mood === "sad" ? r * 0.12 : 0), ex = r * 0.34;
@@ -97,7 +108,7 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
   if (mood === "sleep" || mood === "hum") {
     const k = reduce ? 0.5 : (time / 1800) % 1;
     ctx.globalAlpha = 1 - k;
-    ctx.fillStyle = GLIM_COLORS.gold;
+    ctx.fillStyle = C.gold;
     ctx.font = `700 ${Math.round(r * 1.1)}px ${"Inter, Arial, sans-serif"}`;
     ctx.fillText(mood === "sleep" ? "z" : "\u266A", x + r * 1.1 + k * r, y - r * 1.1 - k * r * 1.6);
   }

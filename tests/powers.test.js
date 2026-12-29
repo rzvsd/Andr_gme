@@ -51,7 +51,7 @@ function duel(hero, { steps, gap = 4, map = "tower", kit } = {}) {
 
 describe("superpowers", () => {
   it("gives every hero of the roster one power, and a world without a kit none", () => {
-    expect(Object.keys(MOVES).sort()).toEqual([...ROSTER.map((c) => c.id), "bite"].sort()); // Bite is new in LIGHTS OUT!
+    expect(Object.keys(MOVES).sort()).toEqual([...ROSTER.map((c) => c.id), "bite", "mochi"].sort()); // Bite and Mochi are new in LIGHTS OUT!
     const { world } = duel("dot", { kit: null });
     expect(world.power).toBeNull();
     expect([world.p1.maxHp, world.p1.speed]).toEqual([FIGHTER.hp, 1]);
@@ -199,6 +199,25 @@ describe("superpowers", () => {
     expect(stops(m, { x: 0.5, y: 1 }, 2, 1)).toBe(true);
     expect(m.f.shots).toBe(2);
     expect(stops({ ...m, chew: 0.2 }, { x: 0.5, y: 1 }, 2, 1)).toBe(false); // shut, they eat nothing
+  });
+
+  it("Mochi's caps stand on the floor around her, light up, and pop under a rival who is near", () => {
+    const kit = { hero: "mochi", value: 3, chargeSeconds: 16, hearts: 0, speed: 1 };
+    const near = duel("dot", { gap: 4, kit });
+    near.p2.asleep = 9;
+    near.press();
+    near.run(0.5);
+    expect(near.p2.hp).toBe(near.p2.maxHp - 1);
+    expect(near.world.power.running).toBe(true); // the other caps still stand
+    near.run(6);
+    expect(near.world.power.running).toBe(false);
+    near.world.dispose();
+    const far = duel("dot", { gap: 11, kit });
+    far.p2.asleep = 9;
+    far.press();
+    far.run(1);
+    expect([far.p2.hp, far.world.power.running]).toEqual([far.p2.maxHp, true]);
+    far.world.dispose();
   });
 
   it("brings the upgrades: one more heart, more speed, a longer power, a faster ring", () => {

@@ -383,6 +383,18 @@ export function playSfxBell(ctx, dest) {
   [[220, 0.12], [440, 0.06], [528, 0.05], [660, 0.03], [880, 0.02]].forEach(([f, g]) =>
     tone(ctx, dest, { t, dur: 1.0, type: "sine", from: f, to: f * 0.998, gain: g, attack: 0.003 }));
 }
+// Crash's glitch: a broken arcade voice, three wrong steps and a crackle. It comes a moment before he flips something.
+export function playSfxGlitch(ctx, dest) {
+  const t = ctx.currentTime;
+  [[880, 0], [233, 0.07], [1244, 0.13], [185, 0.2]].forEach(([f, at]) => tone(ctx, dest, { t: t + at, dur: 0.06, type: "square", from: f, to: f, gain: 0.07, attack: 0.002, curve: "lin" }));
+  noise(ctx, dest, { t, dur: 0.24, gain: 0.08, type: "bandpass", from: 5200, to: 1800, q: 4 });
+}
+// An eye of Thorn's garden stares: a dry creak that rises.
+export function playSfxStare(ctx, dest) {
+  const t = ctx.currentTime;
+  tone(ctx, dest, { t, dur: 0.24, type: "triangle", from: 190, to: 420, gain: 0.13, attack: 0.03 });
+  tone(ctx, dest, { t: t + 0.03, dur: 0.2, type: "sawtooth", from: 95, to: 210, gain: 0.03, attack: 0.03 });
+}
 export function playSfxHonk(ctx, dest) {
   const t = ctx.currentTime;
   tone(ctx, dest, { t, dur: 0.26, type: "square", from: 330, to: 320, gain: 0.08, attack: 0.01, curve: "lin" });
@@ -579,6 +591,7 @@ const POWER_SOUNDS = {
   power_nova: voice(...[1047, 1319, 1568, 2093, 2637].map((f, i) => ({ part: 0.5, type: i % 2 ? "triangle" : "sine", from: f, to: f * 1.02, dur: 0.16, at: i * 0.05 }))),
   power_ray: voice(...[392, 523, 659, 784].map((f, i) => ({ part: 0.25, type: "triangle", from: f, to: f, dur: 0.75 - i * 0.08, at: i * 0.07, attack: 0.05 }))),
   power_gulp: voice({ part: 0.7, from: 240, to: 48, dur: 0.6, attack: 0.03 }, { part: 0.3, boost: 3, filter: "lowpass", from: 1400, to: 120, dur: 0.6 }),
+  power_mochi: voice({ part: 0.4, boost: 3, filter: "bandpass", from: 2600, to: 900, q: 1.2, dur: 0.16 }, ...[392, 494, 587, 740].map((f, i) => ({ part: 0.45, type: "triangle", from: f, to: f * 1.12, dur: 0.13, at: 0.14 + i * 0.07 }))),
   power_bite: voice(...[0, 0.09, 0.18, 0.27].map((at) => ({ part: 0.35, type: "square", from: 1500, to: 900, dur: 0.03, at })), { part: 0.6, from: 300, to: 90, dur: 0.14, at: 0.4 }, { part: 0.3, boost: 2, filter: "bandpass", from: 2400, to: 900, q: 1.2, dur: 0.08, at: 0.4 }),
   power_ready: voice({ part: 0.4, from: 1047, to: 1047, dur: 0.14 }, { part: 0.4, from: 1568, to: 1568, dur: 0.24, at: 0.09 }),
   pod_open: voice({ part: 0.3, type: "sine", from: 320, to: 760, dur: 0.16 }, { part: 0.25, type: "triangle", from: 1180, to: 1180, dur: 0.14, at: 0.1 }),
@@ -605,6 +618,8 @@ export const SFX = Object.freeze({
   fizz: playSfxFizz,
   pop: playSfxPop,
   bell: playSfxBell,
+  glitch: playSfxGlitch,
+  stare: playSfxStare,
   honk: playSfxHonk,
   squeak: playSfxSqueak,
   cuckoo: playSfxCuckoo,

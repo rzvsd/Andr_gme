@@ -3,7 +3,7 @@
 // one waiting there will be.
 
 export const FAMILIES = Object.freeze([
-  Object.freeze({ id: "sprouts", name: "SPROUTS", stands: "LIFE", heroes: Object.freeze(["dot"]), chapter: 6 }),
+  Object.freeze({ id: "sprouts", name: "SPROUTS", stands: "LIFE", heroes: Object.freeze(["dot", "mochi"]), chapter: 6 }),
   Object.freeze({ id: "voids", name: "VOIDS", stands: "HUNGER", heroes: Object.freeze(["gulp", "bite"]), chapter: 3 }),
   Object.freeze({ id: "dreamers", name: "DREAMERS", stands: "IMAGINATION", heroes: Object.freeze(["nap"]), chapter: 2 }),
   Object.freeze({ id: "embers", name: "EMBERS", stands: "PASSION", heroes: Object.freeze(["clunk"]), chapter: 4 }),
@@ -13,7 +13,7 @@ export const FAMILIES = Object.freeze([
 ]);
 
 // The chapter (1-10) whose end brings a hero who comes later (the plan's "Joins you" column).
-const JOINS_AT = Object.freeze({ bite: 3, clunk: 4, zip: 5, ray: 7, nova: 8, hoop: 9 });
+const JOINS_AT = Object.freeze({ bite: 3, clunk: 4, zip: 5, mochi: 6, ray: 7, nova: 8, hoop: 9 });
 
 export const familyOf = (hero) => FAMILIES.find((f) => f.heroes.includes(hero)) ?? null;
 // The heroes in the order of their families: the hall's row.

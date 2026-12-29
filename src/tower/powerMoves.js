@@ -25,6 +25,10 @@ const SLEEP_R = 7;
 const TEETH_SPEED = 15, TEETH_R = 0.85, TEETH_EAT = 1.3, TEETH_CHEW = 0.32; // m a second, how near they bite, how near they eat shots, s they stay shut
 const HOLE_AT = 3, HOLE_PULL = 9, HOLE_SPEED = 5, HOLE_EATS = 2.4;
 
+const CAPS_MOST = 8, CAPS_FOR = 6, CAP_GAP = 1.7, CAP_NEAR = 1.15; // drawn at most, seconds they stand, units apart, how near a rival pops one
+
+// The highest floor under a point, however far down.
+const floorBelow = (surfaces, x, y) => surfaces.stand.reduce((best, s) => (s.y <= y && x >= s.x0 && x <= s.x1 && !(best?.y >= s.y) ? s : best), null);
 const middle = (g) => g.y + BODY_H / 2;
 const meets = (g, x, y, r) => Math.abs(g.x - x) < 0.55 + r && y > g.y - r && y < g.y + BODY_H + r;
 
@@ -334,6 +338,48 @@ export const MOVES = {
     },
   },
 
+  // Mochi sneezes: glowing caps grow on the floor in front of her and behind her, light the place and pop under a rival.
+  mochi: {
+    k: { size: 1 },
+    props: Object.fromEntries(Array.from({ length: CAPS_MOST }, (_, i) => [[`cap${i}`, [() => new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0.95]], [`stem${i}`, [() => new THREE.CylinderGeometry(0.5, 0.7, 1, 8), 0.9, "#fbeedd"]]]).flat()),
+    start(m) {
+      const { f, ctx } = m;
+      m.caps = [];
+      for (let i = 0; m.caps.length < Math.min(m.value, CAPS_MOST) && i < 2 * CAPS_MOST; i += 1) {
+        const x = f.x + f.facing * (i % 2 ? -1 : 1) * CAP_GAP * (0.8 + Math.floor(i / 2));
+        const floor = floorBelow(ctx.surfaces, x, f.y + 0.6);
+        if (Math.abs(x) < ctx.map.half - 0.8 && floor && f.y - floor.y < 3) m.caps.push({ x, y: floor.y, at: 0.08 * i, gone: 0 });
+      }
+      m.hits = new Map();
+      m.light = ctx.lights.claim({ x: f.x, y: f.y + 1, z: 1.6, color: m.tint, intensity: 26, range: 8, decay: 1.4, priority: PRIORITY.surprise, life: CAPS_FOR, fade: 0.6 });
+    },
+    tick(m, dt) {
+      const { f, ctx } = m;
+      let standing = 0;
+      m.caps.forEach((c, i) => {
+        const [cap, stem] = [m.prop(`cap${i}`), m.prop(`stem${i}`)];
+        const g = c.gone || m.t < c.at + 0.2 ? null : ctx.rivalsOf(f).find((r) => !r.locker && Math.abs(r.x - c.x) < CAP_NEAR && Math.abs(r.y - c.y) < BODY_H);
+        if (g) {
+          c.gone = 0.001;
+          ctx.flash(c.x, c.y + 0.5, 50);
+          const n = m.hits.get(g) ?? 0;
+          if (n < 2) ctx.hit(g, Math.sign(g.x - c.x) || f.facing, "power"); // at most two caps of one sneeze hurt a rival
+          m.hits.set(g, n + 1);
+        }
+        if (c.gone) c.gone += dt;
+        const grow = Math.min(1, Math.max(0, m.t - c.at) * 5, Math.max(0, CAPS_FOR - m.t) * 4) * (c.gone ? Math.max(0, 1 + 4 * c.gone - 40 * c.gone ** 2) : 1);
+        if (grow <= 0.02) {
+          cap.hide();
+          stem.hide();
+        } else {
+          cap.put(c.x, c.y + 0.5 * grow, 0.62 * grow, 0.52 * grow * (1 + 0.05 * Math.sin(m.t * 5 + i)));
+          stem.put(c.x, c.y + 0.26 * grow, 0.24 * grow, 0.52 * grow);
+        }
+        if (!c.gone || c.gone < 0.3) standing += 1;
+      });
+      return m.t < CAPS_FOR && standing > 0;
+    },
+  },
   // Bite (LIGHTS OUT!): his teeth fly out alone, chatter, eat every shot on their way and snap shut on the first rival.
   bite: {
     k: { speed: TEETH_SPEED, r: TEETH_R, eats: TEETH_EAT },
@@ -469,13 +515,13 @@ export function createPower(ctx, f, kit) {
     },
     // True while the power moves the hero: the world leaves out its own movement.
     steer: (input, dt) => Boolean(m && move.steer?.(m, input, dt)),
-    tick(dt, active) {
+    tick(dt, active, faster = 1) {
       for (const p of props.values()) p.keep();
       if (m) {
         m.t += dt;
         if (f.ko > 0 || move.tick(m, dt) === false) end();
       } else if (active && charge < 1) {
-        charge = Math.min(1, charge + dt / kit.chargeSeconds);
+        charge = Math.min(1, charge + (dt * faster) / kit.chargeSeconds);
         if (charge === 1) ctx.onEvent("power_ready", { team: f.team, hero: kit.hero });
       }
     },

@@ -7,9 +7,11 @@
 import { baseOf, formOf, loLook } from "../hero/dots/lightsout/index.js";
 
 export const STORY_LEVELS = 20; // the first two chapters: their champions never wait for upgrades (config/championGate.js)
-export const TOLD_LEVELS = 40; // the chapters built so far (1-4); the rest of the ladder goes on as before
+export const TOLD_LEVELS = 60; // the chapters built so far (1-6); the rest of the ladder goes on as before
 // The levels whose first win opens a memory card (ui/storyWords.js MEMORY_CARDS) and may bring a hero (hero/roster.js).
-export const CARD_LEVELS = Object.freeze([10, 20, 30, 40]);
+export const CARD_LEVELS = Object.freeze([10, 20, 30, 40, 50, 60]);
+// The levels whose first win brings a talk of two friends (ui/storyWords.js TALKS).
+export const TALK_LEVELS = Object.freeze([59]);
 
 const foe = (look, more) => Object.freeze({ look, ...more });
 const NAP = foe("nap1");
@@ -22,7 +24,13 @@ const BOO = foe("boo"), BOO_COPY = foe("boo", { shadow: true, trick: "decoy" });
 // Meltdown: Clunk, an Ember now, on 31-39, Ruby at 40, who is stone in the dark (tower/towerWorld.js TRICKS).
 const BITE = foe("bite1"), CLUNK = foe("clunk1");
 const MAW = foe("mawking", { trick: "swallow" }), RUBY = foe("ruby", { trick: "stone" });
-const CHAPTERS = Object.freeze({ 2: Object.freeze({ rival: BITE, boss: MAW }), 3: Object.freeze({ rival: CLUNK, boss: RUBY }) });
+// Chapter 5, Thunder Arcade: Zip on 41-49, who wants to beat whoever has the top score, Crash at 50, who flips the light,
+// the bridges or the shots. Chapter 6, Upside-Down Garden: Mochi on 51-59, who tries to stop Glim, Thorn at 60, whose
+// flowers are eyes in the dark (tower/bossTricks.js).
+const ZIP = foe("zip1"), MOCHI = foe("mochi1");
+const CRASH = foe("crash", { trick: "glitch" }), THORN = foe("thorn", { trick: "eyes" });
+const chapter = (rival, boss) => Object.freeze({ rival, boss });
+const CHAPTERS = Object.freeze({ 2: chapter(BITE, MAW), 3: chapter(CLUNK, RUBY), 4: chapter(ZIP, CRASH), 5: chapter(MOCHI, THORN) });
 // Levels 1-9: a stranger in the dark (Razvan, 2026-12-28, after the first kids test: "we always fight him?"). One sees
 // only its eyes and its smile, even in the light: a black shape with Gulp's outline, so one suspects Gulp, and its name
 // stays "???". Level 10 shows who it was: Dark Gulp, the thing from the mirror.
@@ -36,10 +44,11 @@ const ALONE = Object.freeze([Object.freeze([NAP4]), Object.freeze([GULP4])]);
 
 // The rivals the story or a champion level sets, one { look, shadow?, smile? } per rival, or null where the ladder deals them out
 // (levels.js rivalCreatures: any hero but the player's own). island: from 0. count: the rivals of the level.
+// toldTo: how far the story was told when a link was sent (config/levels.js TOLD_THEN).
 // story: the level is of today's story (config/levels.js storyChapter), not of an old link: those keep their rivals.
-export function foesOf(n, { island, champion, count, story = true }) {
+export function foesOf(n, { island, champion, count, story = true, toldTo = TOLD_LEVELS }) {
   if (n <= STORY_LEVELS) return STORY[n - 1];
-  const told = story && n <= TOLD_LEVELS ? CHAPTERS[island] : null;
+  const told = story && n <= toldTo ? CHAPTERS[island] : null;
   if (told) return Object.freeze(champion ? [told.boss] : Array.from({ length: count }, () => told.rival));
   if (!champion) return null;
   return count > 1 ? PAIR : ALONE[Math.floor(island / 2) % 2]; // one champion waits on islands 3, 5, 7 ...: they take turns

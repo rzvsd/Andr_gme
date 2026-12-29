@@ -1498,7 +1498,7 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 1 100 3` (lazy play loses, a moving child wins), an old level 20 and 25 link opens the old level, 844x390 run of levels 10 and 20 with their films and cards
 
 ## T-491: Chapters 3 and 4 of the story (thread "Align the game to the new story")
-- status: doing (branch claude/project-thread-h2zcdh, not merged; report harness/evidence/T-491/build-notes.md)
+- status: done (merged into main_2 as PR 40, 0b82626, on Razvan's yes; report harness/evidence/T-491/build-notes.md)
 - depends: T-490; the story plan, chapters 3 (Bottomless Kitchen) and 4 (Mount Meltdown); Razvan 2026-12-28 12:10: "chapter 3 and 4 now"
 - owns: src/story/foes.js, src/hero/dots/lightsout/ (bite1, mawking, clunk1, clunk4, ruby, embers.js), src/hero/roster.js (Clunk joins at 40), src/tower/towerWorld.js and lamps.js (Maw's and Ruby's tricks), src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (latch, heart), src/scenes/StoryScene.js (two chapters a page), scripts/film/blender/endings.py, scripts/film/endings-sound.py, public/film/chapter-3.mp4, chapter-4.mp4
 - check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 21 40 3` (lazy play loses, a moving child wins), 844x390 run of levels 25, 30, 40, cards 30 and 40, the story page
@@ -1515,6 +1515,12 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/story/ (team, relics, glim, storyRules), src/tower/relicPowers.js, src/config/moneyWord.js, formSource.js, challenge.js, src/scenes/ (Form, Workshop), src/hero/roster.js (Bite joins at 30)
 - check: `npm test`, `npm run build`, design lint, `RELICS=latch,heart GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 50 5` against `RELICS=none`, 844x390 run of levels 11, 13, 21, 31, 41, the Workshop, the relics, the form screen, the result of 20 and 40
 
+## T-494: Chapters 5 and 6 of the story (thread "Align the game to the new story")
+- status: doing (branch claude/project-thread-h2zcdh, not merged; report harness/evidence/T-494/build-notes.md)
+- depends: T-491; the whole-game story plan (https://claude.ai/artifact/3Kii6pf28v1qE36RSPmSEa), step 4; Razvan 2026-12-28 20:01: "Build the whole plan"
+- owns: src/story/foes.js, src/tower/bossTricks.js, src/hero/dots/lightsout/ (zip1, zip4, crash, mochi1, mochi4, thorn), src/scenes/StoryTalkScene.js, src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (screen, roots), scripts/film/ (films 5, 6), public/film/chapter-5.mp4, chapter-6.mp4
+- check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 60 3` (lazy play loses, a moving child wins), 844x390 run of levels 41, 50, 51, 60, the talk after 59, cards 50 and 60, the story page
+- not in it: Light, the Workshop, the first three relics and the new Cosmic rule (T-493, thread "Build your team, Light and relics")
 ## T-498: The owner's phone updates itself after each merge (thread "Update the phone app automatically")
 - status: doing (built on branch claude/project-thread-jygqdo; waits for the merge and one install by USB)
 - owns: scripts/pack-owner.mjs, src/platform/updates.js, android/app/src/main/java/com/andr/gme/, .github/workflows/pages.yml, docs/PHONE_UPDATES.md, tests/phoneUpdates.test.js

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { COLORS, designBoxTransform } from "../theme/tokens.js";
 import { FIGHTER, markedWeapons } from "./towerData.js";
 import { getMap, placeArms } from "./towerMaps.js";
+import { createGarden, createGlitch, glitchMap } from "./bossTricks.js";
 import { botParams, powerParams } from "./botRanks.js";
 import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
 import { createLightPool, PRIORITY } from "./lightPool.js";
@@ -90,10 +91,16 @@ const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 // Boo stays away, and the colour of the puff it leaves. Maw (swallow): the seconds his mouth is open and eats shots, the
 // seconds he chews with it shut (then a hit counts), the most shots he keeps, the seconds between the ones he spits back.
 // Ruby (stone): the seconds between two puffs that blow every lamp out, and how fast she moves while a lamp burns.
+// Crash (glitch) and Thorn (eyes): bossTricks.js. Crash: the seconds between two glitches, how long before one he warns, how
+// long the lights stay on, how long and how hard shots curve up. Thorn: how far an eye sees, how long it stares before the
+// pods fly and when the place is set, how long it rests, the seconds between two eyes, how long a shot shuts one, the speed
+// of a pod, and how far and how long a flash opens the flowers.
 export const TRICKS = Object.freeze({
   echo: 0.5, decoyBack: 6, decoyPuff: "#d9c8ff",
   mawOpen: 2.6, mawChew: 2.2, mawHolds: 3, mawSpit: 0.3, mawCrumb: "#ffd23a",
   rubyBlow: 5, rubySlow: 0.6, rubyClink: "#ff9a3c",
+  crashEvery: 5.5, crashWarn: 0.9, crashLight: 1.8, crashCurveFor: 3.6, crashCurve: 34,
+  eyeSees: 7.5, eyeStares: 1.1, eyeLocks: 0.4, eyeRests: 3, eyeGap: 1.7, eyeShut: 7, seedSpeed: 11, flashOpens: 7, bloomFor: 1.2,
 });
 // T-469 (owners 3, 9 and 10 lost their first match): the first robot of all fires two shots, not three.
 const FIRST_CLIP = 2;
@@ -130,7 +137,8 @@ export const EMPTY_INPUT = Object.freeze({ moveX: 0, up: false, down: false, jum
 // upClimbs: true in the input of a person (TowerScene): there up never jumps, and a door wants up held (worlds/toys.js DOOR_HOLD, DOOR_LEAN).
 
 export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
-  const map = getMap(options.map ?? "tower");
+  const tricks = options.haunt?.map((d) => d.trick) ?? [];
+  const map = tricks.includes("glitch") ? glitchMap(getMap(options.map ?? "tower")) : getMap(options.map ?? "tower");
   const theme = map.world ? { bg: COLORS.bg, edge: "#8fa3bf", crate: "#8a6a4a", locker: "#4a5a7a", wall: COLORS.bg, floorColor: () => COLORS.bg } : getTheme(map.id);
   const TOWER = { half: map.half, top: map.top, floorGap: map.floorGap };
   const { floors: FLOORS, ladders: LADDERS, lockers: LOCKERS, crates: CRATES, spawns: SPAWNS } = map;
@@ -315,7 +323,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size, tint: dress.tint }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
       f.smile = Boolean(dress.smile); // the stranger of levels 1-9: its smile shows on the black shape too
-      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), see TRICKS
+      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), "glitch" (Crash), "eyes" (Thorn), see TRICKS
     }
     return f;
   }
@@ -479,6 +487,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           Object.assign(spawnBullet(f, f.facing * w.speed, vy, muzzle.x, muzzle.y), { volley });
         }
       }
+      garden?.flash(muzzle.x, muzzle.y);
       flash(muzzle.x, muzzle.y, w.revealMs >= 500 ? 60 : w.revealMs >= 200 ? 34 : 5);
       fx.muzzle(muzzle.x, muzzle.y, f.facing, f.weapon === "base" ? TEAM[f.team] : w.color, w.revealMs >= 500 ? 1.35 : w.revealMs >= 200 ? 1 : 0.5);
       sound(f.x, f.y + 1, "shot", f, w.revealMs >= 200);
@@ -508,6 +517,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       g.haunt?.clear();
     }
     g.hp = Math.max(0, g.hp - (g === p1 ? 1 + (relics?.chills() ?? 0) : weapon === "trap" || camped ? 1 : damage)); // T-469: what a weapon was upgraded for goes to who moves
+    if (g === p1) relics?.struck();
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
     g.hitDir = dir;
@@ -681,6 +691,8 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     lights: pool, progress: options.progress ?? { eggs: [], seenTips: [] }, reduceFlashing: Boolean(options.reduceFlashing),
     sound, onEvent, toon, glow, box, spawnBullet, spark, flash, rivalsOf, hit, leaveLocker,
     // Light shows this fighter now: the lights are on, a lamp or a flash is on it, or it glows.
+    bright: (x, y) => lit || litAt(x, y),
+    bend: 0, // how fast shots curve up (Crash)
     shows: (g) => lit || g.reveal > 0 || Boolean(g.bot?.aiming) || litAt(g.x, g.y),
     sun: (s) => {
       sunT = s;
@@ -712,6 +724,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const toys = map.world ? createToys(map, surfaces, ctx) : null; // lifts, lava, wind ... of a world map
   const nav = toys ? createNav(map, surfaces, toys, random) : null; // the robots' way through it
   stage?.attach(ctx, toys);
+  ctx.toys = toys;
+  const boss = fighters.find((f) => f.trick === "glitch" || f.trick === "eyes") ?? null;
+  const garden = boss?.trick === "eyes" ? createGarden(ctx, boss, TRICKS) : null;
+  const trick = garden ?? (boss ? createGlitch(ctx, boss, TRICKS) : null);
   // What a round is about besides the duel (matchGoals.js).
   const goal = level?.goal ? createMatchGoal(level.goal, ctx, { size: level.rush, random, wet: (y) => Boolean(toys?.lava?.floods(y, 3)) }) : null;
 
@@ -1372,6 +1388,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     b.prevX = x0;
     b.prevY = y0;
     if (b.flare) b.vy -= 14 * dt;
+    else if (ctx.bend && !b.seed) b.vy += ctx.bend * dt;
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     b.gone += Math.hypot(b.vx, b.vy) * dt;
@@ -1388,6 +1405,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       return true;
     }
     if (rule !== "stop") lamps.onBullet(b, x0, y0);
+    garden?.onBullet(b, x0);
     if (rule !== "stop") {
       // A shot that skims a crate's top meets the crate (shotCrates), so the surprises see it at the real top: the
       // firework crate starts. The box edges count: a BOUNCER shot is back on the side it met.
@@ -1464,7 +1482,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (f.trick === "decoy") does = { ...does, shootEdge: false };
       updateFighter(f, f.blind > 0 ? { ...does, shootEdge: false } : does, dt);
     }
-    power?.tick(dt, active && !decidedBy);
+    if (trick && !active && playT === 0) trick.wakeUp(dt);
+    trick?.tick(dt, active && !decidedBy && p1.ko <= 0);
+    power?.tick(dt, active && !decidedBy, relics?.hurries()); // the Power Cartridge
     relics?.tick(dt, bots);
     if (goal && !decidedBy) {
       goal.tick(dt, active);
@@ -1759,6 +1779,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       if (f.trick === "swallow") f.maw = mawFresh();
     }
     rubyT = TRICKS.rubyBlow;
+    trick?.reset(index);
     stillWatch?.reset();
     playT = 0;
     pool.releaseAll();
@@ -1906,7 +1927,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     // The world holds its breath after a hit (the scene decides how long): only the pieces of the hit go on, slowly.
     hold: (dt) => fx.step(dt * 0.35),
     fx,
-    step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
+    garden, step, resetRound, setWinner, resize, toScreen, setLit, dispose, startReplay, replayStep, endReplay, info,
     // fighter: the camera shows it, null: the player again. jump: at once, else it eases there.
     setCameraFocus(fighter, { jump = false } = {}) {
       camFocus = fighter ?? null;

@@ -14,6 +14,7 @@ import { SettingsScene } from "./scenes/SettingsScene.js";
 import { StoryScene } from "./scenes/StoryScene.js";
 import { StoryIntroScene } from "./scenes/StoryIntroScene.js";
 import { StoryEndFilmScene } from "./scenes/StoryEndFilmScene.js";
+import { StoryTalkScene } from "./scenes/StoryTalkScene.js";
 import { StoryCardScene } from "./scenes/StoryCardScene.js";
 import { FormScene, setFormSource } from "./scenes/FormScene.js";
 import { formSource } from "./config/formSource.js";
@@ -88,6 +89,7 @@ function boot() {
   game.registerScene("story_intro", new StoryIntroScene());
   game.registerScene("story_card", new StoryCardScene());
   game.registerScene("story_end_film", new StoryEndFilmScene());
+  game.registerScene("story_talk", new StoryTalkScene());
   game.registerScene("story_form", new FormScene());
   setFormSource(formSource);
   bindAndroidBack(game);

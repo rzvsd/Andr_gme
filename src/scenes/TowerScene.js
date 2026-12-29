@@ -28,7 +28,7 @@ import { formBonus } from "../story/storyRules.js";
 import { facing, facingNames, foeName } from "../story/index.js";
 import { glimLook } from "../story/glim.js";
 import { relicsWorn } from "../story/relics.js";
-import { BOSS_WORDS, RELIC_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
+import { BOSS_WORDS, GLITCH_WORDS, RELIC_WORDS, bossOf, copyTip, rivalWords } from "../ui/storyWords.js";
 import { STORY_COLORS } from "../theme/storyTokens.js";
 import { drawGlim } from "../ui/glim.js";
 import { relicGlyph } from "../ui/relicGlyphs.js";
@@ -147,6 +147,8 @@ function awaySign(ctx, x, y, way, scale, t) {
   ctx.restore();
 }
 
+// What the tricks of the story's bosses sound like (tower/towerWorld.js TRICKS, tower/bossTricks.js), by their event.
+const BOSS_SOUNDS = Object.freeze({ glitch: "glitch", glitched: "bounce", stare: "stare", seed: "pop", shut: "squeak", swallow: "munch", blow: "gust", clink: "tile" });
 // Dev query: ?fighters=hoop,ray draws the player and the bot as these heroes. Only the drawing: the result still counts
 // for the fighter of the menu. A missing or unknown id keeps that fighter.
 export function fighterDefs(search, defs) {
@@ -488,6 +490,10 @@ export class TowerScene {
     } else if (kind === "jar") {
       bus?.emit("tower:sfx", { name: "pop" });
       this.onTip({ id: "relic.jar", line: RELIC_WORDS.jar.tip, seconds: RULE_TIP_SECONDS });
+    } else if (kind === "grown") {
+      bus?.emit("tower:sfx", { name: "reloaded" });
+      this.words.push({ text: "+1 HEART", x: data.x, y: data.y + 1.6, t: POP_SECONDS, color: TEAM[0] });
+      this.onTip({ id: "relic.seed", line: RELIC_WORDS.seed.tip, seconds: RULE_TIP_SECONDS });
     } else if (kind === "jar_pop") bus?.emit("tower:sfx", this.heard({ ...data, name: "pop" }));
     else if (kind === "heal") {
       bus?.emit("tower:sfx", { name: "reloaded" });
@@ -543,6 +549,10 @@ export class TowerScene {
     else if (kind === "lamp" || kind === "bounce") {
       if (kind === "lamp") this.lessonLamp();
       bus?.emit("tower:sfx", { name: kind });
+    }
+    else if (BOSS_SOUNDS[kind]) {
+      bus?.emit("tower:sfx", { ...this.heard(data), name: BOSS_SOUNDS[kind] });
+      if (kind === "glitched") this.downLine = { text: GLITCH_WORDS[data.what === "light" && !data.on ? "dark" : data.what], t: 1.6 };
     }
     else if (kind === "egg") this.onEgg(data);
     else if (kind === "tip") this.onTip(data);
@@ -755,6 +765,7 @@ export class TowerScene {
     const card = summary.story?.card;
     const toCard = card && { scene: "story_card", payload: { level: card, next: { scene: "game_over", payload: { ...result, versus } } } };
     if (card) game.switchScene("story_end_film", { chapter: card / 10, next: toCard });
+    else if (summary.story?.talk) game.switchScene("story_talk", { talk: summary.story.talk, next: { scene: "game_over", payload: { ...result, versus } } });
     else game.switchScene("game_over", { ...result, versus });
   }
 
