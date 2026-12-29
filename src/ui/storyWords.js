@@ -191,14 +191,8 @@ export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.lo
 // Glim, the first time a copy of a hero of the team stands there.
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
-// What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapter 1 has no words: Gulp says nothing, his reflection only smiles.
-export const END_FILM_WORDS = Object.freeze({
-  1: Object.freeze([]),
-  2: Object.freeze([Object.freeze({ at: 3.1, until: 5.7, who: "A TINY VOICE", text: "\u201cIS IT MORNING YET?\u201d" })]),
-  3: Object.freeze([Object.freeze({ at: 3.4, until: 5.8, who: "MAW", text: "\u201cTHAT WASN'T A BITE.\u201d", x: 740, y: 248 })]),
-  4: Object.freeze([Object.freeze({ at: 3.0, until: 5.8, who: "RUBY", text: "\u201cIT'S ALIVE.\u201d" })]),
-});
+// Chapter dialogue is embedded in the video, including the reduced-flashing frames.
+export const END_FILM_WORDS = Object.freeze({});
 
 // The relics (story/relics.js): name, what each does in a few words (its tile on the hero page) and what Glim says the
 // first time it works in a match.
