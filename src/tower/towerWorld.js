@@ -314,7 +314,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       speed: index === 0 ? kit?.speed ?? 1 : 1,
       glimpse: 0, // seconds left that a passing shot shows it to the player
       linger: 0, // seconds left that it stays in the picture after it was seen
-      safe: 0, asleep: 0, blind: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot
+      safe: 0, asleep: 0, blind: 0, gone: 0, // seconds left, set by a power: nothing hurts it, it does nothing, it cannot shoot, only a smile is left of it
       mount: null, ride: null, door: null, hot: 0, prevDown: false, // toys of a world map (src/worlds/toys.js)
       out: false, // a bot that is down for the rest of the round, while another one still stands
       rank, skill: power !== null ? powerParams(power) : botParams(rank), bot: freshBot(),
@@ -594,7 +594,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     Object.assign(f, {
       x: f.spawn.x, y: f.spawn.y, vx: 0, vy: 0, onGround: true, facing: f.spawn.facing, climbing: null, locker: null,
       hp: f.maxHp, shots: f.maxShots, refill: 0, cool: 0, quick: 0, ko: 0, out: false, back: false, reveal: 0, linger: 0, blocked: false, lit: false, coyote: 0, turn: 0,
-      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, spotT: 0, spotX: f.spawn.x, spotY: f.spawn.y, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, mount: null, ride: null, door: null, hot: 0,
+      ev: 0, evNext: EV.respawn, hitDir: 0, stillT: 0, spotT: 0, spotX: f.spawn.x, spotY: f.spawn.y, lastShot: -9, spray: false, safe: 0, asleep: 0, blind: 0, gone: 0, mount: null, ride: null, door: null, hot: 0,
     });
     f.view.respawn(f);
     if (f === p1) relics?.warm();
@@ -1512,7 +1512,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.prevY = f.y;
       f.ev = f.evNext;
       f.evNext = 0;
-      for (const key of ["safe", "asleep", "blind"]) if (f[key] > 0) f[key] -= dt;
+      for (const key of ["safe", "asleep", "blind", "gone"]) if (f[key] > 0) f[key] -= dt;
     }
     if (sunT > 0 && (sunT -= dt) <= 0) setLit(litByScene);
     if (active) playT += dt;
@@ -1651,6 +1651,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         f.view.rig.setHaunt(f.face || f.shadow ? f.look : null);
       }
       if (f.part === 2 && !lit && f.ko <= 0) seen = f.face = false; // the last part of the last fight: only the spark in his chest
+      if (f.gone > 0) seen = false; // Hush's power: only his smile is left (powerMoves.js)
       f.view.setVisible(seen);
       f.view.endStep(f, dt, eyes || (f === p1 && !stage?.look && !lit && !f.lit)); // in a painted place the own hero keeps its colours
       fx.fighter(f, seen && !eyes && !f.face, dt);

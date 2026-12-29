@@ -476,7 +476,7 @@ function drawLampMemory(ctx, cx, cy, rad, replay) {
   LENS_COLORS.forEach((color, i) => {
     const a = Math.PI * (1.08 + (i / 5) * 0.84), x = cx + Math.cos(a) * rad * 2.3, y = ly + Math.sin(a) * rad * 1.05 + rad * 0.35;
     ctx.save();
-    ctx.globalAlpha *= 0.4 * on;
+    ctx.globalAlpha *= on * SHAPE.rays;
     ctx.strokeStyle = S.lampGlow;
     ctx.lineWidth = rad * 0.16;
     ctx.beginPath();

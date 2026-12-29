@@ -1,6 +1,6 @@
 <main id="maps">
     <header><div class="in">
-      <h1>LIGHTS OUT! chapters 1 to 8</h1>
+      <h1>LIGHTS OUT! the whole story, levels 1 to 110</h1>
       <p>Private test, only you can see it. Turn your phone sideways. Each button below sets up a save at that point of the story and opens it. Your real game on the phone is not touched.</p>
       <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play from where this page left you</button></div>
     </div></header>
@@ -17,15 +17,20 @@
       <div class="grid" id="ch5"></div>
       <h2>Chapter 6: Upside-Down Garden</h2>
       <div class="grid" id="ch6"></div>
-      <h2>Chapter 7: Golden Palace (new)</h2>
+      <h2>Chapter 7: Golden Palace</h2>
       <div class="grid" id="ch7"></div>
-      <h2>Chapter 8: Fractured Worlds (new)</h2>
+      <h2>Chapter 8: Fractured Worlds</h2>
       <div class="grid" id="ch8"></div>
+      <h2>Chapter 9: The Lost Lighthouse (new)</h2>
+      <div class="grid" id="ch9"></div>
+      <h2>Chapter 10: The Last Light (new)</h2>
+      <div class="grid" id="ch10"></div>
+      <h2>Levels 101 to 110: Hush's memories (new)</h2>
+      <div class="grid" id="ch11"></div>
+      <h2>After the end (new)</h2>
+      <div class="grid" id="after"></div>
       <h2>Menus</h2>
       <div class="grid" id="menus"></div>
-      <h2>After the story: chapters 9 and 10</h2>
-      <p class="soft">The maps follow the story. The bosses of these chapters are not built yet: Cosmic Gulp and Cosmic Nap stand in for them.</p>
-      <div class="grid" id="later"></div>
       <h2>Not done yet, or not checked</h2>
       <ul>
         <li>The world looks after a boss (the Tower clock lit, Ice Peak's feathers drifting up), the family secrets, the seventh "?" in the hall, Boo as a friend in the champions wing.</li>
@@ -94,14 +99,42 @@
         [80, "hall", { hero: "nova" }, "Nova in the hall", "Star Burst: stars that find the rivals"],
       ],
       menus: [
-        [80, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
+        [100, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
         [20, "hall", { tab: "champions" }, "Champions wing", "Maw and Eclipse are bosses, the rest guardians"],
         [80, "story", null, "Story page", "Two chapters a page, the Memory Album"],
         [20, "story_form", { hero: "gulp" }, "Forms", "What Baby and Cosmic mean"],
         [6, "menu", null, "Home", "Glim by the hero; leave it a minute and he sleeps"],
       ],
-      later: [
-        [80, "versus", { level: 81 }, "Level 81: Spire", "Chapter 9, The Lost Lighthouse"],
+      ch9: [
+        [80, "versus", { level: 81 }, "Level 81: dark copies", "They smile, and say what somebody wants to tell you"],
+        [89, "versus", { level: 90 }, "Level 90: the Keeper", "His ring holds while two lamps burn. Shoot the lamps out"],
+        [90, "story_end_film", { chapter: 9, next: { scene: "story_card", payload: { level: 90, next: { scene: "menu" } } } }, "End of chapter 9", "16 s film: Glim opens the door. Then memory card 9, Hoop joins"],
+        [90, "menu", null, "Home without Glim", "Look at the spot where he used to be"],
+      ],
+      ch10: [
+        [90, "versus", { level: 91 }, "Level 91: old bosses, again", "His favourite memories, each with its old trick"],
+        [99, "story_talk", { talk: 99, next: { scene: "versus", payload: { level: 100 } } }, "The talk before level 100", "Then the last fight"],
+        [99, "versus", { level: 100 }, "Level 100: Hush", "One match in three parts. In the dark, aim at the golden spark"],
+        [100, "story_end_film", { chapter: 10, next: { scene: "story_card", payload: { level: 100, next: { scene: "menu" } } } }, "End of chapter 10", "17 s film: the lamp is lit. It looks like the end"],
+        [100, "story_finale", { next: { scene: "menu" } }, "100% completed?", "The screen after the first ending"],
+      ],
+      ch11: [
+        [100, "versus", { level: 101 }, "101: Everybody together", "The only match in full light"],
+        [101, "versus", { level: 102 }, "102: The lighthouse", "Light four lamps to build it"],
+        [102, "versus", { level: 103 }, "103: Who will be the light?", "The lamps go out one by one. Stay up"],
+        [103, "versus", { level: 104 }, "104: Six against one", "They keep coming"],
+        [104, "versus", { level: 105 }, "105: The promise", "One lamp that never moves"],
+        [105, "versus", { level: 106 }, "106: A thousand years", "Nobody there but his reflection"],
+        [106, "versus", { level: 107 }, "107: Somebody came", "Catch the smile"],
+        [107, "story_smile", { level: 108 }, "108: The first smile", "You are Hush. There is one button"],
+        [108, "versus", { level: 109 }, "109: The spark gets out", "Climb before the dark reaches you"],
+        [109, "versus", { level: 110 }, "110: The other way", "Six lamps, all burning at once"],
+        [110, "story_key", { next: { scene: "story_end_film", payload: { chapter: 11, next: { scene: "story_card", payload: { level: 110, next: { scene: "menu" } } } } } }, "The key and the true ending", "Turn it three times, then a 40 s film"],
+      ],
+      after: [
+        [110, "menu", null, "Home after the end", "Somebody is back"],
+        [110, "hall", { hero: "hush" }, "Hush in the hall", "He joins you after level 110. His power: only his smile stays"],
+        [110, "story", null, "The whole story", "Eleven chapters and the Memory Album"],
       ],
     };
     for (const [id, list] of Object.entries(POINTS)) {
@@ -112,7 +145,7 @@
       if (open) game()?.stop(); else game()?.start();
     };
     const saveAt = (won) => {
-      const cards = [10, 20, 30, 40, 50, 60, 70, 80].filter((n) => n <= won);
+      const cards = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110].filter((n) => n <= won);
       const old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
       localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", story: { intro: true, cards, wins: { dot: won }, forms: {} } }));
     };

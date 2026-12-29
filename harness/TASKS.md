@@ -1533,3 +1533,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - depends: T-495; the whole-game story plan, step 6; Razvan 2026-12-28 20:01: "Build the whole plan"
 - owns: src/story/foes.js, src/tower/bossTricks.js, src/worlds/look/lighthouse.js, src/hero/dots/lightsout/ (keeper, hush, hoop1, hoop4), src/scenes/StoryTalkScene.js, src/scenes/StoryFinaleScene.js, src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (names, lamp), scripts/film/ (films 9, 10), public/film/chapter-9.mp4, chapter-10.mp4
 - check: `npm test`, `npm run build`, design lint, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 81 100 3` (lazy play loses, a moving child wins), 844x390 run of levels 81, 90, 91, 100 (all three parts), the talk before 100, cards 90 and 100, the 90.9% screen
+
+## T-497: Levels 101 to 110, the true ending, Hush as a hero, Glim's return (thread "Align the game to the new story")
+- status: doing (built on top of T-496, not merged; notes harness/evidence/T-497/build-notes.md)
+- depends: T-496; the whole-game story plan, step 7; Razvan 2026-12-28 20:01: "Build the whole plan"
+- owns: src/story/memories.js, src/tower/memoryGoals.js, src/scenes/StorySmileScene.js, src/scenes/StoryKeyScene.js, src/hero/dots/lightsout/ (hush1, hush4, hushdark), src/story/glim.js, src/ui/storyWords.js, scripts/film/ (film 11), public/film/chapter-11.mp4, tests/memories.test.js
+- check: `npm test`, `npm run build`, design lint, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 101 110 4` (lazy play loses, a moving child wins), 844x390 run of levels 101-110, the smile, the key, card 110, Home after 110, a match as Hush

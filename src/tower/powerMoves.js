@@ -405,6 +405,7 @@ export const MOVES = {
     tick(m) {
       const { f, ctx } = m, left = m.value - m.t;
       if (left > 0) {
+        f.gone = 0.05;
         m.prop("smile").at(0, 1.05 + 0.06 * Math.sin(m.t * 4), 0.6 * Math.min(1, m.t * 6) * m.k.size + 0.01);
         return true;
       }

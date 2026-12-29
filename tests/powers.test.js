@@ -201,6 +201,20 @@ describe("superpowers", () => {
     expect(stops({ ...m, chew: 0.2 }, { x: 0.5, y: 1 }, 2, 1)).toBe(false); // shut, they eat nothing
   });
 
+  it("Hush is gone but for his smile: no shot finds him, rivals cannot shoot, and the light that brings him back hurts who is near", () => {
+    const kit = { hero: "hush", value: 2, chargeSeconds: 16, hearts: 0, speed: 1 };
+    const { world, p1, p2, press, run } = duel("dot", { gap: 2, kit });
+    press();
+    run(0.5);
+    expect([p1.rig.root.visible, p1.safe > 0, p2.blind > 0, p2.hp]).toEqual([false, true, true, p2.maxHp]);
+    Object.assign(p2, { x: p1.x + 2, y: p1.y, asleep: 9 });
+    run(1.7);
+    expect(p2.hp).toBe(p2.maxHp - 1);
+    run(0.5);
+    expect([p1.rig.root.visible, world.power.running]).toEqual([true, false]);
+    world.dispose();
+  });
+
   it("Mochi's caps stand on the floor around her, light up, and pop under a rival who is near", () => {
     const kit = { hero: "mochi", value: 3, chargeSeconds: 16, hearts: 0, speed: 1 };
     const near = duel("dot", { gap: 4, kit });

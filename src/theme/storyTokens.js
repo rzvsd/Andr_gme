@@ -159,4 +159,5 @@ export const STORY_SHAPE = Object.freeze({
   pictureRadius: 10, // the window of its picture
   crackBlur: 6, // the glow of the hairline crack
   reflection: 0.8, // how bright the grin far off in the frozen lens is
+  rays: 0.4, // the lamp's rays on memory card 10
 });

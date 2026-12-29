@@ -18,7 +18,7 @@ const MEMORIES = Object.freeze({
   101: memory("EVERYBODY TOGETHER", "w3", "stars", [old("mochi1"), old("nap1")], { lit: true }), // the seven families together: the only match in full light
   102: memory("THE LIGHTHOUSE", "spire", "build", [old("clunk1")]), // building the lighthouse
   103: memory("WHO WILL BE THE LIGHT?", "lantern", "last", [old("ruby")]), // the lamp needs a living light
-  104: memory("SIX AGAINST ONE", "w6", "rush", [old("ray1"), old("nova1")], { rush: 5, hearts: -1, power: -0.3 }), // the decision: everybody against one
+  104: memory("SIX AGAINST ONE", "w6", "rush", [old("ray1"), old("nova1")], { rush: 4, hearts: -1, power: -0.8 }), // the decision: everybody against one
   105: memory("THE PROMISE", "w1", "light", [old("nap4")], { twist: "still" }), // the promise: one last lamp
   106: memory("A THOUSAND YEARS", "lantern", null, [Object.freeze({ look: "hushdark", trick: "alone", tint: STORY_COLORS.hush })]), // a thousand years alone, with nobody but his reflection
   107: memory("SOMEBODY CAME", "w2", "stars", [old("keeper")], { twist: "smile" }), // Gulp's first visit
