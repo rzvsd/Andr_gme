@@ -773,7 +773,7 @@ export function shareText(state, daily = dailyFor(state.daily.day ?? dayKey()), 
   if (!d.played) return "";
   const grid = d.rounds.map((r) => (r ? "🟥" : "🟦")).join("");
   return [
-    `BLIND DUEL · Daily #${daily.number}`,
+    `LIGHTS OUT! · Daily #${daily.number}`,
     `${d.won ? "WON" : "LOST"} ${d.score[0]}-${d.score[1]} · ${getMap(daily.map).name} · ${twistLabel ?? ""}`.trim(),
     grid,
   ].join("\n");

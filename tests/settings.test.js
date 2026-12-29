@@ -352,7 +352,7 @@ describe("settings screen", () => {
       "Share and Challenge send the match, your",
       "score and a link to the game. No name.",
     ]);
-    expect(aboutDialogSpec("1.0.0").lines[0].text).toBe("Blind Duel 1.0.0.");
+    expect(aboutDialogSpec("1.0.0").lines[0].text).toBe("LIGHTS OUT! 1.0.0");
   });
 
   it("applies and saves each toggle at once, with its side effect", async () => {

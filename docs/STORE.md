@@ -1,4 +1,4 @@
-# Google Play launch kit: Blind Duel
+# Google Play launch kit: LIGHTS OUT!
 
 Status 2026-12-09: the game is feature complete for version 1.0.0 (Phase 7 in `harness/PRD.md`).
 What is left needs a person: build and sign on the owner's PC, the Play Console account, and a 10-minute phone test.
@@ -6,8 +6,8 @@ What is left needs a person: build and sign on the owner's PC, the Play Console 
 ## App facts
 | Field | Value |
 |---|---|
-| App name | Blind Duel |
-| Package | `com.andr.gme` (permanent once published; change it in `capacitor.config.json` and `android/app/build.gradle` **before** the first upload if you want e.g. `com.blindduel.game`) |
+| App name | LIGHTS OUT! |
+| Package | `com.andr.gme` (permanent once published; change it in `capacitor.config.json` and `android/app/build.gradle` **before** the first upload if you want e.g. `com.lightsout.game`) |
 | Version | versionName 1.0.0, versionCode 1 (raise versionCode by 1 for every upload) |
 | Target API | 36 (Google Play requirement since 2026-08-31), min API 23 |
 | Orientation | landscape |
@@ -22,7 +22,7 @@ A shootout in the dark. Every shot lights the room and gives you away.
 **Full description (4000 max):**
 The lights go out. Your rival is somewhere in the building.
 
-Blind Duel is a one-on-one shootout in the dark. You can't see your rival, only the clues it leaves:
+LIGHTS OUT! is a one-on-one shootout in the dark. You can't see your rival, only the clues it leaves:
 ripples from its footsteps, the thud of a landing, the flash of a shot. Every shot you fire gives you away too.
 Listen, sneak, hide in a locker, then strike.
 
@@ -44,7 +44,7 @@ You play against the computer.
 | Play Console field | File | Size | Alt text |
 |---|---|---|---|
 | App icon | `icon-512.png` | 512x512 PNG | One glowing blue eye and a wide grin with one tooth, in the dark |
-| Feature graphic | `feature-1024x500.png` | 1024x500 PNG, no transparency | Blind Duel: Dot, a small planet with a house on its head, faces Clunk, a green meteor, at night |
+| Feature graphic | `feature-1024x500.png` | 1024x500 PNG, no transparency | LIGHTS OUT!: Dot, a small planet with a house on its head, faces Clunk, a green meteor, at night |
 | Phone screenshot 1 | `1-every-shot.jpg` | 1920x1080 | Dot jumps over Zip, a comet, in the dark tower |
 | Phone screenshot 2 | `2-pick-your-hero.jpg` | 1920x1080 | The hero screen with all eight heroes |
 | Phone screenshot 3 | `3-build-a-world.jpg` | 1920x1080 | Dot with a house, a tree, a rocket and a windmill, and the toys to choose from |
@@ -58,7 +58,7 @@ You play against the computer.
 - The pictures and the video are real frames of the game. The matches are staged: start places and rival health were set by a script.
 - The save in the menu pictures is an example save with everything unlocked.
 - The app icon (`android/app/src/main/res/mipmap-*`) shows the same picture as the store icon. Both are drawn from `docs/store/icon.svg` by `node scripts/make-icons.mjs`.
-- Since 2026-12-28 the app on the phone is called LIGHTS OUT!; the store name and texts on this page still say Blind Duel.
+- The game was called Blind Duel until 2026-12-29. `promo.mp4` still shows that name.
 
 ## Content rating and policy answers (Play Console)
 - Violence: cartoon fighters with blasters, no blood, no death shown (a fighter falls over and stands up next round).
