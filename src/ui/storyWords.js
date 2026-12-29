@@ -472,16 +472,6 @@ export const rivalWords = (n, foes) => HUSH_LINES[n] ?? MEMORY_LINES[n] ?? (RIVA
 // Glim, the first time a copy of a hero of the team stands there.
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
-// What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 9 have none here: their lines are in the video.
-export const END_FILM_WORDS = Object.freeze({
-  10: Object.freeze([]), // the lamp burns, everybody cheers, Gulp smiles at the glass. Nothing smiles back
-  11: Object.freeze([ // the true ending: nobody says a word until the empty lamp room
-    Object.freeze({ at: 33.9, until: 36.3, who: "SOMEBODY SMALL", text: "\u201cWHERE DID EVERYBODY GO?\u201d", x: 300, y: 330 }),
-    Object.freeze({ at: 36.9, until: 39.4, who: "LIGHTS OUT!", text: "CHAPTER II: THE OTHERS", y: 216 }),
-  ]),
-});
-
 // After the first ending (scenes/StoryFinaleScene.js): it looks as if the game were over, and then it is not.
 export const FINALE = Object.freeze({ done: "CAMPAIGN COMPLETED", found: "10 NEW LEVELS DISCOVERED", knock: "KNOCK", go: "CONTINUE" });
 

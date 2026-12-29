@@ -79,8 +79,7 @@ export const FILM = Object.freeze({
 });
 
 // The films at the end of a chapter: codex's painted films, about 20 s each (Razvan, 2026-12-29: "use these"), four pictures and a
-// line under each, already in the video. scripts/film/codex/ holds our edits to them.
-// and endings_last.py).
+// line under each, already in the video. scripts/film/codex/ holds our edits to them and makes the two endings (10, 11) in the same way.
 // stills: the seconds REDUCE FLASHING keeps, as for the intro.
 export const END_FILMS = Object.freeze({
   1: Object.freeze({ file: "film/chapter-1.mp4", stills: Object.freeze([1.2, 6, 10.5, 15.4]) }),
@@ -92,9 +91,9 @@ export const END_FILMS = Object.freeze({
   7: Object.freeze({ file: "film/chapter-7.mp4", stills: Object.freeze([1.2, 7, 11.2, 16.6]) }),
   8: Object.freeze({ file: "film/chapter-8.mp4", stills: Object.freeze([1.2, 6.2, 11.5, 15.9]) }),
   9: Object.freeze({ file: "film/chapter-9.mp4", stills: Object.freeze([1.2, 6, 11.2, 18.3]) }),
-  10: Object.freeze({ file: "film/chapter-10.mp4", stills: Object.freeze([1.2, 3.2, 4.6, 6.4, 8.8, 11.8, 14.8]) }),
+  10: Object.freeze({ file: "film/chapter-10.mp4", stills: Object.freeze([2, 9.4, 13, 17.6, 21]) }),
   // The true ending, after level 110.
-  11: Object.freeze({ file: "film/chapter-11.mp4", stills: Object.freeze([1.0, 3.6, 6.4, 8.8, 10.6, 14.9, 17.3, 20.2, 24.0, 26.0, 28.7, 30.6, 34.4]) }),
+  11: Object.freeze({ file: "film/chapter-11.mp4", stills: Object.freeze([4, 8.6, 12.5, 18.6, 24, 28, 33, 40.2, 45]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.
