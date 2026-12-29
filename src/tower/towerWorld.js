@@ -546,7 +546,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       Object.assign(g.bot, { aiming: false, charge: 0 });
       g.haunt?.clear();
     }
-    g.hp = Math.max(0, g.hp - (g === p1 ? 1 + (relics?.chills() ?? 0) : weapon === "trap" || camped ? 1 : damage)); // T-469: what a weapon was upgraded for goes to who moves
+    g.hp = Math.max(0, g.hp - (g === p1 ? 1 + (relics?.chills() ?? 0) : weapon === "trap" || camped || g.part === 2 ? 1 : damage)); // T-469: what a weapon was upgraded for goes to who moves. Hush's last part is five hits, one line of Glim for each
     if (g === p1) relics?.struck();
     g.reveal = Math.max(g.reveal, 0.5);
     g.vx += dir * 3;
