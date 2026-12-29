@@ -5,11 +5,11 @@ import { CHAMPION_IDS } from "../src/hero/champions.js";
 
 // LIGHTS OUT! The seven families of the story plan and where each hero and champion stands.
 describe("the seven families", () => {
-  it("place every hero of the Dot family in one family, and keep the seventh empty until the end", () => {
+  it("place every hero of the Dot family in one family, and the seventh is Hush alone", () => {
     expect(FAMILIES.map((f) => f.name)).toEqual(["SPROUTS", "VOIDS", "DREAMERS", "EMBERS", "BOLTS", "ROYALS", "THE FORGOTTEN"]);
-    expect([...FAMILY_ORDER].sort()).toEqual([...FAMILY.map((d) => d.id), "bite", "mochi"].sort()); // Bite and Mochi are new in LIGHTS OUT!
+    expect([...FAMILY_ORDER].sort()).toEqual([...FAMILY.map((d) => d.id), "bite", "mochi", "hush"].sort()); // new in LIGHTS OUT!
     expect([familyOf("gulp").name, familyOf("nap").name, familyOf("dot").name]).toEqual(["VOIDS", "DREAMERS", "SPROUTS"]);
-    expect(FAMILIES.at(-1).heroes).toEqual([]);
+    expect(FAMILIES.at(-1).heroes).toEqual(["hush"]);
   });
 
   it("make Maw and Eclipse the bosses of chapters 3 and 7, and the other champions relic guardians", () => {

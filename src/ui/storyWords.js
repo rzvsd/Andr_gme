@@ -131,7 +131,7 @@ export const AFTER_WIN = Object.freeze([
   "They built it together. All seven.",
   "The lamp would not burn on its own.",
   "Six hands went up. Nobody asked the seventh.",
-  "They said: just for a little while.",
+  "They said it was only for a little while.",
   "He counted the stars. Then he counted again.",
   "Somebody small came up the stairs.",
   "He practised for a thousand years. It worked.",
@@ -359,13 +359,13 @@ export const BOSS_WORDS = Object.freeze({
   eclking: Object.freeze({ says: "\u201cLEAVE IT SHUT. PLEASE.\u201d", tint: "royal", tip: "HIS FACE LIES. WHEN THE CROWN TIPS, JUMP!" }),
   hollow: Object.freeze({ says: "\u201cNOBODY PASSES. NOBODY... TOLD ME WHY.\u201d", tint: "hollow", tip: "HIT THE SIDE THAT GLOWS! IT CHANGES SIDES" }),
   keeper: Object.freeze({ says: "\u201cASK HIM HIS NAME.\u201d", tint: "lampGlow", tip: "HIS RING LIVES ON TWO LAMPS. SHOOT THEM OUT!" }),
-  hush: Object.freeze({ says: "\u201cPLAY WITH ME.\u201d", tint: "hush", tip: "HE IS YOU. HE DOES WHAT YOU JUST DID!" }),
+  hushdark: Object.freeze({ says: "\u201cPLAY WITH ME.\u201d", tint: "hush", tip: "HE IS YOU. HE DOES WHAT YOU JUST DID!" }),
 });
 // The boss of a level's foes ({ look, shadow }), or null. The copies of chapter 10 are not bosses: Hush speaks there.
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && !f.copy && BOSS_WORDS[f.look]) ?? null;
 
 // The last fight, one match in three parts (tower/bossTricks.js createHush). part: his line in the intro of a part, by its
-// number; the first is BOSS_WORDS.hush. tips: what helps there. play: whose trick he plays now. aim: Glim, from inside him,
+// number; the first is BOSS_WORDS.hushdark. tips: what helps there. play: whose trick he plays now. aim: Glim, from inside him,
 // one line for every hit in the dark; the first when the part begins.
 export const HUSH_WORDS = Object.freeze({
   part: Object.freeze([null, "\u201cI REMEMBER ALL OF THEM.\u201d", "\u201cDON'T GO.\u201d"].map((says) => says && Object.freeze({ says, tint: "hush" }))),
@@ -488,6 +488,10 @@ export const END_FILM_WORDS = Object.freeze({
     Object.freeze({ at: 11.6, until: 15.6, who: "GLIM", text: "\u201cTHANK YOU FOR PLAYING WITH ME.\u201d" }),
   ]),
   10: Object.freeze([]), // the lamp burns, everybody cheers, Gulp smiles at the glass. Nothing smiles back
+  11: Object.freeze([ // the true ending: nobody says a word until the empty lamp room
+    Object.freeze({ at: 33.9, until: 36.3, who: "SOMEBODY SMALL", text: "\u201cWHERE DID EVERYBODY GO?\u201d", x: 300, y: 330 }),
+    Object.freeze({ at: 36.9, until: 39.4, who: "LIGHTS OUT!", text: "CHAPTER II: THE OTHERS", y: 216 }),
+  ]),
 });
 
 // After the first ending (scenes/StoryFinaleScene.js): it looks as if the game were over, and then it is not.

@@ -32,16 +32,16 @@ describe("Glim", () => {
     expect(glimOnMap(save(0)).line).toBe(GLIM_LINES.firstMap);
     expect(glimOnMap(save(2)).line).toBe("");
     expect([0, 5, 25].map((n) => glimStage(save(n)))).toEqual([0, 1, 2]);
-    expect([0, 19, 95, 120].map((n) => glimChapter(save(n)))).toEqual([0, 1, 9, 9]);
+    expect([0, 19, 95, 120].map((n) => glimChapter(save(n)))).toEqual([0, 1, 9, 10]); // 110 won: he is back
     for (const c of Object.values(GLIM_LINES.clues)) expect(glimMoods).toContain(c.mood);
   });
 
   it("grows a little in every chapter: a spark, then eyes, a smile, a heart (the story plan)", () => {
-    expect(GLIM_LOOKS).toHaveLength(10);
+    expect(GLIM_LOOKS).toHaveLength(11); // one for each chapter, and one for his return
     const parts = (won) => ["eyes", "smile", "heart"].filter((k) => glimLook(save(won))[k]);
     expect([0, 9, 10, 20, 30, 99].map((n) => parts(n).length)).toEqual([0, 0, 1, 2, 3, 3]);
     expect(parts(10)).toEqual(["eyes"]);
-    for (let i = 1; i < 10; i += 1) expect(GLIM_LOOKS[i].size).toBeGreaterThanOrEqual(GLIM_LOOKS[i - 1].size); // he never shrinks
+    for (let i = 1; i < 11; i += 1) expect(GLIM_LOOKS[i].size).toBeGreaterThanOrEqual(GLIM_LOOKS[i - 1].size); // he never shrinks
   });
 
   it("speaks in short plain lines a phone can show", () => {

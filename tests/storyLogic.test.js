@@ -112,7 +112,7 @@ describe("the levels of the story", () => {
 
   it("after the story the ladder goes on with the same heroes: never the player's own hero, and never one that comes later", () => {
     const seen = new Set();
-    for (let n = 101; n <= 220; n += 1) {
+    for (let n = 111; n <= 230; n += 1) {
       const level = levelFor(n);
       if (n % 10 === 0) {
         const looks = championsAt(level).map((c) => c.look);
@@ -142,7 +142,7 @@ describe("the ten chapters of the story", () => {
     expect([21, 22, 23, 24].map((n) => levelFor(n).goal)).toEqual(["light", "stars", "stars", "light"]);
     expect(levelFor(21, PILOT_RULES).goal).toBe(null); // the first level of an island is a duel
   });
-  it("fights each chapter on the map of its world, and goes on as before after level 100", () => {
+  it("fights each chapter on the map of its world, and goes on as before after the memories", () => {
     for (let chapter = 1; chapter < 10; chapter += 1) {
       for (let at = 0; at < 10; at += 1) {
         const want = [CHAPTER_MAPS[chapter]].flat();
@@ -150,7 +150,7 @@ describe("the ten chapters of the story", () => {
       }
     }
     expect(getMap(islandMap(7)).name).toBe("SUNKEN SHIP"); // the island of a tour shows its first map
-    expect([101, 111, 121].map((n) => getMap(levelFor(n).map).name)).toEqual(["NEON ARCADE", "DEPOT", "SPIRE"]);
+    expect([111, 121, 131].map((n) => getMap(levelFor(n).map).name)).toEqual(["DEPOT", "SPIRE", "WINDY SCHOOL"]);
   });
 
   it("ends each chapter with one boss; only level 20 brings two, and pairs come back after 100", () => {
@@ -172,7 +172,8 @@ describe("a story for players who never open the shop", () => {
     expect(championShort(save(79, championNeed(8) * 9), 80)).toBe(false); // the Hollow King, chapter 8
     expect(championShort(save(89, championNeed(9)), 90)).toBe(false); // the Keeper, chapter 9
     expect(championShort(save(99, championNeed(10)), 100)).toBe(false); // Hush: nobody is sent to the shop before the last level
-    expect(championShort(save(109, championNeed(11)), 110)).toBe(true);
+    expect(championShort(save(109, championNeed(11)), 110)).toBe(false); // the last memory
+    expect(championShort(save(119, championNeed(12)), 120)).toBe(true);
   });
 
   it("its level 19 has a heart less; at 20 Boo has two more, because his copy never hurts", () => {
@@ -182,14 +183,14 @@ describe("a story for players who never open the shop", () => {
   });
 
   it("a loss to a champion takes one of its hearts", () => {
-    for (const n of [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
-    expect(easedLevel(110, 1).rivals.map((r) => r.hp)).toEqual(levelFor(110).rivals.map((r) => r.hp));
+    for (const n of [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]) expect(easedLevel(n, 1).rivals.map((r) => r.hp)).toEqual(levelFor(n).rivals.map((r) => Math.max(2, r.hp - 1)));
+    expect(easedLevel(120, 1).rivals.map((r) => r.hp)).toEqual(levelFor(120).rivals.map((r) => r.hp));
   });
 });
 
 describe("the cast", () => {
-  it("has Dot from the start, then one hero with each of the levels 10 to 90, and nobody else at any level", () => {
-    expect(ROSTER.map((c) => c.id).sort()).toEqual([...HEROES].sort());
+  it("has Dot from the start, then one hero with each of the levels 10 to 90, and Hush, whom nobody hears of before 110", () => {
+    expect(ROSTER.map((c) => c.id).sort()).toEqual([...HEROES, "hush"].sort());
     expect(heroOrder()).toEqual(HEROES);
     expect(kindled(climb(9))).toEqual(["dot"]);
     expect(kindled(climb(10)).sort()).toEqual(["dot", "gulp"]);
@@ -203,7 +204,11 @@ describe("the cast", () => {
     expect(kindled(climb(89))).not.toContain("hoop");
     expect(kindled(climb(90)).sort()).toEqual([...HEROES].sort());
     const far = { ...createProgress(), levels: "3".repeat(300) };
-    expect(kindled(far).sort()).toEqual([...HEROES].sort());
+    expect(kindled(climb(109))).not.toContain("hush");
+    expect(kindled(climb(110))).toContain("hush");
+    expect(heroOrder(ROSTER, climb(109)).map((c) => c.id ?? c)).not.toContain("hush");
+    expect(heroOrder(ROSTER, climb(110)).map((c) => c.id ?? c)).toContain("hush");
+    expect(kindled(far).sort()).toEqual([...HEROES, "hush"].sort());
     expect(ownedChampions({ ...far, unlocked: CHAMPION_ROSTER.map((c) => `hero:${c.id}`) })).toEqual([]);
     expect([...LATER]).toEqual([]);
   });
@@ -365,12 +370,12 @@ describe("the film before level 1", () => {
 describe("challenge links", () => {
   const hash = (c) => { const url = challengeLink(c, "https://game.test/"); return url.slice(url.indexOf("#")); };
   const DUEL = { map: "tower", botHero: "gulp", botRank: 1, twist: null, score: [3, 1], rounds: [true, false, true, true] };
-  const { rivals } = levelFor(104);
-  const LEVEL = { ...DUEL, level: 104, ease: 0, botHeroes: rivals.map(() => "nap") };
+  const { rivals } = levelFor(114);
+  const LEVEL = { ...DUEL, level: 114, ease: 0, botHeroes: rivals.map(() => "nap") };
 
   it("carry the three heroes, in a free duel and on a level", () => {
     expect(challengeFromHash(hash(DUEL))).toMatchObject({ map: "tower", botHero: "gulp", score: [3, 1] });
-    expect(challengeFromHash(hash(LEVEL))).toMatchObject({ level: 104, botHero: "nap", map: levelFor(104).map });
+    expect(challengeFromHash(hash(LEVEL))).toMatchObject({ level: 114, botHero: "nap", map: levelFor(114).map });
   });
 
   it("name on a level of the story only the rivals the story sets there", () => {

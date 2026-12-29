@@ -17,15 +17,15 @@ function open(film, chapter = 2) {
 }
 
 describe("the film at the end of a chapter", () => {
-  it("has a short film, for each chapter told (1-10), 5 to 7 seconds and the last three up to 20, in the game's files", () => {
-    expect(Object.keys(END_FILMS)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
-    expect(Object.keys(END_FILM_WORDS)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+  it("has a short film, for each chapter told (1-10), 5 to 7 seconds and the last three up to 20, and the true ending (11), 40 seconds, in the game's files", () => {
+    expect(Object.keys(END_FILMS)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
+    expect(Object.keys(END_FILM_WORDS)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"]);
     expect([END_FILM_WORDS[3][0].who, END_FILM_WORDS[4][0].who]).toEqual(["MAW", "RUBY"]); // one spoken line each
-    for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+    for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) {
       const file = `public/${END_FILMS[chapter].file}`;
       expect(existsSync(file), file).toBe(true);
-      expect(statSync(file).size).toBeLessThan(1.5e6);
-      expect(END_FILMS[chapter].stills.every((s) => s > 0 && s < (chapter < 8 ? 7 : 17))).toBe(true);
+      expect(statSync(file).size).toBeLessThan(chapter === 11 ? 4e6 : 1.5e6);
+      expect(END_FILMS[chapter].stills.every((s) => s > 0 && s < (chapter < 8 ? 7 : chapter < 11 ? 17 : 36.5))).toBe(true);
     }
   });
 

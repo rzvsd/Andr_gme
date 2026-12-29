@@ -51,7 +51,7 @@ function duel(hero, { steps, gap = 4, map = "tower", kit } = {}) {
 
 describe("superpowers", () => {
   it("gives every hero of the roster one power, and a world without a kit none", () => {
-    expect(Object.keys(MOVES).sort()).toEqual([...ROSTER.map((c) => c.id), "bite", "mochi"].sort()); // Bite and Mochi are new in LIGHTS OUT!
+    expect(Object.keys(MOVES).sort()).toEqual([...ROSTER.map((c) => c.id), "bite", "mochi", "hush"].sort()); // Bite, Mochi and Hush are new in LIGHTS OUT!
     const { world } = duel("dot", { kit: null });
     expect(world.power).toBeNull();
     expect([world.p1.maxHp, world.p1.speed]).toEqual([FIGHTER.hp, 1]);

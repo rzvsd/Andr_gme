@@ -26,8 +26,8 @@ describe("ALL LEVELS of the owner's build", () => {
     const p = loadProgress();
     expect(p.levels.slice(0, 3)).toBe("312");
     expect(nextLevel(p)).toBe(TOLD_LEVELS + 1);
-    for (const hero of ["dot", "gulp", "nap", "bite", "clunk", "zip", "mochi", "ray", "nova", "hoop"]) expect([isUnlocked(p, "hero", hero), formOpen(p, hero)], hero).toEqual([true, true]);
-    expect(p.story.cards).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    for (const hero of ["dot", "gulp", "nap", "bite", "clunk", "zip", "mochi", "ray", "nova", "hoop", "hush"]) expect([isUnlocked(p, "hero", hero), formOpen(p, hero)], hero).toEqual([true, true]);
+    expect(p.story.cards).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110]);
     expect([p.stars, p.coins]).toEqual([7, OWNER_COINS]);
     const book = new StoryScene();
     book.setUp();

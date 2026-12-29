@@ -92,6 +92,8 @@ export const END_FILMS = Object.freeze({
   8: Object.freeze({ file: "film/chapter-8.mp4", stills: Object.freeze([1.5, 4.5, 8.0, 11.5, 14.5]) }),
   9: Object.freeze({ file: "film/chapter-9.mp4", stills: Object.freeze([1.5, 4.0, 7.3, 9.3, 12.5, 14.4]) }),
   10: Object.freeze({ file: "film/chapter-10.mp4", stills: Object.freeze([1.2, 3.2, 4.6, 6.4, 8.8, 11.8, 14.8]) }),
+  // The true ending, after level 110.
+  11: Object.freeze({ file: "film/chapter-11.mp4", stills: Object.freeze([1.0, 3.6, 6.4, 8.8, 10.6, 14.9, 17.3, 20.2, 24.0, 26.0, 28.7, 30.6, 34.4]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.
