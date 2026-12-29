@@ -337,8 +337,8 @@ export function easedLevel(n, ease = 0, rules = LINK_RULES) {
     rivals: level.rivals.map((r) => {
       const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
       const style = r.style ? { style: r.style } : {};
-      // The first champion gives a heart too; in LIGHTS OUT! every champion of the story does.
-      if (champion && LIGHTS_OUT && n <= TOLD_LEVELS) return { power, hp: Math.max(STORY_LEAST, r.hp - steps), ...style };
+      // The first champion gives a heart too; in LIGHTS OUT! every champion of the story does (as far as it was told by the rules of the link).
+      if (champion && LIGHTS_OUT && n <= (TOLD_THEN[rules] ?? TOLD_LEVELS)) return { power, hp: Math.max(STORY_LEAST, r.hp - steps), ...style };
       if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp, ...style };
       // The first island: one heart for each loss, never under two. (It took two at the first loss: then a hero who
       // only stood and tapped won level 1 in 23 of 24 matches, and the seventh owner did it 3-0. T-466.)

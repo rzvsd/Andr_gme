@@ -270,3 +270,13 @@ describe("Light in place of coins (the story plan, Getting stronger)", () => {
     expect(createProgress().coins).toBe(0);
   });
 });
+
+describe("the ticket on the map", () => {
+  it.each([[61, ["ray1"]], [71, ["viperg"]], [73, ["viperg", "frostg"]], [80, ["hollow"]]])("level %i shows who waits there in its own look", (level, looks) => {
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(level - 1), tutorialDone: true, playMode: "levels" }, payload: { level } });
+    let actors = [];
+    s.renderHeroes = (_game, _rig, list) => { actors = list; };
+    texts();
+    expect(actors.filter((a) => a.slot !== "levels-me").map((a) => a.heroId)).toEqual(looks);
+  });
+});

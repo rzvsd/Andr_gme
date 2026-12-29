@@ -96,6 +96,8 @@ describe("the levels of the story", () => {
     }
     expect(levelFor(80, SIX_RULES).rivals).not.toEqual(levelFor(80).rivals);
     expect(levelFor(55, SIX_RULES).foes).toEqual(levelFor(55).foes);
+    const hearts = (level) => level.rivals.map((r) => r.hp);
+    for (const n of [70, 80]) expect(hearts(easedLevel(n, 1, SIX_RULES)), `level ${n} after a loss`).toEqual(hearts(levelFor(n, SIX_RULES)));
   });
 
   it("keeps the levels of a link sent when four chapters were told", () => {
