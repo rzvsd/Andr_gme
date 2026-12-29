@@ -18,6 +18,7 @@ const SHOWS = {
   cake: (m) => m.blocks.length >= 40,
   wind: (m) => Boolean(m.wind),
   loop: (m) => m.env.wrap,
+  calm: (m) => m.ladders.length >= 6,
 };
 
 // What is wrong with a map, in words; none: it can be played.

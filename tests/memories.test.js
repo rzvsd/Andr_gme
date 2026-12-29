@@ -10,7 +10,7 @@ import { LO_LOOKS } from "../src/hero/dots/lightsout/index.js";
 import { meshOf } from "../src/hero/dots/load.js";
 import { FAMILY } from "../src/hero/dots/family/index.js";
 import { FIRST_MEMORY, KEY_LEVEL, LAST_MEMORY, SMILE_LEVEL, memoryOf } from "../src/story/memories.js";
-import { LINK_RULES, levelFor, levelTitle } from "../src/config/levels.js";
+import { MEMORY_RULES, levelFor, levelTitle } from "../src/config/levels.js";
 import { createProgress, seededRandom } from "../src/config/progress.js";
 import { specialScene } from "../src/config/introGate.js";
 import { getMap } from "../src/tower/towerMaps.js";
@@ -66,7 +66,7 @@ describe("the ten memories", () => {
   });
 
   it("leave an old challenge link the level it was made for", () => {
-    for (const n of memories) for (let rules = 9; rules < LINK_RULES; rules += 1) expect(levelFor(n, rules).memory ?? null, `level ${n}, rules ${rules}`).toBeNull();
+    for (const n of memories) for (let rules = 9; rules < MEMORY_RULES; rules += 1) expect(levelFor(n, rules).memory ?? null, `level ${n}, rules ${rules}`).toBeNull();
   });
 
   it("open level 108 as a scene of its own, the others as a match", () => {

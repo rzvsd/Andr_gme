@@ -67,6 +67,11 @@ The dark stays the game: weapons aside, a rival is seen in the light of a shot, 
 - **Close by on the same floor a rival is seen** without a shot: dim up to about two bodies away, up to four as a dark shape
   with eyes. Robots do not use this; it is for the player's eyes only.
 - **The hour turns while one climbs an island:** levels 1 to 3, 4 to 6 and 7 to 9 have another sky, the champion a red one.
+- **Every level of the story has a map of its own (T-499, Razvan 2026-12-29: "A new map on every level").** A chapter keeps its
+  world and its rival; each of its levels is another shape and trick from `src/worlds/chapters.js`, with its own colour on the
+  lips of the floors (`lipOf` in stage.js), for in the dark that is what one sees of a map. Bosses keep the known map of the
+  chapter. Six shapes were made for this: valley, towers, caves, net, bridges, field. They are not in FITS (plan.js), so the
+  made maps of before stay as they are. The trick `calm` (ladders, nothing else) is for these maps only.
 - Hazards cost light, not hearts: who touches lava glows and is seen.
 
 ## Look

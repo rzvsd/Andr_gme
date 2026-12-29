@@ -12,6 +12,7 @@
 import { FIGHTER, MARK_MAX, weaponName } from "../tower/towerData.js";
 import { POWER_MAX, POWER_MIN } from "../tower/botRanks.js";
 import { MAP_IDS, getMap } from "../tower/towerMaps.js";
+import { storyMapId } from "../worlds/chapters.js";
 import { ROSTER, creatureId } from "../hero/roster.js";
 import { championsOf } from "../hero/champions.js";
 import { baseOf } from "../hero/dots/lightsout/index.js";
@@ -30,7 +31,7 @@ export const LEVEL_RULES = 7; // it also seeds the dice of every level: another 
 // What a level link says (config/challenge.js). The levels of LIGHTS OUT! are the same but for who waits there, so its
 // links have a number of their own: a link of the game before it is another duel.
 // 9: the ten chapters of the story put the maps of levels 21-100 in story order.
-export const LINK_RULES = LIGHTS_OUT ? 13 : LEVEL_RULES;
+export const LINK_RULES = LIGHTS_OUT ? 14 : LEVEL_RULES;
 // Links of the first LIGHTS OUT! (rules 8: the maps of levels 21-100 in file order, champion pairs at 40, 60, 80, 100) still
 // open the duel they were sent with (Razvan, 2026-12-28: "preserve old challenge links"): levelFor(n, PILOT_RULES) makes
 // the level as it was then. Every link a build has read stays readable.
@@ -40,8 +41,9 @@ export const FOUR_RULES = 9;
 export const SIX_RULES = 10; // chapters 1 to 6 told
 export const EIGHT_RULES = 11; // chapters 1 to 8 told
 export const TEN_RULES = 12; // chapters 1 to 10 told, before Hush's memories
-export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, TEN_RULES, EIGHT_RULES, SIX_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
-const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40, [SIX_RULES]: 60, [EIGHT_RULES]: 80, [TEN_RULES]: 100 }); // the levels the story had told by those rules
+export const MEMORY_RULES = 13; // the whole story, with one map for a whole chapter; from 14 every level has a map of its own
+export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, MEMORY_RULES, TEN_RULES, EIGHT_RULES, SIX_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
+const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40, [SIX_RULES]: 60, [EIGHT_RULES]: 80, [TEN_RULES]: 100, [MEMORY_RULES]: 110 }); // the levels the story had told by those rules
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -146,13 +148,17 @@ const CHAPTER_MAPS = Object.freeze([
   "lantern", // 10 The Last Light: the lantern room (links of before: TOWER)
 ]);
 const FRACTURED_MAPS = Object.freeze(["w4", "w4", "w2", "w2", "w9", "w9", "w5", "w5", "warehouse", "warehouse"]);
-const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && (rules === LINK_RULES || rules === TEN_RULES || rules === EIGHT_RULES || rules === SIX_RULES || rules === FOUR_RULES) && chapter < STORY_CHAPTERS;
+const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && rules !== PILOT_RULES && chapter < STORY_CHAPTERS;
 export const islandMap = (chapter) => (storyChapter(chapter) ? CHAPTER_MAPS[chapter] : mapIdOf(chapter));
+// Two pieces of chapter 8 are maps known since the first ladder.
+const OWN_MAPS = Object.freeze({ 71: "w4", 72: "w9" });
 // The map of one level of a chapter (at: 0-9).
 function levelMap(chapter, at, rules) {
+  const own = LIGHTS_OUT && rules === LINK_RULES ? storyMapId(chapter * CHAPTER + at + 1) ?? OWN_MAPS[chapter * CHAPTER + at + 1] : null;
+  if (own) return own;
   if (chapter === 0) return TOUR_MAPS[at];
   if (!storyChapter(chapter, rules)) return mapIdOf(chapter);
-  if (chapter === 9 && rules !== LINK_RULES && rules !== TEN_RULES) return "tower"; // before the lantern room was built
+  if (chapter === 9 && rules < TEN_RULES) return "tower"; // before the lantern room was built
   return chapter === 7 ? FRACTURED_MAPS[at] : CHAPTER_MAPS[chapter];
 }
 
@@ -254,13 +260,17 @@ const STORY_MAP_HEARTS = {
 // NEON ARCADE (chapter 5): standing won 41 half the time, hopping and tapping 47 3 times in 5.
 const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" }, w10: { 0: "light", 6: "light" } };
 const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] }, 50: { hearts: [2], power: -0.3 }, 60: { hearts: [-2] }, 80: { hearts: [-5], power: -0.4 }, 93: { hearts: [-4], power: -0.5 }, 94: { hearts: [-2] } } : {};
+// The same for the levels on a map of their own (worlds/chapters.js; harness/evidence/T-499/tuning.md).
+const OWN_SOFT = { 17: { hearts: [1, 0] }, 27: { hearts: [1, 1] }, 93: { hearts: [-4], power: -0.5 } };
+// Where hopping and tapping on one spot won every duel, the level gets a goal; its neighbours change, so no goal follows itself.
+const OWN_GOALS = { 13: "stars", 14: "light", 15: "stars", 22: "light", 23: "stars", 79: "stars", 81: "light", 83: "light", 84: "stars" };
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.
 const usualHearts = (kind) => (isTwo(kind) ? 2 : 3);
 
 function makeLevel(n, rules = LINK_RULES) {
-  const memory = LIGHTS_OUT && rules === LINK_RULES ? memoryOf(n) : null;
+  const memory = LIGHTS_OUT && rules >= MEMORY_RULES ? memoryOf(n) : null;
   const level = makeLadderLevel(n, rules);
   return memory ? makeMemory(level, memory) : level;
 }
@@ -269,7 +279,7 @@ function makeMemory(level, memory) {
   const { n, chapter } = level, at = (n - 1) % CHAPTER, two = memory.foes.length > 1;
   const rival = { power: powerOf(chapter, at, two ? "duo" : "map") + memory.power, hp: tougher(heartsOf(two ? "duo" : "map", chapter, at), chapter, false) + memory.hearts };
   if (memory.goal === "rush") rival.hp = Math.max(1, Math.ceil(rival.hp * RUSH_HEARTS));
-  return Object.freeze({ ...level, kind: two ? "duo" : "map", map: memory.map, goal: memory.goal, rush: memory.rush, champion: null, memory, foes: memory.foes, rivals: memory.foes.map(() => ({ ...rival })) });
+  return Object.freeze({ ...level, kind: two ? "duo" : "map", map: (level.links ? null : storyMapId(n)) ?? memory.map, goal: memory.goal, rush: memory.rush, champion: null, memory, foes: memory.foes, rivals: memory.foes.map(() => ({ ...rival })) });
 }
 
 function makeLadderLevel(n, rules) {
@@ -299,9 +309,9 @@ function makeLadderLevel(n, rules) {
   const map = levelMap(chapter, at, rules);
   const told = n <= (TOLD_THEN[rules] ?? LEVEL_MAX); // what was tuned later never changes the level of an old link
   const extra = chapter === 0 ? 0 : ((storyChapter(chapter, rules) ? STORY_MAP_HEARTS[map]?.[kind] : null) ?? MAP_HEARTS[map]?.[kind] ?? 0); // the tour is tuned on its own maps
-  const goal = (storyChapter(chapter, rules) && told ? STORY_MAP_GOALS[map]?.[at] : undefined) ?? goalOf(chapter, at, kind); // null: a duel
+  const goal = (map === storyMapId(n) ? OWN_GOALS[n] : storyChapter(chapter, rules) && told ? STORY_MAP_GOALS[map]?.[at] : undefined) ?? goalOf(chapter, at, kind); // null: a duel
   const styles = chapter === 0 ? [TOUR_STYLES[at]].flat() : [];
-  const soft = told ? STORY_SOFT[n] : null;
+  const soft = !told ? null : map === storyMapId(n) ? OWN_SOFT[n] : STORY_SOFT[n];
   const rivals = (kind === "champion" ? championRivals(chapter, rules) : isTwo(kind) ? [rival, chapter === 0 ? { ...rival, hp: rival.hp - 1 } : rival] : [rival])
     .map((r, i) => ({ ...r, hp: goal === "rush" ? Math.max(1, Math.ceil((r.hp + extra) * RUSH_HEARTS)) : r.hp + extra + (soft?.hearts[i] ?? 0), ...(soft?.power ? { power: r.power + soft.power } : {}), ...(styles[i] ? { style: styles[i] } : {}) }));
   const champion = kind === "champion" ? { island: chapter, count: rivals.length } : null;

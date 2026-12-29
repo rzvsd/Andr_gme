@@ -1528,7 +1528,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       const acts = active && (p1.ko <= 0 || p1.back) && !decidedBy?.goal && f.ko <= 0 && !(f.asleep > 0);
       if (f.trick === "decoy" && f.out) decoyBack(f, dt);
       let does = acts ? unstick(f, botInput(f, dt), dt) : EMPTY_INPUT;
-      if (plays(f, "echo") && acts) does = echoInput(f, does);
+      if (plays(f, "echo") && acts && !f.climbing) does = echoInput(f, does); // not on a ladder: a copied jump threw it off, again and again
       if (plays(f, "swallow") && acts) does = mawInput(f, does, dt);
       if (plays(f, "stone") && acts) does = rubyInput(f, does, dt);
       if (f.trick === "ring" && acts) does = sparesGlim(f, does);

@@ -100,6 +100,10 @@ void main() {
 // The hour of the day. An island is ten levels on one map: the sky turns while one climbs, and the champion has a red one.
 // Factors on the light of the far layers; the near ones take a part of it.
 export const HOURS = Object.freeze([[1, 1, 1], [1.24, 0.86, 0.74], [0.68, 1.0, 1.06], [1.3, 0.66, 0.78]]);
+// Every level of the story has a map of its own, and in the dark the lips of the floors are what one sees of it: so each
+// level of a chapter has its own colour of light too. Never the orange of the ends, which says "here the floor stops".
+export const LIPS = Object.freeze(["190, 214, 255", "120, 235, 200", "214, 160, 255", "120, 205, 255", "255, 160, 196", "176, 236, 120", "150, 160, 255", "240, 236, 200", "90, 226, 236", "255, 128, 128"]);
+export const lipOf = (id) => LIPS[(Number(/^s(\d+)$/.exec(id)?.[1] ?? 1) - 1) % 10]; // "s42" is the map of level 42; the maps that every player knows keep theirs
 export const hourOf = (n) => (n % 10 === 0 ? 3 : Math.floor(((n - 1) % 10) / 3));
 // By night the near layers keep at least this much light: a phone is played in the sun too.
 const NIGHT_FLOOR = { back: 0.34, play: 0.42, things: 0.42 };
@@ -204,6 +208,7 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
   // T-468: the rooms are nearly black (Razvan's wish), so the ways through them shine: the lips, a warm end where a floor
   // stops over a hole (the ninth owner walked off edges it could not see), and the ladders.
   function glowLips(g) {
+    const lip = lipOf(map.id);
     const line = (x0, y0, x1, y1, ink, width) => {
       g.strokeStyle = ink;
       g.lineWidth = width;
@@ -217,7 +222,7 @@ export function createStage(THREE, scene, theMap, { renderer, reduceFlashing = f
       for (let y = l.y0 + 0.4; y < l.y1; y += 0.6) line(l.x - 0.42, y, l.x + 0.42, y, "rgba(255, 196, 120, 0.22)", 0.07);
     }
     for (const f of map.floors) {
-      line(f.x0 + 0.1, f.y - 0.05, f.x1 - 0.1, f.y - 0.05, "rgba(190, 214, 255, 0.55)", 0.11);
+      line(f.x0 + 0.1, f.y - 0.05, f.x1 - 0.1, f.y - 0.05, `rgba(${lip}, 0.6)`, 0.11);
       const end = Math.min(1.1, (f.x1 - f.x0) / 4);
       for (const [x, way] of [[f.x0, 1], [f.x1, -1]]) {
         const goesOn = map.floors.some((o) => o !== f && Math.abs(o.y - f.y) < 0.05 && o.x0 - 0.05 <= x && o.x1 + 0.05 >= x);

@@ -10,7 +10,7 @@ import { championNeed, championShort } from "../src/config/championGate.js";
 import { armPrice } from "../src/config/armPower.js";
 import { priceAt } from "../src/config/powers.js";
 import { introShown, introWaits } from "../src/config/introGate.js";
-import { FOUR_RULES, LINK_RULES, PILOT_RULES, SIX_RULES, TEN_RULES, championCount, championsAt, easedLevel, islandMap, levelFor, rivalCreatures } from "../src/config/levels.js";
+import { FOUR_RULES, LINK_RULES, MEMORY_RULES, PILOT_RULES, SIX_RULES, TEN_RULES, championCount, championsAt, easedLevel, islandMap, levelFor, rivalCreatures } from "../src/config/levels.js";
 import { CLASSIC_STORAGE_KEY, PROGRESS_STORAGE_KEY, carryOver, createProgress, dailyFor, loadProgress, normalizeProgress, recordMatch, resetProgress, saveProgress } from "../src/config/progress.js";
 import { getMember } from "../src/hero/dots/family/index.js";
 import { CHAMPION_ROSTER, LATER, ROSTER, heroOrder, kindled, ownedChampions } from "../src/hero/roster.js";
@@ -21,7 +21,8 @@ import { getMap } from "../src/tower/towerMaps.js";
 const KEY = (k) => `bullet-dodge-arena:${k}`;
 const HEROES = ["dot", "gulp", "nap", "bite", "clunk", "zip", "mochi", "ray", "nova", "hoop"]; // Bite joins at 30, then one a chapter: Clunk, Zip, Mochi, Ray, Nova, Hoop at 90
 
-// The plan's table (branch codex, 08-FIRST-20.md): map name and match kind of levels 1-20.
+// The plan's table (branch codex, 08-FIRST-20.md): map name and match kind of levels 1-20, as they were until every level
+// got a map of its own (T-499). Links sent before then still open these.
 const TABLE = [
   ["TOWER", null], ["SPOOKY MANOR", "stars"], ["GEAR WORKS", null], ["GEAR WORKS", "light"], ["LAVA TEMPLE", null],
   ["LAVA TEMPLE", "rush"], ["MOON HOP", null], ["BOUNCY WOOD", "light"], ["BOUNCY WOOD", null], ["TOWER", null],
@@ -39,9 +40,9 @@ beforeEach(() => {
 });
 
 describe("the levels of the story", () => {
-  it("levels 1-20 are played on the maps and with the match kinds of the plan", () => {
+  it("a link of before T-499 plays levels 1-20 on the maps and with the match kinds of the plan", () => {
     TABLE.forEach(([map, goal], i) => {
-      const level = levelFor(i + 1);
+      const level = levelFor(i + 1, MEMORY_RULES);
       expect(getMap(level.map).name, `level ${i + 1}`).toBe(map);
       expect(level.goal ?? null, `level ${i + 1}`).toBe(goal);
     });
@@ -91,7 +92,7 @@ describe("the levels of the story", () => {
   it("keeps the levels of a link sent when six chapters were told", () => {
     for (const n of [61, 70, 73, 80]) {
       const then = levelFor(n, SIX_RULES);
-      expect([then.links, then.map]).toEqual([SIX_RULES, levelFor(n).map]);
+      expect([then.links, then.map]).toEqual([SIX_RULES, levelFor(n, MEMORY_RULES).map]);
       expect(then.foes?.some((f) => levelFor(n).foes.some((g) => g.look === f.look)) ?? false, `level ${n}`).toBe(false);
     }
     expect(levelFor(80, SIX_RULES).rivals).not.toEqual(levelFor(80).rivals);
@@ -104,10 +105,10 @@ describe("the levels of the story", () => {
     for (const n of [41, 47, 50, 55, 60]) {
       const then = levelFor(n, FOUR_RULES);
       expect(then.links).toBe(FOUR_RULES);
-      expect(then.map).toBe(levelFor(n).map); // the chapters had their maps already
+      expect(then.map).toBe(levelFor(n, MEMORY_RULES).map); // the chapters had their maps already
       expect(then.foes?.some((f) => ["zip1", "crash", "mochi1", "thorn"].includes(f.look)) ?? false, `level ${n}`).toBe(false);
     }
-    expect([levelFor(41, FOUR_RULES).goal, levelFor(41).goal]).toEqual([null, "light"]);
+    expect([levelFor(41, FOUR_RULES).goal, levelFor(41, MEMORY_RULES).goal]).toEqual([null, "light"]);
     expect(levelFor(35, FOUR_RULES).foes).toEqual(levelFor(35).foes); // told then as now
     expect(levelFor(30, FOUR_RULES).rivals).toEqual(levelFor(30).rivals);
   });
@@ -141,14 +142,14 @@ const CHAPTER_MAPS = [
 ];
 describe("the ten chapters of the story", () => {
   it("gives CAKE TOWN's first duels a goal, which lazy play cannot win; an old link keeps its duel", () => {
-    expect([21, 22, 23, 24].map((n) => levelFor(n).goal)).toEqual(["light", "stars", "stars", "light"]);
+    expect([21, 22, 23, 24].map((n) => levelFor(n, MEMORY_RULES).goal)).toEqual(["light", "stars", "stars", "light"]);
     expect(levelFor(21, PILOT_RULES).goal).toBe(null); // the first level of an island is a duel
   });
-  it("fights each chapter on the map of its world, and goes on as before after the memories", () => {
+  it("fights each chapter of a link of before T-499 on the map of its world, and goes on as before after the memories", () => {
     for (let chapter = 1; chapter < 10; chapter += 1) {
       for (let at = 0; at < 10; at += 1) {
         const want = [CHAPTER_MAPS[chapter]].flat();
-        expect(getMap(levelFor(chapter * 10 + at + 1).map).name, `level ${chapter * 10 + at + 1}`).toBe(want[want.length > 1 ? at : 0]);
+        expect(getMap(levelFor(chapter * 10 + at + 1, MEMORY_RULES).map).name, `level ${chapter * 10 + at + 1}`).toBe(want[want.length > 1 ? at : 0]);
       }
     }
     expect(getMap(islandMap(7)).name).toBe("SUNKEN SHIP"); // the island of a tour shows its first map
