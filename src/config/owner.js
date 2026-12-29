@@ -1,7 +1,8 @@
 // The owner's version of the game (Razvan, 2026-12-28: "I should be able to play anything from chapter 1 to 4 anytime.
 // Just me"). It exists only in a build made with `npm run build:owner` (vite.config.js sets __OWNER__), which goes on the
 // owner's own phone. The public web game and the store build are made without it: this code is not in them at all, so
-// there is no switch, link or tap that a player could find.
+// there is no switch, link or tap that a player could find. The public page also holds the phone's update, locked: only
+// that phone can open it (docs/PHONE_UPDATES.md).
 //
 // It opens every told level by playing on a save of its own (OWNER_SAVE), a copy of the player's save with these levels
 // won. The real save is not written while it is on. The switch is in Settings, ABOUT: off is the game as every player has it.

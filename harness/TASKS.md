@@ -1514,3 +1514,8 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - depends: T-491, T-492; the plan https://claude.ai/artifact/3Kii6pf28v1qE36RSPmSEa, build order 1-3; Razvan 2026-12-28 20:01: "Build the whole plan"
 - owns: src/story/ (team, relics, glim, storyRules), src/tower/relicPowers.js, src/config/moneyWord.js, formSource.js, challenge.js, src/scenes/ (Form, Workshop), src/hero/roster.js (Bite joins at 30)
 - check: `npm test`, `npm run build`, design lint, `RELICS=latch,heart GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 50 5` against `RELICS=none`, 844x390 run of levels 11, 13, 21, 31, 41, the Workshop, the relics, the form screen, the result of 20 and 40
+
+## T-498: The owner's phone updates itself after each merge (thread "Update the phone app automatically")
+- status: doing (built on branch claude/project-thread-jygqdo; waits for the merge and one install by USB)
+- owns: scripts/pack-owner.mjs, src/platform/updates.js, android/app/src/main/java/com/andr/gme/, .github/workflows/pages.yml, docs/PHONE_UPDATES.md, tests/phoneUpdates.test.js
+- check: `npm test`; `cd android && ./gradlew :app:testDebugUnitTest`; `npm run build` holds no "progress_owner"; on Android: an update, a broken update, no internet (harness/evidence/T-498/report.md)
