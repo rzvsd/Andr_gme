@@ -99,7 +99,7 @@ const RECIPES = {
   98: row("HIGH LAMP", "lantern", "trunk", "lifts"),
   99: row("LAST BRIDGES", "lantern", "bridges", "calm"),
   // Hush's memories (story/memories.js)
-  103: row("OLD STEPS", "lighthouse", "layers", "calm"),
+  103: row("OLD HARBOR", "lighthouse", "field", "calm"),
   106: row("THE DARK BELOW", "lantern", "caves", "calm"),
 };
 

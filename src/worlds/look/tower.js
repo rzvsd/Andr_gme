@@ -17,7 +17,7 @@ const ROOMS = [
   { wall: ["#2f5f86", "#213f66"], stripe: "#6ff0d8", warm: "#9ffff0", panes: slits, big: robotFace, fill: [racks, workbench, racks, control] },
   { wall: ["#a8485a", "#6f2f48"], stripe: "#ffce7a", warm: "#ffdca0", panes: tall, big: vault, fill: [books, telescope, trophies] },
 ];
-const roomAt = (levelNo) => ROOMS[levelNo % ROOMS.length];
+const roomAt = (levelNo) => ROOMS[Math.floor(levelNo + 0.01) % ROOMS.length]; // the floors of a made map stand between the storeys too
 const BIG_LIGHT = ["#5fd0ff", "#cfe6ff", "#ff9a4a", "#ffd86a", "#6ff0d8", "#ffd86a"]; // what the big things shine like
 const SLAB = 0.42;
 const BAY = 8;
