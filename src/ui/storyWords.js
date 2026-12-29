@@ -83,6 +83,28 @@ export const AFTER_WIN = Object.freeze([
   "A seedling grows toward the lighthouse.",
   "Mochi knew it was you all along.",
   "The lamp fed the worlds. Who feeds the lamp?",
+  // Chapter 7, Golden Palace: Ray guards a door he was never told about, and one painting has been cut.
+  "Ray guards a door. Nobody told him why.",
+  "Every painting shows six families.",
+  "One painting is wider than its frame.",
+  "The mirrors here are all turned around.",
+  "Ray polishes a name plate. It is blank.",
+  "Someone small drew on the wall. In blue.",
+  "The king sleeps with a night light.",
+  "Three knocks behind the paintings.",
+  "Ray asked the king. The king looked away.",
+  "They didn't lose a family. They locked it in.",
+  // Chapter 8, Fractured Worlds: broken pieces of the worlds, and guardians who are right to stop the player.
+  "A piece of the sea, with no world around it.",
+  "Viper says the worlds are safer without you.",
+  "Two guardians. Both looked at your spark.",
+  "Your spark isn't only gold any more.",
+  "The relics hum when they are close together.",
+  "Every broken piece points the same way.",
+  "Six guardians. Six promises. All the same.",
+  "They were never guarding the relics from thieves.",
+  "Sir Crater lowers his lance. He looks sad.",
+  "Nobody was inside the armour. Only orders.",
 ]);
 
 // The line after a won level, or "" for a level outside the pilot.
@@ -164,6 +186,30 @@ export const MEMORY_CARDS = Object.freeze({
     picture: "roots",
     next: "Are we the bad ones?",
   }),
+  70: Object.freeze({
+    level: 70,
+    kicker: "MEMORY 7",
+    title: "THE CROWN LENS",
+    story: "Seen through the crown, the old painting has a seventh family. They wave.",
+    hero: "ray",
+    who: "RAY",
+    quote: "I guarded a lie. I'm sorry.",
+    joins: "RAY JOINS YOU",
+    picture: "painting",
+    next: "Who is still inside? Do they want out?",
+  }),
+  80: Object.freeze({
+    level: 80,
+    kicker: "MEMORY 8",
+    title: "SIX MAKE A KEY",
+    story: "Jar, latch, heart, cartridge, seed, lens. Together they fit one door.",
+    hero: "nova",
+    who: "NOVA",
+    quote: "My family shut it. I'll help open it.",
+    joins: "NOVA JOINS YOU",
+    picture: "key",
+    next: "Home? Whose home?",
+  }),
 });
 export const memoryCard = (level) => MEMORY_CARDS[Math.floor(Number(level))] ?? null;
 export const CONTINUE = "CONTINUE";
@@ -226,6 +272,8 @@ export const BOSS_WORDS = Object.freeze({
   // From chapter 5 on every boss warns the player first (the plan of the whole game).
   crash: Object.freeze({ says: "\u201cSOME PLAYERS WERE REMOVED FOR A REASON.\u201d", tint: "volt", tip: "HEAR THE GLITCH? HE FLIPS LIGHT, BRIDGES OR SHOTS!" }),
   thorn: Object.freeze({ says: "\u201cDON'T OPEN THAT DOOR.\u201d", tint: "leaf", tip: "RED EYES SHOOT SEEDS. LIGHT OR A SHOT SHUTS THEM!" }),
+  eclking: Object.freeze({ says: "\u201cLEAVE IT SHUT. PLEASE.\u201d", tint: "royal", tip: "HIS FACE LIES. WHEN THE CROWN TIPS, JUMP!" }),
+  hollow: Object.freeze({ says: "\u201cNOBODY PASSES. NOBODY... TOLD ME WHY.\u201d", tint: "hollow", tip: "HIT THE SIDE THAT GLOWS! IT CHANGES SIDES" }),
 });
 // The boss of a level's foes ({ look, shadow }), or null.
 export const bossOf = (foes) => foes?.find((f) => !f.shadow && BOSS_WORDS[f.look]) ?? null;
@@ -239,6 +287,9 @@ const bite = (says) => Object.freeze({ look: "bite1", says: `\u201c${says}\u201d
 const clunk = (says) => Object.freeze({ look: "clunk1", says: `\u201c${says}\u201d`, tint: "emberGlow" });
 const zip = (says) => Object.freeze({ look: "zip1", says: `\u201c${says}\u201d`, tint: "volt" });
 const mochi = (says) => Object.freeze({ look: "mochi1", says: `\u201c${says}\u201d`, tint: "leaf" });
+const ray = (says) => Object.freeze({ look: "ray1", says: `\u201c${says}\u201d`, tint: "royal" });
+// The guardians of chapter 8: they stop the player for the worlds' sake, and for the first time the rival is right.
+const guardian = (look, says) => Object.freeze({ look, says: `\u201c${says}\u201d`, tint: "hollow" });
 export const RIVAL_WORDS = Object.freeze({
   3: strange("IT WATCHES HOW YOU MOVE."),
   6: strange("IT JUMPS WHEN YOU JUMP."),
@@ -263,6 +314,17 @@ export const RIVAL_WORDS = Object.freeze({
   54: mochi("IT'S NOT YOU I'M STOPPING."),
   57: mochi("LOOK AT THE FLOWERS. THEY WERE BRIGHT."),
   59: mochi("PLEASE, DOT. TURN BACK HOME."),
+  61: ray("HALT! NOBODY SEES THE OLD PAINTINGS."),
+  63: ray("WHAT'S BEHIND THE DOOR? I NEVER ASKED."),
+  66: ray("A GUARD DOESN'T ASK. DO I?"),
+  69: ray("IF IT'S NOTHING... WHY IS THE KING CRYING?"),
+  71: guardian("viperg", "YOU TOOK THE SEED. WHAT NEXT, THE GARDEN?"),
+  72: guardian("frostg", "SIX RELICS IN ONE HAND. THAT IS TOO MANY."),
+  74: guardian("kragg", "I'M NOT ANGRY AT YOU. I'M SCARED OF YOU."),
+  75: guardian("boltg", "YOUR SPARK FLICKERS BLUE. DIDN'T YOU SEE?"),
+  76: guardian("zorgg", "TURN AROUND. WE GUARD YOU TOO."),
+  77: guardian("craterg", "I SWORE TO KEEP IT SHUT. SO I WILL."),
+  79: guardian("craterg", "ASK YOURSELF WHO WANTS THAT DOOR OPEN."),
 });
 // The line of level n for the foes the player meets there, or null.
 export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.look === RIVAL_WORDS[n].look && !f.copy) ? RIVAL_WORDS[n] : null);
@@ -270,7 +332,7 @@ export const rivalWords = (n, foes) => (RIVAL_WORDS[n] && foes?.some((f) => f.lo
 export const copyTip = (name) => `THAT'S NOT ${name}. IT'S A COPY!`;
 
 // What is said in the film at the end of a chapter (theme/storyTokens.js END_FILMS), drawn by the game over the film:
-// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 6 have none here: their lines are in the video.
+// { at, until } in seconds of the film; { x, y } where the words stand, if not low in the middle. Chapters 1 to 8 have none here: their lines are in the video.
 export const END_FILM_WORDS = Object.freeze({});
 
 // The relics (story/relics.js): name, what each does in a few words (its tile on the hero page) and what Glim says the
@@ -281,5 +343,5 @@ export const RELIC_WORDS = Object.freeze({
   heart: Object.freeze({ name: "EMBER HEART", does: "+1 HEART ON THE MOVE", tip: "YOUR EMBER HEART WENT COLD. KEEP MOVING!" }),
   cartridge: Object.freeze({ name: "CARTRIDGE", does: "FASTER POWER BUTTON" }),
   seed: Object.freeze({ name: "ROOT SEED", does: "GROWS A HEART BACK", tip: "YOUR SEED GREW A HEART. KEEP MOVING!" }),
-  lens: Object.freeze({ name: "CROWN LENS", does: "SEE IN THE DARK" }),
+  lens: Object.freeze({ name: "CROWN LENS", does: "SHOWS THEM A MOMENT", tip: "YOUR LENS SHOWS THEM FOR A MOMENT. KEEP MOVING!" }),
 });

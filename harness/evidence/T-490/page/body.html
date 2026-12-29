@@ -1,6 +1,6 @@
 <main id="maps">
     <header><div class="in">
-      <h1>LIGHTS OUT! chapters 1 to 6</h1>
+      <h1>LIGHTS OUT! chapters 1 to 8</h1>
       <p>Private test, only you can see it. Turn your phone sideways. Each button below sets up a save at that point of the story and opens it. Your real game on the phone is not touched.</p>
       <div class="row"><button class="key" id="fresh">Start as a new player</button><button class="key plain" id="normal">Play from where this page left you</button></div>
     </div></header>
@@ -13,13 +13,17 @@
       <div class="grid" id="ch3"></div>
       <h2>Chapter 4: Mount Meltdown</h2>
       <div class="grid" id="ch4"></div>
-      <h2>Chapter 5: Thunder Arcade (new)</h2>
+      <h2>Chapter 5: Thunder Arcade</h2>
       <div class="grid" id="ch5"></div>
-      <h2>Chapter 6: Upside-Down Garden (new)</h2>
+      <h2>Chapter 6: Upside-Down Garden</h2>
       <div class="grid" id="ch6"></div>
+      <h2>Chapter 7: Golden Palace (new)</h2>
+      <div class="grid" id="ch7"></div>
+      <h2>Chapter 8: Fractured Worlds (new)</h2>
+      <div class="grid" id="ch8"></div>
       <h2>Menus</h2>
       <div class="grid" id="menus"></div>
-      <h2>After the story: chapters 7 to 10</h2>
+      <h2>After the story: chapters 9 and 10</h2>
       <p class="soft">The maps follow the story. The bosses of these chapters are not built yet: Cosmic Gulp and Cosmic Nap stand in for them.</p>
       <div class="grid" id="later"></div>
       <h2>Not done yet, or not checked</h2>
@@ -76,15 +80,27 @@
         [60, "versus", { level: 51 }, "Level 51 again, on your team", "She is your friend now, so a dark copy stands there"],
         [60, "workshop", { hero: "mochi" }, "Mochi's power", "Spore Caps: glowing mushrooms pop under rivals. RELICS stands here too: tap to put them on"],
       ],
+      ch7: [
+        [60, "versus", { level: 61 }, "Level 61: Ray", "He guards the old paintings and was never told why"],
+        [69, "versus", { level: 70 }, "Level 70: Eclipse", "In the dark: only eyes and a grin that come nearer. Jump, or hit first"],
+        [70, "story_end_film", { chapter: 7, next: { scene: "story_card", payload: { level: 70, next: { scene: "menu" } } } }, "End of chapter 7", "7 s film: an old recording of a door. Then memory card 7, Ray joins"],
+        [70, "workshop", { hero: "ray" }, "Ray and the Crown Lens", "RELICS: the sixth one shows where rivals hide, for a moment"],
+      ],
+      ch8: [
+        [70, "versus", { level: 71 }, "Level 71: Viper", "The six old champions stand guard over their worlds"],
+        [72, "versus", { level: 73 }, "Level 73: Viper and Frostbite", "Two guardians at once"],
+        [79, "versus", { level: 80 }, "Level 80: Hollow King", "Armour with nobody in it. Hit the side that glows"],
+        [80, "story_end_film", { chapter: 8, next: { scene: "story_card", payload: { level: 80, next: { scene: "menu" } } } }, "End of chapter 8", "16 s film: six relics become a key. Watch the glass under Glim. Then memory card 8, Nova joins"],
+        [80, "hall", { hero: "nova" }, "Nova in the hall", "Star Burst: stars that find the rivals"],
+      ],
       menus: [
-        [60, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
+        [80, "hall", null, "Hero hall", "By family, and what each one waiting will be"],
         [20, "hall", { tab: "champions" }, "Champions wing", "Maw and Eclipse are bosses, the rest guardians"],
-        [60, "story", null, "Story page", "Two chapters a page, the Memory Album"],
+        [80, "story", null, "Story page", "Two chapters a page, the Memory Album"],
         [20, "story_form", { hero: "gulp" }, "Forms", "What Baby and Cosmic mean"],
         [6, "menu", null, "Home", "Glim by the hero; leave it a minute and he sleeps"],
       ],
       later: [
-        [70, "versus", { level: 71 }, "Level 71: Sunken Ship", "Chapter 8, a tour of the Fractured Worlds"],
         [80, "versus", { level: 81 }, "Level 81: Spire", "Chapter 9, The Lost Lighthouse"],
       ],
     };
@@ -96,7 +112,7 @@
       if (open) game()?.stop(); else game()?.start();
     };
     const saveAt = (won) => {
-      const cards = [10, 20, 30, 40, 50, 60].filter((n) => n <= won);
+      const cards = [10, 20, 30, 40, 50, 60, 70, 80].filter((n) => n <= won);
       const old = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
       localStorage.setItem(KEY, JSON.stringify({ ...old, levels: "2".repeat(won), tutorialDone: true, playMode: "levels", story: { intro: true, cards, wins: { dot: won }, forms: {} } }));
     };

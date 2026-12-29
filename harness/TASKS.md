@@ -1521,6 +1521,13 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - owns: src/story/foes.js, src/tower/bossTricks.js, src/hero/dots/lightsout/ (zip1, zip4, crash, mochi1, mochi4, thorn), src/scenes/StoryTalkScene.js, src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (screen, roots), scripts/film/ (films 5, 6), public/film/chapter-5.mp4, chapter-6.mp4
 - check: `npm test`, `npm run build`, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 41 60 3` (lazy play loses, a moving child wins), 844x390 run of levels 41, 50, 51, 60, the talk after 59, cards 50 and 60, the story page
 - not in it: Light, the Workshop, the first three relics and the new Cosmic rule (T-493, thread "Build your team, Light and relics")
+
+## T-495: Chapters 7 and 8 of the story (thread "Align the game to the new story")
+- status: doing (built on top of T-494, not merged; notes harness/evidence/T-495/build-notes.md)
+- depends: T-494; the whole-game story plan, step 5; Razvan 2026-12-28 20:01: "Build the whole plan"
+- owns: src/story/foes.js, src/tower/bossTricks.js, src/hero/dots/lightsout/ (ray1, ray4, nova1, nova4, eclking, hollow, guardians), src/ui/storyWords.js, src/ui/glimWords.js, src/ui/storyParts.js (painting, key), the Crown Lens in src/tower/relicPowers.js, scripts/film/ (films 7, 8), public/film/chapter-7.mp4, chapter-8.mp4
+- check: `npm test`, `npm run build`, design lint, `GAME=lights-out npx vite-node scripts/check-lessons.mjs -- levels 61 80 3` (lazy play loses, a moving child wins), 844x390 run of levels 61, 70, 71, 73, 80, cards 70 and 80, the hall, the Workshop, the story page
+
 ## T-498: The owner's phone updates itself after each merge (thread "Update the phone app automatically")
 - status: doing (built on branch claude/project-thread-jygqdo; waits for the merge and one install by USB)
 - owns: scripts/pack-owner.mjs, src/platform/updates.js, android/app/src/main/java/com/andr/gme/, .github/workflows/pages.yml, docs/PHONE_UPDATES.md, tests/phoneUpdates.test.js

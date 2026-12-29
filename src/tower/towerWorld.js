@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { COLORS, designBoxTransform } from "../theme/tokens.js";
 import { FIGHTER, markedWeapons } from "./towerData.js";
 import { getMap, placeArms } from "./towerMaps.js";
-import { createGarden, createGlitch, glitchMap } from "./bossTricks.js";
+import { createGarden, createGlitch, createLie, createPlates, glitchMap } from "./bossTricks.js";
 import { botParams, powerParams } from "./botRanks.js";
 import { ROW, SHOT_SIZE, addShot, createRecorder } from "./towerReplay.js";
 import { createLightPool, PRIORITY } from "./lightPool.js";
@@ -17,6 +17,7 @@ import { createFighterView } from "./fighterView.js";
 import { createPower } from "./powerMoves.js";
 import { createRelics } from "./relicPowers.js";
 import { createMatchFx } from "./matchFx.js";
+import { PLATES } from "../hero/dots/lightsout/hollow.js";
 import { armModel } from "../hero/dots/armModel.js";
 import { letGo } from "../hero/dots/load.js";
 import { BODY_H, EDGE_HELP, JUMP, RUN, WALK, floorUnder, keepOut, landing, stepMove, surfacesOf } from "./movement.js";
@@ -91,16 +92,22 @@ const LINE_WAIT = 0.6, BURST_GAP = 0.42;
 // Boo stays away, and the colour of the puff it leaves. Maw (swallow): the seconds his mouth is open and eats shots, the
 // seconds he chews with it shut (then a hit counts), the most shots he keeps, the seconds between the ones he spits back.
 // Ruby (stone): the seconds between two puffs that blow every lamp out, and how fast she moves while a lamp burns.
+// Eclipse (lie): the seconds between two false glows, how long one lasts, how fast the crown tips. The Hollow King (plates):
+// how long the glowing plate stays on one side, how much faster he gets with each lost plate, how long he takes to come together.
 // Crash (glitch) and Thorn (eyes): bossTricks.js. Crash: the seconds between two glitches, how long before one he warns, how
 // long the lights stay on, how long and how hard shots curve up. Thorn: how far an eye sees, how long it stares before the
 // pods fly and when the place is set, how long it rests, the seconds between two eyes, how long a shot shuts one, the speed
 // of a pod, and how far and how long a flash opens the flowers.
+// The tricks with a life of their own (bossTricks.js); the others are rules of a hit or of the input, below.
+const TRICK_OF = Object.freeze({ glitch: createGlitch, eyes: createGarden, lie: createLie, plates: (ctx, f, T) => createPlates(ctx, f, T, PLATES) });
 export const TRICKS = Object.freeze({
   echo: 0.5, decoyBack: 6, decoyPuff: "#d9c8ff",
   mawOpen: 2.6, mawChew: 2.2, mawHolds: 3, mawSpit: 0.3, mawCrumb: "#ffd23a",
   rubyBlow: 5, rubySlow: 0.6, rubyClink: "#ff9a3c",
   crashEvery: 5.5, crashWarn: 0.9, crashLight: 1.8, crashCurveFor: 3.6, crashCurve: 34,
   eyeSees: 7.5, eyeStares: 1.1, eyeLocks: 0.4, eyeRests: 3, eyeGap: 1.7, eyeShut: 7, seedSpeed: 11, flashOpens: 7, bloomFor: 1.2,
+  lieEvery: 2.8, lieFor: 0.6, crownTips: 0.22,
+  plateSwap: 4, plateHurry: 0.05, platesJoin: 1.5, plateClang: "#cfe4ff",
 });
 // T-469 (owners 3, 9 and 10 lost their first match): the first robot of all fires two shots, not three.
 const FIRST_CLIP = 2;
@@ -323,7 +330,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
       f.look = { eyes: 0, grin: 0, shade: false, size: def.member.haunt?.size ?? HAUNT.size, tint: dress.tint }; // what rig.setHaunt gets
       f.shadow = Boolean(dress.shadow);
       f.smile = Boolean(dress.smile); // the stranger of levels 1-9: its smile shows on the black shape too
-      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), "glitch" (Crash), "eyes" (Thorn), see TRICKS
+      f.trick = dress.trick ?? null; // a boss of the story: "echo" (Dark Gulp), "decoy" (a copy of Boo), "swallow" (Maw), "stone" (Ruby), "glitch" (Crash), "eyes" (Thorn), "lie" (Eclipse), "plates" (the Hollow King), see TRICKS
     }
     return f;
   }
@@ -501,7 +508,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   function hit(g, dir, weapon = "base", aimed = false, camped = false, by = null) {
     if (g.ko > 0 || decidedBy || g.safe > 0) return;
     if (g.trick === "decoy") return vanish(g); // a copy of Boo has no hearts: a hit only makes it go
-    if (g !== p1 && weapon !== "power" && weapon !== "trap" && shrugs(g)) return; // Maw eats it, Ruby is stone
+    if (g !== p1 && weapon !== "power" && weapon !== "trap" && shrugs(g, dir)) return; // Maw eats it, Ruby is stone, the Hollow King has a plate there
     if (g === p1 && relics?.swallows(weapon)) return; // the Brass Latch
     if (g === p1) by?.haunt?.hit(); // only the grin of the one that hit stays a moment
     if (g !== p1 && weapon !== "power") power?.landed();
@@ -601,7 +608,12 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   // are on) she is soft, every hit counts, and slow. Every TRICKS.rubyBlow seconds she blows every lamp out. A POWER and a
   // SNARE always count.
   const burning = () => lit || lamps.items.some((l) => l.state === "burn");
-  function shrugs(g) {
+  function shrugs(g, dir) {
+    if (g.trick === "plates" && trick.shields(Math.sign(dir))) {
+      fx.pick(g.x - Math.sign(dir) * 0.8, g.y + 1.1, TRICKS.plateClang);
+      onEvent("clang", { team: g.team, x: g.x, y: g.y });
+      return true;
+    }
     if (g.trick === "swallow" && g.maw?.open) {
       g.maw.held = Math.min(TRICKS.mawHolds, g.maw.held + 1);
       fx.pick(g.x, g.y + 1.1, TRICKS.mawCrumb);
@@ -725,9 +737,9 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
   const nav = toys ? createNav(map, surfaces, toys, random) : null; // the robots' way through it
   stage?.attach(ctx, toys);
   ctx.toys = toys;
-  const boss = fighters.find((f) => f.trick === "glitch" || f.trick === "eyes") ?? null;
-  const garden = boss?.trick === "eyes" ? createGarden(ctx, boss, TRICKS) : null;
-  const trick = garden ?? (boss ? createGlitch(ctx, boss, TRICKS) : null);
+  const boss = fighters.find((f) => TRICK_OF[f.trick]) ?? null;
+  const trick = boss ? TRICK_OF[boss.trick](ctx, boss, TRICKS) : null;
+  const garden = boss?.trick === "eyes" ? trick : null;
   // What a round is about besides the duel (matchGoals.js).
   const goal = level?.goal ? createMatchGoal(level.goal, ctx, { size: level.rush, random, wet: (y) => Boolean(toys?.lava?.floods(y, 3)) }) : null;
 
@@ -1091,7 +1103,10 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
           bot.charge = bot.chargeAll = charge(BOT, locked) * (f.style?.glow ?? 1);
           bot.aiming = true;
           onEvent("glow", { team: f.team });
-          f.haunt?.glow(bot.charge);
+          if (f.trick === "lie") { // his face stays dark: only the crown tells (bossTricks.js)
+            f.haunt?.clear();
+            onEvent("crown", { team: f.team, x: f.x, y: f.y });
+          } else f.haunt?.glow(bot.charge);
           bot.chargeFx = 0;
           if (!f.haunt) pool.claim({ x: f.x, y: f.y + 1, z: 0.9, color: CHARGE_HUE, intensity: 9, range: 4, decay: 1.4, life: bot.charge + 0.3, fade: 0.2, priority: PRIORITY.shot });
           for (const g of fighters) if (g !== f && g.team === f.team) g.bot.shootT = Math.max(g.bot.shootT, bot.charge + TAKE_TURNS);
@@ -1587,13 +1602,14 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
         // face alone, also near the player. The grin after a hit waits until the flash of the shot is gone.
         const flashed = f.reveal > 0 || f.glimpse > 0;
         const bare = lit || flashed || f.lit || f.ko > 0;
-        const moment = f.haunt.kind === "hit" && flashed ? null : f.haunt.step(dt, Boolean(f.bot.aiming));
+        let moment = f.haunt.kind === "hit" && flashed ? null : f.haunt.step(dt, Boolean(f.bot.aiming));
+        if (f.tip > 0.05) moment = { eyes: 0, grin: 0, crown: f.tip }; // Eclipse: the crown alone
         const here = !f.locker && !f.door && !f.out;
         if (moment && !bare && here) {
           f.linger = 0;
-          f.face = seen = moment.eyes > 0.02 || moment.grin > 0.02;
+          f.face = seen = moment.eyes > 0.02 || moment.grin > 0.02 || moment.crown > 0;
         }
-        Object.assign(f.look, { eyes: 1, grin: 0, shade: false }, f.face ? moment : { shade: f.shadow, grin: f.shadow && f.smile ? STRANGER_SMILE : 0 });
+        Object.assign(f.look, { eyes: 1, grin: 0, crown: 0, shade: false }, f.face ? moment : { shade: f.shadow, grin: f.shadow && f.smile ? STRANGER_SMILE : 0 });
         f.view.rig.setHaunt(f.face || f.shadow ? f.look : null);
       }
       f.view.setVisible(seen);
@@ -1640,6 +1656,7 @@ export function createTowerWorld(heroDefs, onEvent = () => {}, options = {}) {
     for (const f of fighters) f.view.rig.setHaunt?.(f.shadow ? { eyes: 1, grin: f.smile ? STRANGER_SMILE : 0, shade: true } : null); // the lights are on: a shadow stays one
     for (const b of bullets) b.mesh.visible = false;
     relics?.hide();
+    trick?.hide?.();
     for (const f of fighters) f.view.startReplay();
     zoomTick.goal = 1;
     camSpot = null;

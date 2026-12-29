@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardAt, formView, introAt } from "../src/ui/storyFlow.js";
 import { AFTER_WIN, INTRO_CAPTIONS, MEMORY_CARDS, afterWinLine, memoryCard } from "../src/ui/storyWords.js";
 import { INTRO } from "../src/theme/storyTokens.js";
+import { STORY } from "../src/ui/words.js";
+import { TOLD_LEVELS } from "../src/story/foes.js";
 import { COLORS, HIT } from "../src/theme/tokens.js";
 import { INTRO_LAYOUT, StoryIntroScene } from "../src/scenes/StoryIntroScene.js";
 import { CARD_LAYOUT, StoryCardScene, speakerLook } from "../src/scenes/StoryCardScene.js";
@@ -141,11 +143,11 @@ describe("the memory cards and the line after a win (T-487)", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("has a line for each of the twenty levels and none outside the pilot", () => {
-    expect(AFTER_WIN).toHaveLength(60);
+    expect(AFTER_WIN).toHaveLength(80);
     expect(afterWinLine(1)).toBe("The clock stopped at the crunch.");
     expect(afterWinLine(20)).toBe("A dream that belongs to nobody.");
     expect(afterWinLine(30)).toBe("The lock was opened from both sides.");
-    expect([afterWinLine(0), afterWinLine(61), afterWinLine("x")]).toEqual(["", "", ""]);
+    expect([afterWinLine(0), afterWinLine(81), afterWinLine("x")]).toEqual(["", "", ""]);
     for (const line of AFTER_WIN) {
       expect(line.length).toBeLessThanOrEqual(56); // one short line on a phone
       expect(line).toMatch(/^[A-Za-z0-9 .,'?!]+$/); // English, plain letters only
@@ -153,13 +155,14 @@ describe("the memory cards and the line after a win (T-487)", () => {
   });
 
   it("opens a card at levels 10 and 20 only: Gulp joins at 10, Nap at 20", () => {
-    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20", "30", "40", "50", "60"]);
+    expect(Object.keys(MEMORY_CARDS)).toEqual(["10", "20", "30", "40", "50", "60", "70", "80"]);
     expect(memoryCard(10).hero).toBe("gulp");
     expect(memoryCard(20).hero).toBe("nap");
     expect(memoryCard(20).title).toBe("IS IT MORNING YET?"); // the film already shows the crack: the card tells the voice inside
     expect(memoryCard(20).story).toMatch(/inside the lighthouse/i);
     expect([memoryCard(30).picture, memoryCard(30).hero, memoryCard(40).hero]).toEqual(["latch", "bite", "clunk"]); // Bite joins, then Clunk
     expect([memoryCard(50).hero, memoryCard(60).hero]).toEqual(["zip", "mochi"]);
+    expect([memoryCard(70).hero, memoryCard(80).hero]).toEqual(["ray", "nova"]);
     expect(memoryCard(5)).toBe(null);
   });
 
@@ -281,7 +284,7 @@ describe("the form screen (T-488)", () => {
   it("draws the two forms with the LIGHTS OUT looks, or the family hero where none exists", () => {
     expect(formLook("gulp", 4)).toBe("gulp4");
     expect(formLook("zip", 4)).toBe("zip4");
-    expect(formLook("ray", 4)).toBe("ray");
+    expect(formLook("hoop", 4)).toBe("hoop");
   });
 
   it("a tap on the open form puts it in use through the story logic, and the hero cheers", () => {
@@ -357,5 +360,14 @@ describe("the form screen (T-488)", () => {
       const g = Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
       expect(g, `${rects[i][0]} vs ${rects[j][0]}`).toBeGreaterThanOrEqual(HIT.touchGap);
     }
+  });
+});
+
+describe("the story page keeps up with the chapters", () => {
+  it("has a name for each chapter told, a tab for each two, and the right count at the end", () => {
+    expect(STORY.rows).toHaveLength(TOLD_LEVELS / 10);
+    expect(STORY.pages).toHaveLength(TOLD_LEVELS / 20);
+    expect(STORY.all[0]).toContain(String(TOLD_LEVELS));
+    expect(STORY.all[2]).toContain(`Chapter ${TOLD_LEVELS / 10 + 1}`);
   });
 });

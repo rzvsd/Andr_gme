@@ -7,9 +7,9 @@
 import { baseOf, formOf, loLook } from "../hero/dots/lightsout/index.js";
 
 export const STORY_LEVELS = 20; // the first two chapters: their champions never wait for upgrades (config/championGate.js)
-export const TOLD_LEVELS = 60; // the chapters built so far (1-6); the rest of the ladder goes on as before
+export const TOLD_LEVELS = 80; // the chapters built so far (1-8); the rest of the ladder goes on as before
 // The levels whose first win opens a memory card (ui/storyWords.js MEMORY_CARDS) and may bring a hero (hero/roster.js).
-export const CARD_LEVELS = Object.freeze([10, 20, 30, 40, 50, 60]);
+export const CARD_LEVELS = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80]);
 // The levels whose first win brings a talk of two friends (ui/storyWords.js TALKS).
 export const TALK_LEVELS = Object.freeze([59]);
 
@@ -29,8 +29,15 @@ const MAW = foe("mawking", { trick: "swallow" }), RUBY = foe("ruby", { trick: "s
 // flowers are eyes in the dark (tower/bossTricks.js).
 const ZIP = foe("zip1"), MOCHI = foe("mochi1");
 const CRASH = foe("crash", { trick: "glitch" }), THORN = foe("thorn", { trick: "eyes" });
+// Chapter 7, Golden Palace: Ray on 61-69, who guards a door and was never told why, Eclipse at 70, whose face lies and whose
+// crown does not. Chapter 8, Fractured Worlds: the six guardians on 71-79, one at a time and in pairs (duo levels 73 and
+// 78), then the Hollow King at 80, an armour of six plates with nobody inside.
+const RAY = foe("ray1"), ECLIPSE = foe("eclking", { trick: "lie" }), HOLLOW = foe("hollow", { trick: "plates" });
+const [KRAG, BOLT, CRATER, FROST, VIPER, ZORG] = ["kragg", "boltg", "craterg", "frostg", "viperg", "zorgg"].map((look) => foe(look));
+const GUARD = Object.freeze([[VIPER], [FROST], [VIPER, FROST], [KRAG], [BOLT], [ZORG], [CRATER], [KRAG, BOLT], [CRATER]].map(Object.freeze));
+// rival: who waits on the nine levels before the boss: one hero for all, or a list with the rivals of each.
 const chapter = (rival, boss) => Object.freeze({ rival, boss });
-const CHAPTERS = Object.freeze({ 2: chapter(BITE, MAW), 3: chapter(CLUNK, RUBY), 4: chapter(ZIP, CRASH), 5: chapter(MOCHI, THORN) });
+const CHAPTERS = Object.freeze({ 2: chapter(BITE, MAW), 3: chapter(CLUNK, RUBY), 4: chapter(ZIP, CRASH), 5: chapter(MOCHI, THORN), 6: chapter(RAY, ECLIPSE), 7: chapter(GUARD, HOLLOW) });
 // Levels 1-9: a stranger in the dark (Razvan, 2026-12-28, after the first kids test: "we always fight him?"). One sees
 // only its eyes and its smile, even in the light: a black shape with Gulp's outline, so one suspects Gulp, and its name
 // stays "???". Level 10 shows who it was: Dark Gulp, the thing from the mirror.
@@ -49,7 +56,8 @@ const ALONE = Object.freeze([Object.freeze([NAP4]), Object.freeze([GULP4])]);
 export function foesOf(n, { island, champion, count, story = true, toldTo = TOLD_LEVELS }) {
   if (n <= STORY_LEVELS) return STORY[n - 1];
   const told = story && n <= toldTo ? CHAPTERS[island] : null;
-  if (told) return Object.freeze(champion ? [told.boss] : Array.from({ length: count }, () => told.rival));
+  if (told && champion) return Object.freeze([told.boss]);
+  if (told) return Object.freeze(Array.from({ length: count }, (_, i) => (Array.isArray(told.rival) ? told.rival[(n - 1) % 10][i % told.rival[(n - 1) % 10].length] : told.rival)));
   if (!champion) return null;
   return count > 1 ? PAIR : ALONE[Math.floor(island / 2) % 2]; // one champion waits on islands 3, 5, 7 ...: they take turns
 }

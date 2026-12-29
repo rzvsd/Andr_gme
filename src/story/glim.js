@@ -27,10 +27,13 @@ export const glimStage = (p) => (levelsWon(p) === 0 ? 0 : levelsWon(p) < 20 ? 1 
 // How Glim looks in each chapter (story plan, "How Glim changes"): he grows a little, because a few sparks of every upgrade
 // go to him. Nothing in the game explains it. One row a chapter; ui/glim.js draws it.
 //   size: of his body, 1 as in chapter 1; eyes, smile: his face; heart: a golden heart that beats on him
+//   alone: the shadow moves by itself; mirror: a reflection under him that smiles a moment before he does
 //   glow: of his halo, 1 where left out; shadow: how dark a shadow lies behind him, though a light has none
 export const FULL_LOOK = Object.freeze({ size: 1.2, eyes: true, smile: true, heart: true });
 const BRIGHT_LOOK = Object.freeze({ ...FULL_LOOK, size: 1.4, glow: 1.4 });
 const SHADOW_LOOK = Object.freeze({ ...BRIGHT_LOOK, shadow: 0.4 });
+const ALONE_LOOK = Object.freeze({ ...SHADOW_LOOK, shadow: 0.5, alone: true });
+const MIRROR_LOOK = Object.freeze({ ...ALONE_LOOK, mirror: true });
 export const GLIM_LOOKS = Object.freeze([
   Object.freeze({ size: 0.85, eyes: false, smile: false, heart: false }), // 1: a tiny golden spark
   Object.freeze({ size: 1, eyes: true, smile: false, heart: false }), // 2: two little eyes
@@ -38,7 +41,9 @@ export const GLIM_LOOKS = Object.freeze([
   FULL_LOOK, // 4: a golden heart that beats
   BRIGHT_LOOK, // 5: bigger and brighter
   SHADOW_LOOK, // 6: a faint shadow; blue for one second in the talk after level 59 only (scenes/StoryTalkScene.js)
-  SHADOW_LOOK, SHADOW_LOOK, SHADOW_LOOK, SHADOW_LOOK, // 7 to 10: as in 6, until their chapters are built
+  ALONE_LOOK, // 7: the shadow moves on its own
+  MIRROR_LOOK, // 8: his reflection smiles before he does
+  MIRROR_LOOK, MIRROR_LOOK, // 9 and 10: as in 8, until their chapters are built
 ]);
 export const glimLook = (p) => GLIM_LOOKS[glimChapter(p)];
 
@@ -65,8 +70,8 @@ export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
   return { mood: "happy", line: GLIM_LINES.next(next) };
 }
 
-// What Glim does on the result of a story level. Clue moments first (levels 5, 10, 15, 20, 30, 35, 50, 55, 60: the clue ladder
-// of chapters 1 to 6), then a cheer for a win or comfort after a loss.
+// What Glim does on the result of a story level. Clue moments first (levels 5, 10, 15, 20, 30, 35, 50, 55, 60, 70, 75, 80: the clue
+// ladder of chapters 1 to 8), then a cheer for a win or comfort after a loss.
 export function glimOnResult({ n, won, losses = 0 }) {
   const clue = won ? GLIM_LINES.clues[n] : null;
   if (clue) return { mood: clue.mood, line: clue.line };

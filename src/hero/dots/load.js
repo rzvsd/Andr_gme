@@ -20,6 +20,8 @@ export function letGo(size) {
   for (const geometry of shapes[size]) geometry.dispose();
 }
 
+// The id of the baked mesh a def wears: its own, or that of the look it is made from (lightsout/guardians.js).
+export const meshOf = (def) => def.mesh ?? def.id;
 export const readyMesh = (id, size) => meshes.get(`${id}.${size}`) ?? null;
 
 // The mesh, as soon as it is here. Without a network it keeps trying, so a rig on the screen gets its shape later.

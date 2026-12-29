@@ -319,7 +319,7 @@ export function createDotMotion(def, { menu = false, seed = 0, reduce = false } 
       }
     }
 
-    def.pose?.({ s, B, act: act === "shades" ? "hit" : act, at: s.at, u, run: s.run, t: s.t, dt, yaw });
+    def.pose?.({ s, B, act: act === "shades" ? "hit" : act, at: s.at, u, run: s.run, t: s.t, dt, yaw, tip: state.tip ?? 0, left: state.left ?? 6, join: state.join ?? 1 });
 
     // every soft bone is a little pendulum that feels the body move
     const push = [0, -clamp(ay, -160, 160) * 0.04 - clamp(s.sqV, -6, 6) * 1.3, -clamp(ax, -60, 60) * 0.06 - s.run * 3.3 - s.lagV * 0.5];

@@ -306,7 +306,7 @@ export function drawPaper(ctx, r) {
   ctx.restore();
 }
 
-// The picture of a memory in its window r. kind "clock" (level 10), "dream" (level 20), "latch" (30), "heart" (40) or "lens"
+// The picture of a memory in its window r. kind "clock" (level 10), "dream" (level 20), "latch" (30), "heart" (40), "screen" (50), "roots" (60), "painting" (70), "key" (80) or "lens"
 // (the old level 20). replay 0..1: a band of light
 // crosses it once, as the memory plays.
 export function drawMemoryPicture(ctx, r, kind, replay = 1) {
@@ -329,6 +329,8 @@ export function drawMemoryPicture(ctx, r, kind, replay = 1) {
   else if (kind === "heart") drawHeartMemory(ctx, cx, cy, rad, replay);
   else if (kind === "screen") drawScreenMemory(ctx, cx, cy, rad, replay);
   else if (kind === "roots") drawRootsMemory(ctx, cx, cy, rad, r, replay);
+  else if (kind === "painting") drawPaintingMemory(ctx, cx, cy, rad, replay);
+  else if (kind === "key") drawKeyMemory(ctx, cx, cy, rad, replay);
   else drawClockMemory(ctx, cx, cy, rad);
   if (replay < 1) { // the light of the memory runs across once
     const x = r.x - 60 + (r.width + 120) * replay;
@@ -373,6 +375,84 @@ function drawScreenMemory(ctx, cx, cy, rad, replay) {
   });
   ctx.fillStyle = S.volt; // the line of text under them, as blocks
   for (let i = 0; i < 9; i += 1) ctx.fillRect(cx - w * 0.34 + i * w * 0.077, cy + h * 0.28, w * 0.05, rad * 0.12);
+}
+
+// Level 70 (Eclipse): the old painting of six families in its gold frame. Where the light of the memory has passed, the
+// piece that was folded away shows: a seventh, in cold blue, who waves.
+function drawPaintingMemory(ctx, cx, cy, rad, replay) {
+  const w = rad * 3.3, h = rad * 2, step = w / 8, feet = cy + h * 0.3, k = rad * 0.2;
+  ctx.fillStyle = S.shadow;
+  ctx.strokeStyle = S.royal;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.rect(cx - w / 2, cy - h / 2, w, h);
+  ctx.fill();
+  ctx.stroke();
+  const person = (x, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, feet - k * 2.6, k * 0.8, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(x - k, feet - k * 1.9, k * 2, k * 2, k * 0.8);
+    ctx.fill();
+  };
+  LENS_COLORS.forEach((color, i) => person(cx + (i - 3) * step, color));
+  const x = cx + 3 * step, seen = Math.max(0, Math.min(1, (replay - 0.6) * 4));
+  ctx.strokeStyle = S.royal; // the fold
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 5]);
+  ctx.beginPath();
+  ctx.moveTo(x - step * 0.6, cy - h / 2);
+  ctx.lineTo(x - step * 0.6, cy + h / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha *= seen;
+  person(x, S.hush);
+  ctx.strokeStyle = S.hush;
+  ctx.lineWidth = k * 0.5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x + k * 0.6, feet - k * 1.4);
+  ctx.lineTo(x + k * (1.5 + 0.3 * Math.sin(replay * 18)), feet - k * 3.2);
+  ctx.stroke();
+}
+
+// Level 80 (the Hollow King): a key made of the six relics. Its bow is a ring with a stone of each family; while the
+// memory plays they come in from outside and click into place.
+function drawKeyMemory(ctx, cx, cy, rad, replay) {
+  const bx = cx - rad * 0.85, ring = rad * 0.62, on = Math.min(1, replay * 1.4), far = (1 - on) ** 2 * rad * 1.6;
+  const g = ctx.createRadialGradient(bx, cy, 0, bx, cy, rad * 1.5);
+  g.addColorStop(0, glowOf(S.lampGlow).core);
+  g.addColorStop(1, glowOf(S.lampGlow).edge);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(bx, cy, rad * 1.5, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = S.royal;
+  ctx.lineWidth = rad * 0.2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(bx, cy, ring, 0, TAU);
+  ctx.stroke();
+  ctx.beginPath(); // the stem and its three teeth
+  ctx.moveTo(bx + ring, cy);
+  ctx.lineTo(bx + rad * 2.45, cy);
+  for (const [at, long] of [[1.65, 0.34], [2.0, 0.5], [2.4, 0.4]]) {
+    ctx.moveTo(bx + rad * at, cy);
+    ctx.lineTo(bx + rad * at, cy + rad * long);
+  }
+  ctx.stroke();
+  LENS_COLORS.forEach((color, i) => {
+    const a = (i / 6) * TAU - Math.PI / 2;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = S.shadow;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(bx + Math.cos(a) * (ring + far), cy + Math.sin(a) * (ring + far), rad * 0.2, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+  });
 }
 
 // Level 60 (Thorn): the lamp above, and golden light that runs down its roots to six small worlds. In the lamp, a tiny

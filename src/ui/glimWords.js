@@ -19,7 +19,7 @@ export const GLIM_LINES = Object.freeze({
   ready: "Ready? I pass it on. You shine.",
   cosmic: "Look at you. Share it well.",
   cosmicWaits: (hero) => `${hero} is ready to go Cosmic!`,
-  // The clue ladder of chapters 1 to 6 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
+  // The clue ladder of chapters 1 to 8 (story plan, "Clue ladder"): quiet moments a second play reads otherwise.
   clues: Object.freeze({
     5: Object.freeze({ mood: "happy", line: "The next shard is under the trees." }), // before anyone has found it: he has seen the lamp from inside
     10: Object.freeze({ mood: "dim", line: "That smile... Let's go." }), // Dark Gulp's blue grin: he knows it
@@ -31,6 +31,11 @@ export const GLIM_LINES = Object.freeze({
     50: Object.freeze({ mood: "dim", line: "I'm back. I didn't like that film." }), // he hid while PLAYER 7 REMOVED played: it is about him
     55: Object.freeze({ mood: "happy", line: "Darker here... and I feel bigger." }), // every light the garden loses goes home to him
     60: Object.freeze({ mood: "dim", line: "It wasn't the little ones' fault." }),
+    // Chapters 7 and 8.
+    65: Object.freeze({ mood: "flat", line: "I don't like closed doors." }), // he sat behind one
+    70: Object.freeze({ mood: "dim", line: "He looked at me. Not at you." }), // Eclipse knows his family's face
+    75: Object.freeze({ mood: "flat", line: "When I was inside... Look! A star!" }), // he said the truth and stopped
+    80: Object.freeze({ mood: "happy", line: "We're almost home." }), // his home is the lighthouse
     35: Object.freeze({ mood: "happy", line: "Thump, thump. Like a heart. Mine." }), // his glow beats with Ruby's shard: the same heartbeat
   }),
 });

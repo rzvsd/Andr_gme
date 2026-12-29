@@ -36,6 +36,8 @@ export const STORY_COLORS = Object.freeze({
   emberGlow: "#ffb347",
   volt: "#38f5e0", // the screen of Crash and of Thunder Arcade, chapter 5
   voltHot: "#ff3fb4",
+  royal: "#ffe08a", // Eclipse's crown and the gold of his palace, chapter 7
+  hollow: "#cfe4ff", // the far light in the Hollow King's helmet, chapter 8
   leaf: "#9be36a", // Thorn's seedlings and the roots of the garden, chapter 6
   root: "#4a3423",
   rock: "#1d1513", // the black stone of Mount Meltdown
@@ -86,6 +88,8 @@ export const END_FILMS = Object.freeze({
   4: Object.freeze({ file: "film/chapter-4.mp4", stills: Object.freeze([1.2, 6, 10, 15.7]) }),
   5: Object.freeze({ file: "film/chapter-5.mp4", stills: Object.freeze([1.2, 6, 11.6, 17.6]) }),
   6: Object.freeze({ file: "film/chapter-6.mp4", stills: Object.freeze([1.2, 6.2, 11.7, 17.6]) }),
+  7: Object.freeze({ file: "film/chapter-7.mp4", stills: Object.freeze([1.2, 7, 11.2, 16.6]) }),
+  8: Object.freeze({ file: "film/chapter-8.mp4", stills: Object.freeze([1.2, 6.2, 11.5, 15.9]) }),
 });
 
 // Glim's words on Home and on the Result: when they come and how long they stay.
@@ -102,7 +106,7 @@ export const RELIC_PAINT = Object.freeze({
 
 // Glim in his Workshop. Of a bought step `count` sparks fly to the hero in heroMs; every `every`th one goes to Glim, slowly
 // (glimMs), so a child can touch him while it is on its way.
-export const GLIM_SHOP = Object.freeze({ x: 298, y: 146, r: 14, touch: 30, sayMs: 3600, count: 12, every: 4, heroMs: 620, glimMs: 2600, gapMs: 45, spark: 7 });
+export const GLIM_SHOP = Object.freeze({ x: 298, y: 146, sayY: 80, r: 14, touch: 30, sayMs: 3600, count: 12, every: 4, heroMs: 620, glimMs: 2600, gapMs: 45, spark: 7 });
 // GO COSMIC on the form screen: the sparks fly from Glim to the hero, who lights up in lightMs; every fifth stays with Glim.
 export const COSMIC_FLIGHT = Object.freeze({ count: 16, every: 5, gapMs: 55, ms: 720, glimMs: 1800, lightMs: 900 });
 

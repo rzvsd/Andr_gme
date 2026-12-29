@@ -17,9 +17,9 @@ function open(film, chapter = 2) {
 }
 
 describe("the film at the end of a chapter", () => {
-  it("has a painted film of about 20 seconds for each chapter told (1-6), in the game's files, its four pictures for REDUCE FLASHING", () => {
-    expect(Object.keys(END_FILMS)).toEqual(["1", "2", "3", "4", "5", "6"]);
-    for (const chapter of [1, 2, 3, 4, 5, 6]) {
+  it("has a painted film of about 20 seconds for each chapter told (1-8), in the game's files, its four pictures for REDUCE FLASHING", () => {
+    expect(Object.keys(END_FILMS)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8"]);
+    for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const file = `public/${END_FILMS[chapter].file}`;
       expect(existsSync(file), file).toBe(true);
       expect(statSync(file).size).toBeLessThan(5e6);
@@ -44,8 +44,8 @@ describe("the film at the end of a chapter", () => {
     expect(went).toEqual([[toCard.scene, toCard.payload]]);
   });
 
-  it("draws no words of its own over chapters 1 to 6: their lines are in the video", () => {
-    for (const chapter of [1, 2, 3, 4, 5, 6]) {
+  it("draws no words of its own over chapters 1 to 8: their lines are in the video", () => {
+    for (const chapter of [1, 2, 3, 4, 5, 6, 7, 8]) {
       expect(END_FILM_WORDS[chapter]).toBeUndefined();
       for (const currentTime of END_FILMS[chapter].stills) {
         expect(open(fakeFilm({ state: "play", video: { currentTime } }), chapter).texts()).toEqual(["SKIP"]);

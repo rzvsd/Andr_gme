@@ -23,10 +23,11 @@ export const creatureId = (id) => OLD_IDS.get(id) ?? id;
 
 // The cast of LIGHTS OUT! (config/edition.js): Dot from the start, Gulp joins when level 10 is won, Nap when level 20 is,
 // Bite (new, the rival of chapter 3) when level 30 is, Clunk (an Ember now, the rival of chapter 4) when level 40 is,
-// Zip (the rival of chapter 5) when level 50 is, Mochi (new, the rival of chapter 6) when level 60 is.
+// Zip (the rival of chapter 5) when level 50 is, Mochi (new, the rival of chapter 6) when level 60 is, Ray (a Royal, the
+// rival of chapter 7) when level 70 is, Nova (a Royal too) when level 80 is.
 // The other heroes and all the champions come back later, each with a sign in the dark, weapons and a story of its own
 // (Razvan, 2026-12-27): until then they stand dark in the hall, are never played and are never a rival (LATER).
-const JOINS = Object.freeze({ dot: { kind: "free" }, gulp: { kind: "level", value: 10 }, nap: { kind: "level", value: 20 }, bite: { kind: "level", value: 30 }, clunk: { kind: "level", value: 40 }, zip: { kind: "level", value: 50 }, mochi: { kind: "level", value: 60 } });
+const JOINS = Object.freeze({ dot: { kind: "free" }, gulp: { kind: "level", value: 10 }, nap: { kind: "level", value: 20 }, bite: { kind: "level", value: 30 }, clunk: { kind: "level", value: 40 }, zip: { kind: "level", value: 50 }, mochi: { kind: "level", value: 60 }, ray: { kind: "level", value: 70 }, nova: { kind: "level", value: 80 } });
 // A hero that is new in LIGHTS OUT! (Bite, Mochi) is not in FAMILY, the cast of Classic: its name and kin come from its first form.
 const NEW_HEROES = LIGHTS_OUT ? Object.keys(JOINS).filter((id) => !FAMILY.some((d) => d.id === id)).map((id) => ({ ...loLook(formLook(id, 1)), id })) : [];
 const FAMILY_ROWS = [...FAMILY, ...NEW_HEROES].map(({ id, name, kin, earn }) => ({ id, name, kin, earn: LIGHTS_OUT ? JOINS[id] : earn, ready: true }));

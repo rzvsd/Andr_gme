@@ -135,10 +135,10 @@ describe("the page STORY of the book", () => {
   });
 
   it("goes on up the ladder with PLAY once the story is read", () => {
-    const story = openScreen(new StoryScene(), { state: climb(63) });
+    const story = openScreen(new StoryScene(), { state: climb(83) });
     expect(story.s.picked).toBeNull();
     press(story, "play");
-    expect(story.went.at(-1)).toEqual(["versus", { level: 64 }]);
+    expect(story.went.at(-1)).toEqual(["versus", { level: 84 }]);
   });
 });
 
@@ -186,8 +186,9 @@ describe("the result", () => {
     expect(result(3).said).toContain(afterWinLine(3));
     expect(result(23).said).toContain(afterWinLine(23)); // chapter 3
     expect(result(43).said).toContain(afterWinLine(43)); // chapter 5
-    expect(afterWinLine(63)).toBe("");
-    expect(result(63).s.clue).toBe("");
+    expect(result(63).said).toContain(afterWinLine(63)); // chapter 7
+    expect(afterWinLine(83)).toBe("");
+    expect(result(83).s.clue).toBe("");
   });
 
   it("makes a challenge link that a friend can open, on a level of the story and after it", () => {
@@ -267,5 +268,15 @@ describe("Light in place of coins (the story plan, Getting stronger)", () => {
     expect(WORDS.NEXT.coins(30)).toBe("+30 LIGHT");
     expect(resetDialogSpec({ ...createProgress(), coins: 12 }, () => {}).lines[0].text).toContain("12 Light");
     expect(createProgress().coins).toBe(0);
+  });
+});
+
+describe("the ticket on the map", () => {
+  it.each([[61, ["ray1"]], [71, ["viperg"]], [73, ["viperg", "frostg"]], [80, ["hollow"]]])("level %i shows who waits there in its own look", (level, looks) => {
+    const { s, texts } = openScreen(new LevelsScene(), { state: { levels: "3".repeat(level - 1), tutorialDone: true, playMode: "levels" }, payload: { level } });
+    let actors = [];
+    s.renderHeroes = (_game, _rig, list) => { actors = list; };
+    texts();
+    expect(actors.filter((a) => a.slot !== "levels-me").map((a) => a.heroId)).toEqual(looks);
   });
 });

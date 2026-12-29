@@ -9,7 +9,7 @@ import { RULES } from "../hero/lantern/rules.js";
 import { kindled } from "../hero/roster.js";
 import { baseOf } from "../hero/dots/lightsout/index.js";
 import { HERO_RIG_HEIGHT_UNITS, STILL_BOX, bodyOf, getHeroDef, heroLayer, heroLookId, lookOf } from "../scenes/versus/versusHeroLayer.js";
-import { loadMesh, readyMesh } from "../hero/dots/load.js";
+import { loadMesh, meshOf, readyMesh } from "../hero/dots/load.js";
 import { rootTurn, yawOf } from "../hero/dots/motion.js";
 import { CARD_COLORS, COLORS, LOBBY, MOTION, RADII, ROAD_LOOK, TINTS, TROPHY, TYPE, displayFont, fontPx, textFont, trackingPx, withAlpha } from "../theme/tokens.js";
 import { buildProp } from "./cardProps.js";
@@ -147,8 +147,8 @@ function shadeOf(def, dark) {
   const key = dark ? `${member.id}|dark` : member.id;
   if (shades.has(key)) return shades.get(key);
   if (typeof document === "undefined") return null;
-  const mesh = readyMesh(member.id, "big");
-  if (!mesh) loadMesh(member.id, "big"); // for a later frame
+  const mesh = readyMesh(meshOf(member), "big");
+  if (!mesh) loadMesh(meshOf(member), "big"); // for a later frame
   if (!mesh) return null;
   const unit = SHADE_PX / STILL_BOX.h;
   const canvas = document.createElement("canvas");

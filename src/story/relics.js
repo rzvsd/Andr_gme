@@ -13,7 +13,7 @@ export const RELICS = Object.freeze([
   { id: "heart", level: 40, built: true },
   { id: "cartridge", level: 50, built: true },
   { id: "seed", level: 60, built: true },
-  { id: "lens", level: 70, built: false },
+  { id: "lens", level: 70, built: true },
 ].map(Object.freeze));
 export const SLOT_LEVELS = Object.freeze([20, 40, 60]); // a slot opens when that level is won
 export const RELIC_HEARTS = 1; // what the Ember Heart gives
@@ -64,7 +64,7 @@ export const relicHearts = (p) => (relicsWorn(p).includes("heart") ? RELIC_HEART
 
 // The relics of a match as a challenge link holds them. The Ember Heart's heart is one of
 // the HEARTS steps already; its letter says that it goes cold for who stands (tower/relicPowers.js).
-const LETTERS = Object.freeze({ jar: "j", latch: "l", heart: "h", cartridge: "c", seed: "s" });
+const LETTERS = Object.freeze({ jar: "j", latch: "l", heart: "h", cartridge: "c", seed: "s", lens: "n" });
 export const linkRelics = (worn) => (worn ?? []).filter((id) => LETTERS[id]);
 export const encodeRelics = (worn) => Object.entries(LETTERS).filter(([id]) => worn?.includes(id)).map(([, c]) => c).join("");
 // "jl" -> ["jar", "latch"]; null for anything else than a link this build writes.

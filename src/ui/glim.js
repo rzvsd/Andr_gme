@@ -21,6 +21,9 @@ export function glimFloat(x, y, t, mood = "happy") {
   return { x: x + Math.sin(t / 1300) * 4 * k, y: y + Math.sin(t / 520) * 3 * k - (mood === "cheer" ? Math.abs(Math.sin(t / 180)) * 6 : 0) };
 }
 
+// How wide his slow smile is at t ms, 0 to 1: his reflection has the same one, earlier.
+const smile = (t) => Math.max(0, Math.sin(t / 1500)) ** 0.5;
+
 export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage = 1, look = FULL_LOOK, reduce = false, blue = 0 } = {}) {
   const C = blue > 0.5 ? GLIM_BLUE : GLIM_COLORS;
   r *= look.size;
@@ -42,8 +45,26 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
     ctx.globalAlpha = look.shadow * dimmed;
     ctx.fillStyle = C.eye;
     ctx.beginPath();
-    ctx.ellipse(x + r * 0.75, y + r * 0.7, r * 1.05, r * 0.95, 0, 0, TAU);
+    // From chapter 7 on it moves by itself: it wanders off a little, late, and comes back.
+    const own = look.alone ? Math.max(0, Math.sin(time / 1900)) ** 2 : 0;
+    ctx.ellipse(x + r * (0.75 + own * 1.1), y + r * (0.7 - own * 0.9 * Math.sin(time / 700)), r * 1.05, r * 0.95, 0, 0, TAU);
     ctx.fill();
+  }
+  // From chapter 8 on a reflection under him, as on dark glass: it smiles a moment before he does, and in blue
+  if (look.mirror) {
+    const early = reduce ? 1 : smile(time + 700), ry = y + r * 3.1;
+    ctx.globalAlpha = 0.34 * dimmed;
+    ctx.fillStyle = C.gold;
+    ctx.beginPath();
+    ctx.ellipse(x, ry, r * 0.95, r * 0.6, 0, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 0.75 * early * dimmed;
+    ctx.strokeStyle = GLIM_BLUE.core;
+    ctx.lineWidth = Math.max(1, r * 0.14);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(x, ry + r * 0.1, r * 0.42, Math.PI * 1.15, Math.PI * 1.85); // upside down, as a reflection is
+    ctx.stroke();
   }
   // four soft rays, turning slowly: a spark, not a ball
   ctx.globalAlpha = 0.7 * glow;
@@ -102,7 +123,7 @@ export function drawGlim(ctx, x, y, { mood = "happy", t = 0, r = GLIM_R, stage =
   else if (mood === "sad") ctx.arc(x, my + r * 0.18, r * 0.18, Math.PI * 1.15, Math.PI * 1.85);
   else if (mood === "flat" || mood === "dim") { ctx.moveTo(x - r * 0.14, my); ctx.lineTo(x + r * 0.14, my); }
   else if (mood === "hum") ctx.arc(x, my, r * 0.08, 0, TAU);
-  else if (mood !== "sleep") ctx.arc(x, my - r * 0.08, r * (mood === "cheer" ? 0.24 : 0.17), Math.PI * 0.15, Math.PI * 0.85);
+  else if (mood !== "sleep") ctx.arc(x, my - r * 0.08, r * (mood === "cheer" ? 0.24 : 0.17 + (look.mirror && !reduce ? 0.09 * smile(time) : 0)), Math.PI * 0.15, Math.PI * 0.85);
   ctx.stroke();
   // a small z when he sleeps, a note when he hums
   if (mood === "sleep" || mood === "hum") {

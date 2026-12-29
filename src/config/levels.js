@@ -29,15 +29,16 @@ export const LEVEL_RULES = 7; // it also seeds the dice of every level: another 
 // What a level link says (config/challenge.js). The levels of LIGHTS OUT! are the same but for who waits there, so its
 // links have a number of their own: a link of the game before it is another duel.
 // 9: the ten chapters of the story put the maps of levels 21-100 in story order.
-export const LINK_RULES = LIGHTS_OUT ? 10 : LEVEL_RULES;
+export const LINK_RULES = LIGHTS_OUT ? 11 : LEVEL_RULES;
 // Links of the first LIGHTS OUT! (rules 8: the maps of levels 21-100 in file order, champion pairs at 40, 60, 80, 100) still
 // open the duel they were sent with (Razvan, 2026-12-28: "preserve old challenge links"): levelFor(n, PILOT_RULES) makes
 // the level as it was then. Every link a build has read stays readable.
 export const PILOT_RULES = 8;
 // 9: the story told up to level 40 (2026-12-28). Its links keep the duels of then on 41-60, before chapters 5 and 6.
 export const FOUR_RULES = 9;
-export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
-const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40 }); // the levels the story had told by those rules
+export const SIX_RULES = 10; // chapters 1 to 6 told
+export const READ_RULES = Object.freeze(LIGHTS_OUT ? [LINK_RULES, SIX_RULES, FOUR_RULES, PILOT_RULES] : [LINK_RULES]);
+const TOLD_THEN = Object.freeze({ [PILOT_RULES]: 40, [FOUR_RULES]: 40, [SIX_RULES]: 60 }); // the levels the story had told by those rules
 export const LEVEL_MAX = 999999; // the largest number a link or a save may hold
 export const CHAPTER = 10;
 
@@ -137,7 +138,7 @@ const CHAPTER_MAPS = Object.freeze([
   "tower", // 10 The Last Light: a stand-in for the lantern room
 ]);
 const FRACTURED_MAPS = Object.freeze(["w4", "w4", "w2", "w2", "w9", "w9", "w5", "w5", "warehouse", "warehouse"]);
-const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && (rules === LINK_RULES || rules === FOUR_RULES) && chapter < STORY_CHAPTERS;
+const storyChapter = (chapter, rules = LINK_RULES) => LIGHTS_OUT && (rules === LINK_RULES || rules === SIX_RULES || rules === FOUR_RULES) && chapter < STORY_CHAPTERS;
 export const islandMap = (chapter) => (storyChapter(chapter) ? CHAPTER_MAPS[chapter] : mapIdOf(chapter));
 // The map of one level of a chapter (at: 0-9).
 function levelMap(chapter, at, rules) {
@@ -243,7 +244,7 @@ const STORY_MAP_HEARTS = {
 // CAKE TOWN (chapter 3): standing and hopping won the duels of 21 and 23 nearly always; with these, never (4 seeds each).
 // NEON ARCADE (chapter 5): standing won 41 half the time, hopping and tapping 47 3 times in 5.
 const STORY_MAP_GOALS = { w8: { 0: "light", 2: "stars" }, w10: { 0: "light", 6: "light" } };
-const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] }, 50: { hearts: [2], power: -0.3 }, 60: { hearts: [-2] } } : {};
+const STORY_SOFT = LIGHTS_OUT ? { 19: { hearts: [-1], power: -0.25 }, 20: { hearts: [2, -1] }, 30: { hearts: [-1] }, 40: { hearts: [-2] }, 50: { hearts: [2], power: -0.3 }, 60: { hearts: [-2] }, 80: { hearts: [-5], power: -0.4 } } : {};
 const STORY_LEAST = 2; // a champion of the story keeps two hearts after a loss
 // On the tour the second of two robots has one heart less: two of three were won 20 times in 40, two of two 40 in 40.
 // The fewest hearts an eased rival keeps.
@@ -334,8 +335,8 @@ export function easedLevel(n, ease = 0, rules = LINK_RULES) {
     rivals: level.rivals.map((r) => {
       const power = Math.max(POWER_MIN, r.power - steps * EASE_STEP); // down to TRAINEE, then hearts go
       const style = r.style ? { style: r.style } : {};
-      // The first champion gives a heart too; in LIGHTS OUT! every champion of the story does.
-      if (champion && LIGHTS_OUT && n <= TOLD_LEVELS) return { power, hp: Math.max(STORY_LEAST, r.hp - steps), ...style };
+      // The first champion gives a heart too; in LIGHTS OUT! every champion of the story does (as far as it was told by the rules of the link).
+      if (champion && LIGHTS_OUT && n <= (TOLD_THEN[rules] ?? TOLD_LEVELS)) return { power, hp: Math.max(STORY_LEAST, r.hp - steps), ...style };
       if (champion) return { power, hp: level.chapter === 0 ? r.hp - steps : r.hp, ...style };
       // The first island: one heart for each loss, never under two. (It took two at the first loss: then a hero who
       // only stood and tapped won level 1 in 23 of 24 matches, and the seventh owner did it 3-0. T-466.)

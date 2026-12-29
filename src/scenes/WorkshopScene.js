@@ -650,7 +650,7 @@ export class WorkshopScene extends ScreenBase {
     if (said.atMs === null && !this.game?.travelling) said.atMs = now;
     const since = said.atMs === null ? 0 : now - said.atMs;
     const alpha = quiet ? Number(since < G.sayMs) : Math.max(0, Math.min(1, since / GLIM_TIME.inMs, (G.sayMs - since) / GLIM_TIME.outMs));
-    drawGlimSays(this, ctx, at.x - G.r * 2, G.y - 34, said.line, { side: -1, width: 226, alpha });
+    drawGlimSays(this, ctx, at.x - G.r * 2, G.sayY, said.line, { side: -1, width: 226, alpha });
     ctx.restore();
   }
 

@@ -18,6 +18,13 @@ import crash from "./crash.js";
 import mochi1 from "./mochi1.js";
 import mochi4 from "./mochi4.js";
 import thorn from "./thorn.js";
+import ray1 from "./ray1.js";
+import ray4 from "./ray4.js";
+import eclking from "./eclking.js";
+import { GUARDIANS } from "./guardians.js";
+import hollow from "./hollow.js";
+import nova1 from "./nova1.js";
+import nova4 from "./nova4.js";
 
 // LIGHTS OUT! looks (branch codex, docs/lights-out): forms 1 (Baby) and 4 (Cosmic) of Gulp, Nap and Dot, drawn by the
 // game's own renderer, ready to play (T-483): each has its baked meshes, the same rig, hit box, speed and jump as its
@@ -26,12 +33,14 @@ import thorn from "./thorn.js";
 // gulpdark (Dark Gulp), boo (Boo), mawking (Maw) and ruby (Ruby): the bosses of chapters 1-4 (the ten-chapter story), worn
 // only by rivals. Clunk is an Ember now and joins when Ruby is beaten; Bite, new to the game, joins when Maw is (level 30).
 // Chapters 5 and 6: Zip joins when Crash is beaten, Mochi (new too) when Thorn is. All have forms 1 and 4. A hero with no
+// Chapters 7 and 8: Ray joins when Eclipse is beaten, Nova when the Hollow King is; the six guardians of chapter 8 are the
+// old champions, whose meshes they share (`mesh`: the id of the look a def takes its baked mesh from).
 // Classic look (Bite, Mochi) gets its row of the roster from its first form (hero/roster.js).
-export const LO_LOOKS = [gulp1, gulp4, nap1, nap4, dot1, dot4, clunk1, clunk4, gulpdark, boo, bite1, bite4, mawking, ruby, zip1, zip4, crash, mochi1, mochi4, thorn];
+export const LO_LOOKS = [gulp1, gulp4, nap1, nap4, dot1, dot4, clunk1, clunk4, gulpdark, boo, bite1, bite4, mawking, ruby, zip1, zip4, crash, mochi1, mochi4, thorn, ray1, ray4, eclking, ...GUARDIANS, hollow, nova1, nova4];
 export const loLook = (id) => LO_LOOKS.find((d) => d.id === id) ?? null;
 
 // The forms of each Story hero, in order. form 1 is the first, form 4 the last of codex's four.
-export const FORMS = Object.freeze(Object.fromEntries(["dot", "gulp", "nap", "clunk", "bite", "zip", "mochi"].map((id) => [id, Object.freeze([1, 4])])));
+export const FORMS = Object.freeze(Object.fromEntries(["dot", "gulp", "nap", "clunk", "bite", "zip", "mochi", "ray", "nova"].map((id) => [id, Object.freeze([1, 4])])));
 // The look id of a hero in a form ("gulp", 4 -> "gulp4"), or the hero itself when it has no such form.
 export const formLook = (hero, form) => (FORMS[hero]?.includes(form) ? `${hero}${form}` : hero);
 // The hero a look belongs to ("gulp4" -> "gulp"); any other id passes unchanged. Powers, tints and upgrades go by it.

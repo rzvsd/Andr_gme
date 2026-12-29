@@ -1,11 +1,11 @@
-"""The sound of the chapter-end films (scripts/film/blender/endings.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart|screen|roots out.wav
+"""The sound of the chapter-end films (scripts/film/blender/endings.py), made from numbers: python3 endings-sound.py glass|jar|latch|heart|screen|roots|door|key out.wav
 Creepy for ages 8-12 as the intro: soft, then wrong; no scream, no sudden bang. Nobody speaks: a line is drawn by the game."""
 import sys
 import wave
 import numpy as np
 
 RATE = 48000
-LEN = 6.0
+LEN = {"door": 7.0, "key": 16.0}.get(sys.argv[1] if len(sys.argv) > 1 else "", 6.0)
 t = np.arange(int(RATE * LEN)) / RATE
 rng = np.random.default_rng(5)
 
@@ -122,9 +122,49 @@ def roots():
     return s * env(0, 6, 0.3, 0.6)
 
 
+def thud(at, freq=62.0, loud=0.3, decay=9.0):
+    x = np.clip(t - at, 0, None)
+    return (t >= at) * loud * (np.sin(2 * np.pi * freq * x * (1 - 0.6 * np.clip(x, 0, 0.5))) * np.exp(-x * decay) + 0.35 * np.sin(2 * np.pi * freq * 3.1 * x) * np.exp(-x * decay * 4))
+
+
+def door():
+    s = hiss(0.010) * env(0, 7, 0.3, 0.6)  # an old recording: air and crackle
+    for at in rng.uniform(0.2, 6.8, 34):
+        x = np.clip(t - at, 0, 0.004)
+        s += 0.05 * rng.uniform(0.3, 1) * np.sin(2 * np.pi * 1900 * x) * ((t > at) & (t < at + 0.004))
+    for i, f in enumerate((1046.5, 1318.5, 1568.0, 1318.5, 1046.5, 1318.5)):  # he hums: he thinks it is a game
+        s += bell(0.45 + 0.42 * i, f, 2.6, 0.05 * (1 - 0.13 * i))
+    for a, b, f in ((0.5, 2.7, 92.0), (3.3, 4.1, 78.0)):  # the hinges: low and slow, a stop between them
+        wob = f * (1 + 0.10 * np.sin(2 * np.pi * 1.7 * t) + 0.05 * np.sin(2 * np.pi * 5.3 * t))
+        ph = 2 * np.pi * np.cumsum(wob) / RATE
+        s += 0.05 * (np.sin(ph) + 0.5 * np.sin(2.02 * ph) + 0.35 * np.sin(5.1 * ph) * np.abs(np.sin(2 * np.pi * 11 * t))) * env(a, b, 0.4, 0.3)
+    s += thud(4.1, 48.0, 0.34, 4.0)
+    for at in (4.95, 5.4, 5.85):  # three knocks, from the inside, small
+        s += thud(at, 128.0, 0.22, 20.0)
+    return s * env(0, 7, 0.3, 0.5)
+
+
+def key():
+    s = drone((49.0, 73.4, 98.0), 0.035) * env(0, 9, 1.5, 2.0) + hiss(0.003) * env(0, 16, 1.0, 1.5)
+    notes = (523.3, 587.3, 659.3, 784.0, 880.0, 1046.5)
+    for i, f in enumerate(notes):
+        s += bell(0.9 + 0.28 * i, f, 1.6, 0.045)  # one voice for each relic as it rises
+        c = 6.0 + 0.55 * i
+        s += bell(c, f * 2, 1.4, 0.08) + thud(c, 210.0, 0.09, 28.0)  # and the same voice when it clicks in
+    for f in (261.6, 392.0, 523.3, 659.3, 1046.5):
+        s += bell(8.95, f, 0.5, 0.06, (1, 2.0, 3.0))  # the key is whole
+    s += thud(10.55, 90.0, 0.12, 9.0)
+    s += drone((130.8, 196.0, 261.6), 0.022) * env(9.0, 16, 1.5, 2.0)
+    for at, f in ((11.3, 784.0), (11.9, 659.3), (12.5, 523.3)):  # the lullaby, slow: nearly home
+        s += bell(at, f, 1.2, 0.05)
+    s += bell(13.1, 1244.5, 1.1, 0.045) + bell(13.14, 1318.5, 1.1, 0.03)  # the one in the glass smiles first: two notes rub
+    s += drone((51.9, 77.8), 0.03) * env(13.0, 16, 0.8, 1.2)
+    return s * env(0, 16, 0.4, 0.8)
+
+
 if __name__ == "__main__":
     which, out = sys.argv[1], sys.argv[2]
-    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart, "screen": screen, "roots": roots}[which]()
+    s = {"glass": glass, "jar": jar, "latch": latch, "heart": heart, "screen": screen, "roots": roots, "door": door, "key": key}[which]()
     s = s / max(1e-6, np.abs(s).max()) * 0.6
     stereo = np.stack([s, np.roll(s, 240)], 1)  # a little width
     with wave.open(out, "wb") as w:

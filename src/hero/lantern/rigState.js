@@ -7,6 +7,7 @@ export function createRigState() {
   return {
     x: 0, y: 0, vx: 0, vy: 0, onGround: true, climbing: false, facing: 1, ko: false, locker: false,
     reveal: 0, team: 0, hitDir: 0, ev: 0,
+    tip: 0, left: 6, join: 1, // bosses of the story: how far Eclipse's crown tips; the plates the Hollow King wears, and how far they have come together
   };
 }
 
@@ -27,5 +28,8 @@ export function rigStateOf(f, out) {
   out.team = f.team;
   out.hitDir = Math.sign(f.hitDir || 0);
   out.ev = f.ev | 0;
+  out.tip = f.tip ?? 0;
+  out.left = f.left ?? 6;
+  out.join = f.join ?? 1;
   return out;
 }
