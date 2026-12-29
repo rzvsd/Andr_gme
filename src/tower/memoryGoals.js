@@ -103,8 +103,7 @@ export function createMemoryGoal(id, ctx, { random }) {
       const all = ctx.lamps.items.filter((l) => !l.gone);
       burning = [...all].sort(() => random() - 0.5);
       burning.forEach((l, i) => {
-        ctx.lamps.wake(l);
-        l.t = 3 + ((LAST.dark - 3) * i) / Math.max(1, burning.length - 1);
+        ctx.lamps.wake(l, 3 + ((LAST.dark - 3) * i) / Math.max(1, burning.length - 1));
       });
     }
     got[0] = Math.min(LAST.seconds, played);

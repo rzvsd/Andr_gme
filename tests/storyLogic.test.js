@@ -10,7 +10,7 @@ import { championNeed, championShort } from "../src/config/championGate.js";
 import { armPrice } from "../src/config/armPower.js";
 import { priceAt } from "../src/config/powers.js";
 import { introShown, introWaits } from "../src/config/introGate.js";
-import { FOUR_RULES, LINK_RULES, PILOT_RULES, SIX_RULES, championCount, championsAt, easedLevel, islandMap, levelFor, rivalCreatures } from "../src/config/levels.js";
+import { FOUR_RULES, LINK_RULES, PILOT_RULES, SIX_RULES, TEN_RULES, championCount, championsAt, easedLevel, islandMap, levelFor, rivalCreatures } from "../src/config/levels.js";
 import { CLASSIC_STORAGE_KEY, PROGRESS_STORAGE_KEY, carryOver, createProgress, dailyFor, loadProgress, normalizeProgress, recordMatch, resetProgress, saveProgress } from "../src/config/progress.js";
 import { getMember } from "../src/hero/dots/family/index.js";
 import { CHAMPION_ROSTER, LATER, ROSTER, heroOrder, kindled, ownedChampions } from "../src/hero/roster.js";
@@ -397,6 +397,11 @@ describe("challenge links", () => {
     expect(c).toMatchObject({ level: 40, links: PILOT_RULES, map: then.map, botHeroes: ["gulp", "nap"] });
     expect(hash(c)).toBe(link); // the answer is the same duel
     expect(challengeFromHash(hash({ ...LEVEL, level: 40, botHeroes: ["gulp", "nap"] }))).toBeNull(); // today 40 has one rival
+  });
+
+  it("to Hush, sent before he was a hero of his own, still open", () => {
+    const link = hash({ ...LEVEL, level: 100, botHeroes: ["gulp"] }).replace(`2.${LINK_RULES}.`, `2.${TEN_RULES}.`);
+    expect(challengeFromHash(link)).toMatchObject({ level: 100, links: TEN_RULES, botHeroes: ["hush"] });
   });
 
   it("of the game before are known as links that cannot be opened: another cast, another ladder", () => {

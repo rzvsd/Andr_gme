@@ -92,6 +92,17 @@ describe("what a round of a memory is about", () => {
     expect(world.goal.winner()).toBe(0);
   });
 
+  it("103: a lamp that still burns still lights the map, to the last one", () => {
+    const { world, run, sleep } = play(103);
+    sleep();
+    for (const seconds of [1, 5, 5, 5, 4]) {
+      run(seconds);
+      const burning = world.lamps.items.filter((l) => l.state === "burn");
+      expect(burning.length).toBeGreaterThan(0);
+      expect(burning.some((l) => l.light?.alive)).toBe(true);
+    }
+  });
+
   it("109: the way out at the top wins, and the dark from below takes who stands still", () => {
     const up = play(109);
     up.sleep();
