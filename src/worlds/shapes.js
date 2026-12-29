@@ -236,6 +236,127 @@ export const SHAPES = {
     });
     return { half, top: 18, ops, decks: joinMiddle(decks), links: [], wrapSides: true };
   },
+  // ---------- the six shapes of the story chapters (chapters.js) ----------
+  // A valley: the ground climbs in steps to both walls, and terraces hang over the deep middle.
+  valley(d) {
+    const half = d.int(39, 42);
+    const ops = [add(-half - 6, half + 6, DEEP, 0)];
+    const rises = [HOP, 4.6, HOP, 4.6, HOP], links = [], steps = [];
+    let x = -d.int(8, 10), y = 0;
+    for (const rise of rises) {
+      ops.push(add(-half - 6, x, y, y + rise));
+      if (rise > 3) links.push({ x: x + 0.3, y0: y, y1: half5((y + rise) * 10) / 10 });
+      y = half5((y + rise) * 10) / 10;
+      steps.push({ x, y });
+      x -= steps.length === 4 ? d.int(8, 9) : d.int(4, 6);
+    }
+    // A cave under the upper terraces, with a way up out of it. Its hole is not right at a wall: a robot hung there.
+    const out = steps[4].x + 3, deep = out - 1.8;
+    ops.push(cut(deep, steps[1].x, steps[0].y, steps[0].y + 3.3));
+    ops.push(cut(out - 1.3, out + 1.3, steps[0].y + 3.3, 20));
+    const over = steps[3].y;
+    links.push({ x: out, y0: steps[0].y, y1: over });
+    return {
+      half, top: 22, ops,
+      decks: joinMiddle([deck(out - 1.3, out + 1.3, over, "grate"), deck(-d.int(5, 6), 0, 4.6, "bridge"), deck(-13, -5.5, 9.2, "bridge"), deck(-d.int(4, 5), 0, 13.6, "bridge"), deck(-19, -9, 15.8, "bridge")]),
+      links: [...links, { x: -3.4, y0: 0, y1: 4.6 }, { x: -11.5, y0: HOP, y1: 9.2 }, { x: -11, y0: 9.2, y1: 15.8 }].filter((l) => l.y1 > l.y0),
+      lavaHigh: 4,
+    };
+  },
+
+  // Two towers full of small rooms, and long bridges between them over open ground.
+  towers(d) {
+    const half = d.int(34, 38), a = -d.int(26, 27), b = -d.int(12, 13), storey = 4.6;
+    const high = half5(storey * 40) / 10;
+    const ops = [add(-half - 6, half + 6, DEEP, 0), add(a, b, 0, high)];
+    const links = [], decks = [];
+    for (let i = 0; i < 4; i += 1) {
+      const y = half5(i * storey * 10) / 10;
+      ops.push(cut(a, b, y, y + 3.7)); // a room right through the tower
+      const x = i % 2 ? a + 2.6 : b - 2.6;
+      ops.push(cut(x - 1.3, x + 1.3, y + 3.7, half5((y + storey) * 10) / 10));
+      decks.push(deck(x - 1.3, x + 1.3, half5((y + storey) * 10) / 10, "grate"));
+      links.push({ x, y0: y, y1: half5((y + storey) * 10) / 10 });
+    }
+    decks.push(deck(b, 0, storey * 2, "bridge"), deck(-half, a, storey, "bridge"), deck(-half, a - 3, storey * 3, "bridge"));
+    decks.push(deck(-d.int(6, 8), 0, 4.6, "bridge"), deck(b + 3, -2.5, half5(storey * 30) / 10, "bridge"));
+    links.push({ x: -4.5, y0: 0, y1: 4.6 }, { x: -5, y0: storey * 2, y1: half5(storey * 30) / 10 }, { x: -half + 3, y0: storey, y1: half5(storey * 30) / 10 }, { x: -half + 5, y0: 0, y1: storey });
+    return { half, top: high + 5, ops, decks: joinMiddle(decks), links };
+  },
+
+  // Deep in the ground: long tunnels one over the other, joined by shafts, and one big hall in the middle.
+  caves(d) {
+    const half = d.int(35, 39), gap = 5.2, levels = 4, top = half5(gap * levels * 10) / 10;
+    const ops = [add(-half - 6, half + 6, DEEP, top + 6)];
+    const links = [], decks = [];
+    const hall = d.int(7, 9);
+    const at = (i) => half5(i * gap * 10) / 10;
+    for (let i = 0; i < levels; i += 1) {
+      const from = i % 2 ? -half + d.int(6, 9) : -half + 0.5;
+      ops.push(cut(from, 0, at(i), at(i) + 3.6));
+    }
+    ops.push(cut(-hall, 0, at(1), at(2) + 3.6)); // the hall: two storeys high
+    decks.push(deck(-hall, -hall + 4.5, at(2), "ledge"), deck(-2.6, 0, at(2) - 1.6, "slab"));
+    const xs = [-d.int(24, 26), -d.int(14, 17), -d.int(23, 26)];
+    xs.forEach((x, i) => {
+      ops.push(cut(x - 1.4, x + 1.4, at(i) + 3.6, at(i + 1)));
+      decks.push(deck(x - 1.4, x + 1.4, at(i + 1), "grate"));
+      links.push({ x, y0: at(i), y1: at(i + 1) });
+    });
+    ops.push(cut(-3 - 1.4, -3 + 1.4, at(0) + 3.6, at(1)), cut(-5 - 1.4, -5 + 1.4, at(2) + 3.6, at(3)));
+    decks.push(deck(-4.4, -1.6, at(1), "grate"), deck(-6.4, -3.6, at(3), "grate"));
+    links.push({ x: -3, y0: at(0), y1: at(1) }, { x: -5, y0: at(2), y1: at(3) }, { x: -hall + 1.2, y0: at(1), y1: at(2) });
+    return { half, top, ops, decks: joinMiddle(decks), links, closed: true, lavaHigh: 6 };
+  },
+
+  // A net of many small ledges, every one a hop from the next: no long floor but the ground.
+  net(d) {
+    const half = d.int(28, 31);
+    const ops = [add(-half - 6, half + 6, DEEP, 0)];
+    const decks = [];
+    for (let i = 1; i <= 7; i += 1) {
+      const y = half5(i * HOP * 10) / 10, off = i % 2 ? 0 : 5;
+      for (let x = -half + 1 + off; x < 0; x += 10) {
+        const w = d.int(8, 11) / 2;
+        if (i > 1 && i < 7 && d.chance(0.12)) continue;
+        if (x + w > -1.8) decks.push(deck(Math.min(x, -2.5), 0, y, "slab"));
+        else decks.push(deck(x, x + w, y, "slab"));
+      }
+    }
+    return { half, top: 20, ops, decks: joinMiddle(decks), links: [], lavaHigh: 4 };
+  },
+
+  // Three long decks over nothing, hung between masts: who falls comes in from above.
+  bridges(d) {
+    const half = d.int(38, 42), decks = [], links = [];
+    const rows = [3, 7.6, 12.2, 16.8];
+    let hole = d.int(26, 29);
+    rows.forEach((y, i) => {
+      if (i % 2) decks.push(deck(-half + 1, -hole - 4, y, "bridge"), deck(-hole, -d.int(4, 5), y, "bridge"));
+      else decks.push(deck(-half + 5, -hole + 4, y, "bridge"), deck(-hole + 8.5, 0, y, "bridge"));
+      hole -= d.int(1, 3);
+      if (i) links.push({ x: -half + 7, y0: rows[i - 1], y1: y }, { x: -d.int(8, 13), y0: rows[i - 1], y1: y });
+    });
+    return { half, top: 23, ops: [], decks: joinMiddle(decks), links, noGround: true };
+  },
+
+  // A wide open field with trenches and low walls to hide behind, and one high perch on each side.
+  field(d) {
+    const half = d.int(42, 45), low = 2.4;
+    const ops = [add(-half - 6, half + 6, DEEP, low), add(-half - 6, -half + 4, low, 7)];
+    const links = [{ x: -half + 4.3, y0: low, y1: 7 }], decks = [];
+    let x = -half + d.int(9, 11);
+    for (let i = 0; x < -8; i += 1) {
+      if (i % 2) ops.push(add(x, x + 1.6, low, low + HOP)); // a wall to jump over
+      else ops.push(dig(x, x + 5, 0, low + 1)); // a trench
+      x += i % 2 ? d.int(6, 7) : d.int(9, 11);
+    }
+    ops.push(add(-3, 3, low, low + HOP));
+    const perch = -d.int(22, 24);
+    decks.push(deck(perch - 5, perch + 5, 7, "slab"), deck(perch - 2.5, perch + 2.5, 11.4, "slab"), deck(-9, 0, 9.2, "bridge"));
+    links.push({ x: perch + 3.8, y0: low, y1: 7 }, { x: perch - 1, y0: 7, y1: 11.4 }, { x: -6.5, y0: low, y1: 9.2 });
+    return { half, top: 17, ops, decks: joinMiddle(decks), links, lavaHigh: 4.5 };
+  },
 };
 
 export const SHAPE_IDS = Object.freeze(Object.keys(SHAPES));

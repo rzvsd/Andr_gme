@@ -6,7 +6,7 @@
 import { createDice, hashString } from "../utils/seeded.js";
 import { faultsOf } from "./check.js";
 import { both, bothOps, clearFloor, flip, roomOver, sculpt, topsOf, without } from "./geometry.js";
-import { GO_UP, RULES } from "./rules.js";
+import { GO_UP, RULES, STORY_RULES } from "./rules.js";
 import { SHAPES } from "./shapes.js";
 import { findWays, floorAtOf, ringOf } from "./ways.js";
 
@@ -215,7 +215,7 @@ function fillCake(map, d) {
 export function buildWorld(recipe) {
   const { id, n, name, world, shape, rules: ruleIds, seed } = recipe;
   const d = createDice(hashString(`world:${shape}:${ruleIds.join("+")}:${seed}`));
-  const rules = ruleIds.map((r) => RULES[r]);
+  const rules = ruleIds.map((r) => RULES[r] ?? STORY_RULES[r]);
   const geo = Object.assign({ rides: [], ladders: [], pads: [], lifts: [], parts: [] }, SHAPES[shape](d));
   for (const rule of rules) rule.place?.(geo, d);
   for (const l of geo.links) GO_UP[rules[0].goUp](geo, l, d);

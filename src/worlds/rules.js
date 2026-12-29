@@ -90,6 +90,12 @@ export const RULES = {
   },
 };
 
+// What only the story uses (chapters.js), not the thousand mixed maps.
+export const STORY_RULES = {
+  // Nothing special: ladders, lamps and whoever waits there.
+  calm: { tip: "TAKE THE LADDERS", goUp: "ladder", env: {} },
+};
+
 export const RULE_IDS = Object.freeze(Object.keys(RULES));
 
 // ---------- links ----------

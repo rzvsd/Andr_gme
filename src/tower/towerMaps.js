@@ -3,9 +3,11 @@
 // A floor is one-way: a climber passes up through it. Gaps in floors are drop holes. A ladder joins the floor at
 // `level` with the floor one level up, at the same x.
 // Every other map ("m3", "m4", ...) comes from the map maker (mapMaker.js), by its number.
-// The worlds ("w1", "w2", ...) are maps of another kind: src/worlds, by their number too.
+// The worlds ("w1", "w2", ...) are maps of another kind: src/worlds, by their number too; so are the maps of the story's
+// levels ("s41": src/worlds/chapters.js).
 
 import { makeWorld } from "../worlds/build.js";
+import { storyRecipe } from "../worlds/chapters.js";
 import { recipeOf, worldNumber } from "../worlds/plan.js";
 import { FLOOR_GAP, makeMapDef } from "./mapMaker.js";
 
@@ -148,7 +150,8 @@ const atLevel = (items) => mirror(items).map(({ level, ...rest }) => ({ ...rest,
 const MADE = /^m[1-9]\d{0,6}$/;
 
 export function buildMap(id) {
-  const world = worldNumber(id) ? makeWorld(recipeOf(worldNumber(id))) : null;
+  const recipe = worldNumber(id) ? recipeOf(worldNumber(id)) : storyRecipe(id);
+  const world = recipe && makeWorld(recipe);
   if (world) return Object.freeze(world);
   const made = MADE.test(id) ? makeMapDef(Number(id.slice(1))) : null;
   const story = Object.hasOwn(STORY_MAPS, id) ? STORY_MAPS[id] : null;
