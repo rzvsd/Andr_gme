@@ -127,7 +127,14 @@ export class StoryTalkScene extends ScreenBase {
       slot: `talk-${c.side}`, heroId: c.look, x: c.spot.x, feetY: c.spot.feetY, facing: c.side === "left" ? 1 : -1, arm: null,
       rim: speaks(c) ? COLORS.accent : COLORS.text, dim: this.talk.glim || speaks(c) ? 1 : 0.16,
     })));
-    if (this.talk.glim) this.drawGlim(ctx, t, since, line, reduce);
+    if (!this.talk.glim) return;
+    // Over the heroes, so after endBox: back to the coordinates of the design box.
+    const { scale, offsetX, offsetY } = this.transform;
+    ctx.save();
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+    this.drawGlim(ctx, t, since, line, reduce);
+    ctx.restore();
   }
 
   // Beside Dot, or behind Dot where a line says he hides.
