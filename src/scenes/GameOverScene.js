@@ -231,8 +231,11 @@ export class GameOverScene extends ScreenBase {
     this.beaten = Boolean(this.answer) && compareToChallenge(theirs, ...score) > 0;
     // LIGHTS OUT!: the clue of a won level of the story has the line of the answer to a friend.
     this.clue = LIGHTS_OUT && !this.answer && this.won && this.ladder ? afterWinLine(this.ladder.n) : "";
+    // A lost match that was nearly won says so in the same place.
+    const near = !this.won && !this.answer ? payload.near ?? null : null;
+    if (near) this.clue = WORDS.RESULT.near(near);
     // Glim cheers a won level of the story, comforts after a lost one, and has his quiet moments at 5, 10, 15, 20.
-    this.glim = LIGHTS_OUT && !this.answer && this.ladder?.n && !glimGone(this.progress) ? glimOnResult({ n: this.ladder.n, won: this.won }) : null;
+    this.glim = LIGHTS_OUT && !this.answer && this.ladder?.n && !glimGone(this.progress) ? glimOnResult({ n: this.ladder.n, won: this.won, near: Boolean(near) }) : null;
     const second = Boolean(this.answer || this.clue); // the head has this second line
     this.rows = this.summary ? gotRows(this.summary, { kept: this.kept, ranked: !this.ladder && !this.daily && !this.event && !theirs, max: second ? ROWS_MAX - 1 : ROWS_MAX }) : [];
     this.panel = gotPanel(this.rows.length, { answer: second, key: Boolean(this.rows.at(-1)?.grows) });
@@ -352,16 +355,16 @@ export class GameOverScene extends ScreenBase {
   rematch(game) {
     // After a friend's challenge, TRY AGAIN plays the same challenge.
     if (this.result?.challenge) {
-      this.go(game, "versus", { challenge: this.result.challenge });
+      this.go(game, "versus", { challenge: this.result.challenge, again: !this.won || undefined });
       return;
     }
     if (this.event) {
-      if (weekKey(dayKey()) === this.eventNow.week) this.go(game, "versus", { event: { duel: this.duelAfter() } });
+      if (weekKey(dayKey()) === this.eventNow.week) this.go(game, "versus", { event: { duel: this.duelAfter() }, again: !this.won || undefined });
       else this.go(game, "event"); // a new one came while this page was open: its island first
       return;
     }
     if (this.ladder) {
-      this.go(game, "versus", { level: this.levelAfter() });
+      this.go(game, "versus", { level: this.levelAfter(), again: !this.won || undefined });
       return;
     }
     const p = loadProgress();

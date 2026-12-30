@@ -1549,3 +1549,9 @@ Section owner: thread "Audit gaps versus successful games". The balance thread o
 - status: doing (built and checked, not merged; notes harness/evidence/T-499/build-notes.md)
 - depends: T-497; Razvan 2026-12-29 17:51Z on a card: "A new map on every level"
 - check: no map twice in a chapter; ten shapes, no trick twice in a row; every map without a fault (tests/storyMaps.test.js); check-lessons passes on 1-110; links of rules 8-13 open the same level as before
+
+## T-500: So Close, faster retry, heartbeat near the end (thread "Check game against 20 fun ideas")
+- status: doing (built and checked on branch claude/project-thread-f7iprb, not merged; report harness/evidence/T-500/report.md)
+- depends: T-499; Razvan 2026-12-31 on a card: "Build the three small ones"
+- owns: src/config/closeMatch.js, tests/closeMatch.test.js; small changes in TowerScene.js, GameOverScene.js, MusicManager.js, synthAudio.js, glim.js, glimWords.js, words.js
+- check: `npm test`, `npm run build`, design lint; a lost match of levels 3, 10, 11, 15 at 844x390

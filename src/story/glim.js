@@ -82,11 +82,12 @@ export function glimOnHome(p, { idleMs = 0, next = levelsWon(p) + 1 } = {}) {
 
 // What Glim does on the result of a story level. Clue moments first (levels 5, 10, 15, 20, 30, 35, 50 ...: the clue
 // ladder of chapters 1 to 9), then a cheer for a win or comfort after a loss.
-export function glimOnResult({ n, won, losses = 0 }) {
+// near: the lost match was nearly won (config/closeMatch.js).
+export function glimOnResult({ n, won, losses = 0, near = false }) {
   const clue = won ? GLIM_LINES.clues[n] : null;
   if (clue) return { mood: clue.mood, line: clue.line };
   if (won) return { mood: "cheer", line: pick(GLIM_LINES.win, n) };
-  return { mood: "sad", line: pick(GLIM_LINES.loss, n + losses) };
+  return { mood: "sad", line: near ? GLIM_LINES.almost : pick(GLIM_LINES.loss, n + losses) };
 }
 
 // The map: he floats by the next level.
