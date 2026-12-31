@@ -31,3 +31,21 @@ Not checked: a real phone, and the fetch from the public page (it exists only af
 - The real owner's build (14.4 MB) was fetched, unlocked and opened on the emulator. It does not start on that old WebView 83 (BUG-050, older than this task); the app then went back to the version before it, as it should, and took the next newer one.
 - In Chromium at 844x390 with a stand-in for the plugin, the real game calls `ready` and `check` with its commit time, and ABOUT shows "Owner's version of ...".
 - So not seen in one piece: the real game opening from a download on a current WebView. The first merge after the USB install shows it.
+
+## Try 3: large updates (2026-12-29)
+
+With the films of all chapters the update grew from 14 to 51 MB, and the app held all of it in memory at once. Now each file
+travels alone and only changed files are downloaded; a broken download goes on where it stopped. The app needs one install
+from the PC for this (`appShell` 2). `WebUpdateTest` 11 pass, `npm test` 2466 pass. Largest file now: the intro film, 6 MB.
+
+Android 11 emulator (heap limit 192 MB), a test page with the real 40 MB of films, a local server:
+
+| Case | Seen |
+|---|---|
+| A 41 MB update, one film already in the app | 13 of 14 files downloaded, "New version ready", next start shows it |
+| A next version with only new code | 2 files downloaded, all 12 films copied on the phone |
+
+## Try 4: safe to merge before the install (2026-12-31)
+
+The owner asked for the merge before the phone could be reached. `appShell` 2 would have stopped the updates of the app that is on
+the phone now, so it stays 1: the new updater reads `app/v2/`, and `app/` keeps the old single zip until the phone has the new app.
