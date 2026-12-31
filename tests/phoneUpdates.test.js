@@ -95,7 +95,7 @@ describe("the update on the public page", () => {
     const plugins = Object.keys(dependencies).filter((d) => d.startsWith("@capacitor/") && !/android|core/.test(d));
     const java = readdirSync(new URL("../android/app/src/main/java/com/andr/gme/", import.meta.url)).sort();
     expect({ appShell, plugins, java }).toEqual({
-      appShell: 2,
+      appShell: 1,
       plugins: ["@capacitor/app", "@capacitor/haptics", "@capacitor/share"],
       java: ["MainActivity.java", "UpdatesPlugin.java", "WebUpdate.java"],
     });

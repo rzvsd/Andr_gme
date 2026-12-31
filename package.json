@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "appShell": 2,
+  "appShell": 1,
   "scripts": {
     "dev": "vite",
     "lab": "vite --open /hero-lab.html",

@@ -44,3 +44,8 @@ Android 11 emulator (heap limit 192 MB), a test page with the real 40 MB of film
 |---|---|
 | A 41 MB update, one film already in the app | 13 of 14 files downloaded, "New version ready", next start shows it |
 | A next version with only new code | 2 files downloaded, all 12 films copied on the phone |
+
+## Try 4: safe to merge before the install (2026-12-31)
+
+The owner asked for the merge before the phone could be reached. `appShell` 2 would have stopped the updates of the app that is on
+the phone now, so it stays 1: the new updater reads `app/v2/`, and `app/` keeps the old single zip until the phone has the new app.

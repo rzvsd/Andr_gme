@@ -2,7 +2,8 @@
 //   node scripts/pack-owner.mjs <built game> <out folder>   (npm run build:owner-update)
 // Writes owner.json (which version), owner.bin (the list of its files) and files/<sha-256>.bin (each file). The page they
 // land on is public, so all but owner.json is locked with android/owner-update.pub.pem; only the owner's phone has the key
-// that opens it (WebUpdate.java). One file at a time: the phone needs little memory and downloads only what changed.
+// that opens it (WebUpdate.java). They are in <out folder>/v2. The first app that updated itself (T-498, 29 Dec 2026) reads
+// <out folder> itself, with the whole game as one zip in owner.bin: it goes when the owner's phone has the newer app. One file at a time: the phone needs little memory and downloads only what changed.
 import { execFileSync } from "node:child_process";
 import { constants, createCipheriv, createHash, publicEncrypt, randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -49,7 +50,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { appShell } = JSON.parse(readFileSync(new URL("package.json", root), "utf8"));
   const publicKey = process.env.OWNER_UPDATE_PUB ?? readFileSync(new URL("android/owner-update.pub.pem", root), "utf8");
   const build = Number(execFileSync("git", ["log", "-1", "--format=%ct"], { encoding: "utf8" })); // as __BUILD__ in vite.config.js
-  const { files, size } = pack(game, out, publicKey);
-  writeFileSync(join(out, "owner.json"), `${JSON.stringify({ build, app: appShell })}\n`);
+  const { files, size } = pack(game, join(out, "v2"), publicKey);
+  const zip = execFileSync("zip", ["-q", "-r", "-", "."], { cwd: game, maxBuffer: 2 ** 28 });
+  writeFileSync(join(out, "owner.bin"), lock(zip, publicKey));
+  for (const dir of [out, join(out, "v2")]) writeFileSync(join(dir, "owner.json"), `${JSON.stringify({ build, app: appShell })}\n`);
   console.log(`owner update ${build}, app ${appShell}, ${files} files, ${(size / 1e6).toFixed(1)} MB`);
 }

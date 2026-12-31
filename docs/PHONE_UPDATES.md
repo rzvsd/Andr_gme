@@ -5,7 +5,7 @@ Razvan, 2026-12-29: the server should update the app on the phone by itself, as 
 ## What happens
 1. Something is merged into `main_2`. GitHub (`.github/workflows/pages.yml`) tests it, publishes the public game, and builds
    the owner's version (`npm run build:owner-update`).
-2. That version goes to `https://rzvsd.github.io/Andr_gme/app/`: `owner.json` (which version), `owner.bin` (the
+2. That version goes to `https://rzvsd.github.io/Andr_gme/app/v2/`: `owner.json` (which version), `owner.bin` (the
    list of files) and `files/` (the game), all but the first locked. The page is public, the game in it is not: only the owner's phone has the key that opens it.
 3. The phone looks for it when the game opens and when it comes back to the screen (at most every 10 minutes), fetches it
    quietly, and shows it at the next start. Never in the middle of a match. Saves stay. It downloads only the files that changed,
@@ -14,6 +14,9 @@ Razvan, 2026-12-29: the server should update the app on the phone by itself, as 
 
 A version that does not start is dropped at the next opening, and the one before it comes back. Without internet the game
 plays as before.
+
+The first app that updated itself (installed 29 Dec 2026, 11:15) reads `app/` instead, the whole game as one locked zip. Both are
+published until the owner's phone has the newer app; then the zip part of `scripts/pack-owner.mjs` can go.
 
 ## When a cable is still needed
 Only the web part travels: the game, its pictures, sound and films. A change of the app around it (icon, name, a new
