@@ -14,6 +14,7 @@ describe("a lost match that was nearly won", () => {
   it("says what was missing, and only when it was little", () => {
     expect(nearMiss({ score: 2, bots: [bot(1)] })).toEqual({ kind: "hit", left: 1, match: true });
     expect(nearMiss({ score: 1, bots: [bot(0.5)] })).toEqual({ kind: "hit", left: 1, match: false });
+    expect(nearMiss({ score: 2, bots: [bot(0.5), bot(0.5)] })).toEqual({ kind: "hearts", left: 2, match: true });
     expect(nearMiss({ score: 2, bots: [bot(1.5)] })).toEqual({ kind: "hearts", left: 2, match: true });
     expect(nearMiss({ score: 2, bots: [bot(3, 9)] })).toBe(null);
     expect(nearMiss({ score: 2, bots: [bot(2, 3)] })).toBe(null); // hardly touched

@@ -19,7 +19,7 @@ export function nearMiss({ score, bots, goal = null }) {
   if (goal) return null; // Hush's memories have rules of their own
   const real = bots.filter((b) => b.trick !== "decoy"); // the copy of Boo has no hearts that count
   const sum = (key) => real.reduce((n, b) => n + Math.max(0, b[key]), 0);
-  const left = Math.ceil(sum("hp"));
+  const left = real.reduce((n, b) => n + Math.ceil(Math.max(0, b.hp)), 0); // each on its own: two half hearts are two hits
   if (left < 1 || left > NEAR_HEARTS || left > sum("maxHp") / 2) return null;
   return left === 1 ? say("hit", 1) : say("hearts", left);
 }

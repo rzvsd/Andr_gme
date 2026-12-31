@@ -15,3 +15,6 @@ weapon or reward changes. Links are the same (LINK_RULES 14).
 Checks: tests/closeMatch.test.js; whole suite, then the files of the 5 tests that named the old payload of TRY AGAIN again; build;
 design lint; 844x390 in Chromium on levels 3, 10, 11, 15 with a match set near its end (lose page, words, intro, tension, no page
 errors). Not checked: the sound by ear, a real phone, a child.
+
+## Try 2
+Review finding: two rivals with half a heart each read as "One more hit to win". Hearts are now rounded up per rival. New test failed before the fix, passes after; closeMatch and result files: 174 passed.
