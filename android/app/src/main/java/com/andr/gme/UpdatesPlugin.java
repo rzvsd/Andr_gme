@@ -29,7 +29,9 @@ public class UpdatesPlugin extends Plugin {
     private static final int MAX_BYTES = 40 * 1024 * 1024;
     private static WebUpdate store;
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    // One for the whole app, never shut down: when Android makes the activity anew during a download, the next check waits
+    // for that download and finds it done. Two at once would spoil each other's files.
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
 
     /** Reads the state once for the whole app: the activity asks at the start, the plugin later. */
     static synchronized WebUpdate store(android.content.Context context) {
@@ -53,7 +55,7 @@ public class UpdatesPlugin extends Plugin {
             answer(call, "off");
             return;
         }
-        worker.execute(() -> {
+        WORKER.execute(() -> {
             try {
                 WebUpdate updates = store(getContext());
                 String page = BuildConfig.UPDATE_URL;
@@ -102,11 +104,6 @@ public class UpdatesPlugin extends Plugin {
         } catch (IOException e) {
             call.reject(e.getMessage());
         }
-    }
-
-    @Override
-    protected void handleOnDestroy() {
-        worker.shutdown();
     }
 
     private InputStream inApp(String path) {
