@@ -291,7 +291,7 @@ describe("result on the level ladder", () => {
     run(4000);
     expect(texts()).toEqual(expect.arrayContaining(["TRY AGAIN", line(3)]));
     tap("rematch");
-    expect(went).toEqual([["versus", { level: 3 }]]);
+    expect(went).toEqual([["versus", { level: 3, again: true }]]);
     expect([loadProgress().levels, loadProgress().levelLosses]).toEqual(["33", 1]);
   });
 });
