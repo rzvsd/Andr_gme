@@ -1,3 +1,4 @@
+import { nearMiss, tensionOf } from "../config/closeMatch.js";
 import { createTowerWorld } from "../tower/towerWorld.js";
 import { DOOR_REACH } from "../worlds/toys.js";
 import { bufferShot } from "../tower/movement.js";
@@ -230,6 +231,8 @@ export class TowerScene {
     // is never more than a little over the robots of the player's next level. Map, hero and twist stay the day's.
     this.botPower = this.daily ? Math.min(this.daily.rank, levelForPlayer(progress, nextLevel(progress)).rivals[0].power + DAILY_OVER) : null;
     this.pendingTip = null;
+    this.again = Boolean(payload.again); // TRY AGAIN on Result: the player has just read this intro (T-500)
+    this.near = null; // how near a lost match was (config/closeMatch.js)
     // A friend who opens a challenge before any duel still gets the control hints.
     this.hints = this.tutorial || (Boolean(this.challenge) && progress.matches === 0);
     this.lightsOnAfter = this.twist?.lightsOnAfter ?? LIGHTS_ON_AFTER;
@@ -339,6 +342,7 @@ export class TowerScene {
 
   onExit(game) {
     playCounts.end("quit"); // a match that ran to its end is counted in finish()
+    game?.musicManager?.setTension?.(0);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     this.world?.dispose();
@@ -381,7 +385,7 @@ export class TowerScene {
     const boss = LIGHTS_OUT && this.round === 0 && !this.level?.memory ? bossOf(this.level?.foes) : null;
     if (boss) this.onTip({ id: `boss.${boss.look}`, line: BOSS_WORDS[boss.look].tip, seconds: BOSS_TIP_SECONDS });
     // What the boss or the rival says in the first intro, which then waits until a child has read it.
-    this.said = this.round > 0 || !this.level || this.hints ? null : boss ? BOSS_WORDS[boss.look] : rivalWords(this.level.n, this.foes);
+    this.said = this.round > 0 || !this.level || this.hints || this.again ? null : boss ? BOSS_WORDS[boss.look] : rivalWords(this.level.n, this.foes);
     // A dark copy of a hero of the team: Glim says so, once for each hero.
     const copy = this.round === 0 ? this.foes?.find((f) => f.copy) : null;
     // The copy of a boss has its trick again, and the same tip helps.
@@ -411,7 +415,7 @@ export class TowerScene {
     else this.world.resetRound(this.round);
     this.world.setLit(true);
     // The champions drop in and roar before the first round; the intro waits for them (T-395).
-    if (this.round === 0 && this.champions) {
+    if (this.round === 0 && this.champions && !this.again) {
       for (const b of this.world.bots) b.view?.entrance?.();
       this.world.setCameraFocus?.(this.world.bots[0], { jump: true });
     }
@@ -421,7 +425,7 @@ export class TowerScene {
     this.words = [];
     this.bars.clear();
     this.setPhase("intro");
-    this.phaseT = this.said ? SAID_SECONDS : this.round === 0 ? INTRO_SECONDS : NEXT_INTRO;
+    this.phaseT = this.said ? SAID_SECONDS : this.round === 0 && (!this.again || this.hints || this.lesson) ? INTRO_SECONDS : NEXT_INTRO;
     this.roundT = 0;
     this.stillT = 0;
     this.roundEnded = false;
@@ -467,7 +471,10 @@ export class TowerScene {
       this.setPhase("ko");
       this.tipLine = this.powerLine = null; // the knockout is what counts now
       this.lastWinner = data.winner;
-      if (data.winner !== 0) this.lostTip();
+      if (data.winner !== 0) {
+        this.lostTip();
+        this.near = nearMiss({ score: this.world.p1.score, bots: this.world.bots, goal: this.world.goal?.hud() });
+      }
       this.stats.rounds.push(data.winner === 0);
       if (data.winner === 0 && data.weapon && !["base", "power", this.arm?.id].includes(data.weapon)) this.stats.pickupKos += 1;
       if (data.winner === 0 && !this.playerHitThisRound) this.stats.cleanRounds += 1;
@@ -710,6 +717,7 @@ export class TowerScene {
       speed = SLOW.speed + (1 - SLOW.speed) * Math.max(0, 1 - this.slow / SLOW.back) ** 2;
     }
     this.world.step(dt * speed, this.readInput(dt), this.phase !== "intro");
+    if (this.phase === "play") this.beat(game);
     stepBars(this.bars, this.world, dt);
     if (this.roundEnded) {
       this.roundEnded = false;
@@ -720,6 +728,13 @@ export class TowerScene {
         this.world.startReplay(1.1, 0);
       } else this.endReplay(game);
     }
+  }
+
+  // The heartbeat of the music goes faster when the match can end (T-500).
+  beat(game) {
+    const { p1, p2, bots, goal } = this.world;
+    const hearts = bots.reduce((sum, b) => sum + (b.trick === "decoy" ? 0 : Math.max(0, b.hp)), 0);
+    game?.musicManager?.setTension?.(tensionOf({ scores: [p1.score, p2.score], hearts: [p1.hp, hearts], goal: goal?.hud() }));
   }
 
   endReplay(game) {
@@ -786,6 +801,7 @@ export class TowerScene {
     playCounts.end(winnerIndex === 0 ? "win" : "loss");
     const result = {
       mode: "versus", sourceScene: "versus", playerCharacterKey: this.playerKey, matchMode: BOT_MODE, stats,
+      near: winnerIndex === 0 ? null : this.near,
       progress: summary, daily: Boolean(this.daily), map: this.mapId, botRank: this.botRank,
       playerLook: this.playerLook, botKey: this.botKey,
       // What a challenge link needs (GameOverScene): the twist, the rounds, the upgrades, and the challenge played, if any.

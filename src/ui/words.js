@@ -207,6 +207,8 @@ export const RESULT = Object.freeze({
   vs: (rank) => `VS ${rank ?? rivals("ROBOT")}`,
   title: (won, robots) => (won ? "YOU WIN" : rivals(robots > 1 ? "ROBOTS WIN" : "ROBOT WINS")),
   friendScore: (result) => `FRIEND ${score(result)}`,
+  // after a lost match that was nearly won (config/closeMatch.js)
+  near: ({ kind, left, match }) => `So close! ${{ hit: "One more hit", hearts: `${left} more hearts`, star: "One more star", light: left === 1 ? "One more second" : `${left} more seconds`, rival: "One more rival" }[kind]} to win${match ? "" : " that round"}.`,
   got: "YOU GOT",
   roadDone: "STAR ROAD DONE",
   newKind: (kind) => (kind === "FORM" ? "FORM READY" : `NEW ${kind}`), // Glim still has to open it

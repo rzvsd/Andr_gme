@@ -411,7 +411,7 @@ describe("the Result of a duel of the event", () => {
       expect(ids(s)).not.toContain("challenge"); // the friend has another event robot
       tap("rematch");
       tap("menu");
-      expect(went).toEqual([["versus", { event: { duel: next } }], ["event", undefined]]);
+      expect(went).toEqual([["versus", { event: { duel: next }, ...(won ? {} : { again: true }) }], ["event", undefined]]);
       vi.unstubAllGlobals();
     }
   });
@@ -420,7 +420,7 @@ describe("the Result of a duel of the event", () => {
     const { texts, tap, went } = result(2, false, 1);
     expect(texts()).toEqual(expect.arrayContaining(["TRY AGAIN", "DUEL 1 OF 3"]));
     tap("rematch");
-    expect(went).toEqual([["versus", { event: { duel: 1 } }]]);
+    expect(went).toEqual([["versus", { event: { duel: 1 }, again: true }]]);
   });
 
   it("shows the new island first when Monday came while it was open", () => {

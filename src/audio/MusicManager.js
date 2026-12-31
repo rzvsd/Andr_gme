@@ -57,6 +57,7 @@ export class MusicManager {
     this.currentLoop = null;
     this.trackGain = null;
     this.pendingTrack = null;
+    this.tension = 0; // how fast the heart of the match music beats (config/closeMatch.js)
     this.unlocked = options.unlocked === true;
     this.context = null;
     this.masterGain = null;
@@ -160,6 +161,7 @@ export class MusicManager {
       this.trackGain.gain.value = definition.gain;
       this.trackGain.connect(this.masterGain);
       this.currentLoop = definition.create(ctx, this.trackGain);
+      this.currentLoop.setTension?.(this.tension);
       this.currentLoop.start();
     } catch {
       this.stop();
@@ -191,6 +193,13 @@ export class MusicManager {
     this.currentLoop = null;
     this.trackGain = null;
     this.currentTrack = null;
+  }
+
+  // 0, 1 or 2. It holds over a pause; a loop without a heart does not hear it.
+  setTension(level) {
+    if (level === this.tension) return;
+    this.tension = level;
+    this.currentLoop?.setTension?.(level);
   }
 
   setEnabled(enabled) {

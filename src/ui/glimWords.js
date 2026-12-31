@@ -11,7 +11,8 @@ export const GLIM_LINES = Object.freeze({
   next: (n) => `Level ${n}? Together.`,
   favourite: (hero) => `${hero} again? Good choice.`,
   win: Object.freeze(["You did it!", "Wow. Again!", "So bright!", "That was brave."]),
-  loss: Object.freeze(["The dark is scary. You're not.", "Again? I'm right here.", "Almost. I saw it.", "It's okay. Breathe."]),
+  loss: Object.freeze(["The dark is scary. You're not.", "Again? I'm right here.", "It's okay. Breathe."]),
+  almost: "Almost. I saw it.", // only after a match that was nearly won: he never says anything false
   // In his Workshop (scenes/WorkshopScene.js): he turns Light into hearts and power. The second line only when he is touched
   // while sparks drift to him (story plan: "That is true").
   workshop: "Let's make you brighter.",

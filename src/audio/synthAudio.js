@@ -78,6 +78,9 @@ function makeScheduler(ctx, stepSeconds, onStep) {
         }
       }, 25);
     },
+    setStep(seconds) {
+      stepSeconds = seconds;
+    },
     stop() {
       clearInterval(timer);
       timer = null;
@@ -158,8 +161,10 @@ export function createLoopA(ctx, destination) {
 // MUSIC LOOP C — Heartbeat Stalker. Lub-dub every 1.2 s, filtered pad, rare ping.
 // { heartbeat: false } keeps only the pad (game-over variant).
 // ---------------------------------------------------------------------------
+// Seconds from heartbeat to heartbeat: as always, when the match can end, when one step can end it (config/closeMatch.js).
+export const HEARTBEAT = Object.freeze([1.2, 0.92, 0.7]);
 export function createLoopC(ctx, destination, { heartbeat = true } = {}) {
-  const beat = 1.2;
+  const beat = HEARTBEAT[0];
   let nodes = [];
   const out = ctx.createGain();
   out.connect(destination);
@@ -212,6 +217,7 @@ export function createLoopC(ctx, destination, { heartbeat = true } = {}) {
       startPad();
       if (heartbeat) sched.start();
     },
+    setTension: (level) => sched.setStep(HEARTBEAT[level] ?? beat), // from the next beat on
     stop() {
       sched.stop();
       stopAll(nodes);
